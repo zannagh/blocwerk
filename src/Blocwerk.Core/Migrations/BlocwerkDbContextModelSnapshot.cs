@@ -22,6 +22,42 @@ namespace Blocwerk.Core.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.ActivityLogEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BoulderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)");
+
+                    b.Property<DateTimeOffset>("Timestamp")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("BoulderId", "Timestamp");
+
+                    b.HasIndex("WallId", "Timestamp");
+
+                    b.ToTable("ActivityLog");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.Attempt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -78,6 +114,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsHistoric")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -93,6 +132,35 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("WallId");
 
                     b.ToTable("Boulders");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.BoulderComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BoulderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BoulderId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("BoulderComments");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.BoulderHold", b =>
@@ -111,6 +179,38 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("HoldId");
 
                     b.ToTable("BoulderHolds");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GradeProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BoulderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsResolved")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("ProposedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProposedGrade")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BoulderId");
+
+                    b.HasIndex("ProposedByUserId");
+
+                    b.ToTable("GradeProposals");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HangboardSession", b =>
@@ -172,6 +272,10 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<bool>("IsOnKickboard")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<double>("Radius")
                         .HasColumnType("double precision");
@@ -396,6 +500,32 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("WallResets");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.ActivityLogEntry", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
+                        .WithMany()
+                        .HasForeignKey("BoulderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
+                        .WithMany()
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Boulder");
+
+                    b.Navigation("User");
+
+                    b.Navigation("Wall");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.Attempt", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
@@ -434,6 +564,25 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Wall");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.BoulderComment", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
+                        .WithMany("Comments")
+                        .HasForeignKey("BoulderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Boulder");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.BoulderHold", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
@@ -451,6 +600,25 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Boulder");
 
                     b.Navigation("Hold");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GradeProposal", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
+                        .WithMany("GradeProposals")
+                        .HasForeignKey("BoulderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "ProposedBy")
+                        .WithMany()
+                        .HasForeignKey("ProposedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Boulder");
+
+                    b.Navigation("ProposedBy");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HangboardSession", b =>
@@ -540,6 +708,10 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Attempts");
 
                     b.Navigation("BoulderHolds");
+
+                    b.Navigation("Comments");
+
+                    b.Navigation("GradeProposals");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Hold", b =>
