@@ -122,6 +122,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<bool>("NeedsReview")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("WallId")
                         .HasColumnType("uuid");
 
@@ -276,6 +279,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<string>("Name")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("NeedsReview")
+                        .HasColumnType("boolean");
 
                     b.Property<double>("Radius")
                         .HasColumnType("double precision");
@@ -438,6 +444,19 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("character varying(64)");
 
                     b.Property<string>("ShareToken")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("StagedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("StagedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("StagedPhoto")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("StagedPhotoContentType")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
