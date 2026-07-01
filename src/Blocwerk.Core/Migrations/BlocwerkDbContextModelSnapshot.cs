@@ -276,6 +276,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("IsOnKickboard")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsVirtual")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
