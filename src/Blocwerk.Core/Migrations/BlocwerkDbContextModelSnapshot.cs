@@ -257,6 +257,9 @@ namespace Blocwerk.Core.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AlignmentSourceHoldId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Category")
                         .HasColumnType("integer");
 
@@ -462,6 +465,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<string>("StagedPhotoContentType")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<int>("StagingMode")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
