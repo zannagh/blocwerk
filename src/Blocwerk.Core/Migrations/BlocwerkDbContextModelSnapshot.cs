@@ -114,7 +114,13 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsDraft")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsHistoric")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("KickboardFootholdsOn")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Name")
@@ -124,6 +130,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<bool>("NeedsReview")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("WallId")
                         .HasColumnType("uuid");
@@ -175,6 +184,9 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Usage")
                         .HasColumnType("integer");
 
                     b.HasKey("BoulderId", "HoldId");
@@ -306,7 +318,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("WallId");
+                    b.HasIndex("WallId", "Generation");
 
                     b.ToTable("Holds");
                 });
@@ -513,6 +525,10 @@ namespace Blocwerk.Core.Migrations
                     b.Property<byte[]>("PreviousPhoto")
                         .HasColumnType("bytea");
 
+                    b.Property<string>("PreviousPhotoContentType")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<DateTimeOffset>("ResetAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -526,7 +542,8 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("ResetByUserId");
 
-                    b.HasIndex("WallId");
+                    b.HasIndex("WallId", "Generation")
+                        .IsUnique();
 
                     b.ToTable("WallResets");
                 });
