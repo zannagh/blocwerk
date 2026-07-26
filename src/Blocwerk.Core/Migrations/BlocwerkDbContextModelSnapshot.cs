@@ -294,6 +294,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("IsVirtual")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("Material")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
