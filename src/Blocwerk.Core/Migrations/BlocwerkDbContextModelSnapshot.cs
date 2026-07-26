@@ -175,6 +175,24 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("BoulderComments");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.BoulderFavorite", b =>
+                {
+                    b.Property<Guid>("BoulderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("BoulderId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("BoulderFavorites");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.BoulderHold", b =>
                 {
                     b.Property<Guid>("BoulderId")
@@ -194,6 +212,30 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("HoldId");
 
                     b.ToTable("BoulderHolds");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.BoulderRating", b =>
+                {
+                    b.Property<Guid>("BoulderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Stars")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("BoulderId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("BoulderRatings");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GradeProposal", b =>
@@ -634,6 +676,25 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.BoulderFavorite", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
+                        .WithMany("Favorites")
+                        .HasForeignKey("BoulderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Boulder");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.BoulderHold", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
@@ -651,6 +712,25 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Boulder");
 
                     b.Navigation("Hold");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.BoulderRating", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
+                        .WithMany("Ratings")
+                        .HasForeignKey("BoulderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Boulder");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GradeProposal", b =>
@@ -762,7 +842,11 @@ namespace Blocwerk.Core.Migrations
 
                     b.Navigation("Comments");
 
+                    b.Navigation("Favorites");
+
                     b.Navigation("GradeProposals");
+
+                    b.Navigation("Ratings");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Hold", b =>
