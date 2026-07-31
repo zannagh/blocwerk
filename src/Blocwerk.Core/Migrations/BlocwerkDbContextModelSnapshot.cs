@@ -620,6 +620,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Angle")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(64)
