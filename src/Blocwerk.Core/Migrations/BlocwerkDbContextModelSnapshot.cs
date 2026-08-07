@@ -17,10 +17,40 @@ namespace Blocwerk.Core.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "10.0.10")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.Activity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("LastEventAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WallId");
+
+                    b.HasIndex("UserId", "StartedAt");
+
+                    b.ToTable("Activities");
+                });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.ActivityLogEntry", b =>
                 {
@@ -64,6 +94,9 @@ namespace Blocwerk.Core.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("BoulderId")
                         .HasColumnType("uuid");
 
@@ -84,6 +117,8 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
 
                     b.HasIndex("BoulderId");
 
@@ -321,6 +356,9 @@ namespace Blocwerk.Core.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid");
+
                     b.Property<double>("AdditionalWeightKg")
                         .HasColumnType("double precision");
 
@@ -344,6 +382,8 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
 
                     b.HasIndex("UserId");
 
@@ -419,6 +459,9 @@ namespace Blocwerk.Core.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid");
+
                     b.Property<double>("AdditionalWeightKg")
                         .HasColumnType("double precision");
 
@@ -439,6 +482,8 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
 
                     b.HasIndex("UserId");
 
@@ -493,6 +538,9 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired()
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
+
+                    b.Property<int>("ProgressionGroupBy")
+                        .HasColumnType("integer");
 
                     b.Property<int>("ProgressionWindowDays")
                         .HasColumnType("integer");
@@ -675,6 +723,24 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("WallSegments");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.Activity", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
+                        .WithMany()
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("User");
+
+                    b.Navigation("Wall");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.ActivityLogEntry", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
@@ -703,6 +769,11 @@ namespace Blocwerk.Core.Migrations
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Attempt", b =>
                 {
+                    b.HasOne("Blocwerk.Core.Entities.Activity", "Activity")
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
                         .WithMany("Attempts")
                         .HasForeignKey("BoulderId")
@@ -714,6 +785,8 @@ namespace Blocwerk.Core.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Activity");
 
                     b.Navigation("Boulder");
 
@@ -855,11 +928,18 @@ namespace Blocwerk.Core.Migrations
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HangboardSession", b =>
                 {
+                    b.HasOne("Blocwerk.Core.Entities.Activity", "Activity")
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Blocwerk.Core.Entities.User", "User")
                         .WithMany("HangboardSessions")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Activity");
 
                     b.Navigation("User");
                 });
@@ -877,11 +957,18 @@ namespace Blocwerk.Core.Migrations
 
             modelBuilder.Entity("Blocwerk.Core.Entities.PullupSession", b =>
                 {
+                    b.HasOne("Blocwerk.Core.Entities.Activity", "Activity")
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Blocwerk.Core.Entities.User", "User")
                         .WithMany("PullupSessions")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Activity");
 
                     b.Navigation("User");
                 });
