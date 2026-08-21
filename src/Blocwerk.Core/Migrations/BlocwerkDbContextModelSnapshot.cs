@@ -131,6 +131,49 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("Attempts");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.BetaVideo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BoulderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("FileName")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("Thumbnail")
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.HasIndex("BoulderId", "CreatedAt");
+
+                    b.ToTable("BetaVideos");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.Boulder", b =>
                 {
                     b.Property<Guid>("Id")
@@ -793,6 +836,25 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.BetaVideo", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
+                        .WithMany("BetaVideos")
+                        .HasForeignKey("BoulderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "UploadedBy")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Boulder");
+
+                    b.Navigation("UploadedBy");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.Boulder", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.User", "CreatedBy")
@@ -1036,6 +1098,8 @@ namespace Blocwerk.Core.Migrations
             modelBuilder.Entity("Blocwerk.Core.Entities.Boulder", b =>
                 {
                     b.Navigation("Attempts");
+
+                    b.Navigation("BetaVideos");
 
                     b.Navigation("BoulderHolds");
 
