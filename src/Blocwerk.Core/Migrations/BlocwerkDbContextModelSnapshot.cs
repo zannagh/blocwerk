@@ -149,7 +149,6 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<byte[]>("Data")
-                        .IsRequired()
                         .HasColumnType("bytea");
 
                     b.Property<string>("FileName")
@@ -158,6 +157,10 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("StoragePath")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
 
                     b.Property<byte[]>("Thumbnail")
                         .HasColumnType("bytea");
