@@ -88,6 +88,60 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("ActivityLog");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.ApiKey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("KeyHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Prefix")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Scope")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KeyHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("WallId");
+
+                    b.ToTable("ApiKeys");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.Attempt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -676,6 +730,45 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("Walls");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("CapturedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoragePath")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WallId", "CapturedAt");
+
+                    b.ToTable("WallImages");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.WallMember", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -769,6 +862,28 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("WallSegments");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallTemperatureReading", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("TemperatureCelsius")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WallId", "RecordedAt");
+
+                    b.ToTable("WallTemperatureReadings");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.Activity", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.User", "User")
@@ -807,6 +922,24 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("Boulder");
+
+                    b.Navigation("User");
+
+                    b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.ApiKey", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
+                        .WithMany()
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("User");
 
@@ -1049,6 +1182,17 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallImage", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
+                        .WithMany()
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Wall");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.WallMember", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.User", "User")
@@ -1091,6 +1235,17 @@ namespace Blocwerk.Core.Migrations
                 {
                     b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
                         .WithMany("Segments")
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallTemperatureReading", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
+                        .WithMany()
                         .HasForeignKey("WallId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
