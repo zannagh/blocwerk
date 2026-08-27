@@ -637,6 +637,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<Guid?>("HomeWallId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Identifier")
                         .IsRequired()
                         .HasMaxLength(512)
@@ -652,6 +655,8 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("HomeWallId");
 
                     b.HasIndex("Identifier")
                         .IsUnique();
@@ -1172,6 +1177,14 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Activity");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.User", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Wall", null)
+                        .WithMany()
+                        .HasForeignKey("HomeWallId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Wall", b =>
