@@ -543,6 +543,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid>("WallId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("WallPanelId")
+                        .HasColumnType("uuid");
+
                     b.Property<double>("X")
                         .HasColumnType("double precision");
 
@@ -551,9 +554,47 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("WallPanelId");
+
                     b.HasIndex("WallId", "Generation");
 
                     b.ToTable("Holds");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.HoldLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HoldAId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HoldBId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HoldBId");
+
+                    b.HasIndex("WallId");
+
+                    b.HasIndex("HoldAId", "HoldBId")
+                        .IsUnique();
+
+                    b.ToTable("HoldLinks");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.PullupSession", b =>
@@ -727,6 +768,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("StagingMode")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("UsesMultipleImages")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId");
@@ -796,6 +840,55 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("WallId");
 
                     b.ToTable("WallMembers");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallPanel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Col")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Generation")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Photo")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("PhotoContentType")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Row")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("StagedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("StagedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("StagedPhoto")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("StagedPhotoContentType")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WallId", "Col", "Row", "Generation")
+                        .IsUnique();
+
+                    b.ToTable("WallPanels");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallReset", b =>
@@ -1158,6 +1251,40 @@ namespace Blocwerk.Core.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Blocwerk.Core.Entities.WallPanel", "WallPanel")
+                        .WithMany()
+                        .HasForeignKey("WallPanelId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Wall");
+
+                    b.Navigation("WallPanel");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.HoldLink", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Hold", "HoldA")
+                        .WithMany()
+                        .HasForeignKey("HoldAId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.Hold", "HoldB")
+                        .WithMany()
+                        .HasForeignKey("HoldBId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
+                        .WithMany()
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("HoldA");
+
+                    b.Navigation("HoldB");
+
                     b.Navigation("Wall");
                 });
 
@@ -1224,6 +1351,17 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+
+                    b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallPanel", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
+                        .WithMany("Panels")
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Wall");
                 });
@@ -1309,6 +1447,8 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Holds");
 
                     b.Navigation("Members");
+
+                    b.Navigation("Panels");
 
                     b.Navigation("Resets");
 
