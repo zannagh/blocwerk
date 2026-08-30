@@ -435,6 +435,10 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("ActivityId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ClimbId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("ClimbName")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -508,6 +512,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<int>("FlashBonusPoints")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -558,6 +565,31 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("ProposedByUserId");
 
                     b.ToTable("GradeProposals");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymGradePoint", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ExternalGymId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Grade")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExternalGymId", "Grade")
+                        .IsUnique();
+
+                    b.ToTable("GymGradePoints");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HangboardSession", b =>
@@ -1515,6 +1547,17 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Boulder");
 
                     b.Navigation("ProposedBy");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymGradePoint", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.ExternalGym", "ExternalGym")
+                        .WithMany()
+                        .HasForeignKey("ExternalGymId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ExternalGym");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HangboardSession", b =>
