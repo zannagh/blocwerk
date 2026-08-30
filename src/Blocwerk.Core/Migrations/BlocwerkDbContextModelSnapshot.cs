@@ -802,6 +802,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("LastResetAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("MaintenanceByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -836,6 +839,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<int>("StagingMode")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("UnderMaintenance")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("UsesMultipleImages")
                         .HasColumnType("boolean");
