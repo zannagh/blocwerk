@@ -399,6 +399,24 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("BoulderRatings");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.BoulderSetter", b =>
+                {
+                    b.Property<Guid>("BoulderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("BoulderId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("BoulderSetters");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.ClimbingSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1540,6 +1558,25 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.BoulderSetter", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
+                        .WithMany("Setters")
+                        .HasForeignKey("BoulderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Boulder");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.ClimbingSession", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.User", "User")
@@ -1844,6 +1881,8 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("GradeProposals");
 
                     b.Navigation("Ratings");
+
+                    b.Navigation("Setters");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Hold", b =>
