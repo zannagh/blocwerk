@@ -654,6 +654,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Generation")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("HandType")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("IsAutoDetected")
                         .HasColumnType("boolean");
 
