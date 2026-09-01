@@ -965,6 +965,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text");
 
+                    b.Property<bool>("PreferFontGrades")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("ProgressionGroupBy")
                         .HasColumnType("integer");
 
