@@ -839,6 +839,50 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("PullupSessions");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.PushSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Auth")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)");
+
+                    b.Property<DateTime?>("LastSeenUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("P256dh")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Endpoint")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PushSubscriptions");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -940,6 +984,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("DisabledNotifications")
+                        .HasColumnType("integer");
+
                     b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -985,6 +1032,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Role")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("ShowToolsInNav")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("TotpEnabled")
                         .HasColumnType("boolean");
 
@@ -1016,6 +1066,7 @@ namespace Blocwerk.Core.Migrations
                         {
                             Id = new Guid("00000000-0000-4000-8000-000000000001"),
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DisabledNotifications = 0,
                             DisplayName = "Ghost",
                             EmailVerified = false,
                             FailedAuthCount = 0,
@@ -1024,6 +1075,7 @@ namespace Blocwerk.Core.Migrations
                             ProgressionGroupBy = 1,
                             ProgressionWindowDays = 60,
                             Role = 1,
+                            ShowToolsInNav = true,
                             TotpEnabled = false
                         });
                 });
@@ -1772,6 +1824,17 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.PushSubscription", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany("PushSubscriptions")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.TopLoggerConnection", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.User", "User")
@@ -1939,6 +2002,8 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Identities");
 
                     b.Navigation("PullupSessions");
+
+                    b.Navigation("PushSubscriptions");
 
                     b.Navigation("WallMemberships");
                 });
