@@ -215,9 +215,19 @@ namespace Blocwerk.Core.Migrations
                     b.Property<byte[]>("Data")
                         .HasColumnType("bytea");
 
+                    b.Property<string>("EncodingError")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)");
+
+                    b.Property<int>("EncodingStatus")
+                        .HasColumnType("integer");
+
                     b.Property<string>("FileName")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
+
+                    b.Property<DateTimeOffset?>("LastEncodedUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
@@ -233,6 +243,8 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EncodingStatus");
 
                     b.HasIndex("UploadedByUserId");
 
