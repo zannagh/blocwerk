@@ -226,6 +226,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<bool>("HasHls")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset?>("LastEncodedUtc")
                         .HasColumnType("timestamp with time zone");
 
