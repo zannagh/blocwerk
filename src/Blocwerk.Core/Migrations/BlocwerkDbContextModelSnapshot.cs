@@ -951,6 +951,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("LastSyncAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("LastSyncAttemptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("LastSyncOutcome")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("NeedsReauth")
                         .HasColumnType("boolean");
 
