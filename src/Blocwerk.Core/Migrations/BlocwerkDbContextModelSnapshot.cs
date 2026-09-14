@@ -437,6 +437,90 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("BoulderSetters");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.ChangeJournalBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Actor")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("ScopeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ScopeKind")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("SealedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SourceInstanceId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("ScopeKind", "ScopeId");
+
+                    b.ToTable("ChangeJournalBatches");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.ChangeJournalEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AfterJson")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("BatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BeforeJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("KeyJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Op")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Seq")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId", "Seq")
+                        .IsUnique();
+
+                    b.ToTable("ChangeJournalEntries");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.ClimbingSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -859,6 +943,24 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique();
 
                     b.ToTable("HoldLinks");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.JournalBlob", b =>
+                {
+                    b.Property<string>("Sha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<long>("Len")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Sha256");
+
+                    b.ToTable("JournalBlobs");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.PullupSession", b =>
@@ -1732,6 +1834,15 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Boulder");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.ChangeJournalEntry", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.ChangeJournalBatch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.ClimbingSession", b =>
