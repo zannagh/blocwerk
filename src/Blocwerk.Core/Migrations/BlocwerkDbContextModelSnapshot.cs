@@ -883,10 +883,10 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
 
-                    b.Property<Guid>("NewHoldId")
+                    b.Property<Guid?>("NewHoldId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("OldHoldId")
+                    b.Property<Guid?>("OldHoldId")
                         .HasColumnType("uuid");
 
                     b.Property<int>("ToGeneration")
@@ -902,7 +902,8 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("WallId");
 
                     b.HasIndex("OldHoldId", "NewHoldId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"OldHoldId\" IS NOT NULL AND \"NewHoldId\" IS NOT NULL");
 
                     b.HasIndex("WallId", "ToGeneration");
 
@@ -1963,14 +1964,12 @@ namespace Blocwerk.Core.Migrations
                     b.HasOne("Blocwerk.Core.Entities.Hold", "NewHold")
                         .WithMany()
                         .HasForeignKey("NewHoldId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Blocwerk.Core.Entities.Hold", "OldHold")
                         .WithMany()
                         .HasForeignKey("OldHoldId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
                         .WithMany()
