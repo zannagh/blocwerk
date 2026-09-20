@@ -1612,6 +1612,135 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("WallTemperatureReadings");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateHoldDecision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("CarryKind")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Discarded")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("HoldId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("PairedHoldId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HoldId");
+
+                    b.HasIndex("PairedHoldId");
+
+                    b.HasIndex("SessionId", "Kind", "HoldId")
+                        .IsUnique();
+
+                    b.ToTable("WallUpdateHoldDecisions");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateNeighbourDecision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CentreHoldId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HoldId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Moved")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("PanelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CentreHoldId");
+
+                    b.HasIndex("HoldId");
+
+                    b.HasIndex("PanelId");
+
+                    b.HasIndex("SessionId", "PanelId");
+
+                    b.ToTable("WallUpdateNeighbourDecisions");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("LastActiveByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("NeighbourIndex")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Phase")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("StagedGeneration")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("WallId", "Status");
+
+                    b.HasIndex("WallId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_WallUpdateSessions_WallId_Open")
+                        .HasFilter("\"Status\" = 0");
+
+                    b.ToTable("WallUpdateSessions");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.Activity", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.ExternalGym", "ExternalGym")
@@ -2164,6 +2293,73 @@ namespace Blocwerk.Core.Migrations
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallTemperatureReading", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
+                        .WithMany()
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateHoldDecision", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Hold", "Hold")
+                        .WithMany()
+                        .HasForeignKey("HoldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.Hold", "PairedHold")
+                        .WithMany()
+                        .HasForeignKey("PairedHoldId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Blocwerk.Core.Entities.WallUpdateSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Hold");
+
+                    b.Navigation("PairedHold");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateNeighbourDecision", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Hold", "CentreHold")
+                        .WithMany()
+                        .HasForeignKey("CentreHoldId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Blocwerk.Core.Entities.Hold", "Hold")
+                        .WithMany()
+                        .HasForeignKey("HoldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.WallPanel", "Panel")
+                        .WithMany()
+                        .HasForeignKey("PanelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.WallUpdateSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CentreHold");
+
+                    b.Navigation("Hold");
+
+                    b.Navigation("Panel");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateSession", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
                         .WithMany()
