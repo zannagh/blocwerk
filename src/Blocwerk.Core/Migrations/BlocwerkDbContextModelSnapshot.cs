@@ -1621,6 +1621,15 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("CarryKind")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("Confirmed")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ConfirmedByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("Discarded")
                         .HasColumnType("boolean");
 
@@ -1731,12 +1740,12 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("CreatedAt");
 
-                    b.HasIndex("WallId", "Status");
-
                     b.HasIndex("WallId")
                         .IsUnique()
                         .HasDatabaseName("IX_WallUpdateSessions_WallId_Open")
                         .HasFilter("\"Status\" = 0");
+
+                    b.HasIndex("WallId", "Status");
 
                     b.ToTable("WallUpdateSessions");
                 });
