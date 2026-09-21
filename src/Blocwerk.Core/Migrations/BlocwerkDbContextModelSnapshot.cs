@@ -1344,6 +1344,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("LastResetAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("LinksFinalizedGeneration")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("MaintenanceByUserId")
                         .HasColumnType("uuid");
 
