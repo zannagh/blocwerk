@@ -824,6 +824,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<string>("FingerprintJson")
                         .HasColumnType("text");
 
+                    b.Property<string>("FootprintMm")
+                        .HasColumnType("text");
+
                     b.Property<int>("Generation")
                         .HasColumnType("integer");
 
