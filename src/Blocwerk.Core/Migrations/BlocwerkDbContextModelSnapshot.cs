@@ -1730,6 +1730,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid>("GeometryModelId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("LodLevelsJson")
+                        .HasColumnType("text");
+
                     b.Property<long?>("MobileSizeBytes")
                         .HasColumnType("bigint");
 
@@ -1739,6 +1742,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
+
+                    b.Property<int?>("SplatCount")
+                        .HasColumnType("integer");
 
                     b.Property<string>("StoredPath")
                         .IsRequired()
