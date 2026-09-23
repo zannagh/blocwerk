@@ -856,6 +856,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("NeedsReview")
                         .HasColumnType("boolean");
 
+                    b.Property<double?>("OutlineConfidence")
+                        .HasColumnType("double precision");
+
                     b.Property<int?>("OutlineSource")
                         .HasColumnType("integer");
 
@@ -2253,6 +2256,34 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("RelocationsProposedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("ShapeDone")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ShapeError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("ShapeFinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("ShapeOverwriteManual")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("ShapeScope")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ShapeSkippedManual")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("ShapeStartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ShapeStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ShapeTotal")
+                        .HasColumnType("integer");
+
                     b.Property<int>("StagedGeneration")
                         .HasColumnType("integer");
 
@@ -2285,6 +2316,76 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("WallId", "Status");
 
                     b.ToTable("WallUpdateSessions");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateShapeProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AdjustedShapeJson")
+                        .HasColumnType("text");
+
+                    b.Property<double>("AnchorX")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("AnchorY")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Confidence")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Decision")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("HoldId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("HolesJson")
+                        .HasColumnType("text");
+
+                    b.Property<int>("ImageHeight")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ImageWidth")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Method")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PanelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PreviousShapeJson")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ShapeJson")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HoldId");
+
+                    b.HasIndex("SessionId", "HoldId")
+                        .IsUnique();
+
+                    b.ToTable("WallUpdateShapeProposals");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Activity", b =>
@@ -3027,6 +3128,23 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateShapeProposal", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Hold", "Hold")
+                        .WithMany()
+                        .HasForeignKey("HoldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.WallUpdateSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Hold");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Boulder", b =>
