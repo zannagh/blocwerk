@@ -1844,6 +1844,12 @@ namespace Blocwerk.Core.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("CompatibleRevisionFrom")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CompatibleRevisionTo")
+                        .HasColumnType("integer");
+
                     b.Property<string>("CornersJson")
                         .IsRequired()
                         .HasColumnType("text");
@@ -1890,6 +1896,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<Guid?>("CreatedByUserId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("EffectiveFrom")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsCurrent")
                         .HasColumnType("boolean");
