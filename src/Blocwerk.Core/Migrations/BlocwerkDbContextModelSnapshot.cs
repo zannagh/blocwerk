@@ -1730,6 +1730,13 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid>("GeometryModelId")
                         .HasColumnType("uuid");
 
+                    b.Property<long?>("MobileSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("MobileStoredPath")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
 
