@@ -1780,6 +1780,13 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("HeightPx")
                         .HasColumnType("integer");
 
+                    b.Property<long?>("MaskSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("MaskStoredPath")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
 
