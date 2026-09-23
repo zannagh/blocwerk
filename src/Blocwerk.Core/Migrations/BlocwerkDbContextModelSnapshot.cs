@@ -1535,6 +1535,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<string>("PlanJson")
                         .HasColumnType("text");
 
+                    b.Property<int?>("PlanRevision")
+                        .HasColumnType("integer");
+
                     b.Property<double>("Progress")
                         .HasColumnType("double precision");
 
@@ -1675,6 +1678,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<string>("Notes")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
+
+                    b.Property<int?>("PlanRevision")
+                        .HasColumnType("integer");
 
                     b.Property<double?>("ReprojRmsPx")
                         .HasColumnType("double precision");
@@ -1854,6 +1860,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("PanelGeneration")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("PlanRevision")
+                        .HasColumnType("integer");
+
                     b.Property<double>("SidePx")
                         .HasColumnType("double precision");
 
@@ -1889,6 +1898,11 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("Revision")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValueSql("0");
+
                     b.Property<int>("SchemaVersion")
                         .HasColumnType("integer");
 
@@ -1903,6 +1917,8 @@ namespace Blocwerk.Core.Migrations
                         .HasFilter("\"IsCurrent\" = TRUE");
 
                     b.HasIndex("WallId", "CreatedAt");
+
+                    b.HasIndex("WallId", "Revision");
 
                     b.ToTable("WallMarkerPlans");
                 });
