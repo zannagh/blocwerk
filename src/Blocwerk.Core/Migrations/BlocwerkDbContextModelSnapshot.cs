@@ -1552,6 +1552,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<int?>("SplatQuality")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Stage")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
