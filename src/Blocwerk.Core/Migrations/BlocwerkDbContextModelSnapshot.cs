@@ -871,6 +871,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<double?>("PlaneBMm")
                         .HasColumnType("double precision");
 
+                    b.Property<string>("ProtrusionMm")
+                        .HasColumnType("text");
+
                     b.Property<double>("Radius")
                         .HasColumnType("double precision");
 
