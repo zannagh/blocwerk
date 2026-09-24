@@ -1812,6 +1812,13 @@ namespace Blocwerk.Core.Migrations
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
 
+                    b.Property<long?>("SourceMapSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SourceMapStoredPath")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<string>("StoredPath")
                         .IsRequired()
                         .HasMaxLength(128)
