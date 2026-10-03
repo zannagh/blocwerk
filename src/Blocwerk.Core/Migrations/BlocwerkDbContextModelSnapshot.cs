@@ -726,6 +726,13 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid>("CaptureId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("CheckpointStep")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ClaimToken")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<DateTimeOffset?>("ClaimedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -742,6 +749,10 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
 
+                    b.Property<string>("FailedRunnerIdsJson")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<int>("FailureCount")
                         .HasColumnType("integer");
 
@@ -751,6 +762,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<Guid>("GeometryModelId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("HeartbeatAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset?>("InstalledAt")
                         .HasColumnType("timestamp with time zone");
@@ -763,6 +777,9 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("LostLeaseCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PauseCount")
                         .HasColumnType("integer");
 
                     b.Property<string>("PreparedPath")
@@ -798,6 +815,9 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("double precision");
 
                     b.Property<int>("Quality")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ReattachCount")
                         .HasColumnType("integer");
 
                     b.Property<string>("RefinishStateJson")
