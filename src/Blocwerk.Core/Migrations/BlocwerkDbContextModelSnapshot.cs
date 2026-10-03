@@ -776,6 +776,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("LeaseExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<double?>("Loss")
+                        .HasColumnType("double precision");
+
                     b.Property<int>("LostLeaseCount")
                         .HasColumnType("integer");
 
@@ -840,12 +843,24 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("ShutdownCount")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("SplatCount")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Stage")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
+
+                    b.Property<int?>("Step")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("StepAnchor")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("StepAnchorAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int?>("TotalSteps")
                         .HasColumnType("integer");
@@ -858,6 +873,8 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("CaptureId");
 
                     b.HasIndex("ClaimedByRunnerId");
+
+                    b.HasIndex("CompletedAt");
 
                     b.HasIndex("WallId");
 
@@ -2012,6 +2029,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<string>("FollowUpJson")
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("FollowUpRunningSince")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("GeometryMode")
                         .HasColumnType("integer");
 
@@ -2070,6 +2090,12 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<string>("TimelineJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<double?>("VideoDurationSeconds")
                         .HasColumnType("double precision");
 
@@ -2092,7 +2118,13 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompletedAt");
+
+                    b.HasIndex("FollowUpRunningSince");
+
                     b.HasIndex("Status");
+
+                    b.HasIndex("UpdatedAt");
 
                     b.HasIndex("WallId", "CreatedAt");
 
