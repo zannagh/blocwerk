@@ -910,6 +910,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool?>("Paused")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Platform")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
