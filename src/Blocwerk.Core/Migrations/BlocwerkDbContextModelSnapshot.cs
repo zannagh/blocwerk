@@ -982,6 +982,37 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("GpuRunnerApprovals");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.GpuRunnerFailure", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("JobId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<Guid>("RunnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobId");
+
+                    b.HasIndex("RunnerId", "At");
+
+                    b.ToTable("GpuRunnerFailures");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.GpuRunnerWall", b =>
                 {
                     b.Property<Guid>("RunnerId")
@@ -3476,6 +3507,21 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Runner");
 
                     b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GpuRunnerFailure", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.GpuJob", null)
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.GpuRunner", null)
+                        .WithMany()
+                        .HasForeignKey("RunnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GpuRunnerWall", b =>
