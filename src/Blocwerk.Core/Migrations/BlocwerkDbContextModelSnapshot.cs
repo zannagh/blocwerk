@@ -2076,6 +2076,15 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("LastResetAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("LinkedHoldSyncVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("LinkedHoldWinnerCol")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("LinkedHoldWinnerRow")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("LinksFinalizedGeneration")
                         .HasColumnType("integer");
 
