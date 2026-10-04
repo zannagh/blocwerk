@@ -793,11 +793,17 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<DateTimeOffset?>("PreviewAcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("PreviewBaseSplatId")
                         .HasColumnType("uuid");
 
                     b.Property<long?>("PreviewBytes")
                         .HasColumnType("bigint");
+
+                    b.Property<int>("PreviewCount")
+                        .HasColumnType("integer");
 
                     b.Property<string>("PreviewFinishJobId")
                         .HasMaxLength(100)
