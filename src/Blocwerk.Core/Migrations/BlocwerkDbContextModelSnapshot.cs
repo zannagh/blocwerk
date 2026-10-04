@@ -1249,6 +1249,35 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("Holds");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.HoldDuplicateDismissal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DismissedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HoldAId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HoldBId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WallId", "HoldAId", "HoldBId")
+                        .IsUnique();
+
+                    b.ToTable("HoldDuplicateDismissals");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldGenerationLink", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3740,6 +3769,17 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Wall");
 
                     b.Navigation("WallPanel");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.HoldDuplicateDismissal", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
+                        .WithMany()
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Wall");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldGenerationLink", b =>
