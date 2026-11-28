@@ -25,6 +25,8 @@ internal sealed partial class TestBrowser : IDisposable
 
     public Task<HttpResponseMessage> GetAsync(string pathAndQuery) => client.GetAsync(pathAndQuery);
 
+    public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request) => client.SendAsync(request);
+
     public Task<HttpResponseMessage> PostFormAsync(string path, IReadOnlyDictionary<string, string> form) =>
         client.PostAsync(path, new FormUrlEncodedContent(form));
 

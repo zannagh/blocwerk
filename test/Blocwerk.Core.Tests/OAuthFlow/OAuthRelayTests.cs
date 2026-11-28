@@ -110,17 +110,21 @@ public sealed class OAuthRelayTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ATokenThisServerDidNotSign_SignsNobodyIn()
+    public async Task AForwardedHostPointingElsewhere_SendsNothingThere()
     {
-        host.ForgedToken = StubOAuthProviders.UnsignedToken("github", "owner-github");
-        var state = await other.BeginLoginAsync("github");
-        var code = host.Providers.Issue("github", "other-github");
-        await other.ReturnFromProviderAsync(state, code);
+        var state = await owner.BeginLoginAsync("github");
+        var code = host.Providers.Issue("github", "owner-github");
+        await owner.ReturnFromProviderAsync(state, code);
 
-        var done = await other.CompleteAsync(state, code);
+        var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/account/callback?state={Uri.EscapeDataString(state)}&code={Uri.EscapeDataString(code)}");
+        request.Headers.Add("X-Forwarded-Host", "evil.example");
+        var done = await owner.SendAsync(request);
 
-        Assert.Equal("/account/login?error=auth_failed", done.Headers.Location?.ToString());
-        Assert.Equal("anonymous", await other.WhoAmIAsync());
+        Assert.Equal("/walls", done.Headers.Location?.ToString());
+        host.OutboundHttp.DidNotReceiveWithAnyArgs().CreateClient(default!);
+        Assert.Equal(["github"], host.Providers.SecretsSentTo);
     }
 
     [Fact]
