@@ -57,11 +57,11 @@ public sealed class OAuthRoundTripCookie(IDataProtectionProvider dataProtection,
     }
 
     /// <summary>The cookie name for the round trip of <paramref name="state"/>.</summary>
-    public static string NameFor(string state, bool secure)
-    {
-        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(state)))[..16];
-        return (secure ? SecurePrefix : PlainPrefix) + hash;
-    }
+    public static string NameFor(string state, bool secure) => (secure ? SecurePrefix : PlainPrefix) + StateHash(state);
+
+    /// <summary>A short, stable hash of <paramref name="state"/>, for naming the cookies of one round trip.</summary>
+    public static string StateHash(string state) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(state)))[..16];
 
     /// <summary>
     /// The round trip, when the request carries a sealed, unexpired cookie for exactly <paramref name="state"/>;

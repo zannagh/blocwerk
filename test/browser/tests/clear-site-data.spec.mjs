@@ -4,7 +4,7 @@
 // WebKit ignores the header on a 200 as well as on a 302, so nothing may rely on it: the /a/ routes answer
 // `private, no-cache` (fix/asset-http-cache-isolation), and every reuse of an HTTP-cache copy revalidates through the
 // access gate. The probes below record what each engine does; the identity tests check that it no longer matters.
-import { test, expect, signIn, assetPath, pageFetch } from '../harness/fixtures.mjs';
+import { test, expect, signIn, signOutByNavigation, assetPath, pageFetch } from '../harness/fixtures.mjs';
 
 test.use({ serviceWorkers: 'block', workerOnly: true });
 
@@ -55,7 +55,7 @@ for (const via of ['the sign-out page', 'a sign-in over the session']) {
         await signIn(page, world.users.alice);
         expect((await pageFetch(page, path)).status).toBe(200);
         if (via === 'the sign-out page') {
-            await page.goto('/account/logout');
+            await signOutByNavigation(page);
             await expect(page.locator('meta[name="bw-partition"]')).toHaveAttribute('content', 'anon');
         }
         await signIn(page, world.users.bob);

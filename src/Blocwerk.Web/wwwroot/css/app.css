@@ -363,6 +363,10 @@ h2 { font-size: 1.15rem; }
     font-weight: 500;
 }
 
+/* Logout is a form POST: the form takes no room of its own, and the button looks like the other header links. */
+.header-logout { display: contents; }
+button.header-link { background: none; border: 0; padding: 0; font-family: inherit; line-height: inherit; cursor: pointer; }
+
 .header-link:hover {
     color: white;
 }

@@ -50,6 +50,7 @@ public sealed class KioskCircuitHandler : CircuitHandler, IAsyncDisposable
     private readonly KioskKeyValidator keyValidator;
     private readonly ICurrentUserService currentUserService;
     private readonly NavigationManager navigationManager;
+    private readonly Blocwerk.Authentication.Services.LogoutTicket logoutTicket;
     private readonly ILogger<KioskCircuitHandler> logger;
 
     private readonly CancellationTokenSource shutdown = new();
@@ -72,6 +73,7 @@ public sealed class KioskCircuitHandler : CircuitHandler, IAsyncDisposable
         KioskKeyValidator keyValidator,
         ICurrentUserService currentUserService,
         NavigationManager navigationManager,
+        Blocwerk.Authentication.Services.LogoutTicket logoutTicket,
         ILogger<KioskCircuitHandler> logger)
     {
         this.kioskContext = kioskContext;
@@ -79,6 +81,7 @@ public sealed class KioskCircuitHandler : CircuitHandler, IAsyncDisposable
         this.keyValidator = keyValidator;
         this.currentUserService = currentUserService;
         this.navigationManager = navigationManager;
+        this.logoutTicket = logoutTicket;
         this.logger = logger;
     }
 
@@ -270,8 +273,9 @@ public sealed class KioskCircuitHandler : CircuitHandler, IAsyncDisposable
             // A FULL page load, not a circuit navigation: the identity being discarded lives in a
             // cookie, and only a real request re-runs the sign-out and the cookie validator. The
             // device registration survives, so the tablet lands back on its own wall as an anonymous
-            // kiosk rather than as a stranger's browser.
-            navigationManager.NavigateTo("/account/logout", forceLoad: true);
+            // kiosk rather than as a stranger's browser. The ticket is what lets a navigation sign out.
+            var principal = (await authenticationStateProvider.GetAuthenticationStateAsync()).User;
+            navigationManager.NavigateTo(logoutTicket.LogoutPathFor(principal), forceLoad: true);
         }
         catch (Exception ex)
         {

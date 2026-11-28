@@ -65,6 +65,8 @@
     transition: all 0.2s; background: var(--bg-surface); color: var(--text);
     cursor: pointer;
 }
+/* The provider choices are submit buttons of one form: same look as a link, full width, the page's font. */
+.providers button.provider-button { width: 100%; font-family: inherit; line-height: inherit; text-align: left; }
 .provider-button:hover { transform: translateY(-1px); box-shadow: 0 4px 12px var(--shadow-lg); }
 .github:hover { border-color: #333; background: #333; color: white; }
 .microsoft:hover { border-color: #0078d4; background: #0078d4; color: white; }
