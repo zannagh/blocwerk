@@ -28,7 +28,10 @@
                real navigation tears the circuit down, so the next page builds a brand-new scope. *@
             <AuthorizeView>
                 <Authorized>
-                    <a href="/account/logout" class="header-link" data-enhance-nav="false">Logout</a>
+                    <form method="post" action="/account/logout" data-enhance-nav="false" class="header-logout">
+                        <AntiforgeryToken />
+                        <button type="submit" class="header-link">Logout</button>
+                    </form>
                 </Authorized>
                 <NotAuthorized>
                     <a href="/account/login" class="header-link" data-enhance-nav="false">Login</a>

@@ -1,7 +1,7 @@
 // The boulder list's search chip (a free-text field that filters as you type, closed by Escape or its close button),
 // its filters remembered per wall in the blocwerk-boulder-filters cookie across a reload, and the carousel keeping
 // every page but the current one inert, so the browser's find-in-page only searches what is on screen.
-import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { test, expect, signIn, signOutByNavigation } from '../harness/fixtures.mjs';
 
 const LIST_PAGE = 3;
 const listPage = page => page.locator('.wall-carousel > .wall-page').nth(LIST_PAGE);
@@ -201,6 +201,6 @@ test('the filters cookie keeps what another tab stored, replaces a malformed val
     await expect.poll(decoded).toContain(',4,1,');
     expect(decodeURIComponent(await read())).toContain(foreign);
 
-    await page.goto('/account/logout');
+    await signOutByNavigation(page);
     await expect.poll(read).toBeUndefined();
 });

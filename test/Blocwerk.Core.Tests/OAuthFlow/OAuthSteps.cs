@@ -61,6 +61,13 @@ internal static class OAuthSteps
         return await response.Content.ReadAsStringAsync();
     }
 
+    /// <summary>The ticketed sign-out path the server would navigate this browser's session to.</summary>
+    public static async Task<string> LogoutPathAsync(this TestBrowser browser)
+    {
+        var response = await browser.GetAsync(OAuthFlowTestHost.LogoutTicketPath);
+        return await response.Content.ReadAsStringAsync();
+    }
+
     /// <summary>The account that owns <paramref name="provider"/>/<paramref name="subject"/>, or null.</summary>
     public static async Task<string?> OwnerOfAsync(this OAuthFlowTestHost host, string provider, string subject)
     {
