@@ -14,7 +14,7 @@
  * an appsettings.json, because the publish would copy it into the app's content root.
  */
 import { spawn, execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
@@ -26,6 +26,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export const harnessRoot = path.resolve(here, '..');
 export const outDir = path.join(harnessRoot, '.out');
 export const stateFile = path.join(outDir, 'state.json');
+
+/** The Services ID the app runs web Sign in with Apple under (a throwaway key, see appleSignIn). */
+export const appleServicesId = 'test.blocwerk.web';
 const repoRoot = path.resolve(harnessRoot, '..', '..');
 const webProject = path.join(repoRoot, 'src', 'Blocwerk.Web');
 const seedProject = path.join(harnessRoot, 'seed');
@@ -161,7 +164,20 @@ function appEnvironment(pg, port, runDir, storage, githubUrl) {
         Blocwerk__BetaVideo__StoragePath: path.join(runDir, 'videos'),
         Blocwerk__GitHubOAuth__Enabled: 'false',
         Blocwerk__Server__Url: `http://127.0.0.1:${port}`,
-        Blocwerk__Releases__ApiBaseUrl: githubUrl
+        Blocwerk__Releases__ApiBaseUrl: githubUrl,
+        ...appleSignIn()
+    };
+}
+
+// Web Sign in with Apple switched on with a throwaway key made for this run, so the profile's Link Apple ID and the
+// sign-in button render. A spec that starts a round trip reads its redirect to Apple instead of following it.
+function appleSignIn() {
+    const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    return {
+        APPLE_SIGNIN_PRIVATE_KEY: privateKey.export({ type: 'pkcs8', format: 'pem' }),
+        APPLE_SIGNIN_KEY_ID: 'BWTESTKEY1',
+        APPLE_SIGNIN_TEAM_ID: 'BWTESTTEAM',
+        APPLE_SIGNIN_SERVICES_ID: appleServicesId
     };
 }
 

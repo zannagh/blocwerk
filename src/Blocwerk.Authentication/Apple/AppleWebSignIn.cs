@@ -5,7 +5,6 @@ using System.Diagnostics.CodeAnalysis;
 using Blocwerk.Core.AppleSignIn;
 using Blocwerk.Core.DeviceLinks;
 using Blocwerk.Core.Entities;
-using Microsoft.AspNetCore.Http;
 
 namespace Blocwerk.Authentication.Apple;
 
@@ -32,8 +31,7 @@ public sealed class AppleWebSignIn(
     AppleSignInSettings tokenSettings,
     AppleWebAccounts accounts,
     IAppleSignInService links,
-    AppleWebTrust trust,
-    AppleConfirmCookie confirmCookie)
+    AppleWebConfirmation confirmation)
 {
     /// <summary>Gets a value indicating whether the four settings are present and the key loads.</summary>
     public bool IsEnabled => settings.IsConfigured && clientSecret.HasKey;
@@ -71,17 +69,8 @@ public sealed class AppleWebSignIn(
     /// Takes the parked ticket of an Apple code, when Apple's callback parked it for <paramref name="state"/>; false for
     /// any other code.
     /// </summary>
-    public bool TryTakeTicket(string? code, string? state, [NotNullWhen(true)] out AppleCallbackTicket? ticket)
-    {
-        if (!callbacks.TryTake(code, out var found) || !string.Equals(found.State, state, StringComparison.Ordinal))
-        {
-            ticket = null;
-            return false;
-        }
-
-        ticket = found;
-        return true;
-    }
+    public bool TryTakeTicket(string? code, string? state, [NotNullWhen(true)] out AppleCallbackTicket? ticket) =>
+        callbacks.TryTake(code, state, out ticket);
 
     /// <summary>
     /// The verified Apple <c>sub</c> for <paramref name="code"/>, when Apple's identity token answers
@@ -119,28 +108,6 @@ public sealed class AppleWebSignIn(
     public Task<AppleLinkOutcome> LinkAsync(Guid userId, string subject, CancellationToken ct = default) =>
         links.LinkSubjectAsync(userId, subject, ct);
 
-    /// <inheritdoc cref="AppleWebTrust.IsTrustedAsync"/>
-    public Task<bool> IsTrustedOnWebAsync(Guid userId, string subject, CancellationToken ct = default) =>
-        trust.IsTrustedAsync(userId, subject, ct);
-
-    /// <summary>
-    /// Parks a sign-in with an Apple ID linked in the app, which the next sign-in of the same account in this browser
-    /// confirms (<see cref="ConfirmPendingAsync"/>).
-    /// </summary>
-    public void AskForConfirmation(HttpResponse response, Guid userId, string subject) =>
-        confirmCookie.Write(response, userId, subject);
-
-    /// <summary>
-    /// Spends a pending confirmation and, when the sign-in that just succeeded is to its account, marks that account's
-    /// Apple ID confirmed on the web. True when it did.
-    /// </summary>
-    public async Task<bool> ConfirmPendingAsync(
-        HttpRequest request,
-        HttpResponse response,
-        Guid signedInUserId,
-        CancellationToken ct = default)
-    {
-        var pending = confirmCookie.Take(request, response);
-        return pending is { } p && p.UserId == signedInUserId && await trust.ConfirmAsync(p.UserId, p.Subject, ct);
-    }
+    /// <summary>Gets the owner's confirmation of an Apple ID linked in the app, before it counts on the web.</summary>
+    public AppleWebConfirmation Confirmation => confirmation;
 }

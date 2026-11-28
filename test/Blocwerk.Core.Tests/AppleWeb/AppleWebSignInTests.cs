@@ -53,9 +53,8 @@ public sealed class AppleWebSignInTests : IDisposable
         Assert.False(harness.Web.AcceptCallback("state-2", "code-1", null));
 
         Assert.False(harness.Web.TryTakeTicket("code-1", "state-2", out _));
-        Assert.False(harness.Web.TryTakeTicket("code-1", "state-1", out _), "a wrong state spends the ticket");
-        Assert.True(harness.Web.AcceptCallback("state-3", "code-3", null));
-        Assert.True(harness.Web.TryTakeTicket("code-3", "state-3", out _));
+        Assert.True(harness.Web.TryTakeTicket("code-1", "state-1", out _), "another state leaves the ticket in place");
+        Assert.False(harness.Web.TryTakeTicket("code-1", "state-1", out _));
         Assert.False(harness.Web.AcceptCallback("state-4", string.Empty, null));
     }
 

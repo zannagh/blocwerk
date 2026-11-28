@@ -4,7 +4,6 @@
    account's only way in. Not on a kiosk: the whole Account pane is replaced there. *@
 @inject Blocwerk.Core.AppleSignIn.IAppleSignInService Apple
 @inject Blocwerk.Authentication.Apple.AppleWebSignIn AppleWeb
-@inject NavigationManager Navigation
 
 <details class="section profile-collapsible" id="apple-section">
     <summary>@(link is not null ? "Sign in with Apple (linked)" : "Sign in with Apple")</summary>
@@ -33,10 +32,14 @@
     else if (AppleWeb.IsEnabled)
     {
         <div class="field-group">
-            <div class="field-actions">
+            @* The same antiforgery POST the other providers' Link buttons make; a plain form, so the browser follows
+               /account/link's redirect to appleid.apple.com, which enhanced navigation cannot. *@
+            <form method="post" action="/account/link" data-enhance-nav="false" class="field-actions">
+                <AntiforgeryToken />
+                <input type="hidden" name="provider" value="apple" />
                 <span class="field-label">Apple ID</span>
-                <button class="btn-secondary" @onclick="StartLink">Link Apple ID</button>
-            </div>
+                <button type="submit" class="btn-secondary">Link Apple ID</button>
+            </form>
         </div>
         <p class="member-since">
             Link your Apple ID to sign in with Apple here and in the Blocwerk iPhone app. An Apple ID that already
@@ -67,9 +70,6 @@
         link = await Apple.FindLinkAsync(UserId);
         canUnlink = link is not null && await Apple.HasOtherSignInAsync(UserId);
     }
-
-    // A full navigation: /account/link 302s to appleid.apple.com, which enhanced navigation cannot follow.
-    private void StartLink() => Navigation.NavigateTo("/account/link?provider=apple", forceLoad: true);
 
     private async Task UnlinkAsync()
     {

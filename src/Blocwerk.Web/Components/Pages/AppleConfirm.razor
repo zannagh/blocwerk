@@ -1,0 +1,77 @@
+@page "/account/apple-confirm"
+@layout EmptyLayout
+@inject Blocwerk.Authentication.Apple.AppleWebSignIn AppleWeb
+@inject Blocwerk.Core.Abstractions.ICurrentUserService CurrentUser
+@inject IHttpContextAccessor HttpContextAccessor
+
+@* Static SSR, like the sign-in page: two plain form POSTs to the AccountController. A sign-in with another method
+   after a web Sign in with Apple whose Apple ID was linked in the app lands here; nothing is confirmed until the
+   owner answers. Without such a parked sign-in for this account the page has nothing to ask. *@
+
+<PageTitle>Confirm your Apple ID - Blocwerk</PageTitle>
+
+<div class="oauth-container">
+    <div class="header">
+        <h1>Blocwerk</h1>
+        <p>Sign in with Apple on the web</p>
+    </div>
+
+    @if (link is null)
+    {
+        <div class="oauth-notice" role="status">
+            <p>There is no Apple ID waiting for confirmation.</p>
+        </div>
+        <a class="provider-button password-submit" href="@Target">Continue</a>
+    }
+    else
+    {
+        <div class="oauth-notice" role="status">
+            <strong>Confirm the Apple ID linked from @(link.LinkedFrom ?? "the Blocwerk app") on
+                <time datetime="@link.LinkedAt.ToString("O")">@link.LinkedAt.ToString("d MMM yyyy, HH:mm 'UTC'")</time>?</strong>
+            <p>Confirm it if you linked it yourself: Sign in with Apple then works here too. If you did not, remove it,
+               and revoke that device's key under API keys on your profile.</p>
+        </div>
+        <div class="apple-confirm-actions" data-enhance-nav="false">
+            <form method="post" action="/account/apple-confirm">
+                <AntiforgeryToken />
+                <input type="hidden" name="returnUrl" value="@Target" />
+                <button type="submit" name="decision" value="confirm" class="provider-button password-submit">Confirm</button>
+            </form>
+            <form method="post" action="/account/apple-confirm">
+                <AntiforgeryToken />
+                <input type="hidden" name="returnUrl" value="@Target" />
+                <button type="submit" name="decision" value="remove" class="provider-button">Remove link</button>
+            </form>
+        </div>
+    }
+</div>
+
+@code {
+    private Blocwerk.Core.Entities.AppleLink? link;
+
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
+
+    // Only a local path comes back; anything else goes to the walls.
+    private string Target =>
+        !string.IsNullOrEmpty(ReturnUrl) && ReturnUrl.StartsWith('/') && !ReturnUrl.StartsWith("//") && !ReturnUrl.StartsWith("/\\")
+            ? ReturnUrl
+            : "/walls";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (HttpContextAccessor.HttpContext is not { } http)
+        {
+            return;
+        }
+
+        try
+        {
+            var user = await CurrentUser.GetCurrentUserAsync();
+            link = await AppleWeb.Confirmation.PendingAsync(http.Request, user.Id);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            link = null;
+        }
+    }
+}

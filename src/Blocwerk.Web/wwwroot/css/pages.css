@@ -69,6 +69,9 @@
     font-size: 0.9rem;
 }
 .oauth-notice p { margin: 6px 0 0; }
+.apple-confirm-actions { display: flex; flex-direction: column; gap: 12px; }
+.apple-confirm-actions .provider-button { width: 100%; justify-content: center; }
+a.provider-button.password-submit { justify-content: center; text-decoration: none; }
 
 .provider-button {
     display: flex; align-items: center; padding: 14px 16px;

@@ -11,6 +11,13 @@ namespace Blocwerk.Core.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<bool>(
+                name: "LinkedOnWeb",
+                table: "AppleLinks",
+                type: "boolean",
+                nullable: false,
+                defaultValue: false);
+
             migrationBuilder.AddColumn<DateTimeOffset>(
                 name: "WebConfirmedAt",
                 table: "AppleLinks",
@@ -21,6 +28,10 @@ namespace Blocwerk.Core.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropColumn(
+                name: "LinkedOnWeb",
+                table: "AppleLinks");
+
             migrationBuilder.DropColumn(
                 name: "WebConfirmedAt",
                 table: "AppleLinks");

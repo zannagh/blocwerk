@@ -29,19 +29,37 @@ public sealed class AppleWebConfirmationTests : IDisposable
         var (result, http) = await bed.AppleCallbackAsync(Sub);
 
         Assert.Equal("/oauth-select?apple=confirm", Assert.IsType<RedirectResult>(result).Url);
-        Assert.NotNull(AppleAccountControllerBed.SetCookie(http.Response, AppleConfirmCookie.Name));
+        Assert.NotNull(AppleAccountControllerBed.SetCookie(http.Response, AppleConfirmCookie.PlainName));
         await AssertNoSignInAsync();
     }
 
     [Fact]
-    public async Task AfterASignInWithThePassword_TheAppleIdOpensAWebSession()
+    public async Task ASignInWithThePassword_ConfirmsNothingByItself_ButAsksOnTheConfirmationPage()
     {
         var user = await AddUserAsync("Ada", passwordHash: "hash", appLinked: Sub);
         var (_, first) = await bed.AppleCallbackAsync(Sub);
-        var pending = AppleAccountControllerBed.SetCookie(first.Response, AppleConfirmCookie.Name);
 
-        var (controller, _) = bed.Controller(pending);
-        await controller.CompletePasswordSignInAsync(user, null, isPersistent: false);
+        var (asked, _) = await SignInWithPasswordAsync(user, first);
+
+        Assert.Equal("/account/apple-confirm?returnUrl=%2Fwalls", Assert.IsType<LocalRedirectResult>(asked).Url);
+        Assert.False(await bed.Harness.Trust.IsTrustedAsync(user.Id, Sub));
+        var (again, _) = await bed.AppleCallbackAsync(Sub);
+        Assert.Equal("/oauth-select?apple=confirm", Assert.IsType<RedirectResult>(again).Url);
+    }
+
+    [Fact]
+    public async Task ConfirmingOnThePage_LetsTheAppleIdOpenAWebSession()
+    {
+        var user = await AddUserAsync("Ada", passwordHash: "hash", appLinked: Sub);
+        var (_, first) = await bed.AppleCallbackAsync(Sub);
+        var (_, signedIn) = await SignInWithPasswordAsync(user, first);
+        bed.SignedInAs(user);
+
+        var (page, pageHttp) = bed.Controller(ConfirmCookie(signedIn));
+        var link = await bed.Harness.Web.Confirmation.PendingAsync(pageHttp.Request, user.Id);
+        Assert.Equal("iPhone: Ada's iPhone", link!.LinkedFrom);
+        var answer = await page.AppleConfirm("confirm", "/walls");
+        Assert.Equal("/walls", Assert.IsType<LocalRedirectResult>(answer).Url);
         bed.Authentication.ClearReceivedCalls();
 
         var (result, _) = await bed.AppleCallbackAsync(Sub);
@@ -52,14 +70,44 @@ public sealed class AppleWebConfirmationTests : IDisposable
     }
 
     [Fact]
+    public async Task RemovingOnThePage_UnlinksTheAppleId()
+    {
+        var user = await AddUserAsync("Ada", passwordHash: "hash", appLinked: Sub);
+        var (_, first) = await bed.AppleCallbackAsync(Sub);
+        var (_, signedIn) = await SignInWithPasswordAsync(user, first);
+        bed.SignedInAs(user);
+
+        var (page, _) = bed.Controller(ConfirmCookie(signedIn));
+        var answer = await page.AppleConfirm("remove", "/walls");
+
+        Assert.Equal("/profile?link=apple_removed", Assert.IsType<RedirectResult>(answer).Url);
+        Assert.False(await bed.Harness.Links.IsLinkedAsync(user.Id));
+    }
+
+    [Fact]
+    public async Task ThePage_AnswersNothing_BeforeASignInWithAnotherMethod()
+    {
+        var user = await AddUserAsync("Ada", passwordHash: "hash", appLinked: Sub);
+        var (_, first) = await bed.AppleCallbackAsync(Sub);
+        bed.SignedInAs(user);
+
+        var (page, pageHttp) = bed.Controller(ConfirmCookie(first));
+        Assert.Null(await bed.Harness.Web.Confirmation.PendingAsync(pageHttp.Request, user.Id));
+        await page.AppleConfirm("confirm", "/walls");
+
+        Assert.False(await bed.Harness.Trust.IsTrustedAsync(user.Id, Sub));
+    }
+
+    [Fact]
     public async Task ASignInToAnotherAccount_ConfirmsNothing()
     {
         await AddUserAsync("Ada", passwordHash: "hash", appLinked: Sub);
         var other = await AddUserAsync("Mallory", passwordHash: "hash");
         var (_, first) = await bed.AppleCallbackAsync(Sub);
 
-        var (controller, _) = bed.Controller(AppleAccountControllerBed.SetCookie(first.Response, AppleConfirmCookie.Name));
-        await controller.CompletePasswordSignInAsync(other, null, isPersistent: false);
+        var (asked, signedIn) = await SignInWithPasswordAsync(other, first);
+        Assert.Equal("/walls", Assert.IsType<LocalRedirectResult>(asked).Url);
+        Assert.Null(ConfirmCookie(signedIn));
         bed.Authentication.ClearReceivedCalls();
 
         var (result, _) = await bed.AppleCallbackAsync(Sub);
@@ -90,7 +138,10 @@ public sealed class AppleWebConfirmationTests : IDisposable
         var appleOnly = await AddUserAsync("NoOther", passwordHash: null, appLinked: "001.only", identifier: "NoOther");
         var withPassword = await AddUserAsync("Pw", passwordHash: "hash", appLinked: "001.pw");
 
+        var labelledWeb = await AddUserAsync("Label", passwordHash: "hash", appLinked: "001.label", linkedFrom: "Web");
+
         Assert.True(await bed.Harness.Trust.IsTrustedAsync(webLinked.Id, "001.web"));
+        Assert.False(await bed.Harness.Trust.IsTrustedAsync(labelledWeb.Id, "001.label"), "only the flag counts");
         Assert.True(await bed.Harness.Trust.IsTrustedAsync(madeByApple!.Id, "001.origin"));
         Assert.True(await bed.Harness.Trust.IsTrustedAsync(appleOnly.Id, "001.only"));
         Assert.False(await bed.Harness.Trust.IsTrustedAsync(withPassword.Id, "001.pw"));
@@ -144,7 +195,22 @@ public sealed class AppleWebConfirmationTests : IDisposable
         bed.Authentication.DidNotReceive().SignInAsync(
             Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<System.Security.Claims.ClaimsPrincipal>(), Arg.Any<AuthenticationProperties>());
 
-    private async Task<User> AddUserAsync(string name, string? passwordHash, string? appLinked = null, string? identifier = null)
+    /// <summary>A password sign-in of <paramref name="user"/> in the browser the Apple round trip <paramref name="after"/> ended in.</summary>
+    private async Task<(IActionResult Result, HttpContext Http)> SignInWithPasswordAsync(User user, HttpContext after)
+    {
+        var (controller, http) = bed.Controller(ConfirmCookie(after));
+        return (await controller.CompletePasswordSignInAsync(user, null, isPersistent: false), http);
+    }
+
+    private static string? ConfirmCookie(HttpContext http) =>
+        AppleAccountControllerBed.SetCookie(http.Response, AppleConfirmCookie.PlainName);
+
+    private async Task<User> AddUserAsync(
+        string name,
+        string? passwordHash,
+        string? appLinked = null,
+        string? identifier = null,
+        string linkedFrom = "iPhone: Ada's iPhone")
     {
         await using var db = bed.Harness.Db.CreateDbContext();
         var user = new User
@@ -161,7 +227,7 @@ public sealed class AppleWebConfirmationTests : IDisposable
                 UserId = user.Id,
                 Subject = appLinked,
                 LinkedAt = DateTimeOffset.UtcNow,
-                LinkedFrom = "iPhone: Ada's iPhone",
+                LinkedFrom = linkedFrom,
             });
         }
 

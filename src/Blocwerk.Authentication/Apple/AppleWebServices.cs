@@ -23,6 +23,7 @@ public static class AppleWebServices
         builder.Services.AddSingleton<AppleTokenClient>();
         builder.Services.AddScoped<AppleWebAccounts>();
         builder.Services.AddScoped<AppleWebTrust>();
+        builder.Services.AddScoped<AppleWebConfirmation>();
         builder.Services.AddScoped<AppleWebSignIn>();
         return builder;
     }

@@ -27,7 +27,7 @@ public sealed class AppleSignInService(
     IKioskContext? kioskContext = null,
     TimeProvider? clock = null) : IAppleSignInService
 {
-    /// <summary>What <see cref="AppleLink.LinkedFrom"/> says for an Apple ID linked on the web profile.</summary>
+    /// <summary>What <see cref="AppleLink.LinkedFrom"/> shows for an Apple ID linked on the web profile (display only).</summary>
     public const string WebLinkedFrom = "Web";
 
     private TimeProvider Clock => clock ?? TimeProvider.System;
@@ -107,7 +107,7 @@ public sealed class AppleSignInService(
             return AppleLinkOutcome.AlreadyLinked;
         }
 
-        db.AppleLinks.Add(new AppleLink { UserId = userId, Subject = subject, LinkedAt = Clock.GetUtcNow(), LinkedFrom = WebLinkedFrom });
+        db.AppleLinks.Add(new AppleLink { UserId = userId, Subject = subject, LinkedAt = Clock.GetUtcNow(), LinkedFrom = WebLinkedFrom, LinkedOnWeb = true });
         try
         {
             await db.SaveChangesAsync(ct);

@@ -18,14 +18,15 @@ public class AppleCallbackPartsTests
 
         Assert.True(store.Add("code-1", "state-1", "Ada Lovelace"));
         Assert.False(store.Add("code-1", "state-x", null));
-        Assert.True(store.TryTake("code-1", out var ticket));
+        Assert.False(store.TryTake("code-1", "state-x", out _));
+        Assert.True(store.TryTake("code-1", "state-1", out var ticket));
         Assert.Equal(("state-1", "Ada Lovelace"), (ticket.State, ticket.Name));
-        Assert.False(store.TryTake("code-1", out _));
+        Assert.False(store.TryTake("code-1", "state-1", out _));
 
         Assert.True(store.Add("code-2", "state-2", null));
         clock.Advance(AppleCallbackStore.Ttl + TimeSpan.FromSeconds(1));
-        Assert.False(store.TryTake("code-2", out _));
-        Assert.False(store.TryTake("never-parked", out _));
+        Assert.False(store.TryTake("code-2", "state-2", out _));
+        Assert.False(store.TryTake("never-parked", "state-1", out _));
         Assert.False(store.Add(new string('c', 513), "state", null));
     }
 

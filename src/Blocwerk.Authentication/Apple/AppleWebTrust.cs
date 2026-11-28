@@ -1,8 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Blocwerk.Core.AppleSignIn;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -35,7 +35,7 @@ public sealed class AppleWebTrust(
             return false;
         }
 
-        if (link.LinkedFrom == AppleSignInService.WebLinkedFrom || link.WebConfirmedAt is not null)
+        if (link.LinkedOnWeb || link.WebConfirmedAt is not null)
         {
             return true;
         }
@@ -74,6 +74,47 @@ public sealed class AppleWebTrust(
             logger.LogInformation("Apple ID of user {UserId} confirmed on the web", userId);
         }
 
+        return true;
+    }
+
+    /// <summary>
+    /// The link of <paramref name="subject"/> to <paramref name="userId"/> while it still waits for confirmation on the
+    /// web; null when it counts already or is gone.
+    /// </summary>
+    public async Task<AppleLink?> FindUnconfirmedAsync(Guid userId, string subject, CancellationToken ct = default)
+    {
+        if (await IsTrustedAsync(userId, subject, ct))
+        {
+            return null;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        db.CurrentUserId = Guid.Empty;
+        return await db.AppleLinks.AsNoTracking().FirstOrDefaultAsync(l => l.UserId == userId && l.Subject == subject, ct);
+    }
+
+    /// <summary>
+    /// Removes the link of <paramref name="subject"/> to <paramref name="userId"/> while it still waits for confirmation,
+    /// the owner's answer that they did not link it. False when there is no such unconfirmed link.
+    /// </summary>
+    public async Task<bool> RemoveUnconfirmedAsync(Guid userId, string subject, CancellationToken ct = default)
+    {
+        if (await FindUnconfirmedAsync(userId, subject, ct) is null)
+        {
+            return false;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        db.CurrentUserId = Guid.Empty;
+        var link = await db.AppleLinks.FirstOrDefaultAsync(l => l.UserId == userId && l.Subject == subject, ct);
+        if (link is null)
+        {
+            return false;
+        }
+
+        db.AppleLinks.Remove(link);
+        await db.SaveChangesAsync(ct);
+        logger.LogWarning("Apple ID of user {UserId} removed by its owner before confirmation on the web", userId);
         return true;
     }
 

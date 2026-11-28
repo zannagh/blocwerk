@@ -8,64 +8,86 @@ using Microsoft.AspNetCore.Http;
 namespace Blocwerk.Authentication.Apple;
 
 /// <summary>
-/// Carries a web Sign in with Apple that waits for confirmation (the account and the Apple ID, sealed with the
-/// data-protection key ring) to the next sign-in in the same browser, which confirms the link when it signs in to that
-/// account with another method.
+/// Carries a web Sign in with Apple that waits for its owner's decision (the account, the Apple ID, and whether a
+/// sign-in to that account has followed, sealed with the data-protection key ring) through the next sign-in in the same
+/// browser to the confirmation page.
 /// </summary>
 /// <remarks>
-/// Written only by a verified Apple round trip that ended in this browser. It confirms nothing by itself: the password,
-/// TOTP or provider sign-in that follows must open the same account. It lives fifteen minutes and is spent by that
-/// sign-in either way.
+/// Written only by a verified Apple round trip that ended in this browser. It decides nothing by itself: the password,
+/// TOTP or provider sign-in that follows must open the same account to mark it signed in, and then the owner confirms
+/// or removes the link on the page. It lives fifteen minutes. Over https it is <c>__Host-</c> and Secure; plain http
+/// (local development) gets the same cookie without them, as the OAuth round-trip cookie does.
 /// </remarks>
 public sealed class AppleConfirmCookie(IDataProtectionProvider dataProtection, TimeProvider? clock = null)
 {
-    /// <summary>The cookie's name.</summary>
-    public const string Name = "__Host-bw_apple_confirm";
+    /// <summary>The cookie's name over https.</summary>
+    public const string SecureName = "__Host-bw_apple_confirm";
 
-    /// <summary>How long the confirmation may take.</summary>
+    /// <summary>The cookie's name over plain http (local development), where a Secure cookie is dropped.</summary>
+    public const string PlainName = "bw_apple_confirm";
+
+    /// <summary>How long the decision may take.</summary>
     public static readonly TimeSpan Ttl = TimeSpan.FromMinutes(15);
 
-    private const string Purpose = "Blocwerk.AppleConfirm.v1";
+    private const string Purpose = "Blocwerk.AppleConfirm.v2";
 
     private readonly IDataProtector protector = dataProtection.CreateProtector(Purpose);
 
     private TimeProvider Clock => clock ?? TimeProvider.System;
 
-    /// <summary>Writes the cookie for <paramref name="userId"/> and <paramref name="subject"/>.</summary>
-    public void Write(HttpResponse response, Guid userId, string subject)
+    /// <summary>Writes the cookie for <paramref name="pending"/>, valid for <see cref="Ttl"/> from now.</summary>
+    public void Write(HttpResponse response, AppleConfirmPending pending)
     {
         var expires = Clock.GetUtcNow().Add(Ttl).ToUnixTimeSeconds();
-        response.Cookies.Append(Name, protector.Protect($"{userId:N}|{expires}|{subject}"), Options(Ttl));
+        var payload = $"{pending.UserId:N}|{expires}|{(pending.SignedIn ? 1 : 0)}|{pending.Subject}";
+        var secure = response.HttpContext.Request.IsHttps;
+        response.Cookies.Append(NameFor(secure), protector.Protect(payload), Options(Ttl, secure));
     }
 
     /// <summary>True when the request carries the cookie; reads nothing and costs nothing.</summary>
-    public static bool IsPresent(HttpRequest request) => request.Cookies.ContainsKey(Name);
+    public static bool IsPresent(HttpRequest request) => request.Cookies.ContainsKey(NameFor(request.IsHttps));
 
-    /// <summary>
-    /// The pending account and Apple ID when the request carries a sealed, unexpired cookie; otherwise null. Deletes the
-    /// cookie either way.
-    /// </summary>
-    public (Guid UserId, string Subject)? Take(HttpRequest request, HttpResponse response)
+    /// <summary>The cookie's name for a request over https or plain http.</summary>
+    public static string NameFor(bool secure) => secure ? SecureName : PlainName;
+
+    /// <summary>The pending decision when the request carries a sealed, unexpired cookie; otherwise null.</summary>
+    public AppleConfirmPending? Peek(HttpRequest request) =>
+        request.Cookies.TryGetValue(NameFor(request.IsHttps), out var raw) ? Read(raw) : null;
+
+    /// <summary>As <see cref="Peek"/>, and deletes the cookie either way.</summary>
+    public AppleConfirmPending? Take(HttpRequest request, HttpResponse response)
     {
-        if (!request.Cookies.TryGetValue(Name, out var raw) || string.IsNullOrEmpty(raw))
+        var secure = request.IsHttps;
+        if (!request.Cookies.TryGetValue(NameFor(secure), out var raw) || string.IsNullOrEmpty(raw))
         {
             return null;
         }
 
-        response.Cookies.Delete(Name, Options(null));
+        response.Cookies.Delete(NameFor(secure), Options(null, secure));
+        return Read(raw);
+    }
+
+    private AppleConfirmPending? Read(string? raw)
+    {
+        if (string.IsNullOrEmpty(raw))
+        {
+            return null;
+        }
+
         try
         {
-            var parts = protector.Unprotect(raw).Split('|', 3);
-            if (parts.Length != 3
+            var parts = protector.Unprotect(raw).Split('|', 4);
+            if (parts.Length != 4
                 || !Guid.TryParseExact(parts[0], "N", out var userId)
                 || !long.TryParse(parts[1], out var expires)
                 || DateTimeOffset.FromUnixTimeSeconds(expires) < Clock.GetUtcNow()
-                || string.IsNullOrEmpty(parts[2]))
+                || parts[2] is not ("0" or "1")
+                || string.IsNullOrEmpty(parts[3]))
             {
                 return null;
             }
 
-            return (userId, parts[2]);
+            return new AppleConfirmPending(userId, parts[3], parts[2] == "1");
         }
         catch (CryptographicException)
         {
@@ -73,10 +95,10 @@ public sealed class AppleConfirmCookie(IDataProtectionProvider dataProtection, T
         }
     }
 
-    private static CookieOptions Options(TimeSpan? maxAge) => new()
+    private static CookieOptions Options(TimeSpan? maxAge, bool secure) => new()
     {
         HttpOnly = true,
-        Secure = true,
+        Secure = secure,
         SameSite = SameSiteMode.Lax,
         IsEssential = true,
         Path = "/",

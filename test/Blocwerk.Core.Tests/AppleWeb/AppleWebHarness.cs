@@ -57,8 +57,7 @@ internal sealed class AppleWebHarness : IDisposable
             new AppleSignInSettings { WebAudiences = [AppleWebTestKeys.ServicesId] },
             Accounts,
             Links,
-            Trust,
-            new AppleConfirmCookie(new EphemeralDataProtectionProvider()));
+            new AppleWebConfirmation(Trust, new AppleConfirmCookie(new EphemeralDataProtectionProvider())));
     }
 
     public FakeApple Apple { get; } = new();
