@@ -1,5 +1,4 @@
 using Blocwerk.Authentication.Kiosk;
-using Blocwerk.Authentication.Resources;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Entities;
 using Microsoft.AspNetCore.Authorization;
@@ -67,17 +66,11 @@ public partial class AccountController
         // callback it started. Without that binding an abandoned step-up sat in the cookie jar for ten
         // minutes and swallowed the next callback of any kind — an account-link in another tab came
         // back as a step-up mismatch and was silently lost.
-        var state = Guid.NewGuid().ToString();
+        var state = BeginRoundTrip(provider);
 
         var expiresAt = DateTimeOffset.UtcNow.Add(ReauthIntentTtl).ToUnixTimeSeconds();
         var payload = $"{currentUser.Id:N}|{provider}|{expiresAt}|{state}";
         Response.Cookies.Append(ReauthIntentCookieName, _reauthProtector.Protect(payload), ReauthIntentCookieOptions());
-
-        _redirectUriProvider.AddRedirectUri(state, new RedirectSettings
-        {
-            Uri = $"{BaseUrl}/account/callback",
-            Provider = provider,
-        });
 
         return RedirectToProviderOr(provider, state, $"{AccountReauthRoutes.DeleteAccountPath}?reauth_error=unavailable");
     }
@@ -87,7 +80,7 @@ public partial class AccountController
     /// account that is still signed in. On a match a single-use ticket is issued and handed back to
     /// the page; on anything else nothing is issued and the page stays gated.
     /// </summary>
-    private async Task<IActionResult> HandleReauthCallbackAsync(string code, Guid reauthUserId)
+    private async Task<IActionResult> HandleReauthCallbackAsync(string code, Guid reauthUserId, string provider)
     {
         // Single-use: drop the intent up front so a replayed callback cannot mint a second ticket.
         Response.Cookies.Delete(ReauthIntentCookieName, ReauthIntentCookieDeleteOptions());
@@ -117,7 +110,7 @@ public partial class AccountController
             return Redirect($"{AccountReauthRoutes.DeleteAccountPath}?reauth_error=mismatch");
         }
 
-        var info = await ExchangeCodeForIdentityAsync(code);
+        var info = await ExchangeCodeForIdentityAsync(code, provider);
         if (info is null)
         {
             return Redirect($"{AccountReauthRoutes.DeleteAccountPath}?reauth_error=failed");
