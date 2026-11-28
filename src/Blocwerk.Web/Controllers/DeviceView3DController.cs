@@ -70,13 +70,28 @@ public sealed class DeviceView3DController(
             return Conflict(new ApiErrorResponse(NotOpenMessage));
         }
 
+        if (User.GetApiKeyId() is not { } keyId)
+        {
+            return Unauthorized();
+        }
+
         var user = await currentUser.GetCurrentUserAsync();
-        var link = await sessions.CreateAsync(
-            user.Id,
-            wallId,
-            body?.BoulderId,
-            (linkId, redeemBy) => tokens.Issue(new View3DSessionClaims(linkId, user.Id, wallId, body?.BoulderId, redeemBy)),
-            ct);
+        View3DSessionLink? link;
+        try
+        {
+            link = await sessions.CreateAsync(
+                user.Id,
+                keyId,
+                wallId,
+                body?.BoulderId,
+                (linkId, redeemBy) => tokens.Issue(new View3DSessionClaims(linkId, user.Id, wallId, body?.BoulderId, redeemBy)),
+                ct);
+        }
+        catch (View3DSessionLimitException ex)
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests, new ApiErrorResponse(ex.Message));
+        }
+
         if (link is null)
         {
             return NotFound();

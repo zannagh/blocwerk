@@ -61,4 +61,10 @@ public class WallVisitLink
     /// within a minute; its visit lasts until <see cref="ExpiresAt"/>). Null: usable until <see cref="ExpiresAt"/>.
     /// </summary>
     public DateTimeOffset? RedeemBy { get; set; }
+
+    /// <summary>
+    /// The device key a 3D view link was made with: the view ends when that key is revoked or expires. Null for
+    /// visitor links.
+    /// </summary>
+    public Guid? ApiKeyId { get; set; }
 }

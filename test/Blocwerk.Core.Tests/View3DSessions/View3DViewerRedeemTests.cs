@@ -8,9 +8,10 @@ using Blocwerk.Core.Visits;
 namespace Blocwerk.Core.Tests.View3DSessions;
 
 /// <summary>
-/// Opening a 3D view URL: the token is redeemed once into a Secure, HttpOnly, Lax visit cookie and the browser lands on
-/// the page without it; the cookie opens the 3D page and its data only, not another page, wall or API; a used, late or
-/// other-wall token sets nothing; a member who left loses the view.
+/// Opening a 3D view URL: the token is redeemed once into the Secure, HttpOnly, Lax <c>blocwerk-view3d</c> cookie and the
+/// browser lands on the page without it; the cookie counts on the 3D page and its data only and is ignored everywhere
+/// else; a visitor link's cookie is never touched; a used, late or other-wall token sets nothing; a member who left or
+/// a revoked device key ends the view.
 /// </summary>
 public sealed class View3DViewerRedeemTests
 {
@@ -32,7 +33,7 @@ public sealed class View3DViewerRedeemTests
         Assert.Contains("httponly", setCookie);
         Assert.Contains("secure", setCookie);
         Assert.Contains("samesite=lax", setCookie);
-        var cookie = View3DViewerTestHost.VisitCookie(redeemed);
+        var cookie = View3DViewerTestHost.SetCookie(redeemed);
 
         Assert.Equal(f.WallId.ToString(), await View3DViewerTestHost.BodyAsync(await host.GetAsync($"/walls/{f.WallId}/3d", cookie)));
         Assert.Equal(HttpStatusCode.OK, (await host.GetAsync($"/api/walls/{f.WallId}/d/view3d/abc", cookie)).StatusCode);
@@ -40,7 +41,7 @@ public sealed class View3DViewerRedeemTests
     }
 
     [Fact]
-    public async Task TheCookie_ReachesNoOtherPageWallOrApi()
+    public async Task TheCookie_IsIgnoredOnEveryOtherPageWallAndApi()
     {
         using var harness = new WallTestHarness();
         var f = await View3DSessionFixture.CreateAsync(harness);
@@ -54,8 +55,45 @@ public sealed class View3DViewerRedeemTests
                      $"/api/walls/{other}/d/view3d/abc", "/api/v1/me/profile",
                  })
         {
-            Assert.Equal(HttpStatusCode.Forbidden, (await host.GetAsync(path, cookie)).StatusCode);
+            var response = await host.GetAsync(path, cookie);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("none", await View3DViewerTestHost.BodyAsync(response));
         }
+    }
+
+    [Fact]
+    public async Task AVisitorLinksCookie_IsNeverTouched()
+    {
+        using var harness = new WallTestHarness();
+        var f = await View3DSessionFixture.CreateAsync(harness);
+        await using var host = await View3DViewerTestHost.StartAsync(f);
+        var visits = VisitFixture.Service(harness, new VisitTestClock(DateTimeOffset.UtcNow));
+        var visitLink = await visits.CreateAsync(f.WallId);
+        var grant = await visits.RedeemAsync(visitLink.Token, Guid.NewGuid());
+        var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        new Blocwerk.Authentication.Kiosk.VisitGrantCookie(View3DSessionFixture.Protection).Write(http, grant!);
+        var visitCookie = http.Response.Headers.SetCookie.ToString().Split(';')[0];
+        var link = await f.CreateAsync();
+
+        var redeemed = await host.GetAsync($"/walls/{f.WallId}/3d?vt={Uri.EscapeDataString(link!.Token)}", visitCookie);
+
+        Assert.Equal(HttpStatusCode.Redirect, redeemed.StatusCode);
+        Assert.Null(View3DViewerTestHost.SetCookie(redeemed, Blocwerk.Authentication.Kiosk.VisitGrantCookie.Name));
+        var both = visitCookie + "; " + View3DViewerTestHost.SetCookie(redeemed);
+        Assert.Equal(f.WallId.ToString(), await View3DViewerTestHost.BodyAsync(await host.GetAsync($"/walls/{f.WallId}", both)));
+    }
+
+    [Fact]
+    public async Task ARevokedDeviceKey_EndsTheView()
+    {
+        using var harness = new WallTestHarness();
+        var f = await View3DSessionFixture.CreateAsync(harness);
+        await using var host = await View3DViewerTestHost.StartAsync(f);
+        var cookie = await RedeemAsync(host, f);
+
+        await f.RevokeDeviceKeyAsync();
+
+        Assert.Equal("none", await View3DViewerTestHost.BodyAsync(await host.GetAsync($"/walls/{f.WallId}/3d", cookie)));
     }
 
     [Fact]
@@ -77,7 +115,7 @@ public sealed class View3DViewerRedeemTests
         foreach (var response in new[] { lateResponse, wrongWall, forged })
         {
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-            Assert.Null(View3DViewerTestHost.VisitCookie(response));
+            Assert.Null(View3DViewerTestHost.SetCookie(response));
         }
     }
 
@@ -111,6 +149,6 @@ public sealed class View3DViewerRedeemTests
     {
         var link = await f.CreateAsync();
         var response = await host.GetAsync($"/walls/{f.WallId}/3d?vt={Uri.EscapeDataString(link!.Token)}");
-        return View3DViewerTestHost.VisitCookie(response)!;
+        return View3DViewerTestHost.SetCookie(response)!;
     }
 }

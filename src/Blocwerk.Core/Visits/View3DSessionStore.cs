@@ -16,8 +16,9 @@ namespace Blocwerk.Core.Visits;
 /// </summary>
 /// <remarks>
 /// Only the token's hash is stored. The token itself is made by the caller (signed, binding link, member, wall and
-/// boulder), so this store never sees a device key and nothing here is derived from one. Whether the member may still
-/// see the wall is checked again when the link is used, and on every request after (<see cref="VisitGrantCheck"/>).
+/// boulder), so nothing here is derived from the device key; only the key's id is kept, so the view ends with the key.
+/// Whether the member may still see the wall and the key still works is checked again when the link is used, on every
+/// request after (<see cref="VisitGrantCheck"/>) and every minute in the circuit.
 /// </remarks>
 public sealed class View3DSessionStore(
     IDbContextFactory<BlocwerkDbContext> contexts,
@@ -30,6 +31,9 @@ public sealed class View3DSessionStore(
     /// <summary>How long the 3D view's visit lasts, counted from when the link was made.</summary>
     public static readonly TimeSpan ViewLifetime = TimeSpan.FromHours(1);
 
+    /// <summary>Live 3D view sessions (unused links still in their window, and visits still on) one member may hold.</summary>
+    public const int MaxLiveSessions = 10;
+
     /// <summary>How long a row is kept after its visit ended, then deleted when the next link is made.</summary>
     public static readonly TimeSpan Retention = TimeSpan.FromDays(1);
 
@@ -40,8 +44,10 @@ public sealed class View3DSessionStore(
     /// opening on <paramref name="boulderId"/>; null when that boulder is not on the wall. <paramref name="makeToken"/>
     /// signs the token for the new link's id and redeem deadline.
     /// </summary>
+    /// <exception cref="View3DSessionLimitException">The member holds <see cref="MaxLiveSessions"/> live sessions.</exception>
     public async Task<View3DSessionLink?> CreateAsync(
         Guid userId,
+        Guid apiKeyId,
         Guid wallId,
         Guid? boulderId,
         Func<Guid, DateTimeOffset, string> makeToken,
@@ -59,6 +65,14 @@ public sealed class View3DSessionStore(
         await db.WallVisitLinks
             .Where(l => l.Scope == WallVisitScope.View3D && l.ExpiresAt < now - Retention)
             .ExecuteDeleteAsync(ct);
+        var live = await db.WallVisitLinks.CountAsync(
+            l => l.Scope == WallVisitScope.View3D && l.CreatedByUserId == userId && l.ExpiresAt > now
+                 && (l.RedemptionId != null || l.RedeemBy > now),
+            ct);
+        if (live >= MaxLiveSessions)
+        {
+            throw new View3DSessionLimitException();
+        }
 
         var link = new WallVisitLink
         {
@@ -70,6 +84,7 @@ public sealed class View3DSessionStore(
             RedeemBy = now + RedeemWindow,
             Scope = WallVisitScope.View3D,
             BoulderId = boulderId,
+            ApiKeyId = apiKeyId,
         };
         var token = makeToken(link.Id, link.RedeemBy.Value);
         link.TokenHash = VisitLinkTokens.Hash(token);
@@ -95,6 +110,7 @@ public sealed class View3DSessionStore(
             .Where(l => l.Id == linkId && l.TokenHash == hash && l.WallId == wallId && l.Scope == WallVisitScope.View3D)
             .Where(l => l.RedemptionId == null && l.RedeemBy > now && l.ExpiresAt > now)
             .Where(VisitLinkCreators.StillMayInvite(db))
+            .Where(View3DLinkKeys.StillLive(db, now))
             .ExecuteUpdateAsync(
                 s => s.SetProperty(l => l.RedemptionId, (Guid?)claim).SetProperty(l => l.RedeemedAt, (DateTimeOffset?)now),
                 CancellationToken.None);

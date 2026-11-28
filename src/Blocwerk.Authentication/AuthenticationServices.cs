@@ -75,6 +75,7 @@ public static class AuthenticationServices
 
         // The app's 3D view token (View3D/View3DSessionToken): its own Data Protection purpose, stateless like the cookie.
         app.Services.AddSingleton<View3D.View3DSessionToken>();
+        app.Services.AddSingleton<View3D.View3DGrantCookie>();
         app.Services.AddScoped<IKioskContext, KioskContext>();
         app.Services.AddScoped<KioskKeyValidator>();
         app.Services.AddScoped<IDeviceKeyValidator, DeviceKeys.DeviceKeyValidator>();
@@ -232,10 +233,9 @@ public static class AuthenticationServices
         // IKioskContext for the request.
         app.UseMiddleware<KioskRestrictionMiddleware>();
 
-        // The app's 3D view: redeem a one-time token into a visit cookie of 3D scope, then hold such a session to its
-        // wall's 3D page and data (View3DViewerPaths).
+        // The app's 3D view: redeem a one-time token into the blocwerk-view3d cookie, which KioskContext honours only on
+        // its wall's 3D paths (View3DViewerPaths).
         app.UseMiddleware<View3D.View3DSessionRedeemMiddleware>();
-        app.UseMiddleware<View3D.View3DViewerGateMiddleware>();
 
         app.UseAuthorization();
         app.UseAntiforgery();

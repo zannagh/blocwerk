@@ -19,8 +19,9 @@ internal static partial class ApiDocsData
             "{\n  \"boulderId\": \"<guid or null>\"\n}",
             "{\n  \"url\": \"https://…/walls/<wallId>/3d?boulder=<id>&vt=<token>\",\n  \"expiresAt\": \"…\"\n}",
             "Device key only; per-key write limit. Members; 404 otherwise and for a boulder of another wall; 409 { message } "
-                + "unless the status is Ok. Open the URL within expiresAt (a minute); it works once. It sets an HttpOnly, "
-                + "Secure, SameSite=Lax cookie that shows this wall's 3D page, read-only, for an hour, and reaches no other "
-                + "page, wall or API. No Authorization header is needed in the web view."),
+                + "unless the status is Ok; 429 past 10 live sessions. Open the URL within expiresAt (a minute); it works once. "
+                + "It sets an HttpOnly, Secure, SameSite=Lax cookie (blocwerk-view3d) that shows this wall's 3D page, "
+                + "read-only, for an hour or until the device key is revoked, and counts nowhere else. No Authorization "
+                + "header is needed in the web view."),
     ];
 }
