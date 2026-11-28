@@ -78,13 +78,6 @@ public partial class ProfileAccountPane
     private bool IsProviderLinked(string providerKey) =>
         LinkedProviders.Any(p => string.Equals(p, providerKey, StringComparison.OrdinalIgnoreCase));
 
-    private void StartLink(string provider)
-    {
-        // Full navigation (not enhanced): /account/link 302s to a cross-origin OAuth provider, which
-        // Blazor's fetch-based enhanced navigation cannot follow.
-        Navigation.NavigateTo($"/account/link?provider={Uri.EscapeDataString(provider)}", forceLoad: true);
-    }
-
     private async Task SavePasswordAsync()
     {
         savingPassword = true;

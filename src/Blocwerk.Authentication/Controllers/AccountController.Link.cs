@@ -1,5 +1,4 @@
 using Blocwerk.Authentication.Kiosk;
-using Blocwerk.Authentication.Resources;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -25,13 +24,18 @@ public partial class AccountController
 
     /// <summary>
     /// Starts an account-link round-trip for the signed-in user. Stashes a signed, short-lived,
-    /// single-use "link intent" (who + which provider) in a cookie that rides alongside the normal
-    /// OAuth flow, then redirects to the provider exactly as a login would — /account/callback reads
-    /// the cookie and links instead of signing in.
+    /// single-use "link intent" (who + which provider + which round trip) in a cookie that rides
+    /// alongside the normal OAuth flow, then redirects to the provider exactly as a login would —
+    /// /account/callback reads the cookie and links instead of signing in.
     /// </summary>
-    [HttpGet("/account/link")]
+    /// <remarks>
+    /// A POST with an antiforgery token, like the step-up start: planting a link intent on a
+    /// signed-in browser is not something a third-party page gets to do with a top-level navigation.
+    /// </remarks>
+    [HttpPost("/account/link")]
     [Authorize]
-    public async Task<IActionResult> Link([FromQuery] string provider)
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Link([FromForm] string provider)
     {
         // A session signed in with an API key may not attach another login: that would turn a leaked
         // key into a permanent way into the account. Refused again on the callback below.
@@ -55,29 +59,47 @@ public partial class AccountController
             return Redirect("/account/login");
         }
 
+        // The intent is bound to THIS round trip's state, as the step-up intent is: it can only ever
+        // claim the callback it started, never one that arrives in the same browser from elsewhere.
+        var state = BeginRoundTrip(provider);
         var expiresAt = DateTimeOffset.UtcNow.Add(LinkIntentTtl).ToUnixTimeSeconds();
-        var payload = $"{currentUser.Id:N}|{provider}|{expiresAt}";
+        var payload = $"{currentUser.Id:N}|{provider}|{expiresAt}|{state}";
         Response.Cookies.Append(LinkIntentCookieName, _linkProtector.Protect(payload), LinkIntentCookieOptions());
-
-        var state = Guid.NewGuid().ToString();
-        _redirectUriProvider.AddRedirectUri(state, new RedirectSettings
-        {
-            Uri = $"{BaseUrl}/account/callback",
-            Provider = provider,
-        });
 
         return RedirectToProviderOr(provider, state, "/profile?link=unavailable");
     }
+
+    /// <summary>
+    /// The old link URL. A GET changes nothing: it only goes to the profile page, where linking is a form.
+    /// </summary>
+    [HttpGet("/account/link")]
+    [AllowAnonymous]
+    public IActionResult LinkByGet() => Redirect("/profile");
 
     /// <summary>
     /// The account-link branch of /account/callback: resolves the returned provider identity and links
     /// it, reports it already linked, or merges the other account into the current one. Never signs in
     /// as the provider identity.
     /// </summary>
-    private async Task<IActionResult> HandleLinkCallbackAsync(string code, Guid linkUserId, string linkProvider)
+    private async Task<IActionResult> HandleLinkCallbackAsync(
+        string code,
+        Guid linkUserId,
+        string linkProvider,
+        string roundTripProvider)
     {
         // Single-use: drop the intent cookie up front so a replay can't re-trigger a link/merge.
         Response.Cookies.Delete(LinkIntentCookieName, LinkIntentCookieDeleteOptions());
+
+        // A link started for one provider completes with that provider only.
+        if (!string.Equals(linkProvider, roundTripProvider, StringComparison.Ordinal))
+        {
+            Log.Warning(
+                "[Web Authentication] Account-link refused for user {UserId}: started for {LinkProvider}, returned from {Provider}.",
+                linkUserId,
+                linkProvider,
+                roundTripProvider);
+            return Redirect("/profile?link=error");
+        }
 
         // A kiosk session may not attach a provider identity — a permanent takeover that would
         // outlive the 30 minutes by years. This refusal lives HERE rather than on the route, because
@@ -120,7 +142,7 @@ public partial class AccountController
             return Redirect("/profile?link=error");
         }
 
-        var info = await ExchangeCodeForIdentityAsync(code);
+        var info = await ExchangeCodeForIdentityAsync(code, linkProvider);
         if (info is null)
         {
             return Redirect("/profile?link=error");
@@ -204,13 +226,23 @@ public partial class AccountController
     }
 
     /// <summary>
-    /// Reads and validates the link-intent cookie. Returns false (and leaves the login path untouched)
-    /// when the cookie is absent, tampered, malformed or expired.
+    /// Reads and validates the link-intent cookie against the callback it arrived on. Returns false
+    /// (and leaves the login path untouched) when the cookie is absent, tampered, malformed, expired,
+    /// or belongs to a DIFFERENT round trip.
     /// </summary>
-    private bool TryReadLinkIntent(out Guid userId, out string provider)
+    /// <remarks>
+    /// A mismatched intent is left in place, as the step-up's is: the tab that started it may still
+    /// come back and finish, and it expires on its own within ten minutes either way.
+    /// </remarks>
+    private bool TryReadLinkIntent(string callbackState, out Guid userId, out string provider)
     {
         userId = Guid.Empty;
         provider = string.Empty;
+
+        if (string.IsNullOrEmpty(callbackState))
+        {
+            return false;
+        }
 
         if (!Request.Cookies.TryGetValue(LinkIntentCookieName, out var raw) || string.IsNullOrEmpty(raw))
         {
@@ -221,9 +253,14 @@ public partial class AccountController
         {
             var decoded = _linkProtector.Unprotect(raw);
             var parts = decoded.Split('|');
-            if (parts.Length != 3
+            if (parts.Length != 4
                 || !Guid.TryParseExact(parts[0], "N", out var parsedUser)
                 || !long.TryParse(parts[2], out var expiresAtUnix))
+            {
+                return false;
+            }
+
+            if (!string.Equals(parts[3], callbackState, StringComparison.Ordinal))
             {
                 return false;
             }
