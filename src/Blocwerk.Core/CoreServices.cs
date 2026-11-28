@@ -198,6 +198,7 @@ public static class CoreServices
         builder.Services.AddScoped<Services.Membership.IWallMembershipService, Services.Membership.WallMembershipService>();
         builder.Services.AddScoped<IDeviceLinkService, DeviceLinkService>();
         builder.AddAppleSignIn();
+        builder.Services.AddScoped<Visits.View3DSessionStore>();
         builder.Services.AddScoped<IWallSegmentService, WallSegmentService>();
         builder.Services.AddScoped<IWallGlyphService, WallGlyphService>();
         builder.Services.AddScoped<IHoldOutlineUpgradeService, HoldOutlineUpgradeService>();

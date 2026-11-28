@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Visits;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -24,6 +25,7 @@ public sealed class VisitGrantCookie
 
     private const string ProtectorPurpose = "blocwerk.visit.grant";
     private const string PayloadVersion = "v1";
+    private const string ScopedPayloadVersion = "v2";
 
     private readonly IDataProtector protector;
 
@@ -36,8 +38,13 @@ public sealed class VisitGrantCookie
     public void Write(HttpContext context, VisitGrant grant)
     {
         var payload = protector.Protect(
-            $"{PayloadVersion}:{grant.LinkId:N}:{grant.WallId:N}:{grant.RedemptionId:N}:{grant.ExpiresAt.ToUnixTimeSeconds()}");
-        context.Response.Cookies.Append(Name, payload, BuildOptions(context, grant.ExpiresAt));
+            $"{ScopedPayloadVersion}:{grant.LinkId:N}:{grant.WallId:N}:{grant.RedemptionId:N}:{grant.ExpiresAt.ToUnixTimeSeconds()}"
+            + $":{(int)grant.Scope}:{grant.CreatorId ?? Guid.Empty:N}");
+        var options = BuildOptions(context, grant.ExpiresAt);
+
+        // The 3D view's cookie is always Secure: it is only ever set over the instance's own https origin.
+        options.Secure |= grant.Scope == WallVisitScope.View3D;
+        context.Response.Cookies.Append(Name, payload, options);
     }
 
     /// <summary>Removes the cookie, for instance once the visit has ended.</summary>
@@ -73,6 +80,11 @@ public sealed class VisitGrantCookie
     private static VisitGrant? Parse(string payload)
     {
         var parts = payload.Split(':');
+        if (parts.Length == 7 && parts[0] == ScopedPayloadVersion)
+        {
+            return ParseScoped(parts);
+        }
+
         if (parts.Length != 5
             || parts[0] != PayloadVersion
             || !Guid.TryParseExact(parts[1], "N", out var linkId)
@@ -84,6 +96,29 @@ public sealed class VisitGrantCookie
         }
 
         return new VisitGrant(linkId, wallId, redemptionId, DateTimeOffset.FromUnixTimeSeconds(expiresUnixSeconds));
+    }
+
+    /// <summary>A v2 payload: the v1 fields, then the scope and the link's maker.</summary>
+    private static VisitGrant? ParseScoped(string[] parts)
+    {
+        if (!Guid.TryParseExact(parts[1], "N", out var linkId)
+            || !Guid.TryParseExact(parts[2], "N", out var wallId)
+            || !Guid.TryParseExact(parts[3], "N", out var redemptionId)
+            || !long.TryParse(parts[4], out var expiresUnixSeconds)
+            || !int.TryParse(parts[5], out var scope)
+            || !Enum.IsDefined((WallVisitScope)scope)
+            || !Guid.TryParseExact(parts[6], "N", out var creatorId))
+        {
+            return null;
+        }
+
+        return new VisitGrant(
+            linkId,
+            wallId,
+            redemptionId,
+            DateTimeOffset.FromUnixTimeSeconds(expiresUnixSeconds),
+            (WallVisitScope)scope,
+            creatorId == Guid.Empty ? null : creatorId);
     }
 
     private static CookieOptions BuildOptions(HttpContext context, DateTimeOffset? expires)

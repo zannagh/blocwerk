@@ -130,6 +130,7 @@ internal static partial class ApiDocsData
             .. DeviceProfileEndpoints,
             .. DeviceAppleEndpoints,
             .. DeviceWallEndpoints,
+            .. DeviceView3DEndpoints,
             .. DeviceMediaEndpoints,
             .. DeviceActivityEndpoints,
             .. DeviceSetterEndpoints,
