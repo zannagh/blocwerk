@@ -48,6 +48,15 @@ public interface IKioskContext
     DateTimeOffset? VisitorExpiresAt { get; }
 
     /// <summary>
+    /// What the visit opens (<see cref="VisitorWallId"/> set): the whole wall, or only its 3D view, which the
+    /// viewer-scope gate holds to the 3D page and its geometry and imagery.
+    /// </summary>
+    Enums.WallVisitScope VisitorScope => Enums.WallVisitScope.Wall;
+
+    /// <summary>The member a 3D view's visit was opened for, or null: the 3D view applies their update-mode standing.</summary>
+    Guid? VisitorCreatorId => null;
+
+    /// <summary>
     /// Resolves the kiosk state from the underlying cookies/principal. Idempotent, and cached for
     /// the lifetime of the scope. Call it once at the start of a request and at circuit open so the
     /// synchronous members above are never read before they are populated.

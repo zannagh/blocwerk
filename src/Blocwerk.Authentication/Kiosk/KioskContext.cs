@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Visits;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -105,6 +106,24 @@ public sealed class KioskContext : IKioskContext
         {
             EnsureInitialized();
             return visit?.ExpiresAt;
+        }
+    }
+
+    public WallVisitScope VisitorScope
+    {
+        get
+        {
+            EnsureInitialized();
+            return visit?.Scope ?? WallVisitScope.Wall;
+        }
+    }
+
+    public Guid? VisitorCreatorId
+    {
+        get
+        {
+            EnsureInitialized();
+            return visit?.CreatorId;
         }
     }
 

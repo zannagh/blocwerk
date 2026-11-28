@@ -49,7 +49,9 @@ public sealed class WallVisitService(
 
         var now = Clock.GetUtcNow();
         var since = now - TimeSpan.FromHours(1);
-        var recent = await db.WallVisitLinks.CountAsync(l => l.CreatedByUserId == user.Id && l.CreatedAt > since, ct);
+        var recent = await db.WallVisitLinks.CountAsync(
+            l => l.CreatedByUserId == user.Id && l.CreatedAt > since && l.Scope == WallVisitScope.Wall,
+            ct);
         if (recent >= HourlyLimit)
         {
             throw new VisitLinkLimitException();
@@ -86,7 +88,7 @@ public sealed class WallVisitService(
         // The token is the authority here, not the session, so the wall is read past the membership and kiosk filters.
         // A link whose maker has left the wall reads as no link at all, as it is once the leaving deleted it.
         var row = await db.WallVisitLinks.AsNoTracking()
-            .Where(l => l.TokenHash == hash)
+            .Where(l => l.TokenHash == hash && l.Scope == WallVisitScope.Wall)
             .Where(VisitLinkCreators.StillMayInvite(db))
             .Select(l => new
             {
@@ -126,7 +128,7 @@ public sealed class WallVisitService(
         // The one write that decides who got the link: the WHERE carries "unused and unexpired" and "its maker may still
         // invite", so the database lets exactly one of two concurrent attempts change the row, and the other changes nothing.
         await db.WallVisitLinks
-            .Where(l => l.TokenHash == hash && l.RedemptionId == null && l.ExpiresAt > now)
+            .Where(l => l.TokenHash == hash && l.Scope == WallVisitScope.Wall && l.RedemptionId == null && l.ExpiresAt > now)
             .Where(VisitLinkCreators.StillMayInvite(db))
             .ExecuteUpdateAsync(
                 s => s.SetProperty(l => l.RedemptionId, (Guid?)claimId).SetProperty(l => l.RedeemedAt, (DateTimeOffset?)now),
