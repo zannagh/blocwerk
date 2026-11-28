@@ -89,6 +89,7 @@ public sealed class DeviceApiRoutePostureTests
         ("GET", "api/v1/walls/{wallId:guid}/boulder-meta"),
         ("GET", "api/v1/me/security"),
         ("POST", "api/v1/walls"),
+        ("GET", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/revise-prefill"),
     ];
 
     public static TheoryData<string, string> Routes()

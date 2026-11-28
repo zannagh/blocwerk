@@ -199,6 +199,18 @@ The creator, a setter of the boulder, or a wall admin. The body has its own shap
   | `name`, `kickboardFootholdsOn`, `handsFollowFeet`, `noMatch` | unchanged | (a value only) |
 - **Holds:** `holds` replaces the holds and is never empty. Left out, a published boulder keeps its holds and its review state, and a draft keeps its own. A historic boulder (from an earlier wall generation) must be sent with holds; without them it is a 400, as on the web.
 
+### Revise pre-selection
+
+`GET /api/v1/walls/{w}/boulders/{b}/revise-prefill` returns `{ holds: [{ holdId, type, usage, guessed }], unmappedCount, splitCount, startPanelId }`: the holds the web revise page pre-selects on today's wall. It calls `IBoulderService.GetRevisePrefillAsync` with the same live holds and live panels as the page. Sync bucket, `no-store`.
+
+- **Who.** The same right as revising: the creator, a setter or a wall admin. Other members get 403, and anyone else a bare 404.
+- **`guessed`.** It marks a pick that is only a position guess, or whose lineage says the hold changed; the web asks the setter to confirm those.
+- **`unmappedCount`.** The boulder's holds that map to no hold on today's wall.
+- **`splitCount`.** Picks whose hold was later split; only one part is ticked.
+- **`startPanelId`.** The panel to open on.
+- **Fallback.** If the lineage read fails, it answers as the web does: the holds still on the wall unchanged, none guessed, counts 0.
+- **Setters to pre-tick** are `setterIds` on `GET /api/v1/walls/{w}/boulder-meta`.
+
 ### Rules for both
 
 - **The web's rules.** The service decides as for the browser:
