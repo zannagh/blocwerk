@@ -75,7 +75,7 @@ public class AuthController : ControllerBase
             return BadRequest("Missing code parameter.");
         }
 
-        _codeBasedAuthProvider.AddCodeIdentityProvider(code, redirectUri.Provider);
+        _codeBasedAuthProvider.AddCodeIdentityProvider(code, redirectUri.Provider, state);
 
         // Route through the static /signing-in spinner page rather than jumping straight to
         // /account/callback: the callback's token exchange takes ~1-2s, and the browser keeps the

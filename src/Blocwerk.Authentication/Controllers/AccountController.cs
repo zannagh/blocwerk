@@ -37,6 +37,7 @@ public partial class AccountController : Controller
     private readonly IDataProtector _reauthProtector;
     private readonly Services.IAccountReauthTicketStore _reauthTicketStore;
     private readonly OAuth.OAuthRoundTripCookie _roundTripCookie;
+    private readonly Services.LogoutTicket _logoutTicket;
 
     public AccountController(
         BlocwerkSettings settings,
@@ -69,6 +70,7 @@ public partial class AccountController : Controller
         _totpPendingProtector = dataProtectionProvider.CreateProtector(TotpPendingPurpose);
         _reauthProtector = dataProtectionProvider.CreateProtector(ReauthIntentPurpose);
         _roundTripCookie = new OAuth.OAuthRoundTripCookie(dataProtectionProvider);
+        _logoutTicket = new Services.LogoutTicket(dataProtectionProvider);
     }
 
     private string BaseUrl => $"{Request.Scheme}://{Request.Host}";
@@ -117,45 +119,6 @@ public partial class AccountController : Controller
         return Redirect(BuildOAuthSelectUrl(returnUrl, error: null));
     }
 
-    // The provider-selection page (/oauth-select) links straight here as a plain GET, so choosing a
-    // provider is a single server round-trip that 302s to the provider — no Blazor circuit, no
-    // double-click race. Mirrors what the old interactive OAuthSelect.RedirectToProvider did.
-    [HttpGet("/account/external")]
-    [AllowAnonymous]
-    public IActionResult ExternalLogin([FromQuery] string provider, [FromQuery] string? returnUrl = null, [FromQuery] string? remember = null)
-    {
-        var config = GetProviderAuthConfig(provider);
-        if (config is null)
-        {
-            return Redirect("/oauth-select");
-        }
-
-        if (!string.IsNullOrEmpty(returnUrl))
-        {
-            TempData["ReturnUrl"] = returnUrl;
-        }
-
-        // Persist or clear the "remember my sign-in method" preference from the checkbox. This is the
-        // only point that reliably knows both the provider and the choice: the OAuth state is consumed
-        // upstream by /oauth-callback, so it is already gone by the time /account/callback runs. A
-        // missing flag (the silent re-auth path) leaves any existing preference untouched.
-        if (remember is "1" or "true")
-        {
-            Response.Cookies.Append(RememberedMethodCookie, provider, RememberedMethodCookieOptions());
-        }
-        else if (remember is "0" or "false")
-        {
-            Response.Cookies.Delete(RememberedMethodCookie);
-
-            // Carry the explicit opt-out across the OAuth round-trip so Callback won't auto-remember
-            // this provider on the very login the user just opted out of.
-            SetMethodOptOutMarker();
-        }
-
-        var state = BeginRoundTrip(provider);
-        return RedirectToProviderOr(provider, state, "/oauth-select");
-    }
-
     [HttpGet("/account/callback")]
     [AllowAnonymous]
     public async Task<IActionResult> Callback([FromQuery] string code, [FromQuery] string state)
@@ -188,7 +151,7 @@ public partial class AccountController : Controller
         // account-link started in another tab came back as a step-up mismatch and was lost.
         if (TryReadReauthIntent(state, out var reauthUserId))
         {
-            return await HandleReauthCallbackAsync(code, reauthUserId, roundTrip.Provider);
+            return await HandleReauthCallbackAsync(code, state, reauthUserId, roundTrip.Provider);
         }
 
         // A signed-in user attaching a provider carries a link-intent cookie bound to this round trip's
@@ -196,12 +159,12 @@ public partial class AccountController : Controller
         // unchanged for everyone else.
         if (TryReadLinkIntent(state, out var linkUserId, out var linkProvider))
         {
-            return await HandleLinkCallbackAsync(code, linkUserId, linkProvider, roundTrip.Provider);
+            return await HandleLinkCallbackAsync(code, state, linkUserId, linkProvider, roundTrip.Provider);
         }
 
         try
         {
-            var info = await ExchangeCodeForIdentityAsync(code, roundTrip.Provider);
+            var info = await ExchangeCodeForIdentityAsync(code, state, roundTrip.Provider);
             if (info is null)
             {
                 return Redirect("/account/login?error=auth_failed");
@@ -245,31 +208,6 @@ public partial class AccountController : Controller
             Log.Error("[Web Authentication] Authentication callback error: {Message}", ex.Message);
             return Redirect("/account/login?error=callback_failed");
         }
-    }
-
-    [HttpGet("/account/logout")]
-    [AllowAnonymous]
-    public async Task<IActionResult> Logout()
-    {
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-
-        // Drop the remembered method so an explicit logout isn't immediately undone by silent re-auth.
-        Response.Cookies.Delete(RememberedMethodCookie);
-
-        // The boulder list's remembered filters (Blocwerk.Web BoulderListFilterCookie) are about this account ("done by
-        // me", "my favourites"), so they leave the device with it.
-        Response.Cookies.Delete("blocwerk-boulder-filters");
-
-        // A kiosk session ending (release, idle) keeps the tablet's cache: every identity on it shares the wall's
-        // partition, and nothing member-only is cached there (see SiteDataClearing).
-        if (_kioskContext.IsKiosk)
-        {
-            return LocalRedirect("/");
-        }
-
-        // An account leaving the device: clear the HTTP cache of its private immutable assets. On a 200 page, since
-        // WebKit ignores Clear-Site-Data on a redirect.
-        return Services.SiteDataClearing.SignedOutPage(Response, "/");
     }
 
     // Builds the provider authorize URL (client_id + state + our /oauth-callback redirect, plus the

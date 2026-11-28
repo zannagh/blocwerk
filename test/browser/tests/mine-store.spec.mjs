@@ -50,7 +50,7 @@ test('a signed-in device keeps its own marks per wall, no-store on the wire, and
     expect(wire.cacheControl).toBe('no-store');
 
     const signedOut = page.waitForResponse(r => new URL(r.url()).pathname === '/account/logout');
-    await page.getByRole('link', { name: 'Logout' }).click();
+    await page.getByRole('button', { name: 'Logout' }).click();
     expect((await signedOut).status()).toBe(200);
     await expect(page.locator('meta[name="bw-partition"]')).toHaveAttribute('content', 'anon');
     await page.waitForLoadState('load');

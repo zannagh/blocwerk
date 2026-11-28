@@ -85,6 +85,18 @@ export const test = base.extend({
 
 export const assetPath = (wallId, sha, width) => `/api/walls/${wallId}/a/${sha}` + (width ? `/${width}` : '');
 
+/**
+ * Signs out by navigating to /account/logout, as a sign-out the page modules never see: signed in, that page asks
+ * first (sign-out is a form POST, so a third-party link cannot end a session), and its own button posts it.
+ */
+export async function signOutByNavigation(page) {
+    await page.goto('/account/logout');
+    const confirm = page.locator('#confirm-sign-out');
+    if (await confirm.count()) {
+        await Promise.all([page.waitForURL(url => new URL(url).pathname !== '/account/logout'), confirm.click()]);
+    }
+}
+
 export async function signIn(page, user, returnUrl = '/') {
     await page.goto(`/dev/login?userId=${user.id}&returnUrl=${encodeURIComponent(returnUrl)}`);
     if (!returnUrl.startsWith('/__pw/')) {
