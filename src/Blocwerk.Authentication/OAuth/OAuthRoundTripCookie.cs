@@ -18,10 +18,11 @@ namespace Blocwerk.Authentication.OAuth;
 /// cookie there: <c>/account/callback</c> completes a round trip only for a request that carries this cookie sealing
 /// exactly its state, and spends it on the way.</para>
 /// <para>One cookie per round trip, named after a hash of its state, so a round trip in one tab does not cancel one
-/// in another. <c>SameSite=None; Secure</c>, so a provider that returns with a cross-site form POST can be checked the
-/// same way; the cookie grants nothing by itself. Over https the <c>__Host-</c> prefix pins it to this host and path;
-/// plain http (local development on a LAN address, where a Secure cookie is dropped) gets the same cookie without the
-/// prefix. It lives as long as the server-side state does.</para>
+/// in another; at most <see cref="MaxPerBrowser"/> at a time, the oldest dropped first, so starting round trips cannot
+/// flood the browser's cookies. <c>SameSite=Lax</c>: every provider returns with a top-level GET redirect, and no
+/// cross-site subrequest needs to carry it. Over https the <c>__Host-</c> prefix and <c>Secure</c> pin it to this host
+/// and path; plain http (local development on a LAN address, where a Secure cookie is dropped) gets the same cookie
+/// without them. It lives as long as the server-side state does.</para>
 /// </remarks>
 public sealed class OAuthRoundTripCookie(IDataProtectionProvider dataProtection, TimeProvider? clock = null)
 {
@@ -30,6 +31,9 @@ public sealed class OAuthRoundTripCookie(IDataProtectionProvider dataProtection,
 
     /// <summary>The start of the cookie's name over plain http.</summary>
     public const string PlainPrefix = "bw_oauth_";
+
+    /// <summary>How many round trips one browser may have open at once.</summary>
+    public const int MaxPerBrowser = 5;
 
     /// <summary>How long a round trip may take.</summary>
     public static readonly TimeSpan Ttl = TimeSpan.FromMinutes(10);
@@ -45,6 +49,7 @@ public sealed class OAuthRoundTripCookie(IDataProtectionProvider dataProtection,
     {
         var expires = Clock.GetUtcNow().Add(Ttl).ToUnixTimeSeconds();
         var secure = response.HttpContext.Request.IsHttps;
+        DropOldest(response, secure);
         response.Cookies.Append(
             NameFor(state, secure),
             protector.Protect($"{state}|{provider}|{nonce}|{expires}"),
@@ -82,6 +87,35 @@ public sealed class OAuthRoundTripCookie(IDataProtectionProvider dataProtection,
     {
         var secure = response.HttpContext.Request.IsHttps;
         response.Cookies.Delete(NameFor(state, secure), Options(null, secure));
+    }
+
+    // Keeps room for one more: the round trips this browser already holds beyond MaxPerBrowser - 1 go, oldest first.
+    // An unreadable one counts as the oldest.
+    private void DropOldest(HttpResponse response, bool secure)
+    {
+        var prefix = secure ? SecurePrefix : PlainPrefix;
+        var held = response.HttpContext.Request.Cookies
+            .Where(c => c.Key.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(c => (c.Key, Expires: ExpiresOf(c.Value)))
+            .OrderBy(c => c.Expires)
+            .ToList();
+        foreach (var (name, _) in held.Take(Math.Max(0, held.Count - (MaxPerBrowser - 1))))
+        {
+            response.Cookies.Delete(name, Options(null, secure));
+        }
+    }
+
+    private long ExpiresOf(string raw)
+    {
+        try
+        {
+            var parts = protector.Unprotect(raw).Split('|');
+            return parts.Length == 4 && long.TryParse(parts[3], out var expires) ? expires : 0;
+        }
+        catch (CryptographicException)
+        {
+            return 0;
+        }
     }
 
     private static bool TryGetRaw(HttpRequest request, string? state, out string raw)
@@ -124,12 +158,11 @@ public sealed class OAuthRoundTripCookie(IDataProtectionProvider dataProtection,
         }
     }
 
-    // SameSite=None needs Secure; over plain http the browser would drop it, so that falls back to Lax.
     private static CookieOptions Options(TimeSpan? maxAge, bool secure) => new()
     {
         HttpOnly = true,
         Secure = secure,
-        SameSite = secure ? SameSiteMode.None : SameSiteMode.Lax,
+        SameSite = SameSiteMode.Lax,
         IsEssential = true,
         Path = "/",
         MaxAge = maxAge,
