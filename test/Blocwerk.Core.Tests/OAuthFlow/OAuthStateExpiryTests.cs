@@ -71,6 +71,36 @@ public sealed class OAuthStateExpiryTests
     }
 
     [Fact]
+    public void TheCookieIsLax()
+    {
+        var start = Https();
+        new OAuthRoundTripCookie(new EphemeralDataProtectionProvider()).Write(start.Response, "s1", "github");
+
+        Assert.Contains("samesite=lax", start.Response.Headers.SetCookie.ToString());
+    }
+
+    [Fact]
+    public void ABrowserHoldsAtMostFiveRoundTrips_TheOldestGoesFirst()
+    {
+        var clock = new ManualClock(DateTimeOffset.UtcNow);
+        var cookie = new OAuthRoundTripCookie(new EphemeralDataProtectionProvider(), clock);
+        var jar = new Dictionary<string, string>();
+        for (var i = 0; i < OAuthRoundTripCookie.MaxPerBrowser + 2; i++)
+        {
+            var next = Https();
+            next.Request.Headers.Cookie = string.Join("; ", jar.Select(c => $"{c.Key}={c.Value}"));
+            cookie.Write(next.Response, $"s{i}", "github");
+            Apply(next.Response, jar);
+            clock.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        Assert.Equal(OAuthRoundTripCookie.MaxPerBrowser, jar.Count);
+        Assert.DoesNotContain(OAuthRoundTripCookie.NameFor("s0", true), jar.Keys);
+        Assert.DoesNotContain(OAuthRoundTripCookie.NameFor("s1", true), jar.Keys);
+        Assert.Contains(OAuthRoundTripCookie.NameFor("s6", true), jar.Keys);
+    }
+
+    [Fact]
     public void OverPlainHttp_TheCookieDropsThePrefixAndSecure_SoLocalDevelopmentStillWorks()
     {
         var cookie = new OAuthRoundTripCookie(new EphemeralDataProtectionProvider());
@@ -97,6 +127,23 @@ public sealed class OAuthStateExpiryTests
 
         clock.Advance(OAuthRoundTripCookie.Ttl + TimeSpan.FromSeconds(1));
         Assert.Null(cookie.Peek(Returning(start).Request, "s1"));
+    }
+
+    // What a browser does with the response's Set-Cookie lines.
+    private static void Apply(HttpResponse response, Dictionary<string, string> jar)
+    {
+        foreach (var line in response.Headers.SetCookie)
+        {
+            var pair = line!.Split(';')[0].Split('=', 2);
+            if (line.Contains("expires=Thu, 01 Jan 1970", StringComparison.Ordinal))
+            {
+                jar.Remove(pair[0]);
+            }
+            else
+            {
+                jar[pair[0]] = pair[1];
+            }
+        }
     }
 
     private static DefaultHttpContext Https()

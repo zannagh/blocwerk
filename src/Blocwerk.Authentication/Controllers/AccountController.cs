@@ -23,7 +23,7 @@ public partial class AccountController : Controller
 
     private readonly BlocwerkSettings _configuration;
     private readonly RedirectUriProvider _redirectUriProvider;
-    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly OAuth.OAuthCodeExchange _codeExchange;
     private readonly ICurrentUserService _currentUserService;
     private readonly IDbContextFactory<BlocwerkDbContext> _dbContextFactory;
     private readonly IAccountMergeService _mergeService;
@@ -41,7 +41,7 @@ public partial class AccountController : Controller
     public AccountController(
         BlocwerkSettings settings,
         RedirectUriProvider redirectUriProvider,
-        IHttpClientFactory httpClientFactory,
+        OAuth.OAuthCodeExchange codeExchange,
         ICurrentUserService currentUserService,
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         IAccountMergeService mergeService,
@@ -55,7 +55,7 @@ public partial class AccountController : Controller
     {
         _configuration = settings;
         _redirectUriProvider = redirectUriProvider;
-        _httpClientFactory = httpClientFactory;
+        _codeExchange = codeExchange;
         _currentUserService = currentUserService;
         _dbContextFactory = dbContextFactory;
         _mergeService = mergeService;
