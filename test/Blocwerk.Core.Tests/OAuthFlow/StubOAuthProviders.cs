@@ -20,6 +20,9 @@ internal sealed class StubOAuthProviders : ISecurityTokenHandler
     private readonly ConcurrentDictionary<string, (string Provider, string Subject, string Name)> codes = new();
     private readonly JwtTokenHandler jwt = new(RefreshTokens());
 
+    /// <summary>Each provider the client secret was presented to, in order.</summary>
+    public List<string> SecretsSentTo { get; } = [];
+
     /// <summary>The code <paramref name="provider"/> hands back for <paramref name="subject"/>.</summary>
     public string Issue(string provider, string subject, string? name = null)
     {
@@ -28,27 +31,17 @@ internal sealed class StubOAuthProviders : ISecurityTokenHandler
         return code;
     }
 
-    /// <summary>A token shaped like the ones <c>/token</c> issues, for <paramref name="subject"/>, signed by nobody.</summary>
-    public static string UnsignedToken(string provider, string subject)
-    {
-        var token = new System.IdentityModel.Tokens.Jwt.JwtSecurityToken(
-            issuer: OAuthFlowTestHost.Origin.ToString().TrimEnd('/'),
-            claims: [new Claim("nameid", subject), new Claim("unique_name", subject), new Claim("provider", provider)],
-            expires: DateTime.UtcNow.AddMinutes(5));
-        return new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().WriteToken(token);
-    }
-
     public Task<VerificationResult> VerifyMicrosoftAuthentication(
         BlocwerkSettings settings, string clientId, string clientSecret, string code, string redirectUri, string grantType = "", string codeVerifier = "") =>
-        Task.FromResult(Verify("microsoft", code));
+        Task.FromResult(Verify("microsoft", code, clientSecret));
 
     public Task<VerificationResult> VerifyGoogleAuthentication(
         BlocwerkSettings settings, string clientId, string clientSecret, string code, string redirectUri, string grantType = "", string codeVerifier = "") =>
-        Task.FromResult(Verify("google", code));
+        Task.FromResult(Verify("google", code, clientSecret));
 
     public Task<VerificationResult> VerifyGitHubAuthentication(
         BlocwerkSettings settings, string clientId, string clientSecret, string code, string grantType = "", string codeVerifier = "") =>
-        Task.FromResult(Verify("github", code));
+        Task.FromResult(Verify("github", code, clientSecret));
 
     public Task<AccessTokenResult> GenerateJwtTokenAsync(string jwtSecret, string jwtIssuer, TimeSpan lifetime, ClaimsIdentity? claimsIdentity) =>
         jwt.GenerateJwtTokenAsync(jwtSecret, jwtIssuer, lifetime, claimsIdentity);
@@ -61,8 +54,10 @@ internal sealed class StubOAuthProviders : ISecurityTokenHandler
         return refresh;
     }
 
-    private VerificationResult Verify(string provider, string code)
+    private VerificationResult Verify(string provider, string code, string clientSecret)
     {
+        SecretsSentTo.Add(clientSecret == OAuthFlowTestHost.ClientSecret ? provider : $"{provider} without the secret");
+
         if (!codes.TryGetValue(code, out var issued) || issued.Provider != provider || !codes.TryRemove(code, out _))
         {
             return new VerificationResult { Success = false, UserId = string.Empty, UserName = string.Empty };

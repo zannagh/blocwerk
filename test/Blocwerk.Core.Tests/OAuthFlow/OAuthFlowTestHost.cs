@@ -3,6 +3,7 @@
 
 using Blocwerk.Authentication.Controllers;
 using Blocwerk.Authentication.Handlers;
+using Blocwerk.Authentication.OAuth;
 using Blocwerk.Authentication.Providers;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
@@ -15,6 +16,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
@@ -27,13 +29,16 @@ namespace Blocwerk.Core.Tests.OAuthFlow;
 
 /// <summary>
 /// The real <see cref="AccountController"/> and <see cref="AuthController"/> over an isolated SQLite database, with
-/// GitHub, Google and Microsoft all enabled and stubbed by <see cref="StubOAuthProviders"/>. The code exchange goes
-/// through the real <c>/token</c> loopback; only the provider's own token endpoint is faked.
+/// GitHub, Google and Microsoft all enabled and stubbed by <see cref="StubOAuthProviders"/>. Forwarded headers are
+/// believed from any sender, as in production with no trusted proxies configured.
 /// </summary>
 internal sealed class OAuthFlowTestHost : IAsyncDisposable
 {
     public const string AntiforgeryPath = "/test/antiforgery";
     public const string WhoAmIPath = "/test/whoami";
+
+    /// <summary>The client secret every provider is configured with.</summary>
+    public const string ClientSecret = "not-a-secret";
 
     private readonly SqliteConnection connection;
     private WebApplication app = null!;
@@ -52,8 +57,8 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
 
     public IAccountMergeService Merges { get; } = Substitute.For<IAccountMergeService>();
 
-    /// <summary>When set, what the code exchange gets back instead of asking <c>/token</c>.</summary>
-    public string? ForgedToken { get; set; }
+    /// <summary>The only way the app could make an HTTP call of its own; nothing in the sign-in path should.</summary>
+    public IHttpClientFactory OutboundHttp { get; } = Substitute.For<IHttpClientFactory>();
 
     public static async Task<OAuthFlowTestHost> StartAsync()
     {
@@ -94,7 +99,7 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
         {
             values[$"Blocwerk:{name}OAuth:Enabled"] = "true";
             values[$"Blocwerk:{name}OAuth:ClientId"] = $"{name}-client";
-            values[$"Blocwerk:{name}OAuth:ClientSecret"] = "not-a-secret";
+            values[$"Blocwerk:{name}OAuth:ClientSecret"] = ClientSecret;
         }
 
         return new BlocwerkSettings(new ConfigurationBuilder().AddInMemoryCollection(values).Build());
@@ -119,7 +124,8 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
         services.AddSingleton(Substitute.For<ILoginLockoutService>());
         services.AddSingleton(Substitute.For<ITotpService>());
         services.AddSingleton<IAccountReauthTicketStore, AccountReauthTicketStore>();
-        services.AddSingleton(sp => LoopbackClients(sp, this));
+        services.AddSingleton(OutboundHttp);
+        services.AddSingleton<OAuthCodeExchange>();
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService>(sp => new CurrentUserService(
             settings,
@@ -137,7 +143,15 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
             parts.ApplicationParts.Add(new AssemblyPart(typeof(AccountController).Assembly));
         });
 
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+            options.KnownIPNetworks.Clear();
+            options.KnownProxies.Clear();
+        });
+
         var web = builder.Build();
+        web.UseForwardedHeaders();
         web.UseAuthentication();
         web.UseAuthorization();
         web.UseAntiforgery();
@@ -156,17 +170,5 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
             }
         });
         return web;
-    }
-
-    // The callback trades its code at this host's own /token, as in production; the loopback stays in memory.
-    private static IHttpClientFactory LoopbackClients(IServiceProvider services, OAuthFlowTestHost host)
-    {
-        var factory = Substitute.For<IHttpClientFactory>();
-        factory.CreateClient(Arg.Any<string>()).Returns(_ =>
-        {
-            var server = (TestServer)services.GetRequiredService<Microsoft.AspNetCore.Hosting.Server.IServer>();
-            return new HttpClient(new ForgingHandler(host, server.CreateHandler()));
-        });
-        return factory;
     }
 }
