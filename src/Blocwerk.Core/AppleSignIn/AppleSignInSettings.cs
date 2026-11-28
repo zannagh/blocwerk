@@ -15,6 +15,9 @@ public sealed class AppleSignInSettings
     /// <summary>The web Sign in with Apple's Services ID, the audience of tokens from the web flow.</summary>
     public const string WebServicesId = "me.zannagh.blocwerk.web";
 
+    /// <summary>The environment variable holding the Services ID the web flow signs in with.</summary>
+    public const string ServicesIdVariable = "APPLE_SIGNIN_SERVICES_ID";
+
     /// <summary>
     /// Gets or sets the audiences (<c>aud</c>) the native routes accept: the iOS app's bundle id by default. Configured as
     /// <c>AppleSignIn__AllowedAudiences__0</c>, <c>__1</c>, …; a configured list replaces the default.
@@ -22,8 +25,10 @@ public sealed class AppleSignInSettings
     public string[] AllowedAudiences { get; set; } = [IosBundleId];
 
     /// <summary>
-    /// Gets or sets the audiences the web Sign in with Apple flow accepts: the Services ID by default
-    /// (<c>AppleSignIn__WebAudiences__0</c>, …). The native routes never accept these.
+    /// Gets or sets the audiences the web Sign in with Apple flow accepts. By default the Services ID the web flow
+    /// signs in with (<see cref="ServicesIdVariable"/>), so changing that never leaves its tokens refused; without it,
+    /// <see cref="WebServicesId"/>. A configured list (<c>AppleSignIn__WebAudiences__0</c>, …) replaces the default.
+    /// The native routes never accept these.
     /// </summary>
     public string[] WebAudiences { get; set; } = [WebServicesId];
 

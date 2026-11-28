@@ -14,6 +14,7 @@ public static class AppleWebServices
         builder.Services.AddSingleton(AppleWebSettings.FromConfiguration(builder.Configuration));
         builder.Services.AddSingleton<AppleClientSecret>();
         builder.Services.AddSingleton<AppleCallbackStore>();
+        builder.Services.AddSingleton<AppleConfirmCookie>();
         builder.Services.AddHttpClient(AppleTokenClient.HttpClientName, client =>
         {
             client.Timeout = TimeSpan.FromSeconds(10);
@@ -21,6 +22,7 @@ public static class AppleWebServices
         });
         builder.Services.AddSingleton<AppleTokenClient>();
         builder.Services.AddScoped<AppleWebAccounts>();
+        builder.Services.AddScoped<AppleWebTrust>();
         builder.Services.AddScoped<AppleWebSignIn>();
         return builder;
     }

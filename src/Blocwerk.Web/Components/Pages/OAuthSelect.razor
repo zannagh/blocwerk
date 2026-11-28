@@ -22,6 +22,15 @@
         <div class="oauth-error" role="alert">Sign-in didn't complete. Please try again.</div>
     }
 
+    @if (AppleNotice == "confirm")
+    {
+        <div class="oauth-notice" role="status">
+            <strong>Confirm your Apple ID for the web</strong>
+            <p>Your Apple ID was linked in the Blocwerk app. Before it signs you in here, sign in once below with your
+               password or another sign-in method of your account. After that, Sign in with Apple works on the web too.</p>
+        </div>
+    }
+
     @if (PasswordError is not null)
     {
         <div class="oauth-error" role="alert">Invalid username or password.</div>
@@ -176,6 +185,8 @@
     [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
     [SupplyParameterFromQuery(Name = "perror")] public string? PasswordError { get; set; }
     [SupplyParameterFromQuery(Name = "reset")] public string? ResetDone { get; set; }
+    // A Sign in with Apple whose Apple ID was linked in the app comes back with ?apple=confirm until the owner confirms it.
+    [SupplyParameterFromQuery(Name = "apple")] public string? AppleNotice { get; set; }
     [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
     // A failed registration redirects back here with ?kerror=1, which force-opens the disclosure so
     // its error is visible; otherwise it stays collapsed and out of the way of normal sign-in.

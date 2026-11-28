@@ -92,6 +92,7 @@ public partial class AccountController
         // login produce this exact session too. Provider-usage counting is OAuth-only and stays in
         // Callback.
         await UserCookieSignIn.SignInAsync(HttpContext, user, isPersistent);
+        await ConfirmPendingAppleLinkAsync(user.Id);
 
         return LocalRedirect(string.IsNullOrEmpty(returnUrl) ? "/walls" : returnUrl);
     }
