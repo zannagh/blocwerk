@@ -30,5 +30,11 @@ internal static partial class ApiDocsData
             BoulderAnswer,
             SetterNotes + " Fields: name, grade, kickboardFootholdsOn, handsFollowFeet, footColorOnly, noMatch, customRule, styles, "
                 + "holdTypes, holds (never empty), setters."),
+        new("GET", "/api/v1/walls/{wallId}/boulders/{boulderId}/revise-prefill", "The holds the revise page pre-selects on today's wall.",
+            [WallParam, BoulderParam],
+            null,
+            "{\n  \"holds\": [ { \"holdId\": \"<guid>\", \"type\": \"Start\", \"usage\": \"HandAndFoot\", \"guessed\": false } ],"
+                + "\n  \"unmappedCount\": 0,\n  \"splitCount\": 0,\n  \"startPanelId\": \"<guid>\"\n}",
+            "Device key only; the creator, a setter or a wall admin (403 for other members). guessed picks need the setter's confirmation."),
     ];
 }
