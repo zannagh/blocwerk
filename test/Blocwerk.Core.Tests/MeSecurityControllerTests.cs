@@ -4,7 +4,6 @@
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests;
 
@@ -19,16 +18,13 @@ public sealed class MeSecurityControllerTests
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0);
-        await using (var db = h.CreateContext())
-        {
-            await db.Users.Where(u => u.Id == h.Owner.Id).ExecuteUpdateAsync(u => u
-                .SetProperty(x => x.Email, "climber@example.test")
-                .SetProperty(x => x.EmailVerified, true)
-                .SetProperty(x => x.LoginUsername, "climber")
-                .SetProperty(x => x.PasswordHash, "hash")
-                .SetProperty(x => x.TotpEnabled, true)
-                .SetProperty(x => x.TotpSecretProtected, "secret"));
-        }
+        // The harness's current user is the acting user object itself.
+        h.Owner.Email = "climber@example.test";
+        h.Owner.EmailVerified = true;
+        h.Owner.LoginUsername = "climber";
+        h.Owner.PasswordHash = "hash";
+        h.Owner.TotpEnabled = true;
+        h.Owner.TotpSecretProtected = "secret";
 
         var controller = new MeSecurityController(h.CurrentUser)
         {
