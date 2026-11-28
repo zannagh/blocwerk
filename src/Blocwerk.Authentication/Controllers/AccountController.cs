@@ -1,7 +1,5 @@
 using System.Security.Claims;
-using System.Text.Json;
 using Blocwerk.Authentication.Providers;
-using Blocwerk.Authentication.Resources;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
@@ -25,7 +23,7 @@ public partial class AccountController : Controller
 
     private readonly BlocwerkSettings _configuration;
     private readonly RedirectUriProvider _redirectUriProvider;
-    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly OAuth.OAuthCodeExchange _codeExchange;
     private readonly ICurrentUserService _currentUserService;
     private readonly IDbContextFactory<BlocwerkDbContext> _dbContextFactory;
     private readonly IAccountMergeService _mergeService;
@@ -38,11 +36,12 @@ public partial class AccountController : Controller
     private readonly IDataProtector _totpPendingProtector;
     private readonly IDataProtector _reauthProtector;
     private readonly Services.IAccountReauthTicketStore _reauthTicketStore;
+    private readonly OAuth.OAuthRoundTripCookie _roundTripCookie;
 
     public AccountController(
         BlocwerkSettings settings,
         RedirectUriProvider redirectUriProvider,
-        IHttpClientFactory httpClientFactory,
+        OAuth.OAuthCodeExchange codeExchange,
         ICurrentUserService currentUserService,
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         IAccountMergeService mergeService,
@@ -56,7 +55,7 @@ public partial class AccountController : Controller
     {
         _configuration = settings;
         _redirectUriProvider = redirectUriProvider;
-        _httpClientFactory = httpClientFactory;
+        _codeExchange = codeExchange;
         _currentUserService = currentUserService;
         _dbContextFactory = dbContextFactory;
         _mergeService = mergeService;
@@ -69,6 +68,7 @@ public partial class AccountController : Controller
         _linkProtector = dataProtectionProvider.CreateProtector(LinkIntentPurpose);
         _totpPendingProtector = dataProtectionProvider.CreateProtector(TotpPendingPurpose);
         _reauthProtector = dataProtectionProvider.CreateProtector(ReauthIntentPurpose);
+        _roundTripCookie = new OAuth.OAuthRoundTripCookie(dataProtectionProvider);
     }
 
     private string BaseUrl => $"{Request.Scheme}://{Request.Host}";
@@ -152,13 +152,7 @@ public partial class AccountController : Controller
             SetMethodOptOutMarker();
         }
 
-        var state = Guid.NewGuid().ToString();
-        _redirectUriProvider.AddRedirectUri(state, new RedirectSettings
-        {
-            Uri = $"{BaseUrl}/account/callback",
-            Provider = provider,
-        });
-
+        var state = BeginRoundTrip(provider);
         return RedirectToProviderOr(provider, state, "/oauth-select");
     }
 
@@ -170,7 +164,21 @@ public partial class AccountController : Controller
         {
             // The user cancelled or denied at the provider (no code returned) — route through the
             // normal error path rather than dead-ending on a bare 400.
+            if (!string.IsNullOrEmpty(state))
+            {
+                _roundTripCookie.Delete(Response, state);
+            }
+
             return Redirect("/account/login?error=cancelled");
+        }
+
+        // Only the browser that started this round trip may complete it. Everything below — step-up,
+        // link and sign-in — runs for a round trip this browser holds the cookie for, and trades the
+        // code with the provider that round trip went to.
+        var roundTrip = TakeRoundTrip(state);
+        if (roundTrip is null)
+        {
+            return Redirect("/account/login?error=auth_failed");
         }
 
         // A signed-in user re-proving themselves carries a step-up intent cookie BOUND TO THIS
@@ -180,19 +188,20 @@ public partial class AccountController : Controller
         // account-link started in another tab came back as a step-up mismatch and was lost.
         if (TryReadReauthIntent(state, out var reauthUserId))
         {
-            return await HandleReauthCallbackAsync(code, reauthUserId);
+            return await HandleReauthCallbackAsync(code, reauthUserId, roundTrip.Provider);
         }
 
-        // A signed-in user attaching a provider carries a link-intent cookie: branch into linking
-        // BEFORE any sign-in so the normal login path stays entirely unchanged for everyone else.
-        if (TryReadLinkIntent(out var linkUserId, out var linkProvider))
+        // A signed-in user attaching a provider carries a link-intent cookie bound to this round trip's
+        // state: branch into linking BEFORE any sign-in so the normal login path stays entirely
+        // unchanged for everyone else.
+        if (TryReadLinkIntent(state, out var linkUserId, out var linkProvider))
         {
-            return await HandleLinkCallbackAsync(code, linkUserId, linkProvider);
+            return await HandleLinkCallbackAsync(code, linkUserId, linkProvider, roundTrip.Provider);
         }
 
         try
         {
-            var info = await ExchangeCodeForIdentityAsync(code);
+            var info = await ExchangeCodeForIdentityAsync(code, roundTrip.Provider);
             if (info is null)
             {
                 return Redirect("/account/login?error=auth_failed");
@@ -261,63 +270,6 @@ public partial class AccountController : Controller
         // An account leaving the device: clear the HTTP cache of its private immutable assets. On a 200 page, since
         // WebKit ignores Clear-Site-Data on a redirect.
         return Services.SiteDataClearing.SignedOutPage(Response, "/");
-    }
-
-    /// <summary>
-    /// Exchanges the OAuth code for the provider identity (subject id, name, provider) via the local
-    /// /token endpoint, which re-derives the real provider from the code. Returns null on any failure.
-    /// Shared by the normal login path and the account-link path.
-    /// </summary>
-    private async Task<(string ProviderUserId, string Name, string Provider)?> ExchangeCodeForIdentityAsync(string code)
-    {
-        // The OAuth state is already consumed upstream by /oauth-callback, so it is gone here. The
-        // client_id/client_secret below are only placeholders: /token re-derives the real provider
-        // from the code (via CodeBasedAuthProvider) and overrides these, so their value is moot.
-        using FormUrlEncodedContent tokenRequest = new(
-        [
-            new KeyValuePair<string, string>("grant_type", "authorization_code"),
-            new KeyValuePair<string, string>("code", code),
-            new KeyValuePair<string, string>("client_id", _configuration.GitHubOAuth.ClientId),
-            new KeyValuePair<string, string>("client_secret", _configuration.GitHubOAuth.ClientSecret),
-            new KeyValuePair<string, string>("redirect_uri", $"{BaseUrl}/oauth-callback"),
-        ]);
-
-        using var httpClient = _httpClientFactory.CreateClient();
-        HttpResponseMessage tokenResponse = await httpClient.PostAsync($"{BaseUrl}/token", tokenRequest);
-
-        if (!tokenResponse.IsSuccessStatusCode)
-        {
-            Log.Error("[Web Authentication] Token exchange failed with status {StatusCode}", tokenResponse.StatusCode);
-            return null;
-        }
-
-        var tokenJson = await tokenResponse.Content.ReadAsStringAsync();
-        var tokenData = JsonSerializer.Deserialize<JsonElement>(tokenJson);
-
-        if (!tokenData.TryGetProperty("access_token", out var accessTokenElement))
-        {
-            return null;
-        }
-
-        var accessToken = accessTokenElement.GetString();
-        if (string.IsNullOrEmpty(accessToken))
-        {
-            return null;
-        }
-
-        var handler = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler();
-        var jsonToken = handler.ReadJwtToken(accessToken);
-
-        var providerUserId = jsonToken.Claims.FirstOrDefault(x => x.Type == "nameid")?.Value ?? string.Empty;
-        var name = jsonToken.Claims.FirstOrDefault(x => x.Type == "unique_name")?.Value ?? string.Empty;
-        var provider = jsonToken.Claims.FirstOrDefault(x => x.Type == "provider")?.Value ?? string.Empty;
-
-        if (string.IsNullOrEmpty(providerUserId))
-        {
-            return null;
-        }
-
-        return (providerUserId, name, provider);
     }
 
     // Builds the provider authorize URL (client_id + state + our /oauth-callback redirect, plus the
