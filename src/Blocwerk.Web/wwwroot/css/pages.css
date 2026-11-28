@@ -1769,13 +1769,12 @@ body:has(.panel-crop-modal) .bw-toolbar { display: none; }
 .contribution-grid { display: flex; gap: 3px; }
 .grid-column { display: flex; flex-direction: column; gap: 3px; }
 .grid-cell { width: 11px; height: 11px; border-radius: 2px; cursor: pointer; }
-.grid-cell.intensity-0 { background: #ebedf0; }
+/* The empty day keeps a quiet fill but gets an edge that stands out 3:1 from the surface in both themes. */
+.grid-cell.intensity-0 { background: var(--grid-empty-bg); box-shadow: inset 0 0 0 1px var(--grid-empty-edge); }
 .grid-cell.intensity-1 { background: #9be9a8; }
 .grid-cell.intensity-2 { background: #40c463; }
 .grid-cell.intensity-3 { background: #30a14e; }
 .grid-cell.intensity-4 { background: #216e39; }
-
-[data-theme="dark"] .grid-cell.intensity-0 { background: #2d2d3a; }
 
 .month-labels { position: relative; width: 100%; height: 18px; margin-top: 4px; }
 /* `left` is the month's FIRST column, so the label starts there rather than being centred on it:
@@ -1806,7 +1805,8 @@ body:has(.panel-crop-modal) .bw-toolbar { display: none; }
 .summary-meta { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; }
 .mini-grade { padding: 1px 6px; background: var(--accent); color: var(--on-accent); border-radius: 3px; font-weight: 700; }
 .result-badge { padding: 1px 6px; border-radius: 3px; font-weight: 600; text-transform: uppercase; font-size: 0.65rem; }
-.result-badge.flash { background: #FBE9E7; color: #D84315; }
+/* Theme tokens: 4.8:1 in light, 4.7:1 in dark (the fixed light colours were 3.8:1, and stayed light in dark mode). */
+.result-badge.flash { background: var(--flash-bg); color: var(--label-flash); }
 .result-badge.send { background: var(--success-bg); color: var(--success-text); }
 .result-badge.attempt { background: var(--warning-bg); color: var(--warning-text); }
 .attempt-count { color: var(--text-secondary); }
