@@ -71,6 +71,37 @@ public sealed class View3DSessionStoreTests
     }
 
     [Fact]
+    public async Task ARevokedDeviceKey_RefusesTheLink_AndEndsTheVisit()
+    {
+        using var harness = new WallTestHarness();
+        var f = await View3DSessionFixture.CreateAsync(harness);
+        var used = await f.CreateAsync();
+        var redemption = await f.Store.RedeemAsync(used!.LinkId, used.Token, f.WallId);
+        var unused = await f.CreateAsync();
+
+        await f.RevokeDeviceKeyAsync();
+
+        Assert.Null(await f.Store.RedeemAsync(unused!.LinkId, unused.Token, f.WallId));
+        Assert.False(await new VisitGrantCheck(harness.RootContextFactory).IsLiveAsync(redemption!.Grant));
+    }
+
+    [Fact]
+    public async Task AMember_HoldsAtMostTenLiveSessions()
+    {
+        using var harness = new WallTestHarness();
+        var f = await View3DSessionFixture.CreateAsync(harness);
+        for (var i = 0; i < View3DSessionStore.MaxLiveSessions; i++)
+        {
+            Assert.NotNull(await f.CreateAsync());
+        }
+
+        await Assert.ThrowsAsync<View3DSessionLimitException>(() => f.CreateAsync());
+
+        f.Clock.Advance(View3DSessionStore.RedeemWindow + TimeSpan.FromSeconds(1));
+        Assert.NotNull(await f.CreateAsync());
+    }
+
+    [Fact]
     public async Task ABoulderOfAnotherWall_MakesNoLink()
     {
         using var harness = new WallTestHarness();

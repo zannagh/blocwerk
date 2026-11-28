@@ -4214,6 +4214,12 @@ namespace Blocwerk.Core.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ApiKeyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BoulderId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -4223,11 +4229,17 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("RedeemBy")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("RedeemedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("RedemptionId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("Scope")
+                        .HasColumnType("integer");
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
@@ -4247,6 +4259,8 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("WallId");
 
                     b.HasIndex("CreatedByUserId", "CreatedAt");
+
+                    b.HasIndex("Scope", "ExpiresAt");
 
                     b.ToTable("WallVisitLinks");
                 });

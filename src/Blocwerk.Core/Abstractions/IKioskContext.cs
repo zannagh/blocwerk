@@ -49,7 +49,7 @@ public interface IKioskContext
 
     /// <summary>
     /// What the visit opens (<see cref="VisitorWallId"/> set): the whole wall, or only its 3D view, which the
-    /// viewer-scope gate holds to the 3D page and its geometry and imagery.
+    /// session only honours on its wall's 3D page, its geometry and imagery, and the circuit.
     /// </summary>
     Enums.WallVisitScope VisitorScope => Enums.WallVisitScope.Wall;
 

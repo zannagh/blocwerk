@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace Blocwerk.Authentication.View3D;
 
-/// <summary>The 403 a 3D view session gets: a short page for a page request, a bare status for anything else.</summary>
+/// <summary>The 403 a refused 3D view token gets: a short page for a page request, a bare status for anything else.</summary>
 public static class View3DRefusal
 {
     public static Task WriteAsync(HttpContext context, string message)

@@ -6,6 +6,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Visits;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests.View3DSessions;
@@ -13,10 +14,11 @@ namespace Blocwerk.Core.Tests.View3DSessions;
 /// <summary>A seeded wall with a 3D model, a plain member, and the 3D session store and token on a hand-moved clock.</summary>
 internal sealed class View3DSessionFixture
 {
-    private View3DSessionFixture(WallTestHarness harness, User member, MutableTestClock clock)
+    private View3DSessionFixture(WallTestHarness harness, User member, Guid deviceKeyId, MutableTestClock clock)
     {
         Harness = harness;
         Member = member;
+        DeviceKeyId = deviceKeyId;
         Clock = clock;
         Store = new View3DSessionStore(harness.DbContextFactory, NullLogger<View3DSessionStore>.Instance, clock);
         Tokens = new View3DSessionToken(Protection);
@@ -27,6 +29,9 @@ internal sealed class View3DSessionFixture
     public WallTestHarness Harness { get; }
 
     public User Member { get; }
+
+    /// <summary>The member's device key the sessions are made with.</summary>
+    public Guid DeviceKeyId { get; }
 
     public MutableTestClock Clock { get; }
 
@@ -44,16 +49,27 @@ internal sealed class View3DSessionFixture
         db.Users.Add(member);
         db.WallMembers.Add(new WallMember { WallId = harness.WallId, UserId = member.Id, Role = WallRole.Member });
         await db.SaveChangesAsync();
-        return new View3DSessionFixture(harness, member, new MutableTestClock(DateTimeOffset.UtcNow));
+        var keys = new Blocwerk.Core.Services.ApiKeyService(harness.DbContextFactory, NullLogger<Blocwerk.Core.Services.ApiKeyService>.Instance);
+        var (key, _) = await keys.CreateDeviceKeyAsync(member.Id, "iPhone: Test");
+        return new View3DSessionFixture(harness, member, key.Id, new MutableTestClock(DateTimeOffset.UtcNow));
     }
 
     /// <summary>Makes a link for <see cref="Member"/>, signed with <see cref="Tokens"/>.</summary>
     public Task<View3DSessionLink?> CreateAsync(Guid? boulderId = null, Guid? wallId = null) =>
         Store.CreateAsync(
             Member.Id,
+            DeviceKeyId,
             wallId ?? WallId,
             boulderId,
             (linkId, redeemBy) => Tokens.Issue(new View3DSessionClaims(linkId, Member.Id, wallId ?? WallId, boulderId, redeemBy)));
+
+    /// <summary>Revokes the device key the sessions were made with, as Settings → API keys does.</summary>
+    public async Task RevokeDeviceKeyAsync()
+    {
+        await using var db = Harness.CreateContext();
+        await db.ApiKeys.IgnoreQueryFilters().Where(k => k.Id == DeviceKeyId)
+            .ExecuteUpdateAsync(s => s.SetProperty(k => k.RevokedAt, DateTimeOffset.UtcNow));
+    }
 
     /// <summary>Takes <see cref="Member"/> off the wall, as removing them does.</summary>
     public async Task RemoveMemberAsync()

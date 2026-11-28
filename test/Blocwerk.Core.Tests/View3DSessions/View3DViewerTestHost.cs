@@ -1,7 +1,6 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using System.Net;
 using Blocwerk.Authentication.Kiosk;
 using Blocwerk.Authentication.Middleware;
 using Blocwerk.Authentication.View3D;
@@ -18,7 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Blocwerk.Core.Tests.View3DSessions;
 
 /// <summary>
-/// The production redeem and gate middlewares behind the kiosk middleware, with the real kiosk context, visit cookie and
+/// The production redeem middleware behind the kiosk middleware, with the real kiosk context, visit and 3D cookies and
 /// grant check over the fixture's database. Stand-in endpoints answer with the wall the session may view, so a test
 /// sees both what the gate let through and what the session became.
 /// </summary>
@@ -42,6 +41,7 @@ internal sealed class View3DViewerTestHost : IAsyncDisposable
         builder.Services.AddSingleton(View3DSessionFixture.Protection);
         builder.Services.AddSingleton(new KioskDeviceCookie(View3DSessionFixture.Protection));
         builder.Services.AddSingleton(new VisitGrantCookie(View3DSessionFixture.Protection));
+        builder.Services.AddSingleton(new View3DGrantCookie(View3DSessionFixture.Protection));
         builder.Services.AddSingleton(f.Tokens);
         builder.Services.AddSingleton<TimeProvider>(f.Clock);
         builder.Services.AddSingleton<IDbContextFactory<BlocwerkDbContext>>(f.Harness.DbContextFactory);
@@ -53,7 +53,6 @@ internal sealed class View3DViewerTestHost : IAsyncDisposable
         var app = builder.Build();
         app.UseMiddleware<KioskRestrictionMiddleware>();
         app.UseMiddleware<View3DSessionRedeemMiddleware>();
-        app.UseMiddleware<View3DViewerGateMiddleware>();
         app.MapGet("/walls/{id}/3d", Echo);
         app.MapGet("/walls/{id}", Echo);
         app.MapGet("/api/walls/{id}/d/view3d/{sha}", Echo);
@@ -75,10 +74,10 @@ internal sealed class View3DViewerTestHost : IAsyncDisposable
         return Client.SendAsync(request);
     }
 
-    /// <summary>The visit cookie a redeem set, as a Cookie header value.</summary>
-    public static string? VisitCookie(HttpResponseMessage response) =>
+    /// <summary>The cookie named <paramref name="name"/> a response set (the 3D one by default), as a Cookie header value.</summary>
+    public static string? SetCookie(HttpResponseMessage response, string name = View3DGrantCookie.Name) =>
         response.Headers.TryGetValues("Set-Cookie", out var cookies)
-            ? cookies.Select(c => c.Split(';')[0]).FirstOrDefault(c => c.StartsWith(VisitGrantCookie.Name + "=", StringComparison.Ordinal))
+            ? cookies.Select(c => c.Split(';')[0]).FirstOrDefault(c => c.StartsWith(name + "=", StringComparison.Ordinal))
             : null;
 
     public static async Task<string> BodyAsync(HttpResponseMessage response) => await response.Content.ReadAsStringAsync();
