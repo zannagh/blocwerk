@@ -55,6 +55,7 @@ public static class AuthenticationServices
 
         app.Services.AddSingleton<RedirectUriProvider>();
         app.Services.AddSingleton<CodeBasedAuthProvider>();
+        app.Services.AddSingleton<OAuth.OAuthCodeExchange>();
         app.Services.AddSingleton<ISecurityTokenHandler, JwtTokenHandler>();
         app.Services.AddSingleton<IRefreshTokenHandler, RefreshTokenHandler>();
 
