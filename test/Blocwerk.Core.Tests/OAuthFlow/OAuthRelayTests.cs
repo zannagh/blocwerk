@@ -165,6 +165,25 @@ public sealed class OAuthRelayTests : IAsyncLifetime
         Assert.Null(await host.OwnerOfAsync("github", "other-github"));
     }
 
+    [Fact]
+    public async Task ABrowserRoundTripsCode_IsNotRedeemableAtTheTokenEndpoint()
+    {
+        var (_, code) = await OtherStartsAndStopsAsync("github", "other-github");
+
+        var response = await owner.PostFormAsync("/token", new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["code"] = code,
+            ["client_id"] = "x",
+            ["client_secret"] = "x",
+            ["redirect_uri"] = "x",
+            ["code_verifier"] = string.Empty,
+        });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Empty(host.Providers.SecretsSentTo);
+    }
+
     /// <summary>
     /// The other person starts a sign-in, consents at the provider with their own identity, and stops at the
     /// <c>/signing-in</c> URL instead of following it: its state and code are what gets relayed.
