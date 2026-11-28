@@ -47,6 +47,7 @@ internal sealed class AppleWebHarness : IDisposable
             Substitute.For<IApiKeyService>(),
             NullLogger<AppleSignInService>.Instance);
         Accounts = new AppleWebAccounts(Db, NullLogger<AppleWebAccounts>.Instance);
+        Trust = new AppleWebTrust(Db, NullLogger<AppleWebTrust>.Instance);
         Web = new AppleWebSignIn(
             settings,
             secret,
@@ -55,7 +56,9 @@ internal sealed class AppleWebHarness : IDisposable
             validator,
             new AppleSignInSettings { WebAudiences = [AppleWebTestKeys.ServicesId] },
             Accounts,
-            Links);
+            Links,
+            Trust,
+            new AppleConfirmCookie(new EphemeralDataProtectionProvider()));
     }
 
     public FakeApple Apple { get; } = new();
@@ -65,6 +68,8 @@ internal sealed class AppleWebHarness : IDisposable
     public AppleSignInService Links { get; }
 
     public AppleWebAccounts Accounts { get; }
+
+    public AppleWebTrust Trust { get; }
 
     public AppleWebSignIn Web { get; }
 

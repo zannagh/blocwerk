@@ -25,7 +25,7 @@ public sealed class AppleWebSettings
     public const string TeamIdVariable = "APPLE_SIGNIN_TEAM_ID";
 
     /// <summary>The Services ID: the web client id, and the audience of the identity tokens Apple issues for it.</summary>
-    public const string ServicesIdVariable = "APPLE_SIGNIN_SERVICES_ID";
+    public const string ServicesIdVariable = Core.AppleSignIn.AppleSignInSettings.ServicesIdVariable;
 
     /// <summary>The provider key, as in <c>/account/external?provider=apple</c>.</summary>
     public const string Provider = "apple";

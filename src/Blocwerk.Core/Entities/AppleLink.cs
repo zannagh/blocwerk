@@ -36,4 +36,10 @@ public class AppleLink
     /// <summary>The name of the device key that linked it ("iPhone: Anna's iPhone"), shown on the web profile.</summary>
     [MaxLength(100)]
     public string? LinkedFrom { get; set; }
+
+    /// <summary>
+    /// When the owner confirmed a device-made link on the web with another sign-in of the account; null until then.
+    /// Web Sign in with Apple accepts a link made on the web, the Apple ID the account was made with, or a confirmed one.
+    /// </summary>
+    public DateTimeOffset? WebConfirmedAt { get; set; }
 }

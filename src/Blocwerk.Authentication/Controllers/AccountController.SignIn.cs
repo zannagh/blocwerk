@@ -51,6 +51,7 @@ public partial class AccountController
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             var principal = new ClaimsPrincipal(identity);
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
+            await ConfirmPendingAppleLinkAsync(info.Value.Provider, info.Value.ProviderUserId);
 
             // Returning-visitor + remember-method bookkeeping. Both are best-effort UX cookies, so they
             // ride on this successful sign-in and never affect the redirect below.
