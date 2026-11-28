@@ -37,6 +37,9 @@
     --label-send: #2E7D32;
     --label-flash: #BF360C;
     --flash-bg: #FBE9E7;
+    /* Activity grid's empty day: a quiet fill with an edge >= 3:1 on every surface (WCAG 1.4.11). */
+    --grid-empty-bg: #ebedf0;
+    --grid-empty-edge: #858c96;
     /* Rating stars: lit gold and the unlit outline, both >= 3:1 on the surface. */
     --star-gold: #a87400;
     --star-off: #8a8578;
@@ -110,6 +113,8 @@
         --label-send: #4CAF50;
         --label-flash: #FF5722;
         --flash-bg: #3d1f17;
+        --grid-empty-bg: #2d2d3a;
+        --grid-empty-edge: #74748e;
         --star-gold: #f5b301;
         --star-off: #6f6c82;
     --attention-text: #ffc04d;
@@ -163,6 +168,8 @@
     --label-send: #4CAF50;
     --label-flash: #FF5722;
     --flash-bg: #3d1f17;
+    --grid-empty-bg: #2d2d3a;
+    --grid-empty-edge: #74748e;
     --star-gold: #f5b301;
     --star-off: #6f6c82;
     --attention-text: #ffc04d;
