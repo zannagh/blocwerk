@@ -134,15 +134,19 @@ public class AuthController : ControllerBase
             return Ok(await _tokenHandler.GenerateJwtTokenAsync(_settings.JwtKey, _settings.Server.JwtIssuer, _settings.JwtTokenLifetime, claimsIdentity));
         }
 
-        if (!_codeBasedAuthProvider.GetIdentityProviderByCode(code, out string? provider))
+        // A code /oauth-callback received belongs to a browser round trip, and only that browser completes it, through
+        // /account/callback (which checks the round trip's cookie). It is never redeemable here: spend it and refuse.
+        if (_codeBasedAuthProvider.GetIdentityProviderByCode(code, out _))
         {
-            if (!redirectUri.Contains("localhost"))
-            {
-                return StatusCode(401, "Invalid code");
-            }
-
-            provider = "github";
+            return StatusCode(401, "Invalid code");
         }
+
+        if (!redirectUri.Contains("localhost"))
+        {
+            return StatusCode(401, "Invalid code");
+        }
+
+        string? provider = "github";
 
         clientId = provider switch
         {
