@@ -7,7 +7,6 @@
 @inject Blocwerk.Core.Configuration.BlocwerkSettings Settings
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 @inject Blocwerk.Core.Abstractions.IApiKeySessionContext ApiKeySession
-@inject NavigationManager Navigation
 @using Microsoft.EntityFrameworkCore
 @inject IDbContextFactory<Blocwerk.Core.Data.BlocwerkDbContext> DbContextFactory
 
@@ -217,12 +216,17 @@
             @if (unlinkedProviders.Count > 0)
             {
                 <div class="field-group">
+                    @* A real POST with an antiforgery token, not a link: a GET here could be triggered by any
+                       cross-site page. data-enhance-nav="false" so the browser follows the redirect out to the
+                       provider for real. *@
                     @foreach (var provider in unlinkedProviders)
                     {
-                        <div class="field-actions">
+                        <form method="post" action="/account/link" data-enhance-nav="false" class="field-actions">
+                            <AntiforgeryToken />
+                            <input type="hidden" name="provider" value="@provider.Key" />
                             <span class="field-label">@provider.Label</span>
-                            <button class="btn-secondary" @onclick="() => StartLink(provider.Key)">Link @provider.Label</button>
-                        </div>
+                            <button type="submit" class="btn-secondary">Link @provider.Label</button>
+                        </form>
                     }
                 </div>
             }
