@@ -35,11 +35,17 @@ public sealed class AppleCallbackStore(TimeProvider? clock = null)
         return tickets.TryAdd(code, new AppleCallbackTicket(state, name, Clock.GetUtcNow().Add(Ttl)));
     }
 
-    /// <summary>Removes and returns the live ticket for <paramref name="code"/>.</summary>
-    public bool TryTake(string? code, [NotNullWhen(true)] out AppleCallbackTicket? ticket)
+    /// <summary>
+    /// Removes and returns the live ticket Apple's callback parked for <paramref name="code"/> under
+    /// <paramref name="state"/>. A request naming another state finds nothing and leaves the ticket in place.
+    /// </summary>
+    public bool TryTake(string? code, string? state, [NotNullWhen(true)] out AppleCallbackTicket? ticket)
     {
         ticket = null;
-        if (string.IsNullOrEmpty(code) || !tickets.TryRemove(code, out var found))
+        if (string.IsNullOrEmpty(code)
+            || !tickets.TryGetValue(code, out var found)
+            || !string.Equals(found.State, state, StringComparison.Ordinal)
+            || !tickets.TryRemove(new KeyValuePair<string, AppleCallbackTicket>(code, found)))
         {
             return false;
         }

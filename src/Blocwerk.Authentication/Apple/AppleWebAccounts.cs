@@ -51,7 +51,7 @@ public sealed class AppleWebAccounts(
             Role = IdentityRole.User,
         };
         db.Users.Add(user);
-        db.AppleLinks.Add(new AppleLink { UserId = user.Id, Subject = subject, LinkedAt = Clock.GetUtcNow() });
+        db.AppleLinks.Add(new AppleLink { UserId = user.Id, Subject = subject, LinkedAt = Clock.GetUtcNow(), LinkedOnWeb = true });
 
         try
         {

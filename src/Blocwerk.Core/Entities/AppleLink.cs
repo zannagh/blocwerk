@@ -38,8 +38,14 @@ public class AppleLink
     public string? LinkedFrom { get; set; }
 
     /// <summary>
+    /// True when the link was made on the web: a web Sign in with Apple that made the account, or Link Apple ID on the
+    /// web profile. Such a link counts on the web as it is; one made in the app first needs <see cref="WebConfirmedAt"/>.
+    /// </summary>
+    public bool LinkedOnWeb { get; set; }
+
+    /// <summary>
     /// When the owner confirmed a device-made link on the web with another sign-in of the account; null until then.
-    /// Web Sign in with Apple accepts a link made on the web, the Apple ID the account was made with, or a confirmed one.
+    /// Web Sign in with Apple accepts a link made on the web (<see cref="LinkedOnWeb"/>) or a confirmed one.
     /// </summary>
     public DateTimeOffset? WebConfirmedAt { get; set; }
 }
