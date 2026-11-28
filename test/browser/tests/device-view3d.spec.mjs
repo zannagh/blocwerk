@@ -1,7 +1,8 @@
 // The companion app's 3D view (Web: DeviceView3DController, Authentication: View3D/*). Alice links a device as the app
 // does, asks for her wall Alpha's 3D status and a session, and a fresh browser with no cookies of hers opens the URL:
-// the token turns into the viewer cookie, the 3D page shows the wall with no back link, every other page answers 403,
-// and the same URL does not work twice. Chromium only: the viewer cookie is Secure, which WebKit keeps only over https.
+// the token turns into the 3D view's own cookie (never the visitor link's), the 3D page shows the wall with no back
+// link, every other page treats the browser as signed out (the cookie counts nowhere else), and the same URL does not
+// work twice. Chromium only: the viewer cookie is Secure, which WebKit keeps only over https.
 // Screenshots land in test/browser/.out/device-view3d-*.png.
 import { createHash, randomBytes } from 'node:crypto';
 import { test, expect, signIn } from '../harness/fixtures.mjs';
@@ -77,11 +78,15 @@ test('the app opens its 3D view in a cookie-less web view, for that wall only, o
         await expect(viewer).toHaveURL(new RegExp(`/walls/${alpha.id}/3d$`));
         await expect(viewer.locator('.wall3d-stage-el canvas')).toBeVisible({ timeout: 30000 });
         await expect(viewer.locator('.back-link')).toHaveCount(0);
+        const names = (await webView.cookies()).map(c => c.name);
+        expect(names).toContain('blocwerk-view3d');
+        expect(names).not.toContain('blocwerk-visit');
         await shoot(viewer, 'viewer');
 
+        // Anywhere else the cookie is ignored: the browser is signed out there, so it is sent to sign in.
         for (const path of [`/walls/${alpha.id}`, `/walls/${world.walls.beta.id}/3d`, '/profile']) {
-            const refused = await viewer.request.get(path, { maxRedirects: 0 });
-            expect(refused.status(), path).toBe(403);
+            const other = await viewer.request.get(path, { maxRedirects: 0 });
+            expect([301, 302, 303, 401, 403], path).toContain(other.status());
         }
 
         const second = await browser.newContext({ baseURL });
