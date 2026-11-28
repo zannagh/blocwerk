@@ -134,7 +134,7 @@ public sealed class OAuthRelayTests : IAsyncLifetime
 
         var response = await owner.GetAsync("/account/link?provider=github");
 
-        Assert.Null(owner.Cookie("bw_link_intent"));
+        Assert.False(owner.HasCookieStartingWith("bw_link_intent"));
         Assert.DoesNotContain("github.com", response.Headers.Location?.ToString() ?? string.Empty);
     }
 
@@ -146,7 +146,7 @@ public sealed class OAuthRelayTests : IAsyncLifetime
         var response = await owner.PostFormAsync("/account/link", new Dictionary<string, string> { ["provider"] = "github" });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Null(owner.Cookie("bw_link_intent"));
+        Assert.False(owner.HasCookieStartingWith("bw_link_intent"));
     }
 
     [Fact]
@@ -182,6 +182,20 @@ public sealed class OAuthRelayTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Empty(host.Providers.SecretsSentTo);
+    }
+
+    [Fact]
+    public async Task ACode_CompletesOnlyTheRoundTripItCameBackOn()
+    {
+        var first = await owner.BeginLoginAsync("github");
+        var second = await owner.BeginLoginAsync("github");
+        var code = host.Providers.Issue("github", "owner-github");
+        await owner.ReturnFromProviderAsync(first, code);
+
+        var done = await owner.CompleteAsync(second, code);
+
+        Assert.Equal("/account/login?error=auth_failed", done.Headers.Location?.ToString());
+        Assert.Equal("anonymous", await owner.WhoAmIAsync());
     }
 
     /// <summary>

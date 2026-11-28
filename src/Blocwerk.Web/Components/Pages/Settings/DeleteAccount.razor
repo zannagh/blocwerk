@@ -5,6 +5,8 @@
 @inject IAccountDeletionService AccountDeletion
 @inject IAccountReauthService Reauth
 @inject NavigationManager Navigation
+@inject Blocwerk.Authentication.Services.LogoutTicket LogoutTicket
+@inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationState
 @using Blocwerk.Authentication.Services
 @using Microsoft.AspNetCore.WebUtilities
 
@@ -390,8 +392,9 @@
         // that got there first), the ending is the same: there is nothing left to stay signed in to.
         // Sign out with a real page load rather than in-circuit navigation: the account behind this
         // circuit no longer exists, and /account/logout is what actually drops the auth cookie and
-        // the remembered-login-method cookie.
-        Navigation.NavigateTo("/account/logout", forceLoad: true);
+        // the remembered-login-method cookie. The ticket is what lets a navigation sign out.
+        var principal = (await AuthenticationState.GetAuthenticationStateAsync()).User;
+        Navigation.NavigateTo(LogoutTicket.LogoutPathFor(principal), forceLoad: true);
     }
 
     /// <summary>Reads one value out of the query string the step-up round trip came back on.</summary>

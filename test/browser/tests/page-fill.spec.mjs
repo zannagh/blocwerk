@@ -1,6 +1,6 @@
 // The 2.7 page modules in a real browser: the background fill, the 3D opt-in, and how manifest failures treat a
 // wall (rule 4 drops on 403/404; anything else keeps the stored copy). Skipped on a build without the modules.
-import { test, expect, signIn, installWorker, partitionOf, assetKeys, allKeys, hasPageModules, settled, ledger } from '../harness/fixtures.mjs';
+import { test, expect, signIn, signOutByNavigation, installWorker, partitionOf, assetKeys, allKeys, hasPageModules, settled, ledger } from '../harness/fixtures.mjs';
 
 // The keys the fill must have stored for one wall's core tier, computed from the server's own manifest the way the
 // fill plans them: a photo at this device's fit width plus 640, anything else as its original.
@@ -99,7 +99,7 @@ test('a transient 5xx manifest keeps the wall and its assets', async ({ page, wo
 async function aliceThenBob(page, world) {
     const alice = await filledAsAlice(page, world);
     // A sign-out the page modules never saw (DeleteAccount's forced navigation, or a server-forced sign-out).
-    await page.goto('/account/logout');
+    await signOutByNavigation(page);
     await expect(page.locator('meta[name="bw-partition"]')).toHaveAttribute('content', 'anon');
     await signIn(page, world.users.bob);
     await page.evaluate(() => window.bwAssetCache.ready);

@@ -80,7 +80,7 @@ public partial class AccountController
     /// account that is still signed in. On a match a single-use ticket is issued and handed back to
     /// the page; on anything else nothing is issued and the page stays gated.
     /// </summary>
-    private async Task<IActionResult> HandleReauthCallbackAsync(string code, Guid reauthUserId, string provider)
+    private async Task<IActionResult> HandleReauthCallbackAsync(string code, string state, Guid reauthUserId, string provider)
     {
         // Single-use: drop the intent up front so a replayed callback cannot mint a second ticket.
         Response.Cookies.Delete(ReauthIntentCookieName, ReauthIntentCookieDeleteOptions());
@@ -110,7 +110,7 @@ public partial class AccountController
             return Redirect($"{AccountReauthRoutes.DeleteAccountPath}?reauth_error=mismatch");
         }
 
-        var info = await ExchangeCodeForIdentityAsync(code, provider);
+        var info = await ExchangeCodeForIdentityAsync(code, state, provider);
         if (info is null)
         {
             return Redirect($"{AccountReauthRoutes.DeleteAccountPath}?reauth_error=failed");

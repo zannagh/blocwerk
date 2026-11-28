@@ -19,15 +19,17 @@ namespace Blocwerk.Authentication.OAuth;
 public sealed class OAuthCodeExchange(BlocwerkSettings settings, ISecurityTokenHandler tokens, CodeBasedAuthProvider codes)
 {
     /// <summary>
-    /// The identity behind <paramref name="code"/>, when <c>/oauth-callback</c> registered the code for
-    /// <paramref name="expectedProvider"/> and that provider confirms it; otherwise null. Spends the code.
+    /// The identity behind <paramref name="code"/>, when <c>/oauth-callback</c> registered the code on the round trip
+    /// of <paramref name="state"/>, for <paramref name="expectedProvider"/>, and that provider confirms it; otherwise
+    /// null. Spends the code.
     /// </summary>
     /// <param name="code">The authorization code.</param>
+    /// <param name="state">The state of the round trip completing now.</param>
     /// <param name="expectedProvider">The provider the round trip went to.</param>
     /// <param name="redirectUri">The redirect URI the authorize request named; the provider requires it again.</param>
-    public async Task<OAuthIdentity?> RedeemAsync(string code, string expectedProvider, string redirectUri)
+    public async Task<OAuthIdentity?> RedeemAsync(string code, string state, string expectedProvider, string redirectUri)
     {
-        if (!codes.GetIdentityProviderByCode(code, out var provider)
+        if (!codes.TryTakeForState(code, state, out var provider)
             || !string.Equals(provider, expectedProvider, StringComparison.Ordinal))
         {
             return null;
