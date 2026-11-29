@@ -94,14 +94,14 @@ public sealed class DeviceWallSettingsController : ControllerBase
         });
     }
 
-    /// <summary>Sets a member's role (Member, Moderator or Admin); admins only, never the owner's.</summary>
+    /// <summary>Sets a member's role (Member, Moderator, Admin or the read-only Guest); admins only, never the owner's, and not their own away.</summary>
     [HttpPut("members/{userId:guid}/role")]
     [DeviceKeyWriteRateLimit]
     public async Task<IActionResult> SetRole(Guid wallId, Guid userId, [FromBody] SetMemberRoleRequest request, CancellationToken ct)
     {
         if (!Enum.TryParse<WallRole>(request.Role, ignoreCase: true, out var role) || !Enum.IsDefined(role) || int.TryParse(request.Role, out _))
         {
-            return BadRequest(new ApiErrorResponse("role must be Member, Moderator or Admin."));
+            return BadRequest(new ApiErrorResponse("role must be Member, Moderator, Admin or Guest."));
         }
 
         if (DeviceWallRefusal.UnlessAdmin(await CallerAsync(wallId, ct)) is { } refused)

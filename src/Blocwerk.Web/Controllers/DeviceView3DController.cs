@@ -4,6 +4,7 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Authentication.View3D;
+using Blocwerk.Web.Access;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
@@ -56,6 +57,7 @@ public sealed class DeviceView3DController(
 
     /// <summary>Makes a one-time URL for the wall's 3D page, on the boulder given.</summary>
     [HttpPost("session")]
+    [AllowGuest("Opens the 3D view: a read, although it makes a one-time link.")]
     [DeviceKeyWriteRateLimit]
     public async Task<IActionResult> Session(Guid wallId, [FromBody] View3DSessionRequest? body, CancellationToken ct)
     {

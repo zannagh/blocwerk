@@ -71,8 +71,9 @@ internal sealed class WallMemberFeedMapper : IFeedMapper
     // Capability order (owner ⊇ admin ⊇ moderator ⊇ member, see WallRole): any step down may drop an audience.
     private static int Rank(WallRole role) => role switch
     {
-        WallRole.Admin => 2,
-        WallRole.Moderator => 1,
+        WallRole.Admin => 3,
+        WallRole.Moderator => 2,
+        WallRole.Member => 1,
         _ => 0,
     };
 }

@@ -1,4 +1,5 @@
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.AppleSignIn;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
@@ -22,6 +23,7 @@ public partial class CurrentUserService : ICurrentUserService
     private readonly BlocwerkSettings _settings;
     private readonly IKioskContext? _kioskContext;
     private readonly IApiKeySessionContext? _apiKeySession;
+    private readonly ActingUser? _actingUser;
 
     // Scoped service = one instance per circuit / HTTP request. The signed-in identity is stable for
     // that lifetime (sign-in/out does a full reload that starts a fresh scope), so resolve the User
@@ -43,8 +45,10 @@ public partial class CurrentUserService : ICurrentUserService
         AuthenticationStateProvider? authenticationStateProvider = null,
         IHttpContextAccessor? accessor = null,
         IKioskContext? kioskContext = null,
-        IApiKeySessionContext? apiKeySession = null)
+        IApiKeySessionContext? apiKeySession = null,
+        ActingUser? actingUser = null)
     {
+        _actingUser = actingUser;
         _kioskContext = kioskContext;
         _apiKeySession = apiKeySession;
         _accessor = accessor;
@@ -57,6 +61,11 @@ public partial class CurrentUserService : ICurrentUserService
 
     public void InvalidateCache()
     {
+        if (_actingUser is not null)
+        {
+            _actingUser.Id = null;
+        }
+
         _cachedUser = null;
         _resolutionRefused = false;
     }

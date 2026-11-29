@@ -49,6 +49,9 @@ public sealed class WallMembershipService(
         db.CurrentUserId = caller.Id;
         KioskGuard.EnsureNotKiosk(kioskContext, db, "Leaving a wall");
 
+        // Leaving is a guest's right, and it changes the wall's rows (their marks, the invite link).
+        db.GuestWritesAllowed = true;
+
         var files = await EndAsync(db, new MembershipEnding(wallId, caller.Id, RemovedBy: null, deleteBetaVideos), ct);
         DeleteVideoFiles(caller.Id, files);
         await activityLog.LogAboutMemberAsync(wallId, ActivityType.MemberLeft, caller.Id);

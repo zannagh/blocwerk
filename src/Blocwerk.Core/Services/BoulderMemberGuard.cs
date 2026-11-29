@@ -30,6 +30,7 @@ internal static class BoulderMemberGuard
 
         var isMember = await db.WallMembers
             .AnyAsync(m => m.WallId == wallId.Value && m.UserId == userId);
+        await Access.GuestAccess.EnsureNotGuestAsync(db, wallId.Value, userId);
 
         if (!isMember)
         {

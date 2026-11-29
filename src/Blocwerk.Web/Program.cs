@@ -368,6 +368,9 @@ public static class Program
         app.ConfigureCoreApplication();
         app.ConfigureAuthenticationMiddlewares();
 
+        // After authorization, so it sees who is asking: a read-only guest's write routes end here.
+        app.UseMiddleware<Access.GuestWriteMiddleware>();
+
         // WithStaticAssets: controller endpoints carry the fingerprinted asset map (ResourceAssetCollection), which the
         // signed-out page (SiteDataClearing.SignedOutPage) uses for its scripts, as BlocwerkApp does through @Assets.
         app.MapControllers().WithStaticAssets();

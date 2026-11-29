@@ -159,7 +159,7 @@ public interface IWallService
 
     /// <summary>
     /// Whether the signed-in caller may write social data (ticks, comments, favorites) on the wall: the same
-    /// membership filter the services gate those writes on. False for an anonymous caller.
+    /// membership filter the services gate those writes on. False for an anonymous caller and for a guest.
     /// </summary>
     Task<bool> IsMemberAsync(Guid wallId);
 

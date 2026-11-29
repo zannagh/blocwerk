@@ -7,6 +7,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.Membership;
+using Blocwerk.Web.Access;
 using Blocwerk.Web.Endpoints.Feed;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -122,6 +123,7 @@ public sealed class WallMembersController : ControllerBase
     /// uploaded to the wall go too unless <paramref name="deleteBetaVideos"/> is false.
     /// </summary>
     [HttpPost("leave")]
+    [AllowGuest("Leaving a wall is every member's right.")]
     [DeviceKeyWriteRateLimit]
     public async Task<IActionResult> Leave(
         Guid wallId,

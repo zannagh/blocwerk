@@ -18,7 +18,7 @@
 
 <div class="comments-section">
     <h2>Comments</h2>
-    @if (!IsAnonymous)
+    @if (!IsAnonymous && !ReadOnly)
     {
         <BoulderCommentForm BoulderId="BoulderId" />
     }
@@ -33,7 +33,7 @@
                                 HasAvatar="comment.Author.HasAvatar" CssClass="avatar-sm" />
                     <span class="comment-author">@comment.Author.Name</span>
                     <span class="comment-time"><LocalTime Value="@comment.CreatedAt" Format="LocalTimeFormat.Relative" /></span>
-                    @if (CurrentUserId != Guid.Empty && comment.OwnerId == CurrentUserId)
+                    @if (!ReadOnly && CurrentUserId != Guid.Empty && comment.OwnerId == CurrentUserId)
                     {
                         <button class="delete-btn" @onclick="() => DeleteAsync(comment.Id)" title="Delete comment" aria-label="Delete comment">&times;</button>
                     }
@@ -66,6 +66,9 @@
     [Parameter] public Guid CurrentUserId { get; set; }
 
     [Parameter] public bool IsAnonymous { get; set; }
+
+    // A read-only guest: everything shows, nothing offers a write.
+    [Parameter] public bool ReadOnly { get; set; }
 
     /// <summary>Set on a share-link route. Share routes are not live, as everywhere else on the boulder page.</summary>
     [Parameter] public string? ShareToken { get; set; }

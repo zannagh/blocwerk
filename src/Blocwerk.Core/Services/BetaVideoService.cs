@@ -398,6 +398,12 @@ public class BetaVideoService : IBetaVideoService
                 .Select(v => v.StoragePath)
                 .FirstOrDefaultAsync();
 
+            // The bulk delete below is invisible to the guest guard, so it asks here.
+            if (await db.BetaVideos.Where(v => v.Id == videoId).Select(v => (Guid?)v.Boulder.WallId).FirstOrDefaultAsync() is { } wallId)
+            {
+                await Access.GuestAccess.EnsureNotGuestAsync(db, wallId, user.Id);
+            }
+
             // ExecuteDelete rather than load-then-Remove: loading the entity would pull the whole
             // clip into memory just to throw it away. It bypasses the feed interceptor, so the
             // video.deleted row is appended in the same transaction.
@@ -586,5 +592,7 @@ public class BetaVideoService : IBetaVideoService
         {
             throw new InvalidOperationException("Only wall members can do this");
         }
+
+        await Access.GuestAccess.EnsureNotGuestAsync(db, wallId, userId);
     }
 }
