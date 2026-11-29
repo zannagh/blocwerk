@@ -35,6 +35,7 @@ public sealed partial class WallScanService
             return Committed(scanId, name);
         }
 
+        await EnsureScanModeAsync(db, wallId, ct);
         var (version, expected) = await FileOfAsync(db, scanId, name, ct);
         if (sha256 is not null && !string.Equals(sha256, expected.Sha256, StringComparison.OrdinalIgnoreCase))
         {
@@ -43,23 +44,38 @@ public sealed partial class WallScanService
 
         if (!storage.Has(scanId, name, expected.Bytes!.Value))
         {
-            EnsureSpace(expected.Bytes.Value);
-            try
-            {
-                await ReceiveAsync(scanId, expected, length, body, ct);
-                await CaptureImportLocks.RunAsync(scanId, () => PlaceAsync(db, scanId, version, expected, ct), ct);
-            }
-            finally
-            {
-                // Its folder may not exist yet (a length refused before anything was written).
-                if (File.Exists(storage.PartPath(scanId, name)))
-                {
-                    File.Delete(storage.PartPath(scanId, name));
-                }
-            }
+            await TakeAsync(db, scanId, version, expected, length, body, ct);
         }
 
         return new ScanFileState(scanId, name, expected.Bytes.Value);
+    }
+
+    /// <summary>
+    /// Receives one file and moves it into place. Its size is reserved while it streams, so files sent in parallel (of
+    /// this scan or another) are not each let in against the same free space.
+    /// </summary>
+    private async Task TakeAsync(
+        BlocwerkDbContext db, Guid scanId, long version, ScanFileEntry expected, long? length, Stream body, CancellationToken ct)
+    {
+        var bytes = expected.Bytes!.Value;
+        var reserved = Interlocked.Add(ref bytesInFlight, bytes);
+        try
+        {
+            EnsureSpace(reserved);
+            await ReceiveAsync(scanId, expected, length, body, ct);
+            await CaptureImportLocks.RunAsync(scanId, () => PlaceAsync(db, scanId, version, expected, ct), ct);
+        }
+        finally
+        {
+            Interlocked.Add(ref bytesInFlight, -bytes);
+
+            // Its folder may not exist yet (a length refused before anything was written).
+            var part = storage.PartPath(scanId, expected.Name!);
+            if (File.Exists(part))
+            {
+                File.Delete(part);
+            }
+        }
     }
 
     /// <summary>

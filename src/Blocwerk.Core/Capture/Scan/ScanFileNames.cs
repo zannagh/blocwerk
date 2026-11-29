@@ -6,9 +6,10 @@ using System.Text.RegularExpressions;
 namespace Blocwerk.Core.Capture.Scan;
 
 /// <summary>
-/// The names a package file may have: one of four folders and a plain file name, so a name can never leave the scan's
+/// The names a package file may have: one of five folders and a plain file name, so a name can never leave the scan's
 /// folder on disk (<c>video/seg0-000.mov</c>, <c>depth/d000123.png</c>, <c>confidence/d000123.png</c>,
-/// <c>mesh/arkit.ply</c>). The pattern ends with <c>\z</c>, not <c>$</c>: <c>$</c> also matches before a final newline,
+/// <c>mesh/arkit.ply</c>, <c>raw/imu-gyro.csv</c>). A raw stream may have any short extension but <c>part</c> (the
+/// suffix of an unfinished upload). The pattern ends with <c>\z</c>, not <c>$</c>: <c>$</c> also matches before a final newline,
 /// which would let <c>mesh/arkit.ply\n</c> through as a name.
 /// </summary>
 public static partial class ScanFileNames
@@ -27,10 +28,11 @@ public static partial class ScanFileNames
             ("depth", "png") => ScanFileKind.Depth,
             ("confidence", "png") => ScanFileKind.Confidence,
             ("mesh", "ply") => ScanFileKind.Mesh,
+            ("raw", not "part") => ScanFileKind.Raw,
             _ => ScanFileKind.Invalid,
         };
     }
 
-    [GeneratedRegex("^(?<dir>video|depth|confidence|mesh)/[A-Za-z0-9_-]{1,64}\\.(?<ext>mov|mp4|png|ply)\\z")]
+    [GeneratedRegex("^(?<dir>video|depth|confidence|mesh|raw)/[A-Za-z0-9_-]{1,64}\\.(?<ext>[a-z0-9]{1,8})\\z")]
     private static partial Regex Pattern();
 }

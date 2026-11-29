@@ -8,7 +8,7 @@ namespace Blocwerk.Core.Capture.Scan;
 
 /// <summary>
 /// The file list of each open scan, read from its stored manifest once and kept in memory, so a PUT neither loads nor
-/// parses a manifest of up to <see cref="ScanPackageLimits.MaxManifestBytes"/>. A begin bumps the scan's version
+/// parses a manifest of up to <see cref="ScanUploadOptions.MaxManifestBytes"/>. A begin bumps the scan's version
 /// (<see cref="Changed"/>); a PUT that read an older version checks its file again before it moves the file into place.
 /// In process, like the scan locks (the app is a single instance).
 /// </summary>
@@ -41,7 +41,8 @@ internal static class ScanFileTables
             return null;
         }
 
-        var files = (JsonSerializer.Deserialize<ScanManifestFiles>(json, CapturePackageFiles.Json)?.Files ?? [])
+        var lists = JsonSerializer.Deserialize<ScanManifestFiles>(json, CapturePackageFiles.Json);
+        var files = (lists?.Files ?? []).Concat(lists?.RawFiles ?? [])
             .ToDictionary(f => f.Name!, StringComparer.Ordinal);
         lock (Sync)
         {

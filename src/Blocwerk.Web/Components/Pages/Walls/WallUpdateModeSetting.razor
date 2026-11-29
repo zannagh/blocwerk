@@ -1,4 +1,4 @@
-@* "iPhone scan": lets the companion app upload scans of this wall. Admin-only and never on a tablet; the hiding is
+@* "3D scan updates": lets the companion app upload scans of this wall. Admin-only and never on a tablet; the hiding is
    cosmetic, WallUpdateModeService refuses a kiosk and re-checks wall admin against the database. *@
 @using Blocwerk.Core.Capture.Scan
 @using Blocwerk.Core.Entities
@@ -12,12 +12,12 @@
         <label class="filter-check">
             <input type="checkbox" checked="@(_view.Mode == WallUpdateMode.Scan)" disabled="@(_busy || !CanToggle)"
                    @onchange="e => ToggleAsync(e.Value is true)" />
-            iPhone scan: update this wall with the Blocwerk Companion app
+            3D scan updates: accept 3D scans of this wall from the Blocwerk Companion app
         </label>
         <p class="field-hint">
             @if (_view.CanSwitchToPanels)
             {
-                <text>Lets admins and moderators upload scans of this wall from the iPhone app. Nothing changes for climbers, and you can switch it off again until a scan has been applied.</text>
+                <text>Lets admins and moderators upload 3D scans of this wall from the iPhone app. Nothing changes for climbers, and you can switch it off again until a scan has been applied.</text>
             }
             else
             {

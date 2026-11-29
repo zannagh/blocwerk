@@ -4,8 +4,9 @@
 namespace Blocwerk.Core.Capture.Scan;
 
 /// <summary>
-/// The ceilings of one scan package. A 4 × 3 m wall recorded for about four minutes is roughly 0.8 GB (design §2); the
-/// app stops at ten minutes, so these leave room for that and nothing much beyond.
+/// The ceilings of one scan package. The app writes about 370–385 MB a minute (4K video, depth, raw streams), so these
+/// leave room for a 30 minute recording (about 12 GB). The package and manifest sizes are instance settings
+/// (<see cref="ScanUploadOptions"/>); the rest is fixed.
 /// </summary>
 public static class ScanPackageLimits
 {
@@ -13,15 +14,20 @@ public static class ScanPackageLimits
     public const string SchemaV1 = "blocwerk-scan/1";
 
     /// <summary>
-    /// The manifest carries one record per video frame, about 435 bytes each as the app writes them. The app's ten
-    /// minutes at 30 fps (18 000 frames) with as many depth maps as the file cap allows come to about 11 MB, so this
-    /// leaves room for that. A begin reads the whole manifest into memory, so it stays small.
+    /// The default of <see cref="ScanUploadOptions.MaxManifestBytes"/>. The manifest carries one record per video frame,
+    /// about 435 bytes each as the app writes them: 12.3 MB for 15 minutes at 30 fps, about 50 MB for 30 minutes at
+    /// 60 fps. A begin reads the whole manifest into memory.
     /// </summary>
-    public const long MaxManifestBytes = 16L * 1024 * 1024;
+    public const long DefaultMaxManifestBytes = 64L * 1024 * 1024;
 
-    public const int MaxFiles = 20_000;
+    /// <summary>Video, depth, confidence and mesh files. 30 minutes with depth at 5 Hz are about 18 100.</summary>
+    public const int MaxFiles = 40_000;
 
-    public const long MaxTotalBytes = 4L * 1024 * 1024 * 1024;
+    /// <summary>Entries of <see cref="ScanManifest.RawFiles"/>; the app writes six.</summary>
+    public const int MaxRawFiles = 64;
+
+    /// <summary>The default of <see cref="ScanUploadOptions.MaxPackageBytes"/>: all files and raw files together.</summary>
+    public const long DefaultMaxPackageBytes = 14L * 1024 * 1024 * 1024;
 
     /// <summary>One HEVC piece (about 60 s of 4K).</summary>
     public const long MaxVideoFileBytes = 1024L * 1024 * 1024;
@@ -31,15 +37,18 @@ public static class ScanPackageLimits
 
     public const long MaxMeshBytes = 512L * 1024 * 1024;
 
-    /// <summary>Ten minutes at 60 frames per second.</summary>
-    public const int MaxFrames = 36_000;
+    /// <summary>One raw stream. The largest the app writes (device motion at 100 Hz) is about 55 MB in 30 minutes.</summary>
+    public const long MaxRawFileBytes = 512L * 1024 * 1024;
+
+    /// <summary>30 minutes at 60 frames per second, with some room.</summary>
+    public const int MaxFrames = 120_000;
 
     public const int MaxDepthFrames = 36_000;
 
     public const int MaxSegments = 64;
 
-    /// <summary>The longest a scan may span on the session clock (the app stops at ten minutes; pauses add some).</summary>
-    public const double MaxDurationSeconds = 30 * 60;
+    /// <summary>The longest one segment may span on the session clock: 30 minutes of recording with room to spare.</summary>
+    public const double MaxDurationSeconds = 60 * 60;
 
     /// <summary>The smallest video frame taken: 1280×720 (16:9) or 1280×960 (4:3).</summary>
     public const int MinVideoWidth = 1280;
@@ -64,6 +73,7 @@ public static class ScanPackageLimits
     {
         ScanFileKind.Video => MaxVideoFileBytes,
         ScanFileKind.Mesh => MaxMeshBytes,
+        ScanFileKind.Raw => MaxRawFileBytes,
         _ => MaxDepthFileBytes,
     };
 }

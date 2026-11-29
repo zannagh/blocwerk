@@ -25,7 +25,7 @@ public class WallScan
     [MaxLength(32)]
     public required string SchemaVersion { get; set; }
 
-    /// <summary>The package manifest as uploaded (validated).</summary>
+    /// <summary>The package manifest exactly as uploaded (validated), members the server does not read included.</summary>
     public required string ManifestJson { get; set; }
 
     public int FileCount { get; set; }

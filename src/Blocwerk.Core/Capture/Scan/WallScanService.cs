@@ -50,6 +50,9 @@ public sealed partial class WallScanService(
     /// <summary>Counting the open scans and opening a new one run one at a time, so two begins never both slip under a cap.</summary>
     private static readonly SemaphoreSlim OpenGate = new(1, 1);
 
+    /// <summary>The sizes of the files streaming in right now, over all scans.</summary>
+    private static long bytesInFlight;
+
     private readonly ScanStorage storage = new(files);
 
     private readonly ScanUploadOptions scanOptions = options ?? new ScanUploadOptions();
@@ -131,7 +134,7 @@ public sealed partial class WallScanService(
 
     private ScanUploadState State(WallCapture capture, ScanManifest manifest)
     {
-        var listed = manifest.Files ?? [];
+        var listed = manifest.AllFiles();
         var missing = listed.Where(f => !storage.HasFolder || !storage.Has(capture.Id, f.Name!, f.Bytes!.Value)).ToList();
         var total = listed.Sum(f => f.Bytes ?? 0);
         return new ScanUploadState(
