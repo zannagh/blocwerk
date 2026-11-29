@@ -12,11 +12,9 @@
  *      the label's class (u- / k- / anon / none) fires `bw:identity-changed` and clears the deploy drafts
  *      (`bwDeployDrafts.clearAll`, when loaded). A new label of the same class and user (a partition-key rotation)
  *      wipes but announces nothing.
- *   2. Logout: a plain click on the /account/logout link wipes everything first, then goes on, and fires the identity
- *      change. The server answers account sign-out and kiosk unregister with a signed-out page (PR 2.5) that carries
- *      `Clear-Site-Data: "cache"` and calls signedOut() itself, so a sign-out the interceptor missed wipes too. The
- *      kiosk release does NOT wipe: the tablet's `k-` partition is the same for every identity on it and holds only
- *      the bound wall's kiosk-class assets, so wiping on every member's release would only refill the tablet.
+ *   2. Logout (the /account/logout form) wipes everything first, then goes on, and fires the identity change. The
+ *      signed-out page (Clear-Site-Data: "cache") calls signedOut() itself, so a sign-out the interceptor missed wipes
+ *      too. A kiosk release does NOT wipe: the tablet's `k-` partition is shared by every identity on it.
  *   3. A server-forced sign-out is caught by rule 1 on the next page.
  *   4. A manifest 403/404 drops that wall: its assets that no other wall lists go (dropWall).
  *   5. Revoked access does the same: dropWall is the hook, and a wall that left the viewer's /api/me/cache-summary
@@ -262,37 +260,44 @@ window.bwAssetWipe = (function () {
         && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
     /**
-     * Rule 2: a plain click on the logout link wipes first, then follows it. The LOGOUT_WAIT_MS timer is armed before
-     * anything is awaited, so a ledger that never opens cannot hold the navigation. A modified or non-primary click
-     * (a new tab, a download) is left to the browser. On a kiosk (the page's meta is `k-…`) the link only ends a member's
-     * session, a plain redirect server-side, so it keeps the tablet's cache; the next page's acting-user check clears the
-     * drafts. The kiosk is told by data-bw-kiosk first, so an `unknown` meta on a tablet does not wipe either.
+     * Rule 2: signing out (the /account/logout form, or a plain click on a link to it) wipes first, then leaves. The
+     * timer is armed before anything is awaited, so a ledger that never opens cannot hold it; a modified click is left to
+     * the browser. A kiosk (data-bw-kiosk, or a `k-` meta) keeps its cache: sign-out there only ends a member's session.
      */
     function installLogout(win, getLedger) {
+        const hold = (event, leave) => {
+            if (!isKioskPage(win.document)) {
+                event.preventDefault();
+                wipeThenLeave(win, getLedger, leave);
+            }
+        };
         win.document.addEventListener('click', event => {
             const link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
-            if (!link || event.defaultPrevented || !isPlainClick(event) || pathOf(win, link.getAttribute('href')) !== LOGOUT_PATH) {
-                return;
+            if (link && !event.defaultPrevented && isPlainClick(event) && pathOf(win, link.getAttribute('href')) === LOGOUT_PATH) {
+                hold(event, () => win.location.assign(link.href));
             }
-            if (isKioskPage(win.document)) {
-                return;
-            }
-            event.preventDefault();
-            let gone = false;
-            const go = () => {
-                if (!gone) {
-                    gone = true;
-                    win.location.assign(link.href);
-                }
-            };
-            win.setTimeout(go, LOGOUT_WAIT_MS);
-            announceIdentityChange(win);
-            Promise.resolve()
-                .then(getLedger)
-                .then(ledger => wipeAll(win, ledger))
-                .catch(() => undefined)
-                .then(go);
         }, true);
+        win.document.addEventListener('submit', event => {
+            const form = event.target;
+            if (form && form.getAttribute && !event.defaultPrevented && pathOf(win, form.getAttribute('action')) === LOGOUT_PATH) {
+                hold(event, () => form.submit()); // form.submit() fires no submit event, so this never sees its own resubmit
+            }
+        }, true);
+    }
+
+    // Announces the identity change, wipes every partition, then leaves once: when the wipe is done or after
+    // LOGOUT_WAIT_MS, whichever comes first.
+    function wipeThenLeave(win, getLedger, leave) {
+        let gone = false;
+        const go = () => {
+            if (!gone) {
+                gone = true;
+                leave();
+            }
+        };
+        win.setTimeout(go, LOGOUT_WAIT_MS);
+        announceIdentityChange(win);
+        Promise.resolve().then(getLedger).then(ledger => wipeAll(win, ledger)).catch(() => undefined).then(go);
     }
 
     return { tokenOf, decide, wipe, dropPartition, deleteKeys, dropWall, userTagOf, announceIdentityChange, installLogout, cacheUrl, signedOut: () => signedOut(window) };

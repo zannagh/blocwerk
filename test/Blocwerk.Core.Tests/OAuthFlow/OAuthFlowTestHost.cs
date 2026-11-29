@@ -1,15 +1,18 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Authentication.Apple;
 using Blocwerk.Authentication.Controllers;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Authentication.OAuth;
 using Blocwerk.Authentication.Providers;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.AppleSignIn;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.DeviceLinks;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
@@ -36,6 +39,7 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
 {
     public const string AntiforgeryPath = "/test/antiforgery";
     public const string WhoAmIPath = "/test/whoami";
+    public const string LogoutTicketPath = "/test/logout-ticket";
 
     /// <summary>The client secret every provider is configured with.</summary>
     public const string ClientSecret = "not-a-secret";
@@ -105,11 +109,10 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
         return new BlocwerkSettings(new ConfigurationBuilder().AddInMemoryCollection(values).Build());
     }
 
-    private WebApplication Build(WebApplicationBuilder builder)
+    private void AddServices(IServiceCollection services)
     {
         var settings = Settings();
         var kiosk = Substitute.For<IKioskContext>();
-        var services = builder.Services;
         services.AddSingleton(settings);
         services.AddSingleton<IDbContextFactory<BlocwerkDbContext>>(Db);
         services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
@@ -126,6 +129,11 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
         services.AddSingleton<IAccountReauthTicketStore, AccountReauthTicketStore>();
         services.AddSingleton(OutboundHttp);
         services.AddSingleton<OAuthCodeExchange>();
+        services.AddSingleton<LogoutTicket>();
+
+        // Sign in with Apple as an installation without its settings has it: registered (see Build), and off.
+        services.AddSingleton<IAppleNonceCodec>(new DataProtectionAppleNonceCodec(new EphemeralDataProtectionProvider()));
+        services.AddSingleton(Substitute.For<IApiKeyService>());
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService>(sp => new CurrentUserService(
             settings,
@@ -149,6 +157,13 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
             options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
         });
+    }
+
+    private WebApplication Build(WebApplicationBuilder builder)
+    {
+        AddServices(builder.Services);
+        builder.AddAppleSignIn();
+        builder.AddAppleWebSignIn();
 
         var web = builder.Build();
         web.UseForwardedHeaders();
@@ -158,6 +173,7 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
         web.MapControllers();
         web.MapGet(AntiforgeryPath, (IAntiforgery antiforgery, HttpContext http) =>
             $"token={antiforgery.GetAndStoreTokens(http).RequestToken}");
+        web.MapGet(LogoutTicketPath, (LogoutTicket tickets, HttpContext http) => tickets.LogoutPathFor(http.User));
         web.MapGet(WhoAmIPath, async (ICurrentUserService users) =>
         {
             try

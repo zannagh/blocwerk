@@ -66,8 +66,8 @@ else
                         @foreach (var item in _activityItems)
                         {
                             <div class="activity-row">
-                                <span class="activity-icon">@WallActivityText.Icon(item.Type)</span>
-                                <span class="activity-text">@ActivityAuthor(item) @WallActivityText.Verb(item.Type)</span>
+                                <span class="attempt-type activity-chip @WallActivityText.ChipTone(item.Type)">@WallActivityText.Chip(item.Type)</span>
+                                <span class="activity-text">@ActivityAuthor(item) @ActivityVerb(item)</span>
                                 <span class="activity-time"><LocalTime Value="@item.Timestamp" Format="LocalTimeFormat.Relative" /></span>
                             </div>
                         }
@@ -107,6 +107,11 @@ else
                         </label>
                         <p class="field-hint">Optional, and separate from the updates below. Turn it on while you work if climbers should not see a half-updated wall: everyone except you sees a "being updated" notice. It does not update anything by itself.</p>
                     </div>
+
+                    @if (!KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+                    {
+                        <WallUpdateModeSetting WallId="WallId" />
+                    }
 
                     @* Anchor for "where panel photos are managed" (linked from the capture section). *@
                     <div id="wall-panels">
@@ -305,8 +310,9 @@ else
                 }
                 }
 
-                @* Deleting the wall is a card of its own at the very bottom, collapsed, far from every update control. *@
-                @if (_isAdmin && !_showBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+                @* Deleting the wall is a card of its own at the very bottom, collapsed, far from every update control. Only the
+                   owner can delete a wall (WallService.DeleteWallAsync), so only the owner sees it; other admins leave instead. *@
+                @if (_isAdmin && _wall.OwnerId == _currentUserId && !_showBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
                 {
                     <LazySettingsCard Title="Delete this wall" Class="settings-panel settings-card danger-card">
                             <section class="danger-zone" aria-labelledby="danger-zone-title">
@@ -361,6 +367,13 @@ else
                                     <span class="member-role">@member.Role</span>
                                 }
                             </div>
+                            @if (member.UserId != _wall.OwnerId && !KioskContext.IsKiosk
+                                 && (member.UserId == _currentUserId || _isAdmin))
+                            {
+                                <WallMemberEnd WallId="WallId" WallName="@_wall.Name" MemberId="member.UserId"
+                                               MemberName="@(member.User?.Name ?? "this member")"
+                                               Leave="member.UserId == _currentUserId" OnRemoved="LoadMembersAsync" />
+                            }
                             @* Consent to appear on the tablet is granted and withdrawn from your own
                                device — KioskService refuses both from a kiosk session, so on a tablet
                                these controls only ever produced an error line. *@
@@ -438,6 +451,13 @@ else
                         <div class="bw-anon-notice">
                             <span>Nobody's climbing yet.</span>
                             <a href="/kiosk/users">Pick yourself</a> to log attempts and set boulders.
+                        </div>
+                    }
+                    else if (_isAnonymous && KioskViewing.IsVisitor(KioskContext))
+                    {
+                        <div class="bw-anon-notice">
+                            <span>You're visiting as a guest</span> until
+                            <LocalTime Value="@KioskContext.VisitorExpiresAt" Format="LocalTimeFormat.DateTime" />. Look around: nothing can be changed.
                         </div>
                     }
                     else if (_isAnonymous)
@@ -637,7 +657,7 @@ else
                             <span class="stat-value">@_holds.Count(h => h.Generation <= _wall.CurrentGeneration && h.KeptUnconfirmedGeneration is null)</span>
                             <span class="stat-label">Holds</span>
                         </div>
-                        <button type="button" class="stat clickable" @onclick="GoToBoulders">
+                        <button type="button" class="stat clickable" @onclick="GoToBouldersFromOverviewAsync">
                             <span class="stat-value">@ActiveBoulderCount</span>
                             <span class="stat-label">Boulders</span>
                         </button>
@@ -645,36 +665,43 @@ else
                             <span class="stat-value">@_wall.Members.Count</span>
                             <span class="stat-label">Members</span>
                         </button>
-                        @* Any member can hand out the wall's invite link, not just admins. Hidden for
-                           non-members (kiosks and never-joined viewers); the service guard is the gate. *@
+                    </div>
+
+                    @* The actions under the numbers, as buttons rather than a fifth stat tile. Invite: any member
+                       can hand out the wall's invite link, not just admins; hidden for non-members (kiosks and
+                       never-joined viewers), and the service guard is the gate. The 3D page renders only when the
+                       wall has a measured 3D model; share-link viewers keep their token, and the kiosk may open it
+                       (Wall3D is on its allow-list). It reads "3D View" with an open-page arrow, so it does not
+                       look like the photo's cube button, which shows the 3D view in place. Visit, in the middle: a
+                       one-time visitor link (WallVisitLinkButton), for members on their own device only. *@
+                    <div class="wall-actions">
                         @if (_isMember)
                         {
-                            <button type="button" class="stat clickable" @onclick="InviteAsync">
-                                <svg class="stat-value" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <button type="button" class="btn-secondary wall-invite" @onclick="InviteAsync">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <circle cx="18" cy="5" r="3"></circle>
                                     <circle cx="6" cy="12" r="3"></circle>
                                     <circle cx="18" cy="19" r="3"></circle>
                                     <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
                                     <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
                                 </svg>
-                                <span class="stat-label">Invite</span>
+                                Invite
                             </button>
                         }
+                        @if ((_isMember || _isAdmin) && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+                        {
+                            <WallVisitLinkButton WallId="WallId" />
+                        }
+                        <Wall3DLink WallId="WallId" ShareToken="@ShareToken">
+                            3D View
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M7 17 17 7"></path>
+                                <path d="M8 7h9v9"></path>
+                            </svg>
+                        </Wall3DLink>
                     </div>
-
-                    @* Renders only when the wall has a measured 3D model. A full-width button under
-                       the stats (a fifth stat tile does not fit a phone row); share-link viewers keep
-                       their token, and the kiosk may open it (Wall3D is on its allow-list). *@
-                    <Wall3DLink WallId="WallId" ShareToken="@ShareToken">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M12 2 3 7v10l9 5 9-5V7z"></path>
-                            <path d="M3 7l9 5 9-5"></path>
-                            <path d="M12 12v10"></path>
-                        </svg>
-                        View in 3D
-                    </Wall3DLink>
 
                     @if (_canEditHolds && KeptHoldCount > 0 && string.IsNullOrEmpty(ShareToken))
                     {
@@ -744,9 +771,39 @@ else
         <Page4>
             @* Boulders *@
             <div class="boulder-section" @ref="_boulderSection">
+                @if (ShowBrowseCards)
+                {
+                    @* The browser's card screens: the landing and the two card pages (WallDetail.Browse.cs). *@
+                    var browseRows = BrowseRows;
+                    <div class="browse-landing-block">
+                    <div class="boulder-list-head">
+                        <div class="section-header">
+                            <h2>Boulders<span class="list-count">@browseRows.Count</span></h2>
+                            @if (ShowNewBoulderLink)
+                            {
+                                <a href="/walls/@WallId/boulders/create" class="btn-add-boulder">+ New</a>
+                            }
+                        </div>
+                    </div>
+                    <BoulderBrowser Browse="Browsing" Rows="browseRows" HrefFor="BrowseHref" MineCounts="MineCounts" />
+                    </div>
+                }
+                @if (ShowBoulderList)
+                {
+                var atLanding = Browsing.Level == BoulderBrowseLevel.Landing;
+                @* A list level's rows join the section's grid (display: contents); under the landing's cards the
+                   whole list is a block of its own that only the desktop tier shows (pages.css). *@
+                <div class="boulder-list-block@(atLanding ? " browse-landing-list" : string.Empty)" data-browse-list="@(atLanding ? "landing" : "level")">
+                @if (atLanding)
+                {
+                    <div class="browse-list-divider" role="separator"><span>All boulders</span></div>
+                }
                 @* Header + filters are ONE sticky head: on a list this long they used to scroll away
-                   within the first flick and never come back. *@
+                   within the first flick and never come back. Under the landing's cards the title and
+                   "+ New" are the cards' own, so only search and the filters repeat here. *@
                 <div class="boulder-list-head">
+                @if (!atLanding)
+                {
                 <div class="section-header">
                     <h2>Boulders<span class="list-count">@ActiveBoulders.Count</span></h2>
                     @* Anonymous kiosk setting is opt-in per wall, so the button mirrors exactly what
@@ -758,6 +815,10 @@ else
                         <a href="/walls/@WallId/boulders/create" class="btn-add-boulder">+ New</a>
                     }
                 </div>
+
+                var (browseLabel, browseIcon) = BrowseIcons.Describe(Browsing);
+                <BrowseBar BackHref="@BrowseHref(Browsing.Up)" BackLabel="@Browsing.UpLabel" Label="@browseLabel" Icon="@browseIcon" />
+                }
 
                 @if (_items.Count > 0)
                 {
@@ -869,7 +930,7 @@ else
                 {
                     @foreach (var item in ActiveBoulders)
                     {
-                        <BoulderCard @key="item.Boulder.Id" Item="item" WallId="WallId" ShareToken="@ShareToken"
+                        <BoulderCard @key="item.Boulder.Id" Item="item" Family="FamilyOf(item)" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
                                      CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous"
                                      IsWallAdmin="_isAdmin"
                                      ShowArchiveAction="true" ReconciledHoldCount="ReconciledHoldCount(item.Boulder)"
@@ -882,7 +943,7 @@ else
                             <summary class="archive-summary">Archive (@ArchivedBoulders.Count)</summary>
                             @foreach (var item in ArchivedBoulders)
                             {
-                                <BoulderCard @key="item.Boulder.Id" Item="item" WallId="WallId" ShareToken="@ShareToken"
+                                <BoulderCard @key="item.Boulder.Id" Item="item" Family="FamilyOf(item)" WallId="WallId" ShareToken="@ShareToken" ListQuery="@Browsing.ListQuery"
                                              CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous"
                                              IsWallAdmin="_isAdmin"
                                              ReconciledHoldCount="ReconciledHoldCount(item.Boulder)"
@@ -895,6 +956,8 @@ else
                    the end of the page. wall-carousel.js toggles `has-more` on the slide; this fades
                    in only while there really is more below. *@
                 <div class="list-fade" aria-hidden="true"></div>
+                </div>
+                }
             </div>
         </Page4>
 
@@ -1046,6 +1109,10 @@ else
         // Every render, not just the first: the lease toggles when edit mode is entered or left.
         _editGuardActive = await EditGuardInterop.SyncAsync(JS, "wall-edit", _editLease is not null, _editGuardActive, EditActivity);
         await AfterListRenderAsync();
+        if (firstRender)
+        {
+            await WatchBrowseTierAsync();
+        }
         if (!_wallKeepChecked && _isEditing && _panelEditor is not null)
         {
             await RestoreKeptDecisionsAsync();
@@ -1182,11 +1249,11 @@ else
     private List<BoulderListItem>? _activeCache;
     private List<BoulderListItem>? _archivedCache;
     private object? _boulderCacheItemsRef;
-    private (string?, bool, bool, bool, bool, bool, bool, bool, string?, string?, SortMode, Guid?) _boulderCacheKey;
+    private (string?, bool, bool, bool, bool, bool, bool, bool, string?, string?, SortMode, Guid?, BoulderBrowse) _boulderCacheKey;
 
     private void EnsureBoulderLists()
     {
-        var key = (_searchText, _fAttempted, _fDone, _fNotDone, _fFavorites, _fCreated, _fBeta, _fNeedsReview, _gradeMin, _gradeMax, _sort, _currentUserId);
+        var key = (_searchText, _fAttempted, _fDone, _fNotDone, _fFavorites, _fCreated, _fBeta, _fNeedsReview, _gradeMin, _gradeMax, _sort, _currentUserId, Browsing);
         if (_activeCache is not null && _archivedCache is not null
             && ReferenceEquals(_boulderCacheItemsRef, _items) && key.Equals(_boulderCacheKey))
         {
@@ -1198,15 +1265,15 @@ else
 
         // Historic boulders always sink to the bottom of the active list; OrderBy is a stable
         // sort in LINQ-to-objects, so the chosen sort order is preserved within each group.
-        _activeCache = ApplySort(ApplyFilters(_items.Where(i => !i.Boulder.IsArchived)))
+        _activeCache = ApplySort(ApplyFilters(VisibleItems()))
             .OrderBy(i => i.Boulder.IsHistoric)
             .ToList();
-        _archivedCache = ApplySort(ApplyFilters(_items.Where(i => i.Boulder.IsArchived))).ToList();
+        _archivedCache = ApplySort(ApplyFilters(_items.Where(i => i.Boulder.IsArchived && FamilyRows.ContainsKey(i.Boulder.Id)))).ToList();
     }
 
-    // The overview's count is the boulder list's own rows (drafts only where the list shows them), never
-    // _wall.Boulders: the count must not tell a share or anonymous-kiosk viewer that drafts exist.
-    private int ActiveBoulderCount => _boulders.Count(b => !b.IsArchived);
+    // The overview's count is every active boulder the list holds, variants included (drafts only where the list loads
+    // them), never _wall.Boulders: the count must not tell a share or anonymous-kiosk viewer that drafts exist.
+    private int ActiveBoulderCount => _items.Count(i => !i.Boulder.IsArchived);
 
     private List<BoulderListItem> ActiveBoulders
     {
@@ -1220,25 +1287,27 @@ else
 
     private IEnumerable<BoulderListItem> ApplyFilters(IEnumerable<BoulderListItem> src)
     {
+        src = src.Where(MatchesBrowse);
+
         var terms = BoulderListSearch.Terms(_searchText);
         if (terms.Length > 0)
         {
-            src = src.Where(i => BoulderListSearch.Matches(i, terms));
+            src = src.Where(i => BoulderListSearch.Matches(i, terms, FamilyOf(i).VariantNames));
         }
 
         if (_fAttempted)
         {
-            src = src.Where(i => i.AttemptedByMe);
+            src = src.Where(i => AnyMember(i, m => m.AttemptedByMe));
         }
 
         if (_fDone)
         {
-            src = src.Where(i => i.DoneByMe);
+            src = src.Where(i => AnyMember(i, m => m.DoneByMe));
         }
 
         if (_fNotDone)
         {
-            src = src.Where(i => !i.DoneByMe);
+            src = src.Where(i => AnyMember(i, m => !m.DoneByMe));
         }
 
         if (_fBeta)
@@ -1250,44 +1319,27 @@ else
         // IsHistoric, so a boulder can need review without being historic and vice versa.
         if (_fNeedsReview)
         {
-            src = src.Where(i => i.Boulder.NeedsReview);
+            src = src.Where(i => AnyMember(i, m => m.Boulder.NeedsReview));
         }
 
         if (_fFavorites)
         {
-            src = src.Where(i => i.IsFavorite);
+            src = src.Where(i => AnyMember(i, m => m.IsFavorite));
         }
 
         if (_fCreated)
         {
-            src = src.Where(i => i.Boulder.CreatedByUserId == _currentUserId);
+            src = src.Where(i => AnyMember(i, m => m.Boulder.CreatedByUserId == _currentUserId));
         }
 
         var minScore = ScoreOf(_gradeMin);
         var maxScore = ScoreOf(_gradeMax);
         if (minScore.HasValue || maxScore.HasValue)
         {
-            src = src.Where(i => MatchesGradeRange(i.Boulder.Grade, minScore, maxScore));
+            src = src.Where(i => BoulderFamilies.MatchesGradeRange(FamilyOf(i), minScore, maxScore));
         }
 
         return src;
-    }
-
-    // Ungraded (or unrecognised) boulders always stay visible when a grade range is set.
-    private static bool MatchesGradeRange(string? grade, int? minScore, int? maxScore)
-    {
-        var score = GradeScoring.GetScore(grade, false);
-        if (score == 0)
-        {
-            return true;
-        }
-
-        if (minScore.HasValue && score < minScore.Value)
-        {
-            return false;
-        }
-
-        return !maxScore.HasValue || score <= maxScore.Value;
     }
 
     private static int? ScoreOf(string? grade)
@@ -1306,8 +1358,8 @@ else
         SortMode.Newest => src.OrderByDescending(i => i.Boulder.CreatedAt),
         SortMode.Oldest => src.OrderBy(i => i.Boulder.CreatedAt),
         // Ungraded (score 0) sinks to the bottom of the easy-first order.
-        SortMode.GradeAsc => src.OrderBy(i => GradeScoring.GetScore(i.Boulder.Grade, false) is 0 ? int.MaxValue : GradeScoring.GetScore(i.Boulder.Grade, false)),
-        SortMode.GradeDesc => src.OrderByDescending(i => GradeScoring.GetScore(i.Boulder.Grade, false)),
+        SortMode.GradeAsc => src.OrderBy(i => FamilyOf(i).LowestScore is 0 ? int.MaxValue : FamilyOf(i).LowestScore),
+        SortMode.GradeDesc => src.OrderByDescending(i => FamilyOf(i).LowestScore),
         SortMode.Rating => src.OrderByDescending(i => i.AverageRating ?? -1),
         SortMode.MyAttempts => src.OrderByDescending(i => i.MyAttemptCount),
         _ => src,
@@ -1514,6 +1566,7 @@ else
     {
         _disposed = true;
         Cache.Changed -= OnCacheChanged;
+        StopBrowseTierWatch();
         _editLease?.Dispose();
         _flushRegistration?.Dispose();
 
@@ -1649,9 +1702,9 @@ else
         _boulders = _items.Select(i => i.Boulder).ToList();
         ComputeReconciledHoldCounts();
 
-        if (!string.IsNullOrEmpty(wall.ShareToken))
+        if (!string.IsNullOrEmpty(wall.JoinToken))
         {
-            _shareLink = $"{Navigation.BaseUri}join/{wall.ShareToken}";
+            _shareLink = $"{Navigation.BaseUri}join/{wall.JoinToken}";
         }
     }
 
@@ -1935,7 +1988,6 @@ else
         SyncDeployFlush();
     }
 
-    private Task GoToBoulders() => _carousel?.GoToPageAsync(3) ?? Task.CompletedTask;
     private Task GoToMembers() => _carousel?.GoToPageAsync(1) ?? Task.CompletedTask;
 
     private async Task OnMemberRoleChanged(WallMember member, ChangeEventArgs e)
@@ -1945,20 +1997,31 @@ else
             return;
         }
 
-        await WallService.SetMemberRoleAsync(WallId, member.UserId, newRole);
+        try
+        {
+            await WallService.SetMemberRoleAsync(WallId, member.UserId, newRole);
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
+        {
+            // They left or were removed at the same moment: the row this change was for is gone.
+            await ShowToast($"{member.User.Name} is no longer a member of this wall");
+            await LoadMembersAsync();
+            return;
+        }
+
         member.Role = newRole;
         await ShowToast($"{member.User.Name} is now {newRole}");
     }
 
     private async Task GenerateShareLink()
     {
-        var token = await WallService.GenerateShareTokenAsync(WallId);
+        var token = await WallService.RotateJoinTokenAsync(WallId);
         _shareLink = $"{Navigation.BaseUri}join/{token}";
     }
 
     private async Task InviteAsync()
     {
-        var token = await WallService.GetOrCreateShareTokenAsync(WallId);
+        var token = await WallService.GetOrCreateJoinTokenAsync(WallId);
         _shareLink = $"{Navigation.BaseUri}join/{token}";
         _showInviteLink = true;
 

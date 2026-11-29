@@ -1,8 +1,10 @@
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.AppleSignIn;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -71,7 +73,7 @@ public partial class CurrentUserService : ICurrentUserService
                 .AnyAsync(m => m.WallId == targetWallId && m.UserId == user.Id);
             if (!isMember)
             {
-                throw new InvalidOperationException(
+                throw new NotAWallMemberException(
                     $"Cannot set home wall {targetWallId}: user {user.Id} is not a member of that wall.");
             }
         }
@@ -90,18 +92,6 @@ public partial class CurrentUserService : ICurrentUserService
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
         var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
         dbUser.PreferFontGrades = preferFont;
-        await dbContext.SaveChangesAsync();
-
-        InvalidateCache();
-    }
-
-    public async Task SetShowToolsInNavAsync(bool show)
-    {
-        var user = await GetCurrentUserAsync();
-
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
-        var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
-        dbUser.ShowToolsInNav = show;
         await dbContext.SaveChangesAsync();
 
         InvalidateCache();
@@ -147,6 +137,11 @@ public partial class CurrentUserService : ICurrentUserService
     {
         var user = await GetCurrentUserAsync();
 
+        if (DisplayNameRules.HasInvisibleCharacters(name))
+        {
+            throw new ArgumentException(DisplayNameRules.InvisibleCharacterMessage, nameof(name));
+        }
+
         var trimmed = name?.Trim();
         if (string.IsNullOrEmpty(trimmed))
         {
@@ -182,6 +177,11 @@ public partial class CurrentUserService : ICurrentUserService
             if (string.IsNullOrEmpty(contentType) || !AllowedAvatarContentTypes.Contains(contentType))
             {
                 throw new InvalidOperationException("Avatar image must be a JPEG, PNG or WebP file.");
+            }
+
+            if (!AvatarImageSignature.Matches(image, contentType))
+            {
+                throw new InvalidOperationException("That file is not the image type it says it is.");
             }
 
             // Downscale + re-encode server-side so avatars are stored small regardless of the source
@@ -275,6 +275,7 @@ public partial class CurrentUserService : ICurrentUserService
         }
 
         dbUser.TotpEnabled = true;
+        await AppleLinkReset.StageAsync(dbContext, user.Id);
         await dbContext.SaveChangesAsync();
 
         InvalidateCache();
@@ -315,6 +316,7 @@ public partial class CurrentUserService : ICurrentUserService
         dbUser.TotpSecretProtected = null;
         dbUser.TotpEnabled = false;
         dbUser.TotpLastUsedStep = null;
+        await AppleLinkReset.StageAsync(dbContext, user.Id);
         await dbContext.SaveChangesAsync();
 
         InvalidateCache();

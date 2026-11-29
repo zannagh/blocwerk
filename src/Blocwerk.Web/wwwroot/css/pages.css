@@ -58,6 +58,21 @@
     text-align: center;
 }
 
+/* A step the sign-in still needs (confirming an Apple ID linked in the app): informational, not an error. */
+.oauth-notice {
+    background: var(--accent-soft, rgba(207, 44, 73, 0.12));
+    color: var(--text);
+    border: 1px solid var(--accent, #cf2c49);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+}
+.oauth-notice p { margin: 6px 0 0; }
+.apple-confirm-actions { display: flex; flex-direction: column; gap: 12px; }
+.apple-confirm-actions .provider-button { width: 100%; justify-content: center; }
+a.provider-button.password-submit { justify-content: center; text-decoration: none; }
+
 .provider-button {
     display: flex; align-items: center; padding: 14px 16px;
     border: 2px solid var(--border); border-radius: 10px;
@@ -65,10 +80,26 @@
     transition: all 0.2s; background: var(--bg-surface); color: var(--text);
     cursor: pointer;
 }
+/* The provider choices are submit buttons of one form: same look as a link, full width, the page's font. */
+.providers button.provider-button { width: 100%; font-family: inherit; line-height: inherit; text-align: left; }
 .provider-button:hover { transform: translateY(-1px); box-shadow: 0 4px 12px var(--shadow-lg); }
 .github:hover { border-color: #333; background: #333; color: white; }
 .microsoft:hover { border-color: #0078d4; background: #0078d4; color: white; }
 .google:hover { border-color: #db4437; background: #db4437; color: white; }
+
+/* Sign in with Apple (Apple HIG): black with white logo and title on a light page, white with black on a dark one;
+   the system font; the colours stay put on hover. */
+.provider-button.apple,
+.provider-button.apple:hover {
+    background: #000; border-color: #000; color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .provider-button.apple,
+    :root:not([data-theme="light"]) .provider-button.apple:hover { background: #fff; border-color: #fff; color: #000; }
+}
+[data-theme="dark"] .provider-button.apple,
+[data-theme="dark"] .provider-button.apple:hover { background: #fff; border-color: #fff; color: #000; }
 
 .provider-icon { width: 24px; height: 24px; margin-right: 12px; flex-shrink: 0; }
 .provider-text { flex: 1; text-align: left; }
@@ -126,7 +157,6 @@ body:has(.oauth-container) { background: linear-gradient(135deg, #1a1a2e 0%, #16
     display: flex; justify-content: space-between; align-items: center;
     margin-bottom: 16px;
 }
-.list-header h1 { font-size: 1.5rem; font-weight: 700; color: var(--text-heading); }
 
 .btn-create {
     padding: 10px 20px; background: var(--accent); color: var(--on-accent);
@@ -619,11 +649,24 @@ body:has(.oauth-container) { background: linear-gradient(135deg, #1a1a2e 0%, #16
     margin-bottom: 4px;
 }
 svg.stat-value { margin-inline: auto; }
-/* "View in 3D" under the wall stats (Wall3DLink's default btn-secondary look, as a link). */
+/* "View in 3D" (Wall3DLink's default btn-secondary look, as a link). */
 a.wall3d-link {
     display: flex; align-items: center; justify-content: center; gap: 8px;
     box-sizing: border-box; text-decoration: none; margin-bottom: 20px;
 }
+/* The wall's own stat cards: smaller numbers on the phone tier (--wall-stat-size and --wall-stat-pad are set
+   back to the full size on the desktop tier, where the 3 cards sit in one row of the rail). */
+.wall-side .stat { flex-basis: var(--wall-stat-basis, 0); padding: var(--wall-stat-pad, 11px 8px 10px); }
+.wall-side .stat-value { font-size: var(--wall-stat-size, 1.35rem); }
+/* Invite and the 3D page under the wall stats: one row of equal buttons, actions apart from the numbers. */
+.wall-actions { display: flex; gap: 10px; margin-bottom: 20px; }
+.wall-actions:empty { display: none; }
+.wall-actions > .btn-secondary {
+    flex: 1 1 0; width: auto; min-width: 0; margin: 0; min-height: 46px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 0.95rem; text-decoration: none;
+}
+.wall-actions > .btn-secondary svg { flex: 0 0 auto; color: var(--text-secondary); }
 .stat-label {
     font-size: 0.7rem;
     font-weight: 600;
@@ -716,27 +759,28 @@ a.wall3d-link {
 /* Thumb-friendly hit area without inflating the glyph. */
 .star-rating.interactive .star-btn { min-width: 34px; min-height: 40px; }
 
-.fav-toggle {
-    background: none; border: none; cursor: pointer; font-size: 1.5rem;
-    line-height: 1; color: var(--text-secondary); padding: 0 4px;
-    min-width: 40px; min-height: 40px;
-    transition: color 0.12s ease, transform 0.12s ease;
+/* The viewer's own marks on the boulder page (BoulderMarkToggles.razor): Project and Favorite, two equal toggles in
+   one row. Both directions of each are always in the DOM; CSS shows one from `bw-opt-on`, which offline-actions.js
+   adds and removes without a circuit (see BoulderMarkToggle.razor for why one button cannot work offline). */
+.boulder-marks { display: flex; gap: 8px; margin-bottom: 16px; }
+.mark-wrap { display: flex; flex: 1 1 0; min-width: 0; color: inherit; opacity: 1; }
+.mark-wrap .mark-remove, .mark-wrap.bw-opt-on .mark-add { display: none; }
+.mark-wrap.bw-opt-on .mark-remove { display: flex; }
+.mark-toggle {
+    display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg-surface); color: var(--text); font: inherit; font-size: 0.95rem; font-weight: 600;
+    cursor: pointer; transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
-.fav-toggle.on { color: var(--star-gold); }
-/* Clear tap/hover affordance on the star, gold like its lit state. */
-.fav-toggle:hover, .fav-toggle:focus-visible { color: var(--star-gold); transform: scale(1.15); }
-.fav-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-
-/* Both directions of the favourite are always in the DOM; CSS picks the visible one from
-   `bw-opt-on`, which offline-actions.js can add and remove without a circuit. See
-   Components/Shared/BoulderFavoriteToggle.razor for why one button cannot work offline. */
-.fav-wrap { display: inline-flex; align-items: center; color: inherit; opacity: 1; }
-.fav-wrap .fav-add { display: inline-flex; align-items: center; justify-content: center; }
-.fav-wrap .fav-remove { display: none; }
-.fav-wrap.bw-opt-on .fav-add { display: none; }
-.fav-wrap.bw-opt-on .fav-remove {
-    display: inline-flex; align-items: center; justify-content: center;
-}
+.mark-toggle:not(.mark-chip):hover { border-color: var(--text-secondary); }
+.mark-chip { cursor: default; }
+.mark-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mark-icon { display: inline-flex; color: var(--text-secondary); }
+.mark-toggle:is([aria-pressed="true"], .is-on) { border-color: var(--accent); background: var(--accent-soft); color: var(--text-heading); }
+.mark-project .mark-toggle:is([aria-pressed="true"], .is-on) .mark-icon { color: var(--accent); }
+.mark-favorite .mark-toggle:is([aria-pressed="true"], .is-on) .mark-icon,
+.mark-favorite .mark-toggle:hover .mark-icon { color: var(--star-gold); }
+.mark-favorite .mark-toggle:is([aria-pressed="true"], .is-on) { border-color: var(--star-gold); background: color-mix(in srgb, var(--star-gold) 14%, var(--bg-surface)); }
 .archived-badge {
     font-size: 0.65rem; padding: 1px 6px; background: var(--border-light); color: var(--text-secondary);
     border-radius: 4px; font-weight: 600;
@@ -751,10 +795,16 @@ a.wall3d-link {
 .rating-count, .rating-empty { font-size: 0.8rem; color: var(--text-secondary); }
 .rating-mine { display: flex; align-items: center; gap: 8px; }
 .rating-mine-label { font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; }
+/* Clear your rating: a round ghost icon button on the stars' centre line, the size of a star's hit area. */
 .rating-clear {
-    background: none; border: none; color: var(--text-secondary);
-    text-decoration: underline; font-size: 0.72rem; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    width: 34px; height: 34px; padding: 0; margin-left: -4px;
+    background: none; border: 1px solid transparent; border-radius: 50%;
+    color: var(--text-secondary); cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
+.rating-clear:hover { background: var(--bg-surface); border-color: var(--border); color: var(--text-heading); }
+.rating-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .revision-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .btn-archive {
     background: var(--bg-surface); color: var(--text-secondary); border: 1px solid var(--border);
@@ -1054,6 +1104,13 @@ a.wall3d-link {
 
 .share-link { margin-bottom: 12px; }
 
+/* The visitor-link dialog (WallVisitLinkButton): the text, the link in a read-only field, and Copy and Done side by side. */
+.visit-link-modal .visit-link-text { margin: 0; color: var(--text-secondary); line-height: 1.45; }
+.visit-link-modal .visit-link-input { width: 100%; box-sizing: border-box; font-size: 0.85rem; }
+.visit-link-modal .visit-link-status { margin: 0; min-height: 1.2em; }
+.visit-link-actions { display: flex; gap: 10px; }
+.visit-link-actions > .btn-secondary { flex: 1 1 0; margin: 0; }
+
 /* Cross-panel linking, said out loud on the wall page: the tool itself is otherwise a bare icon
    buried in per-panel edit mode, so a multi-panel wall could be built with zero links. */
 .panel-link-callout {
@@ -1085,13 +1142,17 @@ a.wall3d-link {
     margin-bottom: 6px; box-shadow: 0 1px 3px var(--shadow-sm);
 }
 .member-name-link {
-    font-weight: 600; font-size: 0.9rem; color: var(--secondary);
-    text-decoration: underline; padding: 4px 0; min-height: 24px; display: inline-flex; align-items: center; gap: 8px;
+    font-weight: 600; font-size: 0.9rem; color: var(--text-heading);
+    text-decoration: none; padding: 4px 0; min-height: 24px; display: inline-flex; align-items: center; gap: 8px;
 }
 .member-name-link:hover { text-decoration: underline; }
 .member-name-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .member-role { font-size: 0.8rem; font-weight: 600; padding: 3px 10px; border-radius: 4px; }
 .member-role.owner { background: var(--success-bg); color: var(--success-text); }
+/* Remove / Leave under a member row: small, left-aligned, never full width. */
+.btn-secondary.member-end-btn { width: auto; margin: 0 0 8px 12px; padding: 4px 12px; font-size: 0.8rem; }
+.member-end-choice { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 10px; font-size: 0.85rem; color: var(--text); cursor: pointer; }
+.member-end-choice input { margin-top: 2px; accent-color: var(--accent); }
 .role-toggle {
     padding: 3px 10px; border: 1px solid var(--border); background: var(--bg-surface); border-radius: 4px;
     font-size: 0.8rem; font-weight: 600; cursor: pointer; color: var(--text);
@@ -1136,10 +1197,11 @@ a.wall3d-link {
     background: var(--bg-surface); border-radius: 6px; margin-bottom: 4px;
     box-shadow: 0 1px 2px var(--shadow-sm); font-size: 0.85rem;
 }
-.activity-icon {
-    width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
-    background: var(--bg-surface-alt); border-radius: 4px; font-size: 0.7rem; font-weight: 700; color: var(--text-secondary);
-}
+/* The row's chip (WallActivityText.Chip): the boulder history's .attempt-type pill, one fixed width so the texts line up. */
+.attempt-type.activity-chip { flex: 0 0 auto; min-width: 6em; padding: 2px 6px; text-align: center; font-size: 0.62rem; letter-spacing: 0.03em; }
+.attempt-type.boulder { background: var(--info-bg); color: var(--info-text); }
+.attempt-type.member { background: var(--success-bg); color: var(--success-text); }
+.attempt-type.neutral { background: var(--bg-surface-alt); color: var(--text-secondary); }
 .activity-text { flex: 1; color: var(--text); }
 .activity-time { font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; }
 .activity-pager { display: flex; gap: 6px; margin-top: 8px; }
@@ -1181,17 +1243,21 @@ a.wall3d-link {
 }
 .boulder-photo-col { position: var(--boulder-photo-col-position, static); top: calc(var(--topbar-h) + 8px); }
 
-/* The long-form row. Transparent on the phone tier like the other two wrappers, so its three
-   sections stay where they always were in the single stack. On the desktop tier it is a block
-   under .boulder-main-row spanning its full width, and an auto-fit grid in its own right: each section gets at
-   least 340px and the row uses as many columns as the page width affords (three at 1280+, two at
-   1024, one at the bottom of the tier). align-items: start so a short Activity list does not
-   stretch to the height of a long comment thread. */
+/* The long-form row: comments | beta videos, variants, styles, hold type | history, activity. Transparent on the phone
+   tier like the other two wrappers, so its sections stay in the single stack in that order. On the desktop tier it is a
+   block under .boulder-main-row spanning its full width, and an auto-fit grid of its three groups: each gets at least
+   340px (three columns at 1280+, two at 1024, one at the bottom of the tier). The groups are fixed cells, so a section
+   never changes column as comments or activity load. align-items: start so a short group does not stretch. */
 .boulder-wide-col {
     display: var(--boulder-wide-display, contents);
     grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
     align-items: start;
     gap: 0 20px;
+    min-width: 0;
+}
+.boulder-wide-group {
+    display: var(--boulder-wide-group-display, contents);
+    flex-direction: column;
     min-width: 0;
 }
 
@@ -1224,9 +1290,9 @@ a.wall3d-link {
 }
 /* "3D" / "Photos" next to Revise on the boulder page (WallViewToggle): an outlined pill, secondary to Revise. */
 .btn-view3d {
-    display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 6px 12px;
+    display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 10px;
     background: var(--bg-surface); color: var(--text-heading); border: 1px solid var(--border);
-    text-decoration: none; border-radius: 6px; font: inherit; font-weight: 600; font-size: 0.85rem; cursor: pointer;
+    text-decoration: none; border-radius: 6px; font: inherit; font-weight: 600; font-size: 0.8rem; cursor: pointer;
 }
 .btn-view3d:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .btn-view3d:hover { background: var(--bg-surface-alt); }
@@ -1261,19 +1327,19 @@ a.wall3d-link {
 }
 .grade-propose-actions { display: flex; gap: 8px; margin-top: 10px; }
 
-/* Creator inline rename / regrade, shown from the pencil next to the title. */
-.boulder-edit-btn { color: var(--text-secondary); }
-.boulder-edit-btn:hover { color: var(--accent); }
-.boulder-meta-edit {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-    padding: 12px 14px; background: var(--bg-surface-alt); border-radius: 8px; margin: 8px 0 12px;
+/* The pencil next to the title: a link to the full editor (name, grade, holds, rules). */
+.boulder-edit-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; padding: 0; color: var(--text-secondary); text-decoration: none;
 }
-.boulder-name-input {
-    flex: 1 1 200px; min-width: 160px; padding: 8px 10px; font-size: 1rem;
-    border: 1px solid var(--border); border-radius: var(--r-sm);
-    background: var(--input-bg); color: var(--text);
-}
-.meta-edit-actions { display: flex; gap: 8px; }
+.boulder-edit-btn:hover, .boulder-edit-btn:focus-visible { color: var(--accent); }
+/* The title-row actions stay small so favourite, edit and 3D fit one line at phone width. */
+/* The viewer's best result by the grade: attempted (block sign), sent (check), flashed (thunder). */
+.boulder-status { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.boulder-status.try { color: var(--label-try); }
+.boulder-status.send { color: var(--label-send); }
+.boulder-status.flash { color: var(--label-flash); }
+.boulder-custom-rule { overflow-wrap: anywhere; }
 
 /* Backdated logging: a collapsed card with a time picker and the three ascent buttons. */
 .backdate-card {
@@ -1282,7 +1348,17 @@ a.wall3d-link {
 }
 .backdate-card > summary {
     cursor: pointer; padding: 12px 14px; font-weight: 600; color: var(--text-heading);
+    display: flex; align-items: center; gap: 8px; list-style: none;
 }
+.backdate-card > summary::-webkit-details-marker { display: none; }
+/* The same disclosure triangle as the Beta Videos card next to it. */
+.backdate-card > summary::before {
+    content: ''; width: 0; height: 0; flex: none;
+    border-left: 5px solid currentColor;
+    border-top: 4px solid transparent; border-bottom: 4px solid transparent;
+    color: var(--text-secondary); transition: transform 0.15s ease;
+}
+.backdate-card[open] > summary::before { transform: rotate(90deg); }
 .backdate-body { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 14px; }
 .backdate-label { font-size: 0.85rem; color: var(--text-secondary); }
 .backdate-input {
@@ -1295,16 +1371,6 @@ a.wall3d-link {
 }
 .photo-section .wall-photo { width: 100%; display: block; }
 .photo-section .hold-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
-
-.legend-bar { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
-.legend-chip {
-    padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 600;
-}
-.legend-chip.start { background: var(--success-bg); color: var(--success-text); }
-.legend-chip.normal { background: var(--info-bg); color: var(--info-text); }
-.legend-chip.top { background: var(--danger-bg); color: var(--danger-text); }
-.legend-chip.usage { background: var(--bg-surface); color: var(--text-muted); border: 1px solid var(--border); }
-.legend-chip.foot { background: var(--foot-hold-soft); color: var(--foot-hold-text); }
 
 /* Informational rule banners above the boulder image (feet-of-a-colour, no-match). */
 .boulder-info-banners { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
@@ -1352,11 +1418,6 @@ a.wall3d-link {
 .attempt-btn.flash { color: var(--label-flash); }
 .attempt-btn.flash:hover:not(:disabled) { border-color: var(--label-flash); background: var(--flash-bg); }
 
-.my-stats {
-    display: flex; align-items: center; gap: 8px; padding: 10px 14px;
-    background: var(--bg-surface-alt); border-radius: 8px; font-size: 0.9rem;
-    color: var(--text-secondary); margin-bottom: 16px;
-}
 .chip { padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
 .flash-chip { background: #FBE9E7; color: #D84315; }
 .send-chip { background: var(--success-bg); color: var(--success-text); }
@@ -1366,7 +1427,7 @@ a.wall3d-link {
    be opened deliberately. The strip scrolls horizontally rather than wrapping — one row keeps
    the "+" tile permanently in reach on a phone, however many clips a boulder collects. */
 .beta-section {
-    margin-bottom: 20px; border: 1px solid var(--border); border-radius: 12px;
+    margin-bottom: 16px; border: 1px solid var(--border); border-radius: 12px;
     background: var(--bg-surface); overflow: hidden;
 }
 .beta-summary {
@@ -1384,7 +1445,7 @@ a.wall3d-link {
     color: var(--text-secondary); transition: transform 0.15s ease;
 }
 .beta-section[open] > .beta-summary::before { transform: rotate(90deg); }
-.beta-title { font-weight: 600; color: var(--text-heading); font-size: 1.1rem; }
+.beta-title { font-weight: 600; color: var(--text-heading); }
 .beta-count {
     font-size: 0.75rem; font-weight: 600; padding: 1px 7px; border-radius: var(--r-pill);
     background: var(--accent-soft); color: var(--accent);
@@ -1436,7 +1497,9 @@ a.wall3d-link {
 
 .beta-lightbox {
     position: fixed; inset: 0; z-index: 1000; background: var(--overlay-bg);
-    display: grid; place-items: center; padding: 16px;
+    display: grid; place-items: center;
+    /* A full-screen overlay is positioned against the viewport, not the shell: it clears the status bar and the notch itself. */
+    padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
 }
 .beta-lightbox-inner {
     width: min(720px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 8px;
@@ -1537,7 +1600,7 @@ a.wall3d-link {
 /* ========== Boulder Create ========== */
 
 .boulder-create { padding: 16px; max-width: var(--page-max, 600px); margin: 0 auto; }
-.boulder-create .page-header h1 { font-size: 1.4rem; font-weight: 700; color: var(--text-heading); margin-top: 4px; }
+.boulder-create .page-header .page-title { margin-top: 4px; }
 .boulder-create .form-group > label { font-size: 0.85rem; }
 
 .form-section { margin-bottom: 12px; }
@@ -1599,7 +1662,7 @@ a.wall3d-link {
 .reference-hold .hint { margin-top: 6px; }
 .reference-overlay { position: fixed; inset: 0; z-index: 1000; background: var(--overlay-bg);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 16px; overflow: auto; }
+    padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); overflow: auto; }
 .reference-overlay .reference-photo { max-width: 100%; max-height: 88vh; }
 .reference-overlay .reference-photo img { width: auto; max-width: 100%; max-height: 88vh; }
 .reference-note { margin-top: 10px; font-size: 0.78rem; color: #fff; opacity: 0.85; text-align: center; }
@@ -1737,13 +1800,12 @@ body:has(.panel-crop-modal) .bw-toolbar { display: none; }
 .contribution-grid { display: flex; gap: 3px; }
 .grid-column { display: flex; flex-direction: column; gap: 3px; }
 .grid-cell { width: 11px; height: 11px; border-radius: 2px; cursor: pointer; }
-.grid-cell.intensity-0 { background: #ebedf0; }
+/* The empty day keeps a quiet fill but gets an edge that stands out 3:1 from the surface in both themes. */
+.grid-cell.intensity-0 { background: var(--grid-empty-bg); box-shadow: inset 0 0 0 1px var(--grid-empty-edge); }
 .grid-cell.intensity-1 { background: #9be9a8; }
 .grid-cell.intensity-2 { background: #40c463; }
 .grid-cell.intensity-3 { background: #30a14e; }
 .grid-cell.intensity-4 { background: #216e39; }
-
-[data-theme="dark"] .grid-cell.intensity-0 { background: #2d2d3a; }
 
 .month-labels { position: relative; width: 100%; height: 18px; margin-top: 4px; }
 /* `left` is the month's FIRST column, so the label starts there rather than being centred on it:
@@ -1774,7 +1836,8 @@ body:has(.panel-crop-modal) .bw-toolbar { display: none; }
 .summary-meta { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; }
 .mini-grade { padding: 1px 6px; background: var(--accent); color: var(--on-accent); border-radius: 3px; font-weight: 700; }
 .result-badge { padding: 1px 6px; border-radius: 3px; font-weight: 600; text-transform: uppercase; font-size: 0.65rem; }
-.result-badge.flash { background: #FBE9E7; color: #D84315; }
+/* Theme tokens: 4.8:1 in light, 4.7:1 in dark (the fixed light colours were 3.8:1, and stayed light in dark mode). */
+.result-badge.flash { background: var(--flash-bg); color: var(--label-flash); }
 .result-badge.send { background: var(--success-bg); color: var(--success-text); }
 .result-badge.attempt { background: var(--warning-bg); color: var(--warning-text); }
 .attempt-count { color: var(--text-secondary); }
@@ -1978,11 +2041,12 @@ img.avatar { object-fit: cover; }
 
 /* ---- Staged profile shell -------------------------------------------------
    /profile is content the app authors end to end, so it is a fixed composition sized to the viewport
-   instead of a 3.4-viewport scroll: a persistent identity/links side column plus four tabbed screens.
+   instead of a 3.4-viewport scroll: a persistent identity side column plus three tabbed screens.
    Scoped to .profile-shell so the settings pages that reuse the plain .profile-page shell (API keys,
    delete account) keep their narrow single-column layout. ---- */
 .profile-shell { max-width: var(--profile-max, 1180px); }
 
+.profile-shell > .page-title { margin-bottom: 16px; }
 .profile-columns { display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
 .profile-shell .profile-side > .profile-card { margin-bottom: 16px; }
 .profile-shell .profile-side .section:last-child { margin-bottom: 0; }
@@ -2013,6 +2077,24 @@ img.avatar { object-fit: cover; }
 .profile-shell .profile-grid > .section { margin-bottom: 0; }
 .profile-shell .profile-grid > .profile-collapsible { margin-bottom: 0; }
 .profile-grid-wide { grid-column: 1 / -1; }
+
+/* The App tab's link rows (ProfileAppLinks.razor): Tools and, for an admin, Administration, one tappable row each. */
+.profile-link-list {
+    display: flex; flex-direction: column; margin-bottom: 14px; overflow: hidden;
+    background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: var(--r-md); box-shadow: 0 1px 2px var(--shadow-sm);
+}
+.profile-link-row {
+    display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px 10px 16px;
+    color: var(--text-heading); text-decoration: none;
+}
+.profile-link-row + .profile-link-row { border-top: 1px solid var(--border-light); }
+.profile-link-row:hover { background: var(--bg-surface-alt); }
+.profile-link-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.profile-link-row > svg { flex: 0 0 auto; color: var(--text-secondary); }
+.profile-link-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.profile-link-title { font-weight: 600; }
+.profile-link-hint { font-size: 0.82rem; color: var(--text-secondary); }
 .profile-notify-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 2px 18px; }
 
 /* The two progression charts sit side by side once there is room for both. */
@@ -2166,6 +2248,9 @@ html.bw-fullscreen { --tier: desktop; }
             --wall-side-max-h: calc(var(--bw-app-h, 100dvh) - var(--topbar-h) - var(--bottomnav-h) - 48px);
             --stats-wrap: wrap;
             --stat-basis: 130px;
+            --wall-stat-basis: 90px;
+            --wall-stat-pad: 14px 10px 12px;
+            --wall-stat-size: 1.75rem;
 
             /* Boulder LIST (wall carousel page 4): the wall page loses --page-max on this tier,
                so a 31-card list was one 600px-ish column of cards in a 1440px slide and nearly
@@ -2173,11 +2258,14 @@ html.bw-fullscreen { --tier: desktop; }
                Read only by .boulders-page, so no other list is affected. */
             --boulder-list-display: grid;
             --boulder-list-columns: repeat(auto-fill, minmax(360px, 1fr));
+            /* The boulder browser's landing shows the whole list under its cards on this tier only. */
+            --browse-landing-list-display: grid;
 
             /* Boulder detail: header + photo left, interaction rail right. */
             --boulder-detail-display: grid;
             --boulder-col-display: block;
             --boulder-wide-display: grid;
+            --boulder-wide-group-display: flex;
             --boulder-photo-col-position: sticky;
             --boulder-page-max: 1320px;
             --boulder-photo-chrome: 190px;
@@ -2545,6 +2633,8 @@ html.bw-compact {
 .wall-lightbox {
     position: fixed; inset: 0; z-index: 60; outline: none;
     display: flex; flex-direction: column; background: rgba(0, 0, 0, 0.92);
+    box-sizing: border-box;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 .wall-lightbox-bar {
     display: flex; align-items: center; justify-content: space-between;
@@ -2924,6 +3014,14 @@ html.bw-compact {
     gap: 12px;
     margin-bottom: 8px;
 }
+.panel-selector .btn-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 40px; min-height: 36px; padding: 0;
+    border: 1px solid var(--border); border-radius: var(--r-md);
+    background: var(--bg-surface); color: var(--text-heading);
+    font-size: 1.25rem; line-height: 1; cursor: pointer;
+}
+.panel-selector .btn-icon:hover { border-color: var(--text-secondary); }
 .panel-selector-label {
     min-width: 84px;
     text-align: center;
@@ -3996,6 +4094,9 @@ a.wall-update-link {
     display: flex;
     flex-direction: column;
     background: var(--bg-surface);
+    /* Top and sides only: the footer below carries the bottom inset. */
+    box-sizing: border-box;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
 }
 .shape-adjust-head {
     flex: 0 0 auto;
@@ -4042,6 +4143,7 @@ a.wall-update-link {
     }
     /* Everything is "below the fold" unless it is given a place on the first screen. */
     .boulder-detail :is(.boulder-main-row, .boulder-photo-col, .boulder-side-col, .boulder-wide-col) > * { order: 20; margin-top: 0; margin-bottom: 0; }
+    .boulder-detail .boulder-wide-group > * { order: 20; margin-top: 0; margin-bottom: 0; }
     .boulder-detail .page-header { order: 1; margin: 0; }
     .boulder-detail .boulder-toggle-row { order: 2; margin: 0; }
     .boulder-detail:has(.boulder-toggle-row:not(:has(.view-toggle))) { --boulder-toggles-h: 0px; }
@@ -4051,21 +4153,16 @@ a.wall-update-link {
     .boulder-detail .bw-moves-notice { order: 4; margin: 0; scroll-margin-bottom: calc(24px + var(--bottomnav-h, 0px)); }
     .boulder-detail .boulder-below-meta { display: block; }
 
-    /* One-line header: arrow, title, grade, favourite, edit. */
+    /* One-line header: arrow, title, grade with the ascent icon, edit, 3D. */
     .boulder-detail .page-header { display: flex; align-items: center; gap: 4px; min-height: 44px; }
-    /* The rename/grade editor is a form, not a header item: its own full-width row under the arrow,
-       instead of a name field and a grade picker squeezed in beside the grade badge. */
-    .boulder-detail .page-header:has(> .boulder-meta-edit) { flex-wrap: wrap; }
-    .boulder-detail .page-header > .boulder-meta-edit { flex: 1 0 100%; margin: 0; }
     .boulder-detail .back-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin-left: -8px; font-size: 1.3rem; }
     .boulder-detail .back-link-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .boulder-detail .title-row { margin: 0; flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; gap: 8px; }
     .boulder-detail .title-row h1 { font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
     .boulder-detail .title-row > :is(.draft-badge, .historic-badge, .archived-badge) { display: none; }
     .boulder-detail .title-actions { flex: 0 0 auto; }
-    .boulder-detail .title-actions .btn-revise { display: none; }
     /* The photo / 3D switch stays: it is the only one on the boulder page. */
-    .boulder-detail .title-actions .btn-view3d { min-height: 40px; padding: 6px 10px; }
+    .boulder-detail .title-actions .btn-view3d { min-height: 34px; padding: 4px 9px; }
     .boulder-detail .page-header .meta { display: none; }
 
     /* The view: exactly the leftover height, image contained, zoom engine untouched. */
@@ -4104,6 +4201,7 @@ a.wall-update-link {
     .boulder-detail .boulder-toggle-row { grid-column: 2; grid-row: 2; flex-direction: column; }
     .boulder-detail .attempt-section { grid-column: 2; grid-row: 3; }
     .boulder-detail :is(.boulder-main-row, .boulder-photo-col, .boulder-side-col, .boulder-wide-col) > :not(.page-header, .boulder-toggle-row, .boulder-view-slot, .attempt-section) { grid-column: 1 / -1; grid-row: auto; }
+    .boulder-detail .boulder-wide-group > * { grid-column: 1 / -1; grid-row: auto; }
 }
 
 /* What's new (/whats-new): Blocwerk's GitHub release notes, linked from the version in the Info popover. */
@@ -4187,3 +4285,155 @@ a.wall-update-link {
 .whatsnew-empty { color: var(--text-secondary); font-size: 0.9rem; margin: 0; }
 .whatsnew-footer { margin-top: 20px; }
 .whatsnew-footer a { color: var(--accent); font-weight: 600; }
+
+/* ---- Boulder styles: the browser's cards, the bar inside a style, the chips on a boulder and the pickers ---- */
+.style-cards {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+    padding: 4px 0 16px;
+}
+.style-card {
+    display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center;
+    min-height: 76px; padding: 12px 14px;
+    background: var(--bg-surface); color: var(--text); text-decoration: none;
+    border: 1px solid var(--border-light); border-radius: var(--r-md); box-shadow: 0 1px 4px var(--shadow-sm);
+    transition: transform 0.12s, box-shadow 0.12s;
+}
+.style-card.is-link:hover { box-shadow: 0 3px 10px var(--shadow-md); }
+.style-card.is-link:active { transform: translateY(1px); }
+.style-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.style-card-icon {
+    grid-row: 1 / span 2; display: inline-flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+}
+.style-card-label { font-weight: 700; font-size: 1rem; color: var(--text-heading); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.style-card-count { font-size: 0.82rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+.style-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.style-back {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 8px;
+    color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.88rem;
+    border-radius: var(--r-pill); background: var(--accent-soft);
+}
+.style-current { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text-heading); font-size: 0.95rem; }
+.style-current .style-icon { color: var(--accent); }
+
+.style-badges { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 8px 0; padding: 0; }
+.style-badge {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 7px; border-radius: var(--r-pill);
+    background: var(--accent-soft); color: var(--accent); font-size: 0.76rem; font-weight: 600;
+}
+
+.style-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.style-pick {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px;
+    background: var(--bg-surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-pill);
+    font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+}
+.style-pick.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.style-pick:disabled { opacity: 0.6; cursor: progress; }
+.boulder-styles { margin: 8px 0; }
+.boulder-styles.editable { display: flex; flex-direction: column; gap: 6px; }
+.boulder-styles-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
+.boulder-styles-error { margin: 0; color: var(--danger-text); font-size: 0.82rem; }
+
+/* ---- Boulder browser: compact cards (a card page fits a 375 x 667 phone), greyed-out empty cards, the hold-type hint and note ---- */
+.style-cards { gap: 8px; padding: 4px 0 8px; }
+.style-card { min-height: 64px; padding: 10px 14px; }
+.style-card.is-empty { opacity: 0.5; box-shadow: none; filter: grayscale(1); cursor: default; }
+.style-card.is-empty .style-card-icon { background: var(--border-light); color: var(--text-secondary); }
+.style-pick.inferred { border-style: dashed; border-color: var(--accent); color: var(--accent); }
+
+/* ---- Boulder browser landing: All across the grid, a portrait pair, the viewer's own lists; each card tinted by its
+   own token (--card-tone). On a phone it is one screen; on the desktop tier the whole list follows under a divider. ---- */
+.style-cards.browse-landing { gap: 12px; width: 100%; max-width: 720px; margin: 0 auto; padding: 4px 0 12px; }
+.browse-landing .style-card {
+    --card-tone: var(--accent);
+    border-radius: var(--r-lg);
+    border-color: color-mix(in srgb, var(--card-tone) 24%, var(--border-light));
+    background: linear-gradient(160deg, color-mix(in srgb, var(--card-tone) 13%, var(--bg-surface)) 0%, var(--bg-surface) 72%);
+    box-shadow: 0 2px 8px var(--shadow-sm);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.browse-landing .style-card.is-link:hover { box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--card-tone) 45%, transparent); }
+.browse-landing .style-card.is-link:active { transform: scale(0.97); box-shadow: 0 1px 3px var(--shadow-sm); }
+.browse-landing .style-card-icon { background: color-mix(in srgb, var(--card-tone) 17%, transparent); color: var(--card-tone); }
+.browse-landing .style-card-label { font-family: var(--font-display); letter-spacing: -0.01em; }
+.browse-landing .style-card[data-card="holds"] { --card-tone: var(--secondary); }
+.browse-landing .style-card[data-card="styles"] { --card-tone: var(--star-gold); }
+.browse-landing .style-card[data-card="favorites"] { --card-tone: var(--accent); }
+.browse-landing .style-card[data-card="projects"] { --card-tone: var(--step-done); }
+
+.browse-landing .browse-hero {
+    grid-column: 1 / -1; grid-template-columns: 1fr; grid-template-rows: none; justify-items: center; row-gap: 8px;
+    min-height: 156px; padding: 20px 16px; text-align: center;
+    border: none; color: var(--on-accent);
+    background:
+        radial-gradient(120% 90% at 85% 0%, rgba(255, 255, 255, 0.22) 0%, transparent 55%),
+        linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 55%, var(--topbar-bg)) 100%);
+    box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+.browse-landing .browse-hero.is-link:hover { box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--accent) 90%, transparent); }
+.browse-landing .browse-hero .style-card-icon { grid-row: auto; width: 56px; height: 56px; background: rgba(255, 255, 255, 0.2); color: var(--on-accent); }
+.browse-landing .browse-hero .style-card-label { color: var(--on-accent); font-size: 1.3rem; }
+.browse-landing .browse-hero .style-card-count {
+    padding: 2px 12px; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.2);
+    color: var(--on-accent); font-size: 0.9rem; font-weight: 700;
+}
+
+.browse-landing .browse-tall {
+    grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; justify-items: start; row-gap: 4px;
+    aspect-ratio: 4 / 5; min-height: 0; padding: 16px;
+}
+.browse-landing .browse-tall .style-card-icon { grid-row: auto; width: 56px; height: 56px; border-radius: var(--r-lg); }
+.browse-landing .browse-tall .style-card-label { align-self: end; font-size: 1.12rem; white-space: normal; }
+.browse-landing .browse-tall .style-card-count { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; line-height: 1; color: var(--card-tone); }
+.browse-landing .browse-tall.is-empty .style-card-count { font-family: inherit; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); }
+.browse-landing .browse-mine { min-height: 72px; }
+.browse-landing .browse-mine .style-card-count { font-weight: 700; color: var(--card-tone); }
+.browse-landing .browse-mine.is-empty .style-card-count { font-weight: 400; color: var(--text-secondary); }
+@media (min-width: 600px) {
+    .browse-landing .browse-tall { aspect-ratio: auto; min-height: 180px; }
+}/* Desktop tier: the list under the cards is the point, so the cards get compact. All is a short banner (icon, name and
+   count in one row), and the pair and the own lists share one row of landscape cards; the portrait pair is phone-only. */
+@media (min-width: 900px) {
+    @container style(--tier: desktop) {
+        .style-cards.browse-landing { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 960px; gap: 10px; padding-bottom: 4px; }
+        .browse-landing .browse-hero {
+            grid-template-columns: auto auto auto; justify-content: center; align-items: center; column-gap: 14px;
+            min-height: 0; padding: 14px 20px;
+        }
+        .browse-landing .browse-hero .style-card-icon { width: 44px; height: 44px; }
+        .browse-landing .browse-hero .style-card-label { font-size: 1.15rem; }
+        .browse-landing .browse-tall {
+            grid-template-columns: auto 1fr; grid-template-rows: auto auto; row-gap: 0; align-items: center;
+            min-height: 72px; padding: 12px 14px;
+        }
+        .browse-landing .browse-tall .style-card-icon { grid-row: 1 / span 2; width: 40px; height: 40px; border-radius: 50%; }
+        .browse-landing .browse-tall .style-card-label { align-self: end; font-size: 1rem; white-space: nowrap; }
+        .browse-landing .browse-tall .style-card-count { align-self: start; font-size: 1.05rem; }
+        .browse-landing .browse-mine { min-height: 72px; }
+        .browse-list-divider { margin-top: 14px; }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .browse-landing .style-card { transition: none; }
+    .browse-landing .style-card.is-link:active { transform: none; }
+}
+
+/* A list level's rows join the section's grid; under the landing they are a block of their own, shown on the desktop
+   tier only (--browse-landing-list-display, set in the layout-tier section at the bottom of this file). */
+.boulders-page .browse-landing-block { grid-column: 1 / -1; }
+.boulder-list-block { display: contents; }
+.boulder-list-block.browse-landing-list {
+    display: var(--browse-landing-list-display, none);
+    grid-column: 1 / -1; grid-template-columns: var(--boulder-list-columns, none); gap: 0 12px; align-content: start;
+}
+.browse-list-divider {
+    grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; margin: 20px 0 0;
+    color: var(--text-secondary); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.browse-list-divider::before,
+.browse-list-divider::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--border); }
+.boulder-hold-type-note { margin: 0; color: var(--text-secondary); font-size: 0.82rem; }
+.hold-type-badge { margin: 8px 0; }

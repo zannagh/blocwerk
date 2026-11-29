@@ -20,17 +20,20 @@ public class IdentityTransitionNavigationTests
     private static readonly string RepoRoot = FindRepoRoot();
 
     /// <summary>
-    /// The header Logout link must force a real page load so the next visitor gets a fresh circuit.
+    /// The header Logout button (a form POST, so a third-party page cannot sign anybody out) must force a real page
+    /// load so the next visitor gets a fresh circuit, and must carry the antiforgery token.
     /// </summary>
     [Fact]
-    public void HeaderLogoutLink_OptsOutOfEnhancedNavigation()
+    public void HeaderLogoutForm_OptsOutOfEnhancedNavigation_AndCarriesTheAntiforgeryToken()
     {
         string markup = ReadSource("src/Blocwerk.Web/Components/Layout/MainLayout.razor");
 
-        string? anchor = FindAnchor(markup, "/account/logout");
+        var form = Regex.Match(markup, "<form\\b[^>]*action=\"/account/logout\"[^>]*>(.*?)</form>", RegexOptions.Singleline);
 
-        Assert.NotNull(anchor);
-        Assert.Contains("data-enhance-nav=\"false\"", anchor);
+        Assert.True(form.Success);
+        Assert.Contains("method=\"post\"", form.Value);
+        Assert.Contains("data-enhance-nav=\"false\"", form.Value);
+        Assert.Contains("<AntiforgeryToken />", form.Groups[1].Value);
     }
 
     /// <summary>
@@ -60,7 +63,7 @@ public class IdentityTransitionNavigationTests
                      Path.Combine(RepoRoot, "src"), "*.razor", SearchOption.AllDirectories))
         {
             string markup = File.ReadAllText(file);
-            bool offends = Regex.Matches(markup, "<a\\b[^>]*>", RegexOptions.Singleline)
+            bool offends = Regex.Matches(markup, "<(a|form)\\b[^>]*>", RegexOptions.Singleline)
                 .Any(match => match.Value.Contains("/account/logout", StringComparison.Ordinal)
                     && !match.Value.Contains("data-enhance-nav=\"false\"", StringComparison.Ordinal));
             if (offends)
@@ -74,14 +77,14 @@ public class IdentityTransitionNavigationTests
 
     /// <summary>
     /// The kiosk idle timeout releases the session by navigating to the same logout endpoint from
-    /// C#; that path has to force-load for exactly the same reason the link does.
+    /// C#, with a ticket for its session; that path has to force-load for exactly the same reason the button does.
     /// </summary>
     [Fact]
     public void KioskIdleReleaseNavigatesWithForceLoad()
     {
         string source = ReadSource("src/Blocwerk.Web/State/KioskCircuitHandler.cs");
 
-        Assert.Contains("NavigateTo(\"/account/logout\", forceLoad: true)", source);
+        Assert.Contains("NavigateTo(logoutTicket.LogoutPathFor(principal), forceLoad: true)", source);
     }
 
     /// <summary>

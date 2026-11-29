@@ -19,7 +19,11 @@ public sealed record BoulderFormSnapshot(
     string? FootColorOnly,
     bool NoMatch,
     List<BoulderFormHold>? Holds,
-    List<Guid>? Setters)
+    List<Guid>? Setters,
+    string? CustomRule = null,
+    int? Styles = null,
+    string? HoldType = null,
+    List<string?>? HoldTypes = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

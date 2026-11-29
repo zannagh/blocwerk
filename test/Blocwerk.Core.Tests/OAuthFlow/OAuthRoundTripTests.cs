@@ -67,6 +67,23 @@ public sealed class OAuthRoundTripTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TwoLinksStartedInTwoTabs_EachLinkTheirOwnProvider()
+    {
+        var account = await browser.SignInAsync(host, "microsoft", "me");
+        var github = await browser.BeginLinkAsync("github");
+        var google = await browser.BeginLinkAsync("google");
+        var githubCode = host.Providers.Issue("github", "github-me");
+        var googleCode = host.Providers.Issue("google", "google-me");
+        await browser.ReturnFromProviderAsync(github!, githubCode);
+        await browser.ReturnFromProviderAsync(google!, googleCode);
+
+        Assert.Equal("/profile?link=linked", (await browser.CompleteAsync(github!, githubCode)).Headers.Location?.ToString());
+        Assert.Equal("/profile?link=linked", (await browser.CompleteAsync(google!, googleCode)).Headers.Location?.ToString());
+        Assert.Equal(account, await host.OwnerOfAsync("github", "github-me"));
+        Assert.Equal(account, await host.OwnerOfAsync("google", "google-me"));
+    }
+
+    [Fact]
     public async Task AStepUp_WithTheAccountsOwnIdentity_HandsBackATicket()
     {
         await browser.SignInAsync(host, "github", "me");

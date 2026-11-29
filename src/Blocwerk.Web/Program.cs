@@ -97,6 +97,12 @@ public static class Program
                         options.EnrichWithHttpRequest = (activity, httpRequest) =>
                         {
                             activity.SetTag("http.request.path", httpRequest.Path);
+
+                            // A 3D view token is a credential for its minute: never into a trace.
+                            if (httpRequest.Query.ContainsKey(Blocwerk.Authentication.View3D.View3DViewerPaths.TokenQueryKey))
+                            {
+                                activity.SetTag("url.query", Blocwerk.Authentication.View3D.View3DViewerPaths.TokenQueryKey + "=REDACTED");
+                            }
                         };
                         options.EnrichWithHttpResponse = (activity, httpResponse) =>
                         {
@@ -202,6 +208,12 @@ public static class Program
         // The change-journal audit of the automation API's writes (panel update, wall preparation).
         builder.Services.AddScoped<ApiWriteAudit>();
 
+        // The companion app's code exchange (POST /api/device-link/token) is rate limited per client address.
+        builder.Services.AddDeviceLinkRateLimit();
+
+        // Sign in with Apple: per-address limits on the anonymous routes, a server-wide nonce cap and the nonce signer.
+        builder.Services.AddAppleSignInWeb();
+
         // Counts live circuits into the "connected users" gauge.
         builder.Services.AddScoped<CircuitHandler, TelemetryCircuitHandler>();
 
@@ -211,6 +223,11 @@ public static class Program
         // Primes IKioskContext at circuit start, while the connection's HttpContext is still on the
         // stack, so the kiosk device cookie is captured once and held for the circuit's life.
         builder.Services.AddScoped<CircuitHandler, KioskCircuitHandler>();
+
+        // A 3D view session's circuit hosts the 3D page and the layout's islands only (View3DComponentActivator), and its
+        // grant (member on the wall, device key live) is checked again every minute (View3DCircuitWatchdog).
+        builder.Services.AddScoped<Microsoft.AspNetCore.Components.IComponentActivator, View3DComponentActivator>();
+        builder.Services.AddScoped<CircuitHandler, View3DCircuitWatchdog>();
 
         // In-memory brute-force throttle for kiosk registration and kiosk PIN attempts. Singleton so
         // it spans circuits and requests; deliberately not the user-row login lockout (see the type).
@@ -275,6 +292,14 @@ public static class Program
         // The 3D runners' rate limit. Registered through RateLimitPolicies like the API-key login's, so the
         // app keeps ONE OnRejected that dispatches per policy (a second AddRateLimiter would overwrite it).
         builder.Services.AddRunnerRateLimit();
+
+        // The iPhone scan upload's per-user-and-key limit (see WallScanRateLimit): an endpoint filter after
+        // authentication, not a RateLimitPolicies policy, since UseRateLimiter runs before authentication.
+        builder.Services.AddWallScanRateLimit();
+
+        // The device keys' per-key limit on the sync reads (documents, /a/, manifest); cookie callers are not counted.
+        builder.Services.AddDeviceKeySyncRateLimit();
+        builder.Services.AddScoped<Blocwerk.Web.Controllers.DeviceWallSettingsReader>();
 
         // The feed's catch-up and stream routes (PR 1.6): their open-stream caps and their per-address rate limit, also
         // through RateLimitPolicies.
@@ -447,43 +472,8 @@ public static class Program
         // User avatar bytes; same browser-only auth posture as the wall photo routes above.
         app.MapUserAvatars();
 
-        // Beta clips and their poster frames. Access mirrors the wall photo routes above: a share
-        // token takes the anonymous path, otherwise the caller must be signed in.
-        // enableRangeProcessing matters here — without it <video> cannot seek, and Safari refuses
-        // to play at all because it opens every media element with a Range request.
-        app.MapGet("/api/beta-videos/{videoId:guid}", async (
-            Guid videoId,
-            [FromQuery] string? token,
-            [FromServices] IBetaVideoService betaVideoService) =>
-        {
-            try
-            {
-                var video = await betaVideoService.GetVideoFileAsync(videoId, token);
-                if (video is null)
-                {
-                    return Results.NotFound();
-                }
-
-                // Withhold a clip that has not been verified web-safe yet: Pending is a brand-new,
-                // un-normalized upload and Processing may be mid-swap. Ready serves the normalized
-                // rendition; Failed serves the ORIGINAL as a fallback so a clip that played before is
-                // never made unplayable (the player renders it with a "couldn't optimize" note).
-                if (video.EncodingStatus is BetaVideoEncodingStatus.Pending or BetaVideoEncodingStatus.Processing)
-                {
-                    return Results.NotFound();
-                }
-
-                // Stream disk-backed clips straight from the file (never load them whole into memory);
-                // fall back to the legacy in-database bytes. Range processing lets <video> seek.
-                return video.PhysicalPath is not null
-                    ? Results.File(video.PhysicalPath, video.ContentType, enableRangeProcessing: true)
-                    : Results.File(video.Bytes!, video.ContentType, enableRangeProcessing: true);
-            }
-            catch (UnauthorizedAccessException)
-            {
-                return Results.Unauthorized();
-            }
-        });
+        // Beta clips and their poster frames (see BetaVideoFileEndpoints).
+        app.MapBetaVideoFiles();
 
         app.MapBetaVideoUpload();
 
@@ -495,6 +485,9 @@ public static class Program
 
         // The "Update panels + 3D" drop zone: one photo or video per request (see WallRefreshUploadEndpoint).
         app.MapWallRefreshUpload();
+
+        // The companion app's iPhone scan upload: begin, one file per PUT, commit (see WallScanEndpoints).
+        app.MapWallScans();
 
         // The pictures of the confirm screen's cards, made on request (see WallRefreshCheckCropEndpoint).
         app.MapWallRefreshCheckCrops();
@@ -511,24 +504,6 @@ public static class Program
         // Gallery item bytes for the signed-in browser (uploads, the wall photo, retired
         // generation photos). Lives outside /api because /api is the API-key surface.
         app.MapWallGalleryImages();
-
-        app.MapGet("/api/beta-videos/{videoId:guid}/thumbnail", async (
-            Guid videoId,
-            [FromQuery] string? token,
-            [FromServices] IBetaVideoService betaVideoService) =>
-        {
-            try
-            {
-                var thumbnail = await betaVideoService.GetThumbnailAsync(videoId, token);
-                return thumbnail == null
-                    ? Results.NotFound()
-                    : Results.File(thumbnail.Data, thumbnail.ContentType);
-            }
-            catch (UnauthorizedAccessException)
-            {
-                return Results.Unauthorized();
-            }
-        });
 
         // DEVELOPMENT-ONLY: an unauthenticated HTTP harness that drives and visualises the whole
         // big-wall update (stage photos → run the OpenCV/YOLO carryover matcher → promote / discard)

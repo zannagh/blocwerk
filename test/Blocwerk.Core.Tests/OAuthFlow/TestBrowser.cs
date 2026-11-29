@@ -34,6 +34,10 @@ internal sealed partial class TestBrowser : IDisposable
     public string? Cookie(string name) =>
         jar.GetAllCookies().FirstOrDefault(c => c.Name == name && !c.Expired)?.Value;
 
+    /// <summary>Whether this browser holds any live cookie whose name starts with <paramref name="prefix"/>.</summary>
+    public bool HasCookieStartingWith(string prefix) =>
+        jar.GetAllCookies().Any(c => c.Name.StartsWith(prefix, StringComparison.Ordinal) && !c.Expired);
+
     /// <summary>
     /// Fetches an antiforgery request token the way a rendered form carries one (the cookie half lands in the jar).
     /// </summary>

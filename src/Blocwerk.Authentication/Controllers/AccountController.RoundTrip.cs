@@ -14,9 +14,13 @@ namespace Blocwerk.Authentication.Controllers;
 /// </summary>
 public partial class AccountController
 {
+    /// <summary>The raw nonce of the Apple round trip this request started, for its authorize URL.</summary>
+    private const string AppleNonceItem = "Blocwerk.AppleRoundTripNonce";
+
     /// <summary>
     /// Starts a round trip to <paramref name="provider"/>: a fresh state, kept server-side for <c>/oauth-callback</c>
-    /// and sealed into this browser's <see cref="OAuthRoundTripCookie"/>. Returns the state.
+    /// (Apple's form POST for Apple) and sealed into this browser's <see cref="OAuthRoundTripCookie"/>, with a fresh
+    /// raw nonce for Apple, whose identity token must answer it. Returns the state.
     /// </summary>
     private string BeginRoundTrip(string provider)
     {
@@ -26,7 +30,9 @@ public partial class AccountController
             Uri = $"{BaseUrl}/account/callback",
             Provider = provider,
         });
-        _roundTripCookie.Write(Response, state, provider);
+        var nonce = provider == Apple.AppleWebSettings.Provider ? Apple.AppleWebSignIn.NewRawNonce() : string.Empty;
+        _roundTripCookie.Write(Response, state, provider, nonce);
+        HttpContext.Items[AppleNonceItem] = nonce;
         return state;
     }
 

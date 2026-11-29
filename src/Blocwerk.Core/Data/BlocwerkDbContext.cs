@@ -73,6 +73,8 @@ public partial class BlocwerkDbContext : DbContext
 
     public DbSet<BoulderFavorite> BoulderFavorites => Set<BoulderFavorite>();
 
+    public DbSet<BoulderProject> BoulderProjects => Set<BoulderProject>();
+
     public DbSet<BoulderSetter> BoulderSetters => Set<BoulderSetter>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
@@ -192,6 +194,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureGradeProposal(modelBuilder);
         ConfigureBoulderRating(modelBuilder);
         ConfigureBoulderFavorite(modelBuilder);
+        ConfigureBoulderProject(modelBuilder);
         ConfigureBoulderSetter(modelBuilder);
         ConfigureActivity(modelBuilder);
         ConfigureApiKey(modelBuilder);
@@ -221,10 +224,16 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureHoldProposals(modelBuilder);
         ConfigureWallRefresh(modelBuilder);
         ConfigureHoldLinkSuggestions(modelBuilder);
+        ConfigureReplayKeys(modelBuilder);
         ConfigurePanelCrops(modelBuilder);
         ConfigureLookOver(modelBuilder);
         ConfigureWallEnhancement(modelBuilder);
         ConfigureFeed(modelBuilder);
+        ConfigureVisitLinks(modelBuilder);
+        ConfigureDeviceLinks(modelBuilder);
+        ConfigureAppleSignIn(modelBuilder);
+        ConfigureDeviceWrites(modelBuilder);
+        ConfigureWallScans(modelBuilder);
     }
 
     private static void ConfigureTopLogger(ModelBuilder modelBuilder)
@@ -643,6 +652,10 @@ public partial class BlocwerkDbContext : DbContext
                 .IsUnique()
                 .HasFilter("\"ShareToken\" IS NOT NULL");
 
+            entity.HasIndex(w => w.JoinToken)
+                .IsUnique()
+                .HasFilter("\"JoinToken\" IS NOT NULL");
+
             entity.Property(w => w.BorderPoints)
                 .HasConversion(
                     v => v == null ? null : JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
@@ -734,6 +747,10 @@ public partial class BlocwerkDbContext : DbContext
     {
         modelBuilder.Entity<Boulder>(entity =>
         {
+            // The single hold type of 0.7.x, kept as a shadow column for one release so a rollback to 0.7.1 still reads it;
+            // HoldTypes replaces it (migration BoulderHoldTypesSet). A later release drops it.
+            entity.Property<int?>("DominantHoldType");
+
             entity.HasOne(b => b.Wall)
                 .WithMany(w => w.Boulders)
                 .HasForeignKey(b => b.WallId)
@@ -743,6 +760,11 @@ public partial class BlocwerkDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(b => b.CreatedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne<Boulder>()
+                .WithMany()
+                .HasForeignKey(b => b.ParentBoulderId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 
@@ -778,8 +800,11 @@ public partial class BlocwerkDbContext : DbContext
                 .HasForeignKey(a => a.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Offline replay: the same queued attempt may arrive twice.
-            entity.HasIndex(a => a.ClientRequestId)
+            // Offline replay: the same queued attempt may arrive twice. Scoped to the user, so an id another
+            // person happened to send is never their replay, and never blocks their insert.
+            // The plain user index stays: the replay index is partial, so it cannot serve a lookup by user.
+            entity.HasIndex(a => a.UserId);
+            entity.HasIndex(a => new { a.UserId, a.ClientRequestId })
                 .IsUnique()
                 .HasFilter("\"ClientRequestId\" IS NOT NULL");
         });
@@ -822,6 +847,11 @@ public partial class BlocwerkDbContext : DbContext
                 .HasForeignKey(a => a.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            entity.HasOne(a => a.SubjectUser)
+                .WithMany()
+                .HasForeignKey(a => a.SubjectUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             // An attempt's entry goes with the attempt, whichever way it is deleted (a boulder's attempts cascade too).
             entity.HasOne(a => a.Attempt)
                 .WithMany()
@@ -847,6 +877,14 @@ public partial class BlocwerkDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(gp => gp.ProposedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // One open proposal per boulder: a second propose updates it (ProposeGradeAsync), and the index makes two
+            // concurrent first proposals collide instead of leaving two open ones.
+            // The plain index stays too: it serves every lookup and the cascade from the boulder, resolved rows included.
+            entity.HasIndex(gp => gp.BoulderId, "IX_GradeProposals_BoulderId");
+            entity.HasIndex(gp => gp.BoulderId, "IX_GradeProposals_BoulderId_Open")
+                .IsUnique()
+                .HasFilter("NOT \"IsResolved\"");
         });
     }
 
@@ -886,6 +924,24 @@ public partial class BlocwerkDbContext : DbContext
         });
     }
 
+    private static void ConfigureBoulderProject(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<BoulderProject>(entity =>
+        {
+            entity.HasKey(p => new { p.BoulderId, p.UserId });
+
+            entity.HasOne(p => p.Boulder)
+                .WithMany(b => b.Projects)
+                .HasForeignKey(p => p.BoulderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(p => p.User)
+                .WithMany()
+                .HasForeignKey(p => p.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
     private static void ConfigureBoulderSetter(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<BoulderSetter>(entity =>
@@ -918,8 +974,9 @@ public partial class BlocwerkDbContext : DbContext
                 .HasForeignKey(c => c.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Offline replay: a comment has no natural dedupe key.
-            entity.HasIndex(c => c.ClientRequestId)
+            // Offline replay: a comment has no natural dedupe key. Scoped to the user, like attempts.
+            entity.HasIndex(c => c.UserId);
+            entity.HasIndex(c => new { c.UserId, c.ClientRequestId })
                 .IsUnique()
                 .HasFilter("\"ClientRequestId\" IS NOT NULL");
         });

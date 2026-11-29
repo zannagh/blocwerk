@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Blocwerk.Authentication.Providers;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
@@ -37,6 +36,8 @@ public partial class AccountController : Controller
     private readonly IDataProtector _reauthProtector;
     private readonly Services.IAccountReauthTicketStore _reauthTicketStore;
     private readonly OAuth.OAuthRoundTripCookie _roundTripCookie;
+    private readonly Services.LogoutTicket _logoutTicket;
+    private readonly Apple.AppleWebSignIn _apple;
 
     public AccountController(
         BlocwerkSettings settings,
@@ -51,7 +52,8 @@ public partial class AccountController : Controller
         Services.ITotpService totpService,
         IKioskContext kioskContext,
         Services.IAccountReauthTicketStore reauthTicketStore,
-        IDataProtectionProvider dataProtectionProvider)
+        IDataProtectionProvider dataProtectionProvider,
+        Apple.AppleWebSignIn apple)
     {
         _configuration = settings;
         _redirectUriProvider = redirectUriProvider;
@@ -65,10 +67,12 @@ public partial class AccountController : Controller
         _totpService = totpService;
         _kioskContext = kioskContext;
         _reauthTicketStore = reauthTicketStore;
+        _apple = apple;
         _linkProtector = dataProtectionProvider.CreateProtector(LinkIntentPurpose);
         _totpPendingProtector = dataProtectionProvider.CreateProtector(TotpPendingPurpose);
         _reauthProtector = dataProtectionProvider.CreateProtector(ReauthIntentPurpose);
         _roundTripCookie = new OAuth.OAuthRoundTripCookie(dataProtectionProvider);
+        _logoutTicket = new Services.LogoutTicket(dataProtectionProvider);
     }
 
     private string BaseUrl => $"{Request.Scheme}://{Request.Host}";
@@ -117,45 +121,6 @@ public partial class AccountController : Controller
         return Redirect(BuildOAuthSelectUrl(returnUrl, error: null));
     }
 
-    // The provider-selection page (/oauth-select) links straight here as a plain GET, so choosing a
-    // provider is a single server round-trip that 302s to the provider — no Blazor circuit, no
-    // double-click race. Mirrors what the old interactive OAuthSelect.RedirectToProvider did.
-    [HttpGet("/account/external")]
-    [AllowAnonymous]
-    public IActionResult ExternalLogin([FromQuery] string provider, [FromQuery] string? returnUrl = null, [FromQuery] string? remember = null)
-    {
-        var config = GetProviderAuthConfig(provider);
-        if (config is null)
-        {
-            return Redirect("/oauth-select");
-        }
-
-        if (!string.IsNullOrEmpty(returnUrl))
-        {
-            TempData["ReturnUrl"] = returnUrl;
-        }
-
-        // Persist or clear the "remember my sign-in method" preference from the checkbox. This is the
-        // only point that reliably knows both the provider and the choice: the OAuth state is consumed
-        // upstream by /oauth-callback, so it is already gone by the time /account/callback runs. A
-        // missing flag (the silent re-auth path) leaves any existing preference untouched.
-        if (remember is "1" or "true")
-        {
-            Response.Cookies.Append(RememberedMethodCookie, provider, RememberedMethodCookieOptions());
-        }
-        else if (remember is "0" or "false")
-        {
-            Response.Cookies.Delete(RememberedMethodCookie);
-
-            // Carry the explicit opt-out across the OAuth round-trip so Callback won't auto-remember
-            // this provider on the very login the user just opted out of.
-            SetMethodOptOutMarker();
-        }
-
-        var state = BeginRoundTrip(provider);
-        return RedirectToProviderOr(provider, state, "/oauth-select");
-    }
-
     [HttpGet("/account/callback")]
     [AllowAnonymous]
     public async Task<IActionResult> Callback([FromQuery] string code, [FromQuery] string state)
@@ -181,6 +146,13 @@ public partial class AccountController : Controller
             return Redirect("/account/login?error=auth_failed");
         }
 
+        // An Apple round trip completes through the Apple link model rather than through UserIdentities: its sign-in,
+        // link and step-up resolve the verified Apple ID, never an e-mail.
+        if (roundTrip.Provider == Apple.AppleWebSettings.Provider)
+        {
+            return await HandleAppleCallbackAsync(code, state, roundTrip);
+        }
+
         // A signed-in user re-proving themselves carries a step-up intent cookie BOUND TO THIS
         // CALLBACK'S STATE. Like the link branch below it never signs anybody in — it only answers
         // "is this identity yours" and hands the waiting page a single-use ticket. The state binding
@@ -188,7 +160,7 @@ public partial class AccountController : Controller
         // account-link started in another tab came back as a step-up mismatch and was lost.
         if (TryReadReauthIntent(state, out var reauthUserId))
         {
-            return await HandleReauthCallbackAsync(code, reauthUserId, roundTrip.Provider);
+            return await HandleReauthCallbackAsync(code, state, reauthUserId, roundTrip.Provider);
         }
 
         // A signed-in user attaching a provider carries a link-intent cookie bound to this round trip's
@@ -196,80 +168,10 @@ public partial class AccountController : Controller
         // unchanged for everyone else.
         if (TryReadLinkIntent(state, out var linkUserId, out var linkProvider))
         {
-            return await HandleLinkCallbackAsync(code, linkUserId, linkProvider, roundTrip.Provider);
+            return await HandleLinkCallbackAsync(code, state, linkUserId, linkProvider, roundTrip.Provider);
         }
 
-        try
-        {
-            var info = await ExchangeCodeForIdentityAsync(code, roundTrip.Provider);
-            if (info is null)
-            {
-                return Redirect("/account/login?error=auth_failed");
-            }
-
-            var claims = new List<Claim>
-            {
-                new(ClaimTypes.NameIdentifier, info.Value.ProviderUserId),
-                new(ClaimTypes.Name, info.Value.Name),
-                new("Name", info.Value.Name),
-            };
-
-            // Carry the provider (github/google/microsoft) onto the cookie principal so
-            // CurrentUserService can resolve the user by their provider identity, not just the legacy
-            // "{name}__{id}" identifier. Absent for legacy cookies and dev login, which fall back to
-            // identifier-based resolution.
-            if (!string.IsNullOrEmpty(info.Value.Provider))
-            {
-                claims.Add(new Claim("provider", info.Value.Provider));
-            }
-
-            // Stamp WHEN this sign-in happened. CurrentUserService only lets a login that just
-            // happened create an account, which is what stops a still-valid cookie for a deleted
-            // account from silently minting a new one (see AuthFreshness).
-            claims.Add(Services.AuthFreshness.Stamp());
-
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            var principal = new ClaimsPrincipal(identity);
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
-
-            // Returning-visitor + remember-method bookkeeping. Both are best-effort UX cookies, so they
-            // ride on this successful sign-in and never affect the redirect below.
-            SetReturningVisitorCookie();
-            TrackProviderUsageAndMaybeRemember(info.Value.Provider);
-
-            var returnUrl = TempData["ReturnUrl"] as string ?? "/walls";
-            return LocalRedirect(returnUrl);
-        }
-        catch (Exception ex)
-        {
-            Log.Error("[Web Authentication] Authentication callback error: {Message}", ex.Message);
-            return Redirect("/account/login?error=callback_failed");
-        }
-    }
-
-    [HttpGet("/account/logout")]
-    [AllowAnonymous]
-    public async Task<IActionResult> Logout()
-    {
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-
-        // Drop the remembered method so an explicit logout isn't immediately undone by silent re-auth.
-        Response.Cookies.Delete(RememberedMethodCookie);
-
-        // The boulder list's remembered filters (Blocwerk.Web BoulderListFilterCookie) are about this account ("done by
-        // me", "my favourites"), so they leave the device with it.
-        Response.Cookies.Delete("blocwerk-boulder-filters");
-
-        // A kiosk session ending (release, idle) keeps the tablet's cache: every identity on it shares the wall's
-        // partition, and nothing member-only is cached there (see SiteDataClearing).
-        if (_kioskContext.IsKiosk)
-        {
-            return LocalRedirect("/");
-        }
-
-        // An account leaving the device: clear the HTTP cache of its private immutable assets. On a 200 page, since
-        // WebKit ignores Clear-Site-Data on a redirect.
-        return Services.SiteDataClearing.SignedOutPage(Response, "/");
+        return await SignInWithProviderCodeAsync(code, state, roundTrip.Provider);
     }
 
     // Builds the provider authorize URL (client_id + state + our /oauth-callback redirect, plus the
@@ -289,7 +191,20 @@ public partial class AccountController : Controller
             ["redirect_uri"] = $"{BaseUrl}/oauth-callback",
         };
 
-        if (provider == "google")
+        if (provider == Apple.AppleWebSettings.Provider)
+        {
+            parameters["redirect_uri"] = AppleRedirectUri;
+            if (HttpContext.Items[AppleNonceItem] is not string { Length: > 0 } rawNonce)
+            {
+                return null;
+            }
+
+            foreach (var (key, value) in Apple.AppleWebSignIn.AuthorizeParameters(rawNonce))
+            {
+                parameters[key] = value;
+            }
+        }
+        else if (provider == "google")
         {
             parameters["response_type"] = "code";
             parameters["scope"] = "https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile";
@@ -337,6 +252,7 @@ public partial class AccountController : Controller
         "github" when _configuration.GitHubOAuth.Enabled => (_configuration.GitHubOAuth.OAuthUrl, _configuration.GitHubOAuth.ClientId),
         "microsoft" when _configuration.MicrosoftOAuth.Enabled => (_configuration.MicrosoftOAuth.OAuthUrl, _configuration.MicrosoftOAuth.ClientId),
         "google" when _configuration.GoogleOAuth.Enabled => (_configuration.GoogleOAuth.OAuthUrl, _configuration.GoogleOAuth.ClientId),
+        Apple.AppleWebSettings.Provider when _apple.IsEnabled => (_apple.AuthorizeUrl, _apple.ServicesId),
         _ => null,
     };
 }

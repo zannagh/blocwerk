@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Geometry.View3D;
 using Blocwerk.Web.State.Live;
 using Microsoft.AspNetCore.Components;
@@ -40,6 +41,14 @@ public partial class Wall3D
 
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
+
+    [Inject]
+    private IKioskContext KioskContext { get; set; } = null!;
+
+    /// <summary>
+    /// A 3D view session the app opened (a visit of 3D scope): it may reach no other page, so the back link is left out.
+    /// </summary>
+    private bool ViewerOnly => KioskViewing.IsVisitor(KioskContext) && KioskContext.VisitorScope == WallVisitScope.View3D;
 
     private string SharedSuffix => string.IsNullOrEmpty(ShareToken) ? string.Empty : $"/shared/{Uri.EscapeDataString(ShareToken)}";
 

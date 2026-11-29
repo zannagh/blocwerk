@@ -14,7 +14,7 @@
 
 <div class="wall-list">
     <div class="list-header">
-        <h1>My Walls</h1>
+        <h1 class="page-title">My Walls</h1>
         <a href="/walls/create" class="btn-create">+ New Wall</a>
     </div>
 
@@ -61,6 +61,8 @@
             }
         </div>
     }
+
+    <InstallPrompt />
 </div>
 
 @if (!string.IsNullOrEmpty(_error))
@@ -163,12 +165,9 @@
     {
         try
         {
-            var token = _shareToken.Trim();
-            if (token.Contains('/'))
-            {
-                token = token.Split('/').Last();
-            }
-
+            // An invite link of this site or a bare token, read like the app reads it; anything else is not looked up.
+            var token = InviteLinkText.TokenOf(_shareToken, new Uri(Navigation.BaseUri).Host)
+                        ?? throw new InvalidOperationException(InviteLinkText.NotAnInvite);
             var wall = await WallService.JoinWallAsync(token);
             Navigation.NavigateTo($"/walls/{wall.Id}");
         }
