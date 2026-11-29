@@ -23,6 +23,11 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>social</b>: Erin's wall of comments and activity, with a kiosk key of its own and users of its own (Erin, Cora,
 /// Dave), so no other test's walls or pages change with it (<see cref="SeedSocial"/>).</item>
 /// <item><b>wide</b>: Pia's wall of two panels and a boulder with holds on both (<see cref="SeedMultiPanel"/>).</item>
+/// <item><b>grips</b>: Gina's wall of typed holds for the boulder browser's hold types (<see cref="SeedHoldTypes"/>).</item>
+/// <item><b>landing</b>: Lena's wall with two favourites and three projects, for the browser's landing cards (<see cref="SeedLanding"/>).</item>
+/// <item><b>members</b>: Rhea's wall with Max, Nia and Ola as members, for removing and leaving (<see cref="SeedMembers"/>).</item>
+/// <item><b>model</b> and <b>modelTwo</b>: Theo's walls with a 3D model that renders, for the app's 3D view (<see cref="SeedView3D"/>).</item>
+/// <item><b>visit</b>: Vic's wall with Mia as a member and an expired visitor link, for one-time visitor links (<see cref="SeedVisit"/>).</item>
 /// </list>
 /// </summary>
 internal sealed class SeedWalls
@@ -45,6 +50,9 @@ internal sealed class SeedWalls
         var cora = AddUser("cora@browser.test", "Cora");
         var dave = AddUser("dave@browser.test", "Dave");
 
+        // Links the companion app in device-link.spec.mjs and owns nothing else, so the keys it mints touch no other spec.
+        var dina = AddUser("dina@browser.test", "Dina");
+
         var alpha = AddWall("Alpha", alice, panels: 2, seed: 1);
         db.WallMembers.Add(new WallMember { WallId = alpha.Wall.Id, UserId = carol.Id, Role = WallRole.Member, KioskConsentedAt = DateTimeOffset.UtcNow });
         var geometry = await AddGeometryAsync(alpha.Wall.Id);
@@ -56,6 +64,9 @@ internal sealed class SeedWalls
 
         var beta = AddWall("Beta", alice, panels: 1, seed: 10);
         AddListBoulders(beta.Wall.Id, alice.Id, 40);
+        var stella = AddUser("stella@browser.test", "Stella");
+        var styled = AddWall("Styled", stella, panels: 1, seed: 50);
+        AddStyledBoulders(styled.Wall.Id, stella.Id);
         var bobs = AddWall("Bobs", bob, panels: 1, seed: 20);
         var socialWall = AddWall("Social", erin, panels: 1, seed: 30);
         var social = SeedSocial.Add(db, socialWall.Wall.Id, AddKioskKey(socialWall.Wall.Id, erin.Id), erin.Id, cora.Id, dave.Id);
@@ -63,6 +74,31 @@ internal sealed class SeedWalls
         var wide = AddWall("Wide", pia, panels: 2, seed: 40);
         var widePanels = db.WallPanels.Local.Where(p => p.WallId == wide.Wall.Id).OrderBy(p => p.Col).Select(p => p.Id).ToList();
         var multiPanel = SeedMultiPanel.Add(db, wide.Wall.Id, widePanels, pia.Id);
+        AddSpecBoulders(wide.Wall.Id, pia.Id);
+        var vera = AddUser("vera@browser.test", "Vera");
+        var variants = AddWall("Variants", vera, panels: 1, seed: 60);
+        SeedVariants.Add(db, variants.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == variants.Wall.Id).Id, vera.Id);
+        var gina = AddUser("gina@browser.test", "Gina");
+        var grips = AddWall("Grips", gina, panels: 1, seed: 70);
+        SeedHoldTypes.Add(db, grips.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == grips.Wall.Id).Id, gina.Id);
+        var lena = AddUser("lena@browser.test", "Lena");
+        var landing = AddWall("Landing", lena, panels: 1, seed: 80);
+        SeedLanding.Add(db, landing.Wall, lena.Id);
+        var vic = AddUser("vic@browser.test", "Vic");
+        var mia = AddUser("mia@browser.test", "Mia");
+        var visit = AddWall("Visit", vic, panels: 1, seed: 90);
+        var expiredVisitToken = SeedVisit.Add(db, visit.Wall.Id, vic.Id, mia.Id);
+        var rhea = AddUser("rhea@browser.test", "Rhea");
+        var max = AddUser("max@browser.test", "Max");
+        var nia = AddUser("nia@browser.test", "Nia");
+        var ola = AddUser("ola@browser.test", "Ola");
+        var members = AddWall("Members", rhea, panels: 1, seed: 100);
+        SeedMembers.Add(db, members.Wall, max.Id, nia.Id, ola.Id);
+        var theo = AddUser("theo@browser.test", "Theo");
+        var model = AddWall("Model", theo, panels: 1, seed: 110);
+        var modelTwo = AddWall("Model two", theo, panels: 1, seed: 120);
+        SeedView3D.AddGeometry(db, model.Wall.Id);
+        SeedView3D.AddGeometry(db, modelTwo.Wall.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -75,19 +111,50 @@ internal sealed class SeedWalls
                 ["cora"] = new(cora.Id, cora.DisplayName),
                 ["dave"] = new(dave.Id, dave.DisplayName),
                 ["pia"] = new(pia.Id, pia.DisplayName),
+                ["stella"] = new(stella.Id, stella.DisplayName),
+                ["vera"] = new(vera.Id, vera.DisplayName),
+                ["gina"] = new(gina.Id, gina.DisplayName),
+                ["lena"] = new(lena.Id, lena.DisplayName),
+                ["vic"] = new(vic.Id, vic.DisplayName),
+                ["mia"] = new(mia.Id, mia.DisplayName),
+                ["dina"] = new(dina.Id, dina.DisplayName),
+                ["rhea"] = new(rhea.Id, rhea.DisplayName),
+                ["max"] = new(max.Id, max.DisplayName),
+                ["nia"] = new(nia.Id, nia.DisplayName),
+                ["ola"] = new(ola.Id, ola.DisplayName),
+                ["theo"] = new(theo.Id, theo.DisplayName),
             },
             new Dictionary<string, SeededWall>
             {
                 ["alpha"] = new(alpha.Wall.Id, alpha.Shas, geometry.Texture, geometry.Mask, geometry.Splat, thumbnail, boulderId),
                 ["beta"] = new(beta.Wall.Id, beta.Shas, null, null, null, null),
+                ["styled"] = new(styled.Wall.Id, styled.Shas, null, null, null, null),
                 ["bobs"] = new(bobs.Wall.Id, bobs.Shas, null, null, null, null),
                 ["social"] = new(socialWall.Wall.Id, socialWall.Shas, null, null, null, null),
                 ["wide"] = new(wide.Wall.Id, wide.Shas, null, null, null, null),
+                ["variants"] = new(variants.Wall.Id, variants.Shas, null, null, null, null),
+                ["grips"] = new(grips.Wall.Id, grips.Shas, null, null, null, null),
+                ["landing"] = new(landing.Wall.Id, landing.Shas, null, null, null, null),
+                ["visit"] = new(visit.Wall.Id, visit.Shas, null, null, null, null),
+                ["members"] = new(members.Wall.Id, members.Shas, null, null, null, null),
+                ["model"] = new(model.Wall.Id, model.Shas, null, null, null, null),
+                ["modelTwo"] = new(modelTwo.Wall.Id, modelTwo.Shas, null, null, null, null),
             },
             kioskToken,
             alpha.Wall.ShareToken,
             social,
-            multiPanel);
+            multiPanel,
+            expiredVisitToken);
+    }
+
+    // One boulder per browser project for the specs that log on a boulder (boulder-page-cleanup): the browsers share this
+    // world, and no other spec lists or counts the Wide wall, so a log here cannot move another spec's numbers.
+    private void AddSpecBoulders(Guid wallId, Guid setterId)
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            db.Boulders.Add(new Boulder { WallId = wallId, Name = $"Logging boulder {i}", CreatedByUserId = setterId });
+        }
     }
 
     private static string Hex(byte[] bytes) => ContentHash.ToHex(ContentHash.Of(bytes))!;
@@ -139,6 +206,23 @@ internal sealed class SeedWalls
     }
 
     // Plain boulders (no photo, no holds) one minute apart, so the newest-first list has a fixed order.
+    // Eight boulders, six of them tagged, every style at least once: tension 2, dynamic 1, funky 1, endurance 1, power 2,
+    // technical 1 (the style cards' counts); the last two carry none.
+    private void AddStyledBoulders(Guid wallId, Guid setterId)
+    {
+        BoulderStyle[] styles =
+        [
+            BoulderStyle.Tension | BoulderStyle.Power, BoulderStyle.Dynamic, BoulderStyle.Funky,
+            BoulderStyle.Endurance | BoulderStyle.Tension, BoulderStyle.Technical, BoulderStyle.Power,
+            BoulderStyle.None, BoulderStyle.None,
+        ];
+        var start = DateTimeOffset.UtcNow.AddHours(-1);
+        for (var i = 0; i < styles.Length; i++)
+        {
+            db.Boulders.Add(new Boulder { WallId = wallId, Name = $"Styled boulder {i + 1}", CreatedByUserId = setterId, CreatedAt = start.AddMinutes(i), Styles = styles[i] });
+        }
+    }
+
     private void AddListBoulders(Guid wallId, Guid setterId, int count)
     {
         var start = DateTimeOffset.UtcNow.AddHours(-1);
@@ -151,7 +235,7 @@ internal sealed class SeedWalls
     private (string Thumbnail, Guid BoulderId) AddVideoThumbnail(Guid wallId, Guid uploaderId)
     {
         var thumbnail = SeedImages.Jpeg(320, 180, 42);
-        var boulder = new Boulder { WallId = wallId, Name = "Seeded boulder", CreatedByUserId = uploaderId };
+        var boulder = new Boulder { WallId = wallId, Name = "Seeded boulder", CreatedByUserId = uploaderId, CustomRule = "No heel hooks <b>here</b>" };
         db.Boulders.Add(boulder);
         db.BetaVideos.Add(new BetaVideo { BoulderId = boulder.Id, UploadedByUserId = uploaderId, ContentType = "video/mp4", Thumbnail = thumbnail });
         return (Hex(thumbnail), boulder.Id);
@@ -178,7 +262,7 @@ internal sealed class SeedWalls
 
 internal sealed record SeededWorld(
     Dictionary<string, SeededUser> Users, Dictionary<string, SeededWall> Walls, string KioskToken, string ShareToken, SeededSocial Social,
-    SeededMultiPanel MultiPanel);
+    SeededMultiPanel MultiPanel, string ExpiredVisitToken);
 
 internal sealed record SeededUser(Guid Id, string Name);
 

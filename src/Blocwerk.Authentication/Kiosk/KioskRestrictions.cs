@@ -278,6 +278,7 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Walls.BoulderCreate",
         "Blocwerk.Web.Components.Pages.Walls.BoulderDetail",
         "Blocwerk.Web.Components.Pages.Walls.BoulderRevise",
+        "Blocwerk.Web.Components.Pages.Walls.BoulderVariantsPage",
     ];
 
     /// <summary>
@@ -291,8 +292,14 @@ public static class KioskRestrictions
         // Credentials that outlive the session.
         "Blocwerk.Web.Components.Pages.Settings.ApiKeys",
 
+        // Linking a phone mints a device key for the acting member: a credential that outlives the session.
+        "Blocwerk.Web.Components.Pages.DeviceLink",
+
         // Permanently erasing the acting member's account from a public tablet.
         "Blocwerk.Web.Components.Pages.Settings.DeleteAccount",
+
+        // Confirming (or removing) an Apple ID linked in the app: a way into the account that outlives the session.
+        "Blocwerk.Web.Components.Pages.AppleConfirm",
 
         // The storage probe fills the device with up to 1.5 GB of test data and may crash the page: a
         // member's own-device diagnostic, not a tablet's. /storage-probe is under no allowed prefix either.
@@ -312,6 +319,10 @@ public static class KioskRestrictions
         // Permanent membership: minted on WallDetail, redeemed here. Both halves are refused, and
         // the minting is refused at the service as well.
         "Blocwerk.Web.Components.Pages.Join",
+
+        // A one-time visitor link's landing page. A visit is for a guest's own phone; a tablet already shows its
+        // wall, and using somebody's link from it would only burn the link. /visit is under no allowed prefix either.
+        "Blocwerk.Web.Components.Pages.Visit",
 
         // A wall the tablet is not registered to, and cannot be.
         "Blocwerk.Web.Components.Pages.Walls.WallCreate",

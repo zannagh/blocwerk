@@ -1,7 +1,7 @@
 // Partition isolation (§6.6): after Alice and then Bob on the same browser, Bob is never served Alice's assets. First
 // in the worker alone (PR 2.6b): Bob signs in over Alice's session without a sign-out page, so nothing on the device
 // wipes Alice's partition. Then with the 2.7 page modules and the real Logout link, which wipe it.
-import { test, expect, signIn, installWorker, partitionOf, assetKeys, assetPath, pageFetch, hasPageModules, settled } from '../harness/fixtures.mjs';
+import { test, expect, signIn, signOutByNavigation, installWorker, partitionOf, assetKeys, assetPath, pageFetch, hasPageModules, settled } from '../harness/fixtures.mjs';
 
 test.describe('the worker alone', () => {
 test.use({ workerOnly: true });
@@ -45,7 +45,7 @@ test('signed out, the anonymous viewer is not served the signed-in partition', a
     await installWorker(page);
     expect((await pageFetch(page, path)).status).toBe(200);
 
-    await page.goto('/account/logout');
+    await signOutByNavigation(page);
     await expect(page.locator('meta[name="bw-partition"]')).toHaveAttribute('content', 'anon');
     expect(await partitionOf(page)).toBe('anon');
     // Anonymous: the server says 401. The worker must ask it.
@@ -66,7 +66,7 @@ test('with the page modules: A fills, logs out by the link, B signs in and is ne
     await settled(page);
     expect((await pageFetch(page, browsed)).status).toBe(200);
 
-    await page.getByRole('link', { name: 'Logout' }).click();
+    await page.getByRole('button', { name: 'Logout' }).click();
     await expect(page.locator('meta[name="bw-partition"]')).toHaveAttribute('content', 'anon');
     await signIn(page, world.users.bob);
     const bob = await partitionOf(page);

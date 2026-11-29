@@ -33,6 +33,20 @@ namespace Blocwerk.Core.Tests;
 /// </remarks>
 public class ApiSurfaceAuthorizationTests
 {
+    /// <summary>The offline client's wall routes a linked device key may read (<see cref="BlocwerkPolicies.WallSync"/>).</summary>
+    private const string MeWallsRoute = "api/v1/me/walls";
+
+    private static readonly string[] SyncRoutes =
+    [
+        DocumentEndpoints.IndexRoute,
+        DocumentEndpoints.Route,
+        AssetEndpoints.Route,
+        AssetEndpoints.VariantRoute,
+        ManifestEndpoints.ManifestRoute,
+        FeedEndpoints.WallChangesRoute,
+        FeedEndpoints.StreamRoute,
+    ];
+
     [Fact]
     public void EveryEndpointUnderAnApiKeyPrefix_DeclaresItsOwnAuthorization()
     {
@@ -114,14 +128,17 @@ public class ApiSurfaceAuthorizationTests
 
         Assert.Contains(FeedEndpoints.WallChangesRoute, routes);
         Assert.Contains(FeedEndpoints.StreamRoute, routes);
+        Assert.Contains(FeedEndpoints.DeviceSelfChangesRoute, routes);
+        Assert.Contains(MineEndpoints.DeviceRoute, routes);
         Assert.Contains("/api/v1/me/sessions", routes);
         Assert.Contains("/api/captures/{captureId:guid}/video", routes);
         Assert.Contains("/api/refreshes/{refreshId:guid}/files", routes);
         Assert.Contains("/api/refreshes/{refreshId:guid}/checks/{checkId:guid}/{view}", routes);
 
         // The browser gallery route lives under /media, outside the prefixes, so it must NOT show
-        // up here — if it ever moved under /api/walls this assertion would say so.
-        Assert.DoesNotContain(routes, r => r.Contains("/gallery/", StringComparison.Ordinal));
+        // up here — if it ever moved under /api/walls this assertion would say so. The companion app's gallery
+        // writes are device-key routes, pinned by DeviceApiRoutePostureTests.
+        Assert.DoesNotContain(routes, r => r.Contains("/gallery/", StringComparison.Ordinal) && !IsDeviceOnly(r));
     }
 
     /// <summary>
@@ -136,7 +153,7 @@ public class ApiSurfaceAuthorizationTests
     {
         var gallery = AllEndpoints()
             .Select(e => ToPath(e.RoutePattern.RawText))
-            .Where(p => (p.Value ?? string.Empty).Contains("/gallery/", StringComparison.Ordinal))
+            .Where(p => (p.Value ?? string.Empty).Contains("/gallery/", StringComparison.Ordinal) && !IsDeviceOnly(p.Value))
             .ToList();
 
         var route = Assert.Single(gallery);
@@ -170,6 +187,7 @@ public class ApiSurfaceAuthorizationTests
                     .EndsWith("/manifest", StringComparison.Ordinal)
                 || (e.RoutePattern.RawText ?? string.Empty)
                     .EndsWith("/docs", StringComparison.Ordinal))
+            .Where(e => !IsDeviceOnly(e.RoutePattern.RawText))
             .ToList();
 
         Assert.NotEmpty(mediaRoutes);
@@ -183,8 +201,12 @@ public class ApiSurfaceAuthorizationTests
 
             // The gallery policy is the one that admits a signed-in caller OR an anonymous viewer
             // holding a share token, while rejecting an API-key principal — anything else here
-            // either locks out share links or lets a leaked key walk other walls.
-            Assert.Equal(BlocwerkPolicies.WallGalleryImage, authorize!.Policy);
+            // either locks out share links or lets a leaked key walk other walls. The offline
+            // client's sync routes take its one widening: a linked device key, read as its owner.
+            var expected = SyncRoutes.Contains(route.RoutePattern.RawText)
+                ? BlocwerkPolicies.WallSync
+                : BlocwerkPolicies.WallGalleryImage;
+            Assert.Equal(expected, authorize!.Policy);
         }
     }
 
@@ -202,10 +224,16 @@ public class ApiSurfaceAuthorizationTests
         {
             var endpoint = Assert.Single(endpoints.Where(e => e.RoutePattern.RawText == route));
             Assert.True(ApiKeySurface.Covers(ToPath(route)));
-            Assert.Equal(BlocwerkPolicies.WallGalleryImage, endpoint.Metadata.GetMetadata<IAuthorizeData>()?.Policy);
-            Assert.NotNull(endpoint.Metadata.GetMetadata<DeniesApiKeyPrincipals>());
+            Assert.Equal(BlocwerkPolicies.WallSync, endpoint.Metadata.GetMetadata<IAuthorizeData>()?.Policy);
+            Assert.True(endpoint.Metadata.GetMetadata<DeniesApiKeyPrincipals>()?.ExceptDeviceKeys);
             Assert.Equal(FeedEndpoints.RateLimitPolicy, endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName);
         }
+
+        var device = Assert.Single(endpoints.Where(e => e.RoutePattern.RawText == FeedEndpoints.DeviceSelfChangesRoute));
+        Assert.True(ApiKeySurface.Covers(ToPath(FeedEndpoints.DeviceSelfChangesRoute)));
+        Assert.Equal(BlocwerkPolicies.DeviceApiKey, device.Metadata.GetMetadata<IAuthorizeData>()?.Policy);
+        Assert.True(device.Metadata.GetMetadata<DeniesApiKeyPrincipals>()?.ExceptDeviceKeys);
+        Assert.Equal(FeedEndpoints.RateLimitPolicy, device.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName);
 
         var self = Assert.Single(endpoints.Where(e => e.RoutePattern.RawText == FeedEndpoints.SelfChangesRoute));
         Assert.False(ApiKeySurface.Covers(ToPath(FeedEndpoints.SelfChangesRoute)));
@@ -230,8 +258,8 @@ public class ApiSurfaceAuthorizationTests
         {
             var endpoint = Assert.Single(endpoints.Where(e => e.RoutePattern.RawText == route));
             Assert.True(ApiKeySurface.Covers(ToPath(route)));
-            Assert.Equal(BlocwerkPolicies.WallGalleryImage, endpoint.Metadata.GetMetadata<IAuthorizeData>()?.Policy);
-            Assert.NotNull(endpoint.Metadata.GetMetadata<DeniesApiKeyPrincipals>());
+            Assert.Equal(BlocwerkPolicies.WallSync, endpoint.Metadata.GetMetadata<IAuthorizeData>()?.Policy);
+            Assert.True(endpoint.Metadata.GetMetadata<DeniesApiKeyPrincipals>()?.ExceptDeviceKeys);
         }
     }
 
@@ -248,7 +276,47 @@ public class ApiSurfaceAuthorizationTests
         Assert.NotNull(mine.Metadata.GetMetadata<IAuthorizeData>());
         Assert.Null(mine.Metadata.GetMetadata<IAuthorizeData>()!.Policy);
         Assert.Null(mine.Metadata.GetMetadata<IAllowAnonymous>());
-        Assert.NotNull(mine.Metadata.GetMetadata<DeniesApiKeyPrincipals>());
+        Assert.False(mine.Metadata.GetMetadata<DeniesApiKeyPrincipals>()?.ExceptDeviceKeys);
+
+        var device = Assert.Single(AllEndpoints().Where(e => e.RoutePattern.RawText == MineEndpoints.DeviceRoute));
+        Assert.True(ApiKeySurface.Covers(ToPath(MineEndpoints.DeviceRoute)));
+        Assert.Equal(BlocwerkPolicies.DeviceApiKey, device.Metadata.GetMetadata<IAuthorizeData>()?.Policy);
+        Assert.True(device.Metadata.GetMetadata<DeniesApiKeyPrincipals>()?.ExceptDeviceKeys);
+        Assert.Equal(FeedEndpoints.RateLimitPolicy, device.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName);
+    }
+
+    /// <summary>
+    /// A linked device key gets through on exactly the offline client's sync routes, their <c>/api/v1/me</c> aliases and
+    /// the companion app's own routes (<see cref="DeviceApiRoutePostureTests.DeviceOnlyRoutes"/>). Widening any other
+    /// route to it is a decision these lists have to show.
+    /// </summary>
+    [Fact]
+    public void OnlyTheSyncRoutes_AdmitADeviceKey()
+    {
+        var admitting = AllEndpoints()
+            .Where(e => e.Metadata.GetMetadata<DeniesApiKeyPrincipals>()?.ExceptDeviceKeys == true
+                        || e.Metadata.GetMetadata<IAuthorizeData>()?.Policy is BlocwerkPolicies.WallSync or BlocwerkPolicies.DeviceApiKey)
+            .Select(e => e.RoutePattern.RawText!)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.Equal(
+            SyncRoutes
+                .Concat([FeedEndpoints.DeviceSelfChangesRoute, MineEndpoints.DeviceRoute, MeWallsRoute])
+                .Concat(DeviceApiRoutePostureTests.DeviceOnlyRoutes.Select(r => r.Route))
+                .Order(StringComparer.Ordinal),
+            admitting);
+    }
+
+    /// <summary>The companion app's wall list: a device key only, on the API-key surface, rate limited like the feed.</summary>
+    [Fact]
+    public void TheDeviceWallList_IsForADeviceKeyOnly_AndRateLimited()
+    {
+        var walls = Assert.Single(AllEndpoints().Where(e => e.RoutePattern.RawText == MeWallsRoute));
+
+        Assert.True(ApiKeySurface.Covers(ToPath(MeWallsRoute)));
+        Assert.Equal(BlocwerkPolicies.DeviceApiKey, walls.Metadata.GetMetadata<IAuthorizeData>()?.Policy);
+        Assert.Equal(FeedEndpoints.RateLimitPolicy, walls.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName);
     }
 
     /// <summary>
@@ -286,7 +354,7 @@ public class ApiSurfaceAuthorizationTests
     }
 
     /// <summary>Every endpoint the registration calls under test produce.</summary>
-    private static IReadOnlyList<RouteEndpoint> AllEndpoints()
+    internal static IReadOnlyList<RouteEndpoint> AllEndpoints()
     {
         IEndpointRouteBuilder routes = BuildRouteTable();
 
@@ -389,4 +457,8 @@ public class ApiSurfaceAuthorizationTests
 
         return new PathString(rawText.StartsWith('/') ? rawText : "/" + rawText);
     }
+
+    // A companion-app route, pinned (device key only, no-store, rate limited) by DeviceApiRoutePostureTests.
+    private static bool IsDeviceOnly(string? route) =>
+        DeviceApiRoutePostureTests.DeviceOnlyRoutes.Any(r => r.Route == (route ?? string.Empty).TrimStart('/'));
 }

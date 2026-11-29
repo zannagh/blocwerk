@@ -53,6 +53,16 @@ public class Boulder
     public bool NoMatch { get; set; }
 
     /// <summary>
+    /// A free-text rule the setter added to this boulder ("no kickboard", "start matched"). Plain text,
+    /// at most <see cref="CustomRuleMaxLength"/> characters, trimmed; null when there is none.
+    /// </summary>
+    [MaxLength(CustomRuleMaxLength)]
+    public string? CustomRule { get; set; }
+
+    /// <summary>The longest custom rule, in characters.</summary>
+    public const int CustomRuleMaxLength = 200;
+
+    /// <summary>
     /// Derived from the boulder's foothold rules; kept so read-sites can keep asking the
     /// single "does this boulder define its own footholds?" question. A boulder that
     /// neither marks dedicated footholds nor names a foot color leaves the kickboard rule
@@ -73,11 +83,29 @@ public class Boulder
 
     public bool IsArchived { get; set; }
 
+    /// <summary>
+    /// The style tags the boulder carries, any combination. Stays on the same row through revisions, so a boulder
+    /// keeps its tags in every generation.
+    /// </summary>
+    public BoulderStyle Styles { get; set; }
+
+    /// <summary>
+    /// The prominent hold types somebody set on the boulder, any combination (grips and hooks); none leaves it to the
+    /// boulder's holds (<c>BoulderHoldTypes.Effective</c>). Stays on the same row through revisions, as the style tags do.
+    /// </summary>
+    public BoulderHoldType HoldTypes { get; set; }
+
     public bool IsHistoric { get; set; }
 
     public bool NeedsReview { get; set; }
 
     public int Generation { get; set; }
+
+    /// <summary>
+    /// The boulder this one is a variant of, on the same wall. Always one level deep: a parent has variants, a variant
+    /// has none of its own. Null for a parent and for a boulder outside any family.
+    /// </summary>
+    public Guid? ParentBoulderId { get; set; }
 
     public ICollection<BoulderHold> BoulderHolds { get; set; } = [];
 
@@ -92,6 +120,9 @@ public class Boulder
     public ICollection<BoulderRating> Ratings { get; set; } = [];
 
     public ICollection<BoulderFavorite> Favorites { get; set; } = [];
+
+    /// <summary>The users who marked this boulder as one of their projects.</summary>
+    public ICollection<BoulderProject> Projects { get; set; } = [];
 
     /// <summary>
     /// Who set the boulder on the wall (one or more co-setters). Distinct from

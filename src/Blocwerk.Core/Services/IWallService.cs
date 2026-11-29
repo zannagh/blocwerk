@@ -28,6 +28,19 @@ public interface IWallService
 
     Task<Wall> UploadPhotoAsync(Guid wallId, byte[] photo, string contentType, bool autoDetect = true);
 
+    /// <summary>
+    /// <see cref="UploadPhotoAsync"/> for a wall that has no photo and no panels yet, checked and uploaded under a per-wall
+    /// lock, so two concurrent uploads never both run hold detection. Throws <see cref="UserFacingException"/> with
+    /// <c>WallService.FirstPhotoTakenMessage</c> when the wall already has a photo or panels.
+    /// </summary>
+    Task<Wall> UploadFirstPhotoAsync(Guid wallId, byte[] photo, string contentType, bool autoDetect = true);
+
+    /// <summary>
+    /// Applies a settings-card change in one save: only the fields that are set are written. Owner or Admin member only;
+    /// the kiosk permissions never from a kiosk session.
+    /// </summary>
+    Task<Wall> UpdateSettingsAsync(Guid wallId, WallSettingsUpdate update);
+
     Task<Hold> MarkHoldModifiedAsync(Guid holdId);
 
     /// <summary>
@@ -62,16 +75,24 @@ public interface IWallService
     /// </summary>
     Task PromoteVirtualHoldAsync(Guid virtualHoldId, CancellationToken ct = default);
 
-    Task<string> GenerateShareTokenAsync(Guid wallId);
+    /// <summary>
+    /// Replaces the wall's invite (join) token, so the old invite link stops joining. Admins only, never from a kiosk.
+    /// The public share token is left alone.
+    /// </summary>
+    Task<string> RotateJoinTokenAsync(Guid wallId);
 
     /// <summary>
-    /// Returns the wall's share token so any member can invite others, minting one only when the
+    /// Returns the wall's invite (join) token so any member can invite others, minting one only when the
     /// wall has none yet. Non-destructive: an existing token is returned unchanged (unlike
-    /// <see cref="GenerateShareTokenAsync"/>, which regenerates). Refused for kiosk sessions.
+    /// <see cref="RotateJoinTokenAsync"/>, which replaces it). Refused for kiosk sessions.
     /// </summary>
-    Task<string> GetOrCreateShareTokenAsync(Guid wallId);
+    Task<string> GetOrCreateJoinTokenAsync(Guid wallId);
 
-    Task<Wall> JoinWallAsync(string shareToken);
+    /// <summary>The wall an invite token belongs to (slim row, no photos), or null; for the signed-out Join page.</summary>
+    Task<Wall?> GetWallByJoinTokenAsync(string joinToken);
+
+    /// <summary>Joins the wall whose invite (join) token this is, as a member. Not the public share token.</summary>
+    Task<Wall> JoinWallAsync(string joinToken);
 
     Task<byte[]?> GetPhotoAsync(Guid wallId);
 

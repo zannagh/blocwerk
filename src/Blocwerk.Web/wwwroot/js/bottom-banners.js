@@ -1,4 +1,4 @@
-// Bottom banners (cookie consent, "install the app", "get notified") never cover the page.
+// Bottom banners (cookie consent, "get notified", the storage and offline-lock notices) never cover the page.
 //
 // The banners are fixed above the tab bar, one at a time (app.css). This keeps --bw-banner-h on
 // <html> at the height of the one showing (plus a gap), and app.css adds it to --bottomnav-h, the
@@ -36,7 +36,8 @@
             }
         }
         const h = banner ? Math.ceil(banner.getBoundingClientRect().height) + GAP_PX : 0;
-        if (h === last) {
+        // An enhanced navigation syncs <html> to the new page and drops the inline value: set it again.
+        if (h === last && document.documentElement.style.getPropertyValue('--bw-banner-h') !== '') {
             return;
         }
         last = h;

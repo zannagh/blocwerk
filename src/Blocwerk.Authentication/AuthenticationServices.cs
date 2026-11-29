@@ -1,4 +1,5 @@
 using System.Text;
+using Blocwerk.Authentication.Apple;
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Endpoints;
 using Blocwerk.Authentication.Handlers;
@@ -56,6 +57,10 @@ public static class AuthenticationServices
         app.Services.AddSingleton<RedirectUriProvider>();
         app.Services.AddSingleton<CodeBasedAuthProvider>();
         app.Services.AddSingleton<OAuth.OAuthCodeExchange>();
+        app.Services.AddSingleton<LogoutTicket>();
+
+        // Web Sign in with Apple; off (button hidden, routes fall back) until the APPLE_SIGNIN_* variables are set.
+        app.AddAppleWebSignIn();
         app.Services.AddSingleton<ISecurityTokenHandler, JwtTokenHandler>();
         app.Services.AddSingleton<IRefreshTokenHandler, RefreshTokenHandler>();
 
@@ -67,8 +72,17 @@ public static class AuthenticationServices
         // because "is this session a kiosk" is a property of the request/circuit and both cache
         // within it. See KioskContext for how the scoped instance survives a live circuit.
         app.Services.AddSingleton<KioskDeviceCookie>();
+
+        // A one-time visitor link's grant: read into the same scoped KioskContext, which makes the visitor the
+        // other anonymous viewer of one wall (KioskViewing).
+        app.Services.AddSingleton<VisitGrantCookie>();
+
+        // The app's 3D view token (View3D/View3DSessionToken): its own Data Protection purpose, stateless like the cookie.
+        app.Services.AddSingleton<View3D.View3DSessionToken>();
+        app.Services.AddSingleton<View3D.View3DGrantCookie>();
         app.Services.AddScoped<IKioskContext, KioskContext>();
         app.Services.AddScoped<KioskKeyValidator>();
+        app.Services.AddScoped<IDeviceKeyValidator, DeviceKeys.DeviceKeyValidator>();
 
         // The same scoped instance behind the Core-facing interface, so a Core service that must
         // GRANT on a kiosk registration (BoulderService's anonymous create) re-checks the key
@@ -179,6 +193,8 @@ public static class AuthenticationServices
                 policy => BuildApiKeyPolicy(policy, ApiKeyScope.Installation));
             options.AddPolicy(BlocwerkPolicies.HumanOrUserApiKey, HumanOrPersonalApiKeyPolicy.Build(new AuthorizationPolicyBuilder()));
             options.AddPolicy(BlocwerkPolicies.WallGalleryImage, BuildGalleryImagePolicy(new AuthorizationPolicyBuilder()));
+            options.AddPolicy(BlocwerkPolicies.WallSync, DeviceKeyPolicies.BuildWallSync(new AuthorizationPolicyBuilder()));
+            options.AddPolicy(BlocwerkPolicies.DeviceApiKey, DeviceKeyPolicies.BuildDeviceApiKey(new AuthorizationPolicyBuilder()));
             options.AddPolicy(BlocwerkPolicies.AppAdmin, BuildAppAdminPolicy(new AuthorizationPolicyBuilder()));
         });
 
@@ -220,6 +236,10 @@ public static class AuthenticationServices
         // before authorization, so a blocked path never reaches an endpoint. Also primes
         // IKioskContext for the request.
         app.UseMiddleware<KioskRestrictionMiddleware>();
+
+        // The app's 3D view: redeem a one-time token into the blocwerk-view3d cookie, which KioskContext honours only on
+        // its wall's 3D paths (View3DViewerPaths).
+        app.UseMiddleware<View3D.View3DSessionRedeemMiddleware>();
 
         app.UseAuthorization();
         app.UseAntiforgery();

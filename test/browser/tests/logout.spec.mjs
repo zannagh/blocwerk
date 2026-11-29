@@ -17,11 +17,11 @@ const identityEvents = page => page.evaluate(() => JSON.parse(sessionStorage.get
 
 async function logOutByLink(page) {
     const signedOut = page.waitForResponse(r => new URL(r.url()).pathname === '/account/logout');
-    await page.getByRole('link', { name: 'Logout' }).click();
+    await page.getByRole('button', { name: 'Logout' }).click();
     expect((await signedOut).status()).toBe(200);
     // The signed-out page moves on by location.replace; the page it lands on is anonymous.
     await expect(page.locator('meta[name="bw-partition"]')).toHaveAttribute('content', 'anon');
-    await expect(page.getByRole('link', { name: 'Logout' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Logout' })).toHaveCount(0);
     // Settled on the landing page with its modules, not on a document still on its way there.
     await page.waitForLoadState('load');
     await page.waitForFunction(() => location.pathname !== '/account/logout' && !!window.bwAssetCache && !!window.bwAssetLedger);
@@ -108,7 +108,7 @@ test('the Logout link itself wipes before it leaves, with every later wipe made 
 
     await page.evaluate(() => sessionStorage.setItem('bw-test-inert', '1'));
     const signedOut = page.waitForResponse(r => new URL(r.url()).pathname === '/account/logout');
-    await page.getByRole('link', { name: 'Logout' }).click();
+    await page.getByRole('button', { name: 'Logout' }).click();
     expect((await signedOut).status()).toBe(200);
     await expect(page.locator('meta[name="bw-partition"]')).toHaveAttribute('content', 'anon');
     await page.waitForLoadState('load');
