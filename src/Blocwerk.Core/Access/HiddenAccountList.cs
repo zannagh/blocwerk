@@ -4,27 +4,36 @@
 namespace Blocwerk.Core.Access;
 
 /// <summary>
-/// The instance's hidden accounts (<c>Blocwerk:HiddenUsers</c>, env <c>BLOCWERK__HIDDENUSERS</c>): comma-separated login
-/// usernames, case-insensitive, such as an app store review account. They use the app as anybody does and see their own
-/// data; nobody else sees them or counts what they logged. Wall admins still see them in the members list, marked, so
-/// they can remove them. Empty (the default) hides nobody.
+/// The instance's hidden accounts (<c>Blocwerk:HiddenUserIds</c>, env <c>BLOCWERK__HIDDENUSERIDS</c>): comma-separated
+/// user ids, such as an app store review account's. By id, which nobody can change or claim, so no rename hides or
+/// unhides anyone. They use the app as anybody does and see their own data; nobody else sees them or counts what they
+/// logged. Wall admins still see them in the members list, marked, so they can remove them. Empty (the default) hides
+/// nobody. An entry that is not a user id stops the start: skipping it would show the account to everyone unnoticed.
 /// </summary>
 public sealed class HiddenAccountList
 {
-    /// <summary>The environment variable and, under the <c>Blocwerk</c> section, the configuration key.</summary>
-    public const string Key = "HiddenUsers";
+    /// <summary>The configuration key, under the <c>Blocwerk</c> section.</summary>
+    public const string Key = "HiddenUserIds";
+
+    /// <summary>The environment variable.</summary>
+    public const string EnvironmentVariable = "BLOCWERK__HIDDENUSERIDS";
 
     public static readonly HiddenAccountList None = new(null);
 
     public HiddenAccountList(string? commaSeparated)
     {
-        Logins = (commaSeparated ?? string.Empty)
+        Ids = (commaSeparated ?? string.Empty)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(name => name.ToLowerInvariant())
-            .Distinct(StringComparer.Ordinal)
+            .Select(Parse)
+            .Distinct()
             .ToArray();
     }
 
-    /// <summary>The login usernames, lower-cased.</summary>
-    public string[] Logins { get; }
+    /// <summary>The hidden accounts' user ids.</summary>
+    public Guid[] Ids { get; }
+
+    private static Guid Parse(string entry) =>
+        Guid.TryParse(entry, out var id) && id != Guid.Empty
+            ? id
+            : throw new InvalidOperationException($"{EnvironmentVariable}: '{entry}' is not a user id.");
 }

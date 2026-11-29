@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Contracts.Feed;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Feed;
@@ -14,14 +15,41 @@ namespace Blocwerk.Core.Tests.Hidden;
 public sealed class HiddenAccountSettingAndFeedTests
 {
     [Fact]
-    public void TheSetting_IsACommaSeparatedList_CaseInsensitive_AndEmptyByDefault()
+    public void TheSetting_IsACommaSeparatedListOfUserIds_AndEmptyByDefault()
     {
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:HiddenUsers"] = " Blocwerk-Tester, other ,," })
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:HiddenUserIds"] = $" {first}, {second} ,,{first}" })
             .Build();
 
-        Assert.Equal(new[] { "blocwerk-tester", "other" }, new BlocwerkSettings(configuration).HiddenUsers.Logins);
-        Assert.Empty(new BlocwerkSettings().HiddenUsers.Logins);
+        Assert.Equal(new[] { first, second }, new BlocwerkSettings(configuration).HiddenAccounts.Ids);
+        Assert.Empty(new BlocwerkSettings().HiddenAccounts.Ids);
+    }
+
+    [Theory]
+    [InlineData("Blocwerk-Tester")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    public void AnEntryThatIsNoUserId_StopsTheStart(string entry) =>
+        Assert.Throws<InvalidOperationException>(() => new HiddenAccountList(entry));
+
+    [Fact]
+    public async Task ALoginName_NeitherHidesNorUnhidesAnyone()
+    {
+        using var h = new WallTestHarness();
+        var s = await HiddenScenario.SeedAsync(h);
+        await using (var seed = h.CreateContext())
+        {
+            (await seed.Users.SingleAsync(u => u.Id == s.Tester.Id)).LoginUsername = "renamed";
+            (await seed.Users.SingleAsync(u => u.Id == s.Member.Id)).LoginUsername = "blocwerk-tester";
+            await seed.SaveChangesAsync();
+        }
+
+        h.ActingUser = s.Admin;
+        var shown = await h.WallService.GetMembersAsync(h.WallId);
+
+        Assert.DoesNotContain(shown, m => m.UserId == s.Tester.Id);
+        Assert.Contains(shown, m => m.UserId == s.Member.Id);
     }
 
     [Fact]

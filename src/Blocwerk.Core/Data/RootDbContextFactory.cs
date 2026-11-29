@@ -34,7 +34,7 @@ public class RootDbContextFactory : IDbContextFactory<BlocwerkDbContext>
     /// <remarks>Virtual only so tests can substitute a SQLite-backed context for the Postgres one.</remarks>
     public virtual BlocwerkDbContext CreateDbContext()
     {
-        return new BlocwerkDbContext(options) { HiddenLogins = hidden.Logins };
+        return new BlocwerkDbContext(options) { HiddenAccountIds = hidden.Ids };
     }
 
     /// <summary>

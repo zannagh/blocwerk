@@ -2,8 +2,10 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Net.Http.Headers;
@@ -82,6 +84,10 @@ public static class BetaVideoUploadEndpoint
             var result = await StoreAsync(boulderId, parts, size, betaVideoService, storage);
             tempPath = null; // committed (and, on a failed record, deleted) by StoreAsync
             return result;
+        }
+        catch (GuestReadOnlyException ex)
+        {
+            return Results.Json(new ApiErrorResponse(ex.Message), statusCode: StatusCodes.Status403Forbidden);
         }
         catch (UnauthorizedAccessException)
         {

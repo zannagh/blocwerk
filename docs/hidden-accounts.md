@@ -6,12 +6,14 @@ For an account that belongs to a real wall without the climbers on it noticing, 
 
 | Where | Name |
 |---|---|
-| Environment | `BLOCWERK__HIDDENUSERS` |
-| `appsettings.json` | `Blocwerk:HiddenUsers` (wins over the environment, as for the other settings) |
-| Helm | `web.env.BLOCWERK__HIDDENUSERS` |
-| `docker-compose.prod.yml` | `HIDDEN_USERS` in `.env` |
+| Environment | `BLOCWERK__HIDDENUSERIDS` |
+| `appsettings.json` | `Blocwerk:HiddenUserIds` (wins over the environment, as for the other settings) |
+| Helm | `web.env.BLOCWERK__HIDDENUSERIDS` |
+| `docker-compose.prod.yml` | `HIDDEN_USER_IDS` in `.env` |
 
-The value is a comma-separated list of **login usernames** (the password sign-in name), case-insensitive, for example `Blocwerk-Tester`. An account without a login username cannot be listed. Empty, the default, hides nobody. A change takes effect after a restart.
+The value is a comma-separated list of **user ids**, for example `3f2b8c1e-5a47-4d0b-9c1a-2e6f7b8d9a10`. Ids never change and cannot be claimed, so renaming an account or taking a name hides or unhides nobody. An account's id is the last part of its profile address (`/profile/{id}`), and `userId` in `GET /api/v1/walls/{w}/members`.
+
+Empty, the default, hides nobody. An entry that is not a user id **stops the app from starting**: ignoring it would show the account to everyone without anybody noticing. A change takes effect after a restart.
 
 ## What the listed account sees
 
