@@ -84,6 +84,7 @@ internal static class FeedBulkSites
         Resync(Erase, typeof(BoulderProject), 1, "user-private (project.changed is User); the erasure scrubs every row addressed to the user"),
         Excluded(Erase, typeof(Activity), 1, "user-private training activity (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(ClimbingSession), 1, "user-private check-ins (FeedCoverage: excluded)"),
+        Excluded(Erase, typeof(WallFormerGuest), 1, "who left a wall as a guest; no wall view shows it (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(ApiKey), 2, "credentials: wall keys handed to the owner, user keys deleted; no wall view shows them"),
         Resync(Core + "Services/AccountDeletionService.Ownership.cs", typeof(Wall), 2, "ownership transfer and maintenance release; " + ErasedWalls),
         Resync(Merge, typeof(Attempt), 1, MergedWalls),
