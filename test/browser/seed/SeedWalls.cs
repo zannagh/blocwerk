@@ -26,6 +26,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>grips</b>: Gina's wall of typed holds for the boulder browser's hold types (<see cref="SeedHoldTypes"/>).</item>
 /// <item><b>landing</b>: Lena's wall with two favourites and three projects, for the browser's landing cards (<see cref="SeedLanding"/>).</item>
 /// <item><b>members</b>: Rhea's wall with Max, Nia and Ola as members, for removing and leaving (<see cref="SeedMembers"/>).</item>
+/// <item><b>model</b> and <b>modelTwo</b>: Theo's walls with a 3D model that renders, for the app's 3D view (<see cref="SeedView3D"/>).</item>
 /// <item><b>visit</b>: Vic's wall with Mia as a member and an expired visitor link, for one-time visitor links (<see cref="SeedVisit"/>).</item>
 /// </list>
 /// </summary>
@@ -93,6 +94,11 @@ internal sealed class SeedWalls
         var ola = AddUser("ola@browser.test", "Ola");
         var members = AddWall("Members", rhea, panels: 1, seed: 100);
         SeedMembers.Add(db, members.Wall, max.Id, nia.Id, ola.Id);
+        var theo = AddUser("theo@browser.test", "Theo");
+        var model = AddWall("Model", theo, panels: 1, seed: 110);
+        var modelTwo = AddWall("Model two", theo, panels: 1, seed: 120);
+        SeedView3D.AddGeometry(db, model.Wall.Id);
+        SeedView3D.AddGeometry(db, modelTwo.Wall.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -116,6 +122,7 @@ internal sealed class SeedWalls
                 ["max"] = new(max.Id, max.DisplayName),
                 ["nia"] = new(nia.Id, nia.DisplayName),
                 ["ola"] = new(ola.Id, ola.DisplayName),
+                ["theo"] = new(theo.Id, theo.DisplayName),
             },
             new Dictionary<string, SeededWall>
             {
@@ -130,6 +137,8 @@ internal sealed class SeedWalls
                 ["landing"] = new(landing.Wall.Id, landing.Shas, null, null, null, null),
                 ["visit"] = new(visit.Wall.Id, visit.Shas, null, null, null, null),
                 ["members"] = new(members.Wall.Id, members.Shas, null, null, null, null),
+                ["model"] = new(model.Wall.Id, model.Shas, null, null, null, null),
+                ["modelTwo"] = new(modelTwo.Wall.Id, modelTwo.Shas, null, null, null, null),
             },
             kioskToken,
             alpha.Wall.ShareToken,

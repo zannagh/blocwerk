@@ -1,8 +1,10 @@
-// The companion app's 3D view (Web: DeviceView3DController, Authentication: View3D/*). Alice links a device as the app
-// does, asks for her wall Alpha's 3D status and a session, and a fresh browser with no cookies of hers opens the URL:
+// The companion app's 3D view (Web: DeviceView3DController, Authentication: View3D/*). Theo links a device as the app
+// does, asks for his wall Model's 3D status and a session, and a fresh browser with no cookies of his opens the URL:
 // the token turns into the 3D view's own cookie (never the visitor link's), the 3D page shows the wall with no back
-// link, every other page treats the browser as signed out (the cookie counts nowhere else), and the same URL does not
-// work twice. Chromium only: the viewer cookie is Secure, which WebKit keeps only over https.
+// link, every other page treats the browser as signed out (the cookie counts nowhere else, not even on Theo's other wall
+// with a 3D model), and the same URL does not work twice. Theo and his walls are the spec's own (SeedView3D), so the
+// device key it mints touches no other spec.
+// Chromium only: the viewer cookie is Secure, which WebKit keeps only over https.
 // Screenshots land in test/browser/.out/device-view3d-*.png.
 import { createHash, randomBytes } from 'node:crypto';
 import { test, expect, signIn } from '../harness/fixtures.mjs';
@@ -21,7 +23,7 @@ async function deviceKey(page, user) {
         state: b64url(randomBytes(32)),
         code_challenge: b64url(createHash('sha256').update(verifier).digest()),
         code_challenge_method: 'S256',
-        device: 'Alice’s iPhone',
+        device: 'Theo’s iPhone',
         redirect_uri: 'blocwerk-companion://auth',
     });
     await signIn(page, user, `/device-link?${query}`);
@@ -35,7 +37,7 @@ async function deviceKey(page, user) {
     await expect.poll(() => location).not.toBeNull();
     const code = new URL(location).searchParams.get('code');
     const exchange = await page.request.post('/api/device-link/token', {
-        data: { code, code_verifier: verifier, device: 'Alice’s iPhone' },
+        data: { code, code_verifier: verifier, device: 'Theo’s iPhone' },
     });
     expect(exchange.status()).toBe(200);
     return (await exchange.json()).token;
@@ -54,19 +56,19 @@ async function shoot(page, name) {
 
 test('the app opens its 3D view in a cookie-less web view, for that wall only, once', async ({ page, browser, baseURL, world, browserName }) => {
     test.skip(browserName !== 'chromium', 'the viewer cookie is Secure; WebKit keeps it only over https');
-    const alpha = world.walls.alpha;
-    const token = await deviceKey(page, world.users.alice);
+    const model = world.walls.model;
+    const token = await deviceKey(page, world.users.theo);
     const auth = { Authorization: `Bearer ${token}` };
 
-    const status = await page.request.get(`/api/v1/walls/${alpha.id}/view3d`, { headers: auth });
+    const status = await page.request.get(`/api/v1/walls/${model.id}/view3d`, { headers: auth });
     expect(status.status()).toBe(200);
     expect((await status.json()).status).toBe('Ok');
 
-    const session = await page.request.post(`/api/v1/walls/${alpha.id}/view3d/session`, { headers: auth, data: {} });
+    const session = await page.request.post(`/api/v1/walls/${model.id}/view3d/session`, { headers: auth, data: {} });
     expect(session.status()).toBe(200);
     const { url } = await session.json();
     const opened = new URL(url);
-    expect(opened.pathname).toBe(`/walls/${alpha.id}/3d`);
+    expect(opened.pathname).toBe(`/walls/${model.id}/3d`);
     expect(opened.searchParams.get('vt')).toBeTruthy();
     expect(url).not.toContain(token);
 
@@ -75,7 +77,7 @@ test('the app opens its 3D view in a cookie-less web view, for that wall only, o
     try {
         const viewer = await webView.newPage();
         await viewer.goto(opened.pathname + opened.search);
-        await expect(viewer).toHaveURL(new RegExp(`/walls/${alpha.id}/3d$`));
+        await expect(viewer).toHaveURL(new RegExp(`/walls/${model.id}/3d$`));
         await expect(viewer.locator('.wall3d-stage-el canvas')).toBeVisible({ timeout: 30000 });
         await expect(viewer.locator('.back-link')).toHaveCount(0);
         const names = (await webView.cookies()).map(c => c.name);
@@ -84,7 +86,7 @@ test('the app opens its 3D view in a cookie-less web view, for that wall only, o
         await shoot(viewer, 'viewer');
 
         // Anywhere else the cookie is ignored: the browser is signed out there, so it is sent to sign in.
-        for (const path of [`/walls/${alpha.id}`, `/walls/${world.walls.beta.id}/3d`, '/profile']) {
+        for (const path of [`/walls/${model.id}`, `/walls/${world.walls.modelTwo.id}/3d`, '/profile']) {
             const other = await viewer.request.get(path, { maxRedirects: 0 });
             expect([301, 302, 303, 401, 403], path).toContain(other.status());
         }
