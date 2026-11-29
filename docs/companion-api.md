@@ -85,7 +85,7 @@ The app can sign in with the user's Apple ID instead of the browser device link,
 | Route | Who | Answer |
 | --- | --- | --- |
 | `GET /api/v1/walls/{w}/members` | members | `[ { userId, name, avatarUrl, role, isOwner, joinedAt } ]` in join order |
-| `GET /api/v1/walls/{w}/hold-links` | admins and moderators | `{ panelCount, linkCount, linksFinalized }`; the web's "link holds across panels" reminder shows while `panelCount >= 2` and not `linksFinalized` |
+| `GET /api/v1/walls/{w}/hold-links` | members (the numbers: admins and moderators) | `{ panelCount, linkCount, linksFinalized, pairs: [[holdId, holdId]] }`. The web's "link holds across panels" reminder shows while `panelCount >= 2` and not `linksFinalized`; for a plain member the three numbers are `null`. See *Linked twin holds* below |
 | `POST /api/v1/walls/{w}/invite-link` | members (the Invite button) | `{ token, url: ".../join/{token}", expiresAt: null }`; the same link each time, made on first use |
 | `POST /api/v1/walls/{w}/invite-link/rotate` | admins (Generate Share Link) | a new `{ token, url }`; the old link stops working |
 | `POST /api/v1/walls/{w}/visit-links` | members (the Visit button) | `{ token, url: ".../visit/{token}", expiresAt }`; one-time, read-only; at most 20 an hour, then 429 |
@@ -94,7 +94,9 @@ The app can sign in with the user's Apple ID instead of the browser device link,
 | `POST /api/v1/walls/{w}/leave?deleteBetaVideos=true` | members but the owner | 204; 403 for the owner, 409 when the membership changed at the same moment; `deleteBetaVideos` (default `true`) also deletes the caller's beta videos on this wall |
 | `POST /api/v1/join/{token}` | anyone with an invite token | `{ wallId, name }`; joins as Member, joining again is a no-op; 404 for an unknown or replaced token |
 
-A wall the caller is not a member of answers 404 on every wall route, as an unknown wall does. Links start with the configured server address (`Blocwerk:Server:Url`, env `SERVER__URL`) when it is set to a public address, else with the request's origin, as the web pages' own links do. A plain member gets 403 on `hold-links` and `rotate`. A visitor link is redeemed in a browser (`/visit/{token}`), not by the app.
+A wall the caller is not a member of answers 404 on every wall route, as an unknown wall does. Links start with the configured server address (`Blocwerk:Server:Url`, env `SERVER__URL`) when it is set to a public address, else with the request's origin, as the web pages' own links do. A plain member gets 403 on `rotate`. A visitor link is redeemed in a browser (`/visit/{token}`), not by the app.
+
+**Linked twin holds.** On a wall photographed in several panels, one physical hold can appear on two panels as two holds, linked by an editor. `pairs` lists every link row of the wall as `[holdAId, holdBId]`, ordered by the first id and then the second. Links of older generations are included, because the server's `BoulderHoldReconciler` uses them too. To count or list a boulder's holds as the web does, merge each connected group of linked ids into one hold. A boulder may name only one twin or both. `linkCount` counts only the links between live holds of live panels, so it can be smaller than the number of pairs.
 
 ## 3D view
 
