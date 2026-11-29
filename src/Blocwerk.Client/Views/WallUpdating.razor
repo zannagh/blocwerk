@@ -1,0 +1,14 @@
+@* Update mode, as the Server's WallDetail and BoulderDetail: the wall is hidden from everyone except the admin who turned
+   it on. Uses the Server page's .maintenance-notice styles. *@
+<div class="maintenance-notice" data-bw-wall-updating>
+    <div class="maintenance-icon">🛠️</div>
+    <h2>This wall is currently being updated</h2>
+    <p>@WallName is being updated right now. Please check back in a little while.</p>
+</div>
+
+@code {
+    /// <summary>Gets or sets the wall's name.</summary>
+    [Parameter]
+    [EditorRequired]
+    public string WallName { get; set; } = string.Empty;
+}

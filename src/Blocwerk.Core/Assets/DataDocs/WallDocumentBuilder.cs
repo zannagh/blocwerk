@@ -20,7 +20,18 @@ internal static class WallDocumentBuilder
     {
         var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking()
             .Where(w => w.Id == wallId)
-            .Select(w => new { w.Name, w.Description, w.Angle, w.CurrentGeneration, HasPhoto = w.Photo != null, w.PhotoSha256, w.BorderPoints })
+            .Select(w => new
+            {
+                w.Name,
+                w.Description,
+                w.Angle,
+                w.CurrentGeneration,
+                HasPhoto = w.Photo != null,
+                w.PhotoSha256,
+                w.BorderPoints,
+                w.UnderMaintenance,
+                w.MaintenanceByUserId,
+            })
             .FirstOrDefaultAsync(ct);
         if (wall is null)
         {
@@ -48,6 +59,8 @@ internal static class WallDocumentBuilder
                 .ToList(),
             panels.OrderBy(p => p.Row).ThenBy(p => p.Col).ThenBy(p => p.Id)
                 .Select(p => new WallDocumentPanel(p.Id, p.Col, p.Row, p.Generation, ContentHash.ToHex(p.PhotoSha256), p.PhotoContentType ?? Jpeg))
-                .ToList());
+                .ToList(),
+            wall.UnderMaintenance,
+            wall.UnderMaintenance ? wall.MaintenanceByUserId : null);
     }
 }

@@ -29,7 +29,9 @@ public sealed class MineDocumentRouteTests
         var mine = MineDocumentFixture.Parse(http);
         Assert.Equal(4, mine.Ticks.Count);
         Assert.DoesNotContain(f.Setter.Id.ToString(), body, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(f.Member.Id.ToString(), body, StringComparison.OrdinalIgnoreCase); // whose marks: implied, never written
+        // The reader's own id, once (the offline client compares it with the wall document's update-mode admin); nobody else's.
+        Assert.Equal(f.Member.Id, mine.ViewerId);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(body, f.Member.Id.ToString(), System.Text.RegularExpressions.RegexOptions.IgnoreCase));
     }
 
     /// <summary>

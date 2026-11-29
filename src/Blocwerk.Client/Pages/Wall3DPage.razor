@@ -15,6 +15,10 @@ else if (Wall?.Wall is null)
 {
     <NotSaved Title="This wall is not available offline" />
 }
+else if (HiddenForUpdate)
+{
+    <WallUpdating WallName="@Wall!.Wall!.Name" />
+}
 else
 {
     <div class="wall3d-page bw-client-3d-page" data-bw-wall="@WallId">
