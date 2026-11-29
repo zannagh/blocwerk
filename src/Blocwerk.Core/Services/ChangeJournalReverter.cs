@@ -53,6 +53,7 @@ public sealed partial class ChangeJournalReverter
         Guid batchId, bool force, bool dryRun, CancellationToken cancellationToken)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        db.ShowHiddenAccounts = true; // Every row: a cascade must see what it would take along.
         db.CurrentUserId = Guid.Empty;
 
         var batch = await db.ChangeJournalBatches.FirstOrDefaultAsync(b => b.Id == batchId, cancellationToken);

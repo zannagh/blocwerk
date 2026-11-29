@@ -5,6 +5,7 @@ using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Feed;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
 namespace Blocwerk.Core.Tests.Hidden;
@@ -28,13 +29,20 @@ public sealed class HiddenAccountSettingAndFeedTests
     {
         using var h = new WallTestHarness();
         var s = await HiddenScenario.SeedAsync(h);
-        var comment = new WallChange { WallId = h.WallId, Kind = FeedKinds.CommentAdded, ActorUserId = s.Tester.Id };
+        Guid commentId;
+        await using (var seeded = h.CreateContext())
+        {
+            commentId = (await seeded.BoulderComments.IgnoreQueryFilters().SingleAsync()).Id;
+        }
+
+        var comment = new WallChange { WallId = h.WallId, Kind = FeedKinds.CommentAdded, EntityId = commentId, ActorUserId = s.Tester.Id };
         var member = new WallChange { WallId = h.WallId, Kind = FeedKinds.MemberChanged, EntityId = s.Tester.Id };
         var boulder = new WallChange { WallId = h.WallId, Kind = FeedKinds.BoulderChanged, ActorUserId = s.Tester.Id };
         await using var db = h.RootContextFactory.CreateDbContext();
 
         var hydrated = await FeedHydration.LoadAsync(db, [comment, member, boulder], CancellationToken.None);
 
+        Assert.True(hydrated.Content.ContainsKey(commentId));
         var other = FeedViewer.Member(s.Member.Id);
         Assert.False(FeedHiddenAccounts.Allows(other, comment, hydrated));
         Assert.False(FeedHiddenAccounts.Allows(other, member, hydrated));

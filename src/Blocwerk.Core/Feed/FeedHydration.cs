@@ -92,7 +92,9 @@ public static class FeedHydration
             return new Dictionary<Guid, FeedContent>();
         }
 
-        var comments = await db.BoulderComments.AsNoTracking()
+        // A hidden account's text is loaded too, since it reads its own comment live; FeedHiddenAccounts keeps the row
+        // from everybody else.
+        var comments = await db.BoulderComments.IgnoreQueryFilters([BlocwerkDbContext.HiddenAccountsFilter]).AsNoTracking()
             .Where(c => ids.Contains(c.Id))
             .Select(c => new { c.Id, c.Text, c.CreatedAt })
             .ToListAsync(cancellationToken);
