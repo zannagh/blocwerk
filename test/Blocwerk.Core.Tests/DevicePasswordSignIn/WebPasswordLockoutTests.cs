@@ -1,0 +1,80 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Authentication.Controllers;
+using Blocwerk.Authentication.Services;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests.DevicePasswordSignIn;
+
+/// <summary>
+/// The web form shares the app's checks: with two-factor on, the right password hands off to the code without clearing
+/// the count of failures, and a locked account is refused even with the right password.
+/// </summary>
+public sealed class WebPasswordLockoutTests
+{
+    private const string Password = "correct-horse-1";
+
+    [Fact]
+    public async Task TwoFactorOn_TheRightPasswordKeepsTheFailureCount()
+    {
+        using var h = new WallTestHarness();
+        var user = await AddUserAsync(h, failures: 3);
+
+        var result = await Controller(h).PasswordLogin("anna", Password);
+
+        Assert.Equal("/account/totp", Assert.IsType<RedirectResult>(result).Url);
+        await using var db = h.CreateContext();
+        Assert.Equal(3, (await db.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id)).FailedAuthCount);
+    }
+
+    [Fact]
+    public async Task ALockedAccount_IsTheGenericFailure_EvenWithTheRightPassword()
+    {
+        using var h = new WallTestHarness();
+        await AddUserAsync(h, failures: 5, lockedFor: TimeSpan.FromMinutes(10));
+
+        var result = await Controller(h).PasswordLogin("anna", Password);
+
+        Assert.Equal("/oauth-select?perror=1", Assert.IsType<RedirectResult>(result).Url);
+    }
+
+    private static async Task<User> AddUserAsync(WallTestHarness h, int failures, TimeSpan? lockedFor = null)
+    {
+        await using var db = h.CreateContext();
+        var user = new User
+        {
+            Identifier = $"local__{Guid.NewGuid():N}",
+            LoginUsername = "anna",
+            PasswordHash = new PasswordService().Hash(Password),
+            TotpEnabled = true,
+            TotpSecretProtected = "protected",
+            FailedAuthCount = failures,
+            LockoutUntil = lockedFor is { } span ? DateTimeOffset.UtcNow.Add(span) : null,
+        };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return user;
+    }
+
+    private static AccountController Controller(WallTestHarness h)
+    {
+        var passwords = new PasswordService();
+        var url = Substitute.For<IUrlHelper>();
+        url.IsLocalUrl(Arg.Any<string>()).Returns(true);
+        var protection = new EphemeralDataProtectionProvider();
+        return new AccountController(
+            null!, null!, null!, null!, h.DbContextFactory, null!, new PasswordLoginService(h.DbContextFactory, passwords), passwords,
+            new LoginLockoutService(h.DbContextFactory), new TotpService(protection), null!, null!, protection, null!)
+        {
+            Url = url,
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
+        };
+    }
+}
