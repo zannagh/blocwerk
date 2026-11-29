@@ -93,7 +93,8 @@ public partial class AccountController
         // Callback.
         await UserCookieSignIn.SignInAsync(HttpContext, user, isPersistent);
 
-        return LocalRedirect(string.IsNullOrEmpty(returnUrl) ? "/walls" : returnUrl);
+        var target = string.IsNullOrEmpty(returnUrl) ? "/walls" : returnUrl;
+        return LocalRedirect(AppleConfirmationDue(user.Id) ? AppleConfirmPage(target) : target);
     }
 
     // Generic failure: back to the sign-in page with a non-specific error. Never distinguishes

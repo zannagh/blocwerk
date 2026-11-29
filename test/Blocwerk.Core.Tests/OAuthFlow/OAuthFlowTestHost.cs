@@ -1,15 +1,18 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Authentication.Apple;
 using Blocwerk.Authentication.Controllers;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Authentication.OAuth;
 using Blocwerk.Authentication.Providers;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.AppleSignIn;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.DeviceLinks;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
@@ -127,6 +130,10 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
         services.AddSingleton(OutboundHttp);
         services.AddSingleton<OAuthCodeExchange>();
         services.AddSingleton<LogoutTicket>();
+
+        // Sign in with Apple as an installation without its settings has it: registered (see Build), and off.
+        services.AddSingleton<IAppleNonceCodec>(new DataProtectionAppleNonceCodec(new EphemeralDataProtectionProvider()));
+        services.AddSingleton(Substitute.For<IApiKeyService>());
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService>(sp => new CurrentUserService(
             settings,
@@ -155,6 +162,8 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
     private WebApplication Build(WebApplicationBuilder builder)
     {
         AddServices(builder.Services);
+        builder.AddAppleSignIn();
+        builder.AddAppleWebSignIn();
 
         var web = builder.Build();
         web.UseForwardedHeaders();
