@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Services;
 using Blocwerk.Web;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Authorization;
@@ -42,6 +44,12 @@ internal static class WriteRouteTable
         var builder = WebApplication.CreateBuilder();
         builder.Services.AddAuthorization();
         builder.Services.AddSingleton(Substitute.For<Blocwerk.Core.Capture.Scan.IWallScanService>());
+
+        // Only so the minimal handlers' parameters read as services; nothing is ever resolved.
+        builder.Services.AddSingleton(Substitute.For<IBetaVideoService>());
+        builder.Services.AddSingleton(Substitute.For<IBetaVideoStorage>());
+        builder.Services.AddSingleton<BetaVideoQuota>(_ => null!);
+        builder.Services.AddSingleton(new Blocwerk.Core.Configuration.BlocwerkSettings());
         var app = builder.Build();
         app.MapWallScans();
         app.MapStorageProbe();

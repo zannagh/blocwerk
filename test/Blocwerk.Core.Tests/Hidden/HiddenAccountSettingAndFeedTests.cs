@@ -20,7 +20,7 @@ public sealed class HiddenAccountSettingAndFeedTests
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:HiddenUsers"] = " Blocwerk-Tester, other ,," })
             .Build();
 
-        Assert.Equal(["blocwerk-tester", "other"], new BlocwerkSettings(configuration).HiddenUsers.Logins);
+        Assert.Equal(new[] { "blocwerk-tester", "other" }, new BlocwerkSettings(configuration).HiddenUsers.Logins);
         Assert.Empty(new BlocwerkSettings().HiddenUsers.Logins);
     }
 
