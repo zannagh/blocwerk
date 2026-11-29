@@ -22,15 +22,29 @@ public class RootDbContextFactory : IDbContextFactory<BlocwerkDbContext>
 {
     private readonly DbContextOptions<BlocwerkDbContext> options;
 
-    public RootDbContextFactory(DbContextOptions<BlocwerkDbContext> options)
+    private readonly Access.HiddenAccountList hidden;
+
+    public RootDbContextFactory(DbContextOptions<BlocwerkDbContext> options, Access.HiddenAccountList? hidden = null)
     {
         this.options = options;
+        this.hidden = hidden ?? Access.HiddenAccountList.None;
     }
 
     /// <summary>Creates a context with no session scoping of any kind.</summary>
     /// <remarks>Virtual only so tests can substitute a SQLite-backed context for the Postgres one.</remarks>
     public virtual BlocwerkDbContext CreateDbContext()
     {
-        return new BlocwerkDbContext(options);
+        return new BlocwerkDbContext(options) { HiddenLogins = hidden.Logins };
+    }
+
+    /// <summary>
+    /// A context that sees hidden accounts' rows too, for a job that must handle every row. Never for anything a
+    /// person is shown.
+    /// </summary>
+    public BlocwerkDbContext CreateUnfilteredDbContext()
+    {
+        var context = CreateDbContext();
+        context.ShowHiddenAccounts = true;
+        return context;
     }
 }

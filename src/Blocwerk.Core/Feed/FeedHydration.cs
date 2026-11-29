@@ -34,7 +34,8 @@ public static class FeedHydration
         var content = await CommentsAsync(db, rows, cancellationToken);
         var boulders = await CommentBouldersAsync(db, rows, cancellationToken);
         var facts = await FeedKioskFacts.LoadAsync(db, rows, kiosk, cancellationToken);
-        return new FeedHydrated(authors, content, boulders, facts);
+        var hidden = await FeedHiddenAccounts.LoadAsync(db, rows, cancellationToken);
+        return new FeedHydrated(authors, content, boulders, facts) { Hidden = hidden };
     }
 
     private static async Task<IReadOnlyDictionary<Guid, FeedAuthor>> AuthorsAsync(
@@ -53,8 +54,9 @@ public static class FeedHydration
             return new Dictionary<Guid, FeedAuthor>();
         }
 
+        // A hidden account is a missing author: its byline reads as nobody's.
         var users = await db.Users.AsNoTracking()
-            .Where(u => ids.Contains(u.Id))
+            .Where(u => ids.Contains(u.Id) && !db.HiddenUserIds().Contains(u.Id))
             .Select(u => new { u.Id, u.CustomDisplayName, u.DisplayName, HasAvatar = u.AvatarImage != null && u.AvatarImage.Length > 0, u.DeletedAt })
             .ToListAsync(cancellationToken);
         return users.ToDictionary(

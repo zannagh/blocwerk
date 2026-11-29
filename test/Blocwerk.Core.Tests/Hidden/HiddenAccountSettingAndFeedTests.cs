@@ -1,0 +1,45 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Contracts.Feed;
+using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Feed;
+using Microsoft.Extensions.Configuration;
+
+namespace Blocwerk.Core.Tests.Hidden;
+
+/// <summary>The setting, and the live feed's half: personal rows reach their author only.</summary>
+public sealed class HiddenAccountSettingAndFeedTests
+{
+    [Fact]
+    public void TheSetting_IsACommaSeparatedList_CaseInsensitive_AndEmptyByDefault()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:HiddenUsers"] = " Blocwerk-Tester, other ,," })
+            .Build();
+
+        Assert.Equal(["blocwerk-tester", "other"], new BlocwerkSettings(configuration).HiddenUsers.Logins);
+        Assert.Empty(new BlocwerkSettings().HiddenUsers.Logins);
+    }
+
+    [Fact]
+    public async Task TheFeed_DeliversAHiddenAccountsPersonalRows_ToItAlone()
+    {
+        using var h = new WallTestHarness();
+        var s = await HiddenScenario.SeedAsync(h);
+        var comment = new WallChange { WallId = h.WallId, Kind = FeedKinds.CommentAdded, ActorUserId = s.Tester.Id };
+        var member = new WallChange { WallId = h.WallId, Kind = FeedKinds.MemberChanged, EntityId = s.Tester.Id };
+        var boulder = new WallChange { WallId = h.WallId, Kind = FeedKinds.BoulderChanged, ActorUserId = s.Tester.Id };
+        await using var db = h.RootContextFactory.CreateDbContext();
+
+        var hydrated = await FeedHydration.LoadAsync(db, [comment, member, boulder], CancellationToken.None);
+
+        var other = FeedViewer.Member(s.Member.Id);
+        Assert.False(FeedHiddenAccounts.Allows(other, comment, hydrated));
+        Assert.False(FeedHiddenAccounts.Allows(other, member, hydrated));
+        Assert.True(FeedHiddenAccounts.Allows(other, boulder, hydrated));
+        Assert.True(FeedHiddenAccounts.Allows(FeedViewer.Member(s.Tester.Id), comment, hydrated));
+        Assert.DoesNotContain(s.Tester.Id, hydrated.Authors.Keys);
+    }
+}

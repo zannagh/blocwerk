@@ -53,7 +53,10 @@ public sealed class WallMembersController : ControllerBase
         this.panels = panels;
     }
 
-    /// <summary>The wall's members in the order they joined, with their roles.</summary>
+    /// <summary>
+    /// The wall's members in the order they joined, with their roles. Admins also get the hidden accounts, marked; a
+    /// client that offers members as setters leaves those out.
+    /// </summary>
     [HttpGet("members")]
     [EnableRateLimiting(FeedEndpoints.RateLimitPolicy)]
     public async Task<IActionResult> GetMembers(Guid wallId, CancellationToken ct)
@@ -63,7 +66,7 @@ public sealed class WallMembersController : ControllerBase
             return NotFound();
         }
 
-        var members = await walls.GetMembersAsync(wallId);
+        var members = await walls.GetMemberListAsync(wallId);
         return Ok(members
             .Select(m => new WallMemberResponse(
                 m.UserId,
@@ -71,7 +74,8 @@ public sealed class WallMembersController : ControllerBase
                 m.User is { } user ? MeProfileResponse.AvatarOf(user) : null,
                 new WallCaller(m.UserId, caller.OwnerId, m.Role).RoleName,
                 m.UserId == caller.OwnerId,
-                m.JoinedAt))
+                m.JoinedAt,
+                m.IsHidden))
             .ToList());
     }
 

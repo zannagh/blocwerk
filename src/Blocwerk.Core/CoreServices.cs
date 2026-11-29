@@ -129,6 +129,7 @@ public static class CoreServices
         // KioskScopedDbContextFactory for why it cannot be left to the individual services.
         // Scoped, because the kiosk state belongs to the request/circuit; singletons that need a
         // context outside any session take RootDbContextFactory instead.
+        builder.Services.AddSingleton(config.HiddenUsers);
         builder.Services.AddSingleton<RootDbContextFactory>();
         builder.Services.AddScoped<IDbContextFactory<BlocwerkDbContext>, KioskScopedDbContextFactory>();
         builder.Services.AddScoped<Access.ActingUser>();

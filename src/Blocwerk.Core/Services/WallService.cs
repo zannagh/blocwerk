@@ -194,7 +194,7 @@ public partial class WallService : IWallService
             // + 1) the review overlay needs. Superseded old panel rows are excluded by the live-panel set.
             var livePanelIds = await LoadLivePanelIdsAsync(db, wallId);
 
-            await db.WallMembers.Where(m => m.WallId == wallId).ToListAsync();
+            await db.WithoutHidden(db.WallMembers.Where(m => m.WallId == wallId)).ToListAsync();
             await db.Holds
                 .Where(h => h.WallId == wallId
                     && ((h.WallPanelId != null && livePanelIds.Contains(h.WallPanelId.Value))
@@ -233,7 +233,7 @@ public partial class WallService : IWallService
                 // A share viewer looks; they do not get the invite, which is its own token.
                 wall.JoinToken = null;
                 db.Attach(wall);
-                await db.WallMembers.Where(m => m.WallId == wall.Id).ToListAsync();
+                await db.WithoutHidden(db.WallMembers.Where(m => m.WallId == wall.Id)).ToListAsync();
                 await db.Holds.Where(h => h.WallId == wall.Id).ToListAsync();
                 await LoadActiveBouldersAsync(db, wall.Id, includeDrafts: false);
 
@@ -304,9 +304,7 @@ public partial class WallService : IWallService
                 .ToListAsync();
 
             var wallIds = walls.Select(w => w.Id).ToList();
-            var members = await db.WallMembers
-                .AsNoTracking()
-                .Where(m => wallIds.Contains(m.WallId))
+            var members = await db.WithoutHidden(db.WallMembers.AsNoTracking().Where(m => wallIds.Contains(m.WallId)))
                 .ToListAsync();
             foreach (var w in walls)
             {
@@ -1988,7 +1986,7 @@ public partial class WallService : IWallService
             // WallMember carries no query filter of its own, so the wall id alone used to hand ANY signed-in
             // caller any wall's member list. Reaching through to db.Walls puts it under the membership filter (and the
             // kiosk wall gate); anyone else gets an empty list.
-            return await db.WallMembers
+            return await db.WithoutHidden(db.WallMembers)
                 .AsNoTracking()
                 .Include(wm => wm.User)
                 .Where(wm => wm.WallId == wallId && db.Walls.Any(w => w.Id == wallId))
@@ -2036,6 +2034,12 @@ public partial class WallService : IWallService
         {
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = Guid.Empty;
+
+            // userA is the one looking: a hidden userB shares a wall with nobody but themselves.
+            if (userA != userB && db.IsListedAsHidden(await db.Users.Where(u => u.Id == userB).Select(u => u.LoginUsername).FirstOrDefaultAsync()))
+            {
+                return false;
+            }
 
             var wallsOfA = db.WallMembers.Where(m => m.UserId == userA).Select(m => m.WallId);
             return await db.WallMembers.AnyAsync(m => m.UserId == userB && wallsOfA.Contains(m.WallId));

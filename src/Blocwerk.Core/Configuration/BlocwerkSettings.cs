@@ -76,6 +76,12 @@ public class BlocwerkSettings
     public List<string> AdminIdentifiers { get; private set; } = [];
 
     /// <summary>
+    /// Accounts nobody else sees (<c>Blocwerk:HiddenUsers</c>, env <c>BLOCWERK__HIDDENUSERS</c>): comma-separated
+    /// login usernames. See <see cref="Access.HiddenAccountList"/>.
+    /// </summary>
+    public Access.HiddenAccountList HiddenUsers { get; private set; } = Access.HiddenAccountList.None;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="BlocwerkSettings"/> class.
     /// </summary>
     [System.Text.Json.Serialization.JsonConstructor]
@@ -106,6 +112,9 @@ public class BlocwerkSettings
         {
             JwtTokenLifetime = lifetime;
         }
+
+        HiddenUsers = new Access.HiddenAccountList(
+            section[Access.HiddenAccountList.Key] ?? Environment.GetEnvironmentVariable("BLOCWERK__HIDDENUSERS"));
 
         Server = new ServerSettings
         {

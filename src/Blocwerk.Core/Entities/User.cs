@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.Entities;
@@ -165,6 +166,13 @@ public class User : IEquatable<User>
 
     /// <summary>True when TOTP two-factor is enabled on this account (drives the profile UI + login challenge).</summary>
     public bool HasTotp => TotpEnabled;
+
+    /// <summary>
+    /// Set on a loaded row when this account is hidden from the context's viewer (<see cref="Access.HiddenAccountList"/>),
+    /// so a byline credits nobody (<see cref="Services.BoulderSetterNames.Describe"/>). Never stored.
+    /// </summary>
+    [NotMapped]
+    public bool IsHiddenFromViewer { get; set; }
 
     public string UserName => Identifier.Split("__").FirstOrDefault() ?? Identifier;
 

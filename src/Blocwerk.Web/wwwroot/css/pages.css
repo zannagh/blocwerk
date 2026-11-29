@@ -1149,6 +1149,7 @@ a.wall3d-link {
 .member-name-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .member-role { font-size: 0.8rem; font-weight: 600; padding: 3px 10px; border-radius: 4px; }
 .member-role.owner { background: var(--success-bg); color: var(--success-text); }
+.member-role.hidden-account { border: 1px dashed var(--border); color: var(--text-muted); }
 /* Remove / Leave under a member row: small, left-aligned, never full width. */
 .btn-secondary.member-end-btn { width: auto; margin: 0 0 8px 12px; padding: 4px 12px; font-size: 0.8rem; }
 .member-end-choice { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 10px; font-size: 0.85rem; color: var(--text); cursor: pointer; }

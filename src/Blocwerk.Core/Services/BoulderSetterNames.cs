@@ -88,7 +88,7 @@ public static class BoulderSetterNames
             return setters;
         }
 
-        if (creator is null || GhostUser.Is(creator.Id) || string.IsNullOrWhiteSpace(creator.Name))
+        if (creator is null || GhostUser.Is(creator.Id) || creator.IsHiddenFromViewer || string.IsNullOrWhiteSpace(creator.Name))
         {
             return PlaceholderIdentity.DisplayName;
         }

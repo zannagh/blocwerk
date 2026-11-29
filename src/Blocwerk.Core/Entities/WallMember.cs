@@ -18,6 +18,10 @@ public class WallMember
 
     public WallRole Role { get; set; } = WallRole.Member;
 
+    /// <summary>Set in a wall admin's member list for a hidden account (<see cref="Access.HiddenAccountList"/>). Never stored.</summary>
+    [NotMapped]
+    public bool IsHidden { get; set; }
+
     public DateTimeOffset JoinedAt { get; set; } = DateTimeOffset.UtcNow;
 
     /// <summary>

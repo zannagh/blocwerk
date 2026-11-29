@@ -32,7 +32,8 @@ internal static class FeedFanOut
             for (var i = 0; i < rows.Count; i++)
             {
                 if (FeedKioskActivity.Allows(subscriber.Viewer, rows[i], hydrated)
-                    && FeedOutsideComments.Allows(subscriber.Viewer, rows[i], hydrated))
+                    && FeedOutsideComments.Allows(subscriber.Viewer, rows[i], hydrated)
+                    && FeedHiddenAccounts.Allows(subscriber.Viewer, rows[i], hydrated))
                 {
                     visible.Add(envelopes[i]);
                 }

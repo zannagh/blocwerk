@@ -341,6 +341,10 @@ else
                                                 HasAvatar="member.User?.HasAvatar ?? false" CssClass="avatar-sm" />
                                     @(member.User?.Name ?? "Unknown")
                                 </a>
+                                @if (member.IsHidden)
+                                {
+                                    <span class="member-role hidden-account" title="Only wall admins see this account here">hidden</span>
+                                }
                                 @if (member.UserId == _wall.OwnerId)
                                 {
                                     <span class="member-role owner">Owner</span>
@@ -1415,7 +1419,7 @@ else
 
     private async Task LoadMembersAsync()
     {
-        _members = await WallService.GetMembersAsync(WallId);
+        _members = await WallService.GetMemberListAsync(WallId);
     }
 
     private async Task LoadKioskConsent()
