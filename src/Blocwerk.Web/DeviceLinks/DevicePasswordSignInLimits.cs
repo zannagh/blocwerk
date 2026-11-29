@@ -6,8 +6,9 @@ using System.Threading.RateLimiting;
 namespace Blocwerk.Web.DeviceLinks;
 
 /// <summary>
-/// The password sign-in's limit per login name, which a rate-limit policy cannot give (the policy runs before the body
-/// is read). Counts every attempt for a name, existing or not, so a name's answers look alike.
+/// The password sign-in's limit per account, which a rate-limit policy cannot give (the policy runs before the body is
+/// read). An existing account is counted by its id, so its username and its e-mail share one budget; a login that names
+/// no account is counted by its text (trimmed, case ignored).
 /// </summary>
 public sealed class DevicePasswordSignInLimits : IDisposable
 {
@@ -32,12 +33,13 @@ public sealed class DevicePasswordSignInLimits : IDisposable
     }
 
     /// <summary>
-    /// Takes one attempt from the budget of <paramref name="login"/> (trimmed, case ignored). False when it is spent,
-    /// with the time until the window ends.
+    /// Takes one attempt from the budget of the account <paramref name="accountId"/>, or, when the login names none, of
+    /// <paramref name="login"/>. False when it is spent, with the time until the window ends.
     /// </summary>
-    public bool TryAttempt(string login, out TimeSpan retryAfter)
+    public bool TryAttempt(Guid? accountId, string login, out TimeSpan retryAfter)
     {
-        using var lease = perLogin.AttemptAcquire(login.Trim().ToLowerInvariant());
+        var partition = accountId is { } id ? $"id:{id:N}" : $"login:{login.Trim().ToLowerInvariant()}";
+        using var lease = perLogin.AttemptAcquire(partition);
         retryAfter = lease.TryGetMetadata(MetadataName.RetryAfter, out var after) ? after : Window;
         return lease.IsAcquired;
     }

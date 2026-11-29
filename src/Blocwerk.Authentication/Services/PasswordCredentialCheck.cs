@@ -61,7 +61,15 @@ public sealed class PasswordCredentialCheck
             return new PasswordCheckResult(PasswordCheckOutcome.Failed);
         }
 
-        var user = await FindAsync(login, allowEmail);
+        return await CheckPasswordAsync(await FindAccountAsync(login, allowEmail), password);
+    }
+
+    /// <summary>
+    /// Checks <paramref name="password"/> for an account already found with <see cref="FindAccountAsync"/> (null: none,
+    /// which spends a hash and fails like a wrong password).
+    /// </summary>
+    public async Task<PasswordCheckResult> CheckPasswordAsync(User? user, string password)
+    {
         if (user is null || string.IsNullOrEmpty(user.PasswordHash) || await lockout.IsLockedAsync(user.Id))
         {
             passwords.Verify(DummyPasswordHash, password);
@@ -81,6 +89,18 @@ public sealed class PasswordCredentialCheck
 
         await lockout.ResetAsync(user.Id);
         return new PasswordCheckResult(PasswordCheckOutcome.Passed, user);
+    }
+
+    /// <summary>
+    /// The live account with a password that <paramref name="login"/> names: by login username, or, with
+    /// <paramref name="allowEmail"/> and an <c>@</c>, by confirmed e-mail address. Null for anything else.
+    /// </summary>
+    public async Task<User?> FindAccountAsync(string login, bool allowEmail = false)
+    {
+        var user = allowEmail && login.Contains('@', StringComparison.Ordinal)
+            ? await logins.FindByEmailAsync(login)
+            : await logins.FindByLoginUsernameAsync(login);
+        return string.IsNullOrEmpty(user?.PasswordHash) ? null : user;
     }
 
     /// <summary>
@@ -122,16 +142,6 @@ public sealed class PasswordCredentialCheck
 
         await RecordTotpSuccessAsync(userId, matchedStep);
         return (TotpCheckOutcome.Passed, user);
-    }
-
-    private async Task<User?> FindAsync(string login, bool allowEmail)
-    {
-        if (allowEmail && login.Contains('@', StringComparison.Ordinal))
-        {
-            return await logins.FindByEmailAsync(login);
-        }
-
-        return await logins.FindByLoginUsernameAsync(login);
     }
 
     // Erased accounts are filtered out: the two steps can be separate requests, and an account erased in between must

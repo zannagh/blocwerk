@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using Blocwerk.Authentication.Services;
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.DeviceLinks;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
@@ -23,13 +24,16 @@ namespace Blocwerk.Web.Controllers;
 /// The checks are the web form's own (<see cref="PasswordCredentialCheck"/>): one generic <c>invalid_grant</c> for an
 /// unknown login, an account without a password, a wrong password and a locked account, the same lockout, the same
 /// code check and replay guard. <c>totp_required</c> and <c>invalid_totp</c> are only ever answered after a right
-/// password. Anonymous, JSON only (a cross-site form cannot post), limited per address and per login name, never
-/// cached, and off when <see cref="DeviceSignInOptions.PasswordEnabled"/> is false.
+/// password. A kiosk tablet is refused before the credentials are looked at, so it never touches the lockout or spends
+/// a code. Anonymous, JSON only (a cross-site form cannot post), limited per address and per account, never cached,
+/// and off (<see cref="DevicePasswordSignInSwitchAttribute"/>) when <see cref="DeviceSignInOptions.PasswordEnabled"/>
+/// is false.
 /// </remarks>
 [ApiController]
 [Route("api/device-link/password")]
 [AllowAnonymous]
 [Produces("application/json")]
+[DevicePasswordSignInSwitch]
 public sealed class DevicePasswordSignInController : ControllerBase
 {
     /// <summary>The longest login accepted (an e-mail address is at most 320 characters).</summary>
@@ -38,23 +42,26 @@ public sealed class DevicePasswordSignInController : ControllerBase
     /// <summary>The longest password accepted, so nobody makes the server hash megabytes.</summary>
     public const int MaxPasswordLength = 1024;
 
+    /// <summary>The 403 message on a kiosk tablet, the Apple sign-in's own.</summary>
+    public const string KioskRefusal = "A kiosk tablet cannot sign in a device.";
+
     private readonly PasswordCredentialCheck credentials;
     private readonly IApiKeyService apiKeys;
     private readonly DevicePasswordSignInLimits limits;
-    private readonly DeviceSignInOptions options;
+    private readonly IKioskContext kiosk;
     private readonly ILogger<DevicePasswordSignInController> logger;
 
     public DevicePasswordSignInController(
         PasswordCredentialCheck credentials,
         IApiKeyService apiKeys,
         DevicePasswordSignInLimits limits,
-        DeviceSignInOptions options,
+        IKioskContext kiosk,
         ILogger<DevicePasswordSignInController> logger)
     {
         this.credentials = credentials;
         this.apiKeys = apiKeys;
         this.limits = limits;
-        this.options = options;
+        this.kiosk = kiosk;
         this.logger = logger;
     }
 
@@ -64,11 +71,6 @@ public sealed class DevicePasswordSignInController : ControllerBase
     public async Task<IActionResult> SignIn([FromBody] DevicePasswordSignInRequest body, CancellationToken ct)
     {
         Response.Headers.CacheControl = "no-store";
-        if (!options.PasswordEnabled)
-        {
-            return NotFound();
-        }
-
         var deviceName = DeviceLinkRequest.CleanDeviceName(body.Device);
         if (deviceName is null || string.IsNullOrWhiteSpace(body.Login) || string.IsNullOrEmpty(body.Password)
             || body.Login.Length > MaxLoginLength || body.Password.Length > MaxPasswordLength)
@@ -76,25 +78,32 @@ public sealed class DevicePasswordSignInController : ControllerBase
             return BadRequest(new DeviceLinkTokenError("invalid_request"));
         }
 
-        if (!limits.TryAttempt(body.Login, out var retryAfter))
+        await kiosk.InitializeAsync();
+        if (kiosk.IsKiosk)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse(KioskRefusal));
+        }
+
+        var account = await credentials.FindAccountAsync(body.Login, allowEmail: true);
+        if (!limits.TryAttempt(account?.Id, body.Login, out var retryAfter))
         {
             Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
             return StatusCode(StatusCodes.Status429TooManyRequests);
         }
 
-        var user = await ProveAsync(body);
-        if (user.Error is { } error)
+        var proven = await ProveAsync(account, body);
+        if (proven.Error is { } error)
         {
             return BadRequest(new DeviceLinkTokenError(error));
         }
 
-        return await MintAsync(user.User!, deviceName, ct);
+        return await MintAsync(proven.User!, deviceName, ct);
     }
 
     /// <summary>The password, then the code when the account has two-factor on: the proven account, or the error code.</summary>
-    private async Task<(User? User, string? Error)> ProveAsync(DevicePasswordSignInRequest body)
+    private async Task<(User? User, string? Error)> ProveAsync(User? account, DevicePasswordSignInRequest body)
     {
-        var check = await credentials.CheckPasswordAsync(body.Login, body.Password, allowEmail: true);
+        var check = await credentials.CheckPasswordAsync(account, body.Password!);
         if (check.User is not { } user)
         {
             logger.LogInformation("Device password sign-in refused: unknown login, wrong password or locked account");
