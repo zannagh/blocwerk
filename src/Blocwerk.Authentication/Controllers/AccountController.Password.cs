@@ -25,45 +25,22 @@ public partial class AccountController
             returnUrl = null;
         }
 
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
+        // The lookup, the timing equaliser, the lockout and the password verify live in PasswordCredentialCheck, shared
+        // with the companion app's password sign-in. A missing user, a missing password, a locked account and a wrong
+        // password all come back as the same Failed: no user enumeration.
+        var check = await _credentials.CheckPasswordAsync(username, password);
+        if (check.User is not { } user)
         {
             return PasswordFailure(returnUrl);
         }
-
-        // Look up ONLY existing users that have a password configured. A missing user and a wrong
-        // password funnel into the exact same generic failure below — no user enumeration.
-        var user = await _passwordLoginService.FindByLoginUsernameAsync(username);
-        if (user is null || string.IsNullOrEmpty(user.PasswordHash))
-        {
-            // Timing equaliser: spend the same PBKDF2 time on the "no such user / no password" miss path
-            // as a real wrong-password check, so response time can't reveal which usernames exist.
-            _passwordService.Verify(DummyPasswordHash, password);
-            return PasswordFailure(returnUrl);
-        }
-
-        // Server-side lockout is checked BEFORE the password verify — and before any reset — so an
-        // attacker who knows the password can't clear the TOTP failure counter by re-authenticating while
-        // the account is locked. This is the real brute-force cap; the TOTP cookie is only a flow bridge.
-        if (await _loginLockout.IsLockedAsync(user.Id))
-        {
-            return PasswordFailure(returnUrl);
-        }
-
-        if (!_passwordService.Verify(user.PasswordHash, password))
-        {
-            await _loginLockout.RegisterFailureAsync(user.Id);
-            return PasswordFailure(returnUrl);
-        }
-
-        // Any successful password auth clears the failure window (the lock check above already guaranteed
-        // the account wasn't locked when we got here).
-        await _loginLockout.ResetAsync(user.Id);
 
         // TOTP SEAM: the password is now verified. If the user has a second factor enabled, do NOT sign
         // in here — stash a signed, single-use "password ok, awaiting TOTP" marker (userId + returnUrl)
         // and hand off to the TOTP challenge, which completes the SAME sign-in once a code checks out.
         // This marker is the ONLY bridge to the challenge: no code is accepted without a password success.
-        if (user.TotpEnabled)
+        // The lockout is cleared only once the code checks out, so the password alone never resets the count of
+        // wrong codes.
+        if (check.Outcome == PasswordCheckOutcome.TotpRequired)
         {
             IssueTotpPendingCookie(user.Id, returnUrl, keepSignedIn);
             return Redirect("/account/totp");
@@ -71,13 +48,6 @@ public partial class AccountController
 
         return await CompletePasswordSignInAsync(user, returnUrl, keepSignedIn);
     }
-
-    // A fixed dummy hash so the "unknown user / no password" miss path spends the same PBKDF2 time as a
-    // real wrong-password verify. Computed once (lazily) from the same hasher the real hashes use, so its
-    // work factor stays in lockstep with production hashes.
-    private static string? dummyPasswordHash;
-
-    private string DummyPasswordHash => dummyPasswordHash ??= _passwordService.Hash("timing-equaliser-dummy");
 
     /// <summary>
     /// Signs the user in with the password login's cookie principal + persistent properties. Shared by

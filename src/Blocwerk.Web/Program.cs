@@ -214,6 +214,9 @@ public static class Program
         // Sign in with Apple: per-address limits on the anonymous routes, a server-wide nonce cap and the nonce signer.
         builder.Services.AddAppleSignInWeb();
 
+        // The app's username and password sign-in: per-address and per-login limits, and the DeviceSignIn setting.
+        builder.Services.AddDevicePasswordSignIn(builder.Configuration);
+
         // Counts live circuits into the "connected users" gauge.
         builder.Services.AddScoped<CircuitHandler, TelemetryCircuitHandler>();
 
