@@ -50,17 +50,34 @@ public sealed class WallMembersControllerTests
     }
 
     [Fact]
-    public async Task APlainMember_Gets403_OnTheLinkNumbers_AModeratorGetsThem()
+    public async Task APlainMember_GetsThePairs_WithoutTheLinkNumbers_AModeratorGetsBoth()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var (a, b, c) = (Guid.Parse("00000000-0000-0000-0000-00000000000a"), Guid.Parse("00000000-0000-0000-0000-00000000000b"), Guid.Parse("00000000-0000-0000-0000-00000000000c"));
+        var links = new List<HoldLinkPair> { new(c, a), new(a, b) };
+
+        h.ActingUser = await h.AddMemberAsync("member@test", WallRole.Member);
+        var member = Answer(await Controller(h, links).GetHoldLinks(h.WallId, default));
+        Assert.Null(member.PanelCount);
+        Assert.Null(member.LinkCount);
+        Assert.Null(member.LinksFinalized);
+        Assert.Equal(new[] { new[] { a, b }, new[] { c, a } }, member.Pairs);
+
+        h.ActingUser = await h.AddMemberAsync("mod@test", WallRole.Moderator);
+        var mod = Answer(await Controller(h, links).GetHoldLinks(h.WallId, default));
+        Assert.Equal((0, 0, false), (mod.PanelCount, mod.LinkCount, mod.LinksFinalized));
+        Assert.Equal(member.Pairs, mod.Pairs);
+    }
+
+    [Fact]
+    public async Task AWallWithoutLinks_AnswersNoPairs()
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0);
         h.ActingUser = await h.AddMemberAsync("member@test", WallRole.Member);
-        var refused = Assert.IsType<ObjectResult>(await Controller(h).GetHoldLinks(h.WallId, default));
-        Assert.Equal(StatusCodes.Status403Forbidden, refused.StatusCode);
 
-        h.ActingUser = await h.AddMemberAsync("mod@test", WallRole.Moderator);
-        var ok = Assert.IsType<OkObjectResult>(await Controller(h).GetHoldLinks(h.WallId, default));
-        Assert.Equal(new WallHoldLinksResponse(0, 0, false), ok.Value);
+        Assert.Empty(Answer(await Controller(h).GetHoldLinks(h.WallId, default)).Pairs);
     }
 
     [Fact]
@@ -94,11 +111,14 @@ public sealed class WallMembersControllerTests
         panels.GetPanelsAsync(wallId).Returns([panelA, panelB, Panel(live: false)]);
         panels.GetPanelHoldsAsync(wallId, panelA.Id, false).Returns([Hold(a), Hold(c)]);
         panels.GetPanelHoldsAsync(wallId, panelB.Id, false).Returns([Hold(b)]);
-        panels.GetHoldLinksAsync(wallId).Returns([new HoldLinkPair(a, b), new HoldLinkPair(c, b), new HoldLinkPair(old, b)]);
 
-        var counted = await WallHoldLinkCount.CountAsync(panels, wallId, linksFinalized: true);
+        IReadOnlyList<HoldLinkPair> links = [new(a, b), new(c, b), new(old, b)];
 
-        Assert.Equal(new WallHoldLinksResponse(2, 2, true), counted);
+        var counted = await WallHoldLinkCount.CountAsync(panels, wallId, linksFinalized: true, links);
+
+        Assert.Equal((2, 2, true), (counted.PanelCount, counted.LinkCount, counted.LinksFinalized));
+        Assert.Equal(3, counted.Pairs.Count); // the count leaves the superseded link out, the pairs keep it (the reconciler uses it)
+        Assert.Contains(counted.Pairs, p => p.SequenceEqual(new[] { old, b }));
     }
 
     [Fact]
@@ -108,7 +128,9 @@ public sealed class WallMembersControllerTests
         var panels = Substitute.For<IWallPanelService>();
         panels.GetPanelsAsync(wallId).Returns([Panel(live: true)]);
 
-        Assert.Equal(new WallHoldLinksResponse(1, 0, false), await WallHoldLinkCount.CountAsync(panels, wallId, false));
+        var counted = await WallHoldLinkCount.CountAsync(panels, wallId, false, []);
+
+        Assert.Equal((1, 0, false), (counted.PanelCount, counted.LinkCount, counted.LinksFinalized));
     }
 
     [Fact]
@@ -146,10 +168,14 @@ public sealed class WallMembersControllerTests
 
     private static PanelHold Hold(Guid id) => new(id, 0.5, 0.5, 0.01, null, HoldCategory.Hand);
 
-    private static WallMembersController Controller(WallTestHarness h)
+    private static WallHoldLinksResponse Answer(IActionResult result) =>
+        Assert.IsType<WallHoldLinksResponse>(Assert.IsType<OkObjectResult>(result).Value);
+
+    private static WallMembersController Controller(WallTestHarness h, IReadOnlyList<HoldLinkPair>? links = null)
     {
         var panels = Substitute.For<IWallPanelService>();
         panels.GetPanelsAsync(Arg.Any<Guid>()).Returns(new List<WallPanelInfo>());
+        panels.GetHoldLinksAsync(Arg.Any<Guid>()).Returns(links ?? []);
         return new(h.DbContextFactory, h.CurrentUser, h.WallService, panels)
         {
             ControllerContext = new ControllerContext
