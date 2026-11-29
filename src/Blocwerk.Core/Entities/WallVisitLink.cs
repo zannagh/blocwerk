@@ -3,6 +3,7 @@
 
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.Entities;
 
@@ -48,4 +49,22 @@ public class WallVisitLink
 
     /// <summary>The id of the one redemption, carried in the visitor's grant cookie. Null while unused.</summary>
     public Guid? RedemptionId { get; set; }
+
+    /// <summary>What the visit opens: the whole wall (a visitor link) or only its 3D view (the companion app).</summary>
+    public WallVisitScope Scope { get; set; } = WallVisitScope.Wall;
+
+    /// <summary>The boulder a 3D view opens on, or null for the wall alone.</summary>
+    public Guid? BoulderId { get; set; }
+
+    /// <summary>
+    /// The last moment the link can be used, when it is earlier than <see cref="ExpiresAt"/> (a 3D view's link is used
+    /// within a minute; its visit lasts until <see cref="ExpiresAt"/>). Null: usable until <see cref="ExpiresAt"/>.
+    /// </summary>
+    public DateTimeOffset? RedeemBy { get; set; }
+
+    /// <summary>
+    /// The device key a 3D view link was made with: the view ends when that key is revoked or expires. Null for
+    /// visitor links.
+    /// </summary>
+    public Guid? ApiKeyId { get; set; }
 }

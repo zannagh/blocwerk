@@ -76,6 +76,10 @@ public static class AuthenticationServices
         // A one-time visitor link's grant: read into the same scoped KioskContext, which makes the visitor the
         // other anonymous viewer of one wall (KioskViewing).
         app.Services.AddSingleton<VisitGrantCookie>();
+
+        // The app's 3D view token (View3D/View3DSessionToken): its own Data Protection purpose, stateless like the cookie.
+        app.Services.AddSingleton<View3D.View3DSessionToken>();
+        app.Services.AddSingleton<View3D.View3DGrantCookie>();
         app.Services.AddScoped<IKioskContext, KioskContext>();
         app.Services.AddScoped<KioskKeyValidator>();
         app.Services.AddScoped<IDeviceKeyValidator, DeviceKeys.DeviceKeyValidator>();
@@ -232,6 +236,10 @@ public static class AuthenticationServices
         // before authorization, so a blocked path never reaches an endpoint. Also primes
         // IKioskContext for the request.
         app.UseMiddleware<KioskRestrictionMiddleware>();
+
+        // The app's 3D view: redeem a one-time token into the blocwerk-view3d cookie, which KioskContext honours only on
+        // its wall's 3D paths (View3DViewerPaths).
+        app.UseMiddleware<View3D.View3DSessionRedeemMiddleware>();
 
         app.UseAuthorization();
         app.UseAntiforgery();

@@ -23,6 +23,7 @@ public sealed class VisitGrantCheck(RootDbContextFactory contexts)
         return await db.WallVisitLinks.AsNoTracking()
             .Where(l => l.Id == grant.LinkId && l.WallId == grant.WallId && l.RedemptionId == grant.RedemptionId)
             .Where(VisitLinkCreators.StillMayInvite(db))
+            .Where(View3DLinkKeys.StillLive(db, DateTimeOffset.UtcNow))
             .AnyAsync(ct)
             .ConfigureAwait(false);
     }

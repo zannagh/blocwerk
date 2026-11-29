@@ -97,6 +97,12 @@ public static class Program
                         options.EnrichWithHttpRequest = (activity, httpRequest) =>
                         {
                             activity.SetTag("http.request.path", httpRequest.Path);
+
+                            // A 3D view token is a credential for its minute: never into a trace.
+                            if (httpRequest.Query.ContainsKey(Blocwerk.Authentication.View3D.View3DViewerPaths.TokenQueryKey))
+                            {
+                                activity.SetTag("url.query", Blocwerk.Authentication.View3D.View3DViewerPaths.TokenQueryKey + "=REDACTED");
+                            }
                         };
                         options.EnrichWithHttpResponse = (activity, httpResponse) =>
                         {
@@ -217,6 +223,11 @@ public static class Program
         // Primes IKioskContext at circuit start, while the connection's HttpContext is still on the
         // stack, so the kiosk device cookie is captured once and held for the circuit's life.
         builder.Services.AddScoped<CircuitHandler, KioskCircuitHandler>();
+
+        // A 3D view session's circuit hosts the 3D page and the layout's islands only (View3DComponentActivator), and its
+        // grant (member on the wall, device key live) is checked again every minute (View3DCircuitWatchdog).
+        builder.Services.AddScoped<Microsoft.AspNetCore.Components.IComponentActivator, View3DComponentActivator>();
+        builder.Services.AddScoped<CircuitHandler, View3DCircuitWatchdog>();
 
         // In-memory brute-force throttle for kiosk registration and kiosk PIN attempts. Singleton so
         // it spans circuits and requests; deliberately not the user-row login lockout (see the type).

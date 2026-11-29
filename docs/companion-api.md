@@ -96,6 +96,22 @@ The app can sign in with the user's Apple ID instead of the browser device link,
 
 A wall the caller is not a member of answers 404 on every wall route, as an unknown wall does. Links start with the configured server address (`Blocwerk:Server:Url`, env `SERVER__URL`) when it is set to a public address, else with the request's origin, as the web pages' own links do. A plain member gets 403 on `hold-links` and `rotate`. A visitor link is redeemed in a browser (`/visit/{token}`), not by the app.
 
+## 3D view
+
+The app shows the web's 3D wall page in a web view, with no Authorization header and no script bridge. It asks the server for a one-time URL; opening it turns the URL's token into a cookie that shows that wall's 3D page and nothing else.
+
+| Route | Auth | Body | Answer |
+| --- | --- | --- | --- |
+| `GET /api/v1/walls/{w}/view3d` | device key, members (404 otherwise), feed limit | none | `{ status }`: `Ok`, `NoGeometry`, `InvalidGeometry` or `UnderMaintenance` |
+| `POST /api/v1/walls/{w}/view3d/session` | device key, members (404 otherwise), per-key write limit | `{ boulderId? }` | `{ url, expiresAt }`; 409 `{ message }` unless the status is `Ok`; 404 for a boulder of another wall |
+
+- **Status.** The web 3D page's own checks: the wall as you see it, update mode (the admin running the update gets `Ok`, as on the web), an active geometry model that parses.
+- **URL.** Absolute https on the instance's origin: `/walls/{w}/3d?boulder={b}&vt={token}`. Open it within `expiresAt` (60 seconds); it works once. The token is signed with Data Protection under its own purpose, bound to you, the wall and the boulder, and stored only as a hash; it is never the device key and is not derived from it.
+- **Opening it.** A GET with the token checks it, checks again that you are still on the wall and that the device key that asked still works, sets the 3D view's own cookie (`blocwerk-view3d`, HttpOnly, Secure, SameSite=Lax, at most an hour; a visitor link's `blocwerk-visit` is never touched) and redirects to the page without the token, on the bound boulder. A used, late, forged or other-wall token answers 403 and sets nothing.
+- **What the cookie reaches.** It counts only, for that one wall, on: the 3D page `/walls/{w}/3d`, its view3d document `/api/walls/{w}/d/view3d/…`, its images `/api/walls/{w}/a/…` and geometry textures, masks and splats `/api/walls/{w}/geometry/…` (GET and HEAD), the Blazor circuit (`/_blazor`) and static files. On every other page, wall and API it is ignored: the browser is plain anonymous there. In the circuit only the 3D page (and the layout's own islands) can start; any other page refuses to. The session is anonymous: no writes, no correction mode, no hold-link review, no feed. The back link is hidden.
+- **Ending.** After an hour; or when you leave the wall or the device key that asked is revoked or expires: checked on every request and every minute in an open page.
+- **Limits.** At most 10 live 3D sessions per member (429 `{ message }`). They are visitor-link rows of a 3D scope and never count toward, or open as, visitor links. The token is redacted from request traces.
+
 ## Activity
 
 **Device key only**, `no-store`. These are the Activity page's own edits and its day panel, through the same `IProgressionService` calls. The edits take the per-key write limit, the day read the feed's.

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Visits;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -43,14 +44,18 @@ public sealed class KioskContext : IKioskContext
     private Guid? apiKeyId;
     private VisitGrant? visit;
 
+    private readonly View3D.View3DGrantCookie? view3dCookie;
+
     public KioskContext(
         IHttpContextAccessor httpContextAccessor,
         KioskDeviceCookie deviceCookie,
         AuthenticationStateProvider? authenticationStateProvider = null,
         VisitGrantCookie? visitCookie = null,
         TimeProvider? clock = null,
-        VisitGrantCheck? visitCheck = null)
+        VisitGrantCheck? visitCheck = null,
+        View3D.View3DGrantCookie? view3dCookie = null)
     {
+        this.view3dCookie = view3dCookie;
         this.httpContextAccessor = httpContextAccessor;
         this.deviceCookie = deviceCookie;
         this.authenticationStateProvider = authenticationStateProvider;
@@ -108,6 +113,41 @@ public sealed class KioskContext : IKioskContext
         }
     }
 
+    /// <summary>The visit this session holds (ended or not), for the circuit's re-check of a 3D view.</summary>
+    public VisitGrant? CurrentVisit
+    {
+        get
+        {
+            EnsureInitialized();
+            return visit;
+        }
+    }
+
+    /// <summary>Ends the visit for the rest of the session: its grant no longer stands (re-checked in the circuit).</summary>
+    public void EndVisit()
+    {
+        EnsureInitialized();
+        visit = null;
+    }
+
+    public WallVisitScope VisitorScope
+    {
+        get
+        {
+            EnsureInitialized();
+            return visit?.Scope ?? WallVisitScope.Wall;
+        }
+    }
+
+    public Guid? VisitorCreatorId
+    {
+        get
+        {
+            EnsureInitialized();
+            return visit?.CreatorId;
+        }
+    }
+
     public async Task InitializeAsync()
     {
         if (initialized)
@@ -118,10 +158,11 @@ public sealed class KioskContext : IKioskContext
         var principal = await ResolvePrincipalAsync();
         var http = httpContextAccessor.HttpContext;
         var registration = deviceCookie.Read(http);
-        var grant = visitCookie?.Read(http);
+        var grant = visitCookie?.Read(http) ?? View3DGrantFor(http);
 
         // The cookie is the visitor's own copy of the grant; whether it still stands (the link, its maker still on the
-        // wall) is in the database. Asked once per request and once per circuit, and only by a session that has one.
+        // wall, a 3D view's device key) is in the database. Asked once per request and once per circuit, and only by a
+        // session that has one.
         if (grant is not null && visitCheck is not null && !await visitCheck.IsLiveAsync(grant).ConfigureAwait(false))
         {
             grant = null;
@@ -131,6 +172,16 @@ public sealed class KioskContext : IKioskContext
         {
             Apply(principal, registration, grant);
         }
+    }
+
+    /// <summary>
+    /// The 3D view's grant, but only on a path it opens (its wall's 3D page and data, the circuit, static files): on any
+    /// other request the browser is plain anonymous, so a 3D cookie can neither lock it out nor open anything else.
+    /// </summary>
+    private VisitGrant? View3DGrantFor(HttpContext? http)
+    {
+        var grant = view3dCookie?.Read(http);
+        return grant is not null && View3D.View3DViewerPaths.Allows(http!.Request, grant.WallId) ? grant : null;
     }
 
     /// <summary>

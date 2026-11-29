@@ -1,7 +1,6 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using System.Text.Json;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
@@ -32,44 +31,20 @@ public sealed partial class Wall3DViewService(
     IWallCaptureService captures,
     ILogger<Wall3DViewService> logger,
     ICaptureFileStore? files = null,
-    Wall3DViewCache? cache = null) : IWall3DViewService
+    Wall3DViewCache? cache = null,
+    IKioskContext? kioskContext = null) : IWall3DViewService
 {
+    /// <inheritdoc />
+    public async Task<Wall3DViewStatus> StatusAsync(Guid wallId, CancellationToken ct = default) =>
+        (await CheckAsync(wallId, null, ct)).Refusal?.Status ?? Wall3DViewStatus.Ok;
+
     /// <inheritdoc />
     public async Task<Wall3DViewResult> BuildAsync(Guid wallId, Guid? boulderId, string? shareToken = null, CancellationToken ct = default)
     {
-        var wall = await LoadVisibleWallAsync(wallId, shareToken);
-        if (wall is null)
+        var (refusal, wall, doc, json) = await CheckAsync(wallId, shareToken, ct);
+        if (refusal is not null)
         {
-            return new Wall3DViewResult(Wall3DViewStatus.NotFound);
-        }
-
-        // Update mode hides the wall from everyone except the admin who switched it on (WallDetail).
-        if (wall.UnderMaintenance && await CurrentUserIdOrEmptyAsync() != wall.MaintenanceByUserId)
-        {
-            return new Wall3DViewResult(Wall3DViewStatus.UnderMaintenance, wall.Name);
-        }
-
-        var json = await LoadActiveGeometryJsonAsync(wall.Id, ct);
-        if (json is null)
-        {
-            return new Wall3DViewResult(Wall3DViewStatus.NoGeometry, wall.Name);
-        }
-
-        WallGeometryDocument doc;
-        try
-        {
-            doc = WallGeometryDocument.Parse(json);
-        }
-        catch (JsonException ex)
-        {
-            logger.LogWarning(ex, "Active geometry model of wall {WallId} does not parse", wall.Id);
-            return new Wall3DViewResult(Wall3DViewStatus.InvalidGeometry, wall.Name);
-        }
-
-        if (doc.Version != 1)
-        {
-            logger.LogWarning("Active geometry model of wall {WallId} has unknown schema version {Version}", wall.Id, doc.Version);
-            return new Wall3DViewResult(Wall3DViewStatus.InvalidGeometry, wall.Name);
+            return refusal;
         }
 
         Dictionary<Wall3DPhotoKey, Wall3DPhotoMarkers> photoMarkers;
