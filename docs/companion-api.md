@@ -1,6 +1,6 @@
 # Companion app: what a device key may read
 
-The iPhone app links to an account through `/device-link` and gets a **device key**: a personal `bwk_` key marked as a device (`ApiKeys.IsDevice`, claim `blocwerk:apikey_device`). It is listed as "iPhone: <device>" under *Settings → API keys* and can be revoked there.
+The iPhone app links to an account through `/device-link` (or signs in with Apple, or with a username and password) and gets a **device key**: a personal `bwk_` key marked as a device (`ApiKeys.IsDevice`, claim `blocwerk:apikey_device`). It is listed as "iPhone: <device>" under *Settings → API keys* and can be revoked there.
 
 With that key the app reads exactly what the offline web client (`/v/`) reads, as the key's owner. A personal key made by hand on the settings page still cannot read any of it.
 
@@ -77,6 +77,24 @@ The app can sign in with the user's Apple ID instead of the browser device link,
 - **Signing in.** A linked Apple ID mints a device key exactly as the device link's code exchange: named `iPhone: <device>`, an older key of the same name revoked, at most 5 live device keys, idle expiry after 90 days, refused from a kiosk tablet (403). Not linked: 404 `{ "message": "No Blocwerk account is linked to this Apple ID on this instance. Sign in once and link it under Profile." }`.
 - **Limits.** Both anonymous routes are limited per address. Nonce issuance also has a server-wide cap (1000 a minute) as a backstop; sign-in has no server-wide limit, so nobody can lock others out by spending it.
 - **Account changes.** Erasing the account removes the link. Merging an account moves its Apple ID onto the surviving account unless that one already has its own.
+
+## Sign in with a username and password
+
+The app can also sign in with the account's login username (or its confirmed e-mail address) and password, as the web sign-in form does. It is meant for accounts without an Apple ID or a browser at hand, such as a demo account. The account must have set a password on the web; the route never creates an account and never sets a password.
+
+| Route | Auth | Body | Answer |
+| --- | --- | --- | --- |
+| `POST /api/device-link/password` | none; 5 a minute per address, 10 per 15 minutes per account | `{ login, password, totpCode?, device }` | 200 `{ token, keyId, name }` as `/api/device-link/token`; 400 `{ error }`; 429 with `Retry-After`; 403 `{ message }` from a kiosk tablet; 404 when turned off |
+
+- **The web's checks.** The route calls the web form's own checks (`PasswordCredentialCheck`, shared by `/account/password` and `/account/totp/verify`): the same lookup, password verify, lockout and code check. A login with `@` is looked up as a confirmed e-mail address, anything else as the login username, case ignored.
+- **Errors.** `invalid_grant` for an unknown login, an account without a password, a wrong password and a locked account, all alike and each spending one password hash, so neither the answer nor its timing tells which accounts exist. `totp_required` only after a right password, when the account has two-factor on: send the same body again with `totpCode`. `invalid_totp` for a wrong code or one already used. `invalid_request` for a missing field, a login over 320 characters, a password over 1024 or a bad device name.
+- **Lockout.** Wrong passwords and wrong codes count together: 5 lock the account for 15 minutes, on the web and here alike, and while it is locked even the right password answers `invalid_grant`. With two-factor on, only a right code clears the count; a right password alone does not.
+- **The key.** It is minted exactly as by the device link's code exchange: a device key named `iPhone: <device>`, an older key of the same name revoked, at most 5 live device keys, idle expiry after 90 days. It is fresh, so the app can link an Apple ID (`POST /api/v1/me/apple`) within the next 15 minutes.
+- **Limits.** 5 attempts a minute per client address and 10 per 15 minutes per account, successes included; both are far tighter than the per-key write bucket. An existing account is counted by its id, so its username and its e-mail share one budget; a login that names no account is counted by its text (trimmed, case ignored). The account lockout stays the cap per account.
+- **Kiosk.** A kiosk tablet gets 403 before the credentials are looked at, so it never counts toward or clears the lockout and never uses up a code.
+- **Responses** are `no-store`. JSON bodies only, so a cross-site form cannot post.
+- **Turning it off.** `DeviceSignIn:PasswordEnabled` (env `DEVICESIGNIN__PASSWORDENABLED`), on by default. Off, the route answers a bare 404 whatever the body (checked before the body is read), and the app offers the browser link and Sign in with Apple only. The web form is not affected.
+- **Account security stays on the web.** A key from this route is a device key like any other: it cannot change the password, two-factor, linked accounts or keys (*Sign-in and security* below).
 
 ## Walls: members, links, joining
 

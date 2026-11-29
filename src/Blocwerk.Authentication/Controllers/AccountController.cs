@@ -26,10 +26,6 @@ public partial class AccountController : Controller
     private readonly ICurrentUserService _currentUserService;
     private readonly IDbContextFactory<BlocwerkDbContext> _dbContextFactory;
     private readonly IAccountMergeService _mergeService;
-    private readonly IPasswordLoginService _passwordLoginService;
-    private readonly IPasswordService _passwordService;
-    private readonly ILoginLockoutService _loginLockout;
-    private readonly Services.ITotpService _totpService;
     private readonly IKioskContext _kioskContext;
     private readonly IDataProtector _linkProtector;
     private readonly IDataProtector _totpPendingProtector;
@@ -38,6 +34,7 @@ public partial class AccountController : Controller
     private readonly OAuth.OAuthRoundTripCookie _roundTripCookie;
     private readonly Services.LogoutTicket _logoutTicket;
     private readonly Apple.AppleWebSignIn _apple;
+    private readonly Services.PasswordCredentialCheck _credentials;
 
     public AccountController(
         BlocwerkSettings settings,
@@ -61,13 +58,15 @@ public partial class AccountController : Controller
         _currentUserService = currentUserService;
         _dbContextFactory = dbContextFactory;
         _mergeService = mergeService;
-        _passwordLoginService = passwordLoginService;
-        _passwordService = passwordService;
-        _loginLockout = loginLockout;
-        _totpService = totpService;
         _kioskContext = kioskContext;
         _reauthTicketStore = reauthTicketStore;
         _apple = apple;
+        _credentials = new Services.PasswordCredentialCheck(
+            passwordLoginService,
+            passwordService,
+            loginLockout,
+            totpService,
+            dbContextFactory);
         _linkProtector = dataProtectionProvider.CreateProtector(LinkIntentPurpose);
         _totpPendingProtector = dataProtectionProvider.CreateProtector(TotpPendingPurpose);
         _reauthProtector = dataProtectionProvider.CreateProtector(ReauthIntentPurpose);
