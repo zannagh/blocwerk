@@ -16,13 +16,14 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>
-/// What the web wall page shows about a wall's people and panels, for the companion app: the member list (to members) and
-/// the cross-panel link reminder's numbers (to admins and moderators). The data comes from the page's own service calls.
+/// What the web wall page shows about a wall's people and panels, for the companion app: the member list and the linked
+/// twin holds (to members), and the cross-panel link reminder's numbers (to admins and moderators). The data comes from
+/// the page's own service calls.
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached; the reads take the feed's rate limit, the removal and the leave the per-key
 /// write limit. A wall the caller is not a member of answers 404, as an unknown one does; a member who may not edit holds
-/// gets 403 on the link numbers.
+/// gets the link pairs without the reminder's numbers.
 /// </remarks>
 [ApiController]
 [Route("api/v1/walls/{wallId:guid}")]
@@ -73,7 +74,10 @@ public sealed class WallMembersController : ControllerBase
             .ToList());
     }
 
-    /// <summary>The live panels, the hold pairs linked across them and whether the links are finalized.</summary>
+    /// <summary>
+    /// The wall's linked twin holds to every member; to admins and moderators also the live panels, the pairs counted
+    /// between them and whether the links are finalized.
+    /// </summary>
     [HttpGet("hold-links")]
     [EnableRateLimiting(FeedEndpoints.RateLimitPolicy)]
     public async Task<IActionResult> GetHoldLinks(Guid wallId, CancellationToken ct)
@@ -84,13 +88,16 @@ public sealed class WallMembersController : ControllerBase
             return NotFound();
         }
 
+        var links = await panels.GetHoldLinksAsync(wallId);
         if (!caller.CanEditHolds)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse("Only wall admins and moderators link holds."));
+            // The pairs are what every member needs to count a boulder's holds as the web does; the reminder's numbers
+            // stay with the admins and moderators who link holds.
+            return Ok(new WallHoldLinksResponse(null, null, null, WallHoldLinkCount.Pairs(links)));
         }
 
         var finalized = await LinksFinalizedAsync(wallId, ct);
-        return Ok(await WallHoldLinkCount.CountAsync(panels, wallId, finalized));
+        return Ok(await WallHoldLinkCount.CountAsync(panels, wallId, finalized, links));
     }
 
     /// <summary>Removes a member, as the members list's Remove does. Wall admins; never the owner, never oneself.</summary>
