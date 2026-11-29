@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Hidden;
@@ -97,6 +98,20 @@ public sealed class HiddenAccountTests
         await using var db = h.CreateContext();
         Assert.False(await db.WallMembers.AnyAsync(m => m.UserId == s.Tester.Id));
         Assert.NotNull((await db.ClimbingSessions.IgnoreQueryFilters().SingleAsync(c => c.UserId == s.Tester.Id)).EndedAt);
+    }
+
+    [Fact]
+    public async Task ItsOpenGradeProposal_BlocksNobody_AndItReplacesNobodys()
+    {
+        using var h = new WallTestHarness();
+        var s = await HiddenScenario.SeedAsync(h);
+
+        h.ActingUser = s.Member;
+        await h.BoulderService.ProposeGradeAsync(s.BoulderId, "6C");
+        Assert.Equal("6C", (await h.BoulderService.GetActiveProposalAsync(s.BoulderId))?.ProposedGrade);
+
+        h.ActingUser = s.Tester;
+        await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.ProposeGradeAsync(s.BoulderId, "8A"));
     }
 
     [Fact]

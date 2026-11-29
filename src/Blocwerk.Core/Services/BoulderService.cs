@@ -1351,11 +1351,11 @@ public partial class BoulderService : IBoulderService
                 throw new InvalidOperationException("Cannot propose a grade for your own boulder");
             }
 
-            var existing = await db.GradeProposals
-                .FirstOrDefaultAsync(gp => gp.BoulderId == boulderId && !gp.IsResolved);
+            var existing = await FindOpenProposalAsync(db, boulderId);
 
             if (existing != null)
             {
+                EnsureMayReplace(db, existing, user);
                 existing.ProposedGrade = proposedGrade;
                 existing.ProposedByUserId = user.Id;
                 existing.CreatedAt = DateTimeOffset.UtcNow;

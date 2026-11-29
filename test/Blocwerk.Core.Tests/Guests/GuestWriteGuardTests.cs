@@ -6,6 +6,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.Projects;
+using Blocwerk.Core.Visits;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -99,6 +100,27 @@ public sealed class GuestWriteGuardTests
         await h.WallService.SetMemberRoleAsync(h.WallId, s.Guest.Id, WallRole.Member);
         h.ActingUser = s.Guest;
         await h.AttemptService.LogAttemptAsync(s.BoulderId, AttemptType.Send);
+    }
+
+    [Fact]
+    public async Task AGuests3DViewLinkStaysGood_TheirVisitorLinkDoesNot()
+    {
+        using var h = new WallTestHarness();
+        var s = await GuestScenario.SeedAsync(h);
+        await using var db = h.CreateContext();
+        foreach (var scope in new[] { WallVisitScope.Wall, WallVisitScope.View3D })
+        {
+            db.WallVisitLinks.Add(new WallVisitLink
+            {
+                WallId = h.WallId, CreatedByUserId = s.Guest.Id, TokenHash = scope.ToString(), Scope = scope,
+            });
+        }
+
+        await db.SaveChangesAsync();
+
+        var good = await db.WallVisitLinks.Where(VisitLinkCreators.StillMayInvite(db)).Select(l => l.Scope).ToListAsync();
+
+        Assert.Equal([WallVisitScope.View3D], good);
     }
 
     private static Task Refused(Func<Task> write) => Assert.ThrowsAsync<GuestReadOnlyException>(write);

@@ -34,6 +34,7 @@ public sealed partial class ChangeJournalReverter
         var ids = request.BatchIdsNewestFirst.ToList();
         var first = ids.Count > 0 ? ids[0] : Guid.Empty;
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        db.ShowHiddenAccounts = true; // Every row: a cascade must see what it would take along.
         db.CurrentUserId = request.ActingUserId;
         var entries = await db.ChangeJournalEntries
             .Where(e => ids.Contains(e.BatchId) && e.EntityType == request.EntityType && e.KeyJson == request.KeyJson)
