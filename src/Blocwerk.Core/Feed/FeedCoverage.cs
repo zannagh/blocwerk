@@ -18,6 +18,7 @@ public static class FeedCoverage
     {
         [typeof(ApiKey)] = "credentials, managed on the owner's settings page; no wall view shows them",
         [typeof(WallVisitLink)] = "one-time visitor links: only their hash is stored, and no wall view lists them",
+        [typeof(WallFormerGuest)] = "who left a wall as a guest, read only when they join again; no view shows it",
         [typeof(GpuJob)] = "job queue (GpuJobQueue); progress goes through IWallPulse, results land on mapped rows",
         [typeof(GpuRunnerApproval)] = "runner administration, not a wall view",
         [typeof(GpuRunnerFailure)] = "runner administration, not a wall view",
