@@ -49,6 +49,7 @@ internal static class GuestRoutesWithoutAWall
         ["POST visit/{token}/start"] = "A visitor link, used without an account.",
         ["POST device-link/confirm"] = Account,
         ["POST api/device-link/token"] = Account,
+        ["POST api/device-link/password"] = Account,
         ["POST api/device-link/apple"] = Account,
         ["POST api/device-link/apple/nonce"] = Account,
         ["POST kiosk/register"] = Tablet,
