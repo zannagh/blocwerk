@@ -26,6 +26,11 @@
 {
     <p class="loading">Loading...</p>
 }
+else if (WallUpdateModeNotice.HidesFrom(_boulder.Wall, _currentUserId))
+{
+    @* As the wall page: a wall in update mode is hidden from everyone but the admin who turned it on. *@
+    <WallUpdateModeNotice WallName="@_boulder.Wall.Name" />
+}
 else
 {
     <div class="boulder-detail">

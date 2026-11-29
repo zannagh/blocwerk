@@ -19,6 +19,10 @@ else if (Wall is null || boulder is null || holds is null || grid is null)
 {
     <NotSaved Title="This boulder is not available offline" />
 }
+else if (HiddenForUpdate)
+{
+    <WallUpdating WallName="@Wall!.Wall!.Name" />
+}
 else
 {
     var slot = new ViewSlotContext(Wall, boulder, ShareToken);
