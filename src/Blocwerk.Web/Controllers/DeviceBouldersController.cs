@@ -4,6 +4,7 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
@@ -173,6 +174,7 @@ public sealed class DeviceBouldersController : ControllerBase
 
     private static IActionResult Refusal(Exception ex) => ex switch
     {
+        GuestReadOnlyException => OfflineActionRunner.Error(StatusCodes.Status403Forbidden, ex.Message, permanent: true),
         UnauthorizedAccessException => DeviceWriteAnswers.Refused(StatusCodes.Status401Unauthorized, "Your session has expired. Sign in to sync."),
         ArgumentOutOfRangeException => OfflineActionRunner.Permanent(ex.Message),
         InvalidOperationException { Message: "Only wall members can do this" } =>

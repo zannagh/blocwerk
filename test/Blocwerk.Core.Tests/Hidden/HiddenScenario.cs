@@ -15,22 +15,18 @@ namespace Blocwerk.Core.Tests.Hidden;
 /// </summary>
 internal sealed record HiddenScenario(User Member, User Admin, User Tester, Guid BoulderId, Guid TesterBoulderId)
 {
-    public const string Login = "Blocwerk-Tester";
-
     public static async Task<HiddenScenario> SeedAsync(WallTestHarness h)
     {
-        h.DbContextFactory.HiddenLogins = [Login.ToLowerInvariant()];
-        ((TestRootDbContextFactory)h.RootContextFactory).HiddenLogins = [Login.ToLowerInvariant()];
         await h.SeedWallAsync(holdCount: 1);
         var boulder = await VisitFixture.SeedBoulderAsync(h, h.WallId);
         var member = await h.AddMemberAsync("member@test", WallRole.Member);
         var admin = await h.AddMemberAsync("admin@test", WallRole.Admin);
         var tester = await h.AddMemberAsync("tester@test", WallRole.Member);
+        h.DbContextFactory.HiddenAccountIds = [tester.Id];
+        ((TestRootDbContextFactory)h.RootContextFactory).HiddenAccountIds = [tester.Id];
 
         // Seeded by a context with no viewer, which hides the tester's rows from reads but not from writes.
         await using var db = h.CreateContext();
-        (await db.Users.SingleAsync(u => u.Id == tester.Id)).LoginUsername = Login;
-        tester.LoginUsername = Login;
         var own = new Boulder { WallId = h.WallId, Name = "Review", CreatedByUserId = tester.Id };
         db.Boulders.Add(own);
         db.Attempts.AddRange(

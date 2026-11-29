@@ -1087,7 +1087,7 @@ public partial class WallService : IWallService
                 {
                     UserId = user.Id,
                     WallId = wall.Id,
-                    Role = WallRole.Member,
+                    Role = await Access.FormerGuests.JoiningRoleAsync(db, wall.Id, user.Id),
                 });
                 await db.SaveChangesAsync();
                 BlocwerkMetrics.RecordMemberJoined(wall.Id);
@@ -2036,7 +2036,7 @@ public partial class WallService : IWallService
             db.CurrentUserId = Guid.Empty;
 
             // userA is the one looking: a hidden userB shares a wall with nobody but themselves.
-            if (userA != userB && db.IsListedAsHidden(await db.Users.Where(u => u.Id == userB).Select(u => u.LoginUsername).FirstOrDefaultAsync()))
+            if (userA != userB && db.IsListedAsHidden(userB))
             {
                 return false;
             }

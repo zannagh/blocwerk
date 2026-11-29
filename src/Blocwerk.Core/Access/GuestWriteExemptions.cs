@@ -10,8 +10,8 @@ namespace Blocwerk.Core.Access;
 
 /// <summary>
 /// The rows that are not a guest changing a wall: the app's own bookkeeping, the person's own account and training, and
-/// the few things a read-only member must still be able to do (leave, withdraw kiosk consent, end an open session, open
-/// the 3D view).
+/// the few things a read-only member must still be able to do (join again, leave, withdraw kiosk consent, end an open
+/// session, open the 3D view for themselves).
 /// </summary>
 internal static class GuestWriteExemptions
 {
@@ -29,8 +29,11 @@ internal static class GuestWriteExemptions
             WallMember own => own.UserId == actor && IsLeavingOrRevoking(entry, own),
             ClimbingSession own => own.UserId == actor && entry.State == EntityState.Modified
                                    && OnlyChanges(entry, nameof(ClimbingSession.EndedAt)),
-            ActivityLogEntry log => entry.State == EntityState.Added && log.Type == ActivityType.MemberLeft && log.UserId == actor,
-            WallVisitLink link => link.Scope == WallVisitScope.View3D,
+            // Their own leaving, and their own joining: a former guest is a guest again by the time it is logged.
+            ActivityLogEntry log => entry.State == EntityState.Added
+                                    && log.Type is ActivityType.MemberLeft or ActivityType.MemberJoined
+                                    && log.UserId == actor && log.BoulderId is null,
+            WallVisitLink link => link.Scope == WallVisitScope.View3D && link.CreatedByUserId == actor,
             _ => false,
         };
 

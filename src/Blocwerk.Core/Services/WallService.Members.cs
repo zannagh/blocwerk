@@ -15,7 +15,7 @@ public partial class WallService
         var user = await _currentUserService.GetCurrentUserAsync();
         await using var db = await _dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = user.Id;
-        if (db.HiddenLogins.Length == 0 || !await WallAdminGuard.IsWallAdminAsync(db, wallId, user.Id, CancellationToken.None))
+        if (db.HiddenAccountIds.Length == 0 || !await WallAdminGuard.IsWallAdminAsync(db, wallId, user.Id, CancellationToken.None))
         {
             return members;
         }
@@ -27,7 +27,7 @@ public partial class WallService
             .ToListAsync();
         foreach (var member in all)
         {
-            member.IsHidden = db.IsListedAsHidden(member.User.LoginUsername);
+            member.IsHidden = db.IsListedAsHidden(member.UserId);
         }
 
         return all;

@@ -2986,6 +2986,21 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("WallEnhancementRuns");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallFormerGuest", b =>
+                {
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("WallId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("WallFormerGuests");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.WallGeometryModel", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5124,6 +5139,25 @@ namespace Blocwerk.Core.Migrations
                         .HasForeignKey("WallId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallFormerGuest", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
+                        .WithMany()
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
 
                     b.Navigation("Wall");
                 });
