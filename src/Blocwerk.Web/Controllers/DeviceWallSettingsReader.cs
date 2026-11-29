@@ -31,6 +31,7 @@ public sealed class DeviceWallSettingsReader(
                 w.Description,
                 w.Angle,
                 w.UnderMaintenance,
+                w.MaintenanceByUserId,
                 w.OwnerId,
                 w.AllowAnonymousKioskSetting,
                 w.AllowKioskKeyboardShortcuts,
@@ -53,6 +54,7 @@ public sealed class DeviceWallSettingsReader(
             photos.GetValueOrDefault(wallId),
             livePanels,
             wall.AllowAnonymousKioskSetting,
-            wall.AllowKioskKeyboardShortcuts);
+            wall.AllowKioskKeyboardShortcuts,
+            wall.UnderMaintenance && wall.MaintenanceByUserId == caller.UserId);
     }
 }
