@@ -136,8 +136,8 @@ services:
       # While off the route is not mapped (404). An empty allow-list means nobody.
       BLOCWERK__AUTH__APIKEYLOGIN__ENABLED: ${APIKEYLOGIN_ENABLED:-false}
       BLOCWERK__AUTH__APIKEYLOGIN__ALLOWEDUSERIDS__0: ${APIKEYLOGIN_USER_ID:-}
-      # Accounts no other user sees: comma-separated login usernames (docs/hidden-accounts.md). Empty = nobody.
-      BLOCWERK__HIDDENUSERS: ${HIDDEN_USERS:-}
+      # Accounts no other user sees: comma-separated user ids (docs/hidden-accounts.md). Empty = nobody.
+      BLOCWERK__HIDDENUSERIDS: ${HIDDEN_USER_IDS:-}
       # Re-detect in the wall editor (proposals to accept or keep). OFF unless .env says otherwise.
       HOLDDETECTION__REDETECT__ENABLED: ${REDETECT_ENABLED:-false}
       # Hold recognition: queue (here the default: the recognition service below serves it) | queue+fallback (the app

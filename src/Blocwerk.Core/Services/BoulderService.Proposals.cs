@@ -23,7 +23,7 @@ public partial class BoulderService
     // A hidden account's proposal counts for nobody, so it never takes another person's away.
     private static void EnsureMayReplace(Data.BlocwerkDbContext db, GradeProposal open, User user)
     {
-        if (open.ProposedByUserId != user.Id && db.IsListedAsHidden(user.LoginUsername))
+        if (open.ProposedByUserId != user.Id && db.IsListedAsHidden(user.Id))
         {
             throw new UserFacingException(ProposalOpenMessage);
         }

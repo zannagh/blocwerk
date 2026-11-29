@@ -4,6 +4,7 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.DeviceWrites;
@@ -154,6 +155,10 @@ public sealed class DeviceBetaVideosController : ControllerBase
             await videos.DeleteVideoAsync(videoId);
             return OfflineActionRunner.Applied(clientRequestId, new { videoId });
         }
+        catch (GuestReadOnlyException ex)
+        {
+            return OfflineActionRunner.Error(StatusCodes.Status403Forbidden, ex.Message, permanent: true);
+        }
         catch (UnauthorizedAccessException)
         {
             return DeviceWriteAnswers.Refused(StatusCodes.Status401Unauthorized, "Your session has expired. Sign in to sync.");
@@ -200,6 +205,8 @@ public sealed class DeviceBetaVideosController : ControllerBase
         await receipts.ReleaseAsync(userId, clientRequestId);
         return result switch
         {
+            JsonHttpResult<ApiErrorResponse> { StatusCode: StatusCodes.Status403Forbidden, Value: { } guest } =>
+                OfflineActionRunner.Error(StatusCodes.Status403Forbidden, guest.Message, permanent: true),
             BadRequest<string> bad => DeviceWriteAnswers.Refused(StatusCodes.Status400BadRequest, bad.Value ?? "Bad upload."),
             UnauthorizedHttpResult => DeviceWriteAnswers.Refused(StatusCodes.Status401Unauthorized, "Your session has expired. Sign in to sync."),
             ForbidHttpResult => DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, "Boulder not found"),

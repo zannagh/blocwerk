@@ -45,7 +45,7 @@ internal static class GuestRoutesWithoutAWall
         ["POST api/offline/boulders"] = Guarded,
         ["POST api/offline/boulders/{id:guid}"] = Guarded,
         ["POST api/v1/walls"] = "Creates the caller's own new wall.",
-        ["POST api/v1/join/{token}"] = "Joining never changes an existing membership, so a guest stays one.",
+        ["POST api/v1/join/{token}"] = "Joining never changes an existing membership, and a former guest rejoins as a guest.",
         ["POST visit/{token}/start"] = "A visitor link, used without an account.",
         ["POST device-link/confirm"] = Account,
         ["POST api/device-link/token"] = Account,
