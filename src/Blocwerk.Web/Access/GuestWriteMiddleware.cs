@@ -22,7 +22,8 @@ public sealed class GuestWriteMiddleware(RequestDelegate next)
         if (Applies(context) && await IsGuestWriteAsync(context, currentUser, contexts))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            await context.Response.WriteAsJsonAsync(new ApiErrorResponse(GuestReadOnlyException.Refusal), context.RequestAborted);
+            // Marked permanent, so a client's offline queue drops the entry instead of sending it again.
+            await context.Response.WriteAsJsonAsync(new OfflineActionError(GuestReadOnlyException.Refusal, true), context.RequestAborted);
             return;
         }
 
