@@ -95,6 +95,9 @@ public static class AuthenticationServices
         // encrypt the shared secret at rest (see the "blocwerk.totp" protector inside TotpService).
         app.Services.AddSingleton<ITotpService, TotpService>();
 
+        // The password sign-in's checks (lookup, timing equaliser, lockout, code), shared by the web form and the app.
+        app.Services.AddScoped<PasswordCredentialCheck>();
+
         // The asset-cache partition labels' HMAC key (design §6.6): its own secret, protected with the same key ring and
         // kept beside it on the persisted volume. Development keeps it in memory (labels change with each restart).
         var partitionKeyFile = app.Configuration["CachePartition:KeyFile"]

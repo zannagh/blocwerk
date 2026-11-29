@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Authentication.Controllers;
 
@@ -43,49 +42,20 @@ public partial class AccountController
             return TotpFailure(returnUrl: null);
         }
 
-        var user = await LoadTotpUserAsync(userId);
-
-        if (user is null || !user.TotpEnabled || string.IsNullOrEmpty(user.TotpSecretProtected))
+        // The account re-read, the lockout, the code, the replay guard and the success write live in
+        // PasswordCredentialCheck, shared with the companion app's password sign-in.
+        var (outcome, user) = await _credentials.CheckTotpAsync(userId, code);
+        if (outcome == Services.TotpCheckOutcome.Passed && user is not null)
         {
-            return TotpFailure(returnUrl);
-        }
-
-        // Server-side lockout is the real brute-force cap here (the cookie attempt counter below is only
-        // UX): a persisted per-user lock survives a re-minted or forged cookie and a fresh flow.
-        if (await _loginLockout.IsLockedAsync(userId))
-        {
-            return TotpFailure(returnUrl);
-        }
-
-        string secret;
-        try
-        {
-            secret = _totpService.Unprotect(user.TotpSecretProtected);
-        }
-        catch (Exception)
-        {
-            return TotpFailure(returnUrl);
-        }
-
-        if (_totpService.Verify(secret, code ?? string.Empty, out var matchedStep))
-        {
-            // Replay guard: reject a still-valid code whose matched step was already used (or is older
-            // than) the last successful step. Treated as a failure so it counts toward the lockout.
-            if (user.TotpLastUsedStep is { } lastStep && matchedStep <= lastStep)
-            {
-                await _loginLockout.RegisterFailureAsync(userId);
-                return TotpFailure(returnUrl);
-            }
-
-            // Success: record the consumed step and clear the failure window in one authoritative write,
-            // then complete the same persistent sign-in the password path builds.
-            await RecordTotpSuccessAsync(userId, matchedStep);
             return await CompletePasswordSignInAsync(user, returnUrl, isPersistent);
         }
 
-        // Wrong code: count it toward the persisted, per-user lockout (the security cap).
-        await _loginLockout.RegisterFailureAsync(userId);
+        if (outcome != Services.TotpCheckOutcome.WrongCode)
+        {
+            return TotpFailure(returnUrl);
+        }
 
+        // A wrong code already counted toward the persisted, per-user lockout (the security cap).
         // Then allow a few more tries within the same window by re-issuing the cookie with the attempt
         // counter advanced (a fat-finger UX affordance only), and bounce back to the challenge with a
         // generic error. Once the cap is hit the bridge is gone (cookie already deleted) and the user
@@ -165,39 +135,6 @@ public partial class AccountController
         {
             return false;
         }
-    }
-
-    /// <summary>
-    /// Loads the account the pending marker names, for the second leg of the password challenge.
-    /// </summary>
-    /// <remarks>
-    /// Deleted accounts are filtered out for the same reason
-    /// <c>IPasswordLoginService.FindByLoginUsernameAsync</c> filters them on the first leg: the two
-    /// legs are separate requests, and an account erased in between must not be able to finish
-    /// signing in on the strength of a marker minted moments earlier. A null here is indistinguishable
-    /// from a bad code to the caller, which is exactly what TotpFailure already guarantees.
-    /// </remarks>
-    private async Task<Core.Entities.User?> LoadTotpUserAsync(Guid userId)
-    {
-        await using var db = await _dbContextFactory.CreateDbContextAsync();
-        return await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null);
-    }
-
-    // On a successful TOTP verify, persist the consumed time-step (replay guard) and clear the lockout
-    // window (any successful auth resets it) in a single tracked write.
-    private async Task RecordTotpSuccessAsync(Guid userId, long matchedStep)
-    {
-        await using var db = await _dbContextFactory.CreateDbContextAsync();
-        var dbUser = await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
-        if (dbUser is null)
-        {
-            return;
-        }
-
-        dbUser.TotpLastUsedStep = matchedStep;
-        dbUser.FailedAuthCount = 0;
-        dbUser.LockoutUntil = null;
-        await db.SaveChangesAsync();
     }
 
     // Generic challenge failure: back to the sign-in page with the same non-specific error the password
