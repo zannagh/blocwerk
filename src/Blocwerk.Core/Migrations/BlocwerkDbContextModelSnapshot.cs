@@ -182,6 +182,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<bool>("LinkedOnWeb")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Subject")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -189,6 +192,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("WebConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 

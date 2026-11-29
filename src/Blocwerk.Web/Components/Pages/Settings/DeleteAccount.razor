@@ -247,6 +247,7 @@
         "github" => "GitHub",
         "google" => "Google",
         "microsoft" => "Microsoft",
+        "apple" => "Apple",
         _ => provider,
     };
 
@@ -267,6 +268,7 @@
                 error = reauthError switch
                 {
                     "not_yours" => "That sign-in belongs to a different account. Sign in with the provider linked to THIS account.",
+                    "apple_unconfirmed" => "Your Apple ID was linked in the Blocwerk app and isn't confirmed on the web yet. Use another sign-in method of this account.",
                     "unavailable" => "That sign-in provider isn't available on this installation.",
                     _ => "That didn't complete. Please try re-authenticating again.",
                 };
