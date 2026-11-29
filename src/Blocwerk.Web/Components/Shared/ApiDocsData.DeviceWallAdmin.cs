@@ -13,7 +13,7 @@ internal static partial class ApiDocsData
     private const string WallSettingsAnswer =
         "{\n  \"name\": \"The Attic\",\n  \"description\": null,\n  \"angle\": 40,\n  \"underMaintenance\": false,\n  \"myRole\": \"Admin\","
         + "\n  \"ownerId\": \"<guid>\",\n  \"photoSha\": \"<hex>\",\n  \"panelCount\": 1,\n  \"allowAnonymousKiosk\": false,"
-        + "\n  \"allowKioskKeyboardShortcuts\": false\n}";
+        + "\n  \"allowKioskKeyboardShortcuts\": false,\n  \"underMaintenanceByMe\": false\n}";
 
     private static ApiEndpointDoc[] DeviceWallAdminEndpoints =>
     [
