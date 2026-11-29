@@ -25,7 +25,8 @@ public sealed class GuestWriteGuardTests
         using var h = new WallTestHarness();
         var s = await GuestScenario.SeedAsync(h);
         h.ActingUser = s.Guest;
-        var projects = new BoulderProjectService(h.DbContextFactory, h.CurrentUser, NullLogger<BoulderProjectService>.Instance);
+        var projects = new BoulderProjectService(
+            h.DbContextFactory, h.CurrentUser, Substitute.For<Blocwerk.Core.Abstractions.IKioskContext>(), h.FeedbackService, NullLogger<BoulderProjectService>.Instance);
 
         await Refused(() => h.AttemptService.LogAttemptAsync(s.BoulderId, AttemptType.Send));
         await Refused(() => h.SessionService.StartSessionAsync(h.WallId));

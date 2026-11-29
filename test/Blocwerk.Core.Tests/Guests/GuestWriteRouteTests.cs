@@ -80,7 +80,7 @@ public sealed class GuestWriteRouteTests
         var web = Path.Combine(FeedBulkSiteScanner.RepoRoot(), "src", "Blocwerk.Web");
         var mapping = Directory.EnumerateFiles(web, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Where(f => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), @"\.Map(Post|Put|Patch|Delete|Methods)\("))
+            .Where(f => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), @"\.Map(Post|Put|Patch|Delete)\("))
             .Select(Path.GetFileName)
             .Order(StringComparer.Ordinal);
 

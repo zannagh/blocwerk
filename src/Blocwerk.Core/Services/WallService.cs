@@ -2097,7 +2097,7 @@ public partial class WallService : IWallService
             membership.Role = role;
             if (becomesGuest)
             {
-                await GuestDemotion.ApplyAsync(db, wall, membership);
+                await Access.GuestDemotion.ApplyAsync(db, wall, membership);
             }
 
             await db.SaveChangesAsync();
