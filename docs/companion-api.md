@@ -254,7 +254,7 @@ The native wall settings pages call the web settings card's own service calls. *
 
 | Route | Who | Body | Answer |
 | --- | --- | --- | --- |
-| `GET /api/v1/walls/{w}/settings` | members | none | `{ name, description, angle, underMaintenance, myRole: "Member"\|"Moderator"\|"Admin", ownerId, photoSha, panelCount, allowAnonymousKiosk, allowKioskKeyboardShortcuts }` |
+| `GET /api/v1/walls/{w}/settings` | members | none | `{ name, description, angle, underMaintenance, myRole: "Member"\|"Moderator"\|"Admin", ownerId, photoSha, panelCount, allowAnonymousKiosk, allowKioskKeyboardShortcuts, underMaintenanceByMe }` |
 | `PATCH /api/v1/walls/{w}/settings` | admins (the owner included) | any of `{ name, description, angle, underMaintenance, allowAnonymousKiosk, allowKioskKeyboardShortcuts }` | the settings, as `GET` |
 | `PUT /api/v1/walls/{w}/photo?clientRequestId=&autoDetect=true` | admins | the raw photo: `image/jpeg`, `image/png` or `image/heic` | `{ photoSha }` |
 | `PUT /api/v1/walls/{w}/members/{userId}/role` | admins | `{ role: "Member"\|"Moderator"\|"Admin" }` | `{ userId, role }` |
@@ -275,6 +275,7 @@ The native wall settings pages call the web settings card's own service calls. *
   - **Concurrency.** The route refuses a wall that already has a photo before it reads the body. The service (`UploadFirstPhotoAsync`) then checks again under a per-wall lock, so two concurrent uploads never both run hold detection; the second gets 409.
   - **HEIC.** Before conversion, the sizes in the HEIC header (its `ispe` boxes) are checked against the pixel limit: over it, or unreadable, is a 400. At most two `heif-convert` runs happen at once in the whole server, and further uploads wait their turn.
   - **Damaged photos.** A JPEG or PNG the sanitizer finds damaged is a 400.
+- **Update mode.** While `underMaintenance` is true, the web shows the wall only to the admin who turned it on (`underMaintenanceByMe: true`). Everyone else, other admins included, gets "This wall is currently being updated", as the 3D view does. The app hides the wall the same way when `underMaintenance && !underMaintenanceByMe`.
 - **Role.** Admins set any member's role through `SetMemberRoleAsync`. The owner's role can never be changed (403, now refused in the service for the web too). An unknown member is a 404 `{ message: "Member not found" }`.
 
 ## iPhone scan setting and deleting a wall

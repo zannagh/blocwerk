@@ -14,6 +14,10 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="PanelCount">The live panels of the wall.</param>
 /// <param name="AllowAnonymousKiosk">True when the wall's kiosk may set boulders without anybody picked.</param>
 /// <param name="AllowKioskKeyboardShortcuts">True when the wall's kiosk takes keyboard shortcuts.</param>
+/// <param name="UnderMaintenanceByMe">
+/// True while the wall is in update mode and the caller is the admin who turned it on. The web shows the wall only to
+/// that admin; everyone else, other admins included, gets "This wall is currently being updated".
+/// </param>
 public sealed record DeviceWallSettingsResponse(
     string Name,
     string? Description,
@@ -24,4 +28,5 @@ public sealed record DeviceWallSettingsResponse(
     string? PhotoSha,
     int PanelCount,
     bool AllowAnonymousKiosk,
-    bool AllowKioskKeyboardShortcuts);
+    bool AllowKioskKeyboardShortcuts,
+    bool UnderMaintenanceByMe);

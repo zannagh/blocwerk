@@ -77,6 +77,28 @@ public sealed class DeviceWallSettingsControllerTests
         Assert.Equal(400, refusal.StatusCode);
     }
 
+    [Fact]
+    public async Task UpdateMode_IsTheEnablingAdminsOnly()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var otherAdmin = await h.AddMemberAsync("admin@test", WallRole.Admin);
+        var member = await h.AddMemberAsync("member@test", WallRole.Member);
+
+        var enabled = Settings(await Controller(h).PatchSettings(h.WallId, Json("""{ "underMaintenance": true }"""), default));
+        Assert.Equal((true, true), (enabled.UnderMaintenance, enabled.UnderMaintenanceByMe));
+
+        h.ActingUser = otherAdmin;
+        var asOtherAdmin = Settings(await Controller(h).GetSettings(h.WallId, default));
+        Assert.Equal((true, false), (asOtherAdmin.UnderMaintenance, asOtherAdmin.UnderMaintenanceByMe));
+        h.ActingUser = member;
+        Assert.False(Settings(await Controller(h).GetSettings(h.WallId, default)).UnderMaintenanceByMe);
+
+        h.ActingUser = h.Owner;
+        var off = Settings(await Controller(h).PatchSettings(h.WallId, Json("""{ "underMaintenance": false }"""), default));
+        Assert.Equal((false, false), (off.UnderMaintenance, off.UnderMaintenanceByMe));
+    }
+
     [Theory]
     [InlineData("""{ "angle": 91 }""")]
     [InlineData("""{ "angle": "steep" }""")]
