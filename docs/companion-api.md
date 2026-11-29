@@ -304,9 +304,9 @@ The native wall settings pages call the web settings card's own service calls. *
 - **Update mode.** While `underMaintenance` is true, the web shows the wall only to the admin who turned it on (`underMaintenanceByMe: true`). Everyone else, other admins included, gets "This wall is currently being updated", as the 3D view does. The app hides the wall the same way when `underMaintenance && !underMaintenanceByMe`.
 - **Role.** Admins set any member's role through `SetMemberRoleAsync`. The owner's role can never be changed (403, now refused in the service for the web too). An unknown member is a 404 `{ message: "Member not found" }`.
 
-## iPhone scan setting and deleting a wall
+## 3D scan updates and deleting a wall
 
-The settings' "iPhone scan" card and the danger zone call the web's own services. **Device key only**, `no-store`, and refusals are `{ message }`. A wall the caller is not a member of is a bare 404.
+The settings' "3D scan updates" switch and the danger zone call the web's own services. **Device key only**, `no-store`, and refusals are `{ message }`. A wall the caller is not a member of is a bare 404.
 
 | Route | Who | Body | Answer |
 | --- | --- | --- | --- |
@@ -315,9 +315,25 @@ The settings' "iPhone scan" card and the danger zone call the web's own services
 | `DELETE /api/v1/walls/{w}/scans/{scanId}` | administrators of the installation | none | 204 |
 | `DELETE /api/v1/walls/{w}` | the wall's **owner** | `{ confirmName }` | 204 |
 
-- **Mode.** The mode goes through `IWallUpdateModeService`, and the scan list through `IWallScanService.ListAsync` (the ten most recent scans, newest first). Once a scan has been applied to the wall, going back to `Panels` is a 409 with the service's message; `canSwitchToPanels` says so beforehand. An unknown mode is a 400.
+- **The switch.** "3D scan updates" is `mode`: `Scan` is on, `Panels` (the default) is off. Only a wall with it on takes 3D scan packages. It goes through `IWallUpdateModeService`, and the scan list through `IWallScanService.ListAsync` (the ten most recent scans, newest first). Once a scan has been applied to the wall, going back to `Panels` is a 409 with the service's message; `canSwitchToPanels` says so beforehand. An unknown mode is a 400.
 - **Removing a scan.** This calls `IWallScanService.DeleteAsync`, for administrators of the installation only (`mayDeleteScans`). A wall member who isn't one gets 403, and anyone else 404. A refusal that lands between the check and the delete (a demotion, a kiosk session) is also a 403. Only a received scan can be removed: an open upload is a 409, and an unknown scan is a 404 `{ message }`. The same delete under `/api/walls/{w}/scans/{id}` stays as it was; this route is its device-key alias.
 - **Deleting the wall.** This calls `IWallService.DeleteWallAsync`. The web shows the button to admins, but the service deletes only for the owner, so this route is for the owner only: another admin gets 403. `confirmName` must equal the wall's name, compared exactly (case included) after trimming surrounding spaces on both, as the web's confirmation field does; otherwise it is a 400 and nothing is deleted. The web now shows the danger card to the owner only; other admins leave the wall instead. Leaving a wall and removing a member are `POST /api/v1/walls/{w}/leave` and `DELETE /api/v1/walls/{w}/members/{userId}`, in their own PR.
+
+### Uploading a 3D scan
+
+The package format, limits and settings are in [scan-package.md](scan-package.md). A device key is a personal key, so
+these routes take it when it may write. For the wall's owner, admins and moderators, and administrators of the installation.
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `POST /api/walls/{w}/scans` | `manifest.json` (`application/json`, ≤ 64 MiB), stored as sent | `{ scanId, wallId, status, stage, missing[], totalFiles, totalBytes, receivedBytes }` |
+| `PUT /api/walls/{w}/scans/{scanId}/files/{name}` | one file of `files` or `rawFiles`, raw; optional `X-Content-SHA256` | `{ scanId, name, bytes, status }`; 422 wrong bytes or hash |
+| `POST /api/walls/{w}/scans/{scanId}/commit` | `{}` (`application/json`) | the state, `received`; 409 with the missing files |
+| `GET /api/walls/{w}/scans/{scanId}` | none | the state |
+
+Refusals here are `{ message, problems[] }`. All of them are 409 while the wall's "3D scan updates" switch is off. A
+package is at most 14 GiB (files and raw files together). Moderators may upload but cannot read the switch (`scan-mode`
+is for admins): they learn it from the 409.
 
 ## Wall activity, leaderboard, temperature and look-over
 

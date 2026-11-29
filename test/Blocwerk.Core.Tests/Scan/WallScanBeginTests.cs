@@ -2,11 +2,13 @@
 // See License in the project root for license information.
 
 using System.Security.Claims;
+using System.Text;
 using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Tests.Refresh;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -37,13 +39,39 @@ public class WallScanBeginTests
     public async Task AManifestOverTheLimitWithoutAContentLength_Is413()
     {
         var scans = Substitute.For<IWallScanService>();
-        var body = new byte[ScanPackageLimits.MaxManifestBytes + 1];
+        var body = new byte[ScanPackageLimits.DefaultMaxManifestBytes + 1];
         Array.Fill(body, (byte)' ');
 
         var result = await WallScanEndpoints.BeginAsync(Guid.NewGuid(), Json(new MemoryStream(body)), scans, None);
 
         Assert.Equal(StatusCodes.Status413PayloadTooLarge, Assert.IsType<JsonHttpResult<ScanErrorResponse>>(result).StatusCode);
         await scans.DidNotReceiveWithAnyArgs().BeginAsync(default, default!, default);
+    }
+
+    [Fact]
+    public async Task TheManifestLimit_IsTheInstanceSetting()
+    {
+        var scans = Substitute.For<IWallScanService>();
+        var http = Json(new MemoryStream(new byte[101]));
+        http.RequestServices = new ServiceCollection().AddSingleton(new ScanUploadOptions { MaxManifestBytes = 100 }).BuildServiceProvider();
+
+        var result = await WallScanEndpoints.BeginAsync(Guid.NewGuid(), http, scans, None);
+
+        Assert.Equal(StatusCodes.Status413PayloadTooLarge, Assert.IsType<JsonHttpResult<ScanErrorResponse>>(result).StatusCode);
+        await scans.DidNotReceiveWithAnyArgs().BeginAsync(default, default!, default);
+    }
+
+    [Fact]
+    public async Task TheService_GetsTheManifestTextAsSent_WithoutAByteOrderMark()
+    {
+        var scans = Substitute.For<IWallScanService>();
+        const string sent = "{ \"unknown\" : \"\u00e4\",  \"schemaVersion\":\"blocwerk-scan/1\" }\n";
+        byte[] body = [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes(sent)];
+        var wallId = Guid.NewGuid();
+
+        await WallScanEndpoints.BeginAsync(wallId, Json(new MemoryStream(body)), scans, None);
+
+        await scans.Received(1).BeginAsync(wallId, sent, Arg.Any<CancellationToken>());
     }
 
     [Fact]

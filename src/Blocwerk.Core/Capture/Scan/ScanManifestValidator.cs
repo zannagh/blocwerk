@@ -6,7 +6,7 @@ namespace Blocwerk.Core.Capture.Scan;
 /// <summary>
 /// Checks a <c>blocwerk-scan/1</c> manifest before a byte of the package is taken: schema version, identity, the HEVC
 /// format and size, the exposure lock (whole recording or per segment), the optional wall box reach and coverage, the
-/// file list (names, sizes, hashes, totals), segments, every frame's timestamp, pose
+/// file lists (names, sizes, hashes, totals; <c>rawFiles</c> for the raw streams), segments, every frame's timestamp, pose
 /// and intrinsics, the depth samples and the mesh, and that every listed file is used and every used file listed.
 /// Returns plain sentences naming the field (empty = valid).
 /// </summary>
@@ -15,7 +15,8 @@ public static partial class ScanManifestValidator
     private const double Eps = 1e-6;
 
     /// <summary>Validates <paramref name="m"/> for an upload to <paramref name="wallId"/>.</summary>
-    public static IReadOnlyList<string> Validate(ScanManifest m, Guid wallId)
+    public static IReadOnlyList<string> Validate(
+        ScanManifest m, Guid wallId, long maxPackageBytes = ScanPackageLimits.DefaultMaxPackageBytes)
     {
         var errors = new ScanManifestErrors();
         if (m.SchemaVersion != ScanPackageLimits.SchemaV1)
@@ -37,6 +38,8 @@ public static partial class ScanManifestValidator
         CheckDepth(m.Depth, m.Frames?.Count ?? 0, segments, files, errors);
         CheckMesh(m.Mesh, files, errors);
         CheckUnreferenced(m, files, errors);
+        CheckRawFiles(m.RawFiles, errors);
+        CheckPackageSize(m, maxPackageBytes, errors);
         return errors.ToList();
     }
 

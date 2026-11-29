@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Blocwerk.Core.Capture.Scan;
 
-/// <summary>The file list, the mesh, and the cross-check that every file is used and every used file listed.</summary>
+/// <summary>The file lists, the package size, the mesh, and the cross-check that every file is used and every used file listed.</summary>
 public static partial class ScanManifestValidator
 {
     private static Dictionary<string, ScanFileEntry> CheckFiles(IReadOnlyList<ScanFileEntry>? files, ScanManifestErrors errors)
@@ -17,30 +17,71 @@ public static partial class ScanManifestValidator
             return valid;
         }
 
-        long total = 0;
         foreach (var file in files)
         {
-            if (CheckFile(file, errors) && !valid.TryAdd(file.Name!, file))
+            if (!CheckFile(file, errors))
+            {
+                continue;
+            }
+
+            if (ScanFileNames.KindOf(file!.Name) == ScanFileKind.Raw)
+            {
+                errors.Add($"files lists {file.Name}; raw streams belong in rawFiles.");
+            }
+            else if (!valid.TryAdd(file!.Name!, file))
             {
                 errors.Add($"files lists {file.Name} twice.");
             }
-
-            total += Math.Max(0, file.Bytes ?? 0);
-        }
-
-        if (total > ScanPackageLimits.MaxTotalBytes)
-        {
-            errors.Add($"The package is {total / (1024 * 1024)} MB; at most {ScanPackageLimits.MaxTotalBytes / (1024 * 1024)} MB are taken.");
         }
 
         return valid;
     }
 
-    private static bool CheckFile(ScanFileEntry file, ScanManifestErrors errors)
+    /// <summary>Optional; when sent, only <c>raw/</c> files, each once.</summary>
+    private static void CheckRawFiles(IReadOnlyList<ScanFileEntry>? files, ScanManifestErrors errors)
     {
-        if (ScanFileNames.KindOf(file.Name) == ScanFileKind.Invalid)
+        if (files is null)
         {
-            errors.Add($"\"{file.Name}\" is not a package file name (video/*.mov|mp4, depth/*.png, confidence/*.png, mesh/*.ply).");
+            return;
+        }
+
+        if (files.Count > ScanPackageLimits.MaxRawFiles)
+        {
+            errors.Add($"rawFiles may list at most {ScanPackageLimits.MaxRawFiles} files.");
+            return;
+        }
+
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var file in files)
+        {
+            if (ScanFileNames.KindOf(file?.Name) != ScanFileKind.Raw)
+            {
+                errors.Add($"rawFiles: \"{file?.Name}\" is not a raw/* file name.");
+            }
+            else if (CheckFile(file, errors) && !names.Add(file!.Name!))
+            {
+                errors.Add($"rawFiles lists {file.Name} twice.");
+            }
+        }
+    }
+
+    private static void CheckPackageSize(ScanManifest m, long maxBytes, ScanManifestErrors errors)
+    {
+        var entries = (m.Files ?? []).Concat(m.RawFiles ?? []).Take(ScanPackageLimits.MaxFiles + ScanPackageLimits.MaxRawFiles);
+
+        // Each entry is capped by its kind before it is added, so the sum cannot overflow.
+        var total = entries.Sum(f => Math.Clamp(f?.Bytes ?? 0, 0, ScanPackageLimits.MaxVideoFileBytes));
+        if (total > maxBytes)
+        {
+            errors.Add($"The package is {total / (1024 * 1024)} MB; at most {maxBytes / (1024 * 1024)} MB are taken.");
+        }
+    }
+
+    private static bool CheckFile(ScanFileEntry? file, ScanManifestErrors errors)
+    {
+        if (file is null || ScanFileNames.KindOf(file.Name) == ScanFileKind.Invalid)
+        {
+            errors.Add($"\"{file?.Name}\" is not a package file name (video/*.mov|mp4, depth/*.png, confidence/*.png, mesh/*.ply, raw/*).");
             return false;
         }
 

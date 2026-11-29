@@ -39,13 +39,13 @@ internal static partial class ApiDocsData
             "{\n  \"userId\": \"<guid>\",\n  \"role\": \"Moderator\"\n}",
             WallAdminNotes + " role is Member, Moderator, Admin or Guest (read-only: every write to the wall is then refused "
                 + "with 403). The owner's role can't be changed, and you can't take your own admin role away (403)."),
-        new("GET", "/api/v1/walls/{wallId}/scan-mode", "The wall's update mode (Panels or Scan), its recent scans and whether you may remove them.",
+        new("GET", "/api/v1/walls/{wallId}/scan-mode", "The \"3D scan updates\" switch (mode Scan = on, Panels = off, the default), recent scans and whether you may remove them.",
             [WallParam],
             null,
             "{\n  \"mode\": \"Scan\",\n  \"canSwitchToPanels\": true,\n  \"scans\": [ { \"scanId\": \"<guid>\", \"createdAt\": \"…\", \"totalBytes\": 1048576 } ],"
                 + "\n  \"mayDeleteScans\": false\n}",
             WallAdminNotes),
-        new("PUT", "/api/v1/walls/{wallId}/scan-mode", "Set the update mode; back to Panels is refused (409) once a scan has been applied.",
+        new("PUT", "/api/v1/walls/{wallId}/scan-mode", "Switch \"3D scan updates\" on (Scan) or off (Panels); off is refused (409) once a scan has been applied.",
             [WallParam],
             "{\n  \"mode\": \"Scan\"\n}",
             null,

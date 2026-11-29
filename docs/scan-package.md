@@ -1,4 +1,4 @@
-# iPhone scan package, schema `blocwerk-scan/1`
+# 3D scan package, schema `blocwerk-scan/1`
 
 What the companion app uploads for a wall update by iPhone scan, and how. The server checks every manifest with
 `ScanManifestValidator` (`src/Blocwerk.Core/Capture/Scan/`) before it takes a byte of the package; its tests
@@ -16,9 +16,14 @@ video/seg0-000.mov         HEVC, 1280×720 up to 3840×2160, about 60 s per piec
 depth/d000123.png          16-bit greyscale PNG, millimetres, 0 = no value
 confidence/d000123.png     8-bit greyscale PNG, 0/1/2
 mesh/arkit.ply             binary PLY, metres, ARKit world, with classification
+raw/imu-gyro.csv, …        raw streams (IMU at 100 Hz, session events, mesh anchor changes)
 ```
 
-A file name is one of these four folders and `[A-Za-z0-9_-]{1,64}` plus the folder's extension; nothing else is taken.
+A file name is one of these five folders and `[A-Za-z0-9_-]{1,64}` plus the folder's extension (under `raw/`, any
+extension of 1–8 lowercase letters or digits except `part`); nothing else is taken. The server stores and hash-checks
+the raw streams and does not read them.
+
+The app writes about 370–385 MB a minute; 30 minutes are about 12 GB.
 
 ## manifest.json
 
@@ -37,24 +42,54 @@ A file name is one of these four folders and `[A-Za-z0-9_-]{1,64}` plus the fold
 | `referencePlane` | `{point: [x,y,z], normal: [x,y,z]}`, optional | the wall's plane: a point on it within 100 m and its normal, finite and not of zero length (any length; the server normalises it) |
 | `wallBoxReach` | `{frontMeters, backMeters}`, optional | how far the wall reaches in front of and behind its plane (overhangs), each 0–20 m |
 | `coverage` | `{percentGreen, patchSizeMeters, bins}`, optional | the app's coverage summary: `percentGreen` 0–100, `patchSizeMeters` > 0 and ≤ 10, `bins` an object of patch counts ≥ 0 by viewing direction: `frontal`, `fromLeft`, `fromRight`, `fromAbove`, `fromBelow`, `lookingUp` (other names are accepted; at most 32 bins, names ≤ 64 chars) |
-| `segments[]` | `{id, startTime, endTime, videos[]: {file, startTime}, exposureLock?}` | 1–64, unique ids, start < end, ≤ 30 min, at least one video piece each. `exposureLock` optional: the same fields as the top-level one plus the flags `exposureLocked`, `whiteBalanceLocked`, `focusLocked` (bools, optional), checked like it |
-| `frames[]` | `{t, segment, pose[16], intrinsics: {fx, fy, cx, cy}, tracking, camera?}` | every video frame, 1–36 000; `t` inside its segment and increasing; `pose` column-major camera-to-world, rigid (orthonormal, det +1, bottom row 0 0 0 1), within 100 m; intrinsics in px of the declared `video` size (focal 0.3–3 × width, fx ≈ fy within 5 %, principal point in the middle half); `tracking` `normal`, `limited` or `notAvailable`; `camera` optional `{lensPosition, iso, exposureDurationSeconds, whiteBalanceGains: [r, g, b]}`, the frame's own settings to verify the lock held (same ranges as the lock) |
+| `segments[]` | `{id, startTime, endTime, videos[]: {file, startTime}, exposureLock?}` | 1–64, unique ids, start < end, ≤ 60 min, at least one video piece each. `exposureLock` optional: the same fields as the top-level one plus the flags `exposureLocked`, `whiteBalanceLocked`, `focusLocked` (bools, optional), checked like it |
+| `frames[]` | `{t, segment, pose[16], intrinsics: {fx, fy, cx, cy}, tracking, camera?}` | every video frame, 1–120 000; `t` inside its segment and increasing; `pose` column-major camera-to-world, rigid (orthonormal, det +1, bottom row 0 0 0 1), within 100 m; intrinsics in px of the declared `video` size (focal 0.3–3 × width, fx ≈ fy within 5 %, principal point in the middle half); `tracking` `normal`, `limited` or `notAvailable`; `camera` optional `{lensPosition, iso, exposureDurationSeconds, whiteBalanceGains: [r, g, b]}`, the frame's own settings to verify the lock held (same ranges as the lock) |
 | `depth[]` | `{t, segment, file, confidenceFile, width, height}` | at a lower rate than the frames, at least one, no more than there are frames; sides 1–1024 px |
 | `mesh` | `{file}` | `mesh/*.ply` |
-| `files[]` | `{name, bytes, sha256}` | 1–20 000 files, sha256 lowercase hex; video ≤ 1 GiB, depth/confidence ≤ 2 MiB, mesh ≤ 512 MiB, package ≤ 4 GiB; every file used by the manifest and every used file listed |
+| `files[]` | `{name, bytes, sha256}` | 1–40 000 video, depth, confidence and mesh files, sha256 lowercase hex; video ≤ 1 GiB, depth/confidence ≤ 2 MiB, mesh ≤ 512 MiB; every file used by the manifest and every used file listed |
+| `rawFiles[]` | `{name, bytes, sha256}`, optional | at most 64 `raw/` files, each ≤ 512 MiB; uploaded and checked like `files[]`; nothing else has to name them |
+| anything else | any JSON, optional | e.g. `capture` (how the app recorded). Not read |
+
+`files[]` and `rawFiles[]` together are at most the package limit (14 GiB by default).
+
+The server stores the manifest **as sent** (a UTF-8 byte order mark aside): fields it does not read, at any depth, are
+kept. The scan's wall is the URL's; a manifest without `wallId` is stored without one.
+
+## Instance settings
+
+| Setting (`Blocwerk:Scan:…` or environment) | Default | Range |
+|---|---|---|
+| `MaxPackageGb` / `SCAN__MAXPACKAGEGB` | 14 (GiB) | 1–1000 |
+| `MaxManifestMb` / `SCAN__MAXMANIFESTMB` | 64 (MiB) | 1–256 |
+| `MaxGbPerUser` / `SCAN__MAXGBPERUSER` | 45 (GiB) | 1–10000; keep it at least the package limit |
+| `UserWindowDays` / `SCAN__USERWINDOWDAYS` | 30 | 1–365 |
+| `MaxWaitingPerWall` / `SCAN__MAXWAITINGPERWALL` | 3 | 1–100 |
+
+## Hosting
+
+- Each file is its own request, streamed to disk (nothing is buffered in memory or `/tmp`). A proxy or ingress in front
+  must let a body of **1 GiB** through (a video piece; about 350 MB as the app records), and the manifest (64 MiB). It
+  should not buffer request bodies, and must not cut a request off for taking long: a video piece on a slow connection
+  takes many minutes. The server drops an upload only when it falls under 16 kB/s.
+- The files stay on the volume of the capture store (`WALLIMAGE__STORAGEPATH`, `captures/scans/`). A full 30 minute scan
+  is about 12 GB, and a wall may hold 3 received ones: size the volume (and its backups) for that.
+- A begin needs the whole package plus 2 GiB free, and every `PUT` needs its file, with the files streaming in beside
+  it, plus 2 GiB.
 
 ## Upload
 
 All under `/api/walls/{wallId}/scans`, JSON, `Authorization: Bearer bwk_…` (a personal API key with write access) or the
 browser session. Only the wall's owner, admins and moderators, and administrators of the installation, may upload; the
-wall must have "iPhone scan" switched on in its settings. Wall keys, kiosk keys, share links and visitors are refused.
+wall must have "3D scan updates" switched on in its settings (off by default; the wall's owner and admins switch it, in
+the web or with `PUT /api/v1/walls/{wallId}/scan-mode`). Begin, every `PUT` and the commit are 409 while it is off, so
+switching it off stops an open upload; a received scan stays. Wall keys, kiosk keys, share links and visitors are refused.
 Per user and key (or browser session) 200 requests a second with bursts of 4000, enough for a phone sending about 20
 files at a time with retries; 429 with `Retry-After: 1` beyond. The `POST`s need `Content-Type: application/json` (an
 empty or `{}` body for the commit); anything else is 415.
 
 Only the user who began a scan, or an administrator of the installation, may begin it again, send its files or commit
 it (403 otherwise). Received scans are kept until processing applies them, so a wall may hold 3 received scans that are
-not applied yet, and a user may commit 20 GB of scans in any 30 days over all walls (`Blocwerk:Scan:MaxWaitingPerWall`,
+not applied yet, and a user may commit 45 GB of scans in any 30 days over all walls (`Blocwerk:Scan:MaxWaitingPerWall`,
 `MaxGbPerUser`, `UserWindowDays`); a begin, or a commit that would go over, is 409 until a site admin removes a waiting
 scan (the remove button in the wall's settings scan list). A user may have 2 uploads open at a time, a wall 4; another begin is 409 until one is committed or
 removed. Free space is checked at the begin and on every `PUT` (409 when the server would run short). The files of one
@@ -62,14 +97,15 @@ scan may be sent in parallel.
 
 | Call | Answer |
 |---|---|
-| `POST /` with the manifest (≤ 16 MB; the app's ten minutes at 30 fps are about 11 MB) | 200 with the state; 400 with `problems[]` for an invalid manifest; 403/409 for a caller who may not upload or a wall not set to iPhone scan, before the manifest is read; 409 when the `scanId` is taken or a limit below is reached; 429 while another begin of the same user runs |
+| `POST /` with the manifest (≤ 64 MiB; 15 minutes at 30 fps are about 13 MB) | 200 with the state; 400 with `problems[]` for an invalid manifest; 403/409 for a caller who may not upload or a wall with "3D scan updates" off, before the manifest is read; 409 when the `scanId` is taken or a limit below is reached; 429 while another begin of the same user runs |
 | `PUT /{scanId}/files/{name}` raw body, optional `X-Content-SHA256` | 200 with `{scanId, name, bytes, status: "received"}` for that file only; a file already received is not read again; 422 for wrong bytes or hash; 413 when longer than the manifest says |
 | `POST /{scanId}/commit` | 200 with status `received`; 409 with the missing files in `problems[]` |
 | `GET /{scanId}` | 200 with the state |
 | `DELETE /{scanId}` | site admins only: removes a received scan and its files (200); 409 for an upload still open |
 
 The state is `{scanId, wallId, status: "uploading"|"received", stage, missing[], totalFiles, totalBytes, receivedBytes}`.
-After an interruption, `POST` the same manifest again and send exactly `missing[]`. A received scan shows on the wall's
+After an interruption, `POST` the same manifest again and send exactly `missing[]`. Resuming is per file: a file cut off
+part way is sent again from its start. A received scan shows on the wall's
 3D capture list as "Received, waiting for processing". An upload left unfinished for the import retention period
 (`ImportStagingDays`, default 3 days) is removed by the capture retention, even while retention is a dry run (it is the
 server's own staging, not anybody's data); a received scan, and the point cloud that
