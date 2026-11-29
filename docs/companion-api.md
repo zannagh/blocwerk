@@ -309,6 +309,14 @@ The web wall page's read-only cards, from the page's own services. **Device key 
 - **Temperature.** `range` is `24h`, `7d`, `30d`, `1y` or `all` (400 otherwise). The windows and bucket widths are the web chart's (`WallTemperatureWindow`, now shared with the web panel): 120 buckets for the day and 96 for wider windows. A bucket with no readings is absent and drawn as a gap. With `all` and no readings, `from` is null and `buckets` empty.
 - **Look-over.** This is `IWallLookOverService.GetStateAsync`, the banner. While `pending` is true, admins and moderators (`canLookOver`) get the headline numbers; everyone else gets "This wall was updated recently." Update mode is `underMaintenance` in `GET /api/v1/walls/{w}/settings`, which members may read.
 
+## Update mode
+
+While an admin has a wall in update mode, the web shows "This wall is currently being updated" instead of the wall, its boulders and its 3D view to everyone except that admin, including other admins, members and share links. The app and the offline client follow the same rule from their documents, so it holds offline too:
+
+- The **wall document** carries `underMaintenance: bool` and `maintenanceByUserId: guid | null`. The id is the admin who turned update mode on, and it is set only while `underMaintenance` is true. It is the one user id a data document carries. Turning update mode on or off writes a `wall.updated` row, so the document is read again.
+- The **mine document** (`/api/v1/me/walls/{w}/mine`) carries `viewerId: guid`, the reader's own id. It is absent from an older server's document. The offline client keeps it in its marks row because it cannot derive the id from its partition label. The app already knows its user's id.
+- **Hide the wall when** `underMaintenance && maintenanceByUserId != <own user id>`. A missing own id counts as "not the admin", as on the web for a share link.
+
 ## Boulder actions: publish, archive, grade proposals, variants
 
 The web boulder page's buttons, through `IBoulderService`. **Device key only**, `no-store`; writes count in the key's write bucket and the read in its sync bucket. A wall the caller is not a member of, an unknown boulder and a boulder of another wall answer 404. Refusals are `{ message }`. Publish, archive and the links are absolute, so a retry sets the same state again. A proposal may carry a `clientRequestId`: a queued proposal retried after a newer one then answers the current state instead of putting its older grade back. An accept names the grade the caller saw.

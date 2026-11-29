@@ -44,6 +44,13 @@ public abstract class CachedWallPage : ComponentBase, IDisposable
     /// <summary>Gets the browser facts (the defaults until read).</summary>
     protected ClientViewFacts Facts { get; private set; } = ClientViewFacts.Default;
 
+    /// <summary>
+    /// Gets a value indicating whether the wall is in update mode and the viewer is not the admin who turned it on (the
+    /// Server's rule). The viewer's id comes from their own mine document; a share link or kiosk has none and is hidden.
+    /// </summary>
+    protected bool HiddenForUpdate =>
+        Wall?.Wall is { UnderMaintenance: true } doc && Wall.Mine.ViewerId != doc.MaintenanceByUserId;
+
     /// <inheritdoc />
     public void Dispose()
     {

@@ -20,9 +20,16 @@ public sealed class MineMarks
     /// <param name="ticks">The viewer's log per boulder.</param>
     /// <param name="favourites">The viewer's favourites.</param>
     /// <param name="projects">The viewer's projects, or null for none.</param>
-    public MineMarks(string? cursor, IEnumerable<MineDocumentTick> ticks, IEnumerable<Guid> favourites, IEnumerable<Guid>? projects = null)
+    /// <param name="viewerId">The viewer's own user id, or null when the marks do not say it (an older server).</param>
+    public MineMarks(
+        string? cursor,
+        IEnumerable<MineDocumentTick> ticks,
+        IEnumerable<Guid> favourites,
+        IEnumerable<Guid>? projects = null,
+        Guid? viewerId = null)
     {
         Cursor = cursor;
+        ViewerId = viewerId;
         this.ticks = ticks.GroupBy(t => t.BoulderId).ToDictionary(g => g.Key, g => g.Last());
         this.favourites = favourites.ToHashSet();
         this.projects = (projects ?? []).ToHashSet();
@@ -34,18 +41,22 @@ public sealed class MineMarks
     /// <summary>Gets the feed cursor the marks were read at.</summary>
     public string? Cursor { get; }
 
+    /// <summary>Gets the viewer's own user id, or null (no marks, or an older server).</summary>
+    public Guid? ViewerId { get; }
+
     /// <summary>Gets the number of boulders with a log entry.</summary>
     public int Count => ticks.Count;
 
     /// <summary>The marks of a stored mine row.</summary>
     /// <param name="row">The row.</param>
     /// <returns>Its marks.</returns>
-    public static MineMarks From(StoreMineRow row) => new(row.Cursor, row.Ticks, row.Favourites, row.Projects);
+    public static MineMarks From(StoreMineRow row) => new(row.Cursor, row.Ticks, row.Favourites, row.Projects, row.ViewerId);
 
     /// <summary>The marks of a fetched mine document (the sync loop, PR 3.12).</summary>
     /// <param name="document">The document.</param>
     /// <returns>Its marks.</returns>
-    public static MineMarks From(MineDocument document) => new(document.Cursor, document.Ticks, document.Favourites, document.Projects);
+    public static MineMarks From(MineDocument document) =>
+        new(document.Cursor, document.Ticks, document.Favourites, document.Projects, document.ViewerId);
 
     /// <summary>The viewer's log on a boulder, or null.</summary>
     /// <param name="boulderId">The boulder.</param>

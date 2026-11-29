@@ -26,16 +26,9 @@
 {
     <p class="loading">Loading...</p>
 }
-else if (_wall.UnderMaintenance && _currentUserId != _wall.MaintenanceByUserId)
+else if (WallUpdateModeNotice.HidesFrom(_wall, _currentUserId))
 {
-    @* Update mode: hide the wall from everyone except the admin who enabled it. *@
-    <SectionContent SectionName="TopBarTitle">@_wall.Name</SectionContent>
-
-    <div class="maintenance-notice">
-        <div class="maintenance-icon">🛠️</div>
-        <h2>This wall is currently being updated</h2>
-        <p>@_wall.Name is being updated right now. Please check back in a little while.</p>
-    </div>
+    <WallUpdateModeNotice WallName="@_wall.Name" />
 }
 else
 {

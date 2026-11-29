@@ -25,6 +25,10 @@ namespace Blocwerk.Contracts.Mine;
 /// The reader's own star ratings on the wall's boulders, by boulder id (absent from a document of an older server). The
 /// feed's <c>rating.mine</c> rows tell the reader to read the document again.
 /// </param>
+/// <param name="ViewerId">
+/// The reader's own user id (absent from an older server's document). The <c>wall</c> document names the admin who put the
+/// wall in update mode; the reader compares that with this id to know whether the wall is theirs to see.
+/// </param>
 public sealed record MineDocument(
     int V,
     Guid WallId,
@@ -33,4 +37,5 @@ public sealed record MineDocument(
     IReadOnlyList<MineDocumentTick> Ticks,
     IReadOnlyList<Guid> Favourites,
     IReadOnlyList<Guid>? Projects = null,
-    IReadOnlyList<MineDocumentRating>? Ratings = null);
+    IReadOnlyList<MineDocumentRating>? Ratings = null,
+    Guid? ViewerId = null);
