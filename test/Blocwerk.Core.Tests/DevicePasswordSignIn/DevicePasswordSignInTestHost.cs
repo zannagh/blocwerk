@@ -52,7 +52,7 @@ internal sealed class DevicePasswordSignInTestHost : IAsyncDisposable
 
     public HttpClient Client { get; }
 
-    public static async Task<DevicePasswordSignInTestHost> StartAsync(bool enabled = true)
+    public static async Task<DevicePasswordSignInTestHost> StartAsync(bool enabled = true, bool kiosk = false)
     {
         var harness = new WallTestHarness();
         var passwords = new CountingPasswordService();
@@ -65,7 +65,12 @@ internal sealed class DevicePasswordSignInTestHost : IAsyncDisposable
         builder.Services.AddSingleton<IDbContextFactory<BlocwerkDbContext>>(harness.DbContextFactory);
         builder.Services.AddSingleton<IPasswordService>(passwords);
         builder.Services.AddSingleton<ITotpService>(totp);
-        builder.Services.AddScoped(_ => Substitute.For<IKioskContext>());
+        builder.Services.AddScoped(_ =>
+        {
+            var context = Substitute.For<IKioskContext>();
+            context.IsKiosk.Returns(kiosk);
+            return context;
+        });
         builder.Services.AddScoped<IPasswordLoginService, PasswordLoginService>();
         builder.Services.AddScoped<ILoginLockoutService, LoginLockoutService>();
         builder.Services.AddScoped<PasswordCredentialCheck>();
@@ -136,6 +141,26 @@ internal sealed class DevicePasswordSignInTestHost : IAsyncDisposable
         };
         request.Headers.Add(AddressHeader, address);
         return Client.SendAsync(request);
+    }
+
+    /// <summary>Posts <paramref name="json"/> as it is, malformed or not.</summary>
+    public Task<HttpResponseMessage> SendRawAsync(string json, string address = "10.0.0.1")
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, Route)
+        {
+            Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Add(AddressHeader, address);
+        return Client.SendAsync(request);
+    }
+
+    /// <summary>Sets the account's failure count, as earlier wrong tries would have.</summary>
+    public async Task SetFailuresAsync(Guid userId, int failures)
+    {
+        await using var db = Harness.CreateContext();
+        var user = await db.Users.FirstAsync(u => u.Id == userId);
+        user.FailedAuthCount = failures;
+        await db.SaveChangesAsync();
     }
 
     public async ValueTask DisposeAsync()
