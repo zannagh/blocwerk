@@ -10,4 +10,5 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Role">Admin, Moderator, Member or Guest.</param>
 /// <param name="IsOwner">True for the wall's owner (the web shows "Owner" in place of the role).</param>
 /// <param name="JoinedAt">When they joined; the list is in this order.</param>
-public sealed record WallMemberResponse(Guid UserId, string Name, string? AvatarUrl, string Role, bool IsOwner, DateTimeOffset JoinedAt);
+/// <param name="IsHidden">True for a hidden account, which only wall admins get in this list.</param>
+public sealed record WallMemberResponse(Guid UserId, string Name, string? AvatarUrl, string Role, bool IsOwner, DateTimeOffset JoinedAt, bool IsHidden = false);

@@ -102,7 +102,7 @@ The app can also sign in with the account's login username (or its confirmed e-m
 
 | Route | Who | Answer |
 | --- | --- | --- |
-| `GET /api/v1/walls/{w}/members` | members | `[ { userId, name, avatarUrl, role, isOwner, joinedAt } ]` in join order |
+| `GET /api/v1/walls/{w}/members` | members | `[ { userId, name, avatarUrl, role, isOwner, joinedAt, isHidden } ]` in join order; `role` is `Admin`, `Moderator`, `Member` or `Guest`. `isHidden` marks a [hidden account](hidden-accounts.md), which only admins get here: leave it out of setter pickers |
 | `GET /api/v1/walls/{w}/hold-links` | members (the numbers: admins and moderators) | `{ panelCount, linkCount, linksFinalized, pairs: [[holdId, holdId]] }`. The web's "link holds across panels" reminder shows while `panelCount >= 2` and not `linksFinalized`; for a plain member the three numbers are `null`. See *Linked twin holds* below |
 | `POST /api/v1/walls/{w}/invite-link` | members (the Invite button) | `{ token, url: ".../join/{token}", expiresAt: null }`; the same link each time, made on first use |
 | `POST /api/v1/walls/{w}/invite-link/rotate` | admins (Generate Share Link) | a new `{ token, url }`; the old link stops working |
@@ -156,6 +156,12 @@ Removal and leaving end a membership the same way, following what account deleti
 - **Invite:** the invite token is replaced, so an old invite link no longer joins. The public share link (`/walls/{w}/shared/{token}`, a separate token) keeps working.
 - **Activity:** the wall's log gets "removed X" or "X left".
 - **Feed:** `member.changed` goes to the wall; `access.revoked` and `walls.changed` go to the person's own devices; `video.deleted` per deleted clip.
+
+### Guests
+
+A `Guest` is a read-only member, set and lifted by a wall admin. They read what a member reads. Every write to the wall is refused with 403 `{ message }`, their own ticks, ratings, favourites, projects, comments, sessions, beta clips and visitor links included; they also get no invite link. An offline queue gets `permanent: true`, so it drops the entry. A guest may still leave, open the 3D view, end a session that was open and keep their own training log.
+
+Making someone a guest also takes them off the wall's kiosk tablet (consent and PIN), ends their open session on the wall and replaces the invite link, since whoever opens one joins as a full member. Lifting the role restores none of this. The wall's activity gets the usual role-change entry.
 
 ## Gallery and beta videos
 
@@ -274,10 +280,10 @@ The native wall settings pages call the web settings card's own service calls. *
 
 | Route | Who | Body | Answer |
 | --- | --- | --- | --- |
-| `GET /api/v1/walls/{w}/settings` | members | none | `{ name, description, angle, underMaintenance, myRole: "Member"\|"Moderator"\|"Admin", ownerId, photoSha, panelCount, allowAnonymousKiosk, allowKioskKeyboardShortcuts, underMaintenanceByMe }` |
+| `GET /api/v1/walls/{w}/settings` | members | none | `{ name, description, angle, underMaintenance, myRole: "Member"\|"Moderator"\|"Admin"\|"Guest", ownerId, photoSha, panelCount, allowAnonymousKiosk, allowKioskKeyboardShortcuts, underMaintenanceByMe }` |
 | `PATCH /api/v1/walls/{w}/settings` | admins (the owner included) | any of `{ name, description, angle, underMaintenance, allowAnonymousKiosk, allowKioskKeyboardShortcuts }` | the settings, as `GET` |
 | `PUT /api/v1/walls/{w}/photo?clientRequestId=&autoDetect=true` | admins | the raw photo: `image/jpeg`, `image/png` or `image/heic` | `{ photoSha }` |
-| `PUT /api/v1/walls/{w}/members/{userId}/role` | admins | `{ role: "Member"\|"Moderator"\|"Admin" }` | `{ userId, role }` |
+| `PUT /api/v1/walls/{w}/members/{userId}/role` | admins | `{ role: "Member"\|"Moderator"\|"Admin"\|"Guest" }` | `{ userId, role }`; 403 for the owner's role and for taking your own admin role away. See [Guests](#guests) |
 
 - **PATCH.** It is a merge patch: a field that is absent (or `null`) stays as it is, and `description: ""` clears the description.
   - Each change runs through the web's own call: name, description and angle through `UpdateWallAsync`; update mode through `SetMaintenanceAsync`; the kiosk switches through `SetAnonymousKioskSettingAsync` and `SetKioskKeyboardShortcutsAsync`.

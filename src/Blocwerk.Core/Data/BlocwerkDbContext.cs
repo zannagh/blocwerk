@@ -164,7 +164,7 @@ public partial class BlocwerkDbContext : DbContext
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         // Last, and on every context: see GuestWriteInterceptor.
-        optionsBuilder.AddInterceptors(Access.GuestWriteInterceptor.Instance);
+        optionsBuilder.AddInterceptors(Access.GuestWriteInterceptor.Instance, Access.HiddenUserMarker.Instance);
         if (KeepsTimeline)
         {
             optionsBuilder.AddInterceptors(CaptureTimelineInterceptor.Instance, CaptureTimelineTransactionInterceptor.Instance);
@@ -198,6 +198,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureBoulderFavorite(modelBuilder);
         ConfigureBoulderProject(modelBuilder);
         ConfigureBoulderSetter(modelBuilder);
+        ConfigureHiddenAccounts(modelBuilder);
         ConfigureActivity(modelBuilder);
         ConfigureApiKey(modelBuilder);
         ConfigureWallTemperatureReading(modelBuilder);

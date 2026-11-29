@@ -75,6 +75,9 @@ web:
     BLOCWERK__SERVER__TRUSTEDPROXIES__0: ""
     # "true" or set the window file: regular users get the "back online" notice after this deploy.
     DEPLOY__MAINTENANCEWINDOW: ""
+    # Accounts no other user sees (an app store review account, say): comma-separated login usernames. Wall admins
+    # still see them in the members list, to remove them. "" = nobody. See docs/hidden-accounts.md.
+    BLOCWERK__HIDDENUSERS: ""
     # API-key browser login for automation: enable only temporarily.
     BLOCWERK__AUTH__APIKEYLOGIN__ENABLED: "false"
     BLOCWERK__AUTH__APIKEYLOGIN__ALLOWEDUSERIDS__0: ""

@@ -1552,7 +1552,7 @@ public partial class BoulderService : IBoulderService
             return;
         }
 
-        var memberIds = await db.WallMembers
+        var memberIds = await db.WithoutHidden(db.WallMembers)
             .Where(m => m.WallId == wallId && distinct.Contains(m.UserId))
             .Select(m => m.UserId)
             .ToListAsync();

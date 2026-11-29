@@ -107,7 +107,7 @@ public sealed class WallLinksController : ControllerBase
         await using var db = await contexts.CreateDbContextAsync(ct);
         var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking()
             .Where(w => w.JoinToken != null && w.JoinToken == token)
-            .Select(w => new JoinPreviewResponse(w.Id, w.Name, w.Members.Count))
+            .Select(w => new JoinPreviewResponse(w.Id, w.Name, w.Members.Count(m => !db.HiddenUserIds().Contains(m.UserId))))
             .FirstOrDefaultAsync(ct);
         return wall is null ? NotFound(new ApiErrorResponse(InvalidInvite)) : Ok(wall);
     }

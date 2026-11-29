@@ -100,7 +100,7 @@ public sealed class BetaVideoNormalizationService : BackgroundService
 
     private async Task<Guid?> NextPendingAsync(CancellationToken ct)
     {
-        await using var db = dbContextFactory.CreateDbContext();
+        await using var db = dbContextFactory.CreateUnfilteredDbContext();
         var id = await db.BetaVideos
             .Where(v => v.EncodingStatus == BetaVideoEncodingStatus.Pending)
             .OrderBy(v => v.CreatedAt)
@@ -114,7 +114,7 @@ public sealed class BetaVideoNormalizationService : BackgroundService
     {
         try
         {
-            await using var db = dbContextFactory.CreateDbContext();
+            await using var db = dbContextFactory.CreateUnfilteredDbContext();
             var stale = db.BetaVideos.Where(v => v.EncodingStatus == BetaVideoEncodingStatus.Processing);
             var reset = await FeedVideoBulk.StatusAsync(
                 db,
