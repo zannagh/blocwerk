@@ -2,6 +2,10 @@
 @page "/walls/{WallId:guid}/shared/{ShareToken}"
 @inherits CachedWallPage
 @using Blocwerk.Contracts.Documents
+@using Blocwerk.Core.Enums
+@using Blocwerk.Core.Helpers
+@using Blocwerk.Shared.Ui.Styles
+@inject NavigationManager Navigation
 @* A wall's view from the device (the Server's WallDetail, read-only): its photos with the hold overlay, the counts,
    and the boulder list with search, sort, grade range and (signed in) the viewer's own filters and marks. No edit
    mode, no settings, no members, no "+ New". A kind of data the device does not hold (holds, boulders) says so. Slots
@@ -31,6 +35,10 @@ else
             </div>
         </div>
 
+        @* The photo (or the 3D stage its switch puts there) and the counts show on the landing and with a list. On the two
+           card pages the cards are the screen, so all of them fit a phone without scrolling. *@
+        @if (Browsing.Level is not (BoulderBrowseLevel.HoldTypes or BoulderBrowseLevel.Styles))
+        {
         <div class="wall-main">
             <div class="wall-detail-card">
                 @if (!string.IsNullOrEmpty(doc.Description))
@@ -52,20 +60,37 @@ else
                         <span class="stat-label">Holds</span>
                     </div>
                     <div class="stat">
-                        <span class="stat-value">@(Wall.Boulders is null ? "–" : boulders.Count(b => !b.IsArchived).ToString(System.Globalization.CultureInfo.InvariantCulture))</span>
+                        <span class="stat-value">@(Wall.Boulders is null ? "–" : BoulderList.ActiveCount(boulders).ToString(System.Globalization.CultureInfo.InvariantCulture))</span>
                         <span class="stat-label">Boulders</span>
                     </div>
                 </div>
             </div>
         </div>
+        }
 
         @* .boulders-page: the Server's list page (one sticky head: title, count and the filter chip). *@
         <div class="boulders-page">
             <div class="boulder-section">
+                @if (ShowBrowseCards)
+                {
+                    @* The browser's card screens, as on the Server: the level is in the URL (BoulderBrowse). *@
+                    <div class="boulder-list-head">
+                        <div class="section-header">
+                            <h2>Boulders<span class="list-count">@browseRows.Count</span></h2>
+                        </div>
+                    </div>
+                    <BoulderBrowser Browse="Browsing" Rows="browseRows" HrefFor="BrowseHref" MineCounts="mineCounts" />
+                }
+                else
+                {
+                @* A list level. Unlike the Server's desktop tier, the device shows no list under the landing's cards. *@
+                <div class="boulder-list-block" data-browse-list="level">
                 <div class="boulder-list-head">
                     <div class="section-header">
                         <h2>Boulders<span class="list-count">@active.Count</span></h2>
                     </div>
+                    @{ var (browseLabel, browseIcon) = BrowseIcons.Describe(Browsing); }
+                    <BrowseBar BackHref="@BrowseHref(Browsing.Up)" BackLabel="@Browsing.UpLabel" Label="@browseLabel" Icon="@browseIcon" />
                     @if (boulders.Count > 0)
                     {
                         <BoulderFilters Filter="filter" FilterChanged="OnFilterChanged" ShowMine="ShowsMine" />
@@ -88,7 +113,7 @@ else
                 {
                     @foreach (var boulder in active)
                     {
-                        <BoulderRow @key="boulder.Id" Boulder="boulder" WallId="WallId" ShareToken="@ShareToken" Mine="Wall.Mine" />
+                        <BoulderRow @key="boulder.Id" Boulder="boulder" Family="families.GetValueOrDefault(boulder.Id)" WallId="WallId" ShareToken="@ShareToken" Mine="Wall.Mine" ListQuery="@Browsing.ListQuery" />
                     }
                     @if (archived.Count > 0)
                     {
@@ -96,10 +121,12 @@ else
                             <summary class="archive-summary">Archive (@archived.Count)</summary>
                             @foreach (var boulder in archived)
                             {
-                                <BoulderRow @key="boulder.Id" Boulder="boulder" WallId="WallId" ShareToken="@ShareToken" Mine="Wall.Mine" />
+                                <BoulderRow @key="boulder.Id" Boulder="boulder" Family="families.GetValueOrDefault(boulder.Id)" WallId="WallId" ShareToken="@ShareToken" Mine="Wall.Mine" ListQuery="@Browsing.ListQuery" />
                             }
                         </details>
                     }
+                }
+                </div>
                 }
             </div>
         </div>
@@ -112,10 +139,51 @@ else
     private WallPanelGrid? grid;
     private BoulderFilter filter = new();
     private IReadOnlyList<BouldersDocumentBoulder> boulders = [];
+    private IReadOnlyDictionary<Guid, Blocwerk.Core.Helpers.BoulderFamilyRow> families = new Dictionary<Guid, Blocwerk.Core.Helpers.BoulderFamilyRow>();
     private IReadOnlyList<BouldersDocumentBoulder> active = [];
     private IReadOnlyList<BouldersDocumentBoulder> archived = [];
     private int holdCount;
     private CachedWall? derivedFrom;
+    private IReadOnlyList<BoulderFamilyRow> browseRows = [];
+    private IReadOnlyDictionary<BoulderMine, int>? mineCounts;
+
+    /// <summary>Gets or sets the <c>?browse=</c> value: <c>holds</c> or <c>styles</c> for a card page.</summary>
+    [SupplyParameterFromQuery(Name = BoulderBrowse.BrowseKey)]
+    public string? Browse { get; set; }
+
+    /// <summary>Gets or sets the <c>?style=</c> value: a style's name or <c>all</c>.</summary>
+    [SupplyParameterFromQuery(Name = BoulderBrowse.StyleKey)]
+    public string? Style { get; set; }
+
+    /// <summary>Gets or sets the <c>?hold=</c> value: a hold type's name.</summary>
+    [SupplyParameterFromQuery(Name = BoulderBrowse.HoldKey)]
+    public string? Hold { get; set; }
+
+    /// <summary>Gets or sets the <c>?mine=</c> value: one of the viewer's own lists (<c>projects</c>, <c>favorites</c>).</summary>
+    [SupplyParameterFromQuery(Name = BoulderBrowse.MineKey)]
+    public string? Mine { get; set; }
+
+    // ?mine= only counts where the viewer has own lists.
+    private BoulderBrowse Browsing => BoulderBrowse.From(Browse, Style, Hold, HasOwnLists ? Mine : null);
+
+    // The viewer's own lists (My projects, Favorites): a signed-in device's marks, on the wall itself. A share link shows
+    // the wall as its link holder sees it, and a kiosk holds no marks, so neither has the cards or the level.
+    private bool HasOwnLists => ShowsMine && string.IsNullOrEmpty(ShareToken);
+
+    private bool ShowBrowseCards => Browsing.Level != BoulderBrowseLevel.List;
+
+    private string BrowseHref(BoulderBrowse level) => Navigation.GetUriWithQueryParameters(level.Query());
+
+    private BoulderFilter ListFilter => filter with { Style = Browsing.Style, HoldType = Browsing.HoldType, Mine = Browsing.Mine };
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (Wall is not null)
+        {
+            (active, archived) = BoulderList.Apply(boulders, Wall.Mine, ListFilter, Wall.Holds);
+        }
+    }
 
     // The viewer's own filters need marks: a signed-in device's (a share link and a kiosk hold none).
     private bool ShowsMine => Store.Partition?.StartsWith("u-", StringComparison.Ordinal) == true;
@@ -125,6 +193,8 @@ else
     {
         filter = new BoulderFilter();
         (grid, derivedFrom, boulders, active, archived) = (null, null, [], [], []);
+        browseRows = [];
+        mineCounts = null;
     }
 
     /// <inheritdoc />
@@ -143,9 +213,12 @@ else
             grid = new WallPanelGrid(Wall.Wall!, Wall.Holds);
             holdCount = Wall.Holds?.Holds.Count(h => !h.Kept) ?? 0;
             boulders = ClassBoulders.Of(Wall);
+            families = BoulderList.Families(boulders, Wall.Holds);
+            browseRows = BoulderList.Visible(boulders).Select(b => families[b.Id]).ToList();
+            mineCounts = HasOwnLists ? BoulderList.MineCounts(boulders, Wall.Mine, families) : null;
         }
 
-        (active, archived) = BoulderList.Apply(boulders, Wall.Mine, filter);
+        (active, archived) = BoulderList.Apply(boulders, Wall.Mine, ListFilter, Wall.Holds);
     }
 
     private void OnFilterChanged(BoulderFilter next)

@@ -129,6 +129,29 @@ test('rule 2: a plain click on the logout link wipes every partition first, then
     assert.deepEqual(keys(kiosk, `bw-a1-${KIOSK}-img`), [sha('k')]);
 });
 
+test('rule 2: submitting the logout form wipes every partition first, then submits it once; on a kiosk it is not held', async () => {
+    const caches = standardCaches();
+    const page = loadPage({ label: USER_A, caches, swReply: 'none' });
+    await page.boot();
+    let prevented = false;
+    let submitted = 0;
+    const form = { getAttribute: () => '/account/logout', submit: () => { submitted += 1; } };
+    page.docEvent('submit', { target: form, preventDefault: () => { prevented = true; }, defaultPrevented: false });
+    await page.settle();
+
+    assert.ok(prevented);
+    assert.ok(!names(caches).some(n => n.startsWith('bw-a1-')));
+    assert.equal(submitted, 1, 'submitted once, not again when the cap fires');
+    assert.deepEqual(plain(page.events), ['bw:identity-changed']);
+
+    const kiosk = fakeCaches({ [`bw-a1-${KIOSK}-img`]: [`${ORIGIN}/__bw/${sha('k')}`] });
+    const tablet = loadPage({ label: KIOSK, caches: kiosk, swReply: 'none', summary: { wallsWith3d: 0, walls: [W1] }, routes: listing(W1, sha('k')) });
+    await tablet.boot();
+    tablet.docEvent('submit', { target: form, preventDefault: () => assert.fail('a kiosk logout is not held'), defaultPrevented: false });
+    await tablet.settle();
+    assert.deepEqual(keys(kiosk, `bw-a1-${KIOSK}-img`), [sha('k')]);
+});
+
 test('rule 2: a modified or non-primary click on the logout link is left to the browser', async () => {
     const caches = standardCaches();
     const page = loadPage({ label: USER_A, caches, swReply: 'none' });

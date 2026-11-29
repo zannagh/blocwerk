@@ -107,10 +107,10 @@ public class Wall3DViewAccessTests
         new(harness.DbContextFactory, harness.CurrentUser, Substitute.For<ICaptureFileStore>(), new WallCaptureQueue(),
             new FakeComputeJobClientFactory(new FakeComputeJobClient()), NullLogger<WallCaptureService>.Instance, kiosk);
 
-    private static Wall3DViewService NewService(WallTestHarness harness) =>
+    internal static Wall3DViewService NewService(WallTestHarness harness) =>
         new(harness.WallService, harness.CurrentUser, harness.DbContextFactory, Captures(harness), NullLogger<Wall3DViewService>.Instance);
 
-    private static async Task SeedAsync(WallTestHarness harness, bool withGeometry)
+    internal static async Task SeedAsync(WallTestHarness harness, bool withGeometry)
     {
         var holds = await harness.SeedWallAsync(holdCount: 2);
         await using var db = harness.CreateContext();

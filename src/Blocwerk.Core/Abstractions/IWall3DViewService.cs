@@ -24,6 +24,13 @@ public interface IWall3DViewService
     Task<Wall3DViewResult> BuildAsync(Guid wallId, Guid? boulderId, string? shareToken = null, CancellationToken ct = default);
 
     /// <summary>
+    /// What <see cref="BuildAsync"/> would answer for this viewer, without building the view: the same visibility,
+    /// update-mode and geometry checks.
+    /// </summary>
+    /// <exception cref="UnauthorizedAccessException">As for <see cref="BuildAsync"/>.</exception>
+    Task<Wall3DViewStatus> StatusAsync(Guid wallId, CancellationToken ct = default);
+
+    /// <summary>
     /// True when the wall has an active geometry model. Answers only yes/no and is meant for pages
     /// that already loaded (and so were allowed to see) the wall, to decide whether to offer the 3D view.
     /// </summary>

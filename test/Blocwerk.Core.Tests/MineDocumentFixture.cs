@@ -69,6 +69,15 @@ internal sealed class MineDocumentFixture : IDisposable
             new BoulderFavorite { BoulderId = other.Id, UserId = Member.Id },
             new BoulderFavorite { BoulderId = Docs.HistoricId, UserId = Setter.Id },
             new BoulderFavorite { BoulderId = Docs.PublishedId, UserId = Outsider.Id });
+        db.BoulderProjects.AddRange(
+            new BoulderProject { BoulderId = Docs.ArchivedId, UserId = Member.Id },
+            new BoulderProject { BoulderId = other.Id, UserId = Member.Id },
+            new BoulderProject { BoulderId = Docs.PublishedId, UserId = Setter.Id });
+        // The member already rated the published boulder 4 (DataDocumentFixture).
+        db.BoulderRatings.AddRange(
+            new BoulderRating { BoulderId = Docs.DraftId, UserId = Member.Id, Stars = 3 },
+            new BoulderRating { BoulderId = other.Id, UserId = Member.Id, Stars = 2 },
+            new BoulderRating { BoulderId = Docs.PublishedId, UserId = Setter.Id, Stars = 5 });
         await db.SaveChangesAsync();
         Docs.Caller = Member;
     }
@@ -87,12 +96,12 @@ internal sealed class MineDocumentFixture : IDisposable
         return await Service().BuildAsync(WallId, access.UserId!.Value, access.Audience!.Value, await Partitions().ResolveAsync(), default);
     }
 
-    /// <summary>Calls the registered route as the fixture's caller.</summary>
-    public async Task<DefaultHttpContext> HttpAsync(Guid? wallId = null)
+    /// <summary>Calls the registered route (<see cref="MineEndpoints.Route"/> unless named) as the fixture's caller.</summary>
+    public async Task<DefaultHttpContext> HttpAsync(Guid? wallId = null, string? route = null)
     {
         app ??= BuildApp();
         var endpoint = ((IEndpointRouteBuilder)app).DataSources
-            .SelectMany(s => s.Endpoints).OfType<RouteEndpoint>().Single(e => e.RoutePattern.RawText == MineEndpoints.Route);
+            .SelectMany(s => s.Endpoints).OfType<RouteEndpoint>().Single(e => e.RoutePattern.RawText == (route ?? MineEndpoints.Route));
         var http = new DefaultHttpContext { RequestServices = app.Services };
         http.User = Docs.Principal ?? (Docs.Caller is null ? new ClaimsPrincipal(new ClaimsIdentity()) : FeedRouteFixture.SignedIn());
         http.Request.Method = HttpMethods.Get;
@@ -120,6 +129,7 @@ internal sealed class MineDocumentFixture : IDisposable
         builder.Services.AddSingleton(Docs.CurrentUser);
         builder.Services.AddSingleton(Docs.Kiosk);
         builder.Services.AddSingleton(Docs.KioskKeys);
+        builder.Services.AddSingleton(Docs.DeviceKeys);
         builder.Services.AddSingleton(_ => Service());
         builder.Services.AddSingleton<ICachePartitionResolver>(_ => Partitions());
         var built = builder.Build();
