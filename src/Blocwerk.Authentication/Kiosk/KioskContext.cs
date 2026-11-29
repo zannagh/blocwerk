@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Visits;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http;
 
@@ -32,20 +34,34 @@ public sealed class KioskContext : IKioskContext
     private readonly IHttpContextAccessor httpContextAccessor;
     private readonly AuthenticationStateProvider? authenticationStateProvider;
     private readonly KioskDeviceCookie deviceCookie;
+    private readonly VisitGrantCookie? visitCookie;
+    private readonly VisitGrantCheck? visitCheck;
+    private readonly TimeProvider clock;
 
     private bool initialized;
     private bool isKiosk;
     private Guid? wallId;
     private Guid? apiKeyId;
+    private VisitGrant? visit;
+
+    private readonly View3D.View3DGrantCookie? view3dCookie;
 
     public KioskContext(
         IHttpContextAccessor httpContextAccessor,
         KioskDeviceCookie deviceCookie,
-        AuthenticationStateProvider? authenticationStateProvider = null)
+        AuthenticationStateProvider? authenticationStateProvider = null,
+        VisitGrantCookie? visitCookie = null,
+        TimeProvider? clock = null,
+        VisitGrantCheck? visitCheck = null,
+        View3D.View3DGrantCookie? view3dCookie = null)
     {
+        this.view3dCookie = view3dCookie;
         this.httpContextAccessor = httpContextAccessor;
         this.deviceCookie = deviceCookie;
         this.authenticationStateProvider = authenticationStateProvider;
+        this.visitCookie = visitCookie;
+        this.visitCheck = visitCheck;
+        this.clock = clock ?? TimeProvider.System;
     }
 
     public bool IsKiosk
@@ -75,6 +91,63 @@ public sealed class KioskContext : IKioskContext
         }
     }
 
+    /// <summary>
+    /// The wall of a visit that is still on, re-checked against the clock on every read: a circuit opened during the
+    /// visit stops viewing the moment it ends, not at its next page load.
+    /// </summary>
+    public Guid? VisitorWallId
+    {
+        get
+        {
+            EnsureInitialized();
+            return visit is { } grant && grant.IsActiveAt(clock.GetUtcNow()) ? grant.WallId : null;
+        }
+    }
+
+    public DateTimeOffset? VisitorExpiresAt
+    {
+        get
+        {
+            EnsureInitialized();
+            return visit?.ExpiresAt;
+        }
+    }
+
+    /// <summary>The visit this session holds (ended or not), for the circuit's re-check of a 3D view.</summary>
+    public VisitGrant? CurrentVisit
+    {
+        get
+        {
+            EnsureInitialized();
+            return visit;
+        }
+    }
+
+    /// <summary>Ends the visit for the rest of the session: its grant no longer stands (re-checked in the circuit).</summary>
+    public void EndVisit()
+    {
+        EnsureInitialized();
+        visit = null;
+    }
+
+    public WallVisitScope VisitorScope
+    {
+        get
+        {
+            EnsureInitialized();
+            return visit?.Scope ?? WallVisitScope.Wall;
+        }
+    }
+
+    public Guid? VisitorCreatorId
+    {
+        get
+        {
+            EnsureInitialized();
+            return visit?.CreatorId;
+        }
+    }
+
     public async Task InitializeAsync()
     {
         if (initialized)
@@ -83,7 +156,43 @@ public sealed class KioskContext : IKioskContext
         }
 
         var principal = await ResolvePrincipalAsync();
-        Apply(principal, deviceCookie.Read(httpContextAccessor.HttpContext));
+        var http = httpContextAccessor.HttpContext;
+        var registration = deviceCookie.Read(http);
+        var grant = visitCookie?.Read(http) ?? View3DGrantFor(http);
+
+        // The cookie is the visitor's own copy of the grant; whether it still stands (the link, its maker still on the
+        // wall, a 3D view's device key) is in the database. Asked once per request and once per circuit, and only by a
+        // session that has one.
+        if (grant is not null && visitCheck is not null && !await visitCheck.IsLiveAsync(grant).ConfigureAwait(false))
+        {
+            grant = null;
+        }
+
+        if (!initialized)
+        {
+            Apply(principal, registration, grant);
+        }
+    }
+
+    /// <summary>
+    /// The 3D view's grant, but only on a path it opens (its wall's 3D page and data, the circuit, static files): on any
+    /// other request the browser is plain anonymous, so a 3D cookie can neither lock it out nor open anything else.
+    /// </summary>
+    private VisitGrant? View3DGrantFor(HttpContext? http)
+    {
+        var grant = view3dCookie?.Read(http);
+        return grant is not null && View3D.View3DViewerPaths.Allows(http!.Request, grant.WallId) ? grant : null;
+    }
+
+    /// <summary>
+    /// <see cref="Apply(ClaimsPrincipal?, KioskDeviceRegistration?)"/>, then the visit: kept only for a session that is
+    /// neither a kiosk tablet nor signed in. A visit cookie left in a browser that has since signed in is ignored, so it
+    /// can never narrow, or widen, what a signed-in person sees.
+    /// </summary>
+    internal void Apply(ClaimsPrincipal? principal, KioskDeviceRegistration? registration, VisitGrant? grant)
+    {
+        Apply(principal, registration);
+        visit = !isKiosk && principal?.Identity?.IsAuthenticated != true ? grant : null;
     }
 
     /// <summary>
@@ -158,6 +267,11 @@ public sealed class KioskContext : IKioskContext
         // synchronisation context, silently and everywhere at once. If that provider is ever replaced,
         // this method must become async (and every caller of the synchronous members with it) rather
         // than keeping GetAwaiter().GetResult().
-        InitializeAsync().GetAwaiter().GetResult();
+        //
+        // The visit's database check is the one part that is not synchronous, so this backstop leaves the visit out
+        // rather than block on it: a visitor read before priming sees nothing, which is the safe side.
+        var principal = ResolvePrincipalAsync().GetAwaiter().GetResult();
+        var http = httpContextAccessor.HttpContext;
+        Apply(principal, deviceCookie.Read(http), visitCheck is null ? visitCookie?.Read(http) : null);
     }
 }

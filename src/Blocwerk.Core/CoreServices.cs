@@ -1,4 +1,5 @@
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.AppleSignIn;
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Assets.Backfill;
 using Blocwerk.Core.Assets.Manifest;
@@ -8,6 +9,7 @@ using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Detection.Enrichment;
 using Blocwerk.Core.Detection.Gating;
+using Blocwerk.Core.DeviceLinks;
 using Blocwerk.Core.Enhancement;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.HoldMoves;
@@ -20,8 +22,10 @@ using Blocwerk.Core.Refresh;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.HybridZoom;
 using Blocwerk.Core.Services.PanelCrop;
+using Blocwerk.Core.Services.Projects;
 using Blocwerk.Core.Services.TopLogger;
 using Blocwerk.Core.Telemetry;
+using Blocwerk.Core.Visits;
 using Blocwerk.Core.WhatsNew;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -59,6 +63,7 @@ public static class CoreServices
         var config = settings;
         builder.Services.AddSingleton(config);
         builder.Services.AddSingleton(builder.Configuration.GetSection(HoldMoveOptions.Section).Get<HoldMoveOptions>() ?? new HoldMoveOptions());
+        builder.Services.AddSingleton(builder.Configuration.GetSection(WallCreationOptions.Section).Get<WallCreationOptions>() ?? new WallCreationOptions());
         builder.Services.AddSingleton(builder.Configuration.GetSection(HoldSamenessOptions.Section).Get<HoldSamenessOptions>() ?? new HoldSamenessOptions());
 
         // The "this server is about to be replaced" notice. A singleton for the same reason and with
@@ -142,11 +147,14 @@ public static class CoreServices
         builder.Services.AddSingleton<KioskAnonymousSettingThrottle>();
         builder.Services.AddScoped<IBoulderService, BoulderService>();
         builder.Services.AddScoped<IBoulderFeedbackService, BoulderFeedbackService>();
+        builder.Services.AddScoped<IBoulderProjectService, BoulderProjectService>();
         builder.Services.AddScoped<IAttemptService, AttemptService>();
         builder.Services.AddScoped<ICommentService, CommentService>();
         builder.Services.AddSingleton<IBetaVideoStorage, FileSystemBetaVideoStorage>();
         builder.Services.AddSingleton<IVideoTranscoder, FfmpegVideoTranscoder>();
         builder.Services.AddScoped<IBetaVideoService, BetaVideoService>();
+        builder.Services.AddScoped<BetaVideoQuota>();
+        builder.Services.AddHostedService<UploadHousekeepingWorker>();
 
         // Beta-video normalization: every upload is stored verbatim and then re-encoded to a
         // universally playable MP4 off the request thread. The signal is the "work is waiting" nudge
@@ -169,6 +177,7 @@ public static class CoreServices
         builder.Services.AddWallManifest();
 
         builder.Services.AddScoped<IWallImageService, WallImageService>();
+        builder.Services.AddScoped<Services.DeviceWrites.DeviceWriteReceiptService>();
         builder.Services.AddScoped<IWallTemperatureService, WallTemperatureService>();
         // API-key MINTING is blocked for kiosk sessions on the service, not just in the UI: the
         // pages that mint keys are interactive components calling straight into this service inside
@@ -184,6 +193,12 @@ public static class CoreServices
                 : new KioskGuardedApiKeyService(inner, kioskContext, sp.GetService<IApiKeySessionContext>());
         });
         builder.Services.AddScoped<IKioskService, KioskService>();
+        builder.Services.AddScoped<IWallVisitService, WallVisitService>();
+        builder.Services.AddSingleton<VisitGrantCheck>();
+        builder.Services.AddScoped<Services.Membership.IWallMembershipService, Services.Membership.WallMembershipService>();
+        builder.Services.AddScoped<IDeviceLinkService, DeviceLinkService>();
+        builder.AddAppleSignIn();
+        builder.Services.AddScoped<Visits.View3DSessionStore>();
         builder.Services.AddScoped<IWallSegmentService, WallSegmentService>();
         builder.Services.AddScoped<IWallGlyphService, WallGlyphService>();
         builder.Services.AddScoped<IHoldOutlineUpgradeService, HoldOutlineUpgradeService>();

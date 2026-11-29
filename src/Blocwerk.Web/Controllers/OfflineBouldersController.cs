@@ -1,5 +1,6 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -29,7 +30,7 @@ public sealed class OfflineBouldersController : ControllerBase
     // Verbatim domain-guard messages the Core service throws. Only these are treated as permanent;
     // anything else surfacing as InvalidOperationException is infrastructure and stays retryable,
     // because EF Core and Npgsql also raise it for transient connection failures.
-    private static readonly Dictionary<string, int> PermanentGuards = new(StringComparer.Ordinal)
+    internal static readonly Dictionary<string, int> PermanentGuards = new(StringComparer.Ordinal)
     {
         ["Boulder not found"] = StatusCodes.Status404NotFound,
         ["Wall not found"] = StatusCodes.Status404NotFound,
@@ -37,6 +38,9 @@ public sealed class OfflineBouldersController : ControllerBase
         [BoulderService.SentByOthersRevisionMessage] = StatusCodes.Status403Forbidden,
         ["Select at least one hold"] = StatusCodes.Status400BadRequest,
         [BoulderService.UnconfirmedHoldMessage] = StatusCodes.Status400BadRequest,
+        [BoulderService.HoldOtherWallMessage] = StatusCodes.Status400BadRequest,
+        [BoulderService.IdOnOtherWallMessage] = StatusCodes.Status409Conflict,
+        [BoulderService.VariantOtherWallMessage] = StatusCodes.Status400BadRequest,
     };
 
     private readonly IBoulderService boulderService;
@@ -79,7 +83,10 @@ public sealed class OfflineBouldersController : ControllerBase
                 request.FootColorOnly,
                 request.Id,
                 request.NoMatch,
-                request.Setters);
+                request.Setters,
+                request.CustomRule,
+                (BoulderStyle)request.Styles,
+                request.VariantOfBoulderId);
 
             return Canonical(boulder);
         });
@@ -109,13 +116,17 @@ public sealed class OfflineBouldersController : ControllerBase
                 request.HandsFollowFeet,
                 request.FootColorOnly ?? string.Empty, // "" clears the foot colour server-side; null would mean "leave unchanged".
                 request.NoMatch,
-                request.Setters);
+                request.Setters,
+                request.CustomRule,
+                request.Styles is { } styles ? (BoulderStyle)styles : null,
+                BoulderHoldTypeChange.FromRequest(request.HoldTypes, request.HoldType));
 
             return Canonical(boulder);
         });
     }
 
-    private static object Canonical(Boulder boulder) => new
+    /// <summary>The boulder as a create or revise answers it; shared with the companion app's setter routes.</summary>
+    internal static object Canonical(Boulder boulder) => new
     {
         boulderId = boulder.Id,
         wallId = boulder.WallId,

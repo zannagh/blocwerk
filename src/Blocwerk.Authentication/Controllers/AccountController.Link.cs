@@ -18,10 +18,6 @@ namespace Blocwerk.Authentication.Controllers;
 /// </summary>
 public partial class AccountController
 {
-    private const string LinkIntentPurpose = "Blocwerk.AccountLink.v1";
-    private const string LinkIntentCookieName = "bw_link_intent";
-    private static readonly TimeSpan LinkIntentTtl = TimeSpan.FromMinutes(10);
-
     /// <summary>
     /// Starts an account-link round-trip for the signed-in user. Stashes a signed, short-lived,
     /// single-use "link intent" (who + which provider + which round trip) in a cookie that rides
@@ -64,7 +60,7 @@ public partial class AccountController
         var state = BeginRoundTrip(provider);
         var expiresAt = DateTimeOffset.UtcNow.Add(LinkIntentTtl).ToUnixTimeSeconds();
         var payload = $"{currentUser.Id:N}|{provider}|{expiresAt}|{state}";
-        Response.Cookies.Append(LinkIntentCookieName, _linkProtector.Protect(payload), LinkIntentCookieOptions());
+        Response.Cookies.Append(LinkIntentCookieName(state), _linkProtector.Protect(payload), LinkIntentCookieOptions());
 
         return RedirectToProviderOr(provider, state, "/profile?link=unavailable");
     }
@@ -83,16 +79,15 @@ public partial class AccountController
     /// </summary>
     private async Task<IActionResult> HandleLinkCallbackAsync(
         string code,
+        string state,
         Guid linkUserId,
         string linkProvider,
         string roundTripProvider)
     {
-        // Single-use: drop the intent cookie up front so a replay can't re-trigger a link/merge.
-        Response.Cookies.Delete(LinkIntentCookieName, LinkIntentCookieDeleteOptions());
-
         // A link started for one provider completes with that provider only.
         if (!string.Equals(linkProvider, roundTripProvider, StringComparison.Ordinal))
         {
+            Response.Cookies.Delete(LinkIntentCookieName(state), LinkIntentCookieDeleteOptions());
             Log.Warning(
                 "[Web Authentication] Account-link refused for user {UserId}: started for {LinkProvider}, returned from {Provider}.",
                 linkUserId,
@@ -100,6 +95,31 @@ public partial class AccountController
                 roundTripProvider);
             return Redirect("/profile?link=error");
         }
+
+        var (currentUser, refusal) = await CheckLinkSessionAsync(linkUserId, state);
+        if (currentUser is null)
+        {
+            return refusal!;
+        }
+
+        var info = await ExchangeCodeForIdentityAsync(code, state, linkProvider);
+        if (info is null)
+        {
+            return Redirect("/profile?link=error");
+        }
+
+        return await LinkProviderIdentityAsync(currentUser, info.Value.Provider, linkProvider, info.Value.ProviderUserId);
+    }
+
+    /// <summary>
+    /// The checks every link callback makes before it looks at the returned identity: it spends the intent cookie,
+    /// refuses a kiosk or API-key session, and requires the session to still be the account that started the link.
+    /// Returns that account, or null and where to send the browser instead.
+    /// </summary>
+    private async Task<(User? User, IActionResult? Refusal)> CheckLinkSessionAsync(Guid linkUserId, string state)
+    {
+        // Single-use: drop the intent cookie up front so a replay can't re-trigger a link/merge.
+        Response.Cookies.Delete(LinkIntentCookieName(state), LinkIntentCookieDeleteOptions());
 
         // A kiosk session may not attach a provider identity — a permanent takeover that would
         // outlive the 30 minutes by years. This refusal lives HERE rather than on the route, because
@@ -111,14 +131,14 @@ public partial class AccountController
             Log.Warning(
                 "[Web Authentication] Account-link refused for user {UserId}: kiosk session.",
                 linkUserId);
-            return KioskLinkRefused();
+            return (null, KioskLinkRefused());
         }
 
         // Linking and merging from a session signed in with an API key: same refusal as Link.
         if (Services.ApiKeySessionClaims.IsApiKeySession(User))
         {
             Log.Warning("[Web Authentication] Account-link refused for user {UserId}: API key session.", linkUserId);
-            return Redirect("/profile?link=apikey");
+            return (null, Redirect("/profile?link=apikey"));
         }
 
         User currentUser;
@@ -128,7 +148,7 @@ public partial class AccountController
         }
         catch (UnauthorizedAccessException)
         {
-            return Redirect("/account/login?error=link_session_lost");
+            return (null, Redirect("/account/login?error=link_session_lost"));
         }
 
         // The user must still be signed in as the SAME account that started the link. A mismatch means
@@ -139,18 +159,21 @@ public partial class AccountController
                 "[Web Authentication] Account-link aborted: stashed user {StashedUser} != current user {CurrentUser}.",
                 linkUserId,
                 currentUser.Id);
-            return Redirect("/profile?link=error");
+            return (null, Redirect("/profile?link=error"));
         }
 
-        var info = await ExchangeCodeForIdentityAsync(code, linkProvider);
-        if (info is null)
-        {
-            return Redirect("/profile?link=error");
-        }
+        return (currentUser, null);
+    }
 
+    /// <summary>Links, reports, or merges one verified UserIdentities provider identity into the current account.</summary>
+    private async Task<IActionResult> LinkProviderIdentityAsync(
+        User currentUser,
+        string returnedProvider,
+        string linkProvider,
+        string providerUserId)
+    {
         // Trust the provider re-derived by /token; fall back to the stashed provider if absent.
-        var provider = string.IsNullOrEmpty(info.Value.Provider) ? linkProvider : info.Value.Provider;
-        var providerUserId = info.Value.ProviderUserId;
+        var provider = string.IsNullOrEmpty(returnedProvider) ? linkProvider : returnedProvider;
 
         await using var db = await _dbContextFactory.CreateDbContextAsync();
         var existing = await db.UserIdentities
@@ -224,79 +247,4 @@ public partial class AccountController
 
         return Redirect("/walls?kiosk_blocked=1");
     }
-
-    /// <summary>
-    /// Reads and validates the link-intent cookie against the callback it arrived on. Returns false
-    /// (and leaves the login path untouched) when the cookie is absent, tampered, malformed, expired,
-    /// or belongs to a DIFFERENT round trip.
-    /// </summary>
-    /// <remarks>
-    /// A mismatched intent is left in place, as the step-up's is: the tab that started it may still
-    /// come back and finish, and it expires on its own within ten minutes either way.
-    /// </remarks>
-    private bool TryReadLinkIntent(string callbackState, out Guid userId, out string provider)
-    {
-        userId = Guid.Empty;
-        provider = string.Empty;
-
-        if (string.IsNullOrEmpty(callbackState))
-        {
-            return false;
-        }
-
-        if (!Request.Cookies.TryGetValue(LinkIntentCookieName, out var raw) || string.IsNullOrEmpty(raw))
-        {
-            return false;
-        }
-
-        try
-        {
-            var decoded = _linkProtector.Unprotect(raw);
-            var parts = decoded.Split('|');
-            if (parts.Length != 4
-                || !Guid.TryParseExact(parts[0], "N", out var parsedUser)
-                || !long.TryParse(parts[2], out var expiresAtUnix))
-            {
-                return false;
-            }
-
-            if (!string.Equals(parts[3], callbackState, StringComparison.Ordinal))
-            {
-                return false;
-            }
-
-            if (DateTimeOffset.FromUnixTimeSeconds(expiresAtUnix) < DateTimeOffset.UtcNow)
-            {
-                return false;
-            }
-
-            userId = parsedUser;
-            provider = parts[1];
-            return true;
-        }
-        catch (Exception)
-        {
-            // A bad/tampered cookie must never break login — fall through to the normal path.
-            return false;
-        }
-    }
-
-    private CookieOptions LinkIntentCookieOptions() => new()
-    {
-        HttpOnly = true,
-        Secure = Request.IsHttps,
-        SameSite = SameSiteMode.Lax,
-        IsEssential = true,
-        MaxAge = LinkIntentTtl,
-        Path = "/",
-    };
-
-    private CookieOptions LinkIntentCookieDeleteOptions() => new()
-    {
-        HttpOnly = true,
-        Secure = Request.IsHttps,
-        SameSite = SameSiteMode.Lax,
-        IsEssential = true,
-        Path = "/",
-    };
 }

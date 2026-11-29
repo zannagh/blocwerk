@@ -26,6 +26,11 @@ public partial interface IBoulderService
     /// <paramref name="setterUserIds"/> attributes the boulder to one or more setters (co-setters),
     /// distinct from the creator. Each id is validated as a member of the wall; non-members are
     /// skipped. Null or empty leaves the boulder without an explicit setter.
+    /// <para>
+    /// <paramref name="variantOfBoulderId"/> makes the new boulder a variant of that boulder, or of its parent when that
+    /// boulder is a variant itself. It must be on the same wall; one deleted while the create waited in the offline queue
+    /// leaves a plain boulder.
+    /// </para>
     /// </remarks>
     Task<Boulder> CreateBoulderAsync(
         Guid wallId,
@@ -38,7 +43,10 @@ public partial interface IBoulderService
         string? footColorOnly = null,
         Guid? id = null,
         bool noMatch = false,
-        IReadOnlyList<Guid>? setterUserIds = null);
+        IReadOnlyList<Guid>? setterUserIds = null,
+        string? customRule = null,
+        BoulderStyle styles = BoulderStyle.None,
+        Guid? variantOfBoulderId = null);
 
     /// <summary>
     /// Whether THIS session — a registered kiosk tablet with nobody signed in — satisfies every
@@ -152,21 +160,17 @@ public partial interface IBoulderService
     /// </summary>
     Task<Boulder> ReviseBoulderAsync(
         Guid boulderId,
-        List<BoulderHoldInput> updatedHolds,
+        List<BoulderHoldInput>? updatedHolds,
         string? name = null,
         string? grade = null,
         bool? kickboardFootholdsOn = null,
         bool? handsFollowFeet = null,
         string? footColorOnly = null,
         bool noMatch = false,
-        IReadOnlyList<Guid>? setterUserIds = null);
-
-    /// <summary>
-    /// Renames and/or regrades a boulder in place, without touching its holds. Only the
-    /// creator may do this, and it works on a live boulder (unlike <see cref="ReviseBoulderAsync"/>,
-    /// which is for historic/draft remaps). Pass null or empty <paramref name="grade"/> to clear it.
-    /// </summary>
-    Task<Boulder> RenameBoulderAsync(Guid boulderId, string name, string? grade);
+        IReadOnlyList<Guid>? setterUserIds = null,
+        string? customRule = null,
+        BoulderStyle? styles = null,
+        BoulderHoldTypeChange? holdType = null);
 
     /// <summary>
     /// Permanently removes a boulder. Only its creator, one of its setters, or an admin of its
@@ -186,7 +190,12 @@ public partial interface IBoulderService
 
     Task<GradeProposal?> GetActiveProposalAsync(Guid boulderId);
 
-    Task AcceptGradeProposalAsync(Guid proposalId);
+    /// <summary>
+    /// Accepts the open proposal: the boulder takes its grade. With <paramref name="expectedGrade"/>, the grade the caller
+    /// saw, a proposal changed in the meantime (a second propose updates it in place) is refused with
+    /// <see cref="BoulderService.ProposalChangedMessage"/> instead of applying a grade nobody looked at.
+    /// </summary>
+    Task AcceptGradeProposalAsync(Guid proposalId, string? expectedGrade = null);
 
     Task RejectGradeProposalAsync(Guid proposalId);
 }
@@ -214,6 +223,18 @@ public partial class BoulderService : IBoulderService
     /// </summary>
     public const string SentByOthersRevisionMessage =
         "This boulder has already been sent by others; only its name and grade can be changed";
+
+    /// <summary>
+    /// Thrown by <see cref="CreateBoulderAsync"/> when the client-minted id is the caller's own boulder on another wall:
+    /// not a replay of this create. A permanent refusal for the offline queue and the companion app.
+    /// </summary>
+    public const string IdOnOtherWallMessage = "This boulder id is already used on another wall.";
+
+    /// <summary>
+    /// Thrown by <see cref="AcceptGradeProposalAsync"/> when the open proposal's grade is no longer the one the caller saw
+    /// (a second propose updated it in place).
+    /// </summary>
+    public const string ProposalChangedMessage = "The grade proposal changed meanwhile. Look at it again before accepting.";
 
     /// <summary>
     /// Thrown by <see cref="ReviseBoulderAsync"/> when the acting user is neither the boulder's
@@ -277,7 +298,10 @@ public partial class BoulderService : IBoulderService
         string? footColorOnly = null,
         Guid? id = null,
         bool noMatch = false,
-        IReadOnlyList<Guid>? setterUserIds = null)
+        IReadOnlyList<Guid>? setterUserIds = null,
+        string? customRule = null,
+        BoulderStyle styles = BoulderStyle.None,
+        Guid? variantOfBoulderId = null)
     {
         using var op = BlocwerkMetrics.TimeOperation("Boulder.Create", wallId);
         try
@@ -334,6 +358,12 @@ public partial class BoulderService : IBoulderService
                         throw new InvalidOperationException("Boulder not found");
                     }
 
+                    if (existing.WallId != wallId)
+                    {
+                        // The same client id on another wall is not a replay of this create.
+                        throw new UserFacingException(IdOnOtherWallMessage);
+                    }
+
                     return existing;
                 }
             }
@@ -361,11 +391,16 @@ public partial class BoulderService : IBoulderService
                 HandsFollowFeet = handsFollowFeet,
                 FootColorOnly = NormalizeFootColor(footColorOnly),
                 NoMatch = noMatch,
+                CustomRule = BoulderCustomRule.Normalize(customRule),
+                Styles = BoulderStyles.Normalize(styles),
                 IsDraft = isDraft,
                 PublishedAt = isDraft ? null : DateTimeOffset.UtcNow,
             };
 
-            await EnsureNoUnconfirmedHoldAddedAsync(db, holds, []);
+            // A variant starts from its original's holds, so those count as already used.
+            var originHolds = await AttachToOriginAsync(db, boulder, variantOfBoulderId);
+            await EnsureHoldsOnWallAsync(db, wallId, holds);
+            await EnsureNoUnconfirmedHoldAddedAsync(db, holds, originHolds);
             db.Boulders.Add(boulder);
 
             foreach (var h in holds)
@@ -984,6 +1019,7 @@ public partial class BoulderService : IBoulderService
 
             if (holds != null)
             {
+                await EnsureHoldsOnWallAsync(db, boulder.WallId, holds);
                 await EnsureNoUnconfirmedHoldAddedAsync(db, holds, boulder.BoulderHolds.Select(bh => bh.HoldId).ToList());
                 db.BoulderHolds.RemoveRange(boulder.BoulderHolds);
                 foreach (var h in EnforceHandsFollowFeet(holds, boulder.HandsFollowFeet))
@@ -1009,65 +1045,19 @@ public partial class BoulderService : IBoulderService
         }
     }
 
-    public async Task<Boulder> RenameBoulderAsync(Guid boulderId, string name, string? grade)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Boulder.Rename");
-        try
-        {
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                _logger.LogWarning("Rename rejected: empty name for boulder {BoulderId}", boulderId);
-                throw new InvalidOperationException("A boulder needs a name");
-            }
-
-            var user = await _currentUserService.GetCurrentUserAsync();
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = user.Id;
-
-            var boulder = await db.Boulders
-                .Include(b => b.Setters)
-                .FirstOrDefaultAsync(b => b.Id == boulderId);
-            if (boulder == null)
-            {
-                _logger.LogWarning("Rename failed: boulder {BoulderId} not found for user {UserId}", boulderId, user.Id);
-                throw new InvalidOperationException("Boulder not found");
-            }
-
-            // The creator, any of the boulder's setters, and any wall admin may edit its name/grade.
-            var isCreator = boulder.CreatedByUserId == user.Id;
-            var isSetter = boulder.Setters.Any(s => s.UserId == user.Id);
-            if (!isCreator && !isSetter
-                && !await WallAdminGuard.IsWallAdminAsync(db, boulder.WallId, user.Id, CancellationToken.None))
-            {
-                _logger.LogWarning(
-                    "Rename denied: user {UserId} is neither creator {OwnerUserId}, a setter, nor an admin of boulder {BoulderId}",
-                    user.Id, boulder.CreatedByUserId, boulderId);
-                throw new InvalidOperationException("Only the creator, a setter, or a wall admin can edit this boulder");
-            }
-
-            boulder.Name = name.Trim();
-            boulder.Grade = string.IsNullOrWhiteSpace(grade) ? null : grade.Trim();
-            await db.SaveChangesAsync();
-            _logger.LogInformation("Boulder {BoulderId} renamed by {UserId}", boulderId, user.Id);
-            return boulder;
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
     public async Task<Boulder> ReviseBoulderAsync(
         Guid boulderId,
-        List<BoulderHoldInput> updatedHolds,
+        List<BoulderHoldInput>? updatedHolds,
         string? name = null,
         string? grade = null,
         bool? kickboardFootholdsOn = null,
         bool? handsFollowFeet = null,
         string? footColorOnly = null,
         bool noMatch = false,
-        IReadOnlyList<Guid>? setterUserIds = null)
+        IReadOnlyList<Guid>? setterUserIds = null,
+        string? customRule = null,
+        BoulderStyle? styles = null,
+        BoulderHoldTypeChange? holdType = null)
     {
         using var op = BlocwerkMetrics.TimeOperation("Boulder.Revise");
         try
@@ -1108,14 +1098,14 @@ public partial class BoulderService : IBoulderService
                 // here after the first apply flipped IsHistoric off; if the requested state already
                 // matches what is stored, this is that replay: return the boulder unchanged so the
                 // queue records a success.
-                if (RevisionIsNoOp(boulder, updatedHolds, name, grade, kickboardFootholdsOn, handsFollowFeet, footColorOnly, noMatch, setterUserIds))
+                if (RevisionIsNoOp(boulder, updatedHolds, name, grade, kickboardFootholdsOn, handsFollowFeet, footColorOnly, noMatch, setterUserIds, customRule, styles, holdType))
                 {
                     // ...except that reviewing a boulder and concluding nothing needs to change IS
                     // the point of the review: the setter opened it, checked it against the new
                     // photos and signed it off. Clearing the flag here keeps the replay idempotent
                     // anyway, because the first apply already left it false and a second pass then
                     // writes nothing.
-                    if (boulder.NeedsReview)
+                    if (updatedHolds is not null && boulder.NeedsReview)
                     {
                         boulder.NeedsReview = false;
                         await db.SaveChangesAsync();
@@ -1147,7 +1137,14 @@ public partial class BoulderService : IBoulderService
                 }
             }
 
-            if (updatedHolds.Count == 0 && !boulder.IsDraft)
+            // null holds = a metadata-only save (name, grade, rules, setters): the stored holds stay as they are, and
+            // so does the review state. A historic or draft boulder has no such save, its holds must be supplied.
+            if (updatedHolds is null && (boulder.IsHistoric || boulder.IsDraft))
+            {
+                throw new InvalidOperationException("Select at least one hold");
+            }
+
+            if (updatedHolds is { Count: 0 } && !boulder.IsDraft)
             {
                 _logger.LogWarning("Revise rejected: boulder {BoulderId} has no holds", boulderId);
                 throw new InvalidOperationException("Select at least one hold");
@@ -1155,12 +1152,13 @@ public partial class BoulderService : IBoulderService
 
             if (!string.IsNullOrWhiteSpace(name))
             {
-                boulder.Name = name;
+                boulder.Name = name.Trim();
             }
 
+            // "" clears the grade, as "" clears the foot colour; null leaves it alone.
             if (grade != null)
             {
-                boulder.Grade = grade;
+                boulder.Grade = NormalizeGrade(grade);
             }
 
             if (kickboardFootholdsOn.HasValue)
@@ -1180,17 +1178,42 @@ public partial class BoulderService : IBoulderService
 
             boulder.NoMatch = noMatch;
 
-            await EnsureNoUnconfirmedHoldAddedAsync(db, updatedHolds, boulder.BoulderHolds.Select(bh => bh.HoldId).ToList());
-            db.BoulderHolds.RemoveRange(boulder.BoulderHolds);
-            foreach (var h in EnforceHandsFollowFeet(updatedHolds, boulder.HandsFollowFeet))
+            // Past the creator / setter / admin guard above, so only someone who may edit the boulder
+            // can set the rule. null leaves it alone; "" (or blanks) clears it.
+            if (customRule != null)
             {
-                db.BoulderHolds.Add(new BoulderHold
+                boulder.CustomRule = BoulderCustomRule.Normalize(customRule);
+            }
+
+            // Null leaves the tags as they are, so a revision from a caller that does not know them (an offline replay,
+            // the API) never wipes them; the boulder keeps its row, so they carry into the new generation.
+            if (styles.HasValue)
+            {
+                boulder.Styles = BoulderStyles.Normalize(styles.Value);
+            }
+
+            // Null leaves the hold types as they are, like the tags; a change with no types clears them.
+            if (holdType is { } change)
+            {
+                EnsureKnownHoldTypes(change.Types);
+                boulder.HoldTypes = change.ApplyTo(boulder.HoldTypes);
+            }
+
+            if (updatedHolds is not null)
+            {
+                await EnsureHoldsOnWallAsync(db, boulder.WallId, updatedHolds);
+                await EnsureNoUnconfirmedHoldAddedAsync(db, updatedHolds, boulder.BoulderHolds.Select(bh => bh.HoldId).ToList());
+                db.BoulderHolds.RemoveRange(boulder.BoulderHolds);
+                foreach (var h in EnforceHandsFollowFeet(updatedHolds, boulder.HandsFollowFeet))
                 {
-                    BoulderId = boulderId,
-                    HoldId = h.HoldId,
-                    Type = h.Type,
-                    Usage = h.Usage,
-                });
+                    db.BoulderHolds.Add(new BoulderHold
+                    {
+                        BoulderId = boulderId,
+                        HoldId = h.HoldId,
+                        Type = h.Type,
+                        Usage = h.Usage,
+                    });
+                }
             }
 
             // Replace the setter set when the caller supplied one (null = leave untouched).
@@ -1200,17 +1223,20 @@ public partial class BoulderService : IBoulderService
                 await AddSettersAsync(db, boulderId, boulder.WallId, setterUserIds);
             }
 
-            // Remapping onto the current hold model resolves both staleness flags.
-            boulder.IsHistoric = false;
-            boulder.NeedsReview = false;
-
-            var wallGeneration = await db.Walls
-                .Where(w => w.Id == boulder.WallId)
-                .Select(w => (int?)w.CurrentGeneration)
-                .FirstOrDefaultAsync();
-            if (wallGeneration is { } generation)
+            // Remapping onto the current hold model resolves both staleness flags (only when holds were supplied).
+            if (updatedHolds is not null)
             {
-                boulder.Generation = generation;
+                boulder.IsHistoric = false;
+                boulder.NeedsReview = false;
+
+                var wallGeneration = await db.Walls
+                    .Where(w => w.Id == boulder.WallId)
+                    .Select(w => (int?)w.CurrentGeneration)
+                    .FirstOrDefaultAsync();
+                if (wallGeneration is { } generation)
+                {
+                    boulder.Generation = generation;
+                }
             }
 
             await db.SaveChangesAsync();
@@ -1349,7 +1375,16 @@ public partial class BoulderService : IBoulderService
             };
 
             db.GradeProposals.Add(proposal);
-            await db.SaveChangesAsync();
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex))
+            {
+                // Another first proposal won the race (one open proposal per boulder): update that one instead.
+                return await UpdateOpenProposalAsync(boulderId, proposedGrade, user);
+            }
+
             _logger.LogInformation(
                 "Grade proposal {ProposalId} created for boulder {BoulderId} by {UserId}",
                 proposal.Id, boulderId, user.Id);
@@ -1380,7 +1415,7 @@ public partial class BoulderService : IBoulderService
             // "Proposed by …" on the resting kiosk names only whom the tablet may name (KioskBylines).
             if (proposal is not null && await KioskBylines.IsRestingKioskAsync(_currentUserService, _kioskContext))
             {
-                await KioskBylines.MaskProposerAsync(db, proposal);
+                await KioskBylines.MaskProposerAsync(db, proposal, _kioskContext);
             }
 
             return proposal;
@@ -1392,7 +1427,7 @@ public partial class BoulderService : IBoulderService
         }
     }
 
-    public async Task AcceptGradeProposalAsync(Guid proposalId)
+    public async Task AcceptGradeProposalAsync(Guid proposalId, string? expectedGrade = null)
     {
         using var op = BlocwerkMetrics.TimeOperation("Boulder.AcceptGradeProposal");
         try
@@ -1417,6 +1452,11 @@ public partial class BoulderService : IBoulderService
                     "Accept grade denied: user {UserId} is neither creator {OwnerUserId}, a setter, nor an admin of boulder {BoulderId} (proposal {ProposalId})",
                     user.Id, proposal.Boulder.CreatedByUserId, proposal.BoulderId, proposalId);
                 throw new InvalidOperationException("Only the creator, a setter, or a wall admin can accept a grade proposal");
+            }
+
+            if (expectedGrade is not null && !string.Equals(proposal.ProposedGrade, expectedGrade, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(ProposalChangedMessage);
             }
 
             proposal.Boulder.Grade = proposal.ProposedGrade;
@@ -1526,6 +1566,8 @@ public partial class BoulderService : IBoulderService
     /// <summary>
     /// An empty foot color means "no foot color rule"; anything else is stored as given.
     /// </summary>
+    private static string? NormalizeGrade(string? grade) => string.IsNullOrWhiteSpace(grade) ? null : grade.Trim();
+
     private static string? NormalizeFootColor(string? footColorOnly) =>
         string.IsNullOrWhiteSpace(footColorOnly) ? null : footColorOnly;
 
@@ -1536,34 +1578,40 @@ public partial class BoulderService : IBoulderService
     /// </summary>
     private static bool RevisionIsNoOp(
         Boulder boulder,
-        List<BoulderHoldInput> updatedHolds,
+        List<BoulderHoldInput>? updatedHolds,
         string? name,
         string? grade,
         bool? kickboardFootholdsOn,
         bool? handsFollowFeet,
         string? footColorOnly,
         bool noMatch,
-        IReadOnlyList<Guid>? setterUserIds)
+        IReadOnlyList<Guid>? setterUserIds,
+        string? customRule,
+        BoulderStyle? styles = null,
+        BoulderHoldTypeChange? holdType = null)
     {
         var effectiveHandsFollowFeet = handsFollowFeet ?? boulder.HandsFollowFeet;
-        var target = EnforceHandsFollowFeet(updatedHolds, effectiveHandsFollowFeet)
-            .Select(h => (h.HoldId, h.Type, h.Usage))
-            .ToHashSet();
-        var current = boulder.BoulderHolds
-            .Select(h => (h.HoldId, h.Type, h.Usage))
-            .ToHashSet();
+        if (updatedHolds is not null)
+        {
+            var target = EnforceHandsFollowFeet(updatedHolds, effectiveHandsFollowFeet)
+                .Select(h => (h.HoldId, h.Type, h.Usage))
+                .ToHashSet();
+            var current = boulder.BoulderHolds
+                .Select(h => (h.HoldId, h.Type, h.Usage))
+                .ToHashSet();
 
-        if (!current.SetEquals(target))
+            if (!current.SetEquals(target))
+            {
+                return false;
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(name) && boulder.Name != name.Trim())
         {
             return false;
         }
 
-        if (!string.IsNullOrWhiteSpace(name) && boulder.Name != name)
-        {
-            return false;
-        }
-
-        if (grade != null && boulder.Grade != grade)
+        if (grade != null && boulder.Grade != NormalizeGrade(grade))
         {
             return false;
         }
@@ -1586,6 +1634,21 @@ public partial class BoulderService : IBoulderService
         // noMatch is a plain bool the revise path always writes (see ReviseBoulderAsync), so a
         // revision that only flips it must not be mistaken for a no-op replay.
         if (boulder.NoMatch != noMatch)
+        {
+            return false;
+        }
+
+        if (customRule != null && boulder.CustomRule != BoulderCustomRule.Normalize(customRule))
+        {
+            return false;
+        }
+
+        if (styles.HasValue && boulder.Styles != BoulderStyles.Normalize(styles.Value))
+        {
+            return false;
+        }
+
+        if (holdType is { } change && boulder.HoldTypes != change.ApplyTo(boulder.HoldTypes))
         {
             return false;
         }

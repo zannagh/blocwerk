@@ -56,6 +56,11 @@ public sealed class CreateBoulderRequest
 
     public bool NoMatch { get; set; }
 
+    public string? CustomRule { get; set; }
+
+    /// <summary>The style tags as <c>BoulderStyle</c> flags; 0 or absent means none.</summary>
+    public int Styles { get; set; }
+
     public List<BoulderHoldDto> Holds { get; set; } = [];
 
     /// <summary>
@@ -63,6 +68,9 @@ public sealed class CreateBoulderRequest
     /// means no explicit setter.
     /// </summary>
     public List<Guid> Setters { get; set; } = [];
+
+    /// <summary>The boulder this one was created as a variant of, if any.</summary>
+    public Guid? VariantOfBoulderId { get; set; }
 
     public List<BoulderHoldInput> ToInputs() => Holds.Select(h => h.ToInput()).ToList();
 }
@@ -95,7 +103,23 @@ public sealed class ReviseBoulderRequest
 
     public bool NoMatch { get; set; }
 
-    public List<BoulderHoldDto> Holds { get; set; } = [];
+    /// <summary>The custom rule; null (a snapshot queued before it existed) leaves it as stored, "" clears it.</summary>
+    public string? CustomRule { get; set; }
+
+    /// <summary>The style tags as <c>BoulderStyle</c> flags; absent leaves the boulder's tags as they are.</summary>
+    public int? Styles { get; set; }
+
+    /// <summary>
+    /// The single hold type a 0.7.0 client sends, by name; read only when <see cref="HoldTypes"/> is absent. It speaks for the
+    /// grips alone: a name makes it the only grip, "" clears the grips, the hooks stay (<c>BoulderHoldTypeChange.FromLegacy</c>).
+    /// </summary>
+    public string? HoldType { get; set; }
+
+    /// <summary>The hold types by name; absent leaves them as stored, an empty list clears them (<c>BoulderHoldTypeChange.FromNames</c>).</summary>
+    public List<string?>? HoldTypes { get; set; }
+
+    /// <summary>The boulder's holds; null (a metadata-only save) leaves the stored holds and the review state alone.</summary>
+    public List<BoulderHoldDto>? Holds { get; set; } = [];
 
     /// <summary>
     /// The boulder's setter(s), as wall-member user ids. On revise this REPLACES the stored set
@@ -103,5 +127,5 @@ public sealed class ReviseBoulderRequest
     /// </summary>
     public List<Guid> Setters { get; set; } = [];
 
-    public List<BoulderHoldInput> ToInputs() => Holds.Select(h => h.ToInput()).ToList();
+    public List<BoulderHoldInput>? ToInputs() => Holds?.Select(h => h.ToInput()).ToList();
 }

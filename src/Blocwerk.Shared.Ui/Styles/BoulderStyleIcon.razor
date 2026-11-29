@@ -1,0 +1,12 @@
+@using Blocwerk.Core.Enums
+@using Blocwerk.Core.Helpers
+@* One icon per style (null = "All"), from the style's definition in BoulderStyles. *@
+<BrowseIcon Markup="@(Style is { } s ? BoulderStyles.Icon(s) : BrowseIcons.All)" Size="Size" />
+
+@code {
+    /// <summary>Gets or sets the style, or null for the "All" icon.</summary>
+    [Parameter] public BoulderStyle? Style { get; set; }
+
+    /// <summary>Gets or sets the edge length in pixels.</summary>
+    [Parameter] public int Size { get; set; } = 24;
+}

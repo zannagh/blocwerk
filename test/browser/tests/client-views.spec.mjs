@@ -31,7 +31,7 @@ test('airplane mode on a cached wall: the wall view, the boulder detail with its
     await server.unreachable();
     const mark = await server.mark();
 
-    await expectClient(page, `/walls/${social.wallId}`);
+    await expectClient(page, `/walls/${social.wallId}?style=all`);
     await expect(page.locator('h1')).toHaveText('Social');
     await expect(page.locator('.bw-client-store')).toHaveAttribute('data-bw-store', 'ready');
     await expect(page.locator('.boulder-card', { hasText: 'Social boulder' })).toBeVisible();
@@ -43,7 +43,7 @@ test('airplane mode on a cached wall: the wall view, the boulder detail with its
 
     // Into the boulder within the client: the router navigates in place, the runtime does not start again.
     await page.locator('.boulder-card', { hasText: 'Social boulder' }).click();
-    await expect(page).toHaveURL(new RegExp(`/v/walls/${social.wallId}/boulders/${social.boulder}$`));
+    await expect(page).toHaveURL(new RegExp(`/v/walls/${social.wallId}/boulders/${social.boulder}\\?style=all$`));
     await expect(page.locator('h1')).toHaveText('Social boulder');
     expect(await page.evaluate(m => performance.getEntriesByName(m).length, READY)).toBe(1);
     const comment = text => page.locator('.comment-row', { hasText: text });
@@ -51,6 +51,8 @@ test('airplane mode on a cached wall: the wall view, the boulder detail with its
     await expect(comment(social.unconsentedComment).locator('.comment-author')).toHaveText('Dave');
     await expectPhoto(page);
     await expectReadOnly(page);
+    // Storage management ("Clear offline data") is the wall list's, not a content page's.
+    await expect(page.locator('.bw-client-saved')).toHaveCount(0);
 
     // A reload while still offline: the shell, the runtime and the data all come from the device.
     await page.reload();
@@ -59,7 +61,7 @@ test('airplane mode on a cached wall: the wall view, the boulder detail with its
     await expect(comment(social.comment)).toBeVisible();
 
     await page.getByRole('link', { name: 'Back to boulder list' }).click();
-    await expect(page).toHaveURL(new RegExp(`/v/walls/${social.wallId}$`));
+    await expect(page).toHaveURL(new RegExp(`/v/walls/${social.wallId}\\?style=all$`));
     await expect(page.locator('h1')).toHaveText('Social');
     expect((await server.log(mark)).filter(e => !e.fault), 'nothing reached the server').toEqual([]);
 });
@@ -72,17 +74,29 @@ test('offline, the viewer\'s own marks show on the list and the boulder, and the
     await expectClient(page, '/walls');
     await expect(page.locator('h1')).toHaveText('My Walls');
     await expect(page.locator('.wall-card h3', { hasText: 'Alpha' })).toBeVisible();
+    await expect(page.locator('.bw-client-saved')).toContainText('saved on this device');
     await expectReadOnly(page);
 
     await page.locator('.wall-card', { hasText: 'Alpha' }).click();
     await expect(page).toHaveURL(new RegExp(`/v/walls/${alpha.id}$`));
+    // The wall opens on the boulder browser's cards; All lists every boulder.
+    await page.locator('.style-card[data-card="all"]').click();
+    await expect(page).toHaveURL(/style=all$/);
     const row = page.locator(`.boulder-card[data-bw-boulder="${alpha.boulder}"]`);
     await expect(row.locator('.fav-icon')).toBeVisible();
     await expect(row.locator('.send-icon, .flash-icon')).toBeVisible();
     await expectPhoto(page);
 
     await row.click();
-    await expect(page.locator('.my-stats')).toContainText('My stats:');
-    await expect(page.locator('.my-stats').locator('.send-chip, .flash-chip')).toBeVisible();
+    await expect(page.locator('.my-stats')).toHaveCount(0);
+    await expect(page.locator('.boulder-custom-rule')).toHaveText('No heel hooks <b>here</b>');
+    await expect(page.locator('.boulder-custom-rule b')).toHaveCount(0);
+    await expect(page.locator('.legend-chip')).toHaveCount(0);
+    await page.setViewportSize({ width: 375, height: 812 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: '.out/shots/offline-boulder-375.png' });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.screenshot({ path: '.out/shots/offline-boulder-375-dark.png' });
+    await expect(page.locator('.title-row .boulder-status.send, .title-row .boulder-status.flash')).toHaveAccessibleName(/Sent|Flashed/);
     await expectReadOnly(page);
 });

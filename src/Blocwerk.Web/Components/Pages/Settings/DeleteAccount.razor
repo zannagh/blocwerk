@@ -5,6 +5,8 @@
 @inject IAccountDeletionService AccountDeletion
 @inject IAccountReauthService Reauth
 @inject NavigationManager Navigation
+@inject Blocwerk.Authentication.Services.LogoutTicket LogoutTicket
+@inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationState
 @using Blocwerk.Authentication.Services
 @using Microsoft.AspNetCore.WebUtilities
 
@@ -50,7 +52,7 @@
                 <li>Your password, your authenticator (two-factor) and your linked GitHub / Google / Microsoft logins</li>
                 <li>Your personal API keys</li>
                 <li>Your hangboard, pull-up and climbing sessions (@preview.TrainingSessionsRemoved in total)</li>
-                <li>Your favourites, your TopLogger connection and every ascent imported from it</li>
+                <li>Your favourites and projects, your TopLogger connection and every ascent imported from it</li>
                 <li>Your membership of every wall, along with your kiosk PIN and kiosk consent (@preview.MembershipsRemoved membership(s))</li>
                 <li>Beta clips you uploaded (@preview.BetaVideosRemoved) &mdash; those show you climbing</li>
             </ul>
@@ -245,6 +247,7 @@
         "github" => "GitHub",
         "google" => "Google",
         "microsoft" => "Microsoft",
+        "apple" => "Apple",
         _ => provider,
     };
 
@@ -265,6 +268,7 @@
                 error = reauthError switch
                 {
                     "not_yours" => "That sign-in belongs to a different account. Sign in with the provider linked to THIS account.",
+                    "apple_unconfirmed" => "Your Apple ID was linked in the Blocwerk app and isn't confirmed on the web yet. Use another sign-in method of this account.",
                     "unavailable" => "That sign-in provider isn't available on this installation.",
                     _ => "That didn't complete. Please try re-authenticating again.",
                 };
@@ -390,8 +394,9 @@
         // that got there first), the ending is the same: there is nothing left to stay signed in to.
         // Sign out with a real page load rather than in-circuit navigation: the account behind this
         // circuit no longer exists, and /account/logout is what actually drops the auth cookie and
-        // the remembered-login-method cookie.
-        Navigation.NavigateTo("/account/logout", forceLoad: true);
+        // the remembered-login-method cookie. The ticket is what lets a navigation sign out.
+        var principal = (await AuthenticationState.GetAuthenticationStateAsync()).User;
+        Navigation.NavigateTo(LogoutTicket.LogoutPathFor(principal), forceLoad: true);
     }
 
     /// <summary>Reads one value out of the query string the step-up round trip came back on.</summary>

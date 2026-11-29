@@ -1,0 +1,373 @@
+# Companion app: what a device key may read
+
+The iPhone app links to an account through `/device-link` and gets a **device key**: a personal `bwk_` key marked as a device (`ApiKeys.IsDevice`, claim `blocwerk:apikey_device`). It is listed as "iPhone: <device>" under *Settings → API keys* and can be revoked there.
+
+With that key the app reads exactly what the offline web client (`/v/`) reads, as the key's owner. A personal key made by hand on the settings page still cannot read any of it.
+
+## Routes
+
+Send `Authorization: Bearer bwk_…`. No cookie and no antiforgery token. The routes in this table are `GET` (the image and document routes take `HEAD` too); the writes are listed under *Your marks* below.
+
+| Route | Before | Now |
+| --- | --- | --- |
+| `/api/walls/{w}/docs` | human, share token, kiosk; every key 404 | the same, plus a device key |
+| `/api/walls/{w}/d/{kind}/{sha}` | the same as above | plus a device key |
+| `/api/walls/{w}/a/{sha}`, `/a/{sha}/{width}` | the same as above | plus a device key |
+| `/api/walls/{w}/manifest` | the same as above | plus a device key |
+| `/api/walls/{w}/changes` | the same as above, rate limited per address | plus a device key, same limit |
+| `/api/walls/{w}/feed/stream` (SSE) | the same as above, rate limited per address | plus a device key, same limit |
+| `/api/me/changes` | signed-in human only (outside the API-key surface) | unchanged |
+| `/api/me/walls/{w}/mine` | signed-in human only (outside the API-key surface) | unchanged |
+| `/api/v1/me/walls` | did not exist | **device key only**: the web My Walls list (the walls the owner is a member of, same order), with `id`, `name`, `memberCount`, `hasPhoto`, `photoSha`, `role` (Admin, Moderator or Member; the owner is Admin) and `isOwner` (read the card photo as `/a/{photoSha}/640`); rate limited |
+| `/api/v1/me/changes` | did not exist | **device key only**, same handler as `/api/me/changes`, rate limited |
+| `/api/v1/me/walls/{w}/mine` | did not exist | **device key only**, same handler as `/api/me/walls/{w}/mine`, rate limited |
+| `/api/v1/walls/{w}/boulders/{b}/attempts` | did not exist | **device key only**: everyone's log on the boulder, newest first, as the web boulder page's History (see *Boulder reads*) |
+
+`/api/me` stays cookie-only. The app uses the `/api/v1/me` aliases, because a key only authenticates on the API-key surface (`ApiKeySurface`).
+
+## Boulder reads
+
+- **Your rating.** `/api/v1/me/walls/{w}/mine` now carries `ratings: [{ boulderId, stars }]`, the caller's own star rating per boulder of the wall (absent from an older server's document). It lives there rather than behind a new `/api/v1/me/ratings?wallId=` read because the mine document is already the per-reader overlay the boulder list and page read, with one fetch per wall and the same gate (`MineAccessGate`). The feed already writes a `rating.mine` row to `/api/v1/me/changes` on every rating change, which tells the app to read the document again, exactly as for ticks and favourites.
+- **Everyone's log.** `GET /api/v1/walls/{w}/boulders/{b}/attempts` answers `[{ id, userId, userName, type, timestamp, mine }]`, newest first, where `type` is `Attempt`, `Send` or `Flash` and `mine` marks the caller's own rows (the ones the web lets them delete). It calls the web page's own services (`IBoulderService.GetBoulderAsync`, then `IAttemptService.GetAttemptsForBoulderAsync`), so the visibility is the web's: members of the wall only, drafts included for them. A wall the owner is not a member of, an unknown boulder and a boulder of another wall all answer the same bare 404. Counted in the key's sync bucket (the one the documents and images share), `no-store`.
+
+## Your marks
+
+The app writes the owner's marks on a boulder with the offline web client's bodies, service calls and answers (`/api/offline/*`), so a write from the app lands exactly as one from the browser. **Device key only**, `no-store`, and limited per key (not per address): a bucket of 60 writes, refilled 1 a second, shared by every device write; beyond it 429 with `Retry-After: 1`.
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `POST /api/v1/me/ratings` | `{ boulderId, stars: 1-5 }` | `{ applied: true, clientRequestId, result: { stars } }` |
+| `DELETE /api/v1/me/ratings/{boulderId}` | none | `result: { stars: null }`; no rating is a no-op |
+| `POST /api/v1/me/favorites` | `{ boulderId, favorite: bool }` | `result: { favorite }` (absolute, never a toggle) |
+| `DELETE /api/v1/me/favorites/{boulderId}` | none | `result: { favorite: false }` |
+| `POST /api/v1/me/projects` | `{ boulderId, project: bool }` | `result: { project }` |
+| `DELETE /api/v1/me/projects/{boulderId}` | none | `result: { project: false }` |
+| `POST /api/v1/me/comments` | `{ boulderId, text, clientRequestId? }` | `result: { commentId }`; the same `clientRequestId` returns the stored comment |
+| `DELETE /api/v1/me/comments/{commentId}` | none | `result: { commentId }`; the caller's own comments only |
+| `POST /api/v1/me/attempts`, `DELETE /api/v1/me/attempts/{id}` | unchanged (any personal key) | ticks and attempts, with `clientRequestId` and `timestamp` |
+
+A refusal is `{ message, permanent }`. `permanent: true` means a retry can never succeed, so a queue drops the entry: 400 for a bad body (no boulder id, stars outside 1-5, empty text or more than 1024 characters), 404 for an unknown boulder, a boulder on a wall the owner is not a member of (the same answer, so it does not tell the boulder exists), or a comment that is not the owner's or is already gone, 403 for a draft (attempts). A `clientRequestId` is a replay key for its own sender only: another user's write with the same id is their own new write. The empty id is a 400, and so is a comment id reused on another boulder. `permanent: false` (401, 500) means keep it queued and retry.
+
+## Profile
+
+**Device key only**, rate limited like the feed, `no-store`. The fields are what the web profile page keeps on the account. Appearance, zoom lens and editor toolbar are stored in a browser cookie, so they are not here. Avatar changes and account security (e-mail, password, two-factor, linked accounts) stay on the web.
+
+| Route | Body / query | Answer |
+| --- | --- | --- |
+| `GET /api/v1/me/profile` | none | `{ id, name, accountName, customDisplayName, role, memberSince, avatarUrl, homeWallId, gradeScale: "font"\|"v", notifications: { SessionStarted: true, … }, appleLinked }` |
+| `PATCH /api/v1/me/profile` | merge patch: `{ displayName?, homeWallId?, gradeScale?, notifications?: { BoulderAdded: false } }` | the whole profile, as `GET` |
+| `GET /api/v1/users/{id}` | `?windowDays=90&groupBy=Week` | `{ id, name, role, memberSince, avatarUrl, progression }` (`progression` as `/api/v1/me/progression`) |
+
+- **PATCH.** A field you leave out stays as it is. `displayName: null` (or blank) resets it to the account name, and `homeWallId: null` clears the home wall. The answer is 400 for an unknown field, a `gradeScale` other than `font` or `v`, an unknown notification type, a non-boolean value, a display name over 256 characters or with invisible or text-direction characters (bidi overrides and isolates, direction marks, zero-width characters; a zero-width joiner between two emoji, as in the woman climbing, is fine; the web's save follows the same rule), or a home wall you are not a member of. A refused body changes nothing. The patch takes the per-key write limit (60, then 1 a second); the reads take the feed's.
+- **Other members.** The web page's rule applies: you see a profile when you share a wall with that person (or it is your own). Anyone else, and an unknown id, gets 404. `windowDays` is clamped to 7–365. `avatarUrl` is the web's `/api/users/{id}/avatar`, which needs no key.
+
+## Sign in with Apple
+
+The app can sign in with the user's Apple ID instead of the browser device link, once the Apple ID is linked to the account. The app uses `ASAuthorizationAppleIDProvider`; the server checks the identity token against Apple's public keys (`https://appleid.apple.com/auth/keys`, cached, refetched for an unknown key id at most once a minute): RS256, issuer `https://appleid.apple.com`, an audience from `AppleSignIn:AllowedAudiences` (by default only the app's bundle id `me.zannagh.blocwerk.ios`; a configured list replaces it; the web flow's Services ID, `APPLE_SIGNIN_SERVICES_ID` (else `me.zannagh.blocwerk.web`), is in `AppleSignIn:WebAudiences` and never accepted here), unexpired with a minute of skew, and its `nonce` claim the SHA-256 of a nonce this server issued. Only `sub` is used; the token's e-mail never picks an account.
+
+| Route | Auth | Body | Answer |
+| --- | --- | --- | --- |
+| `POST /api/device-link/apple/nonce` | none, 20 a minute per address | none | `{ nonce }`: 5 minutes, single use; signed by the server, nothing stored until it is spent; 429 past a server-wide cap |
+| `POST /api/v1/me/apple` | device key, per-key write limit | `{ identityToken, nonce }` | 204; 400 `{ message }` bad token or nonce; 403 `{ message }` key older than 15 minutes; 409 `{ message }` Apple ID linked to another account, or the account already has one |
+| `DELETE /api/v1/me/apple` | device key, per-key write limit | none | 204 (also when none was linked) |
+| `POST /api/device-link/apple` | none, 10 a minute per address | `{ identityToken, nonce, device }` | 200 `{ token, keyId, name }` as `/api/device-link/token`; 400 `{ error: "invalid_grant" }`; 404 `{ message }` not linked; 429 |
+
+- **Nonce.** Fetch one per Apple request, set `ASAuthorizationAppleIDRequest.nonce` to its lowercase hex SHA-256, and send the nonce itself with the token. Every use spends it, success or not.
+- **Linking.** Only from a device key minted within the last 15 minutes, so offer the Link button right after sign-in (or say "Sign in again on this iPhone to link your Apple ID" on 403). Only while the account has no Apple ID: a device never replaces one (409 "Unlink it on the web first"). One Apple ID opens one account per instance (409). Link and unlink write a `user.profile` row for the owner's devices, so `appleLinked` is read again. The web profile shows the link under Account with the device that made it and when, and can unlink it. A password reset or change and turning two-factor on or off unlink it too. On the web, an Apple ID linked in the app opens a session (or passes the account-deletion step-up) only after its owner confirmed it there once: the first web Sign in with Apple asks for one sign-in with the password or another sign-in method of the account, then shows the device and time of the link and asks to confirm or remove it, unless Apple is the account's only way in.
+- **Signing in.** A linked Apple ID mints a device key exactly as the device link's code exchange: named `iPhone: <device>`, an older key of the same name revoked, at most 5 live device keys, idle expiry after 90 days, refused from a kiosk tablet (403). Not linked: 404 `{ "message": "No Blocwerk account is linked to this Apple ID on this instance. Sign in once and link it under Profile." }`.
+- **Limits.** Both anonymous routes are limited per address. Nonce issuance also has a server-wide cap (1000 a minute) as a backstop; sign-in has no server-wide limit, so nobody can lock others out by spending it.
+- **Account changes.** Erasing the account removes the link. Merging an account moves its Apple ID onto the surviving account unless that one already has its own.
+
+## Walls: members, links, joining
+
+**Device key only**, `no-store`. The two reads take the feed's rate limit and the four `POST` routes the per-key write limit. These are the web wall page's member list and buttons, through the same service calls and so under the same rules.
+
+| Route | Who | Answer |
+| --- | --- | --- |
+| `GET /api/v1/walls/{w}/members` | members | `[ { userId, name, avatarUrl, role, isOwner, joinedAt } ]` in join order |
+| `GET /api/v1/walls/{w}/hold-links` | admins and moderators | `{ panelCount, linkCount, linksFinalized }`; the web's "link holds across panels" reminder shows while `panelCount >= 2` and not `linksFinalized` |
+| `POST /api/v1/walls/{w}/invite-link` | members (the Invite button) | `{ token, url: ".../join/{token}", expiresAt: null }`; the same link each time, made on first use |
+| `POST /api/v1/walls/{w}/invite-link/rotate` | admins (Generate Share Link) | a new `{ token, url }`; the old link stops working |
+| `POST /api/v1/walls/{w}/visit-links` | members (the Visit button) | `{ token, url: ".../visit/{token}", expiresAt }`; one-time, read-only; at most 20 an hour, then 429 |
+| `GET /api/v1/join/{token}` | anyone with an invite token | `{ wallId, name, memberCount }` without joining, for "Join <wall>?"; 404 for an unknown token, 403 on a kiosk |
+| `DELETE /api/v1/walls/{w}/members/{userId}` | admins (not the owner, not themselves) | 204; 404 for someone not on the wall, 403 for the owner or oneself, 409 when the membership changed at the same moment |
+| `POST /api/v1/walls/{w}/leave?deleteBetaVideos=true` | members but the owner | 204; 403 for the owner, 409 when the membership changed at the same moment; `deleteBetaVideos` (default `true`) also deletes the caller's beta videos on this wall |
+| `POST /api/v1/join/{token}` | anyone with an invite token | `{ wallId, name }`; joins as Member, joining again is a no-op; 404 for an unknown or replaced token |
+
+A wall the caller is not a member of answers 404 on every wall route, as an unknown wall does. Links start with the configured server address (`Blocwerk:Server:Url`, env `SERVER__URL`) when it is set to a public address, else with the request's origin, as the web pages' own links do. A plain member gets 403 on `hold-links` and `rotate`. A visitor link is redeemed in a browser (`/visit/{token}`), not by the app.
+
+## 3D view
+
+The app shows the web's 3D wall page in a web view, with no Authorization header and no script bridge. It asks the server for a one-time URL; opening it turns the URL's token into a cookie that shows that wall's 3D page and nothing else.
+
+| Route | Auth | Body | Answer |
+| --- | --- | --- | --- |
+| `GET /api/v1/walls/{w}/view3d` | device key, members (404 otherwise), feed limit | none | `{ status }`: `Ok`, `NoGeometry`, `InvalidGeometry` or `UnderMaintenance` |
+| `POST /api/v1/walls/{w}/view3d/session` | device key, members (404 otherwise), per-key write limit | `{ boulderId? }` | `{ url, expiresAt }`; 409 `{ message }` unless the status is `Ok`; 404 for a boulder of another wall |
+
+- **Status.** The web 3D page's own checks: the wall as you see it, update mode (the admin running the update gets `Ok`, as on the web), an active geometry model that parses.
+- **URL.** Absolute https on the instance's origin: `/walls/{w}/3d?boulder={b}&vt={token}`. Open it within `expiresAt` (60 seconds); it works once. The token is signed with Data Protection under its own purpose, bound to you, the wall and the boulder, and stored only as a hash; it is never the device key and is not derived from it.
+- **Opening it.** A GET with the token checks it, checks again that you are still on the wall and that the device key that asked still works, sets the 3D view's own cookie (`blocwerk-view3d`, HttpOnly, Secure, SameSite=Lax, at most an hour; a visitor link's `blocwerk-visit` is never touched) and redirects to the page without the token, on the bound boulder. A used, late, forged or other-wall token answers 403 and sets nothing.
+- **What the cookie reaches.** It counts only, for that one wall, on: the 3D page `/walls/{w}/3d`, its view3d document `/api/walls/{w}/d/view3d/…`, its images `/api/walls/{w}/a/…` and geometry textures, masks and splats `/api/walls/{w}/geometry/…` (GET and HEAD), the Blazor circuit (`/_blazor`) and static files. On every other page, wall and API it is ignored: the browser is plain anonymous there. In the circuit only the 3D page (and the layout's own islands) can start; any other page refuses to. The session is anonymous: no writes, no correction mode, no hold-link review, no feed. The back link is hidden.
+- **Ending.** After an hour; or when you leave the wall or the device key that asked is revoked or expires: checked on every request and every minute in an open page.
+- **Limits.** At most 10 live 3D sessions per member (429 `{ message }`). They are visitor-link rows of a 3D scope and never count toward, or open as, visitor links. The token is redacted from request traces.
+
+## Activity
+
+**Device key only**, `no-store`. These are the Activity page's own edits and its day panel, through the same `IProgressionService` calls. The edits take the per-key write limit, the day read the feed's.
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `PATCH /api/v1/me/progression` | `{ windowDays?: 7-365, groupBy?: "Day"\|"Week"\|"Month" }` | the progression under the saved preference, as `/api/v1/me/progression` |
+| `PATCH /api/v1/me/activities/{id}` | `{ durationMinutes: 0-1440 }` | the activity, as `/api/v1/me/activities/{id}`; 404 for someone else's |
+| `GET /api/v1/me/days/{yyyy-MM-dd}` | none | `{ date, boulders, hangboard, pullups, sessionDurationMinutes }` for any day, also outside the window |
+| `PUT /api/v1/me/avatar` | the image bytes, `Content-Type: image/jpeg`, `image/png` or `image/webp`, at most 30 MB | the profile, as `GET /api/v1/me/profile`; stored scaled to 512 px as WebP, like the web |
+| `DELETE /api/v1/me/avatar` | none | the profile without an avatar |
+
+Added to existing routes (any personal key, as before): `wallName` on `/api/v1/me/sessions` answers, `gymName` (the TopLogger gym) on `/api/v1/me/activities` and `/activities/{id}`, and an optional `clientRequestId` on `POST /api/v1/me/training/hangboard`, `/training/pullups` and `/sessions`. The same key from the same user returns the row already saved; a replayed session start ends nothing; another user's key is their own new row; the empty id is a 400. Ending a session is idempotent already and takes no key.
+
+### Removing and leaving
+
+Removal and leaving end a membership the same way, following what account deletion does for a person who leaves every wall, narrowed to this wall:
+- **Gone:** the membership (and with it the kiosk PIN and consent), the person's favourites and projects on this wall's boulders, their home-wall choice if it was this wall, and the visitor links they made for this wall (a visit already under way ends too). An open session on this wall is ended.
+- **Beta videos** the person uploaded to this wall: deleted on a removal, as account deletion deletes them (they show the person, who can no longer reach the wall to take them down); on leaving, deleted unless `deleteBetaVideos=false`.
+- **Moved:** wall keys (tablet, sensor) the person minted for this wall go to the owner under a neutral name.
+- **Kept:** what other members see stays, with the person's name on it: boulders, setter credits, comments, ratings, attempts and ticks and the wall's history. Their training history is not wall data and is untouched.
+- **Invite:** the invite token is replaced, so an old invite link no longer joins. The public share link (`/walls/{w}/shared/{token}`, a separate token) keeps working.
+- **Activity:** the wall's log gets "removed X" or "X left".
+- **Feed:** `member.changed` goes to the wall; `access.revoked` and `walls.changed` go to the person's own devices; `video.deleted` per deleted clip.
+
+## Gallery and beta videos
+
+The app adds and removes media through the web's own upload code, as the key's owner. **Device key only**, `no-store`, and every write counts in the per-key write bucket above.
+
+| Route | Who | What |
+| --- | --- | --- |
+| `POST /api/v1/walls/{w}/gallery?clientRequestId=` | wall admins (owner or Admin) | one photo, multipart with a `file` part or the raw image body, as the wall camera sends it |
+| `DELETE /api/v1/walls/{w}/gallery/{imageId}` | wall admins | an uploaded photo of that wall (the wall photo and retired photos are not deletable) |
+| `GET /api/v1/walls/{w}/boulders/{b}/beta-videos` | members | the boulder page's beta carousel, newest first: `[{ id, uploadedByUserId, uploaderName, createdAt, contentType, sizeBytes, encodingStatus, thumbnailSha, videoUrl, hlsUrl, thumbnailUrl, mine }]` |
+| `POST /api/v1/walls/{w}/boulders/{b}/beta-videos?clientRequestId=` | members | one clip, multipart with a `file` part (a video type) and an optional `thumbnail` part, as the boulder page sends it |
+| `DELETE /api/v1/walls/{w}/boulders/{b}/beta-videos/{videoId}` | the uploader | their own clip |
+| `GET /api/v1/beta-videos/{id}`, `/thumbnail`, `/hls/{*path}` | members | the web's own playback handlers for `/api/beta-videos/{id}…`: the file with range requests, the poster frame, the HLS ladder |
+
+- **The same pipeline.** A gallery photo goes through the camera's pipeline (`WallImageIntake`, shared with `/api/walls/{w}/images`):
+  - at most 20 MB, JPEG, PNG or WebP only (415 otherwise);
+  - the bytes must be the declared format: a HEIC or TIFF sent as `image/jpeg` is a 415 (`GalleryImageCheck`);
+  - the header must name at most the app's pixel limit (400 otherwise), read without decoding, because the resized copies decode it whole;
+  - location and every other piece of metadata are stripped before the file is stored (`StoredPhotoSanitizer`).
+- **Beta clips** go through the browser's streamed upload (`BetaVideoUploadEndpoint.UploadAsync`, with its body read by `BetaVideoMultipart`):
+  - exactly one `file` part of a `video/*` type (a second one is a 400);
+  - a `thumbnail` part of at most 512 KB and a `fileName` of at most 1 KB, refused beyond that without reading further;
+  - then the background normalizer and HLS ladder, as for a clip from the web.
+  No exit leaves a temp file behind, and a scheduled sweep (`UploadHousekeepingWorker`, hourly) deletes upload temp files older than 12 hours.
+- **Quota.** Each user may upload at most 10 GB of beta clips within 30 days, counted over all walls and the web too (`BetaVideo:QuotaBytes`, `BetaVideo:QuotaWindowDays`; 0 turns it off). It is checked before the body is read (with the declared length) and again with the real size. Over it, the answer is 409 with a message saying how much was used. On the app's route that 409 is `permanent: true`, because only time or a deleted clip frees space.
+- **Who.** The web lets nobody but a wall key add gallery photos, and lets wall admins delete them. The app takes the admin rule for both (`IWallImageService.EnsureCanUploadAsync`, the same `WallAdminGuard` as the delete). Beta clips keep the web's rule: members upload, the uploader deletes. A wall the owner is not a member of, an unknown boulder and a boulder of another wall answer the same 404; a member who is not an admin gets 403 on the gallery.
+- **Gallery per boulder.** The web has no photo gallery per boulder (a boulder's media are its beta clips), so there is none here either. The app reads the wall gallery through the `gallery` document; a new or deleted photo reaches it through the feed (`gallery.changed`, `gallery.deleted`), a clip through `video.added`, `video.status` and `video.deleted`.
+- **Size and resumption.** Neither web upload is chunked or resumable: each is one streamed request. So the app's are too, with a cap: 20 MB a photo (the web's) and 1 GiB a clip (the web allows up to its configured 4 GB, which is not sane for one request over a phone connection). A clip needs a `Content-Length`, so it is refused before a byte is read: 411 without one, 413 over the cap.
+- **Replay.** `clientRequestId` goes in the query string, so a retry is recognised before its body is read. The first request takes the id in a receipt (`DeviceWriteReceipts`, unique on user and id) before it writes. Then:
+  - A retry after the write returns the stored photo or clip, with no second row.
+  - A retry while the write is still running gets 409 `permanent: false`.
+  - A write that failed frees the id again.
+  - Every app upload runs under a 30-minute deadline. A receipt left unfinished for 35 minutes, past that deadline, belongs to a request that died, so the next retry takes it over.
+  - Receipts are deleted after 30 days by the same hourly sweep.
+  - The same id on another wall, boulder or kind of write is a permanent 400.
+- **Playback.** `hlsUrl` is null until the clip has a ladder; play `videoUrl` then. Pending and Processing clips answer 404 until they are normalized, as on the web. The HLS playlists use relative URIs, so a player that sends the key on every request of the asset (AVURLAsset with HTTP header fields) follows them under `/api/v1/beta-videos/{id}/hls/`. Playback counts in the key's sync bucket.
+
+## Setting boulders
+
+The setter flow, through the web's own service calls (`IBoulderService.CreateBoulderAsync`, `ReviseBoulderAsync`). **Device key only**, `no-store`, per-key write limit. `clientRequestId` is **required** on both routes (400 without). Answers are `{ applied, clientRequestId, result: { boulderId, wallId, name, grade, isDraft, holdCount } }` or `{ message, permanent }`.
+
+### Create: `POST /api/v1/walls/{w}/boulders`
+
+Members only. The body is the offline client's create:
+
+```json
+{ "clientRequestId": "<guid>", "name": "Crimp line", "grade": "6B+",
+  "holds": [ { "holdId": "<guid>", "type": "Start", "usage": "HandAndFoot" } ],
+  "isDraft": false, "kickboardFootholdsOn": true, "handsFollowFeet": true, "footColorOnly": null,
+  "noMatch": false, "customRule": null, "styles": 0, "setters": [], "variantOfBoulderId": null, "id": null }
+```
+
+- With `variantOfBoulderId` it makes a variant. An origin that is gone, a draft, or on a wall you are not a member of gives the same answer: the boulder is created without the link. An origin on another wall you can see is a 400.
+- `id` is optional and client-minted, as in the offline queue. Your own boulder's id on another wall is a permanent 409 (`This boulder id is already used on another wall.`), not a replay.
+
+### Revise: `PUT /api/v1/walls/{w}/boulders/{b}`
+
+The creator, a setter of the boulder, or a wall admin. The body has its own shape, and **every field is optional: a field left out (or null) keeps the boulder's current value**.
+
+```json
+{ "clientRequestId": "<guid>",
+  "name": "Crimp line", "grade": "6C", "kickboardFootholdsOn": true, "handsFollowFeet": true,
+  "footColorOnly": "red", "noMatch": false, "customRule": "No dyno", "styles": 1,
+  "holdTypes": [ "Crimp" ], "holds": [ { "holdId": "<guid>", "type": "Normal", "usage": "HandAndFoot" } ],
+  "setters": [ "<user id>" ] }
+```
+
+- **Unchanged vs cleared:**
+
+  | Field | Absent or `null` | Clears it |
+  | --- | --- | --- |
+  | `setters` | unchanged | `[]` |
+  | `customRule` | unchanged | `""` |
+  | `grade`, `footColorOnly` | unchanged | `""` |
+  | `holdTypes` | unchanged | `[]` |
+  | `styles` | unchanged | `0` |
+  | `name`, `kickboardFootholdsOn`, `handsFollowFeet`, `noMatch` | unchanged | (a value only) |
+- **Holds:** `holds` replaces the holds and is never empty. Left out, a published boulder keeps its holds and its review state, and a draft keeps its own. A historic boulder (from an earlier wall generation) must be sent with holds; without them it is a 400, as on the web.
+
+### Revise pre-selection
+
+`GET /api/v1/walls/{w}/boulders/{b}/revise-prefill` returns `{ holds: [{ holdId, type, usage, guessed }], unmappedCount, splitCount, startPanelId }`: the holds the web revise page pre-selects on today's wall. It calls `IBoulderService.GetRevisePrefillAsync` with the same live holds and live panels as the page. Sync bucket, `no-store`.
+
+- **Who.** The same right as revising: the creator, a setter or a wall admin. Other members get 403, and anyone else a bare 404.
+- **`guessed`.** It marks a pick that is only a position guess, or whose lineage says the hold changed; the web asks the setter to confirm those.
+- **`unmappedCount`.** The boulder's holds that map to no hold on today's wall.
+- **`splitCount`.** Picks whose hold was later split; only one part is ticked.
+- **`startPanelId`.** The panel to open on.
+- **Fallback.** If the lineage read fails, it answers as the web does: the holds still on the wall unchanged, none guessed, counts 0.
+- **Setters to pre-tick** are `setterIds` on `GET /api/v1/walls/{w}/boulder-meta`.
+
+### Rules for both
+
+- **The web's rules.** The service decides as for the browser:
+  - any member may set;
+  - only the creator, a setter or a wall admin may revise (403);
+  - a hold the last update did not find again must be confirmed first (400);
+  - a variant stays on its parent's wall (400).
+- **Holds on the wall.** A hold that is not on the boulder's wall, or does not exist, is a 400 (`One of the holds is not on this wall.`). This is checked in the service, so it covers the web and the offline queue too.
+- **Body checks.** Every check below is a permanent 400, made before the service runs, so a bad body is never a retryable 500:
+  - a name, at most 256 characters;
+  - a grade from the pickers (Font or V);
+  - known style bits and hold-type names (at most one of each type);
+  - a custom rule of at most 200 characters;
+  - a foot colour of at most 32 characters;
+  - 1 to 200 holds, each listed once;
+  - at most 20 setters, each listed once;
+  - a `wallId` in a create body must match the route.
+- **Errors.** A wall the owner is not a member of, an unknown boulder and a boulder of another wall answer 404.
+- **Replay.** A retry of a create returns the boulder it made. A retry of a revise returns the boulder as it is now, and never applies an old snapshot over a newer revision.
+- **Feed.** The save writes the `boulder.changed` rows (and `activity.added` for a published boulder) that other devices and the web update from.
+
+## Wall settings, photo and roles
+
+The native wall settings pages call the web settings card's own service calls. **Device key only**, `no-store`; reads count in the key's sync bucket, writes in its write bucket. A refusal is `{ message }`: 400 for a bad body, 403 for a member without the role, 409 for a state that does not allow it. A wall the caller is not a member of is a bare 404, the same as an unknown wall.
+
+| Route | Who | Body | Answer |
+| --- | --- | --- | --- |
+| `GET /api/v1/walls/{w}/settings` | members | none | `{ name, description, angle, underMaintenance, myRole: "Member"\|"Moderator"\|"Admin", ownerId, photoSha, panelCount, allowAnonymousKiosk, allowKioskKeyboardShortcuts }` |
+| `PATCH /api/v1/walls/{w}/settings` | admins (the owner included) | any of `{ name, description, angle, underMaintenance, allowAnonymousKiosk, allowKioskKeyboardShortcuts }` | the settings, as `GET` |
+| `PUT /api/v1/walls/{w}/photo?clientRequestId=&autoDetect=true` | admins | the raw photo: `image/jpeg`, `image/png` or `image/heic` | `{ photoSha }` |
+| `PUT /api/v1/walls/{w}/members/{userId}/role` | admins | `{ role: "Member"\|"Moderator"\|"Admin" }` | `{ userId, role }` |
+
+- **PATCH.** It is a merge patch: a field that is absent (or `null`) stays as it is, and `description: ""` clears the description.
+  - Each change runs through the web's own call: name, description and angle through `UpdateWallAsync`; update mode through `SetMaintenanceAsync`; the kiosk switches through `SetAnonymousKioskSettingAsync` and `SetKioskKeyboardShortcutsAsync`.
+  - These values are refused with 400: an unknown field, a value of the wrong type, a blank name or one over 256 characters, a description over 1024, an angle outside 0–90.
+  - Every value is absolute, so a retry is harmless and the route needs no `clientRequestId`.
+  - The patch is applied in one save (`IWallService.UpdateSettingsAsync`), with the same admin and kiosk guards as the card's own calls. Only the fields that were sent are written, so a rename made meanwhile is never overwritten by a patch that only sets the angle.
+- **Photo.** This is the web's upload for a wall that has **no photo and no panels yet** (`UploadPhotoAsync`: it strips the metadata, makes the centre panel and detects the holds).
+  - A wall that already has a photo or panels answers 409; it is updated through the wall update.
+  - The body goes through the gallery's checks:
+    - at most 20 MB (413);
+    - the bytes must be the declared type (415);
+    - a HEIC is converted to an upright JPEG with no metadata, or refused (415) where the server has no converter;
+    - the picture must stay under the pixel limit (400).
+  - Every upload detects holds again, so it is not idempotent: `clientRequestId` is **required** (query string). A retry returns the stored photo's sha.
+  - **Concurrency.** The route refuses a wall that already has a photo before it reads the body. The service (`UploadFirstPhotoAsync`) then checks again under a per-wall lock, so two concurrent uploads never both run hold detection; the second gets 409.
+  - **HEIC.** Before conversion, the sizes in the HEIC header (its `ispe` boxes) are checked against the pixel limit: over it, or unreadable, is a 400. At most two `heif-convert` runs happen at once in the whole server, and further uploads wait their turn.
+  - **Damaged photos.** A JPEG or PNG the sanitizer finds damaged is a 400.
+- **Role.** Admins set any member's role through `SetMemberRoleAsync`. The owner's role can never be changed (403, now refused in the service for the web too). An unknown member is a 404 `{ message: "Member not found" }`.
+
+## iPhone scan setting and deleting a wall
+
+The settings' "iPhone scan" card and the danger zone call the web's own services. **Device key only**, `no-store`, and refusals are `{ message }`. A wall the caller is not a member of is a bare 404.
+
+| Route | Who | Body | Answer |
+| --- | --- | --- | --- |
+| `GET /api/v1/walls/{w}/scan-mode` | admins | none | `{ mode: "Panels"\|"Scan", canSwitchToPanels, scans: [{ scanId, createdAt, receivedAt, stage, deviceModel, totalBytes, synthetic }], mayDeleteScans }` |
+| `PUT /api/v1/walls/{w}/scan-mode` | admins | `{ mode: "Panels"\|"Scan" }` | as `GET` |
+| `DELETE /api/v1/walls/{w}/scans/{scanId}` | administrators of the installation | none | 204 |
+| `DELETE /api/v1/walls/{w}` | the wall's **owner** | `{ confirmName }` | 204 |
+
+- **Mode.** The mode goes through `IWallUpdateModeService`, and the scan list through `IWallScanService.ListAsync` (the ten most recent scans, newest first). Once a scan has been applied to the wall, going back to `Panels` is a 409 with the service's message; `canSwitchToPanels` says so beforehand. An unknown mode is a 400.
+- **Removing a scan.** This calls `IWallScanService.DeleteAsync`, for administrators of the installation only (`mayDeleteScans`). A wall member who isn't one gets 403, and anyone else 404. A refusal that lands between the check and the delete (a demotion, a kiosk session) is also a 403. Only a received scan can be removed: an open upload is a 409, and an unknown scan is a 404 `{ message }`. The same delete under `/api/walls/{w}/scans/{id}` stays as it was; this route is its device-key alias.
+- **Deleting the wall.** This calls `IWallService.DeleteWallAsync`. The web shows the button to admins, but the service deletes only for the owner, so this route is for the owner only: another admin gets 403. `confirmName` must equal the wall's name, compared exactly (case included) after trimming surrounding spaces on both, as the web's confirmation field does; otherwise it is a 400 and nothing is deleted. The web now shows the danger card to the owner only; other admins leave the wall instead. Leaving a wall and removing a member are `POST /api/v1/walls/{w}/leave` and `DELETE /api/v1/walls/{w}/members/{userId}`, in their own PR.
+
+## Wall activity, leaderboard, temperature and look-over
+
+The web wall page's read-only cards, from the page's own services. **Device key only**, members of the wall only (anyone else gets a bare 404), counted in the key's sync bucket, `no-store`.
+
+| Route | Answer |
+| --- | --- |
+| `GET /api/v1/walls/{w}/activity?page=0&pageSize=20` | `{ items: [{ id, type, userId, userName, avatarUrl, boulderId, details, timestamp, subjectUserId, subjectUserName }], totalCount, page, pageSize }`, newest first |
+| `GET /api/v1/walls/{w}/boulders/{b}/activity?page=0&pageSize=5` | the same, for one boulder (404 for a boulder of another wall) |
+| `GET /api/v1/walls/{w}/leaderboard` | `[{ userId, name, avatarUrl, hardestSendGrade, hardestSendScore, score, volumeMinutes }]` |
+| `GET /api/v1/walls/{w}/temperature?range=24h` | `{ latestCelsius, latestAt, range, from, to, bucketSeconds, buckets: [{ bucketStart, averageCelsius, minCelsius, maxCelsius, sampleCount }] }` |
+| `GET /api/v1/walls/{w}/look-over` | `{ pending, pendingSince, generation, openFindings, totalFindings, completedAt, completedBy, canLookOver, bouldersMarked, moreBoulders, missingHolds }` |
+
+- **Activity.** This is `IActivityLogService` (wall and boulder). `type` is the `ActivityType` name (`BoulderCreated`, `AttemptLogged`, `CommentAdded`, `BetaVideoUploaded`, `MemberJoined`, …). Bylines follow the web's rule (`LeafAuthors`): an erased or system author reads as Ghost, with `userId` null. `subjectUserId` and `subjectUserName` name the person a member row is about (`MemberJoined`, `MemberRoleChanged`, `MemberRemoved`, `MemberLeft`), by the same rule. `pageSize` is clamped to 1–50 and `page` to 0–10000. A membership revoked during the read answers 404. The feed's `activity.added` rows say when to read again.
+- **Leaderboard.** This is `IProgressionService.GetWallLeaderboardAsync`, the members card. Sort by `hardestSendScore`, `score` or `volumeMinutes`.
+- **Temperature.** `range` is `24h`, `7d`, `30d`, `1y` or `all` (400 otherwise). The windows and bucket widths are the web chart's (`WallTemperatureWindow`, now shared with the web panel): 120 buckets for the day and 96 for wider windows. A bucket with no readings is absent and drawn as a gap. With `all` and no readings, `from` is null and `buckets` empty.
+- **Look-over.** This is `IWallLookOverService.GetStateAsync`, the banner. While `pending` is true, admins and moderators (`canLookOver`) get the headline numbers; everyone else gets "This wall was updated recently." Update mode is `underMaintenance` in `GET /api/v1/walls/{w}/settings`, which members may read.
+
+## Boulder actions: publish, archive, grade proposals, variants
+
+The web boulder page's buttons, through `IBoulderService`. **Device key only**, `no-store`; writes count in the key's write bucket and the read in its sync bucket. A wall the caller is not a member of, an unknown boulder and a boulder of another wall answer 404. Refusals are `{ message }`. Publish, archive and the links are absolute, so a retry sets the same state again. A proposal may carry a `clientRequestId`: a queued proposal retried after a newer one then answers the current state instead of putting its older grade back. An accept names the grade the caller saw.
+
+| Route | Body | Who | Answer |
+| --- | --- | --- | --- |
+| `POST /api/v1/walls/{w}/boulders/{b}/publish` | none | the creator, a setter or a wall admin | the boulder `{ boulderId, wallId, name, grade, isDraft, holdCount }`; publishing a published boulder is a no-op; a draft with no holds is a 409 |
+| `POST …/{b}/archive`, `POST …/{b}/unarchive` | none | the same | `{ boulderId, isArchived }`; only a historic boulder can be archived (409 otherwise) |
+| `GET …/{b}/grade-proposal` | none | members | `{ proposal: { id, proposedGrade, proposedByUserId, proposedByName, createdAt } \| null, canPropose, canResolve }` |
+| `POST …/{b}/grade-proposal` | `{ grade, clientRequestId? }` | anyone but the creator | as `GET`; a Font or V grade (400 otherwise); a second proposal replaces the open one (one open proposal per boulder, enforced by a unique index) |
+| `POST …/{b}/grade-proposal/{id}/accept` | `{ expectedGrade }` (required) | the creator, a setter or a wall admin | as `GET`; sets the boulder's grade; a proposal changed meanwhile (another grade than `expectedGrade`) is a 409 and applies nothing; another id than the open proposal is a 404 |
+| `POST …/{b}/grade-proposal/{id}/reject` | none | the same | as `GET` |
+| `PUT …/{b}/parent` | `{ parentId }` (null: not a variant) | may edit both families | the links as stored: `{ boulderId, parentId, variantIds }` |
+| `PUT …/{b}/variants` | `{ variantIds: [] }` (replaces the list; at most 100, distinct) | the same | the links as stored: `{ boulderId, parentId, variantIds }` |
+
+- **Who may.** This is the service's one authority rule (`CanManageBoulderAsync`), as on the web: an unauthorised caller gets 403. `canPropose` and `canResolve` say beforehand which buttons to show, as the web page does.
+- **Variants.** These are the "Mark Variant" page's two modes (`SetParentAsync`, `SetVariantsAsync`). The service's refusals pass through as 400: a cycle, another wall, or a draft, archived or historic boulder. Its permission refusals are 403.
+- **Per-boulder activity** is `GET /api/v1/walls/{w}/boulders/{b}/activity` (see *Wall activity*).
+
+## Boulder people and flags
+
+`GET /api/v1/walls/{w}/boulder-meta` returns one entry per boulder of the wall, ordered by id: `[{ boulderId, createdByUserId, setterIds, hasBetaVideo, needsReview, canEdit }]`. This is what the web wall page uses for "Created by me", "Has beta video", "Needs review" (filter and badge) and the edit pencil. **Device key only**, members of the wall only (anyone else gets a bare 404), counted in the key's sync bucket, `no-store`.
+
+- **Why not in the `boulders` document.** That document deliberately carries no user id, because share links read it too. These fields are one wall's people, so they are served to members here instead.
+- **Fields.** `canEdit` is the web's rule: the creator, one of the setters, or a wall admin. `hasBetaVideo` counts any clip, as the web filter does. Every boulder a member sees is listed, drafts and the archive included.
+- **Refresh.** Read it again on the feed's `boulder.changed`, `video.added` and `video.deleted` rows.
+
+## Sign-in and security
+
+`GET /api/v1/me/security` returns `{ email, emailVerified, hasPassword, loginUsername, totpEnabled, linkedProviders: ["github", "google", …], manageUrl: "/profile?tab=account" }`: the web profile's "Sign-in and security" section, read-only. **Device key only**, sync bucket, `no-store`. It never contains a secret (no password hash, no TOTP secret).
+
+**Changes stay on the web, by design.** `ApiKeySessionGuard` refuses every account-security change in a session authenticated by an API key, device keys included. That covers:
+- setting or changing the password;
+- enrolling or disabling two-factor;
+- sending or verifying a recovery e-mail code;
+- linking a provider;
+- listing, creating or revoking API keys;
+- the deletion preview and deleting the account.
+
+The rule exists so that a leaked key can never become a permanent takeover: a new password, a second factor the owner does not hold, another recovery address, fresh keys, or an erased account. The app opens `manageUrl` in the browser (an in-app Safari sheet), where the person is signed in with their full login, including the second factor.
+
+## Creating a wall
+
+`POST /api/v1/walls` takes `{ clientRequestId, name, description?, angle? }` and returns `{ wallId, name, description, angle }`. This is the web's "+ New Wall" (`IWallService.CreateWallAsync`): the caller becomes the wall's owner and admin. **Device key only**, write bucket, `no-store`.
+
+- **Replay.** A create is not idempotent, so `clientRequestId` is **required**. A retry answers the wall the first request made, never a second wall.
+- **Body checks** (400): a name of 1–256 characters, a description of at most 1024, an angle of 0–90 (0 when left out).
+- **Limits.**
+  - One user may own at most 20 walls (`Walls:MaxOwnedPerUser`, env `WALLS__MAXOWNEDPERUSER`; 0 turns the cap off). The cap is in `CreateWallAsync`, so the web create page shares it. Over it is a 409 with a message.
+  - Each device key may also create at most 5 walls an hour, in a bucket of its own; over that is a 429 with `Retry-After`. A replay never spends from it.
+- **After the wall exists.** Its receipt is kept even if the request is cancelled, so the retry can't make a second wall. A replay reads the wall through the membership filter: a wall deleted since, or one the caller no longer belongs to, is a 404.
+- **Photo.** It follows as the web uploads it right after creating: `PUT /api/v1/walls/{wallId}/photo?clientRequestId=…&autoDetect=true`. With `autoDetect=false` the photo is stored without detecting holds, the web create page's "I'll mark the holds myself".
+- **Markers.** The web form's "This wall has markers" switch is not part of this route: the marker path is being replaced by the iPhone scan.
+
+## Rules
+
+- **Who gets in.** The `/api/v1/me` write routes use the `DeviceApiKey` policy and answer any other caller 404. The sync routes use the `WallSync` policy and the `DenyApiKeyPrincipalsExceptDevices()` filter. Both admit a device key and refuse every other key with the same bare 404 as before: a plain personal key, a wall key, a kiosk key or an installation key. The `/api/v1/me` routes (walls, changes, mine) use the `DeviceApiKey` policy, so a browser cookie does not work there either.
+- **What it sees.** The grant is unchanged. `FeedAccessGate`, `DocumentAudienceGate`, `AssetAccessGate` and `MineAccessGate` decide for the key's owner exactly as for that owner's cookie: the walls they belong to, their role's audiences (drafts only for setters), a share token as in the browser. A wall they cannot see answers 403 on the document and feed routes and 404 on the image and manifest routes.
+- **Kiosk and visitor links.** These are unchanged. Both are cookie sessions, and a request authenticated by a key is never a kiosk.
+- **Rate limits.** The feed's per-address token bucket covers the wall catch-up, the stream and the three `/api/v1/me` routes, whoever the caller is. The boulder log counts in the device key's own sync bucket. As before, the document, image and manifest routes have no limiter for anyone.
+- **Revocation.** A revoked key is refused on its next request. An open stream ends within its 5-minute lifetime, and the reconnect is refused.
+- **Never open to a device key.** `/api/offline/*`, Blazor pages, the browser's gallery byte route (`/media/…`; the app reads gallery images as `/a/{sha}`), the panel and photo routes, 3D geometry, `/api/beta-videos/*` (the app has its `/api/v1` aliases), and the other `/api/me/*` routes.
