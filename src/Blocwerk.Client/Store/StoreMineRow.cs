@@ -11,9 +11,11 @@ namespace Blocwerk.Client.Store;
 /// <param name="Ticks">The viewer's log per boulder.</param>
 /// <param name="Favourites">The boulders the viewer marked as favourites.</param>
 /// <param name="Projects">The boulders the viewer marked as projects (absent from a row stored before projects existed).</param>
+/// <param name="ViewerId">The viewer's own user id (absent from a row stored before it was kept).</param>
 public sealed record StoreMineRow(
     Guid WallId,
     string? Cursor,
     IReadOnlyList<MineDocumentTick> Ticks,
     IReadOnlyList<Guid> Favourites,
-    IReadOnlyList<Guid>? Projects = null);
+    IReadOnlyList<Guid>? Projects = null,
+    Guid? ViewerId = null);

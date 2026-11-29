@@ -20,6 +20,10 @@ else if (Wall?.Wall is not { } doc || grid is null)
 {
     <NotSaved Title="This wall is not available offline" />
 }
+else if (HiddenForUpdate)
+{
+    <WallUpdating WallName="@Wall!.Wall!.Name" />
+}
 else
 {
     var slot = new ViewSlotContext(Wall, null, ShareToken);

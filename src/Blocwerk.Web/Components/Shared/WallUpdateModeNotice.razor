@@ -1,0 +1,21 @@
+@* Update mode: the wall is hidden from everyone except the admin who turned it on (Wall.MaintenanceByUserId). The wall page
+   and the boulder page show this instead of their content, so a boulder link does not slip past it. *@
+
+<SectionContent SectionName="TopBarTitle">@WallName</SectionContent>
+
+<div class="maintenance-notice">
+    <div class="maintenance-icon">🛠️</div>
+    <h2>This wall is currently being updated</h2>
+    <p>@WallName is being updated right now. Please check back in a little while.</p>
+</div>
+
+@code {
+    /// <summary>The wall's name, for the top bar and the message.</summary>
+    [Parameter]
+    [EditorRequired]
+    public string WallName { get; set; } = string.Empty;
+
+    /// <summary>Whether <paramref name="wall"/> is hidden from <paramref name="viewerId"/>: in update mode, and not theirs.</summary>
+    public static bool HidesFrom(Blocwerk.Core.Entities.Wall? wall, Guid viewerId) =>
+        wall is { UnderMaintenance: true } && wall.MaintenanceByUserId != viewerId;
+}

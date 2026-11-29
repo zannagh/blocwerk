@@ -77,9 +77,9 @@ internal static partial class ApiDocsData
                 [WallParam],
                 null,
                 "{\n  \"v\": 1,\n  \"wallId\": \"<guid>\",\n  \"partition\": \"u-…\",\n  \"cursor\": \"…\",\n  \"ticks\": [ … ],\n  \"favourites\": [ \"<boulder id>\" ],\n  \"projects\": [ \"<boulder id>\" ],"
-                    + "\n  \"ratings\": [ { \"boulderId\": \"<guid>\", \"stars\": 4 } ]\n}",
+                    + "\n  \"ratings\": [ { \"boulderId\": \"<guid>\", \"stars\": 4 } ],\n  \"viewerId\": \"<your user id>\"\n}",
                 "Device key only. 403 on a wall you only see through a share link. A rating.mine row in /api/v1/me/changes means "
-                    + "read it again."),
+                    + "read it again. viewerId is your own id, to compare with the wall document's maintenanceByUserId (update mode)."),
             new("GET", "/api/v1/walls/{wallId}/boulders/{boulderId}/attempts", "Everyone's log on a boulder, newest first, as the boulder page's History lists it.",
                 [WallParam, BoulderParam],
                 null,

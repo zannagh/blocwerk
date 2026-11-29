@@ -74,6 +74,7 @@ public sealed class MineDocumentService(RootDbContextFactory dbContextFactory, I
             ticks,
             favourites.Order().ToList(),
             projects.Order().ToList(),
-            ratings.OrderBy(r => r.BoulderId).ToList());
+            ratings.OrderBy(r => r.BoulderId).ToList(),
+            userId);
     }
 }
