@@ -15,9 +15,9 @@ and silent.
 
    One transaction, safe to run again. It ends with a table of counts: every cleared table must show `0`.
 3. **Start the app.** Its migrations run on start. The script names tables and columns of the current model, so the
-   dump must come from a release that has them all (`ApiKeys`, `GpuRunners`, `TopLoggerConnections`, kiosk PIN
-   columns, …); production is normally current. If the dump is older, start the app once to migrate, stop it, then anonymise
-   and start it again, and keep it unreachable until the script has run.
+   dump must come from a release that has them all (`ApiKeys`, `GpuRunners`, `TopLoggerConnections`, `AppleLinks`,
+   `DeviceLinkCodes`, `WallVisitLinks`, `Walls.JoinToken`, …); production is normally current. If the dump is older,
+   start the app once to migrate, stop it, then anonymise and start it again, and keep it unreachable until the script has run.
 
 ## What infra configures (own values, never production's)
 
@@ -35,10 +35,11 @@ and silent.
 
 ## Signing in on staging
 
-Password hashes are kept: use the production password. Users whose login name was an e-mail address now log in as
-`user-<id>@staging.invalid`; other login names are unchanged. OAuth users sign in with their provider as on production
-(next section) and land on their own account. API keys, kiosk registrations, TOTP, TopLogger links, share links and runner keys are gone and
-must be created again.
+Sign in with GitHub, Google, Microsoft or Apple only. Password hashes are cleared, so no production password works, and
+there is no reset: reset mails would go to `@staging.invalid`. An account with neither a provider identity nor an Apple
+link (password-only on production) cannot be signed in to on staging. OAuth users sign in with their provider as on
+production (next section) and land on their own account. API keys, kiosk registrations, device link codes, visitor and 3D
+view links, TOTP, TopLogger links, share links and runner keys are gone and must be created again.
 
 ## OAuth sign-in on staging
 

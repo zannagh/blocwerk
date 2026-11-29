@@ -6,13 +6,13 @@
 -- Table and column names are the EF model's (src/Blocwerk.Core/Entities, Migrations/BlocwerkDbContextModelSnapshot.cs).
 --
 -- CHANGES (personal data and anything that grants access to the real world or to the real instance)
---   Users              Email -> user-<id>@staging.invalid; LoginUsername too when it is an address (it is how that user
---                      logs in on staging then); Identifier "{name}__{subject}" of OAuth users -> staging__{subject} (the provider-name part
---                      goes, the subject suffix stays: it is the sign-in fallback for accounts without a UserIdentities row,
+--   Users              Email -> user-<id>@staging.invalid; LoginUsername too when it is an address;
+--                      Identifier "{name}__{subject}" of OAuth users -> staging__{subject} (the provider-name part goes, the subject suffix stays: it is the sign-in fallback for accounts without a UserIdentities row,
 --                      see LegacyIdentityResolver); display names
 --                      that are addresses -> "User <id8>"; avatars removed; TOTP secret/flag/last step, failed-login
---                      count and lockout reset. Password hashes are KEPT, so testers sign in with their production
---                      password. Display names that are not addresses stay. The ghost user (system:*) and local__* identifiers are left alone.
+--                      count and lockout reset; PasswordHash -> NULL (no password sign-in on staging: sign in with GitHub,
+--                      Google, Microsoft or Apple only; no reset either, as reset mails would go to @staging.invalid).
+--                      Display names that are not addresses stay. The ghost user (system:*) is left alone, as are local__* identifiers.
 --   UserIdentities     KEPT as is: (Provider, ProviderUserId) is what an OAuth sign-in resolves the account by, so a tester
 --                      signing in with the same provider lands on their own account. The table holds nothing else personal
 --                      (no e-mail, name, avatar or tokens; the app stores no provider tokens). Needs the OAuth client
@@ -24,12 +24,19 @@
 --   TopLoggerConnections    deleted: encrypted TopLogger access and refresh tokens.
 --   Walls              ShareToken, JoinToken -> NULL: the links grant read access and membership; ChangeJournalEntries of
 --                      walls lose them too.
+--   DeviceLinkCodes    deleted: one-time codes an app exchanges for a personal API key.
+--   WallVisitLinks     deleted: visitor links and 3D view links; token hashes and the redemption ids their cookies carry.
+--   AppleSignInNonces  deleted: spent Sign in with Apple nonce hashes.
+--   AppleLinks         KEPT like UserIdentities (the subject is what Sign in with Apple resolves the account by; no Apple
+--                      token or e-mail is stored); LinkedFrom (a device name, often a person's name) -> NULL.
+--   GpuJobs, RecognitionJobs  ClaimToken -> NULL: the token of the runner process that held the job.
 --   WallMembers        kiosk PIN hash and length cleared (a 4-8 digit hash is trivially brute-forced).
 --   GpuRunners         deleted (cascades to GpuRunnerWalls, GpuRunnerApprovals = pending approvals, GpuRunnerFailures);
 --                      the app re-registers the instance runner from RECOGNITION__INSTANCEKEY on start.
--- KEPT: OAuth identities, walls, panels, photos (bytea), holds, boulders, ticks/attempts, ratings, comments, users, memberships, roles.
--- The schema has no outbound webhook or notification target tables, nor recovery codes or security stamps; if a later
--- migration adds one, add it here.
+-- KEPT: OAuth identities, Apple links, walls, panels, photos (bytea), holds, boulders, projects, ticks/attempts, ratings,
+-- comments, users, memberships, roles, iPhone scan rows (WallScans) and device write receipts (DeviceWriteReceipts: replay
+-- ids and row ids only). The schema has no outbound webhook or notification target tables, nor recovery codes, security
+-- stamps or stored account-link intents (those are cookies); if a later migration adds a credential, add it here.
 
 BEGIN;
 
@@ -43,6 +50,7 @@ SET "Email"           = CASE WHEN "Email" IS NULL THEN NULL ELSE 'user-' || "Id"
     "AvatarImage"       = NULL,
     "AvatarContentType" = NULL,
     "AvatarSha256"      = NULL,
+    "PasswordHash"      = NULL,
     "TotpSecretProtected" = NULL,
     "TotpEnabled"         = FALSE,
     "TotpLastUsedStep"    = NULL,
@@ -62,6 +70,13 @@ UPDATE "WallMembers"
 SET "KioskPinHash" = NULL, "KioskPinLength" = 0
 WHERE "KioskPinHash" IS NOT NULL OR "KioskPinLength" <> 0;
 
+UPDATE "AppleLinks" SET "LinkedFrom" = NULL WHERE "LinkedFrom" IS NOT NULL;
+UPDATE "GpuJobs" SET "ClaimToken" = NULL WHERE "ClaimToken" IS NOT NULL;
+UPDATE "RecognitionJobs" SET "ClaimToken" = NULL WHERE "ClaimToken" IS NOT NULL;
+
+DELETE FROM "DeviceLinkCodes";
+DELETE FROM "WallVisitLinks";
+DELETE FROM "AppleSignInNonces";
 DELETE FROM "ApiKeys";
 DELETE FROM "PushSubscriptions";
 DELETE FROM "RefreshTokens";
@@ -73,7 +88,7 @@ DELETE FROM "GpuRunnerFailures";
 DELETE FROM "GpuRunners";
 
 -- What is left in the cleared tables (all must be 0), and what remains of the personal columns.
--- (UserIdentities is not among them: it is kept on purpose.)
+-- (UserIdentities and AppleLinks are not among them: they are kept on purpose.)
 SELECT t.name AS cleared, t.n AS rows_left FROM (
     SELECT 'ApiKeys' AS name, count(*) AS n FROM "ApiKeys"
     UNION ALL SELECT 'PushSubscriptions', count(*) FROM "PushSubscriptions"
@@ -84,6 +99,13 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'GpuRunnerWalls', count(*) FROM "GpuRunnerWalls"
     UNION ALL SELECT 'GpuRunnerFailures', count(*) FROM "GpuRunnerFailures"
     UNION ALL SELECT 'GpuRunners', count(*) FROM "GpuRunners"
+    UNION ALL SELECT 'DeviceLinkCodes', count(*) FROM "DeviceLinkCodes"
+    UNION ALL SELECT 'WallVisitLinks', count(*) FROM "WallVisitLinks"
+    UNION ALL SELECT 'AppleSignInNonces', count(*) FROM "AppleSignInNonces"
+    UNION ALL SELECT 'AppleLinks with a device name', count(*) FROM "AppleLinks" WHERE "LinkedFrom" IS NOT NULL
+    UNION ALL SELECT 'GpuJobs with a claim token', count(*) FROM "GpuJobs" WHERE "ClaimToken" IS NOT NULL
+    UNION ALL SELECT 'RecognitionJobs with a claim token', count(*) FROM "RecognitionJobs" WHERE "ClaimToken" IS NOT NULL
+    UNION ALL SELECT 'Users with a password hash', count(*) FROM "Users" WHERE "PasswordHash" IS NOT NULL
     UNION ALL SELECT 'Walls with ShareToken', count(*) FROM "Walls" WHERE "ShareToken" IS NOT NULL
     UNION ALL SELECT 'Walls with JoinToken', count(*) FROM "Walls" WHERE "JoinToken" IS NOT NULL
     UNION ALL SELECT 'WallMembers with kiosk PIN', count(*) FROM "WallMembers" WHERE "KioskPinHash" IS NOT NULL
