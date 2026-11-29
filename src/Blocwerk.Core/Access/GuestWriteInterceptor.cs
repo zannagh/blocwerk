@@ -64,7 +64,8 @@ public sealed class GuestWriteInterceptor : SaveChangesInterceptor
         var resolver = new EntryWallResolver(db);
         foreach (var entry in changes)
         {
-            if ((await resolver.WallsOfAsync(entry, ct)).Overlaps(guestWalls))
+            // Fail closed: a row whose wall cannot be told may be a guest wall's.
+            if (await resolver.WallsOfAsync(entry, ct) is not { } walls || walls.Overlaps(guestWalls))
             {
                 throw new GuestReadOnlyException();
             }

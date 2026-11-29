@@ -53,6 +53,7 @@ public partial class AccountMergeService
             }
         }
 
+        await Access.FormerGuests.MergeAsync(db, sourceUserId, targetUserId);
         await db.SaveChangesAsync();
     }
 

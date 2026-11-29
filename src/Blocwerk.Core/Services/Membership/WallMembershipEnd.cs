@@ -48,6 +48,7 @@ internal static class WallMembershipEnd
         CancellationToken ct)
     {
         var userId = membership.UserId;
+        await Access.FormerGuests.RememberAsync(db, membership, ct);
         db.WallMembers.Remove(membership);
 
         var boulders = db.Boulders.Where(b => b.WallId == wall.Id).Select(b => b.Id);

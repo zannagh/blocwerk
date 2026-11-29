@@ -80,6 +80,7 @@ public partial class AccountDeletionService
         // Wall memberships, and with them the kiosk PIN hash and kiosk consent. The person has left
         // every wall; their contributed content stays on those walls without them.
         await db.WallMembers.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.WallFormerGuests.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
 
         await EraseFreeTextAsync(db, userId, ct);
     }

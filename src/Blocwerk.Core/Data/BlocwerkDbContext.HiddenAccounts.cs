@@ -20,14 +20,14 @@ public partial class BlocwerkDbContext
     /// <summary>The query filter's name.</summary>
     public const string HiddenAccountsFilter = "HiddenAccounts";
 
-    /// <summary>The hidden accounts' login usernames, lower-cased; set by the context factory.</summary>
-    public string[] HiddenLogins { get; set; } = [];
+    /// <summary>The hidden accounts' user ids; set by the context factory.</summary>
+    public Guid[] HiddenAccountIds { get; set; } = [];
 
     /// <summary>Set by the few jobs that must handle every row: encoding clips, erasing or merging accounts.</summary>
     internal bool ShowHiddenAccounts { get; set; }
 
     /// <summary>True when this context hides nobody.</summary>
-    public bool HidesNobody => ShowHiddenAccounts || HiddenLogins.Length == 0;
+    public bool HidesNobody => ShowHiddenAccounts || HiddenAccountIds.Length == 0;
 
     /// <summary>The session's user for the filter, or empty.</summary>
     public Guid ActingUserId => ActingUser?.Id ?? Guid.Empty;
@@ -36,7 +36,7 @@ public partial class BlocwerkDbContext
     public IQueryable<Guid> HiddenUserIds() =>
         Users.Where(u => !HidesNobody
                          && u.Id != CurrentUserId && u.Id != ActingUserId
-                         && u.LoginUsername != null && HiddenLogins.Contains(u.LoginUsername.ToLower()))
+                         && HiddenAccountIds.Contains(u.Id))
             .Select(u => u.Id);
 
     /// <summary><paramref name="members"/> without the ones hidden from this context's viewer.</summary>
@@ -52,12 +52,11 @@ public partial class BlocwerkDbContext
     }
 
     /// <summary>True when the user is on the hidden list, whoever asks.</summary>
-    public bool IsListedAsHidden(string? loginUsername) =>
-        loginUsername is not null && HiddenLogins.Contains(loginUsername.ToLowerInvariant());
+    public bool IsListedAsHidden(Guid userId) => HiddenAccountIds.Contains(userId);
 
     /// <summary>True when <paramref name="user"/> is hidden from this context's viewer.</summary>
     public bool IsHiddenFromViewer(User user) =>
-        !ShowHiddenAccounts && user.Id != CurrentUserId && user.Id != ActingUserId && IsListedAsHidden(user.LoginUsername);
+        !ShowHiddenAccounts && user.Id != CurrentUserId && user.Id != ActingUserId && IsListedAsHidden(user.Id);
 
     private void ConfigureHiddenAccounts(ModelBuilder modelBuilder)
     {
@@ -84,8 +83,7 @@ public partial class BlocwerkDbContext
     private Expression<Func<T, bool>> Shown<T>(Expression<Func<T, Guid>> userId)
     {
         Expression<Func<Guid, bool>> rule = id =>
-            HidesNobody || id == CurrentUserId || id == ActingUserId
-            || !Users.Any(u => u.Id == id && u.LoginUsername != null && HiddenLogins.Contains(u.LoginUsername.ToLower()));
+            HidesNobody || id == CurrentUserId || id == ActingUserId || !HiddenAccountIds.Contains(id);
         return Expression.Lambda<Func<T, bool>>(
             ReplacingExpressionVisitor.Replace(rule.Parameters[0], userId.Body, rule.Body),
             userId.Parameters);

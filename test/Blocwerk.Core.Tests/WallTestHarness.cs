@@ -254,7 +254,7 @@ public sealed class TestDbContextFactory : IDbContextFactory<BlocwerkDbContext>
     public string ConnectionString => connectionString;
 
     /// <summary>The hidden accounts every context of this factory hides, as the app's factory sets them.</summary>
-    public string[] HiddenLogins { get; set; } = [];
+    public Guid[] HiddenAccountIds { get; set; } = [];
 
     /// <summary>
     /// A connection string for a private in-memory database. Named uniquely so tests running in
@@ -267,7 +267,7 @@ public sealed class TestDbContextFactory : IDbContextFactory<BlocwerkDbContext>
     public BlocwerkDbContext CreateDbContext()
     {
         var context = TestDb.Create(connectionString);
-        context.HiddenLogins = HiddenLogins;
+        context.HiddenAccountIds = HiddenAccountIds;
         return context;
     }
 }
@@ -289,12 +289,12 @@ public sealed class TestRootDbContextFactory : RootDbContextFactory
     }
 
     /// <summary>The hidden accounts every context of this factory hides.</summary>
-    public string[] HiddenLogins { get; set; } = [];
+    public Guid[] HiddenAccountIds { get; set; } = [];
 
     public override BlocwerkDbContext CreateDbContext()
     {
         var context = TestDb.Create(connectionString);
-        context.HiddenLogins = HiddenLogins;
+        context.HiddenAccountIds = HiddenAccountIds;
         return context;
     }
 }

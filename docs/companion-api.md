@@ -161,7 +161,7 @@ Removal and leaving end a membership the same way, following what account deleti
 
 A `Guest` is a read-only member, set and lifted by a wall admin. They read what a member reads. Every write to the wall is refused with 403 `{ message }`, their own ticks, ratings, favourites, projects, comments, sessions, beta clips and visitor links included; they also get no invite link. An offline queue gets `permanent: true`, so it drops the entry. A guest may still leave, open the 3D view, end a session that was open and keep their own training log.
 
-Making someone a guest also takes them off the wall's kiosk tablet (consent and PIN), ends their open session on the wall and replaces the invite link, since whoever opens one joins as a full member. Lifting the role restores none of this. The wall's activity gets the usual role-change entry.
+Making someone a guest also takes them off the wall's kiosk tablet (consent and PIN), ends their open session on the wall and replaces the invite link, since whoever opens one joins as a full member. Lifting the role restores none of this. Leaving is no way out: a guest who leaves (or is removed) and joins again with an invite comes back as a guest, until an admin changes the role. The wall's activity gets the usual role-change entry.
 
 ## Gallery and beta videos
 

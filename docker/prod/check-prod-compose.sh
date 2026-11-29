@@ -56,7 +56,7 @@ blocwerk:env:prod:SPLATSERVICE__ONRUNNERS
 blocwerk:env:prod:BLOCWERK__SERVER__TRUSTEDPROXIES__0
 blocwerk:env:prod:BLOCWERK__AUTH__APIKEYLOGIN__ENABLED
 blocwerk:env:prod:BLOCWERK__AUTH__APIKEYLOGIN__ALLOWEDUSERIDS__0
-blocwerk:env:prod:BLOCWERK__HIDDENUSERS
+blocwerk:env:prod:BLOCWERK__HIDDENUSERIDS
 blocwerk:env:prod:HOLDDETECTION__REDETECT__ENABLED
 blocwerk:env:prod:Logging__LogLevel__Default
 blocwerk:env:prod:Logging__LogLevel__Microsoft.AspNetCore.Components.Server.Circuits.CircuitRegistry
