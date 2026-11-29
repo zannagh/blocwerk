@@ -39,7 +39,8 @@ public static class FeedViewers
     public static FeedViewer? ForRole(WallRole? role, Guid userId) => role switch
     {
         WallRole.Admin or WallRole.Moderator => FeedViewer.Setter(userId),
-        WallRole.Member => FeedViewer.Member(userId),
+        // A guest reads what a member reads.
+        WallRole.Member or WallRole.Guest => FeedViewer.Member(userId),
         _ => null,
     };
 

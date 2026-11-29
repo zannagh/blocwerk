@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,6 +19,7 @@ internal static class DeviceBoulderActionRefusal
     /// <summary>The answer for <paramref name="ex"/>, or null for an unexpected failure.</summary>
     public static IActionResult? From(Exception ex) => ex switch
     {
+        GuestReadOnlyException => DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
         UnauthorizedAccessException => DeviceWallRefusal.Refused(StatusCodes.Status401Unauthorized, "Your session has expired. Sign in again."),
         InvalidOperationException { Message: "Boulder not found" or "Proposal not found" or "Only wall members can do this" } =>
             DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, ex.Message),

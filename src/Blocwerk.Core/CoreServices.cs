@@ -131,6 +131,7 @@ public static class CoreServices
         // context outside any session take RootDbContextFactory instead.
         builder.Services.AddSingleton<RootDbContextFactory>();
         builder.Services.AddScoped<IDbContextFactory<BlocwerkDbContext>, KioskScopedDbContextFactory>();
+        builder.Services.AddScoped<Access.ActingUser>();
 
         // The plain scoped BlocwerkDbContext resolves the factory from the SAME scope, so it is
         // stamped by the line above too. Both creation paths are covered by that one decorator.

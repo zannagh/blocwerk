@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -169,18 +170,28 @@ public sealed class WallVisitService(
     }
 
     /// <summary>
-    /// Members of every role and the owner may invite a visitor, as they may hand out the invite link; so may a site
+    /// Members (guests excepted) and the owner may invite a visitor, as they may hand out the invite link; so may a site
     /// admin. Read past the query filters, because a legacy owner has no member row, and checked explicitly here.
     /// </summary>
     private static async Task EnsureMayInviteAsync(BlocwerkDbContext db, Guid wallId, User user, CancellationToken ct)
     {
         var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking()
             .Where(w => w.Id == wallId)
-            .Select(w => new { w.OwnerId, IsMember = w.Members.Any(m => m.UserId == user.Id) })
+            .Select(w => new
+            {
+                w.OwnerId,
+                IsMember = w.Members.Any(m => m.UserId == user.Id),
+                IsGuest = w.Members.Any(m => m.UserId == user.Id && m.Role == WallRole.Guest),
+            })
             .FirstOrDefaultAsync(ct);
         if (wall is null)
         {
             throw new UnauthorizedAccessException($"Wall {wallId} does not exist or is not yours to share.");
+        }
+
+        if (wall.IsGuest)
+        {
+            throw new GuestReadOnlyException();
         }
 
         if (!wall.IsMember && wall.OwnerId != user.Id && user.Role != IdentityRole.Admin)

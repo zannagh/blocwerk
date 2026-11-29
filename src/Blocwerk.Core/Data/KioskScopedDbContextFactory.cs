@@ -26,13 +26,20 @@ public sealed class KioskScopedDbContextFactory : IDbContextFactory<BlocwerkDbCo
     private readonly RootDbContextFactory inner;
     private readonly IKioskContext? kioskContext;
 
+    private readonly Access.ActingUser? actingUser;
+
     /// <summary>Creates the factory used by every scoped consumer.</summary>
     /// <param name="inner">Creates the raw, unstamped context.</param>
     /// <param name="kioskContext">
     /// Absent in hosts that have no HTTP layer (tests, tooling), which simply means "never a kiosk".
     /// </param>
-    public KioskScopedDbContextFactory(RootDbContextFactory inner, IKioskContext? kioskContext = null)
+    /// <param name="actingUser">Who the session acts as, for the guest guard; absent in hosts without sessions.</param>
+    public KioskScopedDbContextFactory(
+        RootDbContextFactory inner,
+        IKioskContext? kioskContext = null,
+        Access.ActingUser? actingUser = null)
     {
+        this.actingUser = actingUser;
         this.inner = inner;
         this.kioskContext = kioskContext;
     }
@@ -40,6 +47,7 @@ public sealed class KioskScopedDbContextFactory : IDbContextFactory<BlocwerkDbCo
     public BlocwerkDbContext CreateDbContext()
     {
         var context = inner.CreateDbContext();
+        context.ActingUser = actingUser;
 
         // Read defensively: a kiosk context that throws must not hand out an UNSTAMPED context, so
         // the failure closes the session down to no wall at all rather than opening it to every wall.

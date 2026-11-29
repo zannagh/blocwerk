@@ -44,6 +44,7 @@ public partial class AccountMergeService : IAccountMergeService
         }
 
         await using var db = await dbContextFactory.CreateDbContextAsync();
+        db.GuestWritesAllowed = true;
 
         // CurrentUserId stays Guid.Empty on this fresh context, which disables the Wall membership
         // query filter (it short-circuits to "true"). Wall updates below still call IgnoreQueryFilters

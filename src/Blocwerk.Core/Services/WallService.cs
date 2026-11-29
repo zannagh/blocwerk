@@ -23,6 +23,9 @@ public partial class WallService : IWallService
     /// <summary>The refusal when somebody tries to change the wall owner's role.</summary>
     public const string OwnerRoleMessage = "The wall owner's role can't be changed.";
 
+    /// <summary>The refusal when an admin tries to give up their own admin role.</summary>
+    public const string SelfRoleMessage = "You can't take your own admin role away. Ask another admin.";
+
     private readonly WallCreationOptions creationOptions;
     private readonly IDbContextFactory<BlocwerkDbContext> _dbContextFactory;
     private readonly ICurrentUserService _currentUserService;
@@ -1019,6 +1022,9 @@ public partial class WallService : IWallService
                 throw new UnauthorizedAccessException($"User {user.Id} is not a member of wall {wallId}.");
             }
 
+            // A guest must not hand the invite on: whoever opens it joins as a full member.
+            await Access.GuestAccess.EnsureNotGuestAsync(db, wallId, user.Id);
+
             // Non-destructive: reuse an existing link so members do not silently invalidate one
             // another's invites. Only mint (and save) when the wall has never had a token. The public share token is
             // minted alongside, because an invite opened while signed out shows the wall through it (Join page).
@@ -2013,7 +2019,8 @@ public partial class WallService : IWallService
 
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
-            return await db.Walls.AnyAsync(w => w.Id == wallId);
+            return await db.Walls.AnyAsync(w => w.Id == wallId)
+                   && !await Access.GuestAccess.IsGuestAsync(db, wallId, user.Id);
         }
         catch (Exception ex)
         {
@@ -2068,6 +2075,12 @@ public partial class WallService : IWallService
                 throw new InvalidOperationException(OwnerRoleMessage);
             }
 
+            // Nor may an admin take their own admin role away: only another admin could give it back.
+            if (userId == user.Id && role != WallRole.Admin)
+            {
+                throw new InvalidOperationException(SelfRoleMessage);
+            }
+
             var membership = await db.WallMembers
                 .FirstOrDefaultAsync(wm => wm.WallId == wallId && wm.UserId == userId);
             if (membership == null)
@@ -2076,7 +2089,13 @@ public partial class WallService : IWallService
                 throw new InvalidOperationException("Member not found");
             }
 
+            var becomesGuest = role == WallRole.Guest && membership.Role != WallRole.Guest;
             membership.Role = role;
+            if (becomesGuest)
+            {
+                await GuestDemotion.ApplyAsync(db, wall, membership);
+            }
+
             await db.SaveChangesAsync();
 
             await _activityLogService.LogAsync(wallId, null, ActivityType.MemberRoleChanged, $"Role changed to {role}");
