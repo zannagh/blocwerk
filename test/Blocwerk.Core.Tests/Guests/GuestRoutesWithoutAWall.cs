@@ -1,0 +1,71 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+namespace Blocwerk.Core.Tests.Guests;
+
+/// <summary>
+/// The write routes with no wall in their path, and why a guest may reach them. "Data guard" routes name the wall in
+/// their body or through a row; <c>GuestWriteInterceptor</c> refuses them when they save (<see cref="GuestWriteGuardTests"/>).
+/// </summary>
+internal static class GuestRoutesWithoutAWall
+{
+    private const string Account = "The caller's own account or sign-in; no wall data.";
+    private const string Training = "The caller's own training log; no wall data.";
+    private const string Guarded = "Data guard: the wall is named in the body or through a row the save touches.";
+    private const string Tablet = "Tablet registration and sessions; any write as a picked guest meets the data guard.";
+    private const string Operator = "Installation key or app administrator.";
+
+    public static readonly IReadOnlyDictionary<string, string> Reasons = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["DELETE api/v1/me/api-key"] = Account,
+        ["POST api/v1/me/apple"] = Account,
+        ["DELETE api/v1/me/apple"] = Account,
+        ["PUT api/v1/me/avatar"] = Account,
+        ["DELETE api/v1/me/avatar"] = Account,
+        ["PATCH api/v1/me/profile"] = Account,
+        ["PATCH api/v1/me/progression"] = Account,
+        ["PATCH api/v1/me/activities/{activityId:guid}"] = Training,
+        ["POST api/v1/me/training/hangboard"] = Training,
+        ["POST api/v1/me/training/pullups"] = Training,
+        ["DELETE api/v1/me/training/hangboard/{id:guid}"] = Training,
+        ["DELETE api/v1/me/training/pullups/{id:guid}"] = Training,
+        ["POST api/v1/me/attempts"] = Guarded,
+        ["DELETE api/v1/me/attempts/{id:guid}"] = Guarded,
+        ["POST api/v1/me/ratings"] = Guarded,
+        ["POST api/v1/me/favorites"] = Guarded,
+        ["POST api/v1/me/projects"] = Guarded,
+        ["POST api/v1/me/comments"] = Guarded,
+        ["POST api/v1/me/sessions"] = Guarded,
+        ["POST api/v1/me/sessions/end"] = "Ends the caller's own open session, which a guest may.",
+        ["POST api/offline/attempts"] = Guarded,
+        ["POST api/offline/ratings"] = Guarded,
+        ["POST api/offline/favorites"] = Guarded,
+        ["POST api/offline/projects"] = Guarded,
+        ["POST api/offline/comments"] = Guarded,
+        ["POST api/offline/boulders"] = Guarded,
+        ["POST api/offline/boulders/{id:guid}"] = Guarded,
+        ["POST api/v1/walls"] = "Creates the caller's own new wall.",
+        ["POST api/v1/join/{token}"] = "Joining never changes an existing membership, so a guest stays one.",
+        ["POST visit/{token}/start"] = "A visitor link, used without an account.",
+        ["POST device-link/confirm"] = Account,
+        ["POST api/device-link/token"] = Account,
+        ["POST api/device-link/password"] = Account,
+        ["POST api/device-link/apple"] = Account,
+        ["POST api/device-link/apple/nonce"] = Account,
+        ["POST kiosk/register"] = Tablet,
+        ["POST kiosk/pair/complete"] = Tablet,
+        ["POST kiosk/act-as"] = Tablet,
+        ["POST kiosk/release"] = Tablet,
+        ["POST kiosk/unregister"] = Tablet,
+        ["POST api/v1/maintenance/announce"] = Operator,
+        ["POST api/v1/maintenance/flush-edits"] = Operator,
+        ["POST api/v1/admin/capture-imports"] = Operator,
+        ["PUT api/v1/admin/capture-imports/{importId:guid}/files/{name}"] = Operator,
+        ["POST api/v1/admin/capture-imports/{importId:guid}/commit"] = Operator,
+        ["DELETE api/v1/admin/capture-imports/{importId:guid}"] = Operator,
+        ["POST api/v1/admin/journal/replay"] = Operator,
+        ["POST api/v1/admin/journal/batches/{batchId:guid}/revert"] = Operator,
+        ["POST api/diagnostics/photo-real"] = "A client's diagnostic report; writes a log line only.",
+        ["POST api/probe/storage"] = "A client's diagnostic report; writes a log line only.",
+    };
+}

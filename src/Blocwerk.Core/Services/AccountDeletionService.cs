@@ -91,6 +91,10 @@ public partial class AccountDeletionService : IAccountDeletionService
 
         db.CurrentUserId = Guid.Empty;
 
+        // Erasing reaches every row of theirs: on a guest wall too, and when they are a hidden account.
+        db.GuestWritesAllowed = true;
+        db.ShowHiddenAccounts = true;
+
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
         if (user is null || user.IsDeleted || GhostUser.Is(userId))
         {

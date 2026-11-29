@@ -17,6 +17,11 @@ public sealed partial class PushNotificationService
     public Task NotifySessionStartedAsync(Guid wallId, Guid actorId) =>
         GuardAsync(nameof(NotifySessionStartedAsync), async db =>
         {
+            if (await IsHiddenAsync(db, actorId))
+            {
+                return;
+            }
+
             var wallName = await WallNameAsync(db, wallId);
             var recipients = await WallMemberIdsAsync(db, wallId, actorId);
             if (recipients.Count == 0)
@@ -37,6 +42,11 @@ public sealed partial class PushNotificationService
     public Task NotifyBoulderAddedAsync(Guid wallId, Guid boulderId, Guid actorId) =>
         GuardAsync(nameof(NotifyBoulderAddedAsync), async db =>
         {
+            if (await IsHiddenAsync(db, actorId))
+            {
+                return;
+            }
+
             var wallName = await WallNameAsync(db, wallId);
             var boulder = await db.Boulders
                 .Where(b => b.Id == boulderId)
@@ -93,6 +103,11 @@ public sealed partial class PushNotificationService
     public Task NotifyMemberJoinedAsync(Guid wallId, Guid actorId) =>
         GuardAsync(nameof(NotifyMemberJoinedAsync), async db =>
         {
+            if (await IsHiddenAsync(db, actorId))
+            {
+                return;
+            }
+
             var wallName = await WallNameAsync(db, wallId);
             var recipients = await WallMemberIdsAsync(db, wallId, actorId);
             if (recipients.Count == 0)
@@ -154,6 +169,11 @@ public sealed partial class PushNotificationService
         string tagPrefix) =>
         GuardAsync(tagPrefix, async db =>
         {
+            if (await IsHiddenAsync(db, actorId))
+            {
+                return;
+            }
+
             var boulder = await db.Boulders
                 .Where(b => b.Id == boulderId)
                 .Select(b => new { b.Name, b.WallId })
@@ -178,6 +198,10 @@ public sealed partial class PushNotificationService
 
             await SendToUsersAsync(recipients, payload, type);
         });
+
+    // A hidden account's doings are announced to nobody. This context has no viewer, so every listed account is hidden.
+    private static Task<bool> IsHiddenAsync(Data.BlocwerkDbContext db, Guid actorId) =>
+        db.HiddenUserIds().ContainsAsync(actorId);
 
     private static async Task<string> WallNameAsync(Data.BlocwerkDbContext db, Guid wallId)
     {
@@ -214,7 +238,9 @@ public sealed partial class PushNotificationService
             return [];
         }
 
+        // Past the hidden-accounts filter: a hidden co-setter still hears about their own boulder.
         var setterIds = await db.BoulderSetters
+            .IgnoreQueryFilters()
             .Where(s => s.BoulderId == boulderId)
             .Select(s => s.UserId)
             .ToListAsync();

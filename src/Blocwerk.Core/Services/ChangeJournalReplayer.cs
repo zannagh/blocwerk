@@ -30,6 +30,7 @@ public sealed class ChangeJournalReplayer
         ChangeJournalPackage package, bool dryRun, bool force = false, CancellationToken cancellationToken = default)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        db.ShowHiddenAccounts = true; // Every row: a cascade must see what it would take along.
         db.CurrentUserId = Guid.Empty;
 
         var fatal = await GateAsync(db, package, cancellationToken);

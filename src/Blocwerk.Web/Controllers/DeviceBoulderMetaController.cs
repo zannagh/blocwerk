@@ -5,6 +5,7 @@ using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -71,11 +72,13 @@ public sealed class DeviceBoulderMetaController : ControllerBase
             })
             .ToListAsync(ct);
 
+        // A hidden account's boulder stays; its creator reads as nobody, like a kiosk's or an erased account's.
+        var hidden = (await db.HiddenUserIds().ToListAsync(ct)).ToHashSet();
         return Ok(rows
             .OrderBy(r => r.Id)
             .Select(r => new DeviceBoulderMeta(
                 r.Id,
-                r.CreatedByUserId,
+                hidden.Contains(r.CreatedByUserId) ? GhostUser.Id : r.CreatedByUserId,
                 r.Setters.Order().ToList(),
                 r.HasBeta,
                 r.NeedsReview,

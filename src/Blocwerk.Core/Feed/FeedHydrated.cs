@@ -25,6 +25,9 @@ public sealed class FeedHydrated
         Kiosk = kiosk ?? FeedKioskFacts.None;
     }
 
+    /// <summary>The read's people who are hidden accounts (<see cref="FeedHiddenAccounts"/>).</summary>
+    public IReadOnlySet<Guid> Hidden { get; init; } = new HashSet<Guid>();
+
     /// <summary>Gets the user rows by id; an id missing here has no row any more.</summary>
     public IReadOnlyDictionary<Guid, FeedAuthor> Authors { get; }
 

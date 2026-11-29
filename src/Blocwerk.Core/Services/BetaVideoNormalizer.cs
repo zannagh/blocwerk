@@ -172,7 +172,7 @@ public sealed class BetaVideoNormalizer
 
     private async Task<BetaVideoMeta?> LoadMetaAsync(Guid videoId, CancellationToken ct)
     {
-        await using var db = dbContextFactory.CreateDbContext();
+        await using var db = dbContextFactory.CreateUnfilteredDbContext();
         return await db.BetaVideos
             .AsNoTracking()
             .Where(v => v.Id == videoId)
@@ -199,7 +199,7 @@ public sealed class BetaVideoNormalizer
             throw new InvalidOperationException("The clip has neither a stored file nor legacy bytes.");
         }
 
-        await using var db = dbContextFactory.CreateDbContext();
+        await using var db = dbContextFactory.CreateUnfilteredDbContext();
         var bytes = await db.BetaVideos.AsNoTracking().Where(v => v.Id == videoId).Select(v => v.Data).FirstOrDefaultAsync(ct);
         if (bytes is not { Length: > 0 })
         {
@@ -214,7 +214,7 @@ public sealed class BetaVideoNormalizer
 
     private async Task SetStatusAsync(Guid videoId, BetaVideoEncodingStatus status, CancellationToken ct)
     {
-        await using var db = dbContextFactory.CreateDbContext();
+        await using var db = dbContextFactory.CreateUnfilteredDbContext();
         var target = db.BetaVideos.Where(v => v.Id == videoId);
         await FeedVideoBulk.StatusAsync(
             db, "video-status", target, (IQueryable<BetaVideo> locked) => locked.ExecuteUpdateAsync(s => s.SetProperty(v => v.EncodingStatus, status), ct), status, null, logger, ct);
@@ -223,7 +223,7 @@ public sealed class BetaVideoNormalizer
     private async Task MarkReadyAsync(
         Guid videoId, string storedName, VideoTranscodeResult result, bool hasHls, byte[]? poster, CancellationToken ct)
     {
-        await using var db = dbContextFactory.CreateDbContext();
+        await using var db = dbContextFactory.CreateUnfilteredDbContext();
         var target = db.BetaVideos.Where(v => v.Id == videoId);
         await FeedVideoBulk.StatusAsync(
             db, "video-ready", target, (IQueryable<BetaVideo> locked) => WriteReadyAsync(locked, storedName, result, hasHls, poster, ct), BetaVideoEncodingStatus.Ready, hasHls, logger, ct);
@@ -259,7 +259,7 @@ public sealed class BetaVideoNormalizer
     {
         try
         {
-            await using var db = dbContextFactory.CreateDbContext();
+            await using var db = dbContextFactory.CreateUnfilteredDbContext();
             var target = db.BetaVideos.Where(v => v.Id == videoId);
             await FeedVideoBulk.StatusAsync(
                 db,

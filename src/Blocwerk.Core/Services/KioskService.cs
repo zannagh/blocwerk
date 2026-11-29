@@ -129,8 +129,7 @@ public partial class KioskService : IKioskService
         await using var db = await dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = Guid.Empty;
 
-        var members = await db.WallMembers
-            .IgnoreQueryFilters()
+        var members = await db.WithoutHidden(db.WallMembers.IgnoreQueryFilters())
             .AsNoTracking()
             .Include(m => m.User)
             .Where(m => m.WallId == wallId && m.KioskConsentedAt != null)
@@ -155,8 +154,7 @@ public partial class KioskService : IKioskService
         await using var db = await dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = Guid.Empty;
 
-        var member = await db.WallMembers
-            .IgnoreQueryFilters()
+        var member = await db.WithoutHidden(db.WallMembers.IgnoreQueryFilters())
             .AsNoTracking()
             .FirstOrDefaultAsync(m => m.WallId == wallId && m.UserId == userId);
 

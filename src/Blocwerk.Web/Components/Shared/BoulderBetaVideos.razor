@@ -30,7 +30,7 @@
 
     <div class="beta-body">
         <div class="beta-strip">
-            @if (!IsAnonymous)
+            @if (!IsAnonymous && !ReadOnly)
             {
                 @* The input is nested rather than wired up with `for`: both together makes some
                    browsers open the file picker twice. The id is still needed — beta-video.js
@@ -79,7 +79,7 @@
                         </span>
                         <span class="beta-uploader">@video.UploaderName</span>
                     </button>
-                    @if (!IsAnonymous && video.UploadedByUserId == CurrentUserId)
+                    @if (!IsAnonymous && !ReadOnly && video.UploadedByUserId == CurrentUserId)
                     {
                         <button type="button" title="Delete beta" aria-label="Delete beta"
                                 @onclick="() => ConfirmDeleteAsync(video)" @onclick:stopPropagation="true"
@@ -111,7 +111,7 @@
         <div class="beta-lightbox-inner" @onclick:stopPropagation="true">
             <div class="beta-lightbox-bar">
                 <span class="beta-lightbox-title">Beta by @_playing.UploaderName</span>
-                @if (!IsAnonymous && _playing.UploadedByUserId == CurrentUserId)
+                @if (!IsAnonymous && !ReadOnly && _playing.UploadedByUserId == CurrentUserId)
                 {
                     <button type="button" class="beta-lightbox-delete" @onclick="DeleteCurrentAsync">Delete</button>
                 }
@@ -162,6 +162,9 @@
     [Parameter] public Guid CurrentUserId { get; set; }
 
     [Parameter] public bool IsAnonymous { get; set; }
+
+    // A read-only guest: everything shows, nothing offers a write.
+    [Parameter] public bool ReadOnly { get; set; }
 
     /// <summary>The wall share token when this page is being viewed through a share link.</summary>
     [Parameter] public string? ShareToken { get; set; }

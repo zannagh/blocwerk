@@ -341,18 +341,23 @@ else
                                                 HasAvatar="member.User?.HasAvatar ?? false" CssClass="avatar-sm" />
                                     @(member.User?.Name ?? "Unknown")
                                 </a>
+                                @if (member.IsHidden)
+                                {
+                                    <span class="member-role hidden-account" title="Only wall admins see this account here">hidden</span>
+                                }
                                 @if (member.UserId == _wall.OwnerId)
                                 {
                                     <span class="member-role owner">Owner</span>
                                 }
-                                else if (_isAdmin)
+                                else if (_isAdmin && member.UserId != _currentUserId)
                                 {
-                                    <select class="role-select @(member.Role == WallRole.Admin ? "admin" : member.Role == WallRole.Moderator ? "moderator" : "member")"
+                                    <select class="role-select @member.Role.ToString().ToLowerInvariant()"
                                             value="@member.Role"
                                             @onchange="e => OnMemberRoleChanged(member, e)">
                                         <option value="@WallRole.Member">Member</option>
                                         <option value="@WallRole.Moderator">Moderator</option>
                                         <option value="@WallRole.Admin">Admin</option>
+                                        <option value="@WallRole.Guest">Guest (read-only)</option>
                                     </select>
                                 }
                                 else
@@ -378,7 +383,7 @@ else
                                     </span>
                                 </div>
                             }
-                            else if (member.UserId == _currentUserId)
+                            else if (member.UserId == _currentUserId && !_isGuest)
                             {
                                 <div class="kiosk-consent-line">
                                     @if (_kioskConsented)
@@ -452,6 +457,10 @@ else
                             <span>You're visiting as a guest</span> until
                             <LocalTime Value="@KioskContext.VisitorExpiresAt" Format="LocalTimeFormat.DateTime" />. Look around: nothing can be changed.
                         </div>
+                    }
+                    else if (_isGuest)
+                    {
+                        <div class="bw-anon-notice">@Blocwerk.Core.Access.GuestReadOnlyException.Refusal</div>
                     }
                     else if (_isAnonymous)
                     {
@@ -668,7 +677,7 @@ else
                        look like the photo's cube button, which shows the 3D view in place. Visit, in the middle: a
                        one-time visitor link (WallVisitLinkButton), for members on their own device only. *@
                     <div class="wall-actions">
-                        @if (_isMember)
+                        @if (_isMember && !_isGuest)
                         {
                             <button type="button" class="btn-secondary wall-invite" @onclick="InviteAsync">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -682,7 +691,7 @@ else
                                 Invite
                             </button>
                         }
-                        @if ((_isMember || _isAdmin) && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+                        @if ((_isMember || _isAdmin) && !_isGuest && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
                         {
                             <WallVisitLinkButton WallId="WallId" />
                         }
@@ -706,7 +715,7 @@ else
 
                     @* A panel update left findings nobody checked: members read a neutral note down here; admins and
                        moderators get theirs above the photo (see the top of this page). Not behind a share link. *@
-                    @if (!_isAnonymous && !_canEditHolds && string.IsNullOrEmpty(ShareToken))
+                    @if (!_isAnonymous && !_isGuest && !_canEditHolds && string.IsNullOrEmpty(ShareToken))
                     {
                         <Blocwerk.Web.Components.Shared.LookOver.WallLookOverBanner WallId="WallId" />
                     }
@@ -803,7 +812,7 @@ else
                        BoulderCreate and BoulderService.EnsureAnonymousKioskCreateAllowedAsync accept:
                        this tablet's own wall, with the setting on. Without the kiosk branch a tablet
                        with nobody picked could never reach the create flow the server already allows. *@
-                    @if (_holds.Count > 0 && (!_isAnonymous || _canCreateAnonymously))
+                    @if (_holds.Count > 0 && !_isGuest && (!_isAnonymous || _canCreateAnonymously))
                     {
                         <a href="/walls/@WallId/boulders/create" class="btn-add-boulder">+ New</a>
                     }
@@ -1066,6 +1075,7 @@ else
 
     private int KeptHoldCount => _holds.Count(h => h.KeptUnconfirmedGeneration is not null && h.Generation <= (_wall?.CurrentGeneration ?? 0));
     private bool _isMember;
+    private bool _isGuest;
     private bool _isAnonymous;
     private Guid _currentUserId;
     private bool _isEditing;
@@ -1409,7 +1419,7 @@ else
 
     private async Task LoadMembersAsync()
     {
-        _members = await WallService.GetMembersAsync(WallId);
+        _members = await WallService.GetMemberListAsync(WallId);
     }
 
     private async Task LoadKioskConsent()
@@ -1594,6 +1604,7 @@ else
             _isAdmin = false;
             _isModerator = false;
             _isMember = false;
+            _isGuest = false;
 
             try
             {
@@ -1607,6 +1618,7 @@ else
                     _isMember = true;
                     _isAdmin = membership?.Role == WallRole.Admin || isOwner;
                     _isModerator = membership?.Role == WallRole.Moderator;
+                    _isGuest = membership?.Role == WallRole.Guest;
                 }
             }
             catch (UnauthorizedAccessException ex)
@@ -1628,6 +1640,7 @@ else
                     _isMember = membership != null;
                     _isAdmin = membership?.Role == WallRole.Admin || _wall.OwnerId == user.Id;
                     _isModerator = membership?.Role == WallRole.Moderator;
+                    _isGuest = membership?.Role == WallRole.Guest;
                 }
             }
             catch (UnauthorizedAccessException)

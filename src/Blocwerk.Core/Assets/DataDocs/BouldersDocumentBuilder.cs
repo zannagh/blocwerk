@@ -50,15 +50,16 @@ internal static class BouldersDocumentBuilder
         var setterIds = await db.BoulderSetters.AsNoTracking().Where(s => ids.Contains(s.BoulderId)).Select(s => s.UserId).ToListAsync(ct);
         var stats = DocumentAudiences.SeesStats(audience) ? await BoulderStatsCounts.LoadAsync(db, ids, ct) : [];
 
+        var hidden = (await db.HiddenUserIds().ToListAsync(ct)).ToHashSet();
         var documented = boulders.OrderBy(b => b.Id)
-            .Select(b => Map(b, setters.GetValueOrDefault(b.Id), stats.GetValueOrDefault(b.Id), holds[b.Id]))
+            .Select(b => Map(b, hidden.Contains(b.CreatorId), setters.GetValueOrDefault(b.Id), stats.GetValueOrDefault(b.Id), holds[b.Id]))
             .ToList();
         var people = boulders.Select(b => b.CreatorId).Concat(setterIds).ToHashSet();
         return (new BouldersDocument(DataDocumentSchema.Version, wallId, documented), people);
     }
 
     private static BouldersDocumentBoulder Map(
-        BoulderRow b, List<string>? setterNames, BouldersDocumentStats? stats, IEnumerable<BouldersDocumentHold> holds) => new(
+        BoulderRow b, bool creatorHidden, List<string>? setterNames, BouldersDocumentStats? stats, IEnumerable<BouldersDocumentHold> holds) => new(
         b.Id,
         b.Name,
         b.Grade,
@@ -68,7 +69,7 @@ internal static class BouldersDocumentBuilder
         b.IsArchived,
         b.CreatedAt,
         b.PublishedAt,
-        BoulderSetterNames.Describe(setterNames, b.Creator()),
+        BoulderSetterNames.Describe(setterNames, creatorHidden ? null : b.Creator()),
         b.NoMatch,
         b.KickboardFootholdsOn,
         b.HandsFollowFeet,
