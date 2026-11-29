@@ -14,8 +14,9 @@ internal static partial class ApiDocsData
             [WallParam],
             null,
             "[\n  {\n    \"userId\": \"<guid>\",\n    \"name\": \"Sloper Sam\",\n    \"avatarUrl\": null,\n    \"role\": \"Moderator\","
-                + "\n    \"isOwner\": false,\n    \"joinedAt\": \"…\"\n  }\n]",
-            "Device key only. Members only; anyone else gets 404."),
+                + "\n    \"isOwner\": false,\n    \"joinedAt\": \"…\",\n    \"isHidden\": false\n  }\n]",
+            "Device key only. Members only; anyone else gets 404. role may be Guest (read-only). Admins also get hidden "
+                + "accounts, with isHidden true; offer them in no picker."),
         new("GET", "/api/v1/walls/{wallId}/hold-links", "The linked twin holds, and the cross-panel link reminder: live panels, linked pairs, finalized.",
             [WallParam],
             null,

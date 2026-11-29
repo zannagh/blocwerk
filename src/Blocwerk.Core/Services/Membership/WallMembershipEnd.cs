@@ -56,7 +56,8 @@ internal static class WallMembershipEnd
         await db.WallVisitLinks.Where(l => l.WallId == wall.Id && l.CreatedByUserId == userId).ExecuteDeleteAsync(ct);
 
         var now = DateTimeOffset.UtcNow;
-        foreach (var session in await db.ClimbingSessions.Where(s => s.UserId == userId && s.WallId == wall.Id && s.EndedAt == null).ToListAsync(ct))
+        // Past the filters: a hidden account's session ends too when an admin removes it.
+        foreach (var session in await db.ClimbingSessions.IgnoreQueryFilters().Where(s => s.UserId == userId && s.WallId == wall.Id && s.EndedAt == null).ToListAsync(ct))
         {
             session.EndedAt = now;
         }

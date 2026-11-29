@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -54,6 +55,11 @@ public static class OfflineActionRunner
         try
         {
             return await write();
+        }
+        catch (GuestReadOnlyException ex)
+        {
+            // A read-only guest: retrying can never succeed.
+            return Error(StatusCodes.Status403Forbidden, ex.Message, permanent: true);
         }
         catch (UnauthorizedAccessException)
         {

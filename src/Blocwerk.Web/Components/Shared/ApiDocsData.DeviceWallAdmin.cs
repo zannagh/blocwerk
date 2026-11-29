@@ -37,7 +37,8 @@ internal static partial class ApiDocsData
             [WallParam, new("userId", "path", "A member of the wall.")],
             "{\n  \"role\": \"Moderator\"\n}",
             "{\n  \"userId\": \"<guid>\",\n  \"role\": \"Moderator\"\n}",
-            WallAdminNotes + " role is Member, Moderator or Admin; the owner's role can't be changed (403)."),
+            WallAdminNotes + " role is Member, Moderator, Admin or Guest (read-only: every write to the wall is then refused "
+                + "with 403). The owner's role can't be changed, and you can't take your own admin role away (403)."),
         new("GET", "/api/v1/walls/{wallId}/scan-mode", "The wall's update mode (Panels or Scan), its recent scans and whether you may remove them.",
             [WallParam],
             null,

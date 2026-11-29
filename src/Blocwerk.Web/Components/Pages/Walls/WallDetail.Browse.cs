@@ -47,7 +47,7 @@ public partial class WallDetail
     private IReadOnlyCollection<BoulderFamilyRow> BrowseRows => VisibleItems().Select(FamilyOf).ToList();
 
     // The "+ New" button's rule, as the list head applies it.
-    private bool ShowNewBoulderLink => _holds.Count > 0 && (!_isAnonymous || _canCreateAnonymously);
+    private bool ShowNewBoulderLink => _holds.Count > 0 && !_isGuest && (!_isAnonymous || _canCreateAnonymously);
 
     private bool ShowBrowseCards => Browsing.Level != BoulderBrowseLevel.List;
 

@@ -253,6 +253,9 @@ public sealed class TestDbContextFactory : IDbContextFactory<BlocwerkDbContext>
     /// </summary>
     public string ConnectionString => connectionString;
 
+    /// <summary>The hidden accounts every context of this factory hides, as the app's factory sets them.</summary>
+    public string[] HiddenLogins { get; set; } = [];
+
     /// <summary>
     /// A connection string for a private in-memory database. Named uniquely so tests running in
     /// parallel cannot see each other's rows, and shared-cache so that several connections to it
@@ -263,7 +266,9 @@ public sealed class TestDbContextFactory : IDbContextFactory<BlocwerkDbContext>
 
     public BlocwerkDbContext CreateDbContext()
     {
-        return TestDb.Create(connectionString);
+        var context = TestDb.Create(connectionString);
+        context.HiddenLogins = HiddenLogins;
+        return context;
     }
 }
 
@@ -283,9 +288,14 @@ public sealed class TestRootDbContextFactory : RootDbContextFactory
         this.connectionString = connectionString;
     }
 
+    /// <summary>The hidden accounts every context of this factory hides.</summary>
+    public string[] HiddenLogins { get; set; } = [];
+
     public override BlocwerkDbContext CreateDbContext()
     {
-        return TestDb.Create(connectionString);
+        var context = TestDb.Create(connectionString);
+        context.HiddenLogins = HiddenLogins;
+        return context;
     }
 }
 

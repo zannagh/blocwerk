@@ -158,8 +158,15 @@ public interface IWallService
     Task<List<WallMember>> GetMembersAsync(Guid wallId);
 
     /// <summary>
+    /// The members admin's list: <see cref="GetMembersAsync"/>, except that a wall admin also gets the hidden accounts,
+    /// marked (<see cref="WallMember.IsHidden"/>), so they can remove them. Only for that list: never a picker, a
+    /// leaderboard or a count.
+    /// </summary>
+    Task<List<WallMember>> GetMemberListAsync(Guid wallId);
+
+    /// <summary>
     /// Whether the signed-in caller may write social data (ticks, comments, favorites) on the wall: the same
-    /// membership filter the services gate those writes on. False for an anonymous caller.
+    /// membership filter the services gate those writes on. False for an anonymous caller and for a guest.
     /// </summary>
     Task<bool> IsMemberAsync(Guid wallId);
 

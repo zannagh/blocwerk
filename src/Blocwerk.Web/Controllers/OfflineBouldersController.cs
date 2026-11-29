@@ -1,3 +1,4 @@
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -160,6 +161,10 @@ public sealed class OfflineBouldersController : ControllerBase
 
             var result = await action();
             return Ok(new OfflineActionResponse(true, clientRequestId, result));
+        }
+        catch (GuestReadOnlyException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new OfflineActionError(ex.Message, true));
         }
         catch (UnauthorizedAccessException)
         {

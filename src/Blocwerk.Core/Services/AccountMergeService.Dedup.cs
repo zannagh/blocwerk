@@ -57,14 +57,15 @@ public partial class AccountMergeService
     }
 
     /// <summary>
-    /// Capability precedence for a wall role: Admin (2) &gt; Moderator (1) &gt; Member (0). This is
+    /// Capability precedence for a wall role: Admin (3) &gt; Moderator (2) &gt; Member (1) &gt; Guest (0). This is
     /// deliberately independent of the stored enum values (Member=0, Admin=1, Moderator=2) so role
     /// comparisons follow capability, not numeric order.
     /// </summary>
     private static int WallRoleRank(WallRole role) => role switch
     {
-        WallRole.Admin => 2,
-        WallRole.Moderator => 1,
+        WallRole.Admin => 3,
+        WallRole.Moderator => 2,
+        WallRole.Member => 1,
         _ => 0,
     };
 

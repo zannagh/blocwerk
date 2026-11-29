@@ -25,6 +25,7 @@ public sealed class ChangeJournalExporter
         var ids = batchIds.Distinct().ToList();
 
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        db.ShowHiddenAccounts = true; // Every row: a cascade must see what it would take along.
         db.CurrentUserId = Guid.Empty;
 
         var batches = await db.ChangeJournalBatches

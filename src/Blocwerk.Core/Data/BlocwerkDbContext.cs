@@ -163,6 +163,8 @@ public partial class BlocwerkDbContext : DbContext
     /// <summary>Captures' stage timeline is kept by every context, whatever factory built it (see <see cref="CaptureTimelineInterceptor"/>).</summary>
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
+        // Last, and on every context: see GuestWriteInterceptor.
+        optionsBuilder.AddInterceptors(Access.GuestWriteInterceptor.Instance, Access.HiddenUserMarker.Instance);
         if (KeepsTimeline)
         {
             optionsBuilder.AddInterceptors(CaptureTimelineInterceptor.Instance, CaptureTimelineTransactionInterceptor.Instance);
@@ -196,6 +198,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureBoulderFavorite(modelBuilder);
         ConfigureBoulderProject(modelBuilder);
         ConfigureBoulderSetter(modelBuilder);
+        ConfigureHiddenAccounts(modelBuilder);
         ConfigureActivity(modelBuilder);
         ConfigureApiKey(modelBuilder);
         ConfigureWallTemperatureReading(modelBuilder);

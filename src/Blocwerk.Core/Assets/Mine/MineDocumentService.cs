@@ -34,6 +34,9 @@ public sealed class MineDocumentService(RootDbContextFactory dbContextFactory, I
     {
         var mark = await feed.CurrentAsync(ct);
         await using var db = dbContextFactory.CreateDbContext();
+
+        // The reader's own rows, which a context with no viewer would hide when the reader is a hidden account.
+        db.CurrentUserId = userId;
         var drafts = DocumentAudiences.SeesDrafts(audience);
         var archived = DocumentAudiences.SeesArchived(audience);
         var boulders = db.Boulders.AsNoTracking()

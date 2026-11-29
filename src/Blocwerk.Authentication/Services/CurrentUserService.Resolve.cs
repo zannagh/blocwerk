@@ -97,6 +97,11 @@ public partial class CurrentUserService
         }
 
         _cachedUser = user;
+        if (_actingUser is not null)
+        {
+            _actingUser.Id = user.Id;
+        }
+
         return user;
     }
 

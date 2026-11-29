@@ -23,6 +23,9 @@ public partial class WallService : IWallService
     /// <summary>The refusal when somebody tries to change the wall owner's role.</summary>
     public const string OwnerRoleMessage = "The wall owner's role can't be changed.";
 
+    /// <summary>The refusal when an admin tries to give up their own admin role.</summary>
+    public const string SelfRoleMessage = "You can't take your own admin role away. Ask another admin.";
+
     private readonly WallCreationOptions creationOptions;
     private readonly IDbContextFactory<BlocwerkDbContext> _dbContextFactory;
     private readonly ICurrentUserService _currentUserService;
@@ -191,7 +194,7 @@ public partial class WallService : IWallService
             // + 1) the review overlay needs. Superseded old panel rows are excluded by the live-panel set.
             var livePanelIds = await LoadLivePanelIdsAsync(db, wallId);
 
-            await db.WallMembers.Where(m => m.WallId == wallId).ToListAsync();
+            await db.WithoutHidden(db.WallMembers.Where(m => m.WallId == wallId)).ToListAsync();
             await db.Holds
                 .Where(h => h.WallId == wallId
                     && ((h.WallPanelId != null && livePanelIds.Contains(h.WallPanelId.Value))
@@ -230,7 +233,7 @@ public partial class WallService : IWallService
                 // A share viewer looks; they do not get the invite, which is its own token.
                 wall.JoinToken = null;
                 db.Attach(wall);
-                await db.WallMembers.Where(m => m.WallId == wall.Id).ToListAsync();
+                await db.WithoutHidden(db.WallMembers.Where(m => m.WallId == wall.Id)).ToListAsync();
                 await db.Holds.Where(h => h.WallId == wall.Id).ToListAsync();
                 await LoadActiveBouldersAsync(db, wall.Id, includeDrafts: false);
 
@@ -301,9 +304,7 @@ public partial class WallService : IWallService
                 .ToListAsync();
 
             var wallIds = walls.Select(w => w.Id).ToList();
-            var members = await db.WallMembers
-                .AsNoTracking()
-                .Where(m => wallIds.Contains(m.WallId))
+            var members = await db.WithoutHidden(db.WallMembers.AsNoTracking().Where(m => wallIds.Contains(m.WallId)))
                 .ToListAsync();
             foreach (var w in walls)
             {
@@ -1018,6 +1019,9 @@ public partial class WallService : IWallService
             {
                 throw new UnauthorizedAccessException($"User {user.Id} is not a member of wall {wallId}.");
             }
+
+            // A guest must not hand the invite on: whoever opens it joins as a full member.
+            await Access.GuestAccess.EnsureNotGuestAsync(db, wallId, user.Id);
 
             // Non-destructive: reuse an existing link so members do not silently invalidate one
             // another's invites. Only mint (and save) when the wall has never had a token. The public share token is
@@ -1982,7 +1986,7 @@ public partial class WallService : IWallService
             // WallMember carries no query filter of its own, so the wall id alone used to hand ANY signed-in
             // caller any wall's member list. Reaching through to db.Walls puts it under the membership filter (and the
             // kiosk wall gate); anyone else gets an empty list.
-            return await db.WallMembers
+            return await db.WithoutHidden(db.WallMembers)
                 .AsNoTracking()
                 .Include(wm => wm.User)
                 .Where(wm => wm.WallId == wallId && db.Walls.Any(w => w.Id == wallId))
@@ -2013,7 +2017,8 @@ public partial class WallService : IWallService
 
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
-            return await db.Walls.AnyAsync(w => w.Id == wallId);
+            return await db.Walls.AnyAsync(w => w.Id == wallId)
+                   && !await Access.GuestAccess.IsGuestAsync(db, wallId, user.Id);
         }
         catch (Exception ex)
         {
@@ -2029,6 +2034,12 @@ public partial class WallService : IWallService
         {
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = Guid.Empty;
+
+            // userA is the one looking: a hidden userB shares a wall with nobody but themselves.
+            if (userA != userB && db.IsListedAsHidden(await db.Users.Where(u => u.Id == userB).Select(u => u.LoginUsername).FirstOrDefaultAsync()))
+            {
+                return false;
+            }
 
             var wallsOfA = db.WallMembers.Where(m => m.UserId == userA).Select(m => m.WallId);
             return await db.WallMembers.AnyAsync(m => m.UserId == userB && wallsOfA.Contains(m.WallId));
@@ -2068,6 +2079,12 @@ public partial class WallService : IWallService
                 throw new InvalidOperationException(OwnerRoleMessage);
             }
 
+            // Nor may an admin take their own admin role away: only another admin could give it back.
+            if (userId == user.Id && role != WallRole.Admin)
+            {
+                throw new InvalidOperationException(SelfRoleMessage);
+            }
+
             var membership = await db.WallMembers
                 .FirstOrDefaultAsync(wm => wm.WallId == wallId && wm.UserId == userId);
             if (membership == null)
@@ -2076,7 +2093,13 @@ public partial class WallService : IWallService
                 throw new InvalidOperationException("Member not found");
             }
 
+            var becomesGuest = role == WallRole.Guest && membership.Role != WallRole.Guest;
             membership.Role = role;
+            if (becomesGuest)
+            {
+                await Access.GuestDemotion.ApplyAsync(db, wall, membership);
+            }
+
             await db.SaveChangesAsync();
 
             await _activityLogService.LogAsync(wallId, null, ActivityType.MemberRoleChanged, $"Role changed to {role}");

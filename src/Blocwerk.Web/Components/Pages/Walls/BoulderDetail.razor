@@ -354,7 +354,11 @@ else
            transparent and the DOM order below is the stack: (header, view and ascent buttons first, by CSS order)
            then the details block and notices of the left column, then this column, then the long-form row. *@
         <div class="boulder-side-col">
-        @if (!_isAnonymous)
+        @if (_isGuest)
+        {
+            <div class="bw-anon-notice">@Blocwerk.Core.Access.GuestReadOnlyException.Refusal</div>
+        }
+        else if (!_isAnonymous)
         {
             @* A draft can't be logged (the server rejects it, the offline queue drops it as
                permanent); don't offer the ascent buttons until it's published. *@
@@ -401,7 +405,7 @@ else
 
         <BoulderRulesSummary Boulder="_boulder" />
 
-        @if (!_isAnonymous)
+        @if (!ReadOnlyViewer)
         {
             @if (!_boulder.IsDraft)
             {
@@ -483,16 +487,16 @@ else
         <div class="boulder-wide-col">
         <div class="boulder-wide-group">
         <BoulderComments @ref="_commentList" BoulderId="BoulderId" WallId="WallId" ShareToken="@ShareToken"
-                         CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous" />
+                         CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous" ReadOnly="_isGuest" />
         </div>
 
         <div class="boulder-wide-group">
         <BoulderBetaVideos @ref="_betaVideos" BoulderId="BoulderId" WallId="WallId" CurrentUserId="_currentUserId"
-                           IsAnonymous="_isAnonymous" ShareToken="@ShareToken"
+                           IsAnonymous="_isAnonymous" ShareToken="@ShareToken" ReadOnly="_isGuest"
                            Uploaded="OnBetaVideoUploaded" />
 
         <BoulderVariantsCard WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" />
-        <BoulderVariantActions Boulder="_boulder" CanEdit="CanManageBoulder" IsAnonymous="_isAnonymous" />
+        <BoulderVariantActions Boulder="_boulder" CanEdit="CanManageBoulder" IsAnonymous="ReadOnlyViewer" />
 
         <BoulderStylesPanel Boulder="_boulder" CanEdit="CanManageBoulder" />
         <BoulderHoldTypePanel Boulder="_boulder" CanEdit="CanManageBoulder" />
@@ -597,6 +601,9 @@ else
     private AttemptSummary _summary = new(0, false, false);
     private Guid _currentUserId;
     private bool _isAnonymous;
+    private bool _isGuest;
+
+    private bool ReadOnlyViewer => _isAnonymous || _isGuest;
 
     // Signed in, on the share route, not a member of the wall: anonymous for every write, but told how to join.
     private bool _isShareGuest;
@@ -607,7 +614,7 @@ else
     /// (<c>BoulderService.CanManageBoulderAsync</c>): creator, any setter, or a wall admin. Anonymous
     /// kiosk viewers are never any of those.
     /// </summary>
-    private bool CanManageBoulder => !_isAnonymous && (_isCreator || _isSetter || _isAdmin);
+    private bool CanManageBoulder => !ReadOnlyViewer && (_isCreator || _isSetter || _isAdmin);
     private bool _isAdmin;
     private bool _isSetter;
     private bool _showHistoric;
@@ -1196,6 +1203,7 @@ else
         // survive a load that ends not-found.
         _boulder = null;
         _isAnonymous = false;
+        _isGuest = false;
         _isShareGuest = false;
         _currentUserId = Guid.Empty;
         _isCreator = false;
@@ -1314,6 +1322,7 @@ else
             // WallAdminGuard on the server — otherwise an owner would be offered no revise entry
             // point yet the server would accept the revise.
             _isAdmin = membership?.Role == WallRole.Admin || wall?.OwnerId == _currentUserId;
+            _isGuest = membership?.Role == WallRole.Guest;
         }
 
         _boulderHoldIds = _boulder.BoulderHolds.Select(bh => bh.HoldId).ToHashSet();
