@@ -62,6 +62,8 @@ public sealed class DeviceApiRoutePostureTests
         ("DELETE", "api/v1/me/avatar"),
         ("POST", "api/v1/me/apple"),
         ("DELETE", "api/v1/me/apple"),
+        ("GET", "api/v1/walls/{wallId:guid}/view3d"),
+        ("POST", "api/v1/walls/{wallId:guid}/view3d/session"),
         ("POST", "api/v1/walls/{wallId:guid}/boulders"),
         ("PUT", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}"),
         ("GET", "api/v1/walls/{wallId:guid}/settings"),

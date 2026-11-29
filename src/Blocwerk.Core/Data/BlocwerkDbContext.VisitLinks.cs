@@ -23,6 +23,7 @@ public partial class BlocwerkDbContext
             entity.HasIndex(l => l.TokenHash).IsUnique();
             entity.HasIndex(l => new { l.CreatedByUserId, l.CreatedAt });
             entity.HasIndex(l => l.ExpiresAt);
+            entity.HasIndex(l => new { l.Scope, l.ExpiresAt });
 
             entity.HasOne(l => l.Wall)
                 .WithMany()
