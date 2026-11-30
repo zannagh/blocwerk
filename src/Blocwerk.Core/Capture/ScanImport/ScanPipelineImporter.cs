@@ -59,15 +59,13 @@ public sealed partial class ScanPipelineImporter(
             Notes = $"Experimental import of {request.Label} from the scan pipeline ({request.Folder}).",
         };
         db.WallGeometryModels.Add(model);
-        var panels = new List<(WallPanel Panel, ScanOrthoImage Image)>();
         foreach (var image in images)
         {
             db.WallGeometryTextures.Add(await TextureAsync(model.Id, image, ct));
-            var panel = new WallPanel { WallId = wall.Id, Col = panels.Count, Row = 0, Photo = image.Jpeg, PhotoContentType = "image/jpeg" };
-            db.WallPanels.Add(panel);
-            panels.Add((panel, image));
         }
 
+        var sources = request.UseRenders ? ScanPanelRenders.Load(folder, doc) : null;
+        var panels = AddPanels(db, wall, sources ?? images.Select((image, i) => ScanPanelSource.Of(image, i)).ToList());
         await db.SaveChangesAsync(ct);
         var meshFacet = folder.MeshGltf() is null ? null : doc.FindFacet(request.MeshFacetId)?.Facet;
         if (meshFacet is not null)
@@ -77,8 +75,8 @@ public sealed partial class ScanPipelineImporter(
 
         var holds = request.Detect ? await DetectAsync(db, wall, panels, ct) : 0;
         logger.LogInformation(
-            "Scan import {Label}: wall {WallId} from {SourceWallId}, model {ModelId}, {Facets} facets, mesh {Mesh}, {Holds} holds",
-            request.Label, wall.Id, source.Id, model.Id, images.Count, meshFacet is not null, holds);
+            "Scan import {Label}: wall {WallId} from {SourceWallId}, model {ModelId}, {Facets} facets, {Panels} panels ({Kind}), mesh {Mesh}, {Holds} holds",
+            request.Label, wall.Id, source.Id, model.Id, images.Count, panels.Count, sources is null ? "orthophotos" : "renders", meshFacet is not null, holds);
         return new ScanImportResult(wall.Id, model.Id, images.Select(i => i.FacetId).ToList(), meshFacet is not null, holds);
     }
 
@@ -96,6 +94,20 @@ public sealed partial class ScanPipelineImporter(
         return images.Count > 0
             ? images
             : throw new InvalidOperationException("No orthophoto in the folder matches a facet of the source wall's model.");
+    }
+
+    private static List<(WallPanel Panel, ScanPanelSource Source)> AddPanels(
+        BlocwerkDbContext db, Wall wall, IReadOnlyList<ScanPanelSource> sources)
+    {
+        var panels = new List<(WallPanel Panel, ScanPanelSource Source)>();
+        foreach (var source in sources)
+        {
+            var panel = new WallPanel { WallId = wall.Id, Col = source.Col, Row = source.Row, Photo = source.Jpeg, PhotoContentType = "image/jpeg" };
+            db.WallPanels.Add(panel);
+            panels.Add((panel, source));
+        }
+
+        return panels;
     }
 
     private static Wall CopyWall(BlocwerkDbContext db, Wall source, string label)
