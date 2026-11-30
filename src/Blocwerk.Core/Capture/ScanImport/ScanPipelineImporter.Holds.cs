@@ -15,19 +15,19 @@ public sealed partial class ScanPipelineImporter
 {
     /// <summary>
     /// Runs the detector and the outline enrichment on each panel, as a panel photo upload does, and gives every hold
-    /// its facet position straight from the orthophoto's pixel grid. Returns the number of holds kept.
+    /// its facet position from the panel's mapping (orthophoto grid or render camera). Returns the number of holds kept.
     /// </summary>
     private async Task<int> DetectAsync(
-        BlocwerkDbContext db, Wall wall, List<(WallPanel Panel, ScanOrthoImage Image)> panels, CancellationToken ct)
+        BlocwerkDbContext db, Wall wall, List<(WallPanel Panel, ScanPanelSource Source)> panels, CancellationToken ct)
     {
         using var scope = RecognitionWallScope.Begin(wall.Id);
         var kept = 0;
-        foreach (var (panel, image) in panels)
+        foreach (var (panel, source) in panels)
         {
-            var detected = await holdDetection.DetectHoldsAsync(image.Jpeg);
+            var detected = await holdDetection.DetectHoldsAsync(source.Jpeg);
             var holds = detected.Select(d =>
             {
-                var (a, b) = image.PlaneMm(d.X, d.Y);
+                var at = source.Locate(d.X, d.Y);
                 return new Hold
                 {
                     WallId = wall.Id,
@@ -40,19 +40,19 @@ public sealed partial class ScanPipelineImporter
                     Confidence = d.Confidence,
                     IsAutoDetected = true,
                     Generation = wall.CurrentGeneration,
-                    FacetId = image.FacetId,
-                    PlaneAMm = a,
-                    PlaneBMm = b,
+                    FacetId = at?.FacetId,
+                    PlaneAMm = at?.A,
+                    PlaneBMm = at?.B,
                 };
             }).ToList();
             db.Holds.AddRange(holds);
             var enrichment = await holdEnrichment.EnrichSafelyAsync(
-                db, new HoldEnrichmentRequest(image.Jpeg, wall, holds, panel.Id, panel.Generation), logger);
+                db, new HoldEnrichmentRequest(source.Jpeg, wall, holds, panel.Id, panel.Generation), logger);
             holds.RemoveAll(enrichment.DroppedMarkerHolds.Contains);
             await HoldStacker.StackNewAsync(db, holds);
             await db.SaveChangesAsync(ct);
             kept += holds.Count;
-            logger.LogInformation("Scan import: facet {FacetId} panel {PanelId}: {Count} holds", image.FacetId, panel.Id, holds.Count);
+            logger.LogInformation("Scan import: panel ({Col},{Row}) {PanelId}: {Count} holds", source.Col, source.Row, panel.Id, holds.Count);
         }
 
         return kept;
