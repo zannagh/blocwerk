@@ -25,8 +25,12 @@ public sealed class WallModelExportSeeder(IDbContextFactory<BlocwerkDbContext> d
         var textures = Read<List<WallGeometryTexture>>(folder, "textures.json");
         var splats = File.Exists(Path.Combine(folder, "splat.json")) ? Read<List<WallGeometrySplat>>(folder, "splat.json") : [];
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        await db.WallGeometryModels.Where(m => m.WallId == wallId && m.IsActive)
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.IsActive, false), ct);
+        foreach (var active in await db.WallGeometryModels.Where(m => m.WallId == wallId && m.IsActive).ToListAsync(ct))
+        {
+            active.IsActive = false;
+        }
+
+        await db.SaveChangesAsync(ct);   // the unique active-model index: the old one goes first
         var modelId = Guid.NewGuid();
         model.Id = modelId;
         model.WallId = wallId;
