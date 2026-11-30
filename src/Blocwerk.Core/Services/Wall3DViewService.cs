@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture;
+using Blocwerk.Core.Capture.ScanImport;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -133,7 +134,21 @@ public sealed partial class Wall3DViewService(
                 : WallGeometrySplats.Url(view.WallId, splat, shareToken, mobile: true),
             SplatLevels = matrix is null ? [] : SplatLevels(view.WallId, splat!, shareToken),
             SplatMatrix = matrix,
+            MeshUrl = await ScanMeshUrlAsync(db, view.WallId, ct),
         };
+    }
+
+    /// <summary>The active version's imported scan mesh (experimental), or null.</summary>
+    private async Task<string?> ScanMeshUrlAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    {
+        if (files is null)
+        {
+            return null;
+        }
+
+        var modelId = await db.WallGeometryModels.Where(m => m.WallId == wallId && m.IsActive && m.Source == ScanPipelineImporter.Source)
+            .Select(m => (Guid?)m.Id).FirstOrDefaultAsync(ct);
+        return modelId is { } id && ScanMeshFiles.Exists(files, id) ? ScanMeshFiles.GltfUrl(wallId, id) : null;
     }
 
     /// <summary>The ladder, smallest first, then the full scene; rows without a ladder offer the legacy mobile copy.</summary>
