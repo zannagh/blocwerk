@@ -20,7 +20,7 @@ public static class ScanPackageLimits
     /// </summary>
     public const long DefaultMaxManifestBytes = 64L * 1024 * 1024;
 
-    /// <summary>Video, depth, confidence and mesh files. 30 minutes with depth at 5 Hz are about 18 100.</summary>
+    /// <summary>Video, depth, confidence and mesh files. 30 minutes with depth at 10 Hz are about 36 100.</summary>
     public const int MaxFiles = 40_000;
 
     /// <summary>Entries of <see cref="ScanManifest.RawFiles"/>; the app writes six.</summary>
