@@ -453,6 +453,7 @@ public static class Program
 
         // The photo-real (Gaussian splat) scene of the same model; same posture as its textures.
         app.MapWallGeometrySplats();
+        app.MapWallGeometryMeshes();
 
         // Content-addressed wall assets (/api/walls/{w}/a/{sha}), revalidated (no-cache); same posture as the wall media above.
         app.MapAssets();
@@ -527,6 +528,9 @@ public static class Program
             // DEVELOPMENT-ONLY: change-journal revert / export / replay admin harness. Never mapped
             // outside Development; each handler re-checks the environment. See ChangeJournalDevEndpoints.
             app.MapDevJournal();
+
+            // DEVELOPMENT-ONLY, experimental: scan pipeline import and wall model export seed. See DevScanImportEndpoints.
+            app.MapDevScanImport();
         }
 
         app.Run();

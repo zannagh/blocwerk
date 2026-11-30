@@ -37,6 +37,7 @@ public static class OfflineClient3DAssets
         "js/wall3d-keys.js",
         "js/wall3d-locate.js",
         "js/wall3d-loop.js",
+        "js/wall3d-mesh.js",
         "js/wall3d-modes.js",
         "js/wall3d-occlude.js",
         "js/wall3d-outlines.js",
@@ -67,6 +68,9 @@ public static class OfflineClient3DAssets
         "lib/three/three.core.min.js",
         "lib/three/controls/OrbitControls.js",
         "lib/three/postprocessing/Pass.js",
+        "lib/three/loaders/GLTFLoader.js",
+        "lib/three/utils/BufferGeometryUtils.js",
+        "lib/three/utils/SkeletonUtils.js",
         "lib/spark/spark.module.min.js",
     ];
 }
