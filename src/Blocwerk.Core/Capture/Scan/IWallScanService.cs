@@ -6,16 +6,21 @@ namespace Blocwerk.Core.Capture.Scan;
 /// <summary>
 /// Receiving an iPhone scan package (companion app): begin with the manifest, put each missing file, commit. Re-running
 /// any call is safe; a re-run begin answers with only the files still missing. Only the wall's owner, admins and
-/// moderators, and administrators of the installation, may upload; never from a kiosk. Throws
+/// moderators, and administrators of the installation, may upload; never from a kiosk. Begin, put and commit take a
+/// package only while the wall has "3D scan updates" on. Throws
 /// <see cref="ScanUploadException"/> for a refusal and <see cref="UnauthorizedAccessException"/> for a caller who may not.
 /// </summary>
 public interface IWallScanService
 {
-    Task<ScanUploadState> BeginAsync(Guid wallId, ScanManifest manifest, CancellationToken ct);
+    /// <summary>
+    /// Opens or resumes a scan from its <c>manifest.json</c>, which is stored exactly as given, unknown members included.
+    /// Throws <see cref="System.Text.Json.JsonException"/> when it is not readable JSON.
+    /// </summary>
+    Task<ScanUploadState> BeginAsync(Guid wallId, string manifestJson, CancellationToken ct);
 
     /// <summary>
-    /// The checks of a begin that need no manifest: the caller may upload to the wall, and the wall is set to "iPhone
-    /// scan". The route runs them before it reads the manifest's body.
+    /// The checks of a begin that need no manifest: the caller may upload to the wall, and the wall has "3D scan
+    /// updates" on. The route runs them before it reads the manifest's body.
     /// </summary>
     Task EnsureMayBeginAsync(Guid wallId, CancellationToken ct);
 

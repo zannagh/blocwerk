@@ -74,5 +74,11 @@ public sealed record ScanDepthFrame(double? T, int? Segment, string? File, strin
 /// <summary>The ARKit scene mesh: binary PLY, metres, ARKit world, with classification.</summary>
 public sealed record ScanMesh(string? File);
 
+/// <summary>
+/// An interrupted recording finalised later. The app saves the mesh only when the recording is finished, so
+/// <see cref="MeshMissing"/> lets such a package come without one. The app's other fields here are kept, not read.
+/// </summary>
+public sealed record ScanRecovery(bool? MeshMissing);
+
 /// <summary>A file of the package: its path in the package, size and SHA-256 (lowercase hex).</summary>
 public sealed record ScanFileEntry(string? Name, long? Bytes, string? Sha256);

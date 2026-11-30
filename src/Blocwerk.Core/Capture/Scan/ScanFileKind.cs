@@ -16,4 +16,7 @@ public enum ScanFileKind
     Confidence = 3,
 
     Mesh = 4,
+
+    /// <summary>A raw sensor or session stream (<c>raw/</c>), listed in <see cref="ScanManifest.RawFiles"/>; stored, not read.</summary>
+    Raw = 5,
 }

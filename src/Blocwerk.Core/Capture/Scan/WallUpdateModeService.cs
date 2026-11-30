@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Capture.Scan;
 
-/// <summary>The "iPhone scan" wall setting (<see cref="IWallUpdateModeService"/>).</summary>
+/// <summary>The "3D scan updates" wall setting (<see cref="IWallUpdateModeService"/>).</summary>
 public sealed class WallUpdateModeService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     ICurrentUserService currentUserService,
@@ -19,7 +19,7 @@ public sealed class WallUpdateModeService(
 {
     /// <summary>The refusal once a scan has been applied.</summary>
     public const string LockedMessage =
-        "This wall has been moved onto an iPhone scan. To go back to panel photos, start a panel update instead.";
+        "This wall has been moved onto a 3D scan. To go back to panel photos, start a panel update instead.";
 
     private const string Action = "Changing how this wall is updated";
 

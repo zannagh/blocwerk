@@ -7,7 +7,8 @@ namespace Blocwerk.Core.Capture.Scan;
 /// <c>manifest.json</c> of an iPhone scan package, schema <c>blocwerk-scan/1</c> (docs/scan-package.md). Every member is
 /// nullable so a missing one reaches <see cref="ScanManifestValidator"/> and is reported by name instead of failing the
 /// JSON read. ARKit conventions throughout: world right-handed, Y up = gravity, metres; times in seconds on the
-/// session clock (<c>ARFrame.timestamp</c>).
+/// session clock (<c>ARFrame.timestamp</c>). Members this record does not know (<c>capture</c>, say) are not read, but
+/// the manifest is stored as it was sent, so they are kept.
 /// </summary>
 public sealed record ScanManifest
 {
@@ -58,7 +59,20 @@ public sealed record ScanManifest
     /// <summary>LiDAR depth samples, at a lower rate than the frames.</summary>
     public IReadOnlyList<ScanDepthFrame>? Depth { get; init; }
 
+    /// <summary>Required, unless <see cref="Recovery"/> says it is missing.</summary>
     public ScanMesh? Mesh { get; init; }
 
+    /// <summary>Optional: sent when the app finalised an interrupted recording later.</summary>
+    public ScanRecovery? Recovery { get; init; }
+
     public IReadOnlyList<ScanFileEntry>? Files { get; init; }
+
+    /// <summary>
+    /// Optional: the raw streams in <c>raw/</c> (IMU, session events, mesh anchor changes). Uploaded and hash-checked like
+    /// <see cref="Files"/>; nothing else in the manifest has to name them.
+    /// </summary>
+    public IReadOnlyList<ScanFileEntry>? RawFiles { get; init; }
+
+    /// <summary>Every file the package uploads: <see cref="Files"/> and <see cref="RawFiles"/>.</summary>
+    public IReadOnlyList<ScanFileEntry> AllFiles() => [.. Files ?? [], .. RawFiles ?? []];
 }

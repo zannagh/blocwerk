@@ -22,22 +22,24 @@ public sealed partial class WallScanService
         }
     }
 
-    public async Task<ScanUploadState> BeginAsync(Guid wallId, ScanManifest manifest, CancellationToken ct)
+    public async Task<ScanUploadState> BeginAsync(Guid wallId, string manifestJson, CancellationToken ct)
     {
         var db = await OpenForUploaderAsync(wallId, ct);
         await using (db)
         {
             await EnsureScanModeAsync(db, wallId, ct);
-            var problems = ScanManifestValidator.Validate(manifest, wallId);
+            var manifest = JsonSerializer.Deserialize<ScanManifest>(manifestJson, CapturePackageFiles.Json)
+                           ?? throw new JsonException("The manifest is empty.");
+            var problems = ScanManifestValidator.Validate(manifest, wallId, scanOptions.MaxPackageBytes);
             if (problems.Count > 0)
             {
                 throw new ScanUploadException(ScanUploadException.BadRequest, "The scan manifest is not valid.", problems);
             }
 
-            // The wall is the URL's, whether or not the manifest names it (it may leave wallId out).
-            manifest = manifest with { WallId = wallId };
+            // The wall is the URL's (the capture holds it): the manifest is stored as sent, whether or not it names it.
             var scanId = manifest.ScanId!.Value;
-            return await CaptureImportLocks.RunAsync(scanId, () => BeginLockedAsync(db, wallId, scanId, manifest, ct), ct);
+            return await CaptureImportLocks.RunAsync(
+                scanId, () => BeginLockedAsync(db, wallId, scanId, manifest, manifestJson, ct), ct);
         }
     }
 
@@ -47,13 +49,13 @@ public sealed partial class WallScanService
                    ?? throw new ScanUploadException(ScanUploadException.NotFound, "There is no such wall.");
         if (mode != WallUpdateMode.Scan)
         {
-            throw new ScanUploadException(ScanUploadException.Conflict, "Switch on \"iPhone scan\" in this wall's settings first.");
+            throw new ScanUploadException(ScanUploadException.Conflict, "Switch on \"3D scan updates\" in this wall's settings first.");
         }
     }
 
-    private async Task<ScanUploadState> BeginLockedAsync(BlocwerkDbContext db, Guid wallId, Guid scanId, ScanManifest manifest, CancellationToken ct)
+    private async Task<ScanUploadState> BeginLockedAsync(
+        BlocwerkDbContext db, Guid wallId, Guid scanId, ScanManifest manifest, string json, CancellationToken ct)
     {
-        var json = JsonSerializer.Serialize(manifest, CapturePackageFiles.Json);
         var capture = await db.WallCaptures.FirstOrDefaultAsync(c => c.Id == scanId, ct);
         if (capture is null)
         {
@@ -69,7 +71,7 @@ public sealed partial class WallScanService
         var scan = await db.WallScans.FirstAsync(s => s.CaptureId == scanId, ct);
         if (capture.Status != WallCaptureStatus.Draft)
         {
-            return scan.ManifestJson == json
+            return SameManifest(scan.ManifestJson, json)
                 ? State(capture, manifest)
                 : throw new ScanUploadException(ScanUploadException.Conflict, "This scan was received already; a changed package needs a new scanId.");
         }
@@ -97,7 +99,7 @@ public sealed partial class WallScanService
         try
         {
             await EnsureUnderCapsAsync(db, wallId, ct);
-            var bytes = manifest.Files!.Sum(f => f.Bytes ?? 0);
+            var bytes = manifest.AllFiles().Sum(f => f.Bytes ?? 0);
             await EnsureUnderQuotaAsync(db, wallId, db.CurrentUserId, bytes, ct);
             EnsureSpace(bytes);
             var capture = Open(db, wallId, scanId, manifest, json);
@@ -172,20 +174,39 @@ public sealed partial class WallScanService
     private static void Describe(WallScan scan, ScanManifest manifest, string json)
     {
         scan.ManifestJson = json;
-        scan.FileCount = manifest.Files!.Count;
-        scan.TotalBytes = manifest.Files.Sum(f => f.Bytes ?? 0);
+        var files = manifest.AllFiles();
+        scan.FileCount = files.Count;
+        scan.TotalBytes = files.Sum(f => f.Bytes ?? 0);
         scan.DeviceModel = manifest.Device?.Model;
         scan.AppVersion = manifest.App?.Version;
         scan.Synthetic = manifest.Synthetic ?? false;
     }
 
+    /// <summary>True for the same JSON, however it is spaced or ordered: unknown members count too.</summary>
+    private static bool SameManifest(string stored, string sent)
+    {
+        if (stored == sent)
+        {
+            return true;
+        }
+
+        using var left = JsonDocument.Parse(stored);
+        using var right = JsonDocument.Parse(sent);
+        return JsonElement.DeepEquals(left.RootElement, right.RootElement);
+    }
+
     /// <summary>A received file the new manifest no longer lists with the same hash is dropped, so it is sent again.</summary>
     private void DropChangedFiles(Guid scanId, ScanManifest previous, ScanManifest now)
     {
-        var current = (now.Files ?? []).ToDictionary(f => f.Name!, f => f.Sha256, StringComparer.Ordinal);
-        foreach (var old in (previous.Files ?? []).Where(f => !current.TryGetValue(f.Name!, out var sha) || sha != f.Sha256))
+        var current = now.AllFiles().ToDictionary(f => f.Name!, f => f.Sha256, StringComparer.Ordinal);
+        foreach (var old in previous.AllFiles().Where(f => !current.TryGetValue(f.Name!, out var sha) || sha != f.Sha256))
         {
-            File.Delete(storage.FilePath(scanId, old.Name!));
+            // Asked first: Delete throws for a folder that does not exist (nothing of its kind has arrived yet).
+            var path = storage.FilePath(scanId, old.Name!);
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
         }
     }
 

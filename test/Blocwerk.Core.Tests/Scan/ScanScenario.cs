@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests.Scan;
 
-/// <summary>The scan upload over a <see cref="WallTestHarness"/> and a temp-dir capture store, on a wall set to "iPhone scan".</summary>
+/// <summary>The scan upload over a <see cref="WallTestHarness"/> and a temp-dir capture store, on a wall with "3D scan updates" on.</summary>
 internal sealed class ScanScenario : IDisposable
 {
     private readonly string storeDir = Path.Combine(Path.GetTempPath(), "blocwerk-scan-tests", Guid.NewGuid().ToString("N"));
