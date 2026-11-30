@@ -18,7 +18,7 @@ public class ScanPackageLimitTests
 
         Assert.Equal((14 * Gib, 64L * 1024 * 1024, 45 * Gib), (options.MaxPackageBytes, options.MaxManifestBytes, options.MaxBytesPerUser));
         Assert.True(ScanPackageLimits.MaxFrames >= 30 * 60 * 60);
-        Assert.True(ScanPackageLimits.MaxFiles >= (30 * 60 * 5 * 2) + 100);
+        Assert.True(ScanPackageLimits.MaxFiles >= (30 * 60 * 10 * 2) + 100);
     }
 
     [Fact]

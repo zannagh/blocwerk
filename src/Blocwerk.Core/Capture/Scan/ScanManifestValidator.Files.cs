@@ -101,8 +101,15 @@ public static partial class ScanManifestValidator
         return true;
     }
 
-    private static void CheckMesh(ScanMesh? mesh, Dictionary<string, ScanFileEntry> files, ScanManifestErrors errors)
+    /// <summary>Required, unless the manifest says an interrupted recording lost it; a mesh that is sent is always checked.</summary>
+    private static void CheckMesh(
+        ScanMesh? mesh, ScanRecovery? recovery, Dictionary<string, ScanFileEntry> files, ScanManifestErrors errors)
     {
+        if (mesh is null && recovery?.MeshMissing == true)
+        {
+            return;
+        }
+
         if (ScanFileNames.KindOf(mesh?.File) != ScanFileKind.Mesh)
         {
             errors.Add("mesh.file must name the ARKit mesh (mesh/*.ply).");

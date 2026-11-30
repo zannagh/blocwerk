@@ -59,7 +59,11 @@ public sealed record ScanManifest
     /// <summary>LiDAR depth samples, at a lower rate than the frames.</summary>
     public IReadOnlyList<ScanDepthFrame>? Depth { get; init; }
 
+    /// <summary>Required, unless <see cref="Recovery"/> says it is missing.</summary>
     public ScanMesh? Mesh { get; init; }
+
+    /// <summary>Optional: sent when the app finalised an interrupted recording later.</summary>
+    public ScanRecovery? Recovery { get; init; }
 
     public IReadOnlyList<ScanFileEntry>? Files { get; init; }
 
