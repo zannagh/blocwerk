@@ -5,7 +5,7 @@ using Blocwerk.Core.Capture.Scan;
 
 namespace Blocwerk.Web.Controllers;
 
-/// <summary>The wall's "iPhone scan" setting as the web settings card shows it, for the companion app.</summary>
+/// <summary>The wall's "3D scan updates" setting as the web settings card shows it, for the companion app.</summary>
 /// <param name="Mode">Panels or Scan.</param>
 /// <param name="CanSwitchToPanels">False once a scan has been applied to the wall.</param>
 /// <param name="Scans">The wall's ten most recent scans, newest first.</param>

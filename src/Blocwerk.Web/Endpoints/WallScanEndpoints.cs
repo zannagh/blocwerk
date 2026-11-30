@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Text;
 using System.Text.Json;
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Core.Capture.Replay;
@@ -25,6 +26,8 @@ public static class WallScanEndpoints
 {
     public const string Prefix = "/api/walls/{wallId:guid}/scans";
 
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
     private static readonly MinDataRate MinBodyRate = new(bytesPerSecond: 16 * 1024, gracePeriod: TimeSpan.FromSeconds(30));
 
     public static void MapWallScans(this WebApplication app)
@@ -47,10 +50,11 @@ public static class WallScanEndpoints
 
     internal static Task<IResult> BeginAsync(Guid wallId, HttpContext http, IWallScanService scans, CancellationToken ct)
     {
-        SetBodyLimit(http, ScanPackageLimits.MaxManifestBytes);
+        var limit = (http.RequestServices?.GetService<ScanUploadOptions>() ?? new ScanUploadOptions()).MaxManifestBytes;
+        SetBodyLimit(http, limit);
         return RunAsync(async () =>
         {
-            if (http.Request.ContentLength > ScanPackageLimits.MaxManifestBytes)
+            if (http.Request.ContentLength > limit)
             {
                 throw new ScanUploadException(ScanUploadException.TooLarge, "The manifest is too large.");
             }
@@ -59,10 +63,7 @@ public static class WallScanEndpoints
 
             // Who may upload, and whether the wall takes scans, is settled before a byte of the manifest is read.
             await scans.EnsureMayBeginAsync(wallId, ct);
-            await using var body = new BoundedReadStream(http.Request.Body, ScanPackageLimits.MaxManifestBytes);
-            var manifest = await JsonSerializer.DeserializeAsync<ScanManifest>(body, CapturePackageFiles.Json, ct)
-                           ?? throw new JsonException("The body is empty.");
-            return await scans.BeginAsync(wallId, manifest, ct);
+            return await scans.BeginAsync(wallId, await ReadManifestAsync(http.Request, limit, ct), ct);
         });
     }
 
@@ -112,6 +113,28 @@ public static class WallScanEndpoints
         catch (UserFacingException ex)
         {
             return Error(StatusCodes.Status409Conflict, ex.Message);
+        }
+    }
+
+    /// <summary>The manifest's text exactly as sent (a UTF-8 byte order mark aside), at most <paramref name="limit"/> bytes.</summary>
+    private static async Task<string> ReadManifestAsync(HttpRequest request, long limit, CancellationToken ct)
+    {
+        await using var body = new BoundedReadStream(request.Body, limit);
+        using var buffer = new MemoryStream((int)Math.Clamp(request.ContentLength ?? 0, 0, limit));
+        await body.CopyToAsync(buffer, ct);
+        var bytes = buffer.GetBuffer().AsSpan(0, (int)buffer.Length);
+        if (bytes.StartsWith(Encoding.UTF8.Preamble))
+        {
+            bytes = bytes[Encoding.UTF8.Preamble.Length..];
+        }
+
+        try
+        {
+            return StrictUtf8.GetString(bytes);
+        }
+        catch (DecoderFallbackException)
+        {
+            throw new JsonException("The body is not UTF-8.");
         }
     }
 

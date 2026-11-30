@@ -9,6 +9,6 @@ public enum WallUpdateMode
     /// <summary>Panel photos, the wall update as it always was (the default).</summary>
     Panels = 0,
 
-    /// <summary>iPhone scans from the companion app may be uploaded for this wall ("iPhone scan").</summary>
+    /// <summary>3D scans from the companion app may be uploaded for this wall ("3D scan updates").</summary>
     Scan = 1,
 }

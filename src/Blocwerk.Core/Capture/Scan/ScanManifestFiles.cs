@@ -3,6 +3,7 @@
 
 namespace Blocwerk.Core.Capture.Scan;
 
-/// <summary>Only the <c>files</c> list of a stored manifest, for <see cref="ScanFileTables"/>; the rest is skipped.</summary>
+/// <summary>Only the <c>files</c> and <c>rawFiles</c> lists of a stored manifest, for <see cref="ScanFileTables"/>; the rest is skipped.</summary>
 /// <param name="Files">The package files, as in <see cref="ScanManifest.Files"/>.</param>
-internal sealed record ScanManifestFiles(IReadOnlyList<ScanFileEntry>? Files);
+/// <param name="RawFiles">The raw streams, as in <see cref="ScanManifest.RawFiles"/>.</param>
+internal sealed record ScanManifestFiles(IReadOnlyList<ScanFileEntry>? Files, IReadOnlyList<ScanFileEntry>? RawFiles);

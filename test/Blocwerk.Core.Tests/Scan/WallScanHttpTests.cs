@@ -31,7 +31,7 @@ public class WallScanHttpTests
         await s.SeedScanWallAsync();
         await using var app = await StartAsync(s);
         using var client = Client(app, "personal-write-key");
-        var (manifest, files) = ScanPackageBuilder.Build(h.WallId);
+        var (manifest, files) = ScanRawPackage.Build(h.WallId);
         var scans = $"/api/walls/{h.WallId}/scans";
 
         var begun = await BeginAsync(client, scans, manifest);

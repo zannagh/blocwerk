@@ -15,7 +15,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>
-/// The wall settings' "iPhone scan" card and danger zone for the companion app, through the web's own service calls:
+/// The wall settings' "3D scan updates" switch and danger zone for the companion app, through the web's own service calls:
 /// <see cref="IWallUpdateModeService"/> for the mode (admins), <see cref="IWallScanService"/> for the scan list (admins)
 /// and the removal of a received scan (administrators of the installation), <see cref="IWallService.DeleteWallAsync"/>
 /// for deleting the wall (the owner only, with its name typed again, as the web's confirmation asks).

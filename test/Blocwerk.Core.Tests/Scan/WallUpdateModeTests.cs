@@ -10,7 +10,7 @@ using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Scan;
 
-/// <summary>The "iPhone scan" wall setting: panels by default, owners and admins switch it, freely until a scan is applied.</summary>
+/// <summary>The "3D scan updates" wall setting: panels by default, owners and admins switch it, freely until a scan is applied.</summary>
 public class WallUpdateModeTests
 {
     [Fact]

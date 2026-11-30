@@ -28,6 +28,7 @@ public sealed partial class WallScanService
                         return state;
                     }
 
+                    await EnsureScanModeAsync(db, wallId, ct);
                     if (state.Missing.Count > 0)
                     {
                         throw new ScanUploadException(

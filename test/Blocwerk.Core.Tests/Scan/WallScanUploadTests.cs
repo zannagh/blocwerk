@@ -205,7 +205,7 @@ public class WallScanUploadTests
     }
 
     [Fact]
-    public async Task AManifestWithoutAWallId_IsStoredWithTheUrlsWall_AndASyntheticOneIsMarked()
+    public async Task AManifestWithoutAWallId_IsTakenForTheUrlsWall_AndASyntheticOneIsMarked()
     {
         using var h = new WallTestHarness();
         using var s = new ScanScenario(h);

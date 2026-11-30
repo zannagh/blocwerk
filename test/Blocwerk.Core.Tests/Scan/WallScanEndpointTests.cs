@@ -74,7 +74,7 @@ public class WallScanEndpointTests
     {
         var scans = Substitute.For<IWallScanService>();
         var http = new DefaultHttpContext();
-        http.Request.ContentLength = ScanPackageLimits.MaxManifestBytes + 1;
+        http.Request.ContentLength = ScanPackageLimits.DefaultMaxManifestBytes + 1;
         http.Request.Body = new UnreadableStream();
 
         var result = await WallScanEndpoints.BeginAsync(Guid.NewGuid(), http, scans, CancellationToken.None);

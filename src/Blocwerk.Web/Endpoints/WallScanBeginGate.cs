@@ -8,7 +8,7 @@ namespace Blocwerk.Web.Endpoints;
 
 /// <summary>
 /// One scan begin in flight per user (over all their keys and sessions): a begin holds its manifest, up to
-/// <see cref="Core.Capture.Scan.ScanPackageLimits.MaxManifestBytes"/>, in memory while it is read and checked, so one
+/// <see cref="Core.Capture.Scan.ScanUploadOptions.MaxManifestBytes"/>, in memory while it is read and checked, so one
 /// user cannot hold many of them at once. A second begin while one runs: 429 with <c>Retry-After: 1</c>. An endpoint
 /// filter after authorization, like <see cref="WallScanRateLimiter"/>.
 /// </summary>
