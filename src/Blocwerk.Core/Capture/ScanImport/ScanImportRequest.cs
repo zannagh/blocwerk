@@ -11,6 +11,7 @@ namespace Blocwerk.Core.Capture.ScanImport;
 /// <param name="MmPerPx">The panels' and textures' sampling (the orthophotos are 0.5 mm/px; phone photos are about 1).</param>
 /// <param name="MaxSidePx">Cap on an image's long side.</param>
 /// <param name="MeshFacetId">The facet the web mesh was made for (the pipeline's main facet).</param>
+/// <param name="UseRenders">Take the perspective renders (<c>panels/</c>) as panels when the folder has them, else the orthophotos.</param>
 public sealed record ScanImportRequest(
     Guid SourceWallId,
     string Folder,
@@ -18,4 +19,5 @@ public sealed record ScanImportRequest(
     bool Detect = true,
     double MmPerPx = 1.0,
     int MaxSidePx = 6000,
-    string MeshFacetId = "0");
+    string MeshFacetId = "0",
+    bool UseRenders = true);
