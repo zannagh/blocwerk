@@ -26,12 +26,13 @@ internal static class DevScanImportEndpoints
         [FromQuery] string? label,
         [FromQuery] bool? detect,
         [FromQuery] double? mmPerPx,
+        [FromQuery] bool? renders,
         [FromServices] ScanPipelineImporter importer,
         CancellationToken ct)
     {
         try
         {
-            var request = new ScanImportRequest(wallId, folder, label ?? "scan", detect ?? true, mmPerPx ?? 1.0);
+            var request = new ScanImportRequest(wallId, folder, label ?? "scan", detect ?? true, mmPerPx ?? 1.0, UseRenders: renders ?? true);
             return Results.Json(await importer.ImportAsync(request, ct));
         }
         catch (InvalidOperationException ex)
