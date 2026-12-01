@@ -37,6 +37,35 @@ public class CaptureRetentionSweepTests
     }
 
     [Fact]
+    public async Task TheMeshTexture_OfAScanImportedModel_IsNotAnOrphan()
+    {
+        using var h = new WallTestHarness();
+        using var s = new CaptureScenario(h);
+        var captureId = await s.StartCaptureAsync();
+        await s.Processor.ProcessAsync(captureId, CancellationToken.None);
+        Guid modelId;
+        await using (var db = h.CreateContext())
+        {
+            var model = await db.WallGeometryModels.SingleAsync();
+            model.Source = Capture.ScanImport.ScanPipelineImporter.Source;
+            await db.SaveChangesAsync();
+            modelId = model.Id;
+        }
+
+        var texture = Capture.ScanImport.ScanMeshFiles.TextureName(modelId);
+        await File.WriteAllBytesAsync(s.Files.ResolvePhysicalPath(texture)!, CaptureScenario.TinyJpeg(7));
+        var stray = Capture.ScanImport.ScanMeshFiles.TextureName(Guid.NewGuid());
+        await File.WriteAllBytesAsync(s.Files.ResolvePhysicalPath(stray)!, CaptureScenario.TinyJpeg(6));
+        Backdate(s, texture);
+        Backdate(s, stray);
+
+        await Sweeper(s).SweepAsync(CancellationToken.None);
+
+        Assert.True(File.Exists(s.Files.ResolvePhysicalPath(texture)));
+        Assert.False(File.Exists(s.Files.ResolvePhysicalPath(stray)));
+    }
+
+    [Fact]
     public async Task OrphanFiles_OfADeletedWall_AreRemoved_ButNotFreshOrForeignOnes()
     {
         using var h = new WallTestHarness();
