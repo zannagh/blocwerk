@@ -32,6 +32,16 @@ public sealed class ScanPipelineImportTests : IDisposable
     }
 
     [Fact]
+    public void AnImportedPanel_IsAtTheCopiedWallsGeneration()
+    {
+        var wall = new Blocwerk.Core.Entities.Wall { Name = "copy", CurrentGeneration = 7 };
+
+        var panel = ScanPipelineImporter.NewPanel(wall, new ScanPanelSource(-1, 0, [1, 2, 3], (_, _) => null));
+
+        Assert.Equal((7, -1, 0, wall.Id), (panel.Generation, panel.Col, panel.Row, panel.WallId));
+    }
+
+    [Fact]
     public void AnOrthophoto_CoversTheFacetFromAMinAndBMax_AndIsScaledToTheAskedSampling()
     {
         var path = WriteJpeg("ortho/facet-0.jpg", 2000, 1000);   // 1000 × 500 mm at 0.5 mm/px
