@@ -246,8 +246,13 @@ public sealed class WallCaptureSweeper(
 
         // Videos dropped into an "Update panels + 3D" run, kept until its 3D capture starts.
         var refreshVideos = await Refresh.RefreshTimeline.StoredVideosAsync(db, ct);
+
+        // The web mesh texture of a version imported from the scan pipeline (experimental): named after its model.
+        var meshTextures = (await db.WallGeometryModels.Where(m => m.Source == ScanImport.ScanPipelineImporter.Source)
+            .Select(m => m.Id).ToListAsync(ct)).Select(ScanImport.ScanMeshFiles.TextureName);
         return new HashSet<string>(
-            photos.Concat(textures).Concat(masks).Concat(sourceMaps).Concat(videos).Concat(sparse).Concat(splats).Concat(gpu).Concat(recognition).Concat(refreshVideos),
+            photos.Concat(textures).Concat(masks).Concat(sourceMaps).Concat(videos).Concat(sparse).Concat(splats).Concat(gpu)
+                .Concat(recognition).Concat(refreshVideos).Concat(meshTextures),
             StringComparer.Ordinal);
     }
 
