@@ -102,13 +102,27 @@ public sealed partial class ScanPipelineImporter(
         var panels = new List<(WallPanel Panel, ScanPanelSource Source)>();
         foreach (var source in sources)
         {
-            var panel = new WallPanel { WallId = wall.Id, Col = source.Col, Row = source.Row, Photo = source.Jpeg, PhotoContentType = "image/jpeg" };
+            var panel = NewPanel(wall, source);
             db.WallPanels.Add(panel);
             panels.Add((panel, source));
         }
 
         return panels;
     }
+
+    /// <summary>
+    /// A panel of the imported wall, at the wall's current generation: the copy keeps the source wall's generation,
+    /// and a panel behind it would show as "last generation, needs update" with its holds hidden.
+    /// </summary>
+    internal static WallPanel NewPanel(Wall wall, ScanPanelSource source) => new()
+    {
+        WallId = wall.Id,
+        Col = source.Col,
+        Row = source.Row,
+        Photo = source.Jpeg,
+        PhotoContentType = "image/jpeg",
+        Generation = wall.CurrentGeneration,
+    };
 
     private static Wall CopyWall(BlocwerkDbContext db, Wall source, string label)
     {
