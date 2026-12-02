@@ -1,0 +1,39 @@
+@using Blocwerk.Core.Helpers
+
+<div class="effort-editor">
+    <span class="effort-title" id="effort-title">Effort</span>
+    <div class="effort-scale" role="group" aria-labelledby="effort-title">
+        @for (var i = EffortScale.Min; i <= EffortScale.Max; i++)
+        {
+            var value = i;
+            <button type="button" class="effort-step @(Value == value ? "selected" : "")" aria-pressed="@(Value == value ? "true" : "false")"
+                    aria-label="@($"{value}, {EffortScale.Word(value)}")" disabled="@Disabled" @onclick="() => OnPick.InvokeAsync(value)">@value</button>
+        }
+    </div>
+    <div class="effort-bands" aria-hidden="true">
+        <span class="band-easy">Easy</span>
+        <span class="band-moderate">Moderate</span>
+        <span class="band-hard">Hard</span>
+        <span class="band-all-out">All Out</span>
+    </div>
+    <div class="effort-foot">
+        <span class="effort-current" aria-live="polite">@(Value is { } rated ? EffortScale.Label(rated) : "Not rated")</span>
+        @if (Value is not null)
+        {
+            <button type="button" class="effort-clear" disabled="@Disabled" @onclick="() => OnPick.InvokeAsync(null)">Clear</button>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The current rating, or null when not rated: nothing is preselected.</summary>
+    [Parameter]
+    public int? Value { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>Raised with the tapped rating, or null for Clear.</summary>
+    [Parameter]
+    public EventCallback<int?> OnPick { get; set; }
+}

@@ -5,6 +5,7 @@ using System.Globalization;
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Endpoints.Feed;
 using Microsoft.AspNetCore.Authorization;
@@ -16,7 +17,7 @@ namespace Blocwerk.Web.Controllers;
 /// <summary>
 /// The Activity page's own edits and its day panel for the companion app, through the page's
 /// <see cref="IProgressionService"/> calls: the progression window and grouping (saved per user, as the page saves them),
-/// an activity's duration, and the summary of any day, also one outside the progression window.
+/// an activity's duration and effort rating, and the summary of any day, also one outside the progression window.
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. The read takes the feed's rate limit, the edits the per-key write limit.
@@ -88,6 +89,31 @@ public sealed class MeActivityController : ControllerBase
         try
         {
             await progression.UpdateActivityDurationAsync(activityId, request.DurationMinutes);
+        }
+        catch (InvalidOperationException)
+        {
+            // "Activity not found": also someone else's activity.
+            return NotFound(new ApiErrorResponse("Activity not found."));
+        }
+
+        return await progression.GetActivityAsync(activityId) is { } detail
+            ? Ok(detail.ToResponse())
+            : NotFound(new ApiErrorResponse("Activity not found."));
+    }
+
+    /// <summary>Sets or clears (<c>effort: null</c>) how hard one of the caller's activities felt, and answers the activity.</summary>
+    [HttpPut("activities/{activityId:guid}/effort")]
+    [DeviceKeyWriteRateLimit]
+    public async Task<IActionResult> SetEffort(Guid activityId, [FromBody] ActivityEffortRequest request)
+    {
+        if (request.Effort is { } effort && !EffortScale.IsValid(effort))
+        {
+            return BadRequest(new ApiErrorResponse($"effort must be {EffortScale.Min} to {EffortScale.Max}, or null."));
+        }
+
+        try
+        {
+            await progression.UpdateActivityEffortAsync(activityId, request.Effort);
         }
         catch (InvalidOperationException)
         {

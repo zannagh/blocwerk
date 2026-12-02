@@ -49,7 +49,9 @@ public record ActivitySummaryResponse(
     int HangboardCount,
     int PullupCount,
     string? WallName,
-    string? GymName = null);
+    string? GymName = null,
+    int? Effort = null,
+    string? EffortSource = null);
 
 public record ActivityDetailResponse(
     Guid Id,
@@ -60,7 +62,9 @@ public record ActivityDetailResponse(
     IReadOnlyList<HangboardSessionResponse> Hangboard,
     IReadOnlyList<PullupSessionResponse> Pullups,
     string? WallName,
-    string? GymName = null);
+    string? GymName = null,
+    int? Effort = null,
+    string? EffortSource = null);
 
 public record ProgressionBucketResponse(
     DateOnly Start,

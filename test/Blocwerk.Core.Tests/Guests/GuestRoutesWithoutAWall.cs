@@ -25,6 +25,7 @@ internal static class GuestRoutesWithoutAWall
         ["PATCH api/v1/me/profile"] = Account,
         ["PATCH api/v1/me/progression"] = Account,
         ["PATCH api/v1/me/activities/{activityId:guid}"] = Training,
+        ["PUT api/v1/me/activities/{activityId:guid}/effort"] = Training,
         ["POST api/v1/me/training/hangboard"] = Training,
         ["POST api/v1/me/training/pullups"] = Training,
         ["DELETE api/v1/me/training/hangboard/{id:guid}"] = Training,

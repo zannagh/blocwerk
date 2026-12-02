@@ -1,0 +1,19 @@
+.effort-editor {
+    background: var(--bg-surface); border-radius: 12px; padding: 14px 16px; margin-bottom: 20px;
+    box-shadow: 0 1px 4px var(--shadow-sm);
+}
+.effort-title { display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; }
+.effort-scale, .effort-bands { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.effort-step {
+    min-height: 40px; padding: 0; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--input-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer;
+}
+.effort-step.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+.effort-step:disabled { cursor: default; opacity: 0.7; }
+.effort-bands { margin-top: 4px; }
+.effort-bands span { font-size: 0.65rem; color: var(--text-secondary); text-align: center; border-top: 2px solid var(--border); padding-top: 2px; white-space: nowrap; }
+.band-easy, .band-moderate { grid-column: span 3; }
+.band-hard, .band-all-out { grid-column: span 2; }
+.effort-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; min-height: 28px; }
+.effort-current { font-size: 0.8rem; color: var(--text-secondary); }
+.effort-clear { background: none; border: none; padding: 4px 8px; font-size: 0.8rem; font-weight: 600; color: var(--accent); cursor: pointer; }

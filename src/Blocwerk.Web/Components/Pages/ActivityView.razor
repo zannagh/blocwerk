@@ -14,7 +14,7 @@
     }
     else if (_activity == null)
     {
-        <p class="empty-day">Activity not found.</p>
+        <p class="empty-day" role="alert">@(_effortError ?? "Activity not found.")</p>
     }
     else
     {
@@ -41,6 +41,8 @@
                 <span class="duration-hint">auto-estimated from the span of logged items — set it to override</span>
             }
         </div>
+
+        <EffortPicker Value="_activity.Effort" Disabled="_savingEffort" OnPick="SaveEffort" />
 
         @if (_activity.Boulders.Count > 0)
         {
@@ -109,12 +111,34 @@
     private int _minutes;
     private bool _saving;
     private bool _saved;
+    private bool _savingEffort;
+    private string? _effortError;
 
     protected override async Task OnInitializedAsync()
     {
         _activity = await ProgressionService.GetActivityAsync(ActivityId);
         _minutes = _activity?.DurationMinutes ?? 0;
         _loading = false;
+    }
+
+    private async Task SaveEffort(int? effort)
+    {
+        _savingEffort = true;
+        try
+        {
+            await ProgressionService.UpdateActivityEffortAsync(ActivityId, effort);
+            _activity = await ProgressionService.GetActivityAsync(ActivityId);
+        }
+        catch (InvalidOperationException)
+        {
+            // Gone since the page loaded (the account it belonged to was merged or deleted).
+            _activity = null;
+            _effortError = "Your rating was not saved: this activity no longer exists.";
+        }
+        finally
+        {
+            _savingEffort = false;
+        }
     }
 
     private async Task SaveDuration()
