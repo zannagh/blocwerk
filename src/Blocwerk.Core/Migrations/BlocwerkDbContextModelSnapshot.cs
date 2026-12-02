@@ -32,6 +32,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int?>("DurationMinutes")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("Effort")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("EffortSource")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("ExternalGymId")
                         .HasColumnType("uuid");
 
@@ -55,7 +61,10 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("UserId", "StartedAt");
 
-                    b.ToTable("Activities");
+                    b.ToTable("Activities", t =>
+                        {
+                            t.HasCheckConstraint("CK_Activities_Effort", "\"Effort\" BETWEEN 1 AND 10");
+                        });
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.ActivityLogEntry", b =>

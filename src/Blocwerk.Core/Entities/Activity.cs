@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.Entities;
 
@@ -42,4 +43,10 @@ public class Activity
     /// <see cref="LastEventAt"/> − <see cref="StartedAt"/>.
     /// </summary>
     public int? DurationMinutes { get; set; }
+
+    /// <summary>How hard it felt, 1 to 10 (see <see cref="Helpers.EffortScale"/>). Null when not rated.</summary>
+    public int? Effort { get; set; }
+
+    /// <summary>Where <see cref="Effort"/> came from; null exactly when it is.</summary>
+    public ActivityEffortSource? EffortSource { get; set; }
 }

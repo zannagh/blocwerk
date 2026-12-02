@@ -50,6 +50,13 @@ public interface IProgressionService
     Task UpdateActivityDurationAsync(Guid activityId, int minutes);
 
     /// <summary>
+    /// Sets (1 to 10) or clears (null) how hard one of the caller's own activities felt. Throws
+    /// <see cref="InvalidOperationException"/> for an unknown activity or someone else's, and
+    /// <see cref="ArgumentOutOfRangeException"/> outside the scale.
+    /// </summary>
+    Task UpdateActivityEffortAsync(Guid activityId, int? effort);
+
+    /// <summary>
     /// Leaderboard for every member of <paramref name="wallId"/>: their hardest send (all-time, this
     /// wall), their wall-scoped rolling boulder score, and their all-time training volume on the wall.
     /// Members with no data appear with a null grade and zero score/volume. Ordered by score descending.
@@ -98,7 +105,9 @@ public record ActivitySummary(
     int HangboardCount,
     int PullupCount,
     string? WallName,
-    string? GymName);
+    string? GymName,
+    int? Effort = null,
+    ActivityEffortSource? EffortSource = null);
 
 public record ActivityDetail(
     Guid Id,
@@ -109,9 +118,11 @@ public record ActivityDetail(
     List<HangboardSession> Hangboard,
     List<PullupSession> Pullups,
     string? WallName,
-    string? GymName);
+    string? GymName,
+    int? Effort = null,
+    ActivityEffortSource? EffortSource = null);
 
-public class ProgressionService : IProgressionService
+public partial class ProgressionService : IProgressionService
 {
     private readonly IDbContextFactory<BlocwerkDbContext> _dbContextFactory;
     private readonly ICurrentUserService _currentUserService;
@@ -556,7 +567,9 @@ public class ProgressionService : IProgressionService
                 hangboardCounts.GetValueOrDefault(a.Id),
                 pullupCounts.GetValueOrDefault(a.Id),
                 WallLabel(a),
-                a.ExternalGym?.Name)).ToList();
+                a.ExternalGym?.Name,
+                a.Effort,
+                a.EffortSource)).ToList();
         }
         catch (Exception ex)
         {
@@ -622,7 +635,9 @@ public class ProgressionService : IProgressionService
                 hangboard,
                 pullups,
                 WallLabel(activity),
-                activity.ExternalGym?.Name);
+                activity.ExternalGym?.Name,
+                activity.Effort,
+                activity.EffortSource);
         }
         catch (Exception ex)
         {

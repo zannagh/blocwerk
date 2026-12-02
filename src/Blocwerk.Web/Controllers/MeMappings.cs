@@ -66,7 +66,9 @@ internal static class MeMappings
             summary.HangboardCount,
             summary.PullupCount,
             summary.WallName,
-            summary.GymName);
+            summary.GymName,
+            summary.Effort,
+            summary.EffortSource?.ToString());
     }
 
     public static ActivityDetailResponse ToResponse(this ActivityDetail detail)
@@ -80,7 +82,9 @@ internal static class MeMappings
             detail.Hangboard.Select(h => h.ToResponse()).ToList(),
             detail.Pullups.Select(p => p.ToResponse()).ToList(),
             detail.WallName,
-            detail.GymName);
+            detail.GymName,
+            detail.Effort,
+            detail.EffortSource?.ToString());
     }
 
     public static ProgressionResponse ToResponse(this UserProgression progression)

@@ -140,9 +140,12 @@ The app shows the web's 3D wall page in a web view, with no Authorization header
 | --- | --- | --- |
 | `PATCH /api/v1/me/progression` | `{ windowDays?: 7-365, groupBy?: "Day"\|"Week"\|"Month" }` | the progression under the saved preference, as `/api/v1/me/progression` |
 | `PATCH /api/v1/me/activities/{id}` | `{ durationMinutes: 0-1440 }` | the activity, as `/api/v1/me/activities/{id}`; 404 for someone else's |
+| `PUT /api/v1/me/activities/{id}/effort` | `{ effort: 1-10 \| null }` | the activity; `null` clears the rating; 400 outside 1-10 or without the field; 404 for someone else's |
 | `GET /api/v1/me/days/{yyyy-MM-dd}` | none | `{ date, boulders, hangboard, pullups, sessionDurationMinutes }` for any day, also outside the window |
 | `PUT /api/v1/me/avatar` | the image bytes, `Content-Type: image/jpeg`, `image/png` or `image/webp`, at most 30 MB | the profile, as `GET /api/v1/me/profile`; stored scaled to 512 px as WebP, like the web |
 | `DELETE /api/v1/me/avatar` | none | the profile without an avatar |
+
+Activities (`/api/v1/me/activities` and `/activities/{id}`) carry `effort` (1-10 or null) and `effortSource` (`User` or null). A server without these has no effort route (404).
 
 Added to existing routes (any personal key, as before): `wallName` on `/api/v1/me/sessions` answers, `gymName` (the TopLogger gym) on `/api/v1/me/activities` and `/activities/{id}`, and an optional `clientRequestId` on `POST /api/v1/me/training/hangboard`, `/training/pullups` and `/sessions`. The same key from the same user returns the row already saved; a replayed session start ends nothing; another user's key is their own new row; the empty id is a 400. Ending a session is idempotent already and takes no key.
 
