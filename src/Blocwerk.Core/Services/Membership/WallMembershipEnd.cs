@@ -5,6 +5,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
+using Blocwerk.Core.Services.Sessions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -60,7 +61,7 @@ internal static class WallMembershipEnd
         // Past the filters: a hidden account's session ends too when an admin removes it.
         foreach (var session in await db.ClimbingSessions.IgnoreQueryFilters().Where(s => s.UserId == userId && s.WallId == wall.Id && s.EndedAt == null).ToListAsync(ct))
         {
-            session.EndedAt = now;
+            await SessionClosing.CloseForLostWallAsync(db, session, now, ct);
         }
 
         var user = await db.Users.IgnoreQueryFilters().FirstAsync(u => u.Id == userId, ct);

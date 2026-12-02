@@ -28,7 +28,11 @@ internal static class GuestWriteExemptions
         {
             WallMember own => own.UserId == actor && IsLeavingOrRevoking(entry, own),
             ClimbingSession own => own.UserId == actor && entry.State == EntityState.Modified
-                                   && OnlyChanges(entry, nameof(ClimbingSession.EndedAt)),
+                                   && OnlyChanges(
+                                       entry,
+                                       nameof(ClimbingSession.EndedAt),
+                                       nameof(ClimbingSession.AutoClosed),
+                                       nameof(ClimbingSession.ActivityId)),
             // Their own leaving, and their own joining: a former guest is a guest again by the time it is logged.
             ActivityLogEntry log => entry.State == EntityState.Added
                                     && log.Type is ActivityType.MemberLeft or ActivityType.MemberJoined
@@ -43,6 +47,6 @@ internal static class GuestWriteExemptions
             && !entry.Property(nameof(WallMember.Role)).IsModified
             && member.KioskConsentedAt is null);
 
-    private static bool OnlyChanges(EntityEntry entry, string property) =>
-        entry.Properties.Where(p => p.IsModified).All(p => p.Metadata.Name == property);
+    private static bool OnlyChanges(EntityEntry entry, params string[] properties) =>
+        entry.Properties.Where(p => p.IsModified).All(p => properties.Contains(p.Metadata.Name));
 }
