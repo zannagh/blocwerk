@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services.Sessions;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Access;
@@ -28,7 +29,7 @@ internal static class GuestDemotion
         var now = DateTimeOffset.UtcNow;
         foreach (var session in open)
         {
-            session.EndedAt = now;
+            await SessionClosing.CloseForLostWallAsync(db, session, now);
         }
 
         if (wall.JoinToken is not null)

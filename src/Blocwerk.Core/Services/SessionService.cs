@@ -1,6 +1,7 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services.Sessions;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -16,16 +17,22 @@ public interface ISessionService
     Task<ClimbingSession> StartSessionAsync(Guid wallId, Guid? clientRequestId = null);
 
     /// <summary>
-    /// The user's live session, or null when none is open. A session whose day has passed is
-    /// closed here rather than kept alive, so a forgotten session never lingers past its day.
+    /// The user's live session, or null when none is open. A session whose day has passed and that has gone quiet is
+    /// closed here rather than kept alive, so a forgotten session never lingers.
     /// </summary>
     Task<ClimbingSession?> GetActiveSessionAsync();
 
     /// <summary>Ends the user's live session, if any.</summary>
     Task EndSessionAsync();
+
+    /// <summary>
+    /// Ends one of the user's sessions and returns it with <see cref="ClimbingSession.ActivityId"/>, if it entered the
+    /// history. Safe to repeat: a session already closed is returned as it is. Null for an unknown or someone else's.
+    /// </summary>
+    Task<ClimbingSession?> FinishSessionAsync(Guid sessionId);
 }
 
-public class SessionService : ISessionService
+public partial class SessionService : ISessionService
 {
     /// <summary>The refusal of a <c>clientRequestId</c> the caller already used to start a session on another wall.</summary>
     public const string ReusedRequestIdMessage = "This clientRequestId was already used to start a session on another wall.";
@@ -34,13 +41,16 @@ public class SessionService : ISessionService
     private readonly ICurrentUserService _currentUserService;
     private readonly ILogger<SessionService> _logger;
     private readonly IPushNotificationService? _pushNotificationService;
+    private readonly TimeProvider _clock;
 
     public SessionService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         ICurrentUserService currentUserService,
         ILogger<SessionService> logger,
-        IPushNotificationService? pushNotificationService = null)
+        IPushNotificationService? pushNotificationService = null,
+        TimeProvider? clock = null)
     {
+        _clock = clock ?? TimeProvider.System;
         _dbContextFactory = dbContextFactory;
         _currentUserService = currentUserService;
         _logger = logger;
@@ -74,17 +84,7 @@ public class SessionService : ISessionService
                     : throw new ArgumentOutOfRangeException(nameof(clientRequestId), ReusedRequestIdMessage);
             }
 
-            await CloseOpenSessions(db, user.Id);
-
-            var session = new ClimbingSession
-            {
-                UserId = user.Id,
-                WallId = wallId,
-                ClientRequestId = clientRequestId,
-            };
-
-            db.ClimbingSessions.Add(session);
-            await db.SaveChangesAsync();
+            var session = await RetryOnConcurrentCloseAsync(user.Id, closing => ReplaceOpenSessionAsync(closing, user.Id, wallId, clientRequestId));
 
             await AnnounceStartAsync(session);
             session.Wall = await db.Walls.Where(w => w.Id == wallId).WithoutPhotos().FirstAsync();
@@ -118,16 +118,13 @@ public class SessionService : ISessionService
                 return null;
             }
 
-            // Auto-close once the day has passed: a session is only live on the calendar day it began.
-            if (session.StartedAt.UtcDateTime.Date != DateTimeOffset.UtcNow.UtcDateTime.Date)
+            if (!await SessionClosing.CloseIfExpiredAsync(db, session, _clock.GetUtcNow()))
             {
-                session.EndedAt = DateTimeOffset.UtcNow;
-                await db.SaveChangesAsync();
-                _logger.LogInformation("Auto-closed stale session {SessionId} for {UserId}", session.Id, user.Id);
-                return null;
+                return session;
             }
 
-            return session;
+            await SaveAutoCloseAsync(db, session);
+            return null;
         }
         catch (Exception ex)
         {
@@ -142,11 +139,11 @@ public class SessionService : ISessionService
         try
         {
             var user = await _currentUserService.GetCurrentUserAsync();
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = user.Id;
-
-            await CloseOpenSessions(db, user.Id);
-            await db.SaveChangesAsync();
+            await RetryOnConcurrentCloseAsync(user.Id, async db =>
+            {
+                await CloseOpenSessionsAsync(db, user.Id);
+                return await db.SaveChangesAsync();
+            });
 
             _logger.LogInformation("Session ended for {UserId}", user.Id);
         }
@@ -183,15 +180,34 @@ public class SessionService : ISessionService
         return replayed;
     }
 
-    private static async Task CloseOpenSessions(BlocwerkDbContext db, Guid userId)
+    private async Task<ClimbingSession> ReplaceOpenSessionAsync(BlocwerkDbContext db, Guid userId, Guid wallId, Guid? clientRequestId)
     {
-        var open = await db.ClimbingSessions
-            .Where(s => s.UserId == userId && s.EndedAt == null)
-            .ToListAsync();
+        await CloseOpenSessionsAsync(db, userId);
 
-        foreach (var session in open)
+        var session = new ClimbingSession
         {
-            session.EndedAt = DateTimeOffset.UtcNow;
+            UserId = userId,
+            WallId = wallId,
+            StartedAt = _clock.GetUtcNow(),
+            ClientRequestId = clientRequestId,
+        };
+
+        db.ClimbingSessions.Add(session);
+        await db.SaveChangesAsync();
+        return session;
+    }
+
+    // Closed by this read or by whoever got there first: either way no longer live.
+    private async Task SaveAutoCloseAsync(BlocwerkDbContext db, ClimbingSession session)
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+            _logger.LogInformation("Auto-closed stale session {SessionId} for {UserId}", session.Id, session.UserId);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _logger.LogInformation("Session {SessionId} was closed concurrently", session.Id);
         }
     }
 }

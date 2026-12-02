@@ -141,11 +141,14 @@ The app shows the web's 3D wall page in a web view, with no Authorization header
 | `PATCH /api/v1/me/progression` | `{ windowDays?: 7-365, groupBy?: "Day"\|"Week"\|"Month" }` | the progression under the saved preference, as `/api/v1/me/progression` |
 | `PATCH /api/v1/me/activities/{id}` | `{ durationMinutes: 0-1440 }` | the activity, as `/api/v1/me/activities/{id}`; 404 for someone else's |
 | `PUT /api/v1/me/activities/{id}/effort` | `{ effort: 1-10 \| null }` | the activity; `null` clears the rating; 400 outside 1-10 or without the field; 404 for someone else's |
+| `POST /api/v1/me/sessions/{id}/finish` | none | `{ session, autoClosed, activity }`: ends that session; safe to repeat; `activity` (as `/activities/{id}`) is null when it did not enter the history; 404 for someone else's or an unknown id; a server without the route answers 404 too, so fall back to `POST /sessions/end` |
 | `GET /api/v1/me/days/{yyyy-MM-dd}` | none | `{ date, boulders, hangboard, pullups, sessionDurationMinutes }` for any day, also outside the window |
 | `PUT /api/v1/me/avatar` | the image bytes, `Content-Type: image/jpeg`, `image/png` or `image/webp`, at most 30 MB | the profile, as `GET /api/v1/me/profile`; stored scaled to 512 px as WebP, like the web |
 | `DELETE /api/v1/me/avatar` | none | the profile without an avatar |
 
 Activities (`/api/v1/me/activities` and `/activities/{id}`) carry `effort` (1-10 or null) and `effortSource` (`User` or null). A server without these has no effort route (404).
+
+**Sessions and the history.** A session the climber ends after 10 minutes or more is linked to the activity whose logged items it overlaps, or becomes an activity of its own. An activity's length is the typed one, else the ended session's start and end, else the span of its logged items; an item logged after the session ended can join the activity but adds nothing to a length taken from the session. A session is quiet once nothing was logged on its wall for more than 4 hours (since its start or the last item). A quiet session is forgotten: ending it, starting the next one, or finding it open on a later UTC day closes it at its last logged item on that wall, or at its start, and changes no activity. A session still being logged to stays live across UTC midnight. Losing the wall closes a session the same way, quiet or not.
 
 Added to existing routes (any personal key, as before): `wallName` on `/api/v1/me/sessions` answers, `gymName` (the TopLogger gym) on `/api/v1/me/activities` and `/activities/{id}`, and an optional `clientRequestId` on `POST /api/v1/me/training/hangboard`, `/training/pullups` and `/sessions`. The same key from the same user returns the row already saved; a replayed session start ends nothing; another user's key is their own new row; the empty id is a 400. Ending a session is idempotent already and takes no key.
 

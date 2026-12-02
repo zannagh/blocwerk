@@ -39,10 +39,22 @@ public class Activity
     public DateTimeOffset LastEventAt { get; set; }
 
     /// <summary>
-    /// User-edited duration in minutes. When null the duration is derived from
+    /// User-edited duration in minutes. When null the duration is derived from the timed start and end, else from
     /// <see cref="LastEventAt"/> − <see cref="StartedAt"/>.
     /// </summary>
     public int? DurationMinutes { get; set; }
+
+    /// <summary>Better start than the logged items give, if known; set exactly when <see cref="TimeSource"/> is not Events.</summary>
+    public DateTimeOffset? TimedStart { get; set; }
+
+    /// <summary>
+    /// Better end than the logged items give; set together with <see cref="TimedStart"/>. It is the session's end, not a
+    /// bound on the items: one logged afterwards may move <see cref="LastEventAt"/> past it without adding to the length.
+    /// </summary>
+    public DateTimeOffset? TimedEnd { get; set; }
+
+    /// <summary>Where the length comes from when <see cref="DurationMinutes"/> is null.</summary>
+    public ActivityTimeSource TimeSource { get; set; }
 
     /// <summary>How hard it felt, 1 to 10 (see <see cref="Helpers.EffortScale"/>). Null when not rated.</summary>
     public int? Effort { get; set; }

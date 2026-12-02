@@ -29,6 +29,18 @@ public class ClimbingSession
     public DateTimeOffset? EndedAt { get; set; }
 
     /// <summary>
+    /// Closed by the app rather than ended by the climber (see <see cref="Services.SessionService"/>): the end
+    /// is the last sign of climbing, and the session is no measure of any activity's length.
+    /// </summary>
+    public bool AutoClosed { get; set; }
+
+    /// <summary>The history entry this session belongs to; null while live, when too short and when auto-closed.</summary>
+    public Guid? ActivityId { get; set; }
+
+    [ForeignKey(nameof(ActivityId))]
+    public Activity? Activity { get; set; }
+
+    /// <summary>
     /// The replay key a client sent with the write (a phone's offline queue), unique per user: the same key again returns
     /// this row instead of saving a second one. Null for writes that came without one.
     /// </summary>

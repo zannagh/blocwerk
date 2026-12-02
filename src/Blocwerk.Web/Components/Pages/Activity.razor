@@ -417,6 +417,9 @@
     {
         _showTrainingMenu = false;
         await SessionState.EndAsync();
+
+        // The ended session may just have entered the history.
+        _activities = await ProgressionService.GetActivitiesAsync();
     }
 
     private void GoToSessionWall()
