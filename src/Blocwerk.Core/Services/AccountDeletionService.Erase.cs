@@ -273,6 +273,7 @@ public partial class AccountDeletionService
         user.Role = IdentityRole.User;
 
         user.HomeWallId = null;
+        user.HealthSyncSince = null;
         user.DeletedAt = DateTimeOffset.UtcNow;
 
         await db.SaveChangesAsync(ct);

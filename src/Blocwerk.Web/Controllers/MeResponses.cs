@@ -64,7 +64,8 @@ public record ActivityDetailResponse(
     string? WallName,
     string? GymName = null,
     int? Effort = null,
-    string? EffortSource = null);
+    string? EffortSource = null,
+    string TimeSource = "Events");
 
 public record ProgressionBucketResponse(
     DateOnly Start,
