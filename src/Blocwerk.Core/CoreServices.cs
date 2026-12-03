@@ -292,6 +292,7 @@ public static class CoreServices
         builder.Services.AddScoped<IWallPanelService, WallPanelService>();
         builder.Services.AddScoped<IPanelCropService, PanelCropService>();
         builder.Services.AddScoped<IWallBigUpdateService, WallBigUpdateService>();
+        builder.Services.AddScoped<WallUndo.IWallUndoService, WallUndo.WallUndoService>();
         builder.Services.AddScoped<IWallUpdateSessionService, WallUpdateSessionService>();
 
         // The wall update's optional shape step: the run outlives its circuit/request, so the runner is a
