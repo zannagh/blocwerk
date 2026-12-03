@@ -1,0 +1,25 @@
+/* Scan zoom (see scan-zoom.js): precomputed tiles of the 3D scan, rendered from the panel photo's own camera,
+   between the photo and the hold overlay (DOM order, no z-index). The layer's opacity follows the zoom, so the
+   photo turns into the scan gradually; it never takes a pointer event. */
+.scan-zoom-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0;
+}
+
+.scan-zoom-layer img {
+    position: absolute;
+    display: block;
+    max-width: none;
+    opacity: 0;
+    transition: opacity 220ms ease-out;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.scan-zoom-layer img.loaded {
+    opacity: 1;
+}
