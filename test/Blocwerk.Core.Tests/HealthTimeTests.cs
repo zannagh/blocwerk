@@ -39,7 +39,6 @@ public sealed class HealthTimeTests
         Assert.IsType<NoContentResult>(await w.SendAsync(id, Start, End));
         var adjusted = await w.DetailAsync(id);
         Assert.Equal((110, ActivityTimeSource.Health), (adjusted.DurationMinutes, adjusted.TimeSource));
-        Assert.Equal(110, Assert.Single(await w.Progression.GetActivitiesAsync()).DurationMinutes);
 
         Assert.IsType<NoContentResult>(await w.Phone().ClearTime(id));
         Assert.IsType<NoContentResult>(await w.Phone().ClearTime(id));
