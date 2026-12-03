@@ -58,6 +58,7 @@ public sealed class DeviceApiRoutePostureTests
         ("PATCH", "api/v1/me/progression"),
         ("PATCH", "api/v1/me/activities/{activityId:guid}"),
         ("PUT", "api/v1/me/activities/{activityId:guid}/effort"),
+        ("POST", "api/v1/me/sessions/{sessionId:guid}/finish"),
         ("GET", "api/v1/me/days/{date}"),
         ("PUT", "api/v1/me/avatar"),
         ("DELETE", "api/v1/me/avatar"),

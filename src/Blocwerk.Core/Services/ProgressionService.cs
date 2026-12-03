@@ -120,7 +120,8 @@ public record ActivityDetail(
     string? WallName,
     string? GymName,
     int? Effort = null,
-    ActivityEffortSource? EffortSource = null);
+    ActivityEffortSource? EffortSource = null,
+    ActivityTimeSource TimeSource = ActivityTimeSource.Events);
 
 public partial class ProgressionService : IProgressionService
 {
@@ -637,7 +638,8 @@ public partial class ProgressionService : IProgressionService
                 WallLabel(activity),
                 activity.ExternalGym?.Name,
                 activity.Effort,
-                activity.EffortSource);
+                activity.EffortSource,
+                activity.TimeSource);
         }
         catch (Exception ex)
         {
@@ -878,13 +880,25 @@ public partial class ProgressionService : IProgressionService
     /// override it defaults to a typical session length instead of a meaningless 0.</summary>
     private const int DefaultExternalSessionMinutes = 90;
 
-    /// <summary>Effective duration in minutes: the user's override, else 90 for a gym import that has no
-    /// time data, else the event span.</summary>
-    private static int ActivityMinutes(Activity a) =>
-        a.DurationMinutes
-        ?? (a.ExternalGymId is not null
-            ? DefaultExternalSessionMinutes
-            : Math.Max(0, (int)Math.Round((a.LastEventAt - a.StartedAt).TotalMinutes)));
+    /// <summary>Effective duration in minutes: the user's override, else the timed start and end (an ended live
+    /// session; items logged after it add nothing), else 90 for a gym import that has no time data, else the event
+    /// span.</summary>
+    private static int ActivityMinutes(Activity a)
+    {
+        if (a.DurationMinutes is { } typed)
+        {
+            return typed;
+        }
+
+        if (a is { TimeSource: not ActivityTimeSource.Events, TimedStart: { } start, TimedEnd: { } end })
+        {
+            return Minutes(end - start);
+        }
+
+        return a.ExternalGymId is not null ? DefaultExternalSessionMinutes : Minutes(a.LastEventAt - a.StartedAt);
+    }
+
+    private static int Minutes(TimeSpan span) => Math.Max(0, (int)Math.Round(span.TotalMinutes));
 
     /// <summary>
     /// The label for an activity's wall, which is not always the wall's name.

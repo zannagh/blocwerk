@@ -38,6 +38,7 @@ internal static class GuestRoutesWithoutAWall
         ["POST api/v1/me/comments"] = Guarded,
         ["POST api/v1/me/sessions"] = Guarded,
         ["POST api/v1/me/sessions/end"] = "Ends the caller's own open session, which a guest may.",
+        ["POST api/v1/me/sessions/{sessionId:guid}/finish"] = "Ends one of the caller's own sessions, which a guest may.",
         ["POST api/offline/attempts"] = Guarded,
         ["POST api/offline/ratings"] = Guarded,
         ["POST api/offline/favorites"] = Guarded,

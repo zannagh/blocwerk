@@ -47,6 +47,15 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("TimeSource")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("TimedEnd")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("TimedStart")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -743,10 +752,17 @@ namespace Blocwerk.Core.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AutoClosed")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid?>("ClientRequestId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset?>("EndedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset>("StartedAt")
@@ -759,6 +775,8 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
 
                     b.HasIndex("UserId");
 
@@ -4683,6 +4701,11 @@ namespace Blocwerk.Core.Migrations
 
             modelBuilder.Entity("Blocwerk.Core.Entities.ClimbingSession", b =>
                 {
+                    b.HasOne("Blocwerk.Core.Entities.Activity", "Activity")
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Blocwerk.Core.Entities.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -4694,6 +4717,8 @@ namespace Blocwerk.Core.Migrations
                         .HasForeignKey("WallId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Activity");
 
                     b.Navigation("User");
 

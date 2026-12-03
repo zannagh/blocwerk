@@ -38,7 +38,7 @@
             </div>
             @if (!_activity.DurationIsManual)
             {
-                <span class="duration-hint">auto-estimated from the span of logged items — set it to override</span>
+                <span class="duration-hint">@DurationHint()</span>
             }
         </div>
 
@@ -120,6 +120,10 @@
         _minutes = _activity?.DurationMinutes ?? 0;
         _loading = false;
     }
+
+    private string DurationHint() => _activity?.TimeSource == ActivityTimeSource.LiveSession
+        ? "taken from your session's start and end — set it to override"
+        : "auto-estimated from the span of logged items — set it to override";
 
     private async Task SaveEffort(int? effort)
     {
