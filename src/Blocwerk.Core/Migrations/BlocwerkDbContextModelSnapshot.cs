@@ -41,8 +41,17 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("ExternalGymId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("HealthEnd")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("HealthStart")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset>("LastEventAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
 
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone");
@@ -73,6 +82,8 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("Activities", t =>
                         {
                             t.HasCheckConstraint("CK_Activities_Effort", "\"Effort\" BETWEEN 1 AND 10");
+
+                            t.HasCheckConstraint("CK_Activities_HealthTimes", "(\"HealthStart\" IS NULL) = (\"HealthEnd\" IS NULL)");
                         });
                 });
 
@@ -2331,6 +2342,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<int>("FailedAuthCount")
                         .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("HealthSyncSince")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("HomeWallId")
                         .HasColumnType("uuid");
