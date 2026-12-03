@@ -50,7 +50,8 @@ for (const scheme of ['light', 'dark']) {
 
         await firstTab(page).click();
         await expect(page.locator('.session-project-name')).toHaveText(`Logging boulder ${slot(testInfo)}`);
-        await page.locator('[data-bw-action="attempt"][data-bw-type="Attempt"]').click();
+        // The same climb within a minute is taken for a double tap, so each scheme logs its own kind.
+        await page.locator(`[data-bw-action="attempt"][data-bw-type="${scheme === 'light' ? 'Attempt' : 'Send'}"]`).click();
         await expect(page.locator('.session-page .summary-row')).toHaveCount(1);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await shot(page, `project-${scheme}`, testInfo);
