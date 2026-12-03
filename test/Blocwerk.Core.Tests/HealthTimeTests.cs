@@ -139,6 +139,22 @@ public sealed class HealthTimeTests
         Assert.IsType<NoContentResult>(await w.SendAsync(second, shared, secondStart.AddHours(1)));
     }
 
+    [Theory]
+    [InlineData("2026-03-10T18:00:00Z", true)]
+    [InlineData("2026-03-10T19:00:00.250+01:00", true)]
+    [InlineData("2026-03-10T18:00:00", false)]
+    [InlineData("2026-03-10", false)]
+    public void ATime_NeedsItsOffset(string time, bool read)
+    {
+        var body = $"{{\"revision\":1,\"start\":\"{time}\",\"end\":\"2026-03-10T20:00:00Z\"}}";
+        var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+        var error = Record.Exception(() => JsonSerializer.Deserialize<HealthTimeRequest>(body, web));
+
+        Assert.Equal(read, error is null);
+        Assert.True(error is null or JsonException);
+    }
+
     [Fact]
     public void ABodyWithoutItsFields_IsNotRead()
     {

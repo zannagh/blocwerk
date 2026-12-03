@@ -15,14 +15,19 @@ public static class ActivityDuration
 
     /// <summary>The typed length, else Apple Health's or an ended session's start to end (items logged outside add
     /// nothing), else 90 for a gym import, else the span of the logged items.</summary>
-    public static int Minutes(Activity activity)
+    public static int Minutes(Activity activity) => Count(activity, withHealth: true);
+
+    /// <summary>The length as anybody but the owner sees it: as <see cref="Minutes"/>, never from Apple Health.</summary>
+    public static int SharedMinutes(Activity activity) => Count(activity, withHealth: false);
+
+    private static int Count(Activity activity, bool withHealth)
     {
         if (activity.DurationMinutes is { } typed)
         {
             return typed;
         }
 
-        var times = ActivityTimes.Of(activity);
+        var times = ActivityTimes.Of(activity, withHealth);
         if (times.Source == ActivityTimeSource.Events && activity.ExternalGymId is not null)
         {
             return DefaultExternalSessionMinutes;

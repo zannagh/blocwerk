@@ -13,9 +13,11 @@ public sealed class HealthTimeRequest
     public int Revision { get; set; }
 
     [JsonRequired]
+    [JsonConverter(typeof(OffsetDateTimeConverter))]
     public DateTimeOffset Start { get; set; }
 
     [JsonRequired]
+    [JsonConverter(typeof(OffsetDateTimeConverter))]
     public DateTimeOffset End { get; set; }
 
     /// <summary>The workout's effort rating in Health, 1 to 10; absent when it has none. A rating given in Blocwerk stays.</summary>
