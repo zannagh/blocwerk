@@ -8,7 +8,16 @@ internal static class MeMappings
 {
     public static SessionResponse ToResponse(this ClimbingSession session)
     {
-        return new SessionResponse(session.Id, session.WallId, session.StartedAt, session.EndedAt, session.Wall?.Name);
+        return new SessionResponse(
+            session.Id,
+            session.WallId,
+            session.StartedAt,
+            session.EndedAt,
+            session.Wall?.Name,
+            session.Project is { } project
+                ? new SessionProjectResponse(project.BoulderId, project.WallId, project.Name, project.Grade)
+                : null,
+            session.ClosesAt);
     }
 
     public static AttemptResponse ToResponse(this Attempt attempt)
@@ -68,7 +77,8 @@ internal static class MeMappings
             summary.WallName,
             summary.GymName,
             summary.Effort,
-            summary.EffortSource?.ToString());
+            summary.EffortSource?.ToString(),
+            summary.SessionRating);
     }
 
     public static ActivityDetailResponse ToResponse(this ActivityDetail detail)
@@ -85,7 +95,8 @@ internal static class MeMappings
             detail.GymName,
             detail.Effort,
             detail.EffortSource?.ToString(),
-            detail.TimeSource.ToString());
+            detail.TimeSource.ToString(),
+            detail.SessionRating);
     }
 
     public static ProgressionResponse ToResponse(this UserProgression progression)

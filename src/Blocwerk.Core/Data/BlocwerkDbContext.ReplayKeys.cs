@@ -40,6 +40,10 @@ public partial class BlocwerkDbContext
                 .HasForeignKey(s => s.ActivityId)
                 .OnDelete(DeleteBehavior.SetNull);
             entity.HasIndex(s => s.ActivityId);
+            entity.HasOne<Boulder>()
+                .WithMany()
+                .HasForeignKey(s => s.ProjectBoulderId)
+                .OnDelete(DeleteBehavior.SetNull);
             entity.HasIndex(s => s.UserId);
             entity.HasIndex(s => new { s.UserId, s.ClientRequestId })
                 .IsUnique()

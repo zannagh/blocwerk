@@ -3,6 +3,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services.Sessions;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -57,17 +58,20 @@ public class AttemptService : IAttemptService
     private readonly ICurrentUserService _currentUserService;
     private readonly ILogger<AttemptService> _logger;
     private readonly IPushNotificationService? _pushNotificationService;
+    private readonly SessionAutoStart? _sessionAutoStart;
 
     public AttemptService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         ICurrentUserService currentUserService,
         ILogger<AttemptService> logger,
-        IPushNotificationService? pushNotificationService = null)
+        IPushNotificationService? pushNotificationService = null,
+        SessionAutoStart? sessionAutoStart = null)
     {
         _dbContextFactory = dbContextFactory;
         _currentUserService = currentUserService;
         _logger = logger;
         _pushNotificationService = pushNotificationService;
+        _sessionAutoStart = sessionAutoStart;
     }
 
     public async Task<Attempt> LogAttemptAsync(
@@ -167,6 +171,11 @@ public class AttemptService : IAttemptService
             BlocwerkMetrics.RecordAttemptLogged(boulder.WallId);
 
             _logger.LogInformation("Attempt logged on boulder {BoulderId} of type {AttemptType} by {UserId}", boulder.Id, type, user.Id);
+
+            if (_sessionAutoStart is not null)
+            {
+                await _sessionAutoStart.OnLoggedAsync(user.Id, boulder.WallId, attempt.Timestamp);
+            }
 
             // Notify the boulder's setters + creator ONLY for a genuinely new send or flash — never a
             // plain attempt, and only here, past the draft/replay/debounce early-returns, so a replayed

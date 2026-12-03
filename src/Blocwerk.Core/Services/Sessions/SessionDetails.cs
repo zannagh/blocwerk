@@ -1,0 +1,27 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Core.Services.Sessions;
+
+/// <summary>Fills what a session shows beside its row: its project and when inactivity would close it.</summary>
+internal static class SessionDetails
+{
+    public static async Task FillAsync(BlocwerkDbContext db, ClimbingSession session, DateTimeOffset now, CancellationToken ct = default)
+    {
+        session.ClosesAt = session.EndedAt is null ? await SessionClosing.ClosesAtAsync(db, session, now, ct) : null;
+        session.Project = session.ProjectBoulderId is { } boulderId
+            ? await ReadableAsync(db, session.WallId, boulderId, ct)
+            : null;
+    }
+
+    /// <summary>The boulder as a project, or null when it is archived, on another wall or not the caller's to read.</summary>
+    public static Task<SessionProject?> ReadableAsync(BlocwerkDbContext db, Guid wallId, Guid boulderId, CancellationToken ct = default) =>
+        db.Boulders
+            .Where(b => b.Id == boulderId && b.WallId == wallId && !b.IsArchived && db.Walls.Any(w => w.Id == b.WallId))
+            .Select(b => new SessionProject(b.Id, b.WallId, b.Name, b.Grade))
+            .FirstOrDefaultAsync(ct);
+}
