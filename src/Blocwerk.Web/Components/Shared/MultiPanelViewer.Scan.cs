@@ -14,6 +14,7 @@ public partial class MultiPanelViewer
     private static readonly JsonSerializerOptions ScanJson = new(JsonSerializerDefaults.Web);
 
     private readonly Dictionary<Guid, string> scanZoomByPanel = [];
+    private readonly HashSet<Guid> scanLensPanels = [];
 
     [Inject]
     private IScanViewService ScanViews { get; set; } = null!;
@@ -34,6 +35,11 @@ public partial class MultiPanelViewer
             var view = await ScanViews.GetAsync(WallId);
             foreach (var panel in view?.Panels ?? [])
             {
+                if (view?.Mesh is not null && panel.Camera is not null)
+                {
+                    scanLensPanels.Add(panel.PanelId);
+                }
+
                 scanZoomByPanel[panel.PanelId] = JsonSerializer.Serialize(
                     new
                     {
@@ -56,4 +62,7 @@ public partial class MultiPanelViewer
     }
 
     private string? ScanZoomJson(WallPanelInfo panel) => HistoricMode ? null : scanZoomByPanel.GetValueOrDefault(panel.Id);
+
+    /// <summary>The route the 3D magnifier reads; null where the panel has no camera or the wall no mesh.</summary>
+    private string? ScanLensUrl(WallPanelInfo panel) => scanLensPanels.Contains(panel.Id) ? $"/api/walls/{WallId}/scan-view" : null;
 }
