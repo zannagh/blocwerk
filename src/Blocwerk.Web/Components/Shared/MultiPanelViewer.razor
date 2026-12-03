@@ -134,7 +134,13 @@ else
                     {
                     <img src="@ResponsiveImage.Initial(PhotoUrl(panel))" data-bw-res
                          alt="Wall panel @panel.Col,@panel.Row" class="wall-photo @(BoulderFocus ? "boulder-photo" : null)" />
-                    @if (HybridZoom.Enabled && !HistoricMode)
+                    @if (ScanZoomJson(panel) is { } scanZoom)
+                    {
+                        @* Scan zoom: scan-zoom.js fills this with tiles of the wall's 3D scan, fading in over the photo as the
+                           viewer zooms in. Empty in the render tree. Replaces the hybrid zoom on this panel. *@
+                        <div class="scan-zoom-layer" aria-hidden="true" data-bw-scan="@scanZoom"></div>
+                    }
+                    else if (HybridZoom.Enabled && !HistoricMode)
                     {
                         @* Hybrid zoom (experimental): hybrid-zoom.js fills this with a sharper close-up from the 3D
                            capture once the viewer is zoomed in, laid over exactly the panel rectangle it shows, so the
@@ -295,6 +301,7 @@ else
         var live = LivePanels;
         _panel = live.FirstOrDefault(p => p.Col == StartCol && p.Row == StartRow)
                  ?? live.FirstOrDefault();
+        await LoadScanViewAsync();
         UseHolds(_panel, _panel is null ? [] : await FetchHoldsAsync(_panel));
     }
 
