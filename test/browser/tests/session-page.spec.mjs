@@ -36,6 +36,10 @@ for (const scheme of ['light', 'dark']) {
         await shot(page, `empty-${scheme}`, testInfo);
 
         await page.locator('.session-set').click();
+        await page.waitForURL('**/walls/**');
+        // The list opens on the browse landing; every boulder is one step further.
+        await page.goto(`/walls/${world.walls.wide.id}?view=boulders&style=all`);
+        await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeVisible();
         await page.locator('.wall-carousel > .wall-page').nth(3).locator('.boulder-card', { hasText: `Logging boulder ${slot(testInfo)}` }).click();
         const project = page.locator('.session-project-btn');
         await expect(project).toHaveText("Today's project");
