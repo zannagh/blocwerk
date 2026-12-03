@@ -1,0 +1,8 @@
+.session-project-btn {
+    display: block; width: 100%; min-height: 44px; margin-bottom: 16px; padding: 8px 12px;
+    border: 1px solid var(--success-text); border-radius: 10px; background: var(--bg-surface); color: var(--success-text);
+    font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+}
+.session-project-btn.on { background: var(--success-bg); }
+.session-project-btn:disabled { opacity: 0.6; cursor: default; }
+.session-project-error { margin: -8px 0 16px; font-size: 0.85rem; color: var(--text-secondary); }

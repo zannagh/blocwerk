@@ -1,0 +1,24 @@
+.session-page { max-width: 640px; margin: 0 auto; padding: 16px; }
+.session-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.session-wall { color: var(--text-secondary); font-size: 0.95rem; }
+.session-duration { flex: 0 0 auto; font-size: 1.5rem; font-weight: 700; color: var(--success-text); font-variant-numeric: tabular-nums; }
+.session-card {
+    background: var(--bg-surface); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+    box-shadow: 0 1px 4px var(--shadow-sm);
+}
+.session-card h2 { margin: 0 0 10px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); }
+.session-project { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.session-project-name { min-width: 0; overflow-wrap: anywhere; font-size: 1.1rem; font-weight: 600; color: var(--text-heading); }
+.session-open { margin-left: auto; padding: 10px 0 10px 12px; white-space: nowrap; font-weight: 600; color: var(--accent); }
+.session-set {
+    display: flex; align-items: center; justify-content: center; min-height: 72px; border: 2px dashed var(--border); border-radius: 10px;
+    font-weight: 600; color: var(--accent); text-decoration: none;
+}
+.session-card ::deep .attempt-section { margin-bottom: 0; }
+.session-hint { margin: 0 0 10px; font-size: 0.9rem; color: var(--text-secondary); }
+.session-all-walls { display: block; padding: 12px; text-align: center; font-weight: 600; color: var(--accent); }
+.session-end {
+    display: block; width: 100%; min-height: 48px; margin-top: 8px; border: none; border-radius: 12px;
+    background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+}
+.session-end:disabled { opacity: 0.6; cursor: default; }

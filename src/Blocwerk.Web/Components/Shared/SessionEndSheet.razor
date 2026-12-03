@@ -1,0 +1,80 @@
+@inject IProgressionService ProgressionService
+
+<Modal Title="@(unavailable ? "Session ended" : "How was it?")" OnClose="OnDone">
+    @if (!unavailable)
+    {
+        <p class="session-end-note">Both are optional.</p>
+        <EffortPicker Value="effort" Disabled="saving" OnPick="SaveEffort" />
+        <SessionRatingPicker Value="rating" Disabled="saving" OnPick="SaveRating" />
+    }
+    else
+    {
+        <p class="session-end-note">You can rate it later on its activity.</p>
+    }
+    @if (error is not null)
+    {
+        <p class="session-end-note" role="alert">@error</p>
+    }
+    <div class="bw-modal-actions">
+        <button type="button" class="btn-primary" disabled="@saving" @onclick="OnDone">@(!unavailable && effort is null && rating is null ? "Skip" : "Done")</button>
+    </div>
+</Modal>
+
+@code {
+    /// <summary>The history entry the ended session became.</summary>
+    [Parameter, EditorRequired] public Guid ActivityId { get; set; }
+
+    [Parameter] public EventCallback OnDone { get; set; }
+
+    private int? effort;
+    private int? rating;
+    private bool saving;
+    private bool unavailable;
+    private string? error;
+
+    // An activity with several sessions may be rated already.
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var activity = await ProgressionService.GetActivityAsync(ActivityId);
+            effort = activity?.Effort;
+            rating = activity?.SessionRating;
+        }
+        catch (Exception)
+        {
+            // The session has ended either way: say so without the pickers, whose stored values are unknown.
+            unavailable = true;
+        }
+    }
+
+    private Task SaveEffort(int? value) => SaveAsync(async () =>
+    {
+        await ProgressionService.UpdateActivityEffortAsync(ActivityId, value);
+        effort = value;
+    });
+
+    private Task SaveRating(int? value) => SaveAsync(async () =>
+    {
+        await ProgressionService.UpdateActivityRatingAsync(ActivityId, value);
+        rating = value;
+    });
+
+    private async Task SaveAsync(Func<Task> save)
+    {
+        saving = true;
+        error = null;
+        try
+        {
+            await save();
+        }
+        catch (Exception)
+        {
+            error = "That was not saved. Please try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

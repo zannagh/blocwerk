@@ -1,5 +1,6 @@
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.Sessions;
 
 namespace Blocwerk.Web.State;
 
@@ -64,11 +65,52 @@ public sealed class SessionState
         Changed?.Invoke();
     }
 
+    /// <summary>Sets (or clears) the live session's project; answers why not when it was refused.</summary>
+    public Task<string?> SetProjectAsync(Guid? boulderId) => EditAsync(s => sessionService.SetProjectAsync(s.Id, boulderId));
+
+    /// <summary>"Still climbing"; answers why not when it was refused.</summary>
+    public Task<string?> KeepAsync() => EditAsync(s => sessionService.KeepSessionAsync(s.Id));
+
+    /// <summary>Ends the live session and answers the history entry it became, if any.</summary>
+    public async Task<Guid?> FinishAsync()
+    {
+        if (Current is not { } session)
+        {
+            return null;
+        }
+
+        var finished = await sessionService.FinishSessionAsync(session.Id);
+        Current = null;
+        loaded = true;
+        Changed?.Invoke();
+        return finished?.ActivityId;
+    }
+
     public async Task EndAsync()
     {
         await sessionService.EndSessionAsync();
         Current = null;
         loaded = true;
         Changed?.Invoke();
+    }
+
+    // Refused or gone: another device ended it, or the boulder left the wall. What is true now is read again.
+    private async Task<string?> EditAsync(Func<ClimbingSession, Task<SessionEdit>> edit)
+    {
+        if (Current is not { } session)
+        {
+            return null;
+        }
+
+        var result = await edit(session);
+        if (result.Session is not { } changed)
+        {
+            await RefreshAsync();
+            return result.Refusal;
+        }
+
+        Current = changed;
+        Changed?.Invoke();
+        return null;
     }
 }

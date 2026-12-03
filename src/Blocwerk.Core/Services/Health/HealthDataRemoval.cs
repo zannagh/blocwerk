@@ -1,0 +1,32 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Core.Services.Health;
+
+/// <summary>Deletes what came from Apple Health; what the climber typed or rated here stays.</summary>
+internal static class HealthDataRemoval
+{
+    public static Task RemoveAllAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct = default) =>
+        RemoveAsync(db.Activities.Where(a => a.UserId == userId), ct);
+
+    public static async Task RemoveAsync(IQueryable<Activity> activities, CancellationToken ct = default)
+    {
+        await activities.Where(a => a.HealthStart != null)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(a => a.HealthStart, (DateTimeOffset?)null)
+                    .SetProperty(a => a.HealthEnd, (DateTimeOffset?)null)
+                    .SetProperty(a => a.Revision, a => a.Revision + 1),
+                ct);
+        await activities.Where(a => a.EffortSource == ActivityEffortSource.Health)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(a => a.Effort, (int?)null)
+                    .SetProperty(a => a.EffortSource, (ActivityEffortSource?)null)
+                    .SetProperty(a => a.Revision, a => a.Revision + 1),
+                ct);
+    }
+}

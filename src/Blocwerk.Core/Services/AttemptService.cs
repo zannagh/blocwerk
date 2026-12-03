@@ -3,6 +3,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services.Sessions;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -15,14 +16,16 @@ public interface IAttemptService
     /// Logs an attempt. Pass a stable <paramref name="clientRequestId"/> when the call may
     /// be replayed from an offline queue: a second call with the same id returns the row
     /// already stored instead of logging the attempt twice. Pass <paramref name="timestamp"/>
-    /// to backdate the attempt to a chosen time instead of "now".
+    /// to backdate the attempt to a chosen time instead of "now", and <paramref name="startsSession"/> false when that
+    /// time is not a real instant (the backdate form's local wall-clock time), so it says nothing about climbing now.
     /// </summary>
     Task<Attempt> LogAttemptAsync(
         Guid boulderId,
         AttemptType type,
         string? notes = null,
         Guid? clientRequestId = null,
-        DateTimeOffset? timestamp = null);
+        DateTimeOffset? timestamp = null,
+        bool startsSession = true);
 
     Task<List<Attempt>> GetAttemptsForBoulderAsync(Guid boulderId);
 
@@ -57,17 +60,20 @@ public class AttemptService : IAttemptService
     private readonly ICurrentUserService _currentUserService;
     private readonly ILogger<AttemptService> _logger;
     private readonly IPushNotificationService? _pushNotificationService;
+    private readonly SessionAutoStart? _sessionAutoStart;
 
     public AttemptService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         ICurrentUserService currentUserService,
         ILogger<AttemptService> logger,
-        IPushNotificationService? pushNotificationService = null)
+        IPushNotificationService? pushNotificationService = null,
+        SessionAutoStart? sessionAutoStart = null)
     {
         _dbContextFactory = dbContextFactory;
         _currentUserService = currentUserService;
         _logger = logger;
         _pushNotificationService = pushNotificationService;
+        _sessionAutoStart = sessionAutoStart;
     }
 
     public async Task<Attempt> LogAttemptAsync(
@@ -75,7 +81,8 @@ public class AttemptService : IAttemptService
         AttemptType type,
         string? notes = null,
         Guid? clientRequestId = null,
-        DateTimeOffset? timestamp = null)
+        DateTimeOffset? timestamp = null,
+        bool startsSession = true)
     {
         ClientRequestIds.EnsureValid(clientRequestId);
         using var op = BlocwerkMetrics.TimeOperation("Attempt.Log");
@@ -167,6 +174,11 @@ public class AttemptService : IAttemptService
             BlocwerkMetrics.RecordAttemptLogged(boulder.WallId);
 
             _logger.LogInformation("Attempt logged on boulder {BoulderId} of type {AttemptType} by {UserId}", boulder.Id, type, user.Id);
+
+            if (startsSession && _sessionAutoStart is not null)
+            {
+                await _sessionAutoStart.OnLoggedAsync(user.Id, boulder.WallId, attempt.Timestamp);
+            }
 
             // Notify the boulder's setters + creator ONLY for a genuinely new send or flash — never a
             // plain attempt, and only here, past the draft/replay/debounce early-returns, so a replayed

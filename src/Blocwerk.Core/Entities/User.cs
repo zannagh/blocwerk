@@ -155,6 +155,11 @@ public class User : IEquatable<User>
     /// </summary>
     public string Name => string.IsNullOrWhiteSpace(CustomDisplayName) ? DisplayName : CustomDisplayName;
 
+    /// <summary>
+    /// When the climber opted in to keeping workout times and ratings from Apple Health on this server; null when not.
+    /// </summary>
+    public DateTimeOffset? HealthSyncSince { get; set; }
+
     /// <summary>True when this row is a deletion tombstone rather than a live account.</summary>
     public bool IsDeleted => DeletedAt is not null;
 

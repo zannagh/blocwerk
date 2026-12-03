@@ -295,6 +295,9 @@ public static class KioskRestrictions
         // Linking a phone mints a device key for the acting member: a credential that outlives the session.
         "Blocwerk.Web.Components.Pages.DeviceLink",
 
+        // The live session is the climber's own, on their own device; a shared tablet never shows one.
+        "Blocwerk.Web.Components.Pages.Sessions.SessionPage",
+
         // Permanently erasing the acting member's account from a public tablet.
         "Blocwerk.Web.Components.Pages.Settings.DeleteAccount",
 
