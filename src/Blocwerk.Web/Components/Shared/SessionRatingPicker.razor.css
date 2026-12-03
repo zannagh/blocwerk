@@ -1,0 +1,8 @@
+.session-rating {
+    background: var(--bg-surface); border-radius: 12px; padding: 14px 16px; margin-bottom: 20px;
+    box-shadow: 0 1px 4px var(--shadow-sm);
+}
+.session-rating-title { display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 8px; }
+.session-rating-row { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.session-rating-current { font-size: 0.8rem; color: var(--text-secondary); }
+.session-rating-clear { margin-left: auto; background: none; border: none; padding: 4px 8px; font-size: 0.8rem; font-weight: 600; color: var(--accent); cursor: pointer; }

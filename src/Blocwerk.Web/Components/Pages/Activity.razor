@@ -35,7 +35,7 @@
                                     <a href="/training/pullups" class="dropdown-item">Pull-ups</a>
                                     @if (SessionState.HasActiveSession)
                                     {
-                                        <button class="dropdown-item" @onclick="GoToSessionWall">Go to session</button>
+                                        <a href="/session" class="dropdown-item">Go to session</a>
                                         <button class="dropdown-item danger" @onclick="EndSession">End session</button>
                                     }
                                     else
@@ -420,15 +420,6 @@
 
         // The ended session may just have entered the history.
         _activities = await ProgressionService.GetActivitiesAsync();
-    }
-
-    private void GoToSessionWall()
-    {
-        _showTrainingMenu = false;
-        if (SessionState.Current is { } s)
-        {
-            Navigation.NavigateTo($"/walls/{s.WallId}?view=boulders");
-        }
     }
 
     private void BuildMonthLabels()

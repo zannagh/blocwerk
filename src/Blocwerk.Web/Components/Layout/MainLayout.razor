@@ -6,7 +6,6 @@
 @using Blocwerk.Core.Services.TopLogger
 @using Microsoft.Extensions.DependencyInjection
 @using Microsoft.AspNetCore.WebUtilities
-@inject SessionState SessionState
 @inject ICurrentUserService CurrentUserService
 @inject IServiceScopeFactory ScopeFactory
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
@@ -112,19 +111,11 @@
         }
         else
         {
-        @* Five items at most: Walls, Home (when a home wall is set), Session-or-Activity, Tools, Profile.
+        @* Five items at most: Walls (Session while one is live), Home (when a home wall is set), Activity, Tools, Profile.
            Admin lives on the Profile page. *@
         <AuthorizeView>
             <Authorized>
-                <a href="/walls" class="nav-item">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
-                        <rect x="3" y="3" width="7" height="7" />
-                        <rect x="14" y="3" width="7" height="7" />
-                        <rect x="3" y="14" width="7" height="7" />
-                        <rect x="14" y="14" width="7" height="7" />
-                    </svg>
-                    <span>Walls</span>
-                </a>
+                <SessionTab @rendermode="InteractiveServer" />
                 @if (_homeWallId is not null)
                 {
                     @* Static layout, so the same-URL case is handled in JS (bwNav) rather than
@@ -139,26 +130,12 @@
                         <span>Home</span>
                     </a>
                 }
-                @if (SessionState.HasActiveSession)
-                {
-                    <a href="@SessionHref" class="nav-item session">
-                        <span class="session-icon">
-                            <svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24">
-                                <circle cx="12" cy="12" r="7" />
-                            </svg>
-                        </span>
-                        <span>Session</span>
-                    </a>
-                }
-                else
-                {
-                    <a href="/activity" class="nav-item">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
-                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                        </svg>
-                        <span>Activity</span>
-                    </a>
-                }
+                <a href="/activity" class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                    </svg>
+                    <span>Activity</span>
+                </a>
             </Authorized>
         </AuthorizeView>
         <AuthorizeView>
@@ -248,9 +225,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        SessionState.Changed += OnSessionChanged;
         WallCache.AccessLost += OnWallAccessLost;
-        await SessionState.EnsureLoadedAsync();
         await RefreshHomeWallAsync();
     }
 
@@ -395,15 +370,8 @@
         && QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query).TryGetValue("kiosk_pin_error", out var flag)
         && flag == "1";
 
-    private void OnSessionChanged() => InvokeAsync(StateHasChanged);
-
-    // Tapping the live-session tab jumps straight to that wall's boulder list (carousel page).
-    private string SessionHref =>
-        SessionState.Current is { } s ? $"/walls/{s.WallId}?view=boulders" : "/activity";
-
     public void Dispose()
     {
-        SessionState.Changed -= OnSessionChanged;
         WallCache.AccessLost -= OnWallAccessLost;
         Navigation.LocationChanged -= OnLocationChanged;
     }
