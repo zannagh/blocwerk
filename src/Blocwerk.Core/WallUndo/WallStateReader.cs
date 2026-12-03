@@ -1,0 +1,45 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Core.WallUndo;
+
+/// <summary>Reads a <see cref="WallState"/> from the database.</summary>
+internal static class WallStateReader
+{
+    public static async Task<WallState> ReadAsync(BlocwerkDbContext db, Guid wallId, IReadOnlyList<Guid> panels, CancellationToken ct = default)
+    {
+        var marks = (await db.BoulderHolds.AsNoTracking().Where(bh => bh.Boulder.WallId == wallId).ToListAsync(ct))
+            .ToLookup(bh => bh.BoulderId, bh => new MarkState(bh.HoldId, bh.Type, bh.Usage));
+        var boulders = (await db.Boulders.AsNoTracking().Where(b => b.WallId == wallId).OrderBy(b => b.Id)
+                .Select(b => new { b.Id, b.IsHistoric, b.IsArchived, b.NeedsReview, b.Generation }).ToListAsync(ct))
+            .Select(b => new BoulderState(
+                b.Id, b.IsHistoric, b.IsArchived, b.NeedsReview, b.Generation, marks[b.Id].OrderBy(m => m.Hold).ToList()))
+            .ToList();
+        var links = (await db.HoldLinks.AsNoTracking().Where(l => l.WallId == wallId).OrderBy(l => l.Id).ToListAsync(ct))
+            .Select(l => new LinkState(l.HoldAId, l.HoldBId, l.Kind, l.CreatedAt))
+            .ToList();
+        var holds = await db.Holds.AsNoTracking()
+            .Where(h => h.WallPanelId != null && panels.Contains(h.WallPanelId.Value)).OrderBy(h => h.Id).ToListAsync(ct);
+        var finalized = await db.Walls.IgnoreQueryFilters().AsNoTracking().Where(w => w.Id == wallId)
+            .Select(w => w.LinksFinalizedGeneration == w.CurrentGeneration).FirstAsync(ct);
+        return new WallState(boulders, links, panels, holds.ToDictionary(h => h.Id, Print), finalized);
+    }
+
+    /// <summary>A short hash of a state, to see whether the wall changed since the preview.</summary>
+    public static string Version(WallState state) => Hash(state.ToJson());
+
+    /// <summary>Only what a person edits: 3D placement and measurements are rewritten by the app on its own.</summary>
+    public static string Print(Hold h) => Hash(JsonSerializer.Serialize(new object?[]
+    {
+        h.X, h.Y, h.Radius, h.ShapePoints, h.ShapeHoles, h.Name, h.Color, h.Material, h.Category, h.HandType, h.IsOnKickboard, h.StackedOnHoldId,
+    }));
+
+    private static string Hash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];
+}
