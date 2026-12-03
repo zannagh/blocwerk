@@ -534,39 +534,16 @@ public partial class ProgressionService : IProgressionService
 
             var ids = activities.Select(a => a.Id).ToList();
 
-            var boulderCounts = await db.Attempts
-                .Where(a => a.ActivityId != null && ids.Contains(a.ActivityId.Value))
-                .GroupBy(a => a.ActivityId!.Value)
-                .Select(g => new { Id = g.Key, Count = g.Select(x => x.BoulderId).Distinct().Count() })
-                .ToDictionaryAsync(x => x.Id, x => x.Count);
-
-            // Imported sessions carry no native attempts; their climbs are the external ascents.
-            var ascentCounts = await db.ExternalAscents
-                .Where(a => a.ActivityId != null && ids.Contains(a.ActivityId.Value))
-                .GroupBy(a => a.ActivityId!.Value)
-                .Select(g => new { Id = g.Key, Count = g.Count() })
-                .ToDictionaryAsync(x => x.Id, x => x.Count);
-
-            var hangboardCounts = await db.HangboardSessions
-                .Where(h => h.ActivityId != null && ids.Contains(h.ActivityId.Value))
-                .GroupBy(h => h.ActivityId!.Value)
-                .Select(g => new { Id = g.Key, Count = g.Count() })
-                .ToDictionaryAsync(x => x.Id, x => x.Count);
-
-            var pullupCounts = await db.PullupSessions
-                .Where(p => p.ActivityId != null && ids.Contains(p.ActivityId.Value))
-                .GroupBy(p => p.ActivityId!.Value)
-                .Select(g => new { Id = g.Key, Count = g.Count() })
-                .ToDictionaryAsync(x => x.Id, x => x.Count);
+            var counts = await ActivityItemCounts.LoadAsync(db, ids);
 
             return activities.Select(a => new ActivitySummary(
                 a.Id,
                 DateOnly.FromDateTime(a.StartedAt.UtcDateTime.Date),
                 a.StartedAt,
-                ActivityMinutes(a),
-                boulderCounts.GetValueOrDefault(a.Id) + ascentCounts.GetValueOrDefault(a.Id),
-                hangboardCounts.GetValueOrDefault(a.Id),
-                pullupCounts.GetValueOrDefault(a.Id),
+                ActivityDuration.Minutes(a),
+                counts.Boulders(a.Id),
+                counts.Hangboard(a.Id),
+                counts.Pullups(a.Id),
                 WallLabel(a),
                 a.ExternalGym?.Name,
                 a.Effort,
@@ -630,7 +607,7 @@ public partial class ProgressionService : IProgressionService
             return new ActivityDetail(
                 activity.Id,
                 activity.StartedAt,
-                ActivityMinutes(activity),
+                ActivityDuration.Minutes(activity),
                 activity.DurationMinutes.HasValue,
                 boulders,
                 hangboard,
@@ -639,7 +616,7 @@ public partial class ProgressionService : IProgressionService
                 activity.ExternalGym?.Name,
                 activity.Effort,
                 activity.EffortSource,
-                activity.TimeSource);
+                ActivityTimes.Of(activity).Source);
         }
         catch (Exception ex)
         {
@@ -715,7 +692,7 @@ public partial class ProgressionService : IProgressionService
 
             var volumeByUser = wallActivities
                 .GroupBy(a => a.UserId)
-                .ToDictionary(g => g.Key, g => g.Sum(ActivityMinutes));
+                .ToDictionary(g => g.Key, g => g.Sum(ActivityDuration.Minutes));
 
             var entries = new List<WallLeaderboardEntry>(members.Count);
             foreach (var member in members)
@@ -876,30 +853,6 @@ public partial class ProgressionService : IProgressionService
         return score;
     }
 
-    /// <summary>A gym import (TopLogger) carries only a date, no intra-session times, so without a manual
-    /// override it defaults to a typical session length instead of a meaningless 0.</summary>
-    private const int DefaultExternalSessionMinutes = 90;
-
-    /// <summary>Effective duration in minutes: the user's override, else the timed start and end (an ended live
-    /// session; items logged after it add nothing), else 90 for a gym import that has no time data, else the event
-    /// span.</summary>
-    private static int ActivityMinutes(Activity a)
-    {
-        if (a.DurationMinutes is { } typed)
-        {
-            return typed;
-        }
-
-        if (a is { TimeSource: not ActivityTimeSource.Events, TimedStart: { } start, TimedEnd: { } end })
-        {
-            return Minutes(end - start);
-        }
-
-        return a.ExternalGymId is not null ? DefaultExternalSessionMinutes : Minutes(a.LastEventAt - a.StartedAt);
-    }
-
-    private static int Minutes(TimeSpan span) => Math.Max(0, (int)Math.Round(span.TotalMinutes));
-
     /// <summary>
     /// The label for an activity's wall, which is not always the wall's name.
     /// </summary>
@@ -950,7 +903,7 @@ public partial class ProgressionService : IProgressionService
             // Training/volume: only this period's own items.
             var bucketHang = hangboard.Where(h => h.Timestamp >= from && h.Timestamp < to).ToList();
             var bucketPull = pullups.Where(p => p.Timestamp >= from && p.Timestamp < to).ToList();
-            var bucketVolume = activities.Where(a => a.StartedAt >= from && a.StartedAt < to).Sum(ActivityMinutes);
+            var bucketVolume = activities.Where(a => a.StartedAt >= from && a.StartedAt < to).Sum(ActivityDuration.Minutes);
 
             var bScore = CalculateBoulderScore(ratingAttempts, ratingAscents);
             var tScore = CalculateTrainingScore(bucketHang, bucketPull);

@@ -8,4 +8,7 @@ public enum ActivityEffortSource
 {
     /// <summary>The climber chose it in Blocwerk.</summary>
     User = 0,
+
+    /// <summary>The climber's rating of the matching workout in Apple Health.</summary>
+    Health = 1,
 }

@@ -103,6 +103,23 @@
         link that lets someone without an account view that wall and its activity.
     </p>
 
+    <h2 id="apple-health">Apple Health (iPhone app)</h2>
+    <p>
+        Off unless you switch it on. The app then reads climbing workouts from Apple Health and matches
+        them to your activities on your phone. For a matching workout it sends this server only its
+        <strong>start and end time</strong>, your <strong>effort rating</strong> of it if you gave one, and the fact
+        that both came from Apple Health. No heart rate, energy, route, device or workout identifier is
+        sent. A climbing workout adjusts the activity's length; you can undo that on your phone, and a
+        length you typed always wins.
+    </p>
+    <p>
+        Only you see these values: they are not shown to other members, on wall pages or in the feed.
+        The legal basis is your explicit consent (Art. 6(1)(a) and Art. 9(2)(a) GDPR). Switching it off
+        in the app deletes the stored workout times and the ratings taken from Apple Health; ratings you
+        gave in Blocwerk and lengths you typed stay. Deleting your account deletes all of them. Workouts
+        in Apple Health itself are never changed or deleted by this server.
+    </p>
+
     <h2>Photos of walls and panels</h2>
     <p>
         Wall and panel photos are uploaded by wall admins and processed on the server to detect
@@ -294,7 +311,7 @@
         <li><strong>Erasure</strong> (Art. 17) &mdash; deletion, as described above and available self-service</li>
         <li><strong>Restriction</strong> (Art. 18) and <strong>objection</strong> (Art. 21) to processing based on legitimate interests</li>
         <li><strong>Data portability</strong> (Art. 20) &mdash; your own records in a machine-readable form; your personal API keys already give you programmatic access to your climbing data</li>
-        <li><strong>Withdraw consent</strong> (Art. 7(3)) at any time, e.g. kiosk consent or the TopLogger connection, without affecting past processing</li>
+        <li><strong>Withdraw consent</strong> (Art. 7(3)) at any time, e.g. kiosk consent, Apple Health or the TopLogger connection, without affecting past processing</li>
         <li><strong>Complain to a supervisory authority</strong> (Art. 77): [[SUPERVISORY AUTHORITY]]</li>
     </ul>
     <p>To exercise any of these, write to info@blocwerk.app.</p>

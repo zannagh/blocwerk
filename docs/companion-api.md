@@ -142,11 +142,16 @@ The app shows the web's 3D wall page in a web view, with no Authorization header
 | `PATCH /api/v1/me/activities/{id}` | `{ durationMinutes: 0-1440 }` | the activity, as `/api/v1/me/activities/{id}`; 404 for someone else's |
 | `PUT /api/v1/me/activities/{id}/effort` | `{ effort: 1-10 \| null }` | the activity; `null` clears the rating; 400 outside 1-10 or without the field; 404 for someone else's |
 | `POST /api/v1/me/sessions/{id}/finish` | none | `{ session, autoClosed, activity }`: ends that session; safe to repeat; `activity` (as `/activities/{id}`) is null when it did not enter the history; 404 for someone else's or an unknown id; a server without the route answers 404 too, so fall back to `POST /sessions/end` |
+| `GET /api/v1/me/health` | none | `{ enabled, since }`; a server without Apple Health support answers 404 |
+| `PUT /api/v1/me/health` | `{ enabled }` (required) | `{ enabled, since }`; opting out deletes the stored workout times and `Health` ratings |
+| `GET /api/v1/me/activities/sync?since=` | none | `{ activities: [{ id, revision, startedAt, lastEventAt, start, end, timeSource, durationMinutes, durationIsManual, gymImport, boulderCount, hangboardCount, pullupCount, effort, effortSource }], complete }`, newest first, at most 1000 |
+| `PUT /api/v1/me/activities/{id}/time` | `{ revision, start, end, effort? }` | 204, also for a repeat of what is stored; 409 `{ message, reason: "notEnabled"\|"typed"\|"stale"\|"overlap" }`; 400 unless 1 minute to 24 hours, not in the future and within 24 hours of the logged items; 404 for someone else's. `effort` never replaces a rating given in Blocwerk |
+| `DELETE /api/v1/me/activities/{id}/time` | none | 204: removes the workout times and a `Health` rating; 404 for someone else's |
 | `GET /api/v1/me/days/{yyyy-MM-dd}` | none | `{ date, boulders, hangboard, pullups, sessionDurationMinutes }` for any day, also outside the window |
 | `PUT /api/v1/me/avatar` | the image bytes, `Content-Type: image/jpeg`, `image/png` or `image/webp`, at most 30 MB | the profile, as `GET /api/v1/me/profile`; stored scaled to 512 px as WebP, like the web |
 | `DELETE /api/v1/me/avatar` | none | the profile without an avatar |
 
-Activities (`/api/v1/me/activities` and `/activities/{id}`) carry `effort` (1-10 or null) and `effortSource` (`User` or null). A server without these has no effort route (404).
+Activities (`/api/v1/me/activities` and `/activities/{id}`) carry `effort` (1-10 or null) and `effortSource` (`User`, `Health` or null); the detail also `timeSource` (`Events`, `LiveSession` or `Health`). A server without these has no effort route (404).
 
 **Sessions and the history.** A session the climber ends after 10 minutes or more is linked to the activity whose logged items it overlaps, or becomes an activity of its own. An activity's length is the typed one, else the ended session's start and end, else the span of its logged items; an item logged after the session ended can join the activity but adds nothing to a length taken from the session. A session is quiet once nothing was logged on its wall for more than 4 hours (since its start or the last item). A quiet session is forgotten: ending it, starting the next one, or finding it open on a later UTC day closes it at its last logged item on that wall, or at its start, and changes no activity. A session still being logged to stays live across UTC midnight. Losing the wall closes a session the same way, quiet or not.
 

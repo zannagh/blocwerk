@@ -84,7 +84,8 @@ internal static class MeMappings
             detail.WallName,
             detail.GymName,
             detail.Effort,
-            detail.EffortSource?.ToString());
+            detail.EffortSource?.ToString(),
+            detail.TimeSource.ToString());
     }
 
     public static ProgressionResponse ToResponse(this UserProgression progression)

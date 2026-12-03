@@ -3,6 +3,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Services.Health;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -122,6 +123,12 @@ public partial class AccountMergeService : IAccountMergeService
     {
         await db.Attempts.Where(x => x.UserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, targetUserId));
+        // Health data follows only into an account that opted in itself.
+        if (!await db.Users.AnyAsync(u => u.Id == targetUserId && u.HealthSyncSince != null))
+        {
+            await HealthDataRemoval.RemoveAllAsync(db, sourceUserId);
+        }
+
         await db.Activities.Where(x => x.UserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, targetUserId));
         await db.ActivityLog.Where(x => x.UserId == sourceUserId)

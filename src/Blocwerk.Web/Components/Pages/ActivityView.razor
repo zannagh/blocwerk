@@ -121,9 +121,12 @@
         _loading = false;
     }
 
-    private string DurationHint() => _activity?.TimeSource == ActivityTimeSource.LiveSession
-        ? "taken from your session's start and end — set it to override"
-        : "auto-estimated from the span of logged items — set it to override";
+    private string DurationHint() => _activity?.TimeSource switch
+    {
+        ActivityTimeSource.Health => "taken from a workout in Apple Health — set it to override",
+        ActivityTimeSource.LiveSession => "taken from your session's start and end — set it to override",
+        _ => "auto-estimated from the span of logged items — set it to override",
+    };
 
     private async Task SaveEffort(int? effort)
     {
