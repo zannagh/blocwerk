@@ -36,6 +36,9 @@ public sealed class AccountDeletionPreview
     /// <summary>Beta clips the user uploaded, erased outright because they show the person.</summary>
     public int BetaVideosRemoved { get; init; }
 
+    /// <summary>Wall Training photos, erased outright with their files.</summary>
+    public int TrainingPhotosRemoved { get; init; }
+
     /// <summary>True when nothing blocks the deletion.</summary>
     public bool CanDelete => BlockingWallNames.Count == 0;
 }

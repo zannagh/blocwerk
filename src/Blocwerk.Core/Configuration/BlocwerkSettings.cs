@@ -38,6 +38,8 @@ public class BlocwerkSettings
 
     public WallImageSettings WallImage { get; private set; } = new();
 
+    public TrainingSettings Training { get; private set; } = new();
+
     /// <summary>
     /// Outgoing SMTP mail settings. Vaultwarden-style: everything is env-configurable
     /// (<c>SMTP__HOST</c>, <c>SMTP__PORT</c>, ...). Empty by default; features must gate on
@@ -178,6 +180,13 @@ public class BlocwerkSettings
             HlsSegmentSeconds = (int)ParseBytes(section["BetaVideo:HlsSegmentSeconds"], "BETAVIDEO__HLSSEGMENTSECONDS", 4),
             HlsLadder = BetaVideoSettings.ParseLadder(
                 section["BetaVideo:HlsLadder"] ?? Environment.GetEnvironmentVariable("BETAVIDEO__HLSLADDER")),
+        };
+
+        Training = new TrainingSettings
+        {
+            QuotaBytes = ParseBytes(section["Training:QuotaBytes"], "TRAINING__QUOTABYTES", 2L * 1024 * 1024 * 1024),
+            MaxProjectsPerUser = (int)ParseBytes(section["Training:MaxProjectsPerUser"], "TRAINING__MAXPROJECTSPERUSER", 100),
+            MaxUploadBytes = ParseBytes(section["Training:MaxUploadBytes"], "TRAINING__MAXUPLOADBYTES", 40L * 1024 * 1024),
         };
 
         WallImage = new WallImageSettings

@@ -1,0 +1,67 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Core.WallTraining;
+
+/// <summary>
+/// Who may use Wall Training, decided on every call: a person signed in with their own browser session. A tablet, a
+/// visitor link, an API or device key never. New work also needs the account switched on; seeing, withdrawing and
+/// deleting one's own projects does not, so a switched-off user can still take their photos back.
+/// </summary>
+public sealed class TrainingGate(
+    ICurrentUserService currentUser,
+    IKioskContext? kioskContext = null,
+    IApiKeySessionContext? apiKeySession = null)
+{
+    public const string NotEnabledMessage = "Wall Training is not switched on for this account.";
+
+    /// <summary>The signed-in person, for looking at and removing their own projects.</summary>
+    public async Task<User> OwnerAsync(BlocwerkDbContext db)
+    {
+        EnsurePersonalSession(db);
+        var user = await currentUser.GetCurrentUserAsync();
+        if (user.IsDeleted)
+        {
+            throw new UnauthorizedAccessException("This account no longer exists.");
+        }
+
+        db.CurrentUserId = user.Id;
+        return user;
+    }
+
+    /// <summary>The signed-in person, switched on: for anything that adds or changes work.</summary>
+    public async Task<User> EnabledOwnerAsync(BlocwerkDbContext db, CancellationToken ct)
+    {
+        var user = await OwnerAsync(db);
+        if (!await db.TrainingAccesses.AnyAsync(a => a.UserId == user.Id, ct))
+        {
+            throw new UnauthorizedAccessException(NotEnabledMessage);
+        }
+
+        return user;
+    }
+
+    /// <summary>An instance administrator in their own browser session.</summary>
+    public async Task<User> AdminAsync(BlocwerkDbContext db, CancellationToken ct)
+    {
+        var user = await OwnerAsync(db);
+        await AppAdminGuard.EnsureAppAdminAsync(db, user.Id, ct);
+        return user;
+    }
+
+    private void EnsurePersonalSession(BlocwerkDbContext db)
+    {
+        KioskGuard.EnsureNotKiosk(kioskContext, db, "Wall Training");
+        ApiKeySessionGuard.EnsureNotApiKeySession(apiKeySession);
+        if (KioskViewing.IsVisitor(kioskContext))
+        {
+            throw new UnauthorizedAccessException("A visitor link gives no access to Wall Training.");
+        }
+    }
+}

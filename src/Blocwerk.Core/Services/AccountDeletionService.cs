@@ -3,6 +3,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.WallTraining;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -20,6 +21,7 @@ public partial class AccountDeletionService : IAccountDeletionService
     private readonly IKioskContext? kioskContext;
     private readonly IApiKeySessionContext? apiKeySession;
     private readonly ILogger<AccountDeletionService> logger;
+    private readonly TrainingFileStore? trainingFiles;
 
     public AccountDeletionService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
@@ -27,8 +29,10 @@ public partial class AccountDeletionService : IAccountDeletionService
         ICurrentUserService currentUserService,
         ILogger<AccountDeletionService> logger,
         IKioskContext? kioskContext = null,
-        IApiKeySessionContext? apiKeySession = null)
+        IApiKeySessionContext? apiKeySession = null,
+        TrainingFileStore? trainingFiles = null)
     {
+        this.trainingFiles = trainingFiles;
         this.dbContextFactory = dbContextFactory;
         this.betaVideoStorage = betaVideoStorage;
         this.currentUserService = currentUserService;
@@ -71,6 +75,7 @@ public partial class AccountDeletionService : IAccountDeletionService
                 + await db.PullupSessions.CountAsync(s => s.UserId == userId, ct)
                 + await db.ClimbingSessions.CountAsync(s => s.UserId == userId, ct),
             BetaVideosRemoved = await db.BetaVideos.CountAsync(v => v.UploadedByUserId == userId, ct),
+            TrainingPhotosRemoved = await db.TrainingProjects.CountAsync(p => p.OwnerUserId == userId, ct),
         };
     }
 
@@ -122,6 +127,8 @@ public partial class AccountDeletionService : IAccountDeletionService
             .Select(v => v.StoragePath!)
             .ToListAsync(ct);
 
+        var trainingPhotos = await TrainingFileNamesAsync(db, userId, ct);
+
         // RefreshToken.UserId is the OAuth subject string, not a User FK, so the subjects have to be
         // captured before the identities are deleted.
         var tokenOwnership = await ResolveRefreshTokenOwnershipAsync(db, user, ct);
@@ -157,6 +164,7 @@ public partial class AccountDeletionService : IAccountDeletionService
         await FeedAccountRows.ScrubCommittedAsync(db, userId, logger);
 
         DeleteBetaVideoFiles(userId, betaVideoFiles);
+        DeleteTrainingFiles(userId, trainingPhotos);
 
         // The audit record: that a deletion happened, when, and how much moved — and nothing about
         // who the person was. User.DeletedAt is the durable half of the same record.

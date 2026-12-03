@@ -74,6 +74,7 @@ public partial class AccountMergeService : IAccountMergeService
         await RepointSimpleForeignKeysAsync(db, sourceUserId, targetUserId);
         await RepointRestrictForeignKeysAsync(db, sourceUserId, targetUserId);
 
+        await MoveWallTrainingAsync(db, sourceUserId, targetUserId);
         await DedupWallMembersAsync(db, sourceUserId, targetUserId);
         await DedupBoulderRatingsAsync(db, sourceUserId, targetUserId);
         await DedupBoulderFavoritesAsync(db, sourceUserId, targetUserId);
@@ -155,6 +156,17 @@ public partial class AccountMergeService : IAccountMergeService
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.StagedByUserId, (Guid?)targetUserId));
         await db.WallPanels.Where(x => x.StagedByUserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.StagedByUserId, (Guid?)targetUserId));
+    }
+
+    /// <summary>
+    /// The source's training projects follow to the target. The Wall Training switch does not: only an administrator
+    /// turns it on, so the source's row goes with the source.
+    /// </summary>
+    private static async Task MoveWallTrainingAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
+    {
+        await db.TrainingProjects.Where(p => p.OwnerUserId == sourceUserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.OwnerUserId, targetUserId));
+        await db.TrainingAccesses.Where(a => a.UserId == sourceUserId).ExecuteDeleteAsync();
     }
 
     /// <summary>

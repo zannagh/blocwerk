@@ -77,6 +77,9 @@ public partial class AccountDeletionService
         // are to the wall. The files themselves are unlinked by the caller after the commit.
         await db.BetaVideos.Where(x => x.UploadedByUserId == userId).ExecuteDeleteAsync(ct);
 
+        // Training photos are theirs alone; the caller unlinks the files after the commit.
+        await EraseWallTrainingAsync(db, userId, ct);
+
         // Wall memberships, and with them the kiosk PIN hash and kiosk consent. The person has left
         // every wall; their contributed content stays on those walls without them.
         await db.WallMembers.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
