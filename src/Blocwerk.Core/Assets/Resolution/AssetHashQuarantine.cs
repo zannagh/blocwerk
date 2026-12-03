@@ -65,6 +65,8 @@ internal static class AssetHashQuarantine
                 .ExecuteUpdateAsync(u => u.SetProperty(t => t.Sha256, (byte[]?)null)),
             AssetKind.Mask => db.WallGeometryTextures.Where(t => t.Id == id && t.MaskSha256 == sha)
                 .ExecuteUpdateAsync(u => u.SetProperty(t => t.MaskSha256, (byte[]?)null)),
+            AssetKind.ScanFile => db.WallScanFiles.Where(f => f.Id == id && f.Sha256 == sha)
+                .ExecuteUpdateAsync(u => u.SetProperty(f => f.Sha256, (byte[]?)null)),
             AssetKind.Splat => ClearSplatAsync(db, id, sha),
             _ => Task.FromResult(0),
         };
