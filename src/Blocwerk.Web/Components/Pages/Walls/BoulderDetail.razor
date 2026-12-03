@@ -1855,7 +1855,7 @@ else
     private Task LogBackdated(AttemptType type) => Guard(async () =>
     {
         var when = new DateTimeOffset(DateTime.SpecifyKind(_backdateTime, DateTimeKind.Unspecified), TimeSpan.Zero);
-        await AttemptService.LogAttemptAsync(BoulderId, type, timestamp: when);
+        await AttemptService.LogAttemptAsync(BoulderId, type, timestamp: when, startsSession: false);
         await LoadBoulder();
         if (_activityFeed != null)
         {

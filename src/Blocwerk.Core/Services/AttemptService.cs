@@ -16,14 +16,16 @@ public interface IAttemptService
     /// Logs an attempt. Pass a stable <paramref name="clientRequestId"/> when the call may
     /// be replayed from an offline queue: a second call with the same id returns the row
     /// already stored instead of logging the attempt twice. Pass <paramref name="timestamp"/>
-    /// to backdate the attempt to a chosen time instead of "now".
+    /// to backdate the attempt to a chosen time instead of "now", and <paramref name="startsSession"/> false when that
+    /// time is not a real instant (the backdate form's local wall-clock time), so it says nothing about climbing now.
     /// </summary>
     Task<Attempt> LogAttemptAsync(
         Guid boulderId,
         AttemptType type,
         string? notes = null,
         Guid? clientRequestId = null,
-        DateTimeOffset? timestamp = null);
+        DateTimeOffset? timestamp = null,
+        bool startsSession = true);
 
     Task<List<Attempt>> GetAttemptsForBoulderAsync(Guid boulderId);
 
@@ -79,7 +81,8 @@ public class AttemptService : IAttemptService
         AttemptType type,
         string? notes = null,
         Guid? clientRequestId = null,
-        DateTimeOffset? timestamp = null)
+        DateTimeOffset? timestamp = null,
+        bool startsSession = true)
     {
         ClientRequestIds.EnsureValid(clientRequestId);
         using var op = BlocwerkMetrics.TimeOperation("Attempt.Log");
@@ -172,7 +175,7 @@ public class AttemptService : IAttemptService
 
             _logger.LogInformation("Attempt logged on boulder {BoulderId} of type {AttemptType} by {UserId}", boulder.Id, type, user.Id);
 
-            if (_sessionAutoStart is not null)
+            if (startsSession && _sessionAutoStart is not null)
             {
                 await _sessionAutoStart.OnLoggedAsync(user.Id, boulder.WallId, attempt.Timestamp);
             }

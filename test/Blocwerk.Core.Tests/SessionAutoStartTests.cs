@@ -72,6 +72,17 @@ public sealed class SessionAutoStartTests
     }
 
     [Fact]
+    public async Task TheBackdateForm_StartsNone_EvenWhenItsTimeLooksRecent()
+    {
+        using var w = await SessionHistoryWorld.CreateAsync();
+
+        // 19:00 in Berlin, backdated an hour: the form stores 18:00 local as 18:00 UTC, which is exactly now.
+        await LogAsync(w, AttemptType.Send, startsSession: false);
+
+        Assert.Empty(await AllAsync(w));
+    }
+
+    [Fact]
     public async Task TwoDevicesAtOnce_StartOne()
     {
         using var w = await SessionHistoryWorld.CreateAsync();
@@ -86,13 +97,13 @@ public sealed class SessionAutoStartTests
     private static SessionAutoStart Start(SessionHistoryWorld w, IKioskContext? kiosk = null) =>
         new(w.Harness.DbContextFactory, NullLogger<SessionAutoStart>.Instance, kiosk, w.Clock);
 
-    private static Task LogAsync(SessionHistoryWorld w, AttemptType type, DateTimeOffset? at = null, IKioskContext? kiosk = null) =>
+    private static Task LogAsync(SessionHistoryWorld w, AttemptType type, DateTimeOffset? at = null, IKioskContext? kiosk = null, bool startsSession = true) =>
         new AttemptService(
                 w.Harness.DbContextFactory,
                 w.Harness.CurrentUser,
                 NullLogger<AttemptService>.Instance,
                 sessionAutoStart: Start(w, kiosk))
-            .LogAttemptAsync(w.BoulderId, type, timestamp: at ?? w.Clock.GetUtcNow());
+            .LogAttemptAsync(w.BoulderId, type, timestamp: at ?? w.Clock.GetUtcNow(), startsSession: startsSession);
 
     private static async Task<List<ClimbingSession>> AllAsync(SessionHistoryWorld w)
     {
