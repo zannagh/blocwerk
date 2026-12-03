@@ -1,0 +1,21 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Blocwerk.Core.WallTraining;
+
+public static class WallTrainingServices
+{
+    public static IServiceCollection AddWallTraining(this IServiceCollection services)
+    {
+        services.AddSingleton(sp => TrainingFileStore.For(sp.GetRequiredService<BlocwerkSettings>()));
+        services.AddSingleton<TrainingImageIntake>();
+        services.AddSingleton<TrainingQuota>();
+        services.AddScoped<TrainingGate>();
+        services.AddScoped<ITrainingAccessService, TrainingAccessService>();
+        services.AddScoped<ITrainingProjectService, TrainingProjectService>();
+        return services;
+    }
+}
