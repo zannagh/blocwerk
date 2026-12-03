@@ -1,4 +1,4 @@
-.session-page { max-width: 640px; margin: 0 auto; }
+.session-page { max-width: 640px; margin: 0 auto; padding: 16px; }
 .session-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
 .session-wall { color: var(--text-secondary); font-size: 0.95rem; }
 .session-duration { flex: 0 0 auto; font-size: 1.5rem; font-weight: 700; color: var(--success-text); font-variant-numeric: tabular-nums; }
