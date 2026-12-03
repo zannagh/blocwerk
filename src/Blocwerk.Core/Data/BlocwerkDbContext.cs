@@ -476,6 +476,7 @@ public partial class BlocwerkDbContext : DbContext
         modelBuilder.Entity<Activity>(entity =>
         {
             entity.HasIndex(a => new { a.UserId, a.StartedAt });
+            entity.ToTable(t => t.HasCheckConstraint("CK_Activities_Effort", "\"Effort\" BETWEEN 1 AND 10"));
 
             entity.HasOne(a => a.User)
                 .WithMany()
