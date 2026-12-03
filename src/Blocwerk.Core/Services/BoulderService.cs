@@ -400,6 +400,7 @@ public partial class BoulderService : IBoulderService
             // A variant starts from its original's holds, so those count as already used.
             var originHolds = await AttachToOriginAsync(db, boulder, variantOfBoulderId);
             await EnsureHoldsOnWallAsync(db, wallId, holds);
+            await EnsureHoldsCurrentAsync(db, wallId, holds.Select(h => h.HoldId));
             await EnsureNoUnconfirmedHoldAddedAsync(db, holds, originHolds);
             db.Boulders.Add(boulder);
 
@@ -513,6 +514,9 @@ public partial class BoulderService : IBoulderService
                 _logger.LogWarning("Publish rejected: boulder {BoulderId} has no holds", boulderId);
                 throw new InvalidOperationException("Select at least one hold before publishing");
             }
+
+            // Checked without the stored-holds exception: a draft goes live only on the wall as it is now.
+            await EnsureHoldsCurrentAsync(db, boulder.WallId, boulder.BoulderHolds.Select(bh => bh.HoldId));
 
             boulder.IsDraft = false;
             boulder.PublishedAt = DateTimeOffset.UtcNow;
@@ -1020,6 +1024,7 @@ public partial class BoulderService : IBoulderService
             if (holds != null)
             {
                 await EnsureHoldsOnWallAsync(db, boulder.WallId, holds);
+                await EnsureHoldsCurrentAsync(db, boulder.WallId, holds.Select(h => h.HoldId), boulder);
                 await EnsureNoUnconfirmedHoldAddedAsync(db, holds, boulder.BoulderHolds.Select(bh => bh.HoldId).ToList());
                 db.BoulderHolds.RemoveRange(boulder.BoulderHolds);
                 foreach (var h in EnforceHandsFollowFeet(holds, boulder.HandsFollowFeet))
@@ -1202,6 +1207,7 @@ public partial class BoulderService : IBoulderService
             if (updatedHolds is not null)
             {
                 await EnsureHoldsOnWallAsync(db, boulder.WallId, updatedHolds);
+                await EnsureHoldsCurrentAsync(db, boulder.WallId, updatedHolds.Select(h => h.HoldId), boulder);
                 await EnsureNoUnconfirmedHoldAddedAsync(db, updatedHolds, boulder.BoulderHolds.Select(bh => bh.HoldId).ToList());
                 db.BoulderHolds.RemoveRange(boulder.BoulderHolds);
                 foreach (var h in EnforceHandsFollowFeet(updatedHolds, boulder.HandsFollowFeet))
