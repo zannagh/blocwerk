@@ -479,6 +479,7 @@ public partial class BlocwerkDbContext : DbContext
             entity.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_Activities_Effort", "\"Effort\" BETWEEN 1 AND 10");
+                t.HasCheckConstraint("CK_Activities_SessionRating", "\"SessionRating\" BETWEEN 1 AND 5");
                 t.HasCheckConstraint("CK_Activities_HealthTimes", "(\"HealthStart\" IS NULL) = (\"HealthEnd\" IS NULL)");
             });
 

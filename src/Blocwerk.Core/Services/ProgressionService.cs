@@ -56,6 +56,9 @@ public interface IProgressionService
     /// </summary>
     Task UpdateActivityEffortAsync(Guid activityId, int? effort);
 
+    /// <summary>Sets how good an activity of the caller's was (1 to 5), or clears it.</summary>
+    Task UpdateActivityRatingAsync(Guid activityId, int? rating);
+
     /// <summary>
     /// Leaderboard for every member of <paramref name="wallId"/>: their hardest send (all-time, this
     /// wall), their wall-scoped rolling boulder score, and their all-time training volume on the wall.
@@ -107,7 +110,8 @@ public record ActivitySummary(
     string? WallName,
     string? GymName,
     int? Effort = null,
-    ActivityEffortSource? EffortSource = null);
+    ActivityEffortSource? EffortSource = null,
+    int? SessionRating = null);
 
 public record ActivityDetail(
     Guid Id,
@@ -121,7 +125,8 @@ public record ActivityDetail(
     string? GymName,
     int? Effort = null,
     ActivityEffortSource? EffortSource = null,
-    ActivityTimeSource TimeSource = ActivityTimeSource.Events);
+    ActivityTimeSource TimeSource = ActivityTimeSource.Events,
+    int? SessionRating = null);
 
 public partial class ProgressionService : IProgressionService
 {
@@ -549,7 +554,8 @@ public partial class ProgressionService : IProgressionService
                 WallLabel(a),
                 a.ExternalGym?.Name,
                 a.Effort,
-                a.EffortSource)).ToList();
+                a.EffortSource,
+                a.SessionRating)).ToList();
         }
         catch (Exception ex)
         {
@@ -618,7 +624,8 @@ public partial class ProgressionService : IProgressionService
                 activity.ExternalGym?.Name,
                 activity.Effort,
                 activity.EffortSource,
-                ActivityTimes.Of(activity).Source);
+                ActivityTimes.Of(activity).Source,
+                activity.SessionRating);
         }
         catch (Exception ex)
         {

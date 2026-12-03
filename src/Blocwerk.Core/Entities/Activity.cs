@@ -73,4 +73,7 @@ public class Activity
 
     /// <summary>Where <see cref="Effort"/> came from; null exactly when it is.</summary>
     public ActivityEffortSource? EffortSource { get; set; }
+
+    /// <summary>How good it was, 1 to 5 (see <see cref="Helpers.SessionRatingScale"/>). Null when not rated.</summary>
+    public int? SessionRating { get; set; }
 }

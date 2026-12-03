@@ -30,6 +30,12 @@ public interface ISessionService
     /// history. Safe to repeat: a session already closed is returned as it is. Null for an unknown or someone else's.
     /// </summary>
     Task<ClimbingSession?> FinishSessionAsync(Guid sessionId);
+
+    /// <summary>Sets the project of one of the user's live sessions, replacing the last one; null clears it.</summary>
+    Task<SessionEdit> SetProjectAsync(Guid sessionId, Guid? boulderId);
+
+    /// <summary>"Still climbing": inactivity of one of the user's live sessions counts from now.</summary>
+    Task<SessionEdit> KeepSessionAsync(Guid sessionId);
 }
 
 public partial class SessionService : ISessionService
@@ -76,7 +82,7 @@ public partial class SessionService : ISessionService
                 throw new InvalidOperationException("Wall not found");
             }
 
-            if (await ReplayedStartAsync(db, user.Id, clientRequestId) is { } replayed)
+            if (await ReplayedStartAsync(db, user.Id, clientRequestId, _clock.GetUtcNow()) is { } replayed)
             {
                 // The same key for another wall is a client bug, not a replay.
                 return replayed.WallId == wallId
@@ -88,6 +94,7 @@ public partial class SessionService : ISessionService
 
             await AnnounceStartAsync(session);
             session.Wall = await db.Walls.Where(w => w.Id == wallId).WithoutPhotos().FirstAsync();
+            await SessionDetails.FillAsync(db, session, _clock.GetUtcNow());
             return session;
         }
         catch (Exception ex)
@@ -120,6 +127,7 @@ public partial class SessionService : ISessionService
 
             if (!await SessionClosing.CloseIfExpiredAsync(db, session, _clock.GetUtcNow()))
             {
+                await SessionDetails.FillAsync(db, session, _clock.GetUtcNow());
                 return session;
             }
 
@@ -168,7 +176,7 @@ public partial class SessionService : ISessionService
 
     // A replay of the caller's own earlier start returns that session as it is now, and closes nothing: a retried start
     // must not end the session it started.
-    private static async Task<ClimbingSession?> ReplayedStartAsync(BlocwerkDbContext db, Guid userId, Guid? clientRequestId)
+    private static async Task<ClimbingSession?> ReplayedStartAsync(BlocwerkDbContext db, Guid userId, Guid? clientRequestId, DateTimeOffset now)
     {
         if (clientRequestId is not { } requestId
             || await db.ClimbingSessions.FirstOrDefaultAsync(c => c.UserId == userId && c.ClientRequestId == requestId) is not { } replayed)
@@ -177,6 +185,7 @@ public partial class SessionService : ISessionService
         }
 
         replayed.Wall = await db.Walls.Where(w => w.Id == replayed.WallId).WithoutPhotos().FirstAsync();
+        await SessionDetails.FillAsync(db, replayed, now);
         return replayed;
     }
 

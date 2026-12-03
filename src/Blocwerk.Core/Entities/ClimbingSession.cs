@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Blocwerk.Core.Services.Sessions;
 
 namespace Blocwerk.Core.Entities;
 
@@ -39,6 +40,20 @@ public class ClimbingSession
 
     [ForeignKey(nameof(ActivityId))]
     public Activity? Activity { get; set; }
+
+    /// <summary>The boulder the climber is trying today; unset once that boulder is deleted.</summary>
+    public Guid? ProjectBoulderId { get; set; }
+
+    /// <summary>When the climber last said they are still climbing; inactivity counts from here.</summary>
+    public DateTimeOffset? KeptAt { get; set; }
+
+    /// <summary>Filled on read: <see cref="ProjectBoulderId"/> as the owner may see it, null when archived.</summary>
+    [NotMapped]
+    public SessionProject? Project { get; set; }
+
+    /// <summary>Filled on read: when inactivity would close the session, null once ended.</summary>
+    [NotMapped]
+    public DateTimeOffset? ClosesAt { get; set; }
 
     /// <summary>
     /// The replay key a client sent with the write (a phone's offline queue), unique per user: the same key again returns

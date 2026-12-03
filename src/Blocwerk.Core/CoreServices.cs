@@ -246,6 +246,7 @@ public static class CoreServices
         builder.Services.AddScoped<IProgressionService, ProgressionService>();
         builder.Services.AddScoped<ITrainingService, TrainingService>();
         builder.Services.AddScoped<ISessionService, SessionService>();
+        builder.Services.AddScoped<Blocwerk.Core.Services.Sessions.SessionAutoStart>();
         builder.Services.AddScoped<Services.Health.IHealthTimeService, Services.Health.HealthTimeService>();
         builder.Services.AddScoped<IAccountMergeService, AccountMergeService>();
         builder.Services.AddScoped<IAccountDeletionService, AccountDeletionService>();

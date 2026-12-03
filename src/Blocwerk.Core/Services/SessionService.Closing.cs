@@ -34,6 +34,7 @@ public partial class SessionService
                 if (session is not null)
                 {
                     session.Wall = (await db.Walls.Where(w => w.Id == session.WallId).WithoutPhotos().FirstOrDefaultAsync())!;
+                    await SessionDetails.FillAsync(db, session, _clock.GetUtcNow());
                 }
 
                 return session;

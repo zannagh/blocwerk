@@ -53,6 +53,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Revision")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("SessionRating")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -84,6 +87,8 @@ namespace Blocwerk.Core.Migrations
                             t.HasCheckConstraint("CK_Activities_Effort", "\"Effort\" BETWEEN 1 AND 10");
 
                             t.HasCheckConstraint("CK_Activities_HealthTimes", "(\"HealthStart\" IS NULL) = (\"HealthEnd\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_Activities_SessionRating", "\"SessionRating\" BETWEEN 1 AND 5");
                         });
                 });
 
@@ -776,6 +781,12 @@ namespace Blocwerk.Core.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("KeptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ProjectBoulderId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -788,6 +799,8 @@ namespace Blocwerk.Core.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ActivityId");
+
+                    b.HasIndex("ProjectBoulderId");
 
                     b.HasIndex("UserId");
 
@@ -4718,6 +4731,11 @@ namespace Blocwerk.Core.Migrations
                     b.HasOne("Blocwerk.Core.Entities.Activity", "Activity")
                         .WithMany()
                         .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Blocwerk.Core.Entities.Boulder", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectBoulderId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Blocwerk.Core.Entities.User", "User")

@@ -67,6 +67,14 @@ internal static class SessionClosing
     public static async Task CloseForLostWallAsync(BlocwerkDbContext db, ClimbingSession session, DateTimeOffset now, CancellationToken ct = default) =>
         Forget(session, await LastSignAsync(db, session, now, ct));
 
+    /// <summary>When <see cref="CloseIfExpiredAsync"/> would close it if nothing more happened: the later of the day's end and the quiet limit.</summary>
+    public static async Task<DateTimeOffset> ClosesAtAsync(BlocwerkDbContext db, ClimbingSession session, DateTimeOffset now, CancellationToken ct = default)
+    {
+        var nextDay = new DateTimeOffset(session.StartedAt.UtcDateTime.Date, TimeSpan.Zero).AddDays(1);
+        var quiet = await LastSignAsync(db, session, now, ct) + ActivityGrouping.Gap;
+        return quiet > nextDay ? quiet : nextDay;
+    }
+
     private static bool IsQuiet(DateTimeOffset lastSign, DateTimeOffset now) => now - lastSign > ActivityGrouping.Gap;
 
     private static void Forget(ClimbingSession session, DateTimeOffset lastSign)
@@ -75,19 +83,21 @@ internal static class SessionClosing
         session.AutoClosed = true;
     }
 
-    // The last item logged on the session's wall in an unbroken chain from its start (no pause longer than the activity
-    // gap), else the start. What was logged on a later visit is not part of this session.
+    // The last item logged on the session's wall in an unbroken chain from its start, or from the climber's last "still
+    // climbing" (no pause longer than the activity gap), else that moment itself. What was logged on a later visit is not part of this session.
     private static async Task<DateTimeOffset> LastSignAsync(BlocwerkDbContext db, ClimbingSession session, DateTimeOffset now, CancellationToken ct)
     {
+        var from = session.KeptAt ?? session.StartedAt;
+
         // Past the filters, by explicit owner and wall: an admin removing the climber closes their session too.
         var logged = await db.Attempts
             .IgnoreQueryFilters()
             .Where(a => a.UserId == session.UserId && a.Boulder.WallId == session.WallId
-                && a.Timestamp >= session.StartedAt && a.Timestamp <= now)
+                && a.Timestamp >= from && a.Timestamp <= now)
             .Select(a => a.Timestamp)
             .ToListAsync(ct);
 
-        var last = session.StartedAt;
+        var last = from;
         foreach (var timestamp in logged.Order())
         {
             if (timestamp - last > ActivityGrouping.Gap)
