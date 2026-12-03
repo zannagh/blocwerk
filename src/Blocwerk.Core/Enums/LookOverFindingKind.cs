@@ -54,4 +54,10 @@ public enum LookOverFindingKind
     /// was marked: "Not moved" settles it, "It moved" marks the hold as changed and its boulders for review.
     /// </summary>
     SuspectedMove = 10,
+
+    /// <summary>
+    /// An old hold a scan update did not link: it stays on the wall exactly as it was, and is asked about like a hold that
+    /// was not found.
+    /// </summary>
+    ScanUnsure = 11,
 }

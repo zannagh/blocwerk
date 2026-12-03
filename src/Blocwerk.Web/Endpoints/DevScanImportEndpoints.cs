@@ -17,6 +17,7 @@ internal static class DevScanImportEndpoints
     public static void MapDevScanImport(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapPost("/api/dev/walls/{wallId:guid}/scan-import", ImportAsync);
+        endpoints.MapPost("/api/dev/walls/{wallId:guid}/scan-update", UpdateAsync);
         endpoints.MapPost("/api/dev/walls/{wallId:guid}/model-export-seed", SeedAsync);
     }
 
@@ -36,6 +37,26 @@ internal static class DevScanImportEndpoints
             return Results.Json(await importer.ImportAsync(request, ct));
         }
         catch (InvalidOperationException ex)
+        {
+            return Results.BadRequest(new { error = ex.Message });
+        }
+    }
+
+    /// <summary>Stages the scan's photos (<c>photo=NAME:col:row</c>, repeated) as an update of the wall itself, as its owner.</summary>
+    private static async Task<IResult> UpdateAsync(
+        Guid wallId, [FromQuery] string folder, [FromQuery] string[] photo, HttpContext http, [FromServices] ScanUpdateImporter importer, CancellationToken ct)
+    {
+        if (await DevWallUpdateSupport.BuildServiceAsync(http, wallId) is not { } run)
+        {
+            return Results.NotFound(new { error = "Wall not found." });
+        }
+
+        try
+        {
+            var positions = photo.Select(p => p.Split(':')).ToDictionary(p => p[0], p => (int.Parse(p[1]), int.Parse(p[2])));
+            return Results.Json(new { refreshId = await importer.ImportAsync(wallId, folder, positions, run.Service, run.OwnerId, ct) });
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or FormatException or IndexOutOfRangeException or Blocwerk.Core.Services.UserFacingException)
         {
             return Results.BadRequest(new { error = ex.Message });
         }

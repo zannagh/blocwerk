@@ -18,6 +18,7 @@ internal static partial class LookOverCopy
     {
         LookOverFindingKind.ReplacedByOther => "Other hold here",
         LookOverFindingKind.NotFound => "Not found again",
+        LookOverFindingKind.ScanUnsure => "Which hold is it?",
         LookOverFindingKind.PossiblyRemoved => "Possibly removed",
         LookOverFindingKind.UnsureMatch => "Unsure matches",
         LookOverFindingKind.SuspectedMove => "May have moved",
