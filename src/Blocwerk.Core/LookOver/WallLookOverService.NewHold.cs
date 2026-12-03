@@ -94,6 +94,7 @@ public sealed partial class WallLookOverService
         using var wallLock = WallHoldWriteLock.TryAcquire(
             finding.WallId, "Another update of this wall's holds (a clean-up, an outline upgrade, a merge or a wall update) is running. Try again in a moment.");
         var (old, replacement) = await PairAsync(db, finding, view, ct);
+        await EnsureNotGivenAsync(db, finding, replacement.Id, ct);
         var toMove = await MovingUnderLockAsync(db, old.Id, view, onlyThese, ct);
         var clearable = await ClearableAsync(db, finding, view, onlyThese ?? view.Boulders.Select(b => b.Id).ToHashSet(), ct);
         var (moved, _) = await HoldDuplicateService.MoveBouldersAsync(db, replacement, old, toMove, ct);

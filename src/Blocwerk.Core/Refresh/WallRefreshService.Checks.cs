@@ -33,7 +33,9 @@ public sealed partial class WallRefreshService
                 return [];
             }
 
-            var cards = await WallUpdateSessionService.ReadExceptionsAsync(db, sessionId);
+            var cards = (await WallUpdateSessionService.ReadExceptionsAsync(db, sessionId))
+                .Where(c => c.Kind != UpdateExceptionKind.ScanLinkProposal)
+                .ToList();
             var oldIds = cards.Select(c => c.OldHoldId).OfType<Guid>().ToList();
             var holds = await db.Holds.AsNoTracking().Where(h => oldIds.Contains(h.Id))
                 .Select(h => new { h.Id, h.Name, h.Color, OnCentre = h.WallPanel == null || (h.WallPanel.Col == 0 && h.WallPanel.Row == 0) })

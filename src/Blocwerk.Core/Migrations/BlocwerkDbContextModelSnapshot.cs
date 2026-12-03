@@ -4340,6 +4340,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("RelocationsProposedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("ScanModelId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("ShapeDone")
                         .HasColumnType("integer");
 

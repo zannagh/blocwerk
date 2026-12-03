@@ -102,9 +102,9 @@ public sealed partial class WallLookOverService
         {
             AnswerBoulders = f.AnswerBoulders,
             ClearedBoulders = f.ClearedBoulderIds?.Count ?? 0,
-            HoldKept = kept,
-            KeptAtUpdate = f.HoldKept,
-            CanReassign = kept && f.Status == LookOverFindingStatus.Open && access.CanMerge,
+            HoldKept = kept || (f.Kind == LookOverFindingKind.ScanUnsure && view.HoldId is not null),
+            KeptAtUpdate = f.HoldKept || f.Kind == LookOverFindingKind.ScanUnsure,
+            CanReassign = (kept || (f.Kind == LookOverFindingKind.ScanUnsure && view.HoldId is not null)) && f.Status == LookOverFindingStatus.Open && access.CanMerge,
             Covered = f.Covered,
             ClosedReason = f.ClosedReason,
             PanelId = f.PanelId,

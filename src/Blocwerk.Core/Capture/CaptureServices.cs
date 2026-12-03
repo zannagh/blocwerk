@@ -108,6 +108,7 @@ public static class CaptureServices
 
         // Experimental: the scan pipeline import and the model-export seed (reached only by development endpoints).
         services.AddScoped<ScanPipelineImporter>();
+        services.AddScoped<ScanUpdateImporter>();
         services.AddScoped<WallModelExportSeeder>();
         return services;
     }

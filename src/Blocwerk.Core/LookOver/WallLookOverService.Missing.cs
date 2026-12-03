@@ -51,6 +51,7 @@ public sealed partial class WallLookOverService
                 throw new UserFacingException("That hold is not on this photo any more. Reload the page.");
             }
 
+            await EnsureNotGivenAsync(db, finding, targetHoldId, ct);
             using var batch = BeginBatch(wallId);
             await ClaimForChangeAsync(db, finding, ct);
             try
@@ -172,10 +173,15 @@ public sealed partial class WallLookOverService
         var holds = await db.Holds.AsNoTracking()
             .Where(h => h.WallId == wallId && h.WallPanelId == panelId && !h.IsVirtual)
             .ToListAsync(ct);
+        var asked = await db.WallLookOverFindings
+            .Where(f => f.WallId == wallId && f.Status == LookOverFindingStatus.Open && f.Kind == LookOverFindingKind.ScanUnsure && f.HoldId != null)
+            .Select(f => f.HoldId!.Value)
+            .ToHashSetAsync(ct);
         return holds
             .Where(h => live.Contains((h.WallPanelId, h.Generation)))
             .Select(h => new PanelHold(
-                h.Id, h.X, h.Y, h.Radius, h.Color, h.Category, h.ShapePoints, h.IsVirtual, h.ShapeHoles, h.KeptUnconfirmedGeneration is not null, h.StackedOnHoldId))
+                h.Id, h.X, h.Y, h.Radius, h.Color, h.Category, h.ShapePoints, h.IsVirtual, h.ShapeHoles,
+                h.KeptUnconfirmedGeneration is not null || asked.Contains(h.Id), h.StackedOnHoldId))
             .ToList();
     }
 
