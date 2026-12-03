@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Assets.Manifest;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Services.ScanView;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -122,7 +123,20 @@ public sealed class AssetResolver(
             ?? await AssetFileLookups.TextureAsync(db, captureFiles, wallId, hash, ct)
             ?? await AssetFileLookups.MaskAsync(db, captureFiles, wallId, hash, ct)
             ?? await AssetFileLookups.SplatAsync(db, captureFiles, wallId, hash, ct)
-            ?? await AssetBlobLookups.VideoThumbnailAsync(db, wallId, hash, access, ct);
+            ?? await AssetBlobLookups.VideoThumbnailAsync(db, wallId, hash, access, ct)
+            ?? (access == AssetAccess.Member ? await ScanFileAsync(db, wallId, hash, ct) : null);
+    }
+
+    /// <summary>A file of the scan imagery, which fewer people may see than the wall's other assets (<see cref="ScanViewAccess"/>).</summary>
+    private async Task<ResolvedAsset?> ScanFileAsync(BlocwerkDbContext db, Guid wallId, byte[] hash, CancellationToken ct)
+    {
+        if (await AssetFileLookups.ScanFileAsync(db, captureFiles, wallId, hash, ct) is not { } file)
+        {
+            return null;
+        }
+
+        var user = await currentUserService.GetCurrentUserAsync();
+        return await ScanViewAccess.AllowsAsync(db, wallId, user.Id, kioskContext, ct) ? file : null;
     }
 
     /// <summary>

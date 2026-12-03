@@ -223,6 +223,7 @@ public static class CoreServices
         builder.Services.AddSingleton(builder.Configuration.GetSection(HybridZoomOptions.Section).Get<HybridZoomOptions>() ?? new HybridZoomOptions());
         builder.Services.AddSingleton<HybridZoomCache>();
         builder.Services.AddScoped<IHybridZoomService, HybridZoomService>();
+        builder.Services.AddScoped<Services.ScanView.IScanViewService, Services.ScanView.ScanViewService>();
 
         // Multi-view hold proposals: the first AVAILABLE detector wins (runner detection goes through the follow-up step).
         builder.Services.AddScoped<ICaptureHoldDetector, InAppCaptureHoldDetector>();

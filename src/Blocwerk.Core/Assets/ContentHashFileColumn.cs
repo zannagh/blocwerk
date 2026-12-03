@@ -23,5 +23,6 @@ public sealed record ContentHashFileColumn(Type Entity, string Path, string Hash
         new(typeof(WallGeometrySplat), nameof(WallGeometrySplat.MobileStoredPath), nameof(WallGeometrySplat.MobileSha256), InCaptureStore: true),
         new(typeof(WallGeometryTexture), nameof(WallGeometryTexture.StoredPath), nameof(WallGeometryTexture.Sha256), InCaptureStore: true),
         new(typeof(WallGeometryTexture), nameof(WallGeometryTexture.MaskStoredPath), nameof(WallGeometryTexture.MaskSha256), InCaptureStore: true),
+        new(typeof(WallScanFile), nameof(WallScanFile.StoredPath), nameof(WallScanFile.Sha256), InCaptureStore: true),
     ];
 }
