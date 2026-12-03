@@ -1,0 +1,52 @@
+@implements IDisposable
+@inject SessionState SessionState
+
+@* "Today's project" of the live session on this wall. Not the personal project mark, which stays until it is taken off. *@
+@if (SessionState.Current is { } session && session.WallId == WallId)
+{
+    <button type="button" class="session-project-btn @(IsProject ? "on" : "")" aria-pressed="@(IsProject ? "true" : "false")"
+            disabled="@busy" @onclick="ToggleAsync">@(IsProject ? "Today's project ✓" : "Today's project")</button>
+    @if (error is not null)
+    {
+        <p class="session-project-error" role="alert">@error</p>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid BoulderId { get; set; }
+
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+
+    private bool busy;
+    private string? error;
+
+    private bool IsProject => SessionState.Current?.Project?.BoulderId == BoulderId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        SessionState.Changed += OnChanged;
+        await SessionState.EnsureLoadedAsync();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task ToggleAsync()
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            error = await SessionState.SetProjectAsync(IsProject ? null : BoulderId);
+        }
+        catch (Exception)
+        {
+            error = "That was not saved. Please try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    public void Dispose() => SessionState.Changed -= OnChanged;
+}

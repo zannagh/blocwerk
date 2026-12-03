@@ -1,0 +1,167 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
+using Blocwerk.Web.State;
+using Microsoft.AspNetCore.Components;
+
+namespace Blocwerk.Web.Components.Pages.Sessions;
+
+/// <summary>The live session: how long it runs, today's project, what was logged, and its end.</summary>
+public partial class SessionPage
+{
+    private static readonly TimeSpan Tick = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan SoonBefore = TimeSpan.FromHours(1);
+
+    // Another device may end the session: read again every minute.
+    private const int TicksPerRefresh = 4;
+
+    private readonly CancellationTokenSource stop = new();
+    private List<SessionLoggedBoulder> logged = [];
+    private ClimbingSession? session;
+    private Guid? endedActivityId;
+    private bool loading = true;
+    private bool ending;
+    private string? error;
+
+    [Inject]
+    private SessionState SessionState { get; set; } = null!;
+
+    [Inject]
+    private IAttemptService Attempts { get; set; } = null!;
+
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
+    private TimeSpan Duration => DateTimeOffset.UtcNow - (session?.StartedAt ?? DateTimeOffset.UtcNow);
+
+    private string DurationText => Duration.TotalHours >= 1
+        ? $"{(int)Duration.TotalHours} h {Duration.Minutes} min"
+        : $"{Math.Max(0, Duration.Minutes)} min";
+
+    private bool ClosesSoon => session?.ClosesAt is { } closes && closes - DateTimeOffset.UtcNow < SoonBefore;
+
+    public async ValueTask DisposeAsync()
+    {
+        SessionState.Changed -= OnChanged;
+        await stop.CancelAsync();
+        stop.Dispose();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        SessionState.Changed += OnChanged;
+        await SessionState.RefreshAsync();
+        await ShowAsync();
+        loading = false;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ = TickAsync(stop.Token);
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        await ShowAsync();
+        StateHasChanged();
+    });
+
+    private async Task ShowAsync()
+    {
+        session = SessionState.Current;
+        if (session is not { } live)
+        {
+            logged = [];
+            return;
+        }
+
+        try
+        {
+            logged = SessionLoggedBoulder.From(await Attempts.GetMyAttemptsAsync(live.WallId), live.StartedAt);
+        }
+        catch (Exception)
+        {
+            // The list keeps what it showed; the next change reads it again.
+        }
+    }
+
+    private async Task TickAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(Tick);
+            for (var i = 1; await timer.WaitForNextTickAsync(ct); i++)
+            {
+                var refresh = i % TicksPerRefresh == 0 && session is not null;
+                await InvokeAsync(refresh ? RefreshQuietlyAsync : RenderAsync);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Left the page.
+        }
+    }
+
+    private Task RenderAsync()
+    {
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task RefreshQuietlyAsync()
+    {
+        try
+        {
+            await SessionState.RefreshAsync();
+        }
+        catch (Exception)
+        {
+            // The next round reads it again.
+        }
+    }
+
+    private async Task KeepAsync()
+    {
+        try
+        {
+            error = await SessionState.KeepAsync();
+        }
+        catch (Exception)
+        {
+            error = "That was not saved. Please try again.";
+        }
+    }
+
+    private async Task EndAsync()
+    {
+        ending = true;
+        error = null;
+        try
+        {
+            endedActivityId = await SessionState.FinishAsync();
+            if (endedActivityId is null)
+            {
+                Leave();
+            }
+        }
+        catch (Exception)
+        {
+            error = "The session was not ended. Please try again.";
+        }
+        finally
+        {
+            ending = false;
+        }
+    }
+
+    private void Leave()
+    {
+        endedActivityId = null;
+        Navigation.NavigateTo("/activity");
+    }
+}

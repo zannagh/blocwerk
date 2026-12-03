@@ -423,6 +423,11 @@ else
                 </details>
             }
 
+            @if (ShowsProjects && !_boulder.IsDraft && !_boulder.IsArchived)
+            {
+                <SessionProjectButton BoulderId="_boulder.Id" WallId="WallId" />
+            }
+
             <BoulderMarkToggles BoulderId="_boulder.Id" IsFavorite="_isFavorite" IsProject="_isProject"
                                 ShowProject="ShowsProjects" />
 

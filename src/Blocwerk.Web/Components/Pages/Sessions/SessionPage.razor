@@ -1,0 +1,95 @@
+@page "/session"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@implements IAsyncDisposable
+
+<PageTitle>Session - Blocwerk</PageTitle>
+
+<div class="session-page">
+    @if (loading)
+    {
+        <p class="loading">Loading…</p>
+    }
+    else if (session is null && endedActivityId is null)
+    {
+        <h1 class="page-title">Session</h1>
+        <p class="empty-day">No session is running.</p>
+        <a href="/activity" class="btn-secondary">Activity</a>
+    }
+    else if (session is not null)
+    {
+        <header class="session-head">
+            <div>
+                <h1 class="page-title">Session</h1>
+                <a href="/walls/@session.WallId" class="session-wall">@session.Wall?.Name</a>
+            </div>
+            <span class="session-duration" aria-label="@($"Running for {DurationText}")">@DurationText</span>
+        </header>
+
+        @if (ClosesSoon)
+        {
+            <section class="session-card">
+                <p class="session-hint">Nothing logged for a while. The session ends by itself at <LocalTime Value="@session.ClosesAt!.Value" Format="LocalTimeFormat.Time" />.</p>
+                <button type="button" class="btn-secondary" @onclick="KeepAsync">Still climbing</button>
+            </section>
+        }
+
+        <section class="session-card" aria-label="Today's project">
+            <h2>Today's project</h2>
+            @if (session.Project is { } project)
+            {
+                <div class="session-project">
+                    <span class="session-project-name">@project.Name</span>
+                    @if (!string.IsNullOrEmpty(project.Grade))
+                    {
+                        <span class="mini-grade">@project.Grade</span>
+                    }
+                    <a href="/walls/@project.WallId/boulders/@project.BoulderId" class="session-open">Open →</a>
+                </div>
+                <BoulderAttemptBar BoulderId="project.BoulderId" />
+            }
+            else
+            {
+                <a href="/walls/@session.WallId?view=boulders" class="session-set">+ Set project for the day</a>
+            }
+        </section>
+
+        <section class="session-card" aria-label="Logged so far">
+            <h2>Logged so far</h2>
+            @if (logged.Count == 0)
+            {
+                <p class="session-hint">Nothing yet.</p>
+            }
+            @foreach (var b in logged)
+            {
+                <a href="/walls/@session.WallId/boulders/@b.BoulderId" class="summary-row">
+                    <span class="summary-name">@b.Name</span>
+                    <span class="summary-meta">
+                        @if (!string.IsNullOrEmpty(b.Grade))
+                        {
+                            <span class="mini-grade">@b.Grade</span>
+                        }
+                        <span class="result-badge @b.Best.ToString().ToLowerInvariant()">@b.Best</span>
+                        @if (b.Tries > 1)
+                        {
+                            <span class="attempt-count">@b.Tries tries</span>
+                        }
+                    </span>
+                </a>
+            }
+        </section>
+
+        @if (error is not null)
+        {
+            <p class="session-hint" role="alert">@error</p>
+        }
+
+        <a href="/walls" class="session-all-walls">All walls</a>
+        <button type="button" class="session-end" disabled="@ending" @onclick="EndAsync">End session</button>
+    }
+
+    @if (endedActivityId is { } activityId)
+    {
+        <SessionEndSheet ActivityId="activityId" OnDone="Leave" />
+    }
+</div>
