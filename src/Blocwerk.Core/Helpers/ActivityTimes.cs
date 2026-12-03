@@ -6,12 +6,15 @@ using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.Helpers;
 
-/// <summary>Which start and end an activity has: Apple Health's, else an ended session's, else the logged items'.</summary>
+/// <summary>
+/// Which start and end an activity has: Apple Health's, else an ended session's, else the logged items'. Health times
+/// are for their owner only: whatever somebody else is shown passes <c>withHealth: false</c>.
+/// </summary>
 public static class ActivityTimes
 {
-    public static ActivityTimeSpan Of(Activity activity)
+    public static ActivityTimeSpan Of(Activity activity, bool withHealth = true)
     {
-        if (activity is { HealthStart: { } healthStart, HealthEnd: { } healthEnd })
+        if (withHealth && activity is { HealthStart: { } healthStart, HealthEnd: { } healthEnd })
         {
             return new ActivityTimeSpan(healthStart, healthEnd, ActivityTimeSource.Health);
         }

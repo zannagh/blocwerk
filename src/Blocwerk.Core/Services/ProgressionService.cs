@@ -144,7 +144,7 @@ public partial class ProgressionService : IProgressionService
     public async Task<UserProgression> GetProgressionAsync()
     {
         var user = await _currentUserService.GetCurrentUserAsync();
-        return await ComputeProgressionAsync(user.Id, user.ProgressionWindowDays, user.ProgressionGroupBy);
+        return await ComputeProgressionAsync(user.Id, user.ProgressionWindowDays, user.ProgressionGroupBy, ActivityDuration.Minutes);
     }
 
     public async Task<UserProgression> GetProgressionForUserAsync(Guid userId, int windowDays, ProgressionGroupBy groupBy)
@@ -159,10 +159,12 @@ public partial class ProgressionService : IProgressionService
             return new UserProgression(0, null, 0, windowDays, groupBy, []);
         }
 
-        return await ComputeProgressionAsync(userId, Math.Clamp(windowDays, 7, 365), groupBy);
+        Func<Activity, int> length = viewer.Id == userId ? ActivityDuration.Minutes : ActivityDuration.SharedMinutes;
+        return await ComputeProgressionAsync(userId, Math.Clamp(windowDays, 7, 365), groupBy, length);
     }
 
-    private async Task<UserProgression> ComputeProgressionAsync(Guid userId, int windowDays, ProgressionGroupBy groupBy)
+    private async Task<UserProgression> ComputeProgressionAsync(
+        Guid userId, int windowDays, ProgressionGroupBy groupBy, Func<Activity, int> length)
     {
         using var op = BlocwerkMetrics.TimeOperation("Progression.Get");
         try
@@ -206,7 +208,7 @@ public partial class ProgressionService : IProgressionService
 
             // Boulder is a rolling rating per bucket (smooth, continuous); training and volume are
             // per-period sums. Reuses the rows already loaded above.
-            var buckets = BuildBuckets(groupBy, cutoff, attempts, ascents, hangboard, pullups, activities);
+            var buckets = BuildBuckets(groupBy, cutoff, attempts, ascents, hangboard, pullups, activities, length);
 
             return new UserProgression(boulderScore, boulderGrade, trainingScore, windowDays, groupBy, buckets);
         }
@@ -692,7 +694,7 @@ public partial class ProgressionService : IProgressionService
 
             var volumeByUser = wallActivities
                 .GroupBy(a => a.UserId)
-                .ToDictionary(g => g.Key, g => g.Sum(ActivityDuration.Minutes));
+                .ToDictionary(g => g.Key, g => g.Sum(ActivityDuration.SharedMinutes));
 
             var entries = new List<WallLeaderboardEntry>(members.Count);
             foreach (var member in members)
@@ -885,7 +887,8 @@ public partial class ProgressionService : IProgressionService
         List<ExternalAscent> ascents,
         List<HangboardSession> hangboard,
         List<PullupSession> pullups,
-        List<Activity> activities)
+        List<Activity> activities,
+        Func<Activity, int> length)
     {
         var start = DateOnly.FromDateTime(cutoff.UtcDateTime.Date);
         var end = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime.Date);
@@ -903,7 +906,7 @@ public partial class ProgressionService : IProgressionService
             // Training/volume: only this period's own items.
             var bucketHang = hangboard.Where(h => h.Timestamp >= from && h.Timestamp < to).ToList();
             var bucketPull = pullups.Where(p => p.Timestamp >= from && p.Timestamp < to).ToList();
-            var bucketVolume = activities.Where(a => a.StartedAt >= from && a.StartedAt < to).Sum(ActivityDuration.Minutes);
+            var bucketVolume = activities.Where(a => a.StartedAt >= from && a.StartedAt < to).Sum(length);
 
             var bScore = CalculateBoulderScore(ratingAttempts, ratingAscents);
             var tScore = CalculateTrainingScore(bucketHang, bucketPull);
