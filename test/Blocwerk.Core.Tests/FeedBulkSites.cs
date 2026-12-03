@@ -38,6 +38,7 @@ internal static class FeedBulkSites
     [
         .. Handled(),
         .. Account(),
+        .. Health(),
         .. Workflow(),
         .. Gpu(),
     ];
@@ -103,6 +104,14 @@ internal static class FeedBulkSites
         Resync(Erase, typeof(AppleLink), 1, "the linked Apple ID deleted; the erasure scrubs every row addressed to the user"),
         Resync(Merge, typeof(AppleLink), 2, "the source's Apple ID moved or dropped; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Excluded("Services/ApiKeyService.Validation.cs", typeof(ApiKey), 1, "LastUsedAt stamp on validation"),
+    ];
+
+    // Health times and ratings are read by their owner only (the wall leaderboard leaves Health times out), and no feed row carries them.
+    private static IEnumerable<FeedBulkSite> Health() =>
+    [
+        Excluded("Services/Health/HealthDataRemoval.cs", typeof(Activity), 2, "Health times, the Health rating and Revision of a user-private activity (FeedCoverage: excluded)"),
+        Excluded("Services/Health/HealthTimeService.Write.cs", typeof(Activity), 2, "Health times, the Health rating and Revision of a user-private activity (FeedCoverage: excluded)"),
+        Excluded("Services/Health/HealthTimeService.cs", typeof(User), 3, "User.HealthSyncSince only (opt-in, opt-out and a no-op row lock): the owner's own setting, not among UserProfileFeedMapper's columns"),
     ];
 
     private static IEnumerable<FeedBulkSite> Workflow() =>
