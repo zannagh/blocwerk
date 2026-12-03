@@ -53,12 +53,27 @@ public class Activity
     /// </summary>
     public DateTimeOffset? TimedEnd { get; set; }
 
-    /// <summary>Where the length comes from when <see cref="DurationMinutes"/> is null.</summary>
+    /// <summary>
+    /// What <see cref="TimedStart"/> and <see cref="TimedEnd"/> are; never Health, whose times are kept beside them
+    /// (see <see cref="Helpers.ActivityTimes"/>), so removing those gives these back.
+    /// </summary>
     public ActivityTimeSource TimeSource { get; set; }
+
+    /// <summary>Start of a workout from Apple Health, sent by the climber's phone after they opted in; wins over the session's.</summary>
+    public DateTimeOffset? HealthStart { get; set; }
+
+    /// <summary>End of that workout; set together with <see cref="HealthStart"/>.</summary>
+    public DateTimeOffset? HealthEnd { get; set; }
+
+    /// <summary>Goes up when the row changes, so a phone can tell that what it matched is out of date.</summary>
+    public int Revision { get; set; }
 
     /// <summary>How hard it felt, 1 to 10 (see <see cref="Helpers.EffortScale"/>). Null when not rated.</summary>
     public int? Effort { get; set; }
 
     /// <summary>Where <see cref="Effort"/> came from; null exactly when it is.</summary>
     public ActivityEffortSource? EffortSource { get; set; }
+
+    /// <summary>How good it was, 1 to 5 (see <see cref="Helpers.SessionRatingScale"/>). Null when not rated.</summary>
+    public int? SessionRating { get; set; }
 }

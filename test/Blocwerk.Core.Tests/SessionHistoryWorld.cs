@@ -17,7 +17,7 @@ internal sealed class SessionHistoryWorld : IDisposable
 {
     public static readonly DateTimeOffset Evening = new(2026, 3, 10, 18, 0, 0, TimeSpan.Zero);
 
-    private Guid boulderId;
+    public Guid BoulderId { get; private set; }
 
     private SessionHistoryWorld(WallTestHarness harness)
     {
@@ -42,7 +42,7 @@ internal sealed class SessionHistoryWorld : IDisposable
         var boulder = new Boulder { WallId = world.Harness.WallId, Name = "Traverse", CreatedByUserId = world.Harness.Owner.Id };
         db.Boulders.Add(boulder);
         await db.SaveChangesAsync();
-        world.boulderId = boulder.Id;
+        world.BoulderId = boulder.Id;
         return world;
     }
 
@@ -63,7 +63,7 @@ internal sealed class SessionHistoryWorld : IDisposable
         db.Attempts.Add(new Attempt
         {
             UserId = Harness.Owner.Id,
-            BoulderId = boulderId,
+            BoulderId = BoulderId,
             Type = AttemptType.Send,
             Timestamp = at,
             ActivityId = activityId,
@@ -90,6 +90,15 @@ internal sealed class SessionHistoryWorld : IDisposable
     {
         Harness.ActingUser = user;
         return new MeSessionFinishController(Sessions, Progression)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = DeviceKeyTestPrincipals.Device() } },
+        };
+    }
+
+    public MeSessionEditController EditController(User user)
+    {
+        Harness.ActingUser = user;
+        return new MeSessionEditController(Sessions)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = DeviceKeyTestPrincipals.Device() } },
         };

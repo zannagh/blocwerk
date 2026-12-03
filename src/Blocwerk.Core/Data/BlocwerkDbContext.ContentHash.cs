@@ -6,7 +6,10 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Blocwerk.Core.Data;
 
-/// <summary>Stamps the blobs' content hashes before every save (see <see cref="ContentHashStamp"/>).</summary>
+/// <summary>
+/// What every save does first: stamps the blobs' content hashes (see <see cref="ContentHashStamp"/>) and counts up changed
+/// activities (see <see cref="ActivityRevision"/>).
+/// </summary>
 public partial class BlocwerkDbContext
 {
     private readonly ContentHashCarries contentHashCarries = new();
@@ -17,6 +20,7 @@ public partial class BlocwerkDbContext
         try
         {
             ContentHashStamp.Apply(ChangeTracker, contentHashCarries);
+            ActivityRevision.Apply(ChangeTracker);
             BoulderVariantPromotion.Apply(this);
             return base.SaveChanges(acceptAllChangesOnSuccess);
         }
@@ -32,6 +36,7 @@ public partial class BlocwerkDbContext
         try
         {
             ContentHashStamp.Apply(ChangeTracker, contentHashCarries);
+            ActivityRevision.Apply(ChangeTracker);
             await BoulderVariantPromotion.ApplyAsync(this, cancellationToken);
             return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }

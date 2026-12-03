@@ -11,4 +11,7 @@ public enum ActivityTimeSource
 
     /// <summary>The start and end of the live session(s) the climber ended.</summary>
     LiveSession = 1,
+
+    /// <summary>A workout in Apple Health. Computed from the Health columns, never stored as the source.</summary>
+    Health = 2,
 }

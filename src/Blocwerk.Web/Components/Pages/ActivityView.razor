@@ -43,6 +43,7 @@
         </div>
 
         <EffortPicker Value="_activity.Effort" Disabled="_savingEffort" OnPick="SaveEffort" />
+        <SessionRatingPicker Value="_activity.SessionRating" Disabled="_savingEffort" OnPick="SaveRating" />
 
         @if (_activity.Boulders.Count > 0)
         {
@@ -121,16 +122,23 @@
         _loading = false;
     }
 
-    private string DurationHint() => _activity?.TimeSource == ActivityTimeSource.LiveSession
-        ? "taken from your session's start and end — set it to override"
-        : "auto-estimated from the span of logged items — set it to override";
+    private string DurationHint() => _activity?.TimeSource switch
+    {
+        ActivityTimeSource.Health => "taken from a workout in Apple Health — set it to override",
+        ActivityTimeSource.LiveSession => "taken from your session's start and end — set it to override",
+        _ => "auto-estimated from the span of logged items — set it to override",
+    };
 
-    private async Task SaveEffort(int? effort)
+    private Task SaveEffort(int? effort) => SaveMark(() => ProgressionService.UpdateActivityEffortAsync(ActivityId, effort));
+
+    private Task SaveRating(int? rating) => SaveMark(() => ProgressionService.UpdateActivityRatingAsync(ActivityId, rating));
+
+    private async Task SaveMark(Func<Task> save)
     {
         _savingEffort = true;
         try
         {
-            await ProgressionService.UpdateActivityEffortAsync(ActivityId, effort);
+            await save();
             _activity = await ProgressionService.GetActivityAsync(ActivityId);
         }
         catch (InvalidOperationException)

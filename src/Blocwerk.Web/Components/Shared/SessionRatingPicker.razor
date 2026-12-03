@@ -1,0 +1,23 @@
+<div class="session-rating">
+    <span class="session-rating-title">Session rating</span>
+    <div class="session-rating-row" role="group" aria-label="Session rating, 1 to 5 stars">
+        <StarRating Value="@(Value ?? 0)" OnRate="Pick" />
+        <span class="session-rating-current" aria-live="polite">@(Value is { } rated ? $"{rated} of 5" : "Not rated")</span>
+        @if (Value is not null)
+        {
+            <button type="button" class="session-rating-clear" disabled="@Disabled" @onclick="() => OnPick.InvokeAsync(null)">Clear</button>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The current rating, or null when not rated.</summary>
+    [Parameter] public int? Value { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Raised with the tapped rating, or null for Clear.</summary>
+    [Parameter] public EventCallback<int?> OnPick { get; set; }
+
+    private Task Pick(int rating) => Disabled ? Task.CompletedTask : OnPick.InvokeAsync(rating);
+}

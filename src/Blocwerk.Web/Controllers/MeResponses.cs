@@ -5,7 +5,14 @@ namespace Blocwerk.Web.Controllers;
 /// EF entity carrying <c>User</c>/<c>Wall</c>/<c>Boulder</c> navigation properties: serializing
 /// those directly would either cycle or hand the caller rows belonging to other users.
 /// </summary>
-public record SessionResponse(Guid Id, Guid WallId, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, string? WallName = null);
+public record SessionResponse(
+    Guid Id,
+    Guid WallId,
+    DateTimeOffset StartedAt,
+    DateTimeOffset? EndedAt,
+    string? WallName = null,
+    SessionProjectResponse? Project = null,
+    DateTimeOffset? ClosesAt = null);
 
 public record AttemptResponse(
     Guid Id,
@@ -51,7 +58,8 @@ public record ActivitySummaryResponse(
     string? WallName,
     string? GymName = null,
     int? Effort = null,
-    string? EffortSource = null);
+    string? EffortSource = null,
+    int? SessionRating = null);
 
 public record ActivityDetailResponse(
     Guid Id,
@@ -64,7 +72,9 @@ public record ActivityDetailResponse(
     string? WallName,
     string? GymName = null,
     int? Effort = null,
-    string? EffortSource = null);
+    string? EffortSource = null,
+    string TimeSource = "Events",
+    int? SessionRating = null);
 
 public record ProgressionBucketResponse(
     DateOnly Start,

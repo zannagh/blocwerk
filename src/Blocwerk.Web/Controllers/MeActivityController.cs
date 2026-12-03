@@ -17,7 +17,7 @@ namespace Blocwerk.Web.Controllers;
 /// <summary>
 /// The Activity page's own edits and its day panel for the companion app, through the page's
 /// <see cref="IProgressionService"/> calls: the progression window and grouping (saved per user, as the page saves them),
-/// an activity's duration and effort rating, and the summary of any day, also one outside the progression window.
+/// an activity's duration, effort and session rating, and the summary of any day, also one outside the progression window.
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. The read takes the feed's rate limit, the edits the per-key write limit.
@@ -114,6 +114,31 @@ public sealed class MeActivityController : ControllerBase
         try
         {
             await progression.UpdateActivityEffortAsync(activityId, request.Effort);
+        }
+        catch (InvalidOperationException)
+        {
+            // "Activity not found": also someone else's activity.
+            return NotFound(new ApiErrorResponse("Activity not found."));
+        }
+
+        return await progression.GetActivityAsync(activityId) is { } detail
+            ? Ok(detail.ToResponse())
+            : NotFound(new ApiErrorResponse("Activity not found."));
+    }
+
+    /// <summary>Sets or clears (<c>rating: null</c>) how good one of the caller's activities was, and answers the activity.</summary>
+    [HttpPut("activities/{activityId:guid}/rating")]
+    [DeviceKeyWriteRateLimit]
+    public async Task<IActionResult> SetRating(Guid activityId, [FromBody] ActivityRatingRequest request)
+    {
+        if (request.Rating is { } rating && !SessionRatingScale.IsValid(rating))
+        {
+            return BadRequest(new ApiErrorResponse($"rating must be {SessionRatingScale.Min} to {SessionRatingScale.Max}, or null."));
+        }
+
+        try
+        {
+            await progression.UpdateActivityRatingAsync(activityId, request.Rating);
         }
         catch (InvalidOperationException)
         {
