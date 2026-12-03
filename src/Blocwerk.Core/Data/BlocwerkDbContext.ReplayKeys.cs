@@ -33,6 +33,13 @@ public partial class BlocwerkDbContext
 
         modelBuilder.Entity<ClimbingSession>(entity =>
         {
+            // Two requests closing one session: only one save wins, so it enters the history once.
+            entity.Property(s => s.EndedAt).IsConcurrencyToken();
+            entity.HasOne(s => s.Activity)
+                .WithMany()
+                .HasForeignKey(s => s.ActivityId)
+                .OnDelete(DeleteBehavior.SetNull);
+            entity.HasIndex(s => s.ActivityId);
             entity.HasIndex(s => s.UserId);
             entity.HasIndex(s => new { s.UserId, s.ClientRequestId })
                 .IsUnique()
