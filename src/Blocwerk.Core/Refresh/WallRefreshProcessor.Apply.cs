@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
@@ -84,9 +85,15 @@ public sealed partial class WallRefreshProcessor
     /// </summary>
     private async Task CheckLooksAsync(Guid wallId, CancellationToken ct)
     {
-        await using var db = dbContextFactory.CreateDbContext();
-        var marked = await LookOver.UnchangedLooks.MarkAsync(db, wallId, logger, ct);
-        logger.LogInformation("{Count} holds the update of wall {WallId} could not find look unchanged", marked, wallId);
+        try
+        {
+            var marked = await LookOver.UnchangedLooks.MarkOnceAsync(() => Task.FromResult<BlocwerkDbContext>(dbContextFactory.CreateDbContext()), wallId, logger, ct);
+            logger.LogInformation("{Count} holds the update of wall {WallId} could not find look unchanged (null: a check was running)", marked, wallId);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Could not tell which holds the update of wall {WallId} could not find look unchanged; the look-over tries again", wallId);
+        }
     }
 
     private async Task<bool> PromotedAsync(WallRefresh refresh, CancellationToken ct)

@@ -18,6 +18,9 @@ public sealed partial class LookOverListing
     /// <summary>How many old holds have to lie on one new hold to be asked about together.</summary>
     public const int OnOneHoldAtLeast = 3;
 
+    /// <summary>Gets how many scan questions are open: each leaves the old hold and the scan's guess on the wall as two holds.</summary>
+    public int OpenScanQuestions => Findings.Count(f => f is { Kind: LookOverFindingKind.ScanUnsure, Status: LookOverFindingStatus.Open });
+
     /// <summary>Gets a value indicating whether it is still being worked out which open holds look unchanged.</summary>
     public bool CheckingLooks => Findings.Any(f => f is { LookPending: true, Status: LookOverFindingStatus.Open });
 

@@ -2,7 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
-using System.Collections.Concurrent;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +17,11 @@ namespace Blocwerk.Core.LookOver;
 /// </summary>
 public sealed partial class WallLookOverService
 {
-    private static readonly ConcurrentDictionary<Guid, bool> LooksBeingChecked = new();
+    /// <summary>
+    /// Gets or sets what runs on the bulk keep's own context just before it claims a finding: tests put a competing
+    /// answer there, given between the load and the claim.
+    /// </summary>
+    internal Func<BlocwerkDbContext, Guid, Task>? BeforeClaim { get; set; }
 
     /// <inheritdoc/>
     public async Task<LookOverBulkResult> KeepUnchangedAsync(Guid wallId, IReadOnlyCollection<Guid> findingIds, CancellationToken ct = default)
@@ -37,6 +41,11 @@ public sealed partial class WallLookOverService
             var settled = 0;
             foreach (var finding in open.Where(f => views[f.Id] is { HoldKept: true, Boulders.Count: 0 }))
             {
+                if (BeforeClaim is { } before)
+                {
+                    await before(db, finding.Id);
+                }
+
                 if (await ClaimAsync(db, finding.Id, LookOverFindingStatus.Open, ct))
                 {
                     await SettleAsync(db, finding, views[finding.Id], access.UserId, ct);
@@ -55,30 +64,19 @@ public sealed partial class WallLookOverService
 
     /// <summary>
     /// Works out in the background, on its own context, which holds look unchanged when the list found some not
-    /// worked out yet: the list does not wait for it. One run per wall at a time; a failure is logged only.
+    /// worked out yet: the list does not wait for it. Not when a check of the wall runs already (the apply's, say);
+    /// a failure is logged only.
     /// </summary>
-    private void CheckLooksInBackground(Guid wallId)
-    {
-        if (!LooksBeingChecked.TryAdd(wallId, true))
-        {
-            return;
-        }
-
+    private void CheckLooksInBackground(Guid wallId) =>
         _ = Task.Run(async () =>
         {
             try
             {
-                await using var db = await dbContextFactory.CreateDbContextAsync();
-                await UnchangedLooks.MarkAsync(db, wallId, logger, CancellationToken.None);
+                await UnchangedLooks.MarkOnceAsync(() => dbContextFactory.CreateDbContextAsync(), wallId, logger, CancellationToken.None);
             }
             catch (Exception ex)
             {
                 logger.LogWarning(ex, "Could not tell in the background which holds look unchanged on wall {WallId}", wallId);
             }
-            finally
-            {
-                LooksBeingChecked.TryRemove(wallId, out _);
-            }
         });
-    }
 }

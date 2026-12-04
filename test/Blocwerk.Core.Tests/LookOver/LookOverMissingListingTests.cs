@@ -124,6 +124,14 @@ public class LookOverMissingListingTests
         Assert.Equal([onBoulder.Id, changed.Id], listing.MissingAlone(null).Select(f => f.Id));
         Assert.Equal([onBoulder.Id], listing.MissingAlone(Crimp.Id).Select(f => f.Id));
 
+        // Finishing with scan questions open is said plainly: they leave two holds where there may be one.
+        Assert.Null(LookOverCopy.ScanQuestionsLeft(listing.OpenScanQuestions));
+        var scan = Missing(0.9, 0.9) with { Kind = LookOverFindingKind.ScanUnsure };
+        var withScan = new LookOverListing();
+        withScan.Take([a, scan]);
+        Assert.Equal(1, withScan.OpenScanQuestions);
+        Assert.StartsWith("1 scan question is still open.", LookOverCopy.ScanQuestionsLeft(withScan.OpenScanQuestions));
+
         // The deck asks the group once, where its first hold would be, and counts it as one question.
         var group = Assert.Single(listing.Groups(null));
         Assert.Equal((LookOverGroupKind.LookUnchanged, a.Id), (group.Kind, group.First.Id));

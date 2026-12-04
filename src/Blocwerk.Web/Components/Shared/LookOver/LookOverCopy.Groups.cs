@@ -19,6 +19,12 @@ internal static partial class LookOverCopy
     public const string OnOneHoldHint =
         "Usually one big new hold, such as a board or a volume, where there were several small ones. No boulder uses them. Open any one to answer it alone.";
 
+    /// <summary>What open scan questions mean once the look-over is finished without them; null when none is open.</summary>
+    public static string? ScanQuestionsLeft(int count) => count == 0
+        ? null
+        : $"{(count == 1 ? "1 scan question is" : $"{count} scan questions are")} still open. Until one is answered, its old hold stays on the wall "
+            + "as it was, with its boulders, and the hold the scan guessed stays as a hold of its own: two holds where there may be one.";
+
     /// <summary>The title of the group of unchanged-looking holds.</summary>
     public static string UnchangedTitle(int count) => $"{PlainCopy.Plural(count, "hold")} that look unchanged";
 

@@ -118,7 +118,7 @@ public sealed partial class WallLookOverService
             DiscardReason = f.DiscardReason,
             Overlap = f.Overlap ?? 0,
             LooksUnchanged = f.LooksUnchanged == true,
-            LookPending = f is { LooksUnchanged: null, Kind: LookOverFindingKind.NotFound, Status: LookOverFindingStatus.Open, HoldKept: true, BouldersAtApply: 0 },
+            LookPending = UnchangedLooks.Pending(f),
         };
 
     private static LookOverFindingView ToView(
