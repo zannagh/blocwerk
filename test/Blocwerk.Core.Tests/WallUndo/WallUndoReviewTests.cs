@@ -98,5 +98,20 @@ public class WallUndoReviewTests
         Assert.Equal(WallUndoModelKind.Hidden, (await s.UndoAsync()).Model);
     }
 
+    [Fact]
+    public async Task TheAnswerToTheDevice_SaysTheBoulderIsHistoric()
+    {
+        using var s = await UndoScenario.UpdatedAsync();
+        var id = Guid.NewGuid();
+
+        var result = await Offline(s).Create(new CreateBoulderRequest
+        {
+            Id = id, WallId = s.WallId, Name = "Set offline", Holds = [new BoulderHoldDto { HoldId = s.Old[0] }],
+        });
+
+        var body = System.Text.Json.JsonSerializer.Serialize(Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Contains("\"isHistoric\":true", body);
+    }
+
     private static OfflineBouldersController Offline(UndoScenario s) => new(s.H.BoulderService, s.H.CurrentUser);
 }

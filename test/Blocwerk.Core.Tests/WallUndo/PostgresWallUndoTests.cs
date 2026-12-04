@@ -151,6 +151,51 @@ public class PostgresWallUndoTests
         await s.H.BoulderService.CreateBoulderAsync(s.WallId, "Meanwhile", null, [new(s.TwinId)]).WaitAsync(TimeSpan.FromSeconds(20));
     }
 
+    [PostgresFact]
+    public async Task ABoulderSavedDuringTheUpdatesSave_NeitherDeadlocks()
+    {
+        Data.BlocwerkDbContext? save = null;
+        Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? held = null;
+        var plain = Guid.Empty;
+        var update = Task.Run(() => UndoScenario.UpdatedAsync(postgres: PostgresTestDatabase.Create(), beforeUpdate: async x =>
+        {
+            save = x.H.CreateContext();
+            held = await WallVersionLock.ShareAsync(save, x.WallId);
+            plain = x.Plain;
+        }));
+        while (held is null && !update.IsCompleted)
+        {
+            await Task.Delay(50);
+        }
+
+        // The update saves meanwhile; then this save writes a boulder the update also writes.
+        await Task.Delay(2000);
+        (await save!.Boulders.SingleAsync(b => b.Id == plain)).Name = "Renamed meanwhile";
+        await save.SaveChangesAsync().WaitAsync(TimeSpan.FromSeconds(30));
+        await held!.CommitAsync();
+        await save.DisposeAsync();
+
+        using var s = await update.WaitAsync(TimeSpan.FromSeconds(60));
+        Assert.Equal("Renamed meanwhile", (await s.BoulderAsync(s.Plain)).Name);
+        Assert.Equal(3, (await s.BoulderAsync(s.Plain)).Generation);
+    }
+
+    [PostgresFact]
+    public async Task ArchivingDuringAnUndo_Waits_AndIsKept()
+    {
+        using var s = await UndoScenario.UpdatedAsync(postgres: PostgresTestDatabase.Create());
+        await using var undo = s.H.CreateContext();
+        await using var transaction = await undo.Database.BeginTransactionAsync();
+        await WallVersionLock.TakeAsync(undo, s.WallId, CancellationToken.None);
+
+        var archive = Task.Run(() => s.H.BoulderService.ArchiveBoulderAsync(s.Frozen));
+        await Task.Delay(1500);
+        Assert.False(archive.IsCompleted);
+        await transaction.CommitAsync();
+        await archive;
+        Assert.True((await s.BoulderAsync(s.Frozen)).IsArchived);
+    }
+
     private static WallGeometryModel Model(Guid wallId, int days, bool active) => new()
     {
         WallId = wallId, Json = "{}", Source = "test", SchemaVersion = 1, IsActive = active, CreatedAt = DateTimeOffset.UtcNow.AddDays(days),
