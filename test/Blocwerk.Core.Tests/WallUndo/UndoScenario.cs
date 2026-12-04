@@ -19,7 +19,9 @@ namespace Blocwerk.Core.Tests.WallUndo;
 /// </summary>
 internal sealed class UndoScenario : IDisposable
 {
-    public WallTestHarness H { get; } = new();
+    private UndoScenario(PostgresTestDatabase? postgres) => H = new WallTestHarness(postgres);
+
+    public WallTestHarness H { get; }
 
     public Guid WallId { get; private set; }
 
@@ -39,9 +41,9 @@ internal sealed class UndoScenario : IDisposable
 
     public Guid UndonePanelId { get; private set; }
 
-    public static async Task<UndoScenario> UpdatedAsync(bool newCell = false)
+    public static async Task<UndoScenario> UpdatedAsync(bool newCell = false, PostgresTestDatabase? postgres = null)
     {
-        var s = new UndoScenario();
+        var s = new UndoScenario(postgres);
         await s.SeedAsync();
         await s.PromoteAsync(newCell);
         return s;
