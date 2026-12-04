@@ -89,7 +89,7 @@ internal static class RefreshDecisions
             DecisionsVersion = decisions.Version,
             PossiblyRemovedHolds = decisions.Exceptions.Count(e => e.Kind == UpdateExceptionKind.PossiblyRemoved),
             ReplacedHolds = decisions.Exceptions.Count(e => e.Kind == UpdateExceptionKind.ReplacedByOther),
-            ChecksOpen = decisions.Exceptions.Count(e => e.Status == UpdateExceptionStatus.Pending),
+            ChecksOpen = decisions.Exceptions.Count(e => e.Status == UpdateExceptionStatus.Pending && e.Kind != UpdateExceptionKind.ScanLinkProposal),
         };
 
     /// <summary>The decisions in the shape the summary is worked out from.</summary>
