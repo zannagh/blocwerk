@@ -10,6 +10,9 @@ using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.ScanView;
 using Blocwerk.Core.Tests.ScanCarry;
+using Blocwerk.Core.WallUndo;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests.ScanImport.Viewer;
 
@@ -51,6 +54,13 @@ internal sealed class ScanViewerScenario : IDisposable
     {
         var harness = new WallTestHarness(postgres);
         var wall = await ScanUpdateWall.SeedAsync(harness);
+
+        // The wall's model is older than its scans, as on a real wall: undo hides a model made within a day of the update.
+        await using (var db = harness.CreateContext())
+        {
+            (await db.WallGeometryModels.SingleAsync(m => m.Id == wall.ModelId)).CreatedAt = DateTimeOffset.UtcNow.AddDays(-30);
+            await db.SaveChangesAsync();
+        }
         return new ScanViewerScenario(harness, wall, files);
     }
 
@@ -73,6 +83,26 @@ internal sealed class ScanViewerScenario : IDisposable
     }
 
     public Task DiscardAsync() => Wall.Service.DiscardAsync(WallId);
+
+    /// <summary>Undoes the last applied update, as the undo card does.</summary>
+    public async Task UndoAsync()
+    {
+        var undo = new WallUndoService(Harness.DbContextFactory, Harness.CurrentUser, NullLogger<WallUndoService>.Instance);
+        var preview = (await undo.PreviewAsync(WallId))!;
+        await undo.UndoAsync(WallId, preview.RecordId, preview.Version);
+    }
+
+    /// <summary>Runs the capture sweep with no grace for orphans and no dry run.</summary>
+    public Task SweepAsync() =>
+        new WallCaptureSweeper(Harness.RootContextFactory, Store, new WallCapturePipelineOptions { OrphanGrace = TimeSpan.Zero, RetentionDryRun = false }, NullLogger<WallCaptureSweeper>.Instance)
+            .SweepAsync(CancellationToken.None);
+
+    /// <summary>The stored names the scan view rows point at.</summary>
+    public async Task<List<string>> ReferencedFilesAsync()
+    {
+        await using var db = Harness.CreateContext();
+        return await db.WallScanFiles.Select(f => f.StoredPath).ToListAsync();
+    }
 
     /// <summary>What the owner's viewer gets.</summary>
     public Task<ScanViewDocument?> ReadAsync() => new ScanViewService(Harness.DbContextFactory, Harness.CurrentUser).GetAsync(WallId);

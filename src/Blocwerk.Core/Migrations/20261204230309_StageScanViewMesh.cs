@@ -24,9 +24,7 @@ namespace Blocwerk.Core.Migrations
             migrationBuilder.CreateIndex(
                 name: "IX_WallScanMeshes_GeometryModelId",
                 table: "WallScanMeshes",
-                column: "GeometryModelId",
-                unique: true,
-                filter: "\"UpdateSessionId\" IS NULL");
+                column: "GeometryModelId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_WallScanMeshes_UpdateSessionId",
@@ -46,6 +44,19 @@ namespace Blocwerk.Core.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Back to one mesh per model: keep each model's live one (the newest of an applied, not undone update, or
+            // one that came with no update), as ScanViewLiveMesh picks it; staged, replaced and undone versions go.
+            migrationBuilder.Sql("""
+                DELETE FROM "WallScanMeshes" WHERE "Id" NOT IN (
+                    SELECT DISTINCT ON (k."GeometryModelId") k."Id"
+                    FROM "WallScanMeshes" k
+                    LEFT JOIN "WallUpdateSessions" s ON s."Id" = k."UpdateSessionId"
+                    WHERE k."UpdateSessionId" IS NULL
+                        OR (s."Status" = 1 AND NOT EXISTS (
+                            SELECT 1 FROM "WallUpdateRecords" r WHERE r."SessionId" = k."UpdateSessionId" AND r."UndoneAt" IS NOT NULL))
+                    ORDER BY k."GeometryModelId", COALESCE(s."ClosedAt", k."CreatedAt") DESC, k."CreatedAt" DESC);
+                """);
+
             migrationBuilder.DropForeignKey(
                 name: "FK_WallScanMeshes_WallUpdateSessions_UpdateSessionId",
                 table: "WallScanMeshes");

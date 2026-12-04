@@ -38,8 +38,12 @@ public sealed class WallCaptureSweeper(
     WallCapturePipelineOptions options,
     ILogger<WallCaptureSweeper> logger)
 {
-    // .json: the textures' source-view maps (nothing else in the capture store is JSON); .spz: photo-real scenes
-    private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".mp4", ".mov", ".m4v", ".json", ".zip", ".prep", ".upl", ".spz", Geometry.Sparse.SparseCloudFile.Extension };
+    // .json: the textures' source-view maps (nothing else in the capture store is JSON); .spz: photo-real scenes;
+    // .webp and .bwm: the zoom tiles and mesh pieces of the scan imagery
+    private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".mp4", ".mov", ".m4v", ".json", ".zip", ".prep", ".upl", ".spz", ".webp", ".bwm", Geometry.Sparse.SparseCloudFile.Extension,
+    };
 
     private long freedBytes;
 
@@ -53,6 +57,12 @@ public sealed class WallCaptureSweeper(
         var results = await Runners.GpuJobQueue.DropAgedResultsAsync(dbContextFactory, files, options, now, logger, ct);
         var imports = await ImportStagingRetention.RunAsync(files, options, now, logger, ct);
         var scans = await ScanUploadRetention.RunAsync(dbContextFactory, files, options, now, logger, ct);
+        var scanMeshes = await Retention.ScanViewRetention.RunAsync(dbContextFactory, ct);
+        if (scanMeshes > 0)
+        {
+            logger.LogInformation("Capture sweep dropped {Count} scan mesh(es) of discarded or undone updates", scanMeshes);
+        }
+
         var orphans = await SweepOrphansAsync(now, ct);
         var result = new CaptureSweepResult(drafts, expired, orphans)
         {

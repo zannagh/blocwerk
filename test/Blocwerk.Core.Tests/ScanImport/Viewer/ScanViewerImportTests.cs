@@ -48,7 +48,7 @@ public sealed class ScanViewerImportTests
     [SkippableTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ALaterScan_ReplacesTheLiveMesh_WhenItsUpdateIsApplied(bool postgres)
+    public async Task ALaterScan_ReplacesTheLiveMesh_WhenItsUpdateIsApplied_AndTheEarlierStaysAsAVersion(bool postgres)
     {
         Skip.If(postgres && !PostgresTestDatabase.Enabled, PostgresTestDatabase.SkipReason);
         using var s = await ScanViewerScenario.CreateAsync(postgres ? PostgresTestDatabase.Create() : null);
@@ -60,11 +60,11 @@ public sealed class ScanViewerImportTests
         Assert.Equal(Hex(PhotoB), Assert.Single(document.Panels).PhotoSha);
         Assert.Equal(128, document.Mesh!.TextureWidth);
         await using var db = s.Harness.CreateContext();
-        Assert.Equal(128, (await db.WallScanMeshes.SingleAsync()).TextureWidth);
+        Assert.Equal(new[] { 64, 128 }, (await db.WallScanMeshes.Select(m => m.TextureWidth).ToListAsync()).Order());
     }
 
     [Fact]
-    public async Task ADiscardedUpdate_TakesItsTilesAndMesh_AndTheLiveOnesStay()
+    public async Task ADiscardedUpdate_ShowsNothing_AndTheSweepTakesItsMeshAndFiles()
     {
         using var s = await ScanViewerScenario.CreateAsync();
         await ImportAndApplyAsync(s, PhotoA, 64);
@@ -76,9 +76,11 @@ public sealed class ScanViewerImportTests
         var document = (await s.ReadAsync())!;
         Assert.Equal(Hex(PhotoA), Assert.Single(document.Panels).PhotoSha);
         Assert.Equal(64, document.Mesh!.TextureWidth);
+        await s.SweepAsync();
         await using var db = s.Harness.CreateContext();
         Assert.Single(await db.WallScanMeshes.ToListAsync());
         Assert.Single(await db.WallScanZooms.ToListAsync());
+        Assert.Equal((await s.ReferencedFilesAsync()).Order(), s.StoredFiles().Order());
     }
 
     [Fact]

@@ -12,6 +12,18 @@ internal static class ScanViewerChecks
     /// <summary>The largest zoom tile the pipeline may write.</summary>
     public const long MaxTileBytes = 400_000;
 
+    /// <summary>The largest mesh texture (one JPEG of at most 4096 px a side).</summary>
+    public const long MaxTextureBytes = 32L * 1024 * 1024;
+
+    /// <summary>The largest mesh piece: 65 535 vertices and at most a million triangles.</summary>
+    public const long MaxChunkBytes = ChunkHeaderBytes + (ushort.MaxValue * 12L) + (3L * 1_000_000 * 2);
+
+    /// <summary>The largest tile side, px.</summary>
+    public const int MaxTile = 4096;
+
+    /// <summary>The largest zoom a fade may reach.</summary>
+    public const double MaxFade = 16;
+
     private const int ChunkHeaderBytes = 36;
 
     private static readonly int[] KnownLevels = [1, 2, 4];
@@ -40,10 +52,10 @@ internal static class ScanViewerChecks
         Require(photo.Name is { Length: > 0 } name && !name.Contains('/') && !name.Contains('\\') && name is not "." and not "..", "a photo has no usable name");
         Require(photo is { Col: >= 0, Row: >= 0 }, $"{photo.Name} has no panel position");
         Require(photo.PhotoSha256 is { Length: 64 } && ContentHash.FromHex(photo.PhotoSha256) is not null, $"{photo.Name} has no photo hash");
-        Require(photo is { Width: > 0, Height: > 0, Tile: > 0 }, $"{photo.Name} has no size");
-        Require(photo.Fade is { Length: 2 } fade && fade[0] >= 1 && fade[1] > fade[0], $"{photo.Name} has no fade");
+        Require(photo is { Width: > 0, Height: > 0, Tile: > 0 and <= MaxTile }, $"{photo.Name} has no usable size");
+        Require(photo.Fade is { Length: 2 } fade && fade[0] >= 1 && fade[1] > fade[0] && fade[1] <= MaxFade, $"{photo.Name} has no usable fade");
         Require(photo.Camera is null || IsUsable(photo.Camera), $"{photo.Name} has a broken camera");
-        Require(photo.Levels is { Count: > 0 }, $"{photo.Name} has no levels");
+        Require(photo.Levels is { Count: > 0 } && photo.Levels.Values.All(cells => cells is not null && cells.All(c => c is not null)), $"{photo.Name} has no usable levels");
         var seen = new HashSet<(int, int, int)>();
         foreach (var (level, col, row, path) in ScanViewerFolder.Tiles(photo))
         {
@@ -77,7 +89,9 @@ internal static class ScanViewerChecks
     private static void Check(ScanViewerFolder folder, ScanViewerMesh mesh)
     {
         Require(mesh is { TextureWidth: > 0, TextureHeight: > 0, Chunks.Count: > 0, Texture: not null }, "the mesh is empty");
-        Require(StartsWith(folder.Resolve(mesh.Texture!), [0xFF, 0xD8, 0xFF], 0, []), $"{mesh.Texture} is not a JPEG image");
+        var texture = folder.Resolve(mesh.Texture!);
+        Require(new FileInfo(texture).Length <= MaxTextureBytes, $"{mesh.Texture} is too large");
+        Require(StartsWith(texture, [0xFF, 0xD8, 0xFF], 0, []), $"{mesh.Texture} is not a JPEG image");
         Require(mesh.Chunks.Select(c => c?.File).Distinct(StringComparer.Ordinal).Count() == mesh.Chunks.Count, "a mesh piece is listed twice");
         foreach (var chunk in mesh.Chunks)
         {
@@ -99,7 +113,8 @@ internal static class ScanViewerChecks
 
         long vertices = reader.ReadUInt32(), indices = reader.ReadUInt32();
         return vertices is > 0 and <= ushort.MaxValue && indices > 0 && indices % 3 == 0
-            && reader.BaseStream.Length == ChunkHeaderBytes + (vertices * 12) + (indices * 2);
+            && reader.BaseStream.Length == ChunkHeaderBytes + (vertices * 12) + (indices * 2)
+            && reader.BaseStream.Length <= MaxChunkBytes;
     }
 
     /// <summary>Whether the file starts with <paramref name="head"/> and has <paramref name="tail"/> at <paramref name="at"/>.</summary>

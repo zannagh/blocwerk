@@ -49,6 +49,7 @@ public sealed record ScanViewerFolder(string Root, ScanViewerManifest Manifest)
         var full = Path.GetFullPath(Path.Combine(Root, relative));
         Require(full.StartsWith(Root + Path.DirectorySeparatorChar, StringComparison.Ordinal), $"{relative} is outside the folder");
         Require(File.Exists(full), $"{relative} is missing");
+        Require(!HasLink(full), $"{relative} is a link");
         return full;
     }
 
@@ -73,6 +74,22 @@ public sealed record ScanViewerFolder(string Root, ScanViewerManifest Manifest)
             throw new InvalidOperationException($"The scan's viewer folder is not usable: {problem}.");
         }
     }
+
+    /// <summary>Whether the file, or a folder between it and <see cref="Root"/>, is a symbolic link (it could point anywhere).</summary>
+    private bool HasLink(string full)
+    {
+        for (FileSystemInfo? at = new FileInfo(full); at is not null && at.FullName != Root; at = Parent(at))
+        {
+            if (at.LinkTarget is not null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static DirectoryInfo? Parent(FileSystemInfo info) => info is FileInfo file ? file.Directory : ((DirectoryInfo)info).Parent;
 
     /// <summary>A whole number written the one plain way (no sign, no leading zero, no spaces).</summary>
     private static int Number(string text)
