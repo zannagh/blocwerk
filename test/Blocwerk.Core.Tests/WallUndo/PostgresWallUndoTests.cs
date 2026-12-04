@@ -1,0 +1,114 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Migrations;
+using Blocwerk.Core.Services;
+using Blocwerk.Core.WallUndo;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Core.Tests.WallUndo;
+
+/// <summary>The undo and its migration on a real PostgreSQL.</summary>
+[Trait("Db", "Postgres")]
+public class PostgresWallUndoTests
+{
+    [PostgresFact]
+    public async Task TheMigration_GoesUp_Down_AndUpAgain_AndLeavesTheWallAlone()
+    {
+        using var database = PostgresTestDatabase.CreateEmpty();
+        await PostgresMigrationTests.MigrateBeforeAsync(database, nameof(AddWallUpdateRecords));
+        var user = await PostgresRows.InsertAsync(database.ConnectionString, "Users", ("Identifier", "u@test"), ("DisplayName", "U"));
+        var wall = await PostgresRows.InsertAsync(database.ConnectionString, "Walls", ("Name", "W"), ("OwnerId", user));
+        Assert.False(await HasTableAsync(database));
+
+        await PostgresMigrationTests.MigrateToAsync(database, nameof(AddWallUpdateRecords));
+        Assert.True(await HasTableAsync(database));
+        await InsertRecordAsync(database, wall);
+        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => InsertRecordAsync(database, wall));
+
+        await PostgresMigrationTests.MigrateBeforeAsync(database, nameof(AddWallUpdateRecords));
+        Assert.False(await HasTableAsync(database));
+        Assert.Equal([wall], await WallsAsync(database));
+
+        await PostgresMigrationTests.MigrateToAsync(database, nameof(AddWallUpdateRecords));
+        await InsertRecordAsync(database, wall);
+        await PostgresRows.QueryAsync(database.ConnectionString, $"DELETE FROM \"Walls\" WHERE \"Id\" = '{wall}' RETURNING 1", r => r.GetInt32(0));
+        Assert.Equal([0L], await PostgresRows.QueryAsync(database.ConnectionString, "SELECT count(*) FROM \"WallUpdateRecords\"", r => r.GetInt64(0)));
+    }
+
+    [PostgresFact]
+    public async Task AnUpdateIsRecordedAndUndone()
+    {
+        using var s = await UndoScenario.UpdatedAsync(postgres: PostgresTestDatabase.Create());
+        var moves = await s.AddBoulderAsync("Moves", s.TwinId);
+        var stays = await s.AddBoulderAsync("Stays", s.NewHoldId);
+
+        var preview = await s.UndoAsync();
+
+        Assert.Equal(["Moves"], preview.BouldersEdited);
+        Assert.Equal(["Stays"], preview.BouldersKept);
+        Assert.Equal([await s.CopyOfAsync(0)], await s.HoldsOfAsync(moves));
+        Assert.True((await s.BoulderAsync(stays)).IsHistoric);
+        Assert.Equal(new[] { await s.CopyOfAsync(0), await s.CopyOfAsync(1) }.Order(), (await s.HoldsOfAsync(s.Plain)).Order());
+        await using var db = s.H.CreateContext();
+        Assert.Equal(4, (await db.Walls.SingleAsync(w => w.Id == s.WallId)).CurrentGeneration);
+        Assert.Single(await db.HoldLinks.ToListAsync());
+    }
+
+    [PostgresFact]
+    public async Task TheEarlierModelIsShownAgain_UnderTheOneActiveModelIndex()
+    {
+        using var s = await UndoScenario.UpdatedAsync(postgres: PostgresTestDatabase.Create());
+        var earlier = Model(s.WallId, -30, active: false);
+        earlier.RetiredAt = DateTimeOffset.UtcNow;
+        await s.EditAsync(db =>
+        {
+            db.WallGeometryModels.AddRange(earlier, Model(s.WallId, 0, active: true));
+            return Task.CompletedTask;
+        });
+
+        Assert.Equal(WallUndoModelKind.Earlier, (await s.UndoAsync()).Model);
+
+        await using var check = s.H.CreateContext();
+        Assert.Equal(earlier.Id, (await check.WallGeometryModels.SingleAsync(m => m.IsActive)).Id);
+    }
+
+    [PostgresFact]
+    public async Task TwoServers_TheSecondOneLosesOnTheRecord()
+    {
+        using var s = await UndoScenario.UpdatedAsync(postgres: PostgresTestDatabase.Create());
+        await using var first = s.H.CreateContext();
+        await using var second = s.H.CreateContext();
+        (await first.WallUpdateRecords.SingleAsync()).UndoneAt = DateTimeOffset.UtcNow;
+        (await second.WallUpdateRecords.SingleAsync()).UndoneAt = DateTimeOffset.UtcNow.AddSeconds(1);
+        await using var transaction = await first.Database.BeginTransactionAsync();
+        await first.SaveChangesAsync();
+        var late = second.SaveChangesAsync();
+        await transaction.CommitAsync();
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => late);
+    }
+
+    [PostgresFact]
+    public async Task AnOpenEditorIsRefused()
+    {
+        using var s = await UndoScenario.UpdatedAsync(postgres: PostgresTestDatabase.Create());
+        await s.UndoAsync();
+        var ex = await Assert.ThrowsAsync<UserFacingException>(() => s.H.BoulderService.ReviseBoulderAsync(s.Plain, [new(s.TwinId)]));
+        Assert.Equal(BoulderService.WallChangedMessage, ex.Message);
+    }
+
+    private static WallGeometryModel Model(Guid wallId, int days, bool active) => new()
+    {
+        WallId = wallId, Json = "{}", Source = "test", SchemaVersion = 1, IsActive = active, CreatedAt = DateTimeOffset.UtcNow.AddDays(days),
+    };
+
+    private static Task<Guid> InsertRecordAsync(PostgresTestDatabase database, Guid wall) =>
+        PostgresRows.InsertAsync(database.ConnectionString, "WallUpdateRecords", ("WallId", wall), ("FromGeneration", 1), ("ToGeneration", 2), ("BeforeJson", "{}"));
+
+    private static async Task<bool> HasTableAsync(PostgresTestDatabase database) =>
+        (await PostgresRows.QueryAsync(database.ConnectionString, "SELECT to_regclass('\"WallUpdateRecords\"') IS NOT NULL", r => r.GetBoolean(0))).Single();
+
+    private static Task<List<Guid>> WallsAsync(PostgresTestDatabase database) =>
+        PostgresRows.QueryAsync(database.ConnectionString, "SELECT \"Id\" FROM \"Walls\"", r => r.GetGuid(0));
+}
