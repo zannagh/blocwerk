@@ -1,7 +1,7 @@
 // The boulder page on a phone, top to bottom: the header (name, grade with the ascent icon, edit, 3D), the image, the
 // ascent buttons, the details (name, setters, date), "Log at a specific time", the Project and Favorite toggles, the
 // rating, comments, beta videos, variants, styles, hold type, history and activity. The favourite left the header.
-import { test, expect, signIn, settled } from '../harness/fixtures.mjs';
+import { test, expect, signIn, saved } from '../harness/fixtures.mjs';
 
 test.use({ phone: 'iPhone 16 Pro' });
 
@@ -72,7 +72,7 @@ test('Project and Favorite are two pressed-state toggles side by side that each 
     await page.screenshot({ path: '.out/shots/boulder-marks-project-402.png' });
 
     // The server took it: a reload still shows it pressed. The mark goes through the offline queue: sent before the reload.
-    await settled(page);
+    await saved(page);
     await page.reload();
     await expect(marks.getByRole('button', { name: 'Remove from projects' })).toBeVisible({ timeout: 20000 });
     await page.waitForFunction(() => !!window.Blazor);
@@ -87,7 +87,7 @@ test('Project and Favorite are two pressed-state toggles side by side that each 
     await expect(shown('.mark-favorite')).toHaveAttribute('aria-pressed', 'true');
     await project('Remove from favourites').click();
     await expect(shown('.mark-favorite')).toHaveAttribute('aria-pressed', 'false');
-    await settled(page);
+    await saved(page);
     await page.reload();
     await expect(marks.getByRole('button', { name: 'Mark as project' })).toBeVisible({ timeout: 20000 });
     await expect(marks.getByRole('button', { name: 'Add to favourites' })).toBeVisible();

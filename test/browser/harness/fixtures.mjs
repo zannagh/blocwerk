@@ -131,7 +131,7 @@ export async function clickUntil(target, done, { timeout = 30000 } = {}) {
  * while it saves, e.g. the hold types) and the offline queue, through which the marks, ticks and ratings go, has
  * nothing left to send. A reload or the next click before that can lose the change.
  */
-export async function settled(page, control) {
+export async function saved(page, control) {
     if (control) {
         await expect(control).toBeEnabled();
     }
