@@ -218,7 +218,8 @@ public class AssetUrlSitesTests
             ["Panels"] = (IReadOnlyList<WallPanelInfo>)[panel],
             ["HoldsByPanel"] = (IReadOnlyDictionary<Guid, IReadOnlyList<PanelHold>>)new Dictionary<Guid, IReadOnlyList<PanelHold>>(),
         },
-        services => services.AddSingleton(Substitute.For<IJSRuntime>()).AddSingleton(new HybridZoomOptions()));
+        services => services.AddSingleton(Substitute.For<IJSRuntime>()).AddSingleton(new HybridZoomOptions())
+            .AddSingleton(Substitute.For<Blocwerk.Core.Services.ScanView.IScanViewService>()).AddLogging());
 
     private static async Task<string> RenderAsync<TComponent>(Dictionary<string, object?> parameters, Action<IServiceCollection> configure)
         where TComponent : IComponent
