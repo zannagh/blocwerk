@@ -81,3 +81,30 @@ test('the pieces around a spot are those whose box is near enough', () => {
     const chunks = [chunk('here', 0, 0, 0), chunk('near', 300, 0, 0), chunk('far', 900, 0, 0)];
     assert.deepEqual(lens.chunksNear([50, 50, 0], chunks, 400).map(c => c.name), ['here', 'near']);
 });
+
+// A good face on the right, a bad one on the left, as in a photo whose left edge does not fit the mesh.
+const FACES = [
+    { id: '0', lens: true, outline: [[500, 0], [2000, 0], [2000, 1000], [500, 1000]] },
+    { id: '1', lens: false, outline: [[0, 0], [500, 0], [500, 1000], [0, 1000]] },
+];
+
+test('3D is allowed only on a face that fits', () => {
+    assert.equal(lens.lensAllowed(FACES, 1200, 500, 280), true);
+    assert.equal(lens.lensAllowed(FACES, 250, 500, 280), false);
+});
+
+test('3D is refused where a bad face comes into the magnifier', () => {
+    assert.equal(lens.lensAllowed(FACES, 630, 500, 280), false);
+    assert.equal(lens.lensAllowed(FACES, 650, 500, 280), true);
+});
+
+test('3D is refused when a small bad face lies inside the magnifier', () => {
+    const small = { id: '2', lens: false, outline: [[1250, 480], [1270, 480], [1260, 500]] };
+    assert.equal(lens.lensAllowed([...FACES, small], 1200, 500, 280), false);
+});
+
+test('3D is refused off every face and without faces', () => {
+    assert.equal(lens.lensAllowed(FACES, 2500, 500, 280), false);
+    assert.equal(lens.lensAllowed([], 1200, 500, 280), false);
+    assert.equal(lens.lensAllowed(undefined, 1200, 500, 280), false);
+});

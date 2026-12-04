@@ -140,6 +140,37 @@ export async function findSpot(ray, chunks, load) {
     return best === null ? null : ray.origin.map((v, i) => v + ray.direction[i] * best);
 }
 
+/**
+ * Whether the magnifier may turn into 3D at the photo pixel: the pixel lies on a face that allows it, and no other face
+ * comes into its square (`span` photo pixels a side). Off every face it stays a photo.
+ */
+export function lensAllowed(faces, px, py, span) {
+    const list = faces || [];
+    return list.some(face => face.lens && inside(face.outline, px, py))
+        && !list.some(face => !face.lens && touchesSquare(face.outline, px, py, span / 2));
+}
+
+function inside(outline, x, y) {
+    let odd = false;
+    outline.forEach(([ax, ay], i) => {
+        const [bx, by] = outline[(i + 1) % outline.length];
+        if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) {
+            odd = !odd;
+        }
+    });
+    return odd;
+}
+
+/** Whether the outline covers the square's middle or any of its edges enters the square. */
+function touchesSquare(outline, x, y, half) {
+    return inside(outline, x, y) || outline.some(([ax, ay], i) => {
+        const [bx, by] = outline[(i + 1) % outline.length];
+        const ray = { origin: [ax, ay, 0], direction: [bx - ax, by - ay, 0] };
+        const entry = boxEntry(ray, [x - half, y - half, 0], [x + half, y + half, 0]);
+        return entry !== null && entry <= 1;
+    });
+}
+
 function rotate(r, v) {
     return [0, 3, 6].map(i => r[i] * v[0] + r[i + 1] * v[1] + r[i + 2] * v[2]);
 }

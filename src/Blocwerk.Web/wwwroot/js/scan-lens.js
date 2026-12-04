@@ -1,7 +1,7 @@
 // The 3D side of the photo magnifier: draws the scan mesh around one spot of a panel photo, seen at first exactly as the
 // photo's camera sees it, then tilted around the spot. Loaded by scan-lens-hook.js on the first press.
 import * as THREE from '../lib/three/three.module.min.js';
-import { chunksNear, findSpot, photoRay, pixelToCamera, readChunk } from './scan-lens-math.js';
+import { chunksNear, findSpot, lensAllowed, photoRay, pixelToCamera, readChunk } from './scan-lens-math.js';
 
 const RADIUS_MM = 400;      // how much of the mesh around the spot is shown
 const MAX_PIECES = 48;      // pieces kept in memory
@@ -106,8 +106,12 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
     return {
         canvas,
         tilt,
-        /** Shows the mesh at the photo pixel; false when there is no mesh under it. `current()` false: given up meanwhile. */
+        /** Shows the mesh at the photo pixel; false when there is none or it fits the photo badly. `current()` false: given up. */
         async show({ px, py, span, size, current }) {
+            if (!lensAllowed(panel.camera.faces, px, py, span)) {
+                return false;
+            }
+
             const found = await findSpot(photoRay(panel.camera, px, py), view.mesh.chunks, load);
             if (!found || disposed || !current()) {
                 return false;
