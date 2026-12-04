@@ -110,6 +110,65 @@ public class LookOverMissingListingTests
             LookOverCopy.BannerHint(new WallLookOverState(true, DateTimeOffset.UtcNow, 3, 80, 80, null, null, true, 4, 0, 61)));
     }
 
+    [Fact]
+    public void HoldsThatLookUnchanged_AreOneGroup_WithoutABouldersHold_AndLeaveTheOneByOneList()
+    {
+        var (a, b) = (Missing(0.1, 0.1) with { LooksUnchanged = true }, Missing(0.2, 0.1) with { LooksUnchanged = true });
+        var onBoulder = Missing(0.3, 0.1, Crimp) with { LooksUnchanged = true };
+        var changed = Missing(0.4, 0.1);
+        var listing = new LookOverListing();
+
+        listing.Take([a, b, onBoulder, changed]);
+
+        Assert.Equal([a.Id, b.Id], listing.LookUnchanged().Select(f => f.Id));
+        Assert.Equal([onBoulder.Id, changed.Id], listing.MissingAlone(null).Select(f => f.Id));
+        Assert.Equal([onBoulder.Id], listing.MissingAlone(Crimp.Id).Select(f => f.Id));
+
+        // Finishing with scan questions open is said plainly: they leave two holds where there may be one.
+        Assert.Null(LookOverCopy.ScanQuestionsLeft(listing.OpenScanQuestions));
+        var scan = Missing(0.9, 0.9) with { Kind = LookOverFindingKind.ScanUnsure };
+        var withScan = new LookOverListing();
+        withScan.Take([a, scan]);
+        Assert.Equal(1, withScan.OpenScanQuestions);
+        Assert.StartsWith("1 scan question is still open.", LookOverCopy.ScanQuestionsLeft(withScan.OpenScanQuestions));
+
+        // The deck asks the group once, where its first hold would be, and counts it as one question.
+        var group = Assert.Single(listing.Groups(null));
+        Assert.Equal((LookOverGroupKind.LookUnchanged, a.Id), (group.Kind, group.First.Id));
+        Assert.Empty(listing.Groups(Crimp.Id));
+        Assert.Equal([onBoulder.Id, a.Id, changed.Id], listing.Queue(LookOverFilter.All, null).Select(f => f.Id));
+        Assert.Equal(3, listing.Chips(null).Single(c => c.Filter == LookOverFilter.All).Open);
+
+        Assert.False(listing.CheckingLooks);
+        listing.Take([a, b, onBoulder, changed with { LookPending = true }]);
+        Assert.True(listing.CheckingLooks);
+
+        // One alone is no group; once answered it leaves the group.
+        listing.Take([a, b with { Status = LookOverFindingStatus.Settled, HoldKept = false }, onBoulder, changed]);
+        Assert.Empty(listing.LookUnchanged());
+        Assert.Contains(a.Id, listing.MissingAlone(null).Select(f => f.Id));
+    }
+
+    [Fact]
+    public void OldHoldsOnOneNewHold_AreOneGroupFromThreeOn_WithoutABouldersHold()
+    {
+        var (board, pair) = (Guid.NewGuid(), Guid.NewGuid());
+        LookOverFindingView On(Guid other, double x, params LookOverBoulder[] boulders) =>
+            Missing(x, 0.5, boulders) with { Kind = LookOverFindingKind.SameSpot, OtherHoldId = other, Covered = true };
+        var pockets = new[] { On(board, 0.1), On(board, 0.2), On(board, 0.3) };
+        var used = On(board, 0.4, Crimp);
+        var twins = new[] { On(pair, 0.6), On(pair, 0.7) };
+        var listing = new LookOverListing();
+
+        listing.Take([.. pockets, used, .. twins]);
+
+        var group = Assert.Single(listing.OnOneNewHold());
+        Assert.Equal(pockets.Select(f => f.Id).Order(), group.Select(f => f.Id).Order());
+        Assert.Equal(twins.Select(f => f.Id).Append(used.Id).Order(), listing.MissingAlone(null).Select(f => f.Id).Order());
+        Assert.Equal(LookOverGroupKind.OnOneNewHold, listing.Groups(null).Single().Kind);
+        Assert.Equal(4, listing.Queue(LookOverFilter.Missing, null).Count);
+    }
+
     private static LookOverFindingView Missing(double x, double y, params LookOverBoulder[] boulders) =>
         View(LookOverFindingKind.NotFound, boulders) with { HoldKept = true, KeptAtUpdate = true, PanelId = Panel, SpotX = x, SpotY = y };
 

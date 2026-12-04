@@ -74,6 +74,8 @@ public partial class LookOverList
 
     private IReadOnlyList<LookOverFindingView> MissingQueue => Listing.Missing(FilterBoulder);
 
+    private IReadOnlyList<LookOverFindingView> MissingAlone => Listing.MissingAlone(FilterBoulder);
+
     private IReadOnlyList<LookOverFindingView> MissingAnswered => Listing.MissingAnswered(FilterBoulder);
 
     private List<LookOverFindingView> CoveredUnused =>
