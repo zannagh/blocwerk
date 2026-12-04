@@ -23,10 +23,10 @@ internal static partial class UpdateReviewBuilder
     public static List<ReviewItem> Build(UpdateReviewFacts facts)
     {
         var cardOld = facts.Cards.Select(c => c.OldHoldId).OfType<Guid>().ToHashSet();
-        var cardStaged = facts.Cards.Select(c => c.StagedHoldId).OfType<Guid>().ToHashSet();
+        var cardStaged = facts.Cards.Where(c => c.Kind != UpdateExceptionKind.ScanLinkProposal).Select(c => c.StagedHoldId).OfType<Guid>().ToHashSet();
         var staged = facts.Staged.ToDictionary(h => h.Id);
         var items = new List<ReviewItem>();
-        items.AddRange(facts.Cards.Select(c => FromCard(facts, staged, c)));
+        items.AddRange(facts.Cards.Where(c => c.Kind != UpdateExceptionKind.ScanLinkProposal).Select(c => FromCard(facts, staged, c)));
         items.AddRange(NotFound(facts, cardOld));
         items.AddRange(Detections(facts, cardStaged));
         items.AddRange(facts.Relocations.Select(r => FromRelocation(facts, staged, r)));

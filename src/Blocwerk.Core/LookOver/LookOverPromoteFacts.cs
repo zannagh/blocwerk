@@ -30,6 +30,7 @@ namespace Blocwerk.Core.LookOver;
 /// Live hold to the boulders the promote marked BECAUSE that hold was replaced by another: not marked before, and
 /// given no other reason by the same promote.
 /// </param>
+/// <param name="ScanAsked">A scan update's unlinked old holds and the guess which new hold each is.</param>
 internal sealed record LookOverPromoteFacts(
     IReadOnlyList<WallUpdateException> Cards,
     IReadOnlyDictionary<Guid, CarryoverDecision> Carry,
@@ -42,4 +43,5 @@ internal sealed record LookOverPromoteFacts(
     IReadOnlySet<Guid> CardMarked,
     IReadOnlySet<Guid> UnalignedPanelIds,
     IReadOnlyDictionary<Guid, List<Guid>> NewlyMarked,
-    IReadOnlyDictionary<Guid, List<Guid>>? NewlyReplaced = null);
+    IReadOnlyDictionary<Guid, List<Guid>>? NewlyReplaced = null,
+    IReadOnlyDictionary<Guid, Guid?>? ScanAsked = null);

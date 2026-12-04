@@ -16,7 +16,7 @@
         <div class="deck-about">
             <strong>@LookOverCopy.HoldLabel(Finding)@(Finding.Covered ? ", under a new hold" : null)</strong>
             <LookOverBoulders WallId="WallId" Boulders="Finding.Boulders" />
-            <p class="deck-detail">@LookOverCopy.MissingQuestion</p>
+            <p class="deck-detail">@LookOverCopy.Question(Finding, Guess is not null)</p>
         </div>
     </div>
     @if (CanMove(Finding))
@@ -27,7 +27,7 @@
     {
         <div class="deck-wall">
             <PanelImageView WallId="WallId" Caption="The wall now" PhotoUrl="@PhotoUrl(panelId)" Holds="PanelHolds(panelId)"
-                            Ghost="Ghost(Finding)" GhostMovedTo="movedTo" SelectedHoldId="targetId"
+                            Ghost="Ghost(Finding)" GhostMovedTo="movedTo" SelectedHoldId="targetId ?? Guess"
                             Interactive="Finding.CanReassign" AddMode="CanMove(Finding)" OnHoldTap="ChooseHold" OnEmptyTap="ChooseSpot"
                             FocusKey="focusKey" FocusPoint="Spot(Finding)" FocusZoom="3" />
         </div>
@@ -75,7 +75,7 @@
         }
         @if (Other is not null)
         {
-            <button type="button" class="btn-secondary" disabled="@Disabled" @onclick="ChooseOther">It is the new hold here</button>
+            <button type="button" class="btn-secondary" disabled="@Disabled" @onclick="ChooseOther">@(Guess is null ? "It is the new hold here" : "It is the scan's guess")</button>
         }
     }
 </div>

@@ -1,0 +1,33 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Recognition;
+using Blocwerk.Core.Recognition.Remote;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests;
+
+/// <summary>Two photos that do not line up are no outage: the update goes on without links between the panels.</summary>
+public class QueuedOverlapAlignmentTests
+{
+    [Theory]
+    [InlineData("InvalidOperationException: Coarse homography failed (too few texture matches).", false)]
+    [InlineData("OutOfMemoryException: no memory", true)]
+    public async Task AFailedJob_IsUnavailable_OnlyWhenThePhotosWereNotTheReason(string reason, bool unavailable)
+    {
+        using var h = new WallTestHarness();
+        using var f = await FakeRecognitionClaimant.FixtureAsync(h, RecognitionMode.Queue);
+        var pod = await FakeRecognitionClaimant.CreateAsync(f);
+        var matcher = new QueuedHoldOverlapMatcher(Substitute.For<IHoldOverlapMatcher>(), FakeRecognitionClaimant.Caller(f));
+        using var wall = RecognitionWallScope.Begin(h.WallId);
+
+        var pair = new MatcherPair(CaptureScenario.TinyJpeg(1), [], CaptureScenario.TinyJpeg(2), []);
+        var call = matcher.MatchAsync("overlap-match", pair, HoldOverlapDirection.Right, null, null, CancellationToken.None);
+        await pod.FailAsync(await pod.ClaimAsync(), reason);
+
+        var thrown = await Assert.ThrowsAnyAsync<Exception>(() => call);
+        Assert.Equal(unavailable, thrown is ImageRecognitionUnavailableException);
+        Assert.Equal(!unavailable, thrown.Message.Contains("Coarse homography failed", StringComparison.Ordinal));
+    }
+}

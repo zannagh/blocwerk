@@ -90,6 +90,17 @@ public interface IWallLookOverService
         Guid wallId, LookOverFindingKind kind, IReadOnlyCollection<Guid> findingIds, bool onlyWithoutBoulders, CancellationToken ct = default);
 
     /// <summary>
+    /// "Still there" for many holds the update could not find at once: only those that look unchanged on the new photo
+    /// (<see cref="Entities.WallLookOverFinding.LooksUnchanged"/>) and that no boulder uses, still now. Every other
+    /// hold the update could not find is asked about one by one.
+    /// </summary>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="findingIds">The findings the user was shown and confirmed; only those of them that still qualify are settled.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>How many of the confirmed findings were settled.</returns>
+    Task<LookOverBulkResult> KeepUnchangedAsync(Guid wallId, IReadOnlyCollection<Guid> findingIds, CancellationToken ct = default);
+
+    /// <summary>
     /// Finishes the look-over: records who and when and takes the flag off the wall. Refused while findings are open
     /// unless <paramref name="leaveOpen"/> says so (they stay open and listed). Boulders marked for review stay marked.
     /// </summary>

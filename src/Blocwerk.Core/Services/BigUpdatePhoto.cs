@@ -8,4 +8,8 @@ namespace Blocwerk.Core.Services;
 /// <param name="ContentType">The image MIME type, e.g. <c>image/jpeg</c>.</param>
 /// <param name="Col">Grid column; 0 is the centre panel.</param>
 /// <param name="Row">Grid row; 0 is the centre panel.</param>
-public record BigUpdatePhoto(byte[] Image, string ContentType, int Col, int Row);
+/// <param name="Locate">
+/// A scan's panel: the facet point under a spot of the picture (fractions of width and height). Null for a photo.
+/// </param>
+public record BigUpdatePhoto(
+    byte[] Image, string ContentType, int Col, int Row, Func<double, double, Capture.ScanImport.ScanPlanePoint?>? Locate = null);

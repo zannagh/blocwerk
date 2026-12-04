@@ -101,6 +101,7 @@ public partial class WallBigUpdateService : IWallBigUpdateService
             ?? throw new InvalidOperationException("No in-flight big update to resume.");
 
         var session = await BuildSessionAsync(db, wall, centerPanel.Id, stagedGen, use3DEvidence);
+        session = await WithScanObjectionsAsync(db, wall, session);
         await PersistDiscardReasonsAsync(wallId, stagedGen, session);
 
         // A panel the matcher could not align is recorded on the session: the banner survives a resume and
@@ -345,7 +346,7 @@ public partial class WallBigUpdateService : IWallBigUpdateService
         foreach (var p in carry.Proposals)
         {
             carryover.Add(new CarryoverProposal(
-                oldIndex[p.LeftHoldId], stagedIndex[p.RightHoldId], p.Confidence, p.ResidualPx));
+                oldIndex[p.LeftHoldId], stagedIndex[p.RightHoldId], p.Confidence, p.ResidualPx, p.Moved || p.Rescue is not null));
         }
 
         removedCandidates.AddRange(carry.UnmatchedLeft.Select(i => oldIndex[i]));

@@ -21,8 +21,12 @@ namespace Blocwerk.Core.Services;
 public partial class WallBigUpdateService
 {
     /// <inheritdoc/>
-    public async Task<BigUpdateSession> StageAsync(
-        Guid wallId, IReadOnlyList<BigUpdatePhoto> photos, bool takeOverExisting = false, bool fullRevision = false)
+    public Task<BigUpdateSession> StageAsync(
+        Guid wallId, IReadOnlyList<BigUpdatePhoto> photos, bool takeOverExisting = false, bool fullRevision = false) =>
+        StageAsync(wallId, photos, takeOverExisting, fullRevision, scanModelId: null);
+
+    private async Task<BigUpdateSession> StageAsync(
+        Guid wallId, IReadOnlyList<BigUpdatePhoto> photos, bool takeOverExisting, bool fullRevision, Guid? scanModelId)
     {
         EnsureRecognitionOn();
         var user = await currentUserService.GetCurrentUserAsync();
@@ -40,6 +44,11 @@ public partial class WallBigUpdateService
         if (fullRevision)
         {
             await EnsureFullRevisionCoversWallAsync(db, wall, photos);
+        }
+
+        if (scanModelId is { } modelId)
+        {
+            await EnsureScanFitsWallAsync(db, wall, photos, modelId);
         }
 
         photos = await PrepareStagedPhotosAsync(photos);
@@ -61,7 +70,8 @@ public partial class WallBigUpdateService
         using var feedScope = FeedScope.Begin(wallId, ChangeJournal.WallUpdateBatchLabel);
 
         var centerPanelId = await StageAndDetectAsync(db, wall, photos, stagedGen, user.Id);
-        WallUpdateSessions.Open(db, wallId, stagedGen, user.Id).FullRevision = fullRevision;
+        var opened = WallUpdateSessions.Open(db, wallId, stagedGen, user.Id);
+        (opened.FullRevision, opened.ScanModelId) = (fullRevision, scanModelId);
         await SaveStagedOrReportRaceAsync(db, wallId, user.Id);
 
         // Stop at the staged state: the detections are persisted but NOT yet matched. The user reviews
