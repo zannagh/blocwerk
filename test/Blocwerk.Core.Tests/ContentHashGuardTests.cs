@@ -22,6 +22,7 @@ public class ContentHashGuardTests
         [(typeof(BetaVideo), nameof(BetaVideo.Data))] = "legacy in-database clip bytes; video bytes stay network-only",
         [(typeof(WallPanelCrop), nameof(WallPanelCrop.OriginalPhoto))] = "the photo a crop was made from; crops stay network-only",
         [(typeof(JournalBlob), nameof(JournalBlob.Bytes))] = "change-journal storage, keyed by its own Sha256, never served",
+        [(typeof(WallScanZoom), nameof(WallScanZoom.PhotoSha256))] = "a copy of the panel photo's hash, naming the photo the tiles fit; no bytes of its own",
     };
 
     /// <summary>Stored-file columns of asset rows and the column holding each file's hash (the backfill's list too).</summary>

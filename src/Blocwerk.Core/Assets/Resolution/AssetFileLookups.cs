@@ -82,6 +82,24 @@ internal static class AssetFileLookups
         return null;
     }
 
+    /// <summary>
+    /// A file of the wall's scan imagery, of a panel's current photo or the active model's mesh only. The caller has checked
+    /// <see cref="Services.ScanView.ScanViewAccess"/>.
+    /// </summary>
+    public static async Task<ResolvedAsset?> ScanFileAsync(
+        BlocwerkDbContext db, ICaptureFileStore files, Guid wallId, byte[] sha, CancellationToken ct)
+    {
+        var row = await db.WallScanFiles.AsNoTracking()
+            .Where(f => f.Sha256 == sha
+                && ((f.Zoom != null && f.Zoom.Panel.WallId == wallId && f.Zoom.Panel.PhotoSha256 == f.Zoom.PhotoSha256)
+                    || (f.Mesh != null && f.Mesh.GeometryModel.WallId == wallId && f.Mesh.GeometryModel.IsActive)))
+            .Select(f => new { f.Id, f.StoredPath, f.ContentType, f.SizeBytes })
+            .FirstOrDefaultAsync(ct);
+        return row is null
+            ? null
+            : File(AssetKind.ScanFile, row.Id, sha, row.ContentType, row.SizeBytes, files.ResolvePhysicalPath(row.StoredPath));
+    }
+
     private static (string? Stored, long Size) PickSplatFile(
         byte[] sha, string hex, (string Stored, long Size, byte[]? Sha) full, (string? Stored, long Size, byte[]? Sha) mobile, string? ladder)
     {

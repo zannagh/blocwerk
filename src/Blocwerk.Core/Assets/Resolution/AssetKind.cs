@@ -27,6 +27,9 @@ public enum AssetKind
     /// <summary>A splat scene: the full one, the legacy mobile copy or a level of the LOD ladder (a file).</summary>
     Splat,
 
+    /// <summary>A file of the wall's scan imagery: a zoom tile, a mesh piece or the mesh's texture.</summary>
+    ScanFile,
+
     /// <summary>A beta video's poster frame (<c>BetaVideo.Thumbnail</c>).</summary>
     VideoThumbnail,
 }

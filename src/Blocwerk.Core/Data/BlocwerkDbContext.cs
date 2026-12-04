@@ -239,6 +239,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureAppleSignIn(modelBuilder);
         ConfigureDeviceWrites(modelBuilder);
         ConfigureWallScans(modelBuilder);
+        ConfigureScanView(modelBuilder);
     }
 
     private static void ConfigureTopLogger(ModelBuilder modelBuilder)
