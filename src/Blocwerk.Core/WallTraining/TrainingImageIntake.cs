@@ -22,8 +22,8 @@ public sealed class TrainingImageIntake(BlocwerkSettings settings, ICapturePhoto
 
     public async Task<TrainingPreparedImage> PrepareAsync(byte[] upload, CancellationToken ct)
     {
-        var bytes = await AsDecodableAsync(upload, ct);
-        using var upright = DecodeUpright(bytes);
+        var (bytes, converted) = await AsDecodableAsync(upload, ct);
+        using var upright = DecodeUpright(bytes, converted);
         var image = Jpeg(upright, ImageQuality);
         using var small = Scaled(upright, PreviewEdge);
         var preview = Jpeg(small ?? upright, PreviewQuality);
@@ -40,12 +40,12 @@ public sealed class TrainingImageIntake(BlocwerkSettings settings, ICapturePhoto
     }
 
     // JPEG, PNG and WebP as they are; HEIC through the converter, its declared size checked first.
-    private async Task<byte[]> AsDecodableAsync(byte[] upload, CancellationToken ct)
+    private async Task<(byte[] Bytes, bool Converted)> AsDecodableAsync(byte[] upload, CancellationToken ct)
     {
         var kind = CapturePhotoFormat.Sniff(upload);
         if (kind is CapturePhotoKind.Jpeg or CapturePhotoKind.Png || WebpMetadataStripper.IsWebp(upload))
         {
-            return upload;
+            return (upload, false);
         }
 
         if (kind != CapturePhotoKind.Heic)
@@ -62,7 +62,7 @@ public sealed class TrainingImageIntake(BlocwerkSettings settings, ICapturePhoto
 
         try
         {
-            return await converter.ToJpegAsync(upload, ct);
+            return (await converter.ToJpegAsync(upload, ct), true);
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or InvalidOperationException)
         {
@@ -70,14 +70,15 @@ public sealed class TrainingImageIntake(BlocwerkSettings settings, ICapturePhoto
         }
     }
 
-    private SKBitmap DecodeUpright(byte[] bytes)
+    private SKBitmap DecodeUpright(byte[] bytes, bool converted)
     {
         using var data = SKData.CreateCopy(bytes);
         using var codec = SKCodec.Create(data) ?? throw new TrainingRefusedException(Unreadable);
         EnsureSize(codec.Info.Width, codec.Info.Height);
 
-        // The converter already turned a HEIC upright; its JPEG may still carry the old tag.
-        var origin = CapturePhotoFormat.Sniff(bytes) == CapturePhotoKind.Jpeg ? codec.EncodedOrigin : SKEncodedOrigin.TopLeft;
+        // Any format's own orientation tag counts (JPEG, and the EXIF a PNG or WebP may carry). The converter already
+        // turned a HEIC upright, and its JPEG may still carry the old tag: that one is not applied a second time.
+        var origin = converted ? SKEncodedOrigin.TopLeft : codec.EncodedOrigin;
         var info = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888, SKAlphaType.Premul, SKColorSpace.CreateSrgb());
         var decoded = new SKBitmap(info);
         if (codec.GetPixels(info, decoded.GetPixels()) != SKCodecResult.Success)

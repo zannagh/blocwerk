@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Capture;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -22,6 +23,7 @@ internal sealed class TrainingScenario : IDisposable
         Settings = new BlocwerkSettings();
         Settings.WallImage.StoragePath = folder;
         Store = TrainingFileStore.For(Settings);
+        Slots = new TrainingUploadSlots(Settings);
     }
 
     public WallTestHarness Harness { get; }
@@ -29,6 +31,15 @@ internal sealed class TrainingScenario : IDisposable
     public BlocwerkSettings Settings { get; }
 
     public TrainingFileStore Store { get; }
+
+    /// <summary>Shared by every service this scenario makes, as the app's singleton is.</summary>
+    public TrainingUploadSlots Slots { get; private set; }
+
+    /// <summary>The HEIC converter the photo intake gets; none by default.</summary>
+    public ICapturePhotoConverter? Converter { get; set; }
+
+    /// <summary>Makes <see cref="Slots"/> again, after a test changed <see cref="Settings"/>.</summary>
+    public void RenewSlots() => Slots = new TrainingUploadSlots(Settings);
 
     public User Admin { get; private set; } = null!;
 
@@ -71,8 +82,9 @@ internal sealed class TrainingScenario : IDisposable
             Harness.DbContextFactory,
             gate ?? Gate(),
             new TrainingQuota(Settings),
-            new TrainingImageIntake(Settings),
+            new TrainingImageIntake(Settings, Converter),
             Store,
+            Slots,
             NullLogger<TrainingProjectService>.Instance);
 
     public static IKioskContext Kiosk(Guid wallId)
