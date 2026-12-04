@@ -23,6 +23,16 @@ public sealed record ScanPipelineFolder(string Root)
         return File.Exists(path) ? path : null;
     }
 
+    /// <summary>
+    /// The wall model the pipeline placed the scan in (<c>place/model.json</c>), with the angles it measured against the
+    /// phone's gravity; null when it wrote none.
+    /// </summary>
+    public string? PlaceModel()
+    {
+        var path = Path.Combine(Root, "place", "model.json");
+        return File.Exists(path) ? path : null;
+    }
+
     /// <summary>The web mesh's glTF (JSON with an embedded buffer), or null.</summary>
     public string? MeshGltf() => FirstExisting("mesh.gltf.json");
 

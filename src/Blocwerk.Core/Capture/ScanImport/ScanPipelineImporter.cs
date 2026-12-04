@@ -44,11 +44,12 @@ public sealed partial class ScanPipelineImporter(
             ?? throw new InvalidOperationException("The source wall's geometry model does not parse.");
 
         var images = LoadImages(folder, doc, request);
-        var wall = CopyWall(db, source, request.Label);
+        var place = ScanPlaceAngles.Load(folder);
+        var wall = CopyWall(db, source, request.Label, place);
         var model = new WallGeometryModel
         {
             WallId = wall.Id,
-            Json = sourceModel.Json,
+            Json = place is null ? sourceModel.Json : ScanPlaceAngles.Patch(sourceModel.Json, place),
             SchemaVersion = sourceModel.SchemaVersion,
             Source = Source,
             IsActive = true,
@@ -124,7 +125,11 @@ public sealed partial class ScanPipelineImporter(
         Generation = wall.CurrentGeneration,
     };
 
-    private static Wall CopyWall(BlocwerkDbContext db, Wall source, string label)
+    /// <summary>
+    /// A copy of <paramref name="source"/>. Its typed angle stays; the segments take the angles the scan measured when
+    /// the pipeline placed it (<paramref name="place"/>), otherwise the source wall's.
+    /// </summary>
+    private static Wall CopyWall(BlocwerkDbContext db, Wall source, string label, WallGeometryDocument? place)
     {
         var wall = new Wall
         {
@@ -139,9 +144,10 @@ public sealed partial class ScanPipelineImporter(
         };
         db.Walls.Add(wall);
         db.WallMembers.Add(new WallMember { UserId = source.OwnerId, WallId = wall.Id, Role = WallRole.Admin });
+        var segments = new List<WallSegment>();
         foreach (var s in source.Segments)
         {
-            db.WallSegments.Add(new WallSegment
+            segments.Add(new WallSegment
             {
                 WallId = wall.Id,
                 Name = s.Name,
@@ -155,6 +161,12 @@ public sealed partial class ScanPipelineImporter(
             });
         }
 
+        if (place is not null)
+        {
+            WallGeometrySummary.ApplyMeasured(place, segments);
+        }
+
+        db.WallSegments.AddRange(segments);
         return wall;
     }
 
