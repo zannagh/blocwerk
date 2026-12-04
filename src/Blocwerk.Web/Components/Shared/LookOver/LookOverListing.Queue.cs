@@ -80,9 +80,9 @@ public sealed partial class LookOverListing
 
         if (filter.MissingOnly)
         {
-            return finding.Missing;
+            return finding is { Missing: true, Kind: not LookOverFindingKind.ScanUnsure };
         }
 
-        return filter.Kind is not { } kind || (!finding.Missing && finding.Kind == kind);
+        return filter.Kind is not { } kind || (finding.Kind == kind && (!finding.Missing || kind == LookOverFindingKind.ScanUnsure));
     }
 }

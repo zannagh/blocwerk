@@ -21,12 +21,22 @@ internal static partial class LookOverCopy
     /// <summary>The question asked about each hold.</summary>
     public const string MissingQuestion = "The update could not find this hold on the new photo. Is it still on the wall? If so, where?";
 
+    /// <summary>The question about a hold a scan update did not link: what the scan guesses, when it has a guess.</summary>
+    public const string ScanGuessQuestion = "The scan's guess is the new hold outlined on the photo, but it is not sure. Is that this hold?";
+
+    /// <summary>The same without a guess: another hold has it by now, or it was removed.</summary>
+    public const string ScanNoGuessQuestion = "The scan could not tell which new hold this is. Which one is it, or is it gone?";
+
     /// <summary>Why a moderator is not offered "it is this hold".</summary>
     public const string ReassignNeedsAdmin =
         "Tap the wall where the hold is now. Saying that it is one of the holds on the new photo merges two holds, which only a wall admin can do.";
 
     /// <summary>How to say where the hold is, for somebody who may do both.</summary>
     public const string TapHint = "Tap the hold on the new photo that it is, or tap the bare wall where it is now. The dashed outline is where it was.";
+
+    /// <summary>The question of a card about a hold that was not linked.</summary>
+    public static string Question(LookOverFindingView f, bool hasGuess) =>
+        f.Kind != LookOverFindingKind.ScanUnsure ? MissingQuestion : hasGuess ? ScanGuessQuestion : ScanNoGuessQuestion;
 
     /// <summary>What "it is this hold" does, asked before it is done.</summary>
     public static string ReassignQuestion(LookOverFindingView f)

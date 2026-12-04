@@ -27,6 +27,13 @@ public sealed class QueuedHoldOverlapMatcher(IHoldOverlapMatcher inProcess, Reco
         HoldOverlapSeed? seed = null) =>
         inProcess.Match(leftImage, leftHolds, rightImage, rightHolds, direction, diag, seed);
 
+    /// <summary>
+    /// The runner matched and the two photos do not line up: the same exception the in-app matcher throws, so the caller goes on
+    /// without links between these panels instead of ending the update as "recognition unavailable".
+    /// </summary>
+    private static Exception? NotAligned(string why) =>
+        why.Contains("Coarse homography failed", StringComparison.Ordinal) ? new InvalidOperationException(why) : null;
+
     /// <inheritdoc/>
     public async Task<HoldOverlapResult> MatchAsync(
         string operation, MatcherPair pair, HoldOverlapDirection direction, ILogger? diag, HoldOverlapSeed? seed, CancellationToken ct)
@@ -38,7 +45,7 @@ public sealed class QueuedHoldOverlapMatcher(IHoldOverlapMatcher inProcess, Reco
             RecognitionParts.Image("right", "right.jpg", pair.RightImage),
         };
         var memory = RecognitionParts.MemoryMb([pair.LeftImage, pair.RightImage], together: true);
-        return await caller.RunAsync(RecognitionKinds.MatchPanels, parts, memory, RecognitionResults.Match, ct)
+        return await caller.RunAsync(RecognitionKinds.MatchPanels, parts, memory, RecognitionResults.Match, ct, NotAligned)
             ?? await gate.RecogniseAsync(
                 operation, () => inProcess.Match(pair.LeftImage, pair.LeftHolds, pair.RightImage, pair.RightHolds, direction, diag, seed), ct);
     }
