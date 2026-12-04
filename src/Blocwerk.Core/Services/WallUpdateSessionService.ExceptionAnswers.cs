@@ -38,6 +38,11 @@ public partial class WallUpdateSessionService
         await LockSessionAsync(db, session.Id);
         var card = await db.WallUpdateExceptions.FirstOrDefaultAsync(e => e.Id == exceptionId && e.SessionId == session.Id)
             ?? throw new UserFacingException("That check is no longer part of this update.");
+        if (card.Kind == UpdateExceptionKind.ScanLinkProposal)
+        {
+            throw new UserFacingException("This hold is asked about after the update is applied, in the look-over.");
+        }
+
         var now = DateTimeOffset.UtcNow;
         var wasApart = IsApart(card.Kind, card.Status);
         switch (card.Kind)
