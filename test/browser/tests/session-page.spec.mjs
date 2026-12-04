@@ -8,15 +8,25 @@ const slot = testInfo => ['chromium', 'webkit', 'firefox'].indexOf(testInfo.proj
 const firstTab = page => page.locator('.bw-tabbar .nav-item').first();
 const shot = (page, name, testInfo) => page.screenshot({ path: `.out/shots/session-${name}-${testInfo.project.name}.png` });
 
+// A click on the prerendered page before its circuit is interactive does nothing, and CI is slow enough to land there
+// (the click came 8 ms after the circuit connected). Retried until the menu shows; the button toggles, so only while closed.
+async function openMenu(page, item) {
+    await expect(async () => {
+        if (!(await item.isVisible())) {
+            await page.locator('.btn-add-training').click();
+        }
+        await expect(item).toBeVisible({ timeout: 1000 });
+    }).toPass();
+}
+
 async function startSession(page, world) {
     await signIn(page, world.users.pia, '/activity');
-    await page.locator('.btn-add-training').click();
     const start = page.locator('.training-dropdown .dropdown-item', { hasText: 'Start session' });
     const end = page.locator('.training-dropdown .dropdown-item', { hasText: 'End session' });
-    await expect(start.or(end)).toBeVisible();
+    await openMenu(page, start.or(end));
     if (await end.isVisible()) {
         await end.click();
-        await page.locator('.btn-add-training').click();
+        await openMenu(page, start);
     }
     await start.click();
     await page.locator('.wall-pick-item', { hasText: 'Wide' }).click();
@@ -70,8 +80,13 @@ test('a session ended on another device disappears without an error', async ({ p
 
     const other = await context.newPage();
     await other.goto('/session');
-    await other.locator('.session-end').click();
-    await expect(other).toHaveURL(/\/activity$/);
+    // The same race on the freshly loaded page: retried until it leaves for Activity.
+    await expect(async () => {
+        if (await other.locator('.session-end:enabled').isVisible()) {
+            await other.locator('.session-end').click();
+        }
+        await expect(other).toHaveURL(/\/activity$/, { timeout: 1000 });
+    }).toPass();
 
     await page.locator('.bw-tabbar .nav-item', { hasText: 'Profile' }).click();
     await expect(firstTab(page)).toHaveText('Walls');
