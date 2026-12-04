@@ -91,7 +91,7 @@ internal static class SameSpotFinder
     /// <param name="a">One footprint.</param>
     /// <param name="b">The other.</param>
     /// <returns>The share; 0 when they do not meet.</returns>
-    internal static double FootprintMatch(HoldArea a, HoldArea b)
+    private static double FootprintMatch(HoldArea a, HoldArea b)
     {
         if (!a.MayTouch(b) || a.Area <= 0 || b.Area <= 0)
         {
