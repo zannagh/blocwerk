@@ -5,6 +5,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Telemetry;
+using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -152,6 +153,7 @@ public partial class BoulderService
             var user = await _currentUserService.GetCurrentUserAsync();
             await using var db = await _dbContextFactory.CreateDbContextAsync(ct);
             db.CurrentUserId = user.Id;
+            await using var wallVersion = await WallVersionLock.ShareForBoulderAsync(db, boulderId);
 
             var start = await LoadEditableVariantStartAsync(db, boulderId, user.Id, ct);
             if (variantIds.Contains(boulderId))
@@ -185,6 +187,11 @@ public partial class BoulderService
             }
 
             await db.SaveChangesAsync(ct);
+            if (wallVersion is not null)
+            {
+                await wallVersion.CommitAsync(ct);
+            }
+
             _logger.LogInformation("Boulder {BoulderId} given {VariantCount} variants by {UserId}", boulderId, targets.Count, user.Id);
         }
         catch (Exception ex)
@@ -203,12 +210,18 @@ public partial class BoulderService
             var user = await _currentUserService.GetCurrentUserAsync();
             await using var db = await _dbContextFactory.CreateDbContextAsync(ct);
             db.CurrentUserId = user.Id;
+            await using var wallVersion = await WallVersionLock.ShareForBoulderAsync(db, boulderId);
 
             var start = await LoadEditableVariantStartAsync(db, boulderId, user.Id, ct);
             if (parentId is not { } id)
             {
                 start.ParentBoulderId = null;
                 await db.SaveChangesAsync(ct);
+                if (wallVersion is not null)
+                {
+                    await wallVersion.CommitAsync(ct);
+                }
+
                 return;
             }
 
@@ -229,6 +242,11 @@ public partial class BoulderService
             }
 
             await db.SaveChangesAsync(ct);
+            if (wallVersion is not null)
+            {
+                await wallVersion.CommitAsync(ct);
+            }
+
             _logger.LogInformation("Boulder {BoulderId} made a variant of {ParentId} by {UserId}", boulderId, parent!.Id, user.Id);
         }
         catch (Exception ex)

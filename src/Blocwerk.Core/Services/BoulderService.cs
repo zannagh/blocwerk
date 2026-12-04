@@ -1711,6 +1711,7 @@ public partial class BoulderService : IBoulderService
         var user = await _currentUserService.GetCurrentUserAsync();
         await using var db = await _dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = user.Id;
+        await using var wallVersion = await WallVersionLock.ShareForBoulderAsync(db, boulderId);
 
         var boulder = await db.Boulders
                           .Include(b => b.Setters)
@@ -1729,6 +1730,10 @@ public partial class BoulderService : IBoulderService
 
         boulder.IsArchived = archived;
         await db.SaveChangesAsync();
+        if (wallVersion is not null)
+        {
+            await wallVersion.CommitAsync();
+        }
     }
 
     /// <summary>

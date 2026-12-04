@@ -80,7 +80,7 @@ public static class HoldMoveRemeasurer
             }
         }
 
-        await db.SaveChangesAsync();
+        await WallUndo.WallVersionLock.SaveWallFirstAsync(db, wallId);
         // A boulder with an open look-over finding on one of its holds is not done, whatever was measured.
         await ClearSettledBouldersAsync(db, cleared, generation, logger, boulderId => HasOpenFindingAsync(db, wallId, boulderId, null, default));
         return marked;

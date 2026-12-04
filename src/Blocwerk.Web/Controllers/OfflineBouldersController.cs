@@ -136,6 +136,7 @@ public sealed class OfflineBouldersController : ControllerBase
         name = boulder.Name,
         grade = boulder.Grade,
         isDraft = boulder.IsDraft,
+        isHistoric = boulder.IsHistoric,
         holdCount = boulder.BoulderHolds.Count,
     };
 
