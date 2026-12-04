@@ -3384,6 +3384,9 @@ namespace Blocwerk.Core.Migrations
                     b.PrimitiveCollection<List<Guid>>("MarkedBoulderIds")
                         .HasColumnType("uuid[]");
 
+                    b.Property<bool?>("LooksUnchanged")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid?>("MergeBatchId")
                         .HasColumnType("uuid");
 

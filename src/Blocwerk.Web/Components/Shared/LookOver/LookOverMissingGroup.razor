@@ -1,0 +1,28 @@
+@using Blocwerk.Core.LookOver
+@* One grouped question about holds the update could not find: what the group is, its holds (each one can be opened
+   and answered alone, which takes it out of the group), and the group's answers. *@
+
+<div class="lookover-bulk lookover-missing-group" role="group" aria-label="@Title">
+    <p>
+        <strong>@Title</strong>
+        <span class="lookover-group-sub">@Hint</span>
+    </p>
+    <ul class="lookover-rows">
+        @foreach (var finding in Findings)
+        {
+            <li @key="finding.Id">
+                <span><strong>@LookOverCopy.HoldLabel(finding)</strong></span>
+                <button type="button" class="btn-secondary" @onclick="() => OnOpen.InvokeAsync(finding.Id)">Open</button>
+            </li>
+        }
+    </ul>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Hint { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<LookOverFindingView> Findings { get; set; } = [];
+    [Parameter] public EventCallback<Guid> OnOpen { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
