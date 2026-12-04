@@ -281,6 +281,29 @@ window.bwGestures = (function () {
             lensActive = true;
             attachLensOverlay();
             updateLens(clientX, clientY);
+            if (window.bwScanLens) {
+                window.bwScanLens.open(lensEl, lensImg, LENS_SIZE, lensPoint(clientX, clientY));
+            }
+        }
+
+        // The press as scan-lens-hook.js takes it: where on the photo, and how wide the magnified photo is.
+        function lensPoint(clientX, clientY) {
+            const r = lensImg.getBoundingClientRect();
+            const M = lensMag() * LENS_MAG_SCALE;
+            return {
+                fx: clamp((clientX - r.left) / r.width, 0, 1),
+                fy: clamp((clientY - r.top) / r.height, 0, 1),
+                photoWidth: lensImg.naturalWidth > 0 ? lensImg.naturalWidth * M : r.width * M,
+                x: clientX,
+                y: clientY,
+            };
+        }
+
+        // A move while the magnifier is up: it tilts the 3D picture when that shows, else the magnifier follows.
+        function moveLens(clientX, clientY) {
+            if (!window.bwScanLens || !lensImg || !window.bwScanLens.move(lensPoint(clientX, clientY))) {
+                updateLens(clientX, clientY);
+            }
         }
 
         function updateLens(clientX, clientY) {
@@ -343,6 +366,9 @@ window.bwGestures = (function () {
             }
 
             detachLensOverlay();
+            if (lensActive && window.bwScanLens) {
+                window.bwScanLens.close();
+            }
 
             if (lensActive && lensEl) {
                 lensEl.style.display = 'none';
@@ -433,7 +459,7 @@ window.bwGestures = (function () {
             }
 
             if (lensActive) {
-                updateLens(e.clientX, e.clientY);
+                moveLens(e.clientX, e.clientY);
                 return; // lens owns the gesture; don't also pan
             }
 
@@ -544,7 +570,7 @@ window.bwGestures = (function () {
             // and the viewport does not pan until release.
             if (lensActive && e.touches.length === 1) {
                 e.preventDefault();
-                updateLens(e.touches[0].clientX, e.touches[0].clientY);
+                moveLens(e.touches[0].clientX, e.touches[0].clientY);
                 return;
             }
 

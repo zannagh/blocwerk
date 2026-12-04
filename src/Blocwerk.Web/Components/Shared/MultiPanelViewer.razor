@@ -138,7 +138,8 @@ else
                     {
                         @* Scan zoom: scan-zoom.js fills this with tiles of the wall's 3D scan, fading in over the photo as the
                            viewer zooms in. Empty in the render tree. Replaces the hybrid zoom on this panel. *@
-                        <div class="scan-zoom-layer" aria-hidden="true" data-bw-scan="@scanZoom"></div>
+                        <div class="scan-zoom-layer" aria-hidden="true" data-bw-scan="@scanZoom"
+                             data-bw-lens="@ScanLensUrl(panel)" data-bw-lens-panel="@panel.Id"></div>
                     }
                     else if (HybridZoom.Enabled && !HistoricMode)
                     {

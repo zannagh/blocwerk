@@ -75,8 +75,12 @@ internal static class ScanViewReader
             ? new ScanViewChunk(ContentHash.ToHex(file.Sha256)!, file.SizeBytes, box[..3], box[3..])
             : null;
 
+    // Without a usable face list the fit is unknown, and an outline that cannot be read could hide a bad face: no 3D then.
     private static ScanViewCamera? Camera(string? json) =>
-        json is null ? null : JsonSerializer.Deserialize<ScanViewCamera>(json, Json) is { R.Length: 9, T.Length: 3 } camera ? camera : null;
+        json is not null && JsonSerializer.Deserialize<ScanViewCamera>(json, Json) is { R.Length: 9, T.Length: 3, Faces: { } faces } camera
+            && faces.All(f => f is { IsValid: true }) && faces.Any(f => f.Lens)
+            ? camera
+            : null;
 
     private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
 }

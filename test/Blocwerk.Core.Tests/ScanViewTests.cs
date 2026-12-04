@@ -17,6 +17,8 @@ public sealed class ScanViewTests : IDisposable
     private static readonly byte[] ChunkBytes = [32, 32];
     private static readonly byte[] TextureBytes = [33];
 
+    private const string GoodFace = """[{"id":"0","errorPx":1.4,"outline":[[0,0],[2600,0],[2600,1300]]}]""";
+
     private readonly AssetRouteFixture f = new();
 
     public void Dispose() => f.Dispose();
@@ -119,6 +121,43 @@ public sealed class ScanViewTests : IDisposable
         Assert.Equal(StatusCodes.Status404NotFound, http.Response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("5", true)]
+    [InlineData("5.1", false)]
+    [InlineData("null", false)]
+    public async Task AFaceOverFivePixels_OrUnmeasured_StaysPhoto(string errorPx, bool lens)
+    {
+        await SeedAsync();
+        await SetCameraAsync(CameraWith($$"""[{"id":"0","errorPx":1,"outline":[[0,0],[9,0],[9,9]]},{"id":"1","errorPx":{{errorPx}},"outline":[[0,0],[9,0],[9,9]]}]"""));
+
+        var faces = Assert.Single((await Service().GetAsync(f.Harness.WallId))!.Panels).Camera!.Faces!;
+
+        Assert.True(faces[0].Lens);
+        Assert.Equal(lens, faces[1].Lens);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("""[{"id":"0","errorPx":5.8,"outline":[[0,0],[9,0],[9,9]]}]""")]
+    [InlineData("""[{"id":"0","errorPx":1,"outline":[[0,0],[9,0],[9,9]]},{"id":"1","errorPx":9,"outline":[[0,0],[9]]}]""")]
+    public async Task WithoutAUsableFaceThatFits_ThereIsNoCamera_ButTheTilesStay(string faces)
+    {
+        await SeedAsync();
+        await SetCameraAsync(CameraWith(faces));
+
+        var panel = Assert.Single((await Service().GetAsync(f.Harness.WallId))!.Panels);
+
+        Assert.Null(panel.Camera);
+        Assert.NotEmpty(panel.Levels);
+    }
+
+    private static string CameraWith(string faces) =>
+        $$"""{"f":1594.5,"cx":1300,"cy":650,"k1":0,"k2":0,"r":[1,0,0,0,1,0,0,0,1],"t":[0,0,3000],"faces":{{faces}}}""";
+
+    private Task SetCameraAsync(string json) =>
+        ChangeAsync(async db => (await db.WallScanZooms.SingleAsync()).CameraJson = json);
+
     private ScanViewService Service() => new(f.Harness.DbContextFactory, f.CurrentUser, f.Kiosk);
 
     private Task<DefaultHttpContext> GetFileAsync(byte[] bytes, string? token = null) =>
@@ -163,7 +202,7 @@ public sealed class ScanViewTests : IDisposable
             {
                 PanelId = f.Seeded.PanelId, PhotoSha256 = ContentHash.Of(f.PanelBytes), GeometryModelId = model.Id,
                 Width = 2600, Height = 1300, TileSize = 1536, FadeFrom = 1.5, FadeTo = 3,
-                CameraJson = """{"f":1594.5,"cx":1300,"cy":650,"k1":0,"k2":0,"r":[1,0,0,0,1,0,0,0,1],"t":[0,0,3000]}""",
+                CameraJson = CameraWith(GoodFace),
             };
             var mesh = new WallScanMesh { GeometryModelId = model.Id, TextureWidth = 8, TextureHeight = 8 };
             db.AddRange(zoom, mesh);
