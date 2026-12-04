@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using System.Collections.Concurrent;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +17,8 @@ namespace Blocwerk.Core.LookOver;
 /// </summary>
 public sealed partial class WallLookOverService
 {
+    private static readonly ConcurrentDictionary<Guid, bool> LooksBeingChecked = new();
+
     /// <inheritdoc/>
     public async Task<LookOverBulkResult> KeepUnchangedAsync(Guid wallId, IReadOnlyCollection<Guid> findingIds, CancellationToken ct = default)
     {
@@ -48,5 +51,34 @@ public sealed partial class WallLookOverService
                 settled, asked.Count, wallId, access.UserId);
             return new LookOverBulkResult(settled, asked.Count);
         }
+    }
+
+    /// <summary>
+    /// Works out in the background, on its own context, which holds look unchanged when the list found some not
+    /// worked out yet: the list does not wait for it. One run per wall at a time; a failure is logged only.
+    /// </summary>
+    private void CheckLooksInBackground(Guid wallId)
+    {
+        if (!LooksBeingChecked.TryAdd(wallId, true))
+        {
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await using var db = await dbContextFactory.CreateDbContextAsync();
+                await UnchangedLooks.MarkAsync(db, wallId, logger, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Could not tell in the background which holds look unchanged on wall {WallId}", wallId);
+            }
+            finally
+            {
+                LooksBeingChecked.TryRemove(wallId, out _);
+            }
+        });
     }
 }

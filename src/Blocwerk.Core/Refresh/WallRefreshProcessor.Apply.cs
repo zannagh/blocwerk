@@ -6,6 +6,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Refresh;
 
@@ -72,8 +73,20 @@ public sealed partial class WallRefreshProcessor
     {
         matches.Forget(refresh.WallId);
         await StepAsync(refresh, RefreshTimeline.Review, RefreshStepState.Done, "Confirmed", ct);
+        await CheckLooksAsync(refresh.WallId, ct);
         var placed = await PlaceHoldsAsync(refresh, actors.Placement, ct);
         await FinishAsync(refresh, RefreshStepState.Done, "The new panel photos and holds are live", placed, ct);
+    }
+
+    /// <summary>
+    /// Works out which holds the update could not find look unchanged now, so the look-over opens without doing it;
+    /// never fails the update.
+    /// </summary>
+    private async Task CheckLooksAsync(Guid wallId, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        var marked = await LookOver.UnchangedLooks.MarkAsync(db, wallId, logger, ct);
+        logger.LogInformation("{Count} holds the update of wall {WallId} could not find look unchanged", marked, wallId);
     }
 
     private async Task<bool> PromotedAsync(WallRefresh refresh, CancellationToken ct)

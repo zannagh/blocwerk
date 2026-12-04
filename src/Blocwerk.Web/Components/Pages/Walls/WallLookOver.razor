@@ -82,6 +82,11 @@
             </p>
         }
 
+        @if (listing.CheckingLooks && FilterBoulder is null)
+        {
+            <p class="hint" role="status">@LookOverCopy.StillChecking</p>
+        }
+
         @if (listView)
         {
             <div class="lookover-list">

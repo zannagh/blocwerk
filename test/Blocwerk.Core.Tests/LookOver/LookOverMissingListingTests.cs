@@ -131,6 +131,10 @@ public class LookOverMissingListingTests
         Assert.Equal([onBoulder.Id, a.Id, changed.Id], listing.Queue(LookOverFilter.All, null).Select(f => f.Id));
         Assert.Equal(3, listing.Chips(null).Single(c => c.Filter == LookOverFilter.All).Open);
 
+        Assert.False(listing.CheckingLooks);
+        listing.Take([a, b, onBoulder, changed with { LookPending = true }]);
+        Assert.True(listing.CheckingLooks);
+
         // One alone is no group; once answered it leaves the group.
         listing.Take([a, b with { Status = LookOverFindingStatus.Settled, HoldKept = false }, onBoulder, changed]);
         Assert.Empty(listing.LookUnchanged());

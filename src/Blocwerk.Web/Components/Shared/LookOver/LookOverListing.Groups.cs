@@ -18,6 +18,9 @@ public sealed partial class LookOverListing
     /// <summary>How many old holds have to lie on one new hold to be asked about together.</summary>
     public const int OnOneHoldAtLeast = 3;
 
+    /// <summary>Gets a value indicating whether it is still being worked out which open holds look unchanged.</summary>
+    public bool CheckingLooks => Findings.Any(f => f is { LookPending: true, Status: LookOverFindingStatus.Open });
+
     /// <summary>The open holds that look unchanged, in the order they are asked; a group only from two on.</summary>
     /// <returns>The findings, or none.</returns>
     public IReadOnlyList<LookOverFindingView> LookUnchanged()
