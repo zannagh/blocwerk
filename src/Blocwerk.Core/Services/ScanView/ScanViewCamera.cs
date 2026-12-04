@@ -11,4 +11,13 @@ namespace Blocwerk.Core.Services.ScanView;
 /// <param name="K2">Radial distortion, r⁴ term.</param>
 /// <param name="R">Rotation, row by row (9 numbers).</param>
 /// <param name="T">Translation, mm (3 numbers).</param>
-public sealed record ScanViewCamera(double F, double Cx, double Cy, double K1, double K2, double[] R, double[] T);
+/// <param name="Faces">The wall faces in the photo. The magnifier turns into 3D only on those that allow it.</param>
+public sealed record ScanViewCamera(
+    double F,
+    double Cx,
+    double Cy,
+    double K1,
+    double K2,
+    double[] R,
+    double[] T,
+    IReadOnlyList<ScanViewFace>? Faces = null);
