@@ -1,0 +1,61 @@
+@using Blocwerk.Core.WallTraining
+@inject ITrainingAccessService Access
+
+<div class="settings-panel">
+    <h2>Who may upload</h2>
+    <p class="apikey-blurb">Off for everyone until switched on here. Switching off blocks new work; the person can still see and delete their photos.</p>
+    <div class="search">
+        <input class="search-field" placeholder="Search users by name" aria-label="Search users by name" @bind="search" />
+        <button class="apikey-btn" @onclick="LoadAsync">Search</button>
+    </div>
+    @if (message is not null)
+    {
+        <p role="status">@message</p>
+    }
+
+    <div class="leaderboard-scroll">
+        <table class="leaderboard-table">
+            <thead>
+                <tr><th>User</th><th class="num">Projects</th><th>Wall Training</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var user in users)
+                {
+                    <tr @key="user.UserId">
+                        <td><a href="/profile/@user.UserId">@user.Name</a> @(user.Hidden ? "(hidden)" : "")</td>
+                        <td class="num">@user.Projects</td>
+                        <td>
+                            <button class="btn-secondary" @onclick="() => SetAsync(user)">@(user.Enabled ? "Switch off" : "Switch on")</button>
+                            <span>@(user.Enabled ? "on" : "off")</span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private string? search;
+    private string? message;
+    private IReadOnlyList<TrainingUserRow> users = [];
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync() => users = await Access.ListUsersAsync(search);
+
+    private async Task SetAsync(TrainingUserRow user)
+    {
+        try
+        {
+            await Access.SetEnabledAsync(user.UserId, !user.Enabled);
+            message = $"{user.Name}: Wall Training switched {(user.Enabled ? "off" : "on")}.";
+        }
+        catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
+        {
+            message = ex.Message;
+        }
+
+        await LoadAsync();
+    }
+}

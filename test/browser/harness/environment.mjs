@@ -165,6 +165,8 @@ function appEnvironment(pg, port, runDir, storage, githubUrl) {
         Blocwerk__GitHubOAuth__Enabled: 'false',
         Blocwerk__Server__Url: `http://127.0.0.1:${port}`,
         Blocwerk__Releases__ApiBaseUrl: githubUrl,
+        // The seeded installation administrator (SeedWalls.SeedWallTraining); the role follows this list.
+        Blocwerk__AdminIdentifiers__0: 'Tara__tara@browser.test',
         ...appleSignIn()
     };
 }

@@ -1,0 +1,69 @@
+@using Blocwerk.Core.Enums
+@using Blocwerk.Core.WallTraining
+
+<div class="settings-panel rights">
+    <h2>Where is the photo from?</h2>
+    <select class="field" @bind="source" aria-label="Source">
+        <option value="@TrainingSource.NotStated">Choose&hellip;</option>
+        <option value="@TrainingSource.OwnPhoto">I took this photo</option>
+        <option value="@TrainingSource.Permission">I have permission</option>
+        <option value="@TrainingSource.OpenLicence">Open licence</option>
+        <option value="@TrainingSource.Other">Other</option>
+    </select>
+    @if (source is TrainingSource.Permission or TrainingSource.Other)
+    {
+        <label>@(source == TrainingSource.Permission ? "Who gave permission" : "Why you may share it")
+            <textarea class="field" maxlength="1000" rows="3" @bind="detail"></textarea>
+        </label>
+    }
+
+    @if (source == TrainingSource.OpenLicence)
+    {
+        <label>Licence
+            <select class="field" @bind="licenceName">
+                <option value="">Choose&hellip;</option>
+                @foreach (var licence in TrainingStatement.OpenLicences)
+                {
+                    <option value="@licence">@licence</option>
+                }
+            </select>
+        </label>
+        <label>Licence text or notice <textarea class="field" maxlength="4000" rows="3" @bind="licenceText"></textarea></label>
+        <label>Author to credit <input class="field" maxlength="300" @bind="authorCredit" /></label>
+    }
+
+    <label class="statement"><input type="checkbox" @bind="accepted" /> <span>@TrainingStatement.Text</span></label>
+    <button class="apikey-btn" @onclick="SaveAsync">Save source</button>
+</div>
+
+@code {
+    private TrainingRights? shown;
+    private TrainingSource source;
+    private string? detail;
+    private string? licenceName;
+    private string? licenceText;
+    private string? authorCredit;
+    private bool accepted;
+
+    [Parameter, EditorRequired]
+    public TrainingRights Initial { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback<TrainingRights> OnSave { get; set; }
+
+    // Only when the stored statement changes: a re-render must not throw away what is being typed.
+    protected override void OnParametersSet()
+    {
+        if (shown == Initial)
+        {
+            return;
+        }
+
+        shown = Initial;
+        (source, detail, licenceName) = (Initial.Source, Initial.Detail, Initial.LicenceName ?? string.Empty);
+        (licenceText, authorCredit, accepted) = (Initial.LicenceText, Initial.AuthorCredit, Initial.Accepted);
+    }
+
+    private Task SaveAsync() =>
+        OnSave.InvokeAsync(new TrainingRights(source, detail, licenceName, licenceText, authorCredit, accepted));
+}
