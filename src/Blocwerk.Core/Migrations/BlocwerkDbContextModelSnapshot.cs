@@ -3381,11 +3381,11 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
 
-                    b.PrimitiveCollection<List<Guid>>("MarkedBoulderIds")
-                        .HasColumnType("uuid[]");
-
                     b.Property<bool?>("LooksUnchanged")
                         .HasColumnType("boolean");
+
+                    b.PrimitiveCollection<List<Guid>>("MarkedBoulderIds")
+                        .HasColumnType("uuid[]");
 
                     b.Property<Guid?>("MergeBatchId")
                         .HasColumnType("uuid");
