@@ -104,7 +104,7 @@
                 </div>
             }
             <LookOverDiscardedBulk WallId="WallId" Listing="listing" Filter="filter" Disabled="busy" OnAct="ActOnAsync" />
-            <LookOverDeck @ref="deck" WallId="WallId" Queue="Queue" All="listing.Findings" Disabled="busy" Version="loads" QueueKey="queueKey"
+            <LookOverDeck @ref="deck" WallId="WallId" Queue="Queue" All="listing.Findings" Disabled="busy" Version="loads" QueueKey="queueKey" Groups="listing.Groups(FilterBoulder)"
                           OnAnswer="AnswerAsync" OnAct="ActOnAsync" OnUndo="UndoAsync">
                 <Empty>
                     <p class="glyph-ok" role="status">@LookOverCopy.NothingOpen(filter != LookOverFilter.All && OpenCount > 0, FilterBoulder is not null)</p>

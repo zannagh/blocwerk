@@ -27,27 +27,9 @@
                                ConfirmLabel="@($"Remove {PlainCopy.Plural(CoveredUnused.Count, "hold")}")" Disabled="Disabled" OnConfirm="RemoveUnusedAsync" />
             </div>
         }
-        @if (FilterBoulder is null)
+        @foreach (var group in Listing.Groups(FilterBoulder))
         {
-            var unchanged = Listing.LookUnchanged();
-            @if (unchanged.Count > 0)
-            {
-                <LookOverMissingGroup Title="@LookOverCopy.UnchangedTitle(unchanged.Count)" Hint="@LookOverCopy.UnchangedHint" Findings="unchanged" OnOpen="OnOpen">
-                    <ConfirmAction Label="@LookOverCopy.UnchangedKeepLabel(unchanged.Count)" Question="@LookOverCopy.UnchangedKeepQuestion(unchanged.Count)"
-                                   ConfirmLabel="@LookOverCopy.UnchangedKeepLabel(unchanged.Count)" ConfirmClass="btn-primary" Neutral="true"
-                                   Disabled="Disabled" OnConfirm="() => KeepUnchangedAsync(unchanged)" />
-                </LookOverMissingGroup>
-            }
-            @foreach (var group in Listing.OnOneNewHold())
-            {
-                <LookOverMissingGroup @key="group[0].OtherHoldId" Title="@LookOverCopy.OnOneHoldTitle(group.Count)" Hint="@LookOverCopy.OnOneHoldHint" Findings="group" OnOpen="OnOpen">
-                    <ConfirmAction Label="@LookOverCopy.OnOneHoldKeepLabel(group.Count)" Question="@LookOverCopy.OnOneHoldKeepQuestion(group.Count)"
-                                   ConfirmLabel="@LookOverCopy.OnOneHoldKeepLabel(group.Count)" ConfirmClass="btn-primary" Neutral="true"
-                                   Disabled="Disabled" OnConfirm="() => KeepOnOneHoldAsync(group)" />
-                    <ConfirmAction Label="@LookOverCopy.OnOneHoldRemoveLabel(group.Count)" Question="@LookOverCopy.OnOneHoldRemoveQuestion(group.Count)"
-                                   ConfirmLabel="@LookOverCopy.OnOneHoldRemoveLabel(group.Count)" Disabled="Disabled" OnConfirm="() => RemoveOnOneHoldAsync(group)" />
-                </LookOverMissingGroup>
-            }
+            <LookOverMissingGroup @key="group.First.Id" WallId="WallId" Group="group" Disabled="Disabled" OnOpen="OnOpen" OnAct="OnAct" />
         }
         <ul class="lookover-rows">
             @foreach (var finding in MissingAlone.Take(missingShown))
