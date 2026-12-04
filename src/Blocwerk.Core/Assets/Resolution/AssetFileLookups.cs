@@ -92,7 +92,8 @@ internal static class AssetFileLookups
         var row = await db.WallScanFiles.AsNoTracking()
             .Where(f => f.Sha256 == sha
                 && ((f.Zoom != null && f.Zoom.Panel.WallId == wallId && f.Zoom.Panel.PhotoSha256 == f.Zoom.PhotoSha256)
-                    || (f.Mesh != null && f.Mesh.GeometryModel.WallId == wallId && f.Mesh.GeometryModel.IsActive)))
+                    || (f.Mesh != null && f.Mesh.UpdateSessionId == null
+                        && f.Mesh.GeometryModel.WallId == wallId && f.Mesh.GeometryModel.IsActive)))
             .Select(f => new { f.Id, f.StoredPath, f.ContentType, f.SizeBytes })
             .FirstOrDefaultAsync(ct);
         return row is null

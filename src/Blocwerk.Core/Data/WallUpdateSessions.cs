@@ -48,7 +48,8 @@ public static class WallUpdateSessions
     /// <summary>
     /// Closes the wall's open session, if any, with the given terminal status. Its decision rows are
     /// left in place: they cascade away with the session only if the session itself is ever deleted,
-    /// and keeping them makes a promoted session a readable record of what was decided.
+    /// and keeping them makes a promoted session a readable record of what was decided. A scan mesh the
+    /// update brought along is settled with it (<see cref="Services.ScanView.ScanViewStagedMesh"/>).
     /// </summary>
     public static async Task<WallUpdateSession?> CloseOpenAsync(
         BlocwerkDbContext db,
@@ -66,6 +67,7 @@ public static class WallUpdateSessions
         session.Status = status;
         session.ClosedAt = DateTimeOffset.UtcNow;
         Touch(session, userId);
+        await Services.ScanView.ScanViewStagedMesh.SettleAsync(db, session, ct);
         return session;
     }
 
