@@ -77,7 +77,8 @@ public sealed class DeviceBouldersController : ControllerBase
             request.Setters,
             request.CustomRule,
             (BoulderStyle)request.Styles,
-            request.VariantOfBoulderId));
+            request.VariantOfBoulderId,
+            keepOnOldWall: true));
     }
 
     /// <summary>

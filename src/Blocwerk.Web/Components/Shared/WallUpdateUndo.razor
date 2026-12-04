@@ -1,0 +1,42 @@
+@* "Undo the last wall update": shows what comes back and what stays behind, then asks once. Wall admins only; the service
+   checks that again. Hidden on a kiosk tablet, behind a share link, and when there is nothing to undo. *@
+
+@if (!Hidden && (preview is not null || message is not null || failure is not null))
+{
+<section class="glyph-settings" aria-labelledby="undo-update-title">
+    <h3 class="glyph-heading" id="undo-update-title">Undo the last update</h3>
+    @if (failure is not null)
+    {
+        <p class="field-error" role="alert">@failure</p>
+    }
+    @if (message is not null)
+    {
+        <p class="glyph-ok" role="status">@message</p>
+    }
+    @if (preview is { } p)
+    {
+        <p class="hint">
+            Confirmed on @p.AppliedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm"). You can undo it until
+            @p.Until.ToLocalTime().ToString("d MMM yyyy"). After the undo, @PlainCopy.Plural(p.Panels, "panel")
+            will show the photos and holds from before the update again.
+        </p>
+        <p class="hint">Ascents, comments and videos stay with their boulders. The undone version stays in the history.</p>
+        <WallUpdateUndoList Title="Boulders that cannot come along and become historic" Names="p.BouldersKept" />
+        <WallUpdateUndoList Title="Holds edited or added since: this work does not come along" Names="p.HoldsLeft" />
+        <WallUpdateUndoList Title="Boulders changed or set since: they come along, please check them" Names="p.BouldersEdited" />
+        <WallUpdateUndoList Title="Holds deleted since that come back" Names="p.HoldsBack" />
+        @if (p.LinksLost > 0)
+        {
+            <p class="hint">@PlainCopy.Plural(p.LinksLost, "hold link") made since cannot come along.</p>
+        }
+        @if (ModelText(p.Model) is { } model)
+        {
+            <p class="hint">@model</p>
+        }
+        <div class="undo-confirm">
+            <ConfirmAction Label="Undo this update" ConfirmLabel="Undo the update" Disabled="@busy"
+                           Question="@Question(p)" OnConfirm="UndoAsync" />
+        </div>
+    }
+</section>
+}

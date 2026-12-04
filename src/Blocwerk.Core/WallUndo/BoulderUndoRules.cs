@@ -29,7 +29,10 @@ public static class BoulderUndoRules
         var archived = now.Archived == after.Archived ? before.Archived : now.Archived;
         var review = edited || (now.Review == after.Review ? before.Review : now.Review);
         return new BoulderUndo(
-            new BoulderState(now.Id, historic, archived, review && !historic && !archived, before.Generation, marks), Kept: false, edited);
+            new BoulderState(
+                now.Id, historic, archived, review && !historic && !archived, before.Generation, marks, now.Parent == after.Parent ? before.Parent : now.Parent),
+            Kept: false,
+            edited);
     }
 
     /// <summary>A boulder the update did not change: set since, or brought back from the archive since.</summary>

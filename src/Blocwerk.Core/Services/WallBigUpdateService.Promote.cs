@@ -189,11 +189,12 @@ public partial class WallBigUpdateService
         // next StageAsync would refuse. Its decision rows stay as the record of what was applied.
         await WallUpdateSessions.CloseOpenAsync(db, wallId, WallUpdateSessionStatus.Promoted, user.Id);
 
-        await db.SaveChangesAsync();
+        var promoted = WallUpdateRecorder.Capture(db, undoRecord, logger);
+        await WallVersionLock.SaveWallFirstAsync(db, wallId);
         await FlagForDiscardedDetectionsAsync(db, wall, newGen);
         await ProposeNewHoldColorsAfterPromoteAsync(db, wallId, newGen);
         await SyncLinkedHoldsAfterPromoteAsync(db, wallId);
-        await WallUpdateRecorder.FinishAsync(db, undoRecord, logger);
+        await WallUpdateRecorder.FinishAsync(db, undoRecord, promoted, logger);
 
         // Seal the batch now that the update is a complete, closed unit: the next update on this wall opens
         // a fresh batch instead of appending to this one. Sealing after the successful SaveChanges means a

@@ -29,10 +29,11 @@ internal static class WallUndoGuard
     ];
 
     /// <summary>The wall's latest update, when it is still the current version, has a full record and is young enough.</summary>
-    public static async Task<WallUpdateRecord?> FindAsync(BlocwerkDbContext db, Wall wall, CancellationToken ct)
+    public static async Task<WallUpdateRecord?> FindAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
+        var generation = await db.Walls.Where(w => w.Id == wallId).Select(w => (int?)w.CurrentGeneration).FirstOrDefaultAsync(ct);
         var record = await db.WallUpdateRecords.FirstOrDefaultAsync(
-            r => r.WallId == wall.Id && r.ToGeneration == wall.CurrentGeneration && r.UndoneAt == null && r.AfterJson != null, ct);
+            r => r.WallId == wallId && r.ToGeneration == generation && r.UndoneAt == null && r.AfterJson != null, ct);
         return record is not null && DateTimeOffset.UtcNow - record.AppliedAt <= Limit ? record : null;
     }
 
