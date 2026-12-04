@@ -98,7 +98,7 @@ public sealed partial class WallCaptureProcessor
         var status = await RunJobAsync(
             existingJobId,
             () => SubmitTexturesAsync(captureId, modelId, client, ct, quality),
-            jobId => UpdateAsync(captureId, c => c.TexturesJobId = CaptureTextureOutcome.Mark(quality, jobId), ct),
+            (jobId, save) => UpdateAsync(captureId, c => c.TexturesJobId = CaptureTextureOutcome.Mark(quality, jobId), save),
             client,
             new JobStage(captureId, WallCaptureStatus.Texturing, 0, 1, "Rendering wall textures", Silent: true),
             ct);

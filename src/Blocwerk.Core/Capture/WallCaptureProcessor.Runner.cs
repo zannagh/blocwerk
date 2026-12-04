@@ -141,7 +141,7 @@ public sealed partial class WallCaptureProcessor
         var status = await RunJobAsync(
             resumed,
             () => SubmitSplatAsync(capture.Id, modelId, capture.SplatQuality, client, ct, PrepareKind),
-            jobId => UpdateAsync(capture.Id, c => c.SplatJobId = PrepareMark + jobId, ct),
+            (jobId, save) => UpdateAsync(capture.Id, c => c.SplatJobId = PrepareMark + jobId, save),
             client,
             new JobStage(capture.Id, WallCaptureStatus.Splatting, VideoBand, PrepareEnd, "Photo-real view", CaptureSplatDocuments.Describe),
             ct);
@@ -230,7 +230,7 @@ public sealed partial class WallCaptureProcessor
             var status = await RunJobAsync(
                 job.FinishJobId,
                 () => SubmitFinishAsync(job, client, ct),
-                jobId => gpuJobs!.SetFinishJobAsync(job.Id, jobId, ct),
+                (jobId, save) => gpuJobs!.SetFinishJobAsync(job.Id, jobId, save),
                 client,
                 new JobStage(capture.Id, WallCaptureStatus.Splatting, 0.96, 0.98, "Photo-real view", CaptureSplatDocuments.Describe),
                 ct);
