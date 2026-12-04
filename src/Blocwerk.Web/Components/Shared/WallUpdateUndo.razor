@@ -17,8 +17,8 @@
     {
         <p class="hint">
             Confirmed on @p.AppliedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm"). You can undo it until
-            @p.Until.ToLocalTime().ToString("d MMM yyyy"). The @PlainCopy.Plural(p.Panels, "panel") of that update go back to
-            the photos and holds from before.
+            @p.Until.ToLocalTime().ToString("d MMM yyyy"). After the undo, @PlainCopy.Plural(p.Panels, "panel")
+            will show the photos and holds from before the update again.
         </p>
         <p class="hint">Ascents, comments and videos stay with their boulders. The undone version stays in the history.</p>
         <WallUpdateUndoList Title="Boulders that cannot come along and become historic" Names="p.BouldersKept" />
@@ -32,8 +32,10 @@
         {
             <p class="hint">@model</p>
         }
-        <ConfirmAction Label="Undo this update" ConfirmLabel="Undo the update" Disabled="@busy"
-                       Question="@Question(p)" OnConfirm="UndoAsync" />
+        <div class="undo-confirm">
+            <ConfirmAction Label="Undo this update" ConfirmLabel="Undo the update" Disabled="@busy"
+                           Question="@Question(p)" OnConfirm="UndoAsync" />
+        </div>
     }
 </section>
 }

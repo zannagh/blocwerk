@@ -2,7 +2,7 @@
 {
     <details class="hint" open="@(Names.Count <= 10)">
         <summary>@Title: @Names.Count</summary>
-        <ul>
+        <ul class="undo-names">
             @foreach (var name in Names)
             {
                 <li>@name</li>
