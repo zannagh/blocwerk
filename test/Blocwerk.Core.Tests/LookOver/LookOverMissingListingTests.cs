@@ -124,6 +124,13 @@ public class LookOverMissingListingTests
         Assert.Equal([onBoulder.Id, changed.Id], listing.MissingAlone(null).Select(f => f.Id));
         Assert.Equal([onBoulder.Id], listing.MissingAlone(Crimp.Id).Select(f => f.Id));
 
+        // The deck asks the group once, where its first hold would be, and counts it as one question.
+        var group = Assert.Single(listing.Groups(null));
+        Assert.Equal((LookOverGroupKind.LookUnchanged, a.Id), (group.Kind, group.First.Id));
+        Assert.Empty(listing.Groups(Crimp.Id));
+        Assert.Equal([onBoulder.Id, a.Id, changed.Id], listing.Queue(LookOverFilter.All, null).Select(f => f.Id));
+        Assert.Equal(3, listing.Chips(null).Single(c => c.Filter == LookOverFilter.All).Open);
+
         // One alone is no group; once answered it leaves the group.
         listing.Take([a, b with { Status = LookOverFindingStatus.Settled, HoldKept = false }, onBoulder, changed]);
         Assert.Empty(listing.LookUnchanged());
@@ -146,6 +153,8 @@ public class LookOverMissingListingTests
         var group = Assert.Single(listing.OnOneNewHold());
         Assert.Equal(pockets.Select(f => f.Id).Order(), group.Select(f => f.Id).Order());
         Assert.Equal(twins.Select(f => f.Id).Append(used.Id).Order(), listing.MissingAlone(null).Select(f => f.Id).Order());
+        Assert.Equal(LookOverGroupKind.OnOneNewHold, listing.Groups(null).Single().Kind);
+        Assert.Equal(4, listing.Queue(LookOverFilter.Missing, null).Count);
     }
 
     private static LookOverFindingView Missing(double x, double y, params LookOverBoulder[] boulders) =>

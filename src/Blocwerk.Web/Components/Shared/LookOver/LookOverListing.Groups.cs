@@ -36,6 +36,22 @@ public sealed partial class LookOverListing
             .Select(g => (IReadOnlyList<LookOverFindingView>)g.ToList())
             .ToList();
 
+    /// <summary>The grouped questions: none for one boulder's holds, else the unchanged-looking holds, then the holds on one new hold.</summary>
+    /// <param name="boulderId">Only the holds of this boulder.</param>
+    /// <returns>The groups.</returns>
+    public IReadOnlyList<LookOverGroup> Groups(Guid? boulderId)
+    {
+        if (boulderId is not null)
+        {
+            return [];
+        }
+
+        var unchanged = LookUnchanged();
+        var groups = unchanged.Count > 0 ? new List<LookOverGroup> { new(LookOverGroupKind.LookUnchanged, unchanged) } : [];
+        groups.AddRange(OnOneNewHold().Select(g => new LookOverGroup(LookOverGroupKind.OnOneNewHold, g)));
+        return groups;
+    }
+
     /// <summary>The holds the update could not find that are asked about one by one: all of them for a boulder, else all but the groups'.</summary>
     /// <param name="boulderId">Only the holds of this boulder.</param>
     /// <returns>The findings, in the order they are asked.</returns>
@@ -46,9 +62,13 @@ public sealed partial class LookOverListing
             return Missing(boulderId);
         }
 
-        var grouped = LookUnchanged().Concat(OnOneNewHold().SelectMany(g => g)).Select(f => f.Id).ToHashSet();
+        var grouped = Groups(null).SelectMany(g => g.Findings).Select(f => f.Id).ToHashSet();
         return Missing(null).Where(f => !grouped.Contains(f.Id)).ToList();
     }
+
+    /// <summary>The holds a group asks about in its first hold's place, which the deck therefore does not ask about alone.</summary>
+    private HashSet<Guid> InsideGroups(Guid? boulderId) =>
+        Groups(boulderId).SelectMany(g => g.Findings.Skip(1)).Select(f => f.Id).ToHashSet();
 
     private bool Unused(LookOverFindingView finding) => finding.Boulders.Count == 0 && !OnBoulder(finding);
 }
