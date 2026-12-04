@@ -74,6 +74,8 @@ public partial class LookOverList
 
     private IReadOnlyList<LookOverFindingView> MissingQueue => Listing.Missing(FilterBoulder);
 
+    private IReadOnlyList<LookOverFindingView> MissingAlone => Listing.MissingAlone(FilterBoulder);
+
     private IReadOnlyList<LookOverFindingView> MissingAnswered => Listing.MissingAnswered(FilterBoulder);
 
     private List<LookOverFindingView> CoveredUnused =>
@@ -114,6 +116,28 @@ public partial class LookOverList
         notice = null;
         return OnAct.InvokeAsync(new LookOverAction(
             null, async () => notice = LookOverCopy.BulkShortfall(await LookOver.SettleAllAsync(WallId, kind, ids, onlyWithoutBoulders))));
+    }
+
+    private Task KeepUnchangedAsync(IReadOnlyList<LookOverFindingView> group)
+    {
+        Guid[] ids = [.. group.Select(f => f.Id)];
+        notice = null;
+        return OnAct.InvokeAsync(new LookOverAction(null, async () => notice = LookOverCopy.GroupKept(await LookOver.KeepUnchangedAsync(WallId, ids))));
+    }
+
+    private Task KeepOnOneHoldAsync(IReadOnlyList<LookOverFindingView> group)
+    {
+        Guid[] ids = [.. group.Select(f => f.Id)];
+        notice = null;
+        return OnAct.InvokeAsync(new LookOverAction(
+            null, async () => notice = LookOverCopy.GroupKept(await LookOver.SettleAllAsync(WallId, LookOverFindingKind.SameSpot, ids, true))));
+    }
+
+    private Task RemoveOnOneHoldAsync(IReadOnlyList<LookOverFindingView> group)
+    {
+        Guid[] ids = [.. group.Select(f => f.Id)];
+        notice = null;
+        return OnAct.InvokeAsync(new LookOverAction(null, async () => notice = LookOverCopy.BulkRemoved(await LookOver.RemoveUnusedAsync(WallId, ids, false))));
     }
 
     private Task RemoveUnusedAsync()
