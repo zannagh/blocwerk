@@ -3,11 +3,13 @@
 
 using System.Text.Json;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Capture.Corrections;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enhancement;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
+using Blocwerk.Core.Refresh;
 using Blocwerk.Core.Geometry;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
@@ -35,14 +37,13 @@ public sealed class WallUndoService(
     public async Task<WallUndoPreview?> PreviewAsync(Guid wallId, CancellationToken ct = default)
     {
         await using var db = await OpenAsync(wallId, ct);
-        var wall = await db.Walls.FirstAsync(w => w.Id == wallId, ct);
-        if (await WallUndoGuard.FindAsync(db, wall, ct) is not { } record)
+        if (await WallUndoGuard.FindAsync(db, wallId, ct) is not { } record)
         {
             return null;
         }
 
         await WallUndoGuard.EnsureQuietAsync(db, wallId, ct);
-        return await DescribeAsync(db, await WallUndoPlanner.PlanAsync(db, wall, record, ct), ct);
+        return await DescribeAsync(db, await WallUndoPlanner.PlanAsync(db, record, ct), ct);
     }
 
     /// <inheritdoc/>
@@ -52,14 +53,13 @@ public sealed class WallUndoService(
         using var holdWrite = await WallHoldWriteLock.AcquireAsync(wallId, ct: ct);
         await WallEnhancementGuard.EnsureNotRunningAsync(db, wallId, ct);
         await WallUndoGuard.EnsureQuietAsync(db, wallId, ct);
-        var wall = await db.Walls.FirstAsync(w => w.Id == wallId, ct);
-        var record = await WallUndoGuard.FindAsync(db, wall, ct);
+        var record = await WallUndoGuard.FindAsync(db, wallId, ct);
         if (record is null || record.Id != recordId)
         {
             throw new UserFacingException(NothingMessage);
         }
 
-        var plan = await WallUndoPlanner.PlanAsync(db, wall, record, ct);
+        var plan = await WallUndoPlanner.PlanAsync(db, record, ct);
         if (plan.Version != version)
         {
             throw new UserFacingException(WallUndoGuard.ChangedMessage);
@@ -73,11 +73,13 @@ public sealed class WallUndoService(
 
     private async Task SaveAsync(BlocwerkDbContext db, WallUndoPlan plan, CancellationToken ct)
     {
-        using var feedScope = FeedScope.Begin(plan.Wall.Id, BatchLabel);
-        using var batch = journal?.BeginBatch(BatchLabel, ChangeJournalScopeKind.Wall, plan.Wall.Id);
+        using var feedScope = FeedScope.Begin(plan.WallId, BatchLabel);
+        using var batch = journal?.BeginBatch(BatchLabel, ChangeJournalScopeKind.Wall, plan.WallId);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         try
         {
+            await WallVersionLock.TakeAsync(db, plan.WallId, ct);
+            await WallUndoGuard.EnsureQuietAsync(db, plan.WallId, ct);
             var record = plan.Record;
             record.UndoneAt = DateTimeOffset.UtcNow;
             record.UndoneByUserId = db.CurrentUserId;
@@ -88,18 +90,20 @@ public sealed class WallUndoService(
                 boulders = plan.Boulders.Count,
                 kept = plan.Boulders.Count(b => b.Kept),
                 holdsLeft = plan.HoldsLeft.Count,
+                holdsBack = plan.HoldsBack.Count,
                 linksLost = plan.Links.Lost,
                 model = plan.Model.Kind.ToString(),
             });
             await ShowModelAsync(db, plan, ct);
             await EnsureStillAsPlannedAsync(db, plan, ct);
-            await WallUndoWriter.WriteAsync(db, plan, db.CurrentUserId, ct);
+            var wall = await db.Walls.FirstAsync(w => w.Id == plan.WallId, ct);
+            await WallUndoWriter.WriteAsync(db, plan, wall, db.CurrentUserId, ct);
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
         }
         catch (DbUpdateException ex)
         {
-            logger.LogWarning(ex, "Undo on wall {WallId} lost against another write", plan.Wall.Id);
+            logger.LogWarning(ex, "Undo on wall {WallId} lost against another write", plan.WallId);
             throw new UserFacingException(WallUndoGuard.ChangedMessage, ex);
         }
     }
@@ -107,7 +111,7 @@ public sealed class WallUndoService(
     /// <summary>A boulder saved between reading and writing is seen here: it would be overwritten otherwise.</summary>
     private static async Task EnsureStillAsPlannedAsync(BlocwerkDbContext db, WallUndoPlan plan, CancellationToken ct)
     {
-        var now = await WallStateReader.ReadAsync(db, plan.Wall.Id, plan.Cells.Select(c => c.Undone.Id).ToList(), ct);
+        var now = await WallStateReader.ReadAsync(db, plan.WallId, plan.Cells.Select(c => c.UndoneId).ToList(), ct);
         if (!plan.Version.StartsWith(WallStateReader.Version(now), StringComparison.Ordinal))
         {
             throw new UserFacingException(WallUndoGuard.ChangedMessage);
@@ -119,7 +123,7 @@ public sealed class WallUndoService(
     {
         if (plan.Model.Kind != WallUndoModelKind.Unchanged)
         {
-            foreach (var active in await db.WallGeometryModels.Where(m => m.WallId == plan.Wall.Id && m.IsActive).ToListAsync(ct))
+            foreach (var active in await db.WallGeometryModels.Where(m => m.WallId == plan.WallId && m.IsActive).ToListAsync(ct))
             {
                 (active.IsActive, active.RetiredAt) = (false, DateTimeOffset.UtcNow);
             }
@@ -131,23 +135,10 @@ public sealed class WallUndoService(
         {
             var earlier = await db.WallGeometryModels.FirstAsync(m => m.Id == id, ct);
             earlier.IsActive = true;
-            var segments = await db.WallSegments.Where(s => s.WallId == plan.Wall.Id).ToListAsync(ct);
-            if (TryParse(earlier.Json) is { } document)
-            {
-                WallGeometrySummary.ApplyMeasured(document, segments);
-            }
-        }
-    }
-
-    private static WallGeometryDocument? TryParse(string json)
-    {
-        try
-        {
-            return WallGeometryDocument.Parse(json);
-        }
-        catch (JsonException)
-        {
-            return null;
+            var segments = await db.WallSegments.Where(s => s.WallId == plan.WallId).ToListAsync(ct);
+            WallGeometrySummary.ApplyMeasured(WallGeometryDocument.Parse(earlier.Json), segments);
+            await db.SaveChangesAsync(ct);
+            await ModelFamily.RepointCaptureAsync(db, plan.WallId, id);
         }
     }
 
@@ -159,12 +150,18 @@ public sealed class WallUndoService(
             .ToDictionaryAsync(b => b.Id, b => b.Hide ? "Someone's unpublished draft" : b.Name, ct);
         List<string> Names(Func<BoulderUndo, bool> which) =>
             plan.Boulders.Where(which).Select(b => names[b.State.Id]).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
-        var cells = plan.Cells.ToDictionary(c => c.Undone.Id, c => $"column {c.Undone.Col}, row {c.Undone.Row}");
-        string HoldName(Hold h) => $"{(string.IsNullOrWhiteSpace(h.Name) ? "Unnamed hold" : h.Name)} (panel {cells[h.WallPanelId!.Value]})";
+        var cells = plan.Cells.SelectMany(c => new[] { (c.UndoneId, c), (c.OldId, c) }).ToDictionary(x => x.Item1, x => x.c);
+        string Place(Hold h) =>
+            Lower(h.WallPanelId is { } id && cells.TryGetValue(id, out var c) ? PanelPositionName.Describe(c.Col, c.Row) : PanelPositionName.Describe(0, 0));
+        string HoldName(Hold h) => $"{(string.IsNullOrWhiteSpace(h.Name) ? "Unnamed hold" : h.Name)} ({Place(h)})";
         return new WallUndoPreview(
             plan.Record.Id, plan.Record.AppliedAt, plan.Record.AppliedAt + WallUndoGuard.Limit, plan.Version, plan.Cells.Count,
-            Names(b => b.Kept), Names(b => b.Edited && !b.Kept), plan.HoldsLeft.Select(HoldName).Order().ToList(), plan.Links.Lost, plan.Model.Kind);
+            Names(b => b.Kept), Names(b => b.Edited && !b.Kept), plan.HoldsLeft.Select(HoldName).Order().ToList(),
+            plan.HoldsBack.Select(HoldName).Order().ToList(), plan.Links.Lost, plan.Model.Kind);
     }
+
+    /// <summary>The panel's name inside a hold's name: "Hold 2 (right panel)".</summary>
+    private static string Lower(string name) => $"{char.ToLowerInvariant(name[0])}{name[1..]}";
 
     private async Task<BlocwerkDbContext> OpenAsync(Guid wallId, CancellationToken ct)
     {

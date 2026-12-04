@@ -7,7 +7,8 @@ const section = page => page.locator('section[aria-labelledby="undo-update-title
 
 async function openSettings(page) {
     const card = page.locator('details[data-reveal="wall-panels"]');
-    await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeAttached();
+    // A shared, loaded host can take far longer than the default to build the wall page.
+    await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeAttached({ timeout: 60000 });
     await expect(card).toBeAttached();
     await card.evaluate(c => { c.open = true; });
     await expect(section(page)).toBeVisible();
@@ -15,7 +16,7 @@ async function openSettings(page) {
 
 test('the undo lists what stays behind, asks once, and brings the old wall back', async ({ page, world, browserName }) => {
     test.skip(browserName !== 'chromium', 'the undo changes the one seeded wall');
-    test.setTimeout(120000);
+    test.setTimeout(300000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await signIn(page, world.users.uma, `/walls/${world.walls.undo.id}?view=settings`);

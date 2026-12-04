@@ -96,7 +96,7 @@ public class WallUndoLaterWorkTests
 
         var preview = await s.UndoAsync();
 
-        Assert.Equal(["Added (panel column 0, row 0)", "Old 0 (panel column 0, row 0)"], preview.HoldsLeft);
+        Assert.Equal(["Added (centre panel)", "Old 0 (centre panel)"], preview.HoldsLeft);
         await using var db = s.H.CreateContext();
         Assert.Equal("green", (await db.Holds.SingleAsync(h => h.Id == s.TwinId)).Color);
         var zero = await s.CopyOfAsync(0);

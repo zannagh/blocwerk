@@ -98,6 +98,126 @@ public class PostgresWallUndoTests
         Assert.Equal(BoulderService.WallChangedMessage, ex.Message);
     }
 
+    [PostgresFact]
+    public async Task ASaveDuringAnUndo_Waits_AndIsThenRefused()
+    {
+        using var s = await UndoScenario.UpdatedAsync(postgres: PostgresTestDatabase.Create());
+        await using var undo = s.H.CreateContext();
+        await using var transaction = await undo.Database.BeginTransactionAsync();
+        await WallVersionLock.TakeAsync(undo, s.WallId, CancellationToken.None);
+
+        var create = Task.Run(() => s.H.BoulderService.CreateBoulderAsync(s.WallId, "Late", null, [new(s.TwinId)]));
+        var revise = Task.Run(() => s.H.BoulderService.ReviseBoulderAsync(s.Plain, [new(s.TwinId)], name: "Late"));
+        await Task.Delay(1500);
+        Assert.False(create.IsCompleted);
+        Assert.False(revise.IsCompleted);
+
+        // What an undo does, as far as a save can see it: the cell has a newer panel and the wall a newer version.
+        undo.WallPanels.Add(new WallPanel { WallId = s.WallId, Photo = [1], PhotoContentType = "image/jpeg", Generation = 4 });
+        (await undo.Walls.SingleAsync(w => w.Id == s.WallId)).CurrentGeneration = 4;
+        undo.BoulderHolds.RemoveRange(await undo.BoulderHolds.Where(bh => bh.BoulderId == s.Plain).ToListAsync());
+        await undo.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        Assert.Equal(BoulderService.WallChangedMessage, (await Assert.ThrowsAsync<UserFacingException>(() => create)).Message);
+        Assert.Equal(BoulderService.WallChangedMessage, (await Assert.ThrowsAsync<UserFacingException>(() => revise)).Message);
+    }
+
+    [PostgresFact]
+    public async Task AnUndoDuringASave_Waits_AndThenSeesIt()
+    {
+        using var s = await UndoScenario.UpdatedAsync(postgres: PostgresTestDatabase.Create());
+        var preview = await s.PreviewAsync();
+        await using var save = s.H.CreateContext();
+        await using var transaction = await WallVersionLock.ShareAsync(save, s.WallId);
+        save.BoulderHolds.Add(new BoulderHold { BoulderId = s.Plain, HoldId = s.NewHoldId });
+        await save.SaveChangesAsync();
+
+        var undo = Task.Run(() => s.Service().UndoAsync(s.WallId, preview.RecordId, preview.Version));
+        await Task.Delay(1500);
+        Assert.False(undo.IsCompleted);
+        await transaction!.CommitAsync();
+
+        Assert.Equal(WallUndoGuard.ChangedMessage, (await Assert.ThrowsAsync<UserFacingException>(() => undo)).Message);
+        Assert.Contains(s.NewHoldId, await s.HoldsOfAsync(s.Plain));
+    }
+
+    [PostgresFact]
+    public async Task TwoSavesAtOnce_DoNotWaitForEachOther()
+    {
+        using var s = await UndoScenario.UpdatedAsync(postgres: PostgresTestDatabase.Create());
+        await using var other = s.H.CreateContext();
+        await using var transaction = await WallVersionLock.ShareAsync(other, s.WallId);
+        await s.H.BoulderService.CreateBoulderAsync(s.WallId, "Meanwhile", null, [new(s.TwinId)]).WaitAsync(TimeSpan.FromSeconds(20));
+    }
+
+    [PostgresFact]
+    public async Task ABoulderSavedDuringTheUpdatesSave_NeitherDeadlocks()
+    {
+        Data.BlocwerkDbContext? save = null;
+        Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? held = null;
+        var plain = Guid.Empty;
+        var update = Task.Run(() => UndoScenario.UpdatedAsync(postgres: PostgresTestDatabase.Create(), beforeUpdate: async x =>
+        {
+            save = x.H.CreateContext();
+            held = await WallVersionLock.ShareAsync(save, x.WallId);
+            plain = x.Plain;
+        }));
+        while (held is null && !update.IsCompleted)
+        {
+            await Task.Delay(50);
+        }
+
+        // The update's save waits for this transaction (on the wall row, or before the fix on its last statement); then this
+        // save writes a boulder the update writes too.
+        await WaitForALockWaitAsync(update);
+        (await save!.Boulders.SingleAsync(b => b.Id == plain)).Name = "Renamed meanwhile";
+        await save.SaveChangesAsync().WaitAsync(TimeSpan.FromSeconds(30));
+        await held!.CommitAsync();
+        await save.DisposeAsync();
+
+        using var s = await update.WaitAsync(TimeSpan.FromSeconds(60));
+        Assert.Equal("Renamed meanwhile", (await s.BoulderAsync(s.Plain)).Name);
+        Assert.Equal(3, (await s.BoulderAsync(s.Plain)).Generation);
+    }
+
+    [PostgresFact]
+    public async Task ArchivingDuringAnUndo_Waits_AndIsKept()
+    {
+        using var s = await UndoScenario.UpdatedAsync(postgres: PostgresTestDatabase.Create());
+        await using var undo = s.H.CreateContext();
+        await using var transaction = await undo.Database.BeginTransactionAsync();
+        await WallVersionLock.TakeAsync(undo, s.WallId, CancellationToken.None);
+
+        var archive = Task.Run(() => s.H.BoulderService.ArchiveBoulderAsync(s.Frozen));
+        await Task.Delay(1500);
+        Assert.False(archive.IsCompleted);
+        await transaction.CommitAsync();
+        await archive;
+        Assert.True((await s.BoulderAsync(s.Frozen)).IsArchived);
+    }
+
+    /// <summary>On a connection of its own: inside a transaction PostgreSQL keeps the first reading of its statistics.</summary>
+    private static async Task WaitForALockWaitAsync(Task<UndoScenario> update)
+    {
+        var server = new Npgsql.NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable(PostgresTestDatabase.EnvVar)) { Pooling = false };
+        await using var connection = new Npgsql.NpgsqlConnection(server.ConnectionString);
+        await connection.OpenAsync();
+        for (var i = 0; i < 600 && !update.IsCompleted; i++)
+        {
+            await using var count = new Npgsql.NpgsqlCommand(
+                "SELECT count(*) FROM pg_stat_activity WHERE datname LIKE 'blocwerk_test_%' AND wait_event_type = 'Lock'", connection);
+            if ((long)(await count.ExecuteScalarAsync())! > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+
+        throw new TimeoutException("The update never waited for the save.");
+    }
+
     private static WallGeometryModel Model(Guid wallId, int days, bool active) => new()
     {
         WallId = wallId, Json = "{}", Source = "test", SchemaVersion = 1, IsActive = active, CreatedAt = DateTimeOffset.UtcNow.AddDays(days),

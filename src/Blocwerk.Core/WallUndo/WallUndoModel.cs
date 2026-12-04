@@ -1,9 +1,11 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Text.Json;
 using Blocwerk.Core.Capture.Corrections;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Geometry;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.WallUndo;
@@ -52,11 +54,33 @@ public sealed record WallUndoModel(WallUndoModelKind Kind, Guid? ShownModelId)
             return new WallUndoModel(WallUndoModelKind.Unchanged, active.Id);
         }
 
-        var earlier = models
+        var candidates = models
             .Where(m => m.RetiredAt is not null && m.FilesRemovedAt is null && !OfUndone(m.Id))
             .OrderByDescending(m => m.Id == record.ModelId)
-            .ThenByDescending(m => m.RetiredAt)
-            .FirstOrDefault();
-        return new WallUndoModel(earlier is null ? WallUndoModelKind.Hidden : WallUndoModelKind.Earlier, earlier?.Id);
+            .ThenByDescending(m => m.RetiredAt);
+        foreach (var candidate in candidates)
+        {
+            if (await IsReadableAsync(db, candidate.Id, ct))
+            {
+                return new WallUndoModel(WallUndoModelKind.Earlier, candidate.Id);
+            }
+        }
+
+        return new WallUndoModel(WallUndoModelKind.Hidden, null);
+    }
+
+    /// <summary>A model that no longer parses cannot be shown.</summary>
+    private static async Task<bool> IsReadableAsync(BlocwerkDbContext db, Guid id, CancellationToken ct)
+    {
+        var json = await db.WallGeometryModels.Where(m => m.Id == id).Select(m => m.Json).FirstAsync(ct);
+        try
+        {
+            WallGeometryDocument.Parse(json);
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 }

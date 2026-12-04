@@ -38,4 +38,21 @@ public partial class BoulderService
             throw new UserFacingException(WallChangedMessage);
         }
     }
+
+    /// <summary>
+    /// For a new boulder. One that waited on a device while the wall changed is not refused, it would be lost there: it is
+    /// saved as historic on the photo it was set on, and its setter moves it over by revising it.
+    /// </summary>
+    private static async Task EnsureCurrentOrKeepAsync(BlocwerkDbContext db, Boulder boulder, IReadOnlyCollection<Guid> holds, bool keepOnOldWall)
+    {
+        try
+        {
+            await EnsureHoldsCurrentAsync(db, boulder.WallId, holds);
+        }
+        catch (UserFacingException ex) when (keepOnOldWall && ex.Message == WallChangedMessage)
+        {
+            boulder.IsHistoric = true;
+            boulder.Generation = await db.Holds.Where(h => holds.Contains(h.Id)).MaxAsync(h => h.Generation);
+        }
+    }
 }
