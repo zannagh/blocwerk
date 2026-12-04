@@ -12,20 +12,21 @@ namespace Blocwerk.Core.WallUndo;
 /// <summary>Writes an undo plan: old photos and holds as a new version, boulders and links on them. The caller saves.</summary>
 internal static class WallUndoWriter
 {
-    public static async Task WriteAsync(BlocwerkDbContext db, WallUndoPlan plan, Guid userId, CancellationToken ct)
+    public static async Task WriteAsync(BlocwerkDbContext db, WallUndoPlan plan, Wall wall, Guid userId, CancellationToken ct)
     {
         var panels = await AddPanelsAsync(db, plan, ct);
         var copies = AddHolds(db, plan, panels, userId);
         await MoveBouldersAsync(db, plan, copies, ct);
         await MoveLinksAsync(db, plan, copies, userId, ct);
-        await CloseFindingsAsync(db, plan, ct);
-        await MoveWallAsync(db, plan, panels, userId, ct);
+        await CloseFindingsAsync(db, plan, wall, ct);
+        await MoveWallAsync(db, plan, wall, panels, userId, ct);
     }
 
     private static async Task<Dictionary<Guid, WallPanel>> AddPanelsAsync(BlocwerkDbContext db, WallUndoPlan plan, CancellationToken ct)
     {
         var added = new Dictionary<Guid, WallPanel>();
-        foreach (var old in plan.Cells.Select(c => c.Old))
+        var ids = plan.Cells.Select(c => c.OldId).ToList();
+        foreach (var old in await db.WallPanels.Where(p => ids.Contains(p.Id)).ToListAsync(ct))
         {
             // The old date stays: the 3D view and the magnifier compare it with the date of the model's photos.
             var panel = new WallPanel
@@ -110,12 +111,20 @@ internal static class WallUndoWriter
     private static async Task MoveBouldersAsync(BlocwerkDbContext db, WallUndoPlan plan, Dictionary<Guid, Hold> copies, CancellationToken ct)
     {
         var ids = plan.Boulders.Select(b => b.State.Id).ToList();
+        var parents = plan.Boulders.ToDictionary(b => b.State.Id, b => b.State.Parent);
         var boulders = await db.Boulders.Include(b => b.BoulderHolds).Where(b => ids.Contains(b.Id)).ToDictionaryAsync(b => b.Id, ct);
         foreach (var (state, kept, _) in plan.Boulders)
         {
             var boulder = boulders[state.Id];
-            var active = !state.Historic && !state.Archived;
+
+            // An archived boulder moves along too: taken out of the archive later it must be on the current wall.
+            var active = !state.Historic;
             (boulder.IsHistoric, boulder.IsArchived, boulder.NeedsReview) = (state.Historic, state.Archived, state.Review);
+            if (state.Parent is not { } parent || (parents.TryGetValue(parent, out var above) && above is null))
+            {
+                boulder.ParentBoulderId = state.Parent;
+            }
+
             boulder.Generation = active ? plan.NewGeneration : state.Generation;
             if (!kept)
             {
@@ -152,14 +161,14 @@ internal static class WallUndoWriter
     private static async Task MoveLinksAsync(
         BlocwerkDbContext db, WallUndoPlan plan, Dictionary<Guid, Hold> copies, Guid userId, CancellationToken ct)
     {
-        var rows = await db.HoldLinks.Where(l => l.WallId == plan.Wall.Id).ToListAsync(ct);
+        var rows = await db.HoldLinks.Where(l => l.WallId == plan.WallId).ToListAsync(ct);
         var gone = rows.Where(l => plan.Links.Remove.Contains(LinkState.KeyOf(l.HoldAId, l.HoldBId))).ToList();
         db.HoldLinks.RemoveRange(gone);
         foreach (var link in plan.Links.Add)
         {
             db.HoldLinks.Add(new HoldLink
             {
-                WallId = plan.Wall.Id,
+                WallId = plan.WallId,
                 HoldAId = copies.TryGetValue(link.A, out var a) ? a.Id : link.A,
                 HoldBId = copies.TryGetValue(link.B, out var b) ? b.Id : link.B,
                 Kind = link.Kind,
@@ -169,11 +178,11 @@ internal static class WallUndoWriter
         }
     }
 
-    private static async Task CloseFindingsAsync(BlocwerkDbContext db, WallUndoPlan plan, CancellationToken ct)
+    private static async Task CloseFindingsAsync(BlocwerkDbContext db, WallUndoPlan plan, Wall wall, CancellationToken ct)
     {
-        var undone = plan.Cells.Select(c => c.Undone.Id).ToList();
+        var undone = plan.Cells.Select(c => c.UndoneId).ToList();
         var open = await db.WallLookOverFindings
-            .Where(f => f.WallId == plan.Wall.Id && f.Status == LookOverFindingStatus.Open).ToListAsync(ct);
+            .Where(f => f.WallId == plan.WallId && f.Status == LookOverFindingStatus.Open).ToListAsync(ct);
         foreach (var finding in open.Where(f => f.PanelId is { } id && undone.Contains(id)))
         {
             finding.Status = LookOverFindingStatus.Superseded;
@@ -181,15 +190,15 @@ internal static class WallUndoWriter
 
         if (open.All(f => f.Status != LookOverFindingStatus.Open))
         {
-            plan.Wall.LookOverPendingSince = null;
+            wall.LookOverPendingSince = null;
         }
     }
 
     private static async Task MoveWallAsync(
-        BlocwerkDbContext db, WallUndoPlan plan, Dictionary<Guid, WallPanel> panels, Guid userId, CancellationToken ct)
+        BlocwerkDbContext db, WallUndoPlan plan, Wall wall, Dictionary<Guid, WallPanel> panels, Guid userId, CancellationToken ct)
     {
-        var wall = plan.Wall;
-        var undone = plan.Cells.FirstOrDefault(c => c.Undone is { Col: 0, Row: 0 })?.Undone;
+        var centreId = plan.Cells.FirstOrDefault(c => c.IsCentre)?.UndoneId;
+        var undone = await db.WallPanels.FirstOrDefaultAsync(p => p.Id == centreId, ct);
         if (undone?.Photo is not null && !await db.WallResets.AnyAsync(r => r.WallId == wall.Id && r.Generation == plan.Record.ToGeneration, ct))
         {
             db.WallResets.Add(new WallReset
