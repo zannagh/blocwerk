@@ -22,7 +22,7 @@ internal static partial class LookOverCopy
     public const string MissingQuestion = "The update could not find this hold on the new photo. Is it still on the wall? If so, where?";
 
     /// <summary>The question about a hold a scan update did not link: what the scan guesses, when it has a guess.</summary>
-    public const string ScanGuessQuestion = "The scan's guess is the new hold outlined on the photo, but it is not sure. Is that this hold?";
+    public const string ScanGuessQuestion = "The scan's guess is the new hold marked green on the photo, but it is not sure. Is that this hold?";
 
     /// <summary>The same without a guess: another hold has it by now, or it was removed.</summary>
     public const string ScanNoGuessQuestion = "The scan could not tell which new hold this is. Which one is it, or is it gone?";
