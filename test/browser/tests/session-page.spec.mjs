@@ -1,6 +1,6 @@
 // The live session at 375 px: the first tab turns into Session, the boulder page offers it as today's project, the session
 // page logs on it with the usual buttons, and ending it asks for two optional ratings.
-import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 
 test.use({ phone: 'iPhone 13 Mini' });
 
@@ -8,15 +8,8 @@ const slot = testInfo => ['chromium', 'webkit', 'firefox'].indexOf(testInfo.proj
 const firstTab = page => page.locator('.bw-tabbar .nav-item').first();
 const shot = (page, name, testInfo) => page.screenshot({ path: `.out/shots/session-${name}-${testInfo.project.name}.png` });
 
-// A click on the prerendered page before its circuit is interactive does nothing, and CI is slow enough to land there
-// (the click came 8 ms after the circuit connected). Retried until the menu shows; the button toggles, so only while closed.
 async function openMenu(page, item) {
-    await expect(async () => {
-        if (!(await item.isVisible())) {
-            await page.locator('.btn-add-training').click();
-        }
-        await expect(item).toBeVisible({ timeout: 1000 });
-    }).toPass();
+    await clickUntil(page.locator('.btn-add-training'), () => expect(item).toBeVisible({ timeout: 1000 }));
 }
 
 async function startSession(page, world) {
@@ -80,13 +73,7 @@ test('a session ended on another device disappears without an error', async ({ p
 
     const other = await context.newPage();
     await other.goto('/session');
-    // The same race on the freshly loaded page: retried until it leaves for Activity.
-    await expect(async () => {
-        if (await other.locator('.session-end:enabled').isVisible()) {
-            await other.locator('.session-end').click();
-        }
-        await expect(other).toHaveURL(/\/activity$/, { timeout: 1000 });
-    }).toPass();
+    await clickUntil(other.locator('.session-end'), () => expect(other).toHaveURL(/\/activity$/, { timeout: 1000 }));
 
     await page.locator('.bw-tabbar .nav-item', { hasText: 'Profile' }).click();
     await expect(firstTab(page)).toHaveText('Walls');
