@@ -33,8 +33,8 @@ public sealed class ScanViewTests : IDisposable
         Assert.Equal(1594.5, panel.Camera!.F);
         Assert.Equal(AssetRouteFixture.Hex(TextureBytes), document.Mesh!.Texture);
         var chunk = Assert.Single(document.Mesh.Chunks);
-        Assert.Equal([0, 0, -50], chunk.Min);
-        Assert.Equal([500, 500, 120], chunk.Max);
+        Assert.Equal(new double[] { 0, 0, -50 }, chunk.Min);
+        Assert.Equal(new double[] { 500, 500, 120 }, chunk.Max);
         foreach (var bytes in new[] { TileBytes, ChunkBytes, TextureBytes })
         {
             Assert.Equal(bytes, AssetRouteFixture.Body(await GetFileAsync(bytes)));
