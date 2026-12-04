@@ -42,6 +42,7 @@ public class ApiSurfaceAuthorizationTests
         DocumentEndpoints.Route,
         AssetEndpoints.Route,
         AssetEndpoints.VariantRoute,
+        ScanViewEndpoint.Route,
         ManifestEndpoints.ManifestRoute,
         FeedEndpoints.WallChangesRoute,
         FeedEndpoints.StreamRoute,
@@ -402,6 +403,7 @@ public class ApiSurfaceAuthorizationTests
         builder.Services.AddSingleton(new Blocwerk.Core.Services.HybridZoom.HybridZoomOptions());
         builder.Services.AddSingleton(Substitute.For<Blocwerk.Core.Services.HybridZoom.IHybridZoomService>());
         builder.Services.AddSingleton(Substitute.For<Blocwerk.Core.Assets.Resolution.IAssetResolver>());
+        builder.Services.AddSingleton(Substitute.For<Blocwerk.Core.Services.ScanView.IScanViewService>());
         builder.Services.AddSingleton(Substitute.For<IImageVariantCache>());
 
         var app = builder.Build();
@@ -422,6 +424,9 @@ public class ApiSurfaceAuthorizationTests
 
         // The content-addressed asset routes (hashed) sit under /api/walls as well.
         app.MapAssets();
+
+        // The scan imagery behind the photo viewer sits under /api/walls as well.
+        app.MapScanView();
 
         // The working-data documents beside them (/d/{kind}/{sha}) and the data documents' index (/docs).
         app.MapWallDocuments();

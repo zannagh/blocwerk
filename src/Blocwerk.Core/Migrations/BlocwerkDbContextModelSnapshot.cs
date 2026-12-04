@@ -3808,6 +3808,137 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("WallScans");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallScanFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BoxJson")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<int>("Col")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("MeshId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Row")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Sha256")
+                        .HasColumnType("bytea");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoredPath")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid?>("ZoomId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MeshId");
+
+                    b.HasIndex("Sha256");
+
+                    b.HasIndex("ZoomId");
+
+                    b.ToTable("WallScanFiles", t =>
+                        {
+                            t.HasCheckConstraint("CK_WallScanFiles_Owner", "(\"ZoomId\" IS NULL) <> (\"MeshId\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallScanMesh", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GeometryModelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("TextureHeight")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TextureWidth")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GeometryModelId")
+                        .IsUnique();
+
+                    b.ToTable("WallScanMeshes");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallScanZoom", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CameraJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("FadeFrom")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("FadeTo")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid?>("GeometryModelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PanelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("PhotoSha256")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<int>("TileSize")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GeometryModelId");
+
+                    b.HasIndex("PanelId", "PhotoSha256")
+                        .IsUnique();
+
+                    b.ToTable("WallScanZooms");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.WallSegment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5443,6 +5574,52 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("Capture");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallScanFile", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.WallScanMesh", "Mesh")
+                        .WithMany()
+                        .HasForeignKey("MeshId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Blocwerk.Core.Entities.WallScanZoom", "Zoom")
+                        .WithMany()
+                        .HasForeignKey("ZoomId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Mesh");
+
+                    b.Navigation("Zoom");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallScanMesh", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.WallGeometryModel", "GeometryModel")
+                        .WithMany()
+                        .HasForeignKey("GeometryModelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GeometryModel");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallScanZoom", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.WallGeometryModel", "GeometryModel")
+                        .WithMany()
+                        .HasForeignKey("GeometryModelId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Blocwerk.Core.Entities.WallPanel", "Panel")
+                        .WithMany()
+                        .HasForeignKey("PanelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GeometryModel");
+
+                    b.Navigation("Panel");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallSegment", b =>

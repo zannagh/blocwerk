@@ -495,6 +495,9 @@ public static class Program
         // The companion app's iPhone scan upload: begin, one file per PUT, commit (see WallScanEndpoints).
         app.MapWallScans();
 
+        // The scan imagery behind the photo viewer, members only (see ScanViewEndpoint).
+        app.MapScanView();
+
         // The pictures of the confirm screen's cards, made on request (see WallRefreshCheckCropEndpoint).
         app.MapWallRefreshCheckCrops();
         app.MapWallRefreshReviewCrops();

@@ -1,0 +1,94 @@
+// scan-zoom.js: which tiles lie over the photo at which zoom. Run by `node --test test/js/`.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const SOURCE = fs.readFileSync(new URL('../../src/Blocwerk.Web/wwwroot/js/scan-zoom.js', import.meta.url), 'utf8');
+const CONFIG = {
+    base: '/api/walls/w/a/', width: 4000, height: 3000, tile: 1000, fade: [1.5, 3],
+    levels: { 1: { '0_0': 'one', '1_0': 'two' }, 4: { '0_0': 'fine' } },
+};
+
+class FakeNode {
+    constructor(tag) {
+        this.tag = tag;
+        this.children = [];
+        this.style = {};
+        this.dataset = {};
+        this.classes = new Set();
+        this.classList = { add: c => this.classes.add(c), contains: c => this.classes.has(c) };
+    }
+
+    appendChild(node) { node.parent = this; this.children.push(node); }
+    insertBefore(node, before) {
+        node.parent = this;
+        this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, node);
+    }
+
+    remove() { this.parent.children.splice(this.parent.children.indexOf(this), 1); }
+    replaceChildren() { this.children = []; }
+}
+
+/** A page with one layer over a photo drawn `photoWidth` px wide in a 400x300 viewport at its left top. */
+function page(zoom, photoWidth) {
+    const rect = (w, h) => ({ left: 0, top: 0, right: w, bottom: h, width: w, height: h });
+    const viewport = { getBoundingClientRect: () => rect(400, 300), _bwModel: { getZoom: () => zoom } };
+    const photo = { getBoundingClientRect: () => rect(photoWidth, photoWidth * 0.75) };
+    const layer = new FakeNode('div');
+    layer.dataset.bwScan = JSON.stringify(CONFIG);
+    layer.closest = () => viewport;
+    layer.parentElement = { querySelector: () => photo };
+    const queue = [];
+    const window = { innerWidth: 400, innerHeight: 300, devicePixelRatio: 1, addEventListener() {} };
+    vm.runInNewContext(SOURCE, {
+        window,
+        document: {
+            addEventListener() {}, documentElement: {}, createElement: tag => new FakeNode(tag),
+            querySelectorAll: () => [layer],
+        },
+        MutationObserver: class { observe() {} },
+        requestAnimationFrame: run => queue.push(run),
+        setTimeout: run => queue.push(run),
+    });
+    const settle = () => { while (queue.length) queue.shift()(); };
+    const images = () => layer.children.flatMap(box => box.children);
+    window.bwScanZoom.refresh();
+    settle();
+    return { layer, images, settle, api: window.bwScanZoom };
+}
+
+test('scan-zoom: nothing is loaded or shown before the fade starts', () => {
+    const p = page(1.4, 400);
+    assert.equal(p.images().length, 0);
+    assert.equal(p.layer.style.opacity, 0);
+});
+
+test('scan-zoom: it fades in between the two zooms and loads by content address', () => {
+    const p = page(2.25, 900);
+    assert.equal(p.layer.style.opacity, 0.5);
+    assert.deepEqual(p.images().map(i => i.src), ['/api/walls/w/a/one', '/api/walls/w/a/two']);
+});
+
+test('scan-zoom: a finer level replaces the coarser one, and only existing tiles are asked for', () => {
+    const p = page(8, 16000);
+    assert.equal(p.layer.style.opacity, 1);
+    assert.deepEqual(p.images().map(i => i.src), ['/api/walls/w/a/fine']);
+});
+
+test('scan-zoom: a tile that fails to load leaves the photo and is not retried forever', () => {
+    const p = page(8, 16000);
+    const [image] = p.images();
+    image.onerror();
+    p.settle();
+    assert.deepEqual(p.images(), [image]);
+    assert.equal(image.classList.contains('loaded'), false);
+});
+
+test('scan-zoom: switched off, the photo stays alone', () => {
+    const p = page(8, 16000);
+    p.api.setEnabled(false);
+    p.settle();
+    assert.equal(p.layer.style.opacity, 0);
+    assert.equal(p.images().length, 0);
+});

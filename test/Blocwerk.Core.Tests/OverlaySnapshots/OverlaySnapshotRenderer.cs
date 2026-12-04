@@ -4,6 +4,7 @@
 
 using System.Runtime.CompilerServices;
 using Blocwerk.Core.Services.HybridZoom;
+using Blocwerk.Core.Services.ScanView;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -86,6 +87,8 @@ internal static class OverlaySnapshotRenderer
         var services = new ServiceCollection();
         services.AddSingleton(Substitute.For<IJSRuntime>());
         services.AddSingleton(new HybridZoomOptions { Enabled = false });
+        services.AddSingleton(Substitute.For<IScanViewService>());
+        services.AddLogging();
         return services.BuildServiceProvider();
     }
 }

@@ -246,8 +246,11 @@ public sealed class WallCaptureSweeper(
 
         // Videos dropped into an "Update panels + 3D" run, kept until its 3D capture starts.
         var refreshVideos = await Refresh.RefreshTimeline.StoredVideosAsync(db, ct);
+
+        // The zoom tiles and mesh pieces of the scan imagery behind the photo viewer.
+        var scanView = await db.WallScanFiles.Select(f => f.StoredPath).ToListAsync(ct);
         return new HashSet<string>(
-            photos.Concat(textures).Concat(masks).Concat(sourceMaps).Concat(videos).Concat(sparse).Concat(splats).Concat(gpu).Concat(recognition).Concat(refreshVideos),
+            photos.Concat(textures).Concat(masks).Concat(sourceMaps).Concat(videos).Concat(sparse).Concat(splats).Concat(gpu).Concat(recognition).Concat(refreshVideos).Concat(scanView),
             StringComparer.Ordinal);
     }
 
