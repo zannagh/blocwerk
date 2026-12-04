@@ -14,7 +14,12 @@ internal sealed class SqlLog : DbCommandInterceptor
     public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
     {
-        Columns.Add(command.CommandText.Split("\nFROM")[0]);
+        // An existence check reads no columns, it only names them in its condition.
+        if (!command.CommandText.StartsWith("SELECT EXISTS", StringComparison.Ordinal))
+        {
+            Columns.Add(command.CommandText.Split("\nFROM")[0]);
+        }
+
         return ValueTask.FromResult(result);
     }
 }
