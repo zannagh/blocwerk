@@ -210,6 +210,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureBoulderHoldMove(modelBuilder);
         ConfigureChangeJournal(modelBuilder);
         ConfigureWallUpdateSession(modelBuilder);
+        ConfigureWallUndo(modelBuilder);
         ConfigureRelocationProposals(modelBuilder);
         ConfigureUpdateExceptions(modelBuilder);
         ConfigureReviewAnswers(modelBuilder);

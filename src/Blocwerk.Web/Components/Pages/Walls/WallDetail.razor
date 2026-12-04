@@ -154,6 +154,7 @@ else
                                     </button>
                                 </details>
                             </div>
+                            <WallUpdateUndo WallId="WallId" ShareToken="@ShareToken" OnUndone="OnUpdateUndone" />
                         </div>
                     }
                     </div>
@@ -2234,6 +2235,12 @@ else
     {
         await LoadWall();
         await ShowToast("Wall updated from new photos");
+    }
+
+    private async Task OnUpdateUndone()
+    {
+        _panelGridKey = Guid.NewGuid();
+        await LoadWall();
     }
 
     private async Task OnToggleMaintenance(ChangeEventArgs e)

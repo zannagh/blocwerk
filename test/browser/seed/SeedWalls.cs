@@ -28,6 +28,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>members</b>: Rhea's wall with Max, Nia and Ola as members, for removing and leaving (<see cref="SeedMembers"/>).</item>
 /// <item><b>model</b> and <b>modelTwo</b>: Theo's walls with a 3D model that renders, for the app's 3D view (<see cref="SeedView3D"/>).</item>
 /// <item><b>visit</b>: Vic's wall with Mia as a member and an expired visitor link, for one-time visitor links (<see cref="SeedVisit"/>).</item>
+/// <item><b>undo</b>: Uma's wall after an update that can be undone (<see cref="SeedUndo"/>).</item>
 /// </list>
 /// </summary>
 internal sealed class SeedWalls
@@ -99,6 +100,9 @@ internal sealed class SeedWalls
         var modelTwo = AddWall("Model two", theo, panels: 1, seed: 120);
         SeedView3D.AddGeometry(db, model.Wall.Id);
         SeedView3D.AddGeometry(db, modelTwo.Wall.Id);
+        var uma = AddUser("uma@browser.test", "Uma");
+        var undo = AddWall("Undo", uma, panels: 1, seed: 130);
+        SeedUndo.Add(db, undo.Wall, db.WallPanels.Local.Single(p => p.WallId == undo.Wall.Id), uma.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -123,6 +127,7 @@ internal sealed class SeedWalls
                 ["nia"] = new(nia.Id, nia.DisplayName),
                 ["ola"] = new(ola.Id, ola.DisplayName),
                 ["theo"] = new(theo.Id, theo.DisplayName),
+                ["uma"] = new(uma.Id, uma.DisplayName),
             },
             new Dictionary<string, SeededWall>
             {
@@ -139,6 +144,7 @@ internal sealed class SeedWalls
                 ["members"] = new(members.Wall.Id, members.Shas, null, null, null, null),
                 ["model"] = new(model.Wall.Id, model.Shas, null, null, null, null),
                 ["modelTwo"] = new(modelTwo.Wall.Id, modelTwo.Shas, null, null, null, null),
+                ["undo"] = new(undo.Wall.Id, undo.Shas, null, null, null, null),
             },
             kioskToken,
             alpha.Wall.ShareToken,

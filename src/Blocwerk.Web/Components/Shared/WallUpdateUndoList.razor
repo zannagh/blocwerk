@@ -1,0 +1,20 @@
+@if (Names.Count > 0)
+{
+    <details class="hint" open="@(Names.Count <= 10)">
+        <summary>@Title: @Names.Count</summary>
+        <ul class="undo-names">
+            @foreach (var name in Names)
+            {
+                <li>@name</li>
+            }
+        </ul>
+    </details>
+}
+
+@code {
+    /// <summary>What the list is.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>The names; the list is hidden when empty.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<string> Names { get; set; } = [];
+}
