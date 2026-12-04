@@ -53,14 +53,43 @@ public class CaptureResumeIdempotencyTests
         using var s = new CaptureScenario(h);
         var captureId = await s.StartCaptureAsync();
         s.Client.NeverFinish.Add("solve");
-        using var shutdown = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+        using var shutdown = new CancellationTokenSource();
+        var run = s.Processor.ProcessAsync(captureId, shutdown.Token);
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => s.Processor.ProcessAsync(captureId, shutdown.Token));
+        // Mid-solve means the job is running and its id is saved; a fixed delay missed that on a busy machine.
+        await WaitUntilAsync(h, c => c.SolveJobId is not null);
+        await shutdown.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
 
         var capture = await ReadAsync(h);
         Assert.Equal(0, capture.Attempts);
         Assert.Equal(WallCaptureStatus.Solving, capture.Status);
         Assert.NotNull(capture.SolveJobId);
+    }
+
+    [Fact]
+    public async Task AShutdownBetweenSubmitAndSave_KeepsTheJobId_AndTheResumeSendsNoSecondSolve()
+    {
+        using var h = new WallTestHarness();
+        using var s = new CaptureScenario(h);
+        var captureId = await s.StartCaptureAsync();
+        using var shutdown = new CancellationTokenSource();
+        s.Client.Submitted = kind =>
+        {
+            if (kind == "solve")
+            {
+                shutdown.Cancel();
+            }
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => s.Processor.ProcessAsync(captureId, shutdown.Token));
+        Assert.NotNull((await ReadAsync(h)).SolveJobId);
+
+        s.Client.Submitted = null;
+        await s.Processor.ProcessAsync(captureId, CancellationToken.None);
+
+        Assert.Equal(WallCaptureStatus.Succeeded, (await ReadAsync(h)).Status);
+        Assert.Single(s.Client.JsonSubmissions, j => j.Kind == "solve");
     }
 
     [Fact]
@@ -80,6 +109,16 @@ public class CaptureResumeIdempotencyTests
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
         Assert.Equal(WallCaptureStatus.Succeeded, (await ReadAsync(h)).Status);
+    }
+
+    private static async Task WaitUntilAsync(WallTestHarness h, Func<WallCapture, bool> done)
+    {
+        var until = DateTime.UtcNow.AddSeconds(30);
+        while (!done(await ReadAsync(h)))
+        {
+            Assert.True(DateTime.UtcNow < until, "the capture did not get there within 30 s");
+            await Task.Delay(10);
+        }
     }
 
     private static async Task<WallCapture> ReadAsync(WallTestHarness h)

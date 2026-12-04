@@ -107,7 +107,7 @@ public sealed partial class WallCaptureProcessor
             var prepared = await RunJobAsync(
                 capture.SfmJobId,
                 () => SubmitReconstructionAsync(run, anchors, splat, ct),
-                jobId => UpdateAsync(capture.Id, c => (c.SfmJobId, c.AnchorCaptureId) = (jobId, anchors?.CaptureId), ct),
+                (jobId, save) => UpdateAsync(capture.Id, c => (c.SfmJobId, c.AnchorCaptureId) = (jobId, anchors?.CaptureId), save),
                 splat,
                 new JobStage(capture.Id, WallCaptureStatus.Solving, 0.2, 0.55, ReconstructLabel, s => CaptureSplatDocuments.Describe(s, ReconstructLabel)),
                 ct);
@@ -119,7 +119,7 @@ public sealed partial class WallCaptureProcessor
         var status = await RunJobAsync(
             capture.SolveJobId,
             () => SubmitSolveSfmAsync(run, geometry, splat, sfmJobId!, anchors, ct),
-            jobId => UpdateAsync(capture.Id, c => c.SolveJobId = jobId, ct),
+            (jobId, save) => UpdateAsync(capture.Id, c => c.SolveJobId = jobId, save),
             geometry,
             new JobStage(capture.Id, WallCaptureStatus.Solving, 0.55, 0.7, "Finding the wall's surfaces"),
             ct);

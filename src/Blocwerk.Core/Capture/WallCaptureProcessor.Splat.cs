@@ -183,7 +183,7 @@ public sealed partial class WallCaptureProcessor
         var status = await RunJobAsync(
             capture.SplatJobId,
             () => SubmitSplatAsync(capture.Id, modelId, capture.SplatQuality, client, ct),
-            jobId => UpdateAsync(capture.Id, c => c.SplatJobId = jobId, ct),
+            (jobId, save) => UpdateAsync(capture.Id, c => c.SplatJobId = jobId, save),
             client,
             new JobStage(capture.Id, WallCaptureStatus.Splatting, VideoBand, 0.98, "Photo-real view", CaptureSplatDocuments.Describe),
             ct);
