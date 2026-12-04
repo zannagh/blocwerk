@@ -9,6 +9,7 @@ using Blocwerk.Core.Enhancement;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
+using Blocwerk.Core.Refresh;
 using Blocwerk.Core.Geometry;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
@@ -150,13 +151,17 @@ public sealed class WallUndoService(
         List<string> Names(Func<BoulderUndo, bool> which) =>
             plan.Boulders.Where(which).Select(b => names[b.State.Id]).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
         var cells = plan.Cells.SelectMany(c => new[] { (c.UndoneId, c), (c.OldId, c) }).ToDictionary(x => x.Item1, x => x.c);
-        string Place(Hold h) => h.WallPanelId is { } id && cells.TryGetValue(id, out var c) ? $"column {c.Col}, row {c.Row}" : "column 0, row 0";
-        string HoldName(Hold h) => $"{(string.IsNullOrWhiteSpace(h.Name) ? "Unnamed hold" : h.Name)} (panel {Place(h)})";
+        string Place(Hold h) =>
+            Lower(h.WallPanelId is { } id && cells.TryGetValue(id, out var c) ? PanelPositionName.Describe(c.Col, c.Row) : PanelPositionName.Describe(0, 0));
+        string HoldName(Hold h) => $"{(string.IsNullOrWhiteSpace(h.Name) ? "Unnamed hold" : h.Name)} ({Place(h)})";
         return new WallUndoPreview(
             plan.Record.Id, plan.Record.AppliedAt, plan.Record.AppliedAt + WallUndoGuard.Limit, plan.Version, plan.Cells.Count,
             Names(b => b.Kept), Names(b => b.Edited && !b.Kept), plan.HoldsLeft.Select(HoldName).Order().ToList(),
             plan.HoldsBack.Select(HoldName).Order().ToList(), plan.Links.Lost, plan.Model.Kind);
     }
+
+    /// <summary>The panel's name inside a hold's name: "Hold 2 (right panel)".</summary>
+    private static string Lower(string name) => $"{char.ToLowerInvariant(name[0])}{name[1..]}";
 
     private async Task<BlocwerkDbContext> OpenAsync(Guid wallId, CancellationToken ct)
     {

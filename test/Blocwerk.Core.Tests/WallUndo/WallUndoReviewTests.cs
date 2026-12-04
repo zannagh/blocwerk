@@ -78,7 +78,7 @@ public class WallUndoReviewTests
             db.Holds.Remove(await db.Holds.SingleAsync(h => h.Id == s.TwinId));
         });
 
-        Assert.Equal(["Old 0 (panel column 0, row 0)"], (await s.PreviewAsync()).HoldsBack);
+        Assert.Equal(["Old 0 (centre panel)"], (await s.PreviewAsync()).HoldsBack);
     }
 
     [Fact]
