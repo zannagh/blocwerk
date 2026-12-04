@@ -19,6 +19,7 @@ internal static partial class LookOverCopy
     {
         LookOverFindingKind.ReplacedByOther => "Another hold is here now",
         LookOverFindingKind.NotFound => "Not found again",
+        LookOverFindingKind.ScanUnsure => "Which hold is it?",
         LookOverFindingKind.PossiblyRemoved => "Possibly removed",
         LookOverFindingKind.UnsureMatch => "Unsure matches",
         LookOverFindingKind.SuspectedMove => "May have moved",
@@ -35,6 +36,7 @@ internal static partial class LookOverCopy
     {
         LookOverFindingKind.ReplacedByOther => f.Converted ? "Different hold on this spot" : "Another hold is here now",
         LookOverFindingKind.NotFound => "Not found again",
+        LookOverFindingKind.ScanUnsure => "Which hold is it?",
         LookOverFindingKind.PossiblyRemoved => "Possibly removed",
         LookOverFindingKind.UnsureMatch => "Unsure match",
         LookOverFindingKind.SuspectedMove => "May have moved",
@@ -66,6 +68,7 @@ internal static partial class LookOverCopy
                 "You said this is not the hold that was here before. It is marked as changed and the boulders that use it are marked for review. Keep it, or remove it from the wall.",
             LookOverFindingKind.ReplacedByOther =>
                 $"To the update, the hold on this spot looks different from {hold} that was here. It kept the old hold in place and added the other one as a new hold.",
+            LookOverFindingKind.ScanUnsure => "The scan could not say for certain which hold this is now. It stays as it was until you answer.",
             LookOverFindingKind.NotFound => $"The update did not find {hold} again on the new photo. It was kept where it was.",
             LookOverFindingKind.PossiblyRemoved =>
                 $"The update did not find {hold} again, and to it the spot looks like bare wall on the new photo and in the 3D model. It was kept where it was.",
@@ -103,7 +106,7 @@ internal static partial class LookOverCopy
             LookOverFindingKind.UnsureMatch => "Same hold",
             LookOverFindingKind.SuspectedMove => "Not moved",
             LookOverFindingKind.ReplacedByOther => f.Converted ? "Keep this hold" : "Keep old hold here",
-            LookOverFindingKind.NotFound => "Still there",
+            LookOverFindingKind.NotFound or LookOverFindingKind.ScanUnsure => "Still there",
             LookOverFindingKind.PossiblyRemoved => "Keep hold",
             LookOverFindingKind.SameSpot => "Both are there",
             LookOverFindingKind.MatchedToHandPlaced => "Merge is right",
@@ -131,7 +134,7 @@ internal static partial class LookOverCopy
     /// <summary>The name of "remove the hold" for this finding.</summary>
     public static string RemoveLabel(LookOverFindingView f) => f.Kind switch
     {
-        LookOverFindingKind.NotFound => "Gone",
+        LookOverFindingKind.NotFound or LookOverFindingKind.ScanUnsure => "Gone",
         LookOverFindingKind.ReplacedByOther when !f.Converted => "Old hold is gone",
         LookOverFindingKind.SameSpot => "Old hold is gone",
         _ => "Remove hold",

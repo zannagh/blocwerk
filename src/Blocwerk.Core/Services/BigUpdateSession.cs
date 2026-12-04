@@ -72,6 +72,9 @@ namespace Blocwerk.Core.Services;
 /// The wall starts over (<see cref="Entities.WallUpdateSession.FullRevision"/>): the quick review links every overlap pair, the
 /// unsure ones to be asked about in the look-over, because every centre hold is new and none of its twins may be lost.
 /// </param>
+/// <param name="ScanProposals">
+/// A scan update: the pairs something speaks against, taken apart and asked about. Null for a photo update.
+/// </param>
 public record BigUpdateSession(
     Guid WallId,
     Guid CenterPanelId,
@@ -94,4 +97,5 @@ public record BigUpdateSession(
     IReadOnlyList<HandPlacedAmbiguity>? HandPlacedAmbiguous = null,
     IReadOnlyList<HoldLookFinding>? Looks = null,
     IReadOnlyDictionary<Guid, HoldMoveOutcome>? NotFoundAgain = null,
-    bool FullRevision = false);
+    bool FullRevision = false,
+    IReadOnlyList<ScanCarry.ScanProposal>? ScanProposals = null);

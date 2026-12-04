@@ -27,8 +27,12 @@
                                ConfirmLabel="@($"Remove {PlainCopy.Plural(CoveredUnused.Count, "hold")}")" Disabled="Disabled" OnConfirm="RemoveUnusedAsync" />
             </div>
         }
+        @foreach (var group in Listing.Groups(FilterBoulder))
+        {
+            <LookOverMissingGroup @key="group.First.Id" WallId="WallId" Group="group" Disabled="Disabled" OnOpen="OnOpen" OnAct="OnAct" />
+        }
         <ul class="lookover-rows">
-            @foreach (var finding in MissingQueue.Take(missingShown))
+            @foreach (var finding in MissingAlone.Take(missingShown))
             {
                 <li @key="finding.Id">
                     <span>
@@ -39,10 +43,10 @@
                 </li>
             }
         </ul>
-        @if (MissingQueue.Count > missingShown)
+        @if (MissingAlone.Count > missingShown)
         {
             <button type="button" class="btn-secondary lookover-more" @onclick="() => missingShown += PageSize">
-                Show @Math.Min(PageSize, MissingQueue.Count - missingShown) more (@(MissingQueue.Count - missingShown) left)
+                Show @Math.Min(PageSize, MissingAlone.Count - missingShown) more (@(MissingAlone.Count - missingShown) left)
             </button>
         }
         @if (MissingAnswered.Count > 0)

@@ -4,9 +4,19 @@
    taken back. A number key gives the answer with that number, U takes the last one back. On a wide screen the queue
    is listed beside the card, a stretch of it around the current card. *@
 
-<CardDeck Count="Queue.Count" Index="Index" Label="@(Current is { } shown ? LookOverCopy.QueueLabel(shown) : null)" OnStep="Step" OnKey="OnKeyAsync"
+<CardDeck Count="Queue.Count" Index="Index" Label="@(Current is { } shown ? Label(shown) : null)" OnStep="Step" OnKey="OnKeyAsync"
           Empty="Empty" Note="@(LastAnswered is null ? null : LastAnswerNote)" QueueList="QueueRows">
-    @if (Current is { Missing: true } missing)
+    @if (OpenedAlone is { } alone)
+    {
+        <button type="button" class="btn-link" @onclick="() => openedId = null">Back to the group</button>
+        <LookOverMissing @key="alone.Id" @ref="missingCard" WallId="WallId" Finding="alone" Disabled="Disabled" Version="Version"
+                         OnAnswer="AnswerAsync" OnAct="ActAsync" />
+    }
+    else if (Current is { } first && GroupAt(first) is { } group)
+    {
+        <LookOverMissingGroup @key="first.Id" WallId="WallId" Group="group" Disabled="Disabled" OnOpen="id => openedId = id" OnAct="ActAsync" />
+    }
+    else if (Current is { Missing: true } missing)
     {
         <LookOverMissing @key="missing.Id" @ref="missingCard" WallId="WallId" Finding="missing" Disabled="Disabled" Version="Version"
                          OnAnswer="AnswerAsync" OnAct="ActAsync" />
@@ -41,7 +51,7 @@
                 <li @key="item.Id">
                     <button type="button" class="@(item.Id == Current?.Id ? "is-current" : null)" aria-current="@(item.Id == Current?.Id ? "true" : null)"
                             @onclick="() => JumpTo(item.Id)">
-                        <span>@LookOverCopy.QueueLabel(item)</span>
+                        <span>@Label(item)</span>
                         <small>@(item.Discarded ? LookOverCopy.DiscardedRow(item) : item.HoldName ?? "hold")@(item.Boulders.Count > 0 ? $" · {PlainCopy.Plural(item.Boulders.Count, "boulder")}" : null)</small>
                     </button>
                 </li>

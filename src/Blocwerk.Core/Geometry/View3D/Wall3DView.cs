@@ -75,6 +75,13 @@ public sealed record Wall3DView
     public string? SplatUrl { get; init; }
 
     /// <summary>
+    /// EXPERIMENTAL: a textured mesh (glTF, placed in this view's world by its own root node) of a version imported
+    /// from the scan pipeline (<see cref="Capture.ScanImport.ScanMeshFiles"/>); the view's photo-real mode shows it
+    /// when there is no splat. Null otherwise.
+    /// </summary>
+    public string? MeshUrl { get; init; }
+
+    /// <summary>
     /// The same scene pruned for phones and low-memory devices (same frame, same
     /// <see cref="SplatMatrix"/>); null when the full scene is small enough or has no mobile copy yet.
     /// </summary>
