@@ -55,6 +55,10 @@
                             }
                             else
                             {
+                                @if (LookOverCopy.ScanQuestionsLeft(listing.OpenScanQuestions) is { } left)
+                                {
+                                    <p class="hint">@left</p>
+                                }
                                 <ConfirmAction Label="@LookOverCopy.FinishAnyway(OpenCount)" Question="@LookOverCopy.FinishAnywayQuestion(OpenCount)"
                                                ConfirmLabel="@StayOpenLabel" ConfirmClass="btn-primary" Neutral="true" Disabled="busy" OnConfirm="() => FinishAsync(true)" />
                             }
@@ -73,6 +77,10 @@
         @if (finished)
         {
             <p class="glyph-ok" role="status">The look-over is finished. <a href="/walls/@WallId">Back to the wall</a></p>
+            @if (LookOverCopy.ScanQuestionsLeft(listing.OpenScanQuestions) is { } stillOpen)
+            {
+                <p class="hint" role="status">@stillOpen</p>
+            }
         }
         @if (FilterBoulder is { } filtered)
         {
@@ -80,6 +88,11 @@
                 <span>Showing findings for <strong>@(listing.BoulderName(filtered) ?? "this boulder")</strong></span>
                 <a href="/walls/@WallId/look-over">Show all</a>
             </p>
+        }
+
+        @if (listing.CheckingLooks && FilterBoulder is null)
+        {
+            <p class="hint" role="status">@LookOverCopy.StillChecking</p>
         }
 
         @if (listView)
@@ -104,7 +117,7 @@
                 </div>
             }
             <LookOverDiscardedBulk WallId="WallId" Listing="listing" Filter="filter" Disabled="busy" OnAct="ActOnAsync" />
-            <LookOverDeck @ref="deck" WallId="WallId" Queue="Queue" All="listing.Findings" Disabled="busy" Version="loads" QueueKey="queueKey"
+            <LookOverDeck @ref="deck" WallId="WallId" Queue="Queue" All="listing.Findings" Disabled="busy" Version="loads" QueueKey="queueKey" Groups="listing.Groups(FilterBoulder)"
                           OnAnswer="AnswerAsync" OnAct="ActOnAsync" OnUndo="UndoAsync">
                 <Empty>
                     <p class="glyph-ok" role="status">@LookOverCopy.NothingOpen(filter != LookOverFilter.All && OpenCount > 0, FilterBoulder is not null)</p>

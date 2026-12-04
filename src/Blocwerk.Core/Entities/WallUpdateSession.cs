@@ -95,4 +95,10 @@ public partial class WallUpdateSession
     /// boulder of the wall is archived at the promote.
     /// </summary>
     public bool FullRevision { get; set; }
+
+    /// <summary>
+    /// The 3D model a scan update was processed with; null for a photo update. A scan adds objections to
+    /// some pairs (<see cref="ScanCarry.ScanObjections"/>); wall positions count only while this is the wall's active model.
+    /// </summary>
+    public Guid? ScanModelId { get; set; }
 }

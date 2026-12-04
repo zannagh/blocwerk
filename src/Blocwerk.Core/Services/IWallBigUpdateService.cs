@@ -38,6 +38,17 @@ public interface IWallBigUpdateService
         Guid wallId, IReadOnlyList<BigUpdatePhoto> photos, bool takeOverExisting = false, bool fullRevision = false);
 
     /// <summary>
+    /// Like <see cref="StageAsync"/> for photos that come with a 3D scan of the wall: they know where they are on the 3D model
+    /// (<see cref="BigUpdatePhoto.Locate"/>). Only with the wall's scan setting on, with the wall's active model, and with
+    /// a photo for every live panel. <see cref="ResumeAsync"/> matches as usual and then takes apart the pairs that colour,
+    /// size or the place on the wall speaks against.
+    /// </summary>
+    /// <param name="wallId">The wall to update.</param>
+    /// <param name="panels">The scan's panels.</param>
+    /// <param name="modelId">The wall model the scan was processed with.</param>
+    Task<BigUpdateSession> StageScanAsync(Guid wallId, IReadOnlyList<BigUpdatePhoto> panels, Guid modelId);
+
+    /// <summary>
     /// The pre-match staged state of an in-flight update, read back from the DB without detecting or
     /// matching anything: the staged centre plus every staged neighbour panel, with no proposals.
     /// Throws when no update is staged, so it doubles as the cheap "is an update in flight?" probe.

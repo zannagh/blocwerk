@@ -46,7 +46,7 @@ public sealed partial class WallLookOverService
             {
                 // The view is what the hold is NOW: live, still not confirmed, on no boulder (and still under its new hold).
                 var view = views[finding.Id];
-                if (view is { HoldId: { } holdId, HoldKept: true, Boulders.Count: 0 } && (!onlyCovered || view.OtherHoldId is not null)
+                if (view is { HoldId: { } holdId, HoldKept: true, Kind: not LookOverFindingKind.ScanUnsure, Boulders.Count: 0 } && (!onlyCovered || view.OtherHoldId is not null)
                     && await ClaimAsync(db, finding.Id, LookOverFindingStatus.Open, ct))
                 {
                     holdIds.Add(holdId);

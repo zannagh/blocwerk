@@ -37,6 +37,9 @@ public static class UpdateExceptionBuilder
         }
 
         AddMatchCards(session, carry, drafts);
+        drafts.AddRange((session.ScanProposals ?? [])
+            .Where(p => carry.GetValueOrDefault(p.OldId) is { Kind: CarryKind.Carried, NewHoldId: null })
+            .Select(p => new UpdateExceptionDraft(UpdateExceptionKind.ScanLinkProposal, p.OldId, p.NewId, Confidence: p.Confidence)));
 
         foreach (var m in session.HandPlacedMerges ?? [])
         {

@@ -33,6 +33,7 @@ internal static class LookOverFindingBuilder
             .Where(f => f.OldHoldId is not { } old || seenOldHolds.Add(old))
             .ToList();
 
+        AddScanAsked(facts, findings);
         AddNotFound(facts, findings);
         AddSameSpots(facts, findings);
         AddKept(facts, findings);
@@ -47,6 +48,12 @@ internal static class LookOverFindingBuilder
             return card.StagedHoldId is { } id && !facts.LiveHolds.ContainsKey(id) && facts.StagedHolds.TryGetValue(id, out var leftOut)
                 ? WithEvidence(At(LookOverFindingKind.ConflictingNew, leftOut), card)
                 : null;
+        }
+
+        // Asked from the promote's own list (AddScanAsked), whether the confirm screen ran or not.
+        if (card.Kind == UpdateExceptionKind.ScanLinkProposal)
+        {
+            return null;
         }
 
         if (card.OldHoldId is not { } oldId || !StillTheDefault(facts, card, oldId) || Live(facts, oldId) is not { } live)
@@ -95,6 +102,28 @@ internal static class LookOverFindingBuilder
         facts.CardMarked.Contains(oldId)
         && facts.Successors.Count(s => s.Value == live.Id) == 1
         && (live.WallPanelId is not { } panel || !facts.UnalignedPanelIds.Contains(panel));
+
+    /// <summary>A scan's unlinked old holds that nobody decided: asked with the guess, when it is a new hold of the same photo.</summary>
+    private static void AddScanAsked(LookOverPromoteFacts facts, List<WallLookOverFinding> findings)
+    {
+        var successors = facts.Successors.Values.ToHashSet();
+        foreach (var (oldId, guess) in (facts.ScanAsked ?? new Dictionary<Guid, Guid?>()).OrderBy(a => a.Key))
+        {
+            var decision = facts.Carry.GetValueOrDefault(oldId);
+            if (decision is { Confirmed: true } or { NewHoldId: not null } or { Kind: CarryKind.Removed } || Live(facts, oldId) is not { } live)
+            {
+                continue;
+            }
+
+            var finding = About(facts, At(LookOverFindingKind.ScanUnsure, live), oldId, live);
+            if (guess is { } id && !successors.Contains(id) && facts.LiveHolds.TryGetValue(id, out var other) && other.WallPanelId == live.WallPanelId)
+            {
+                finding.OtherHoldId = id;
+            }
+
+            findings.Add(finding);
+        }
+    }
 
     private static void AddNotFound(LookOverPromoteFacts facts, List<WallLookOverFinding> findings)
     {

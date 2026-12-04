@@ -21,6 +21,12 @@ public sealed partial class WallRefreshProcessor
 
     private async Task RunAsync(WallRefresh refresh, WallRefreshActors actors, CancellationToken ct)
     {
+        if (refresh is { CaptureId: null, UpdateSessionId: not null })
+        {
+            await StageScanAsync(refresh, actors, ct);
+            return;
+        }
+
         var captureId = refresh.CaptureId ?? throw new InvalidOperationException("This update has no photos.");
         var assignments = RefreshTimeline.Picks(refresh)
             .Where(p => p.PhotoId is not null)

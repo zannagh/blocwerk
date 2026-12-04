@@ -3381,6 +3381,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
 
+                    b.Property<bool?>("LooksUnchanged")
+                        .HasColumnType("boolean");
+
                     b.PrimitiveCollection<List<Guid>>("MarkedBoulderIds")
                         .HasColumnType("uuid[]");
 
@@ -4339,6 +4342,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<DateTimeOffset?>("RelocationsProposedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ScanModelId")
+                        .HasColumnType("uuid");
 
                     b.Property<int>("ShapeDone")
                         .HasColumnType("integer");

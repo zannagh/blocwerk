@@ -12,6 +12,9 @@ internal sealed class HookedBigUpdate(IWallBigUpdateService inner, Func<Task> be
     public Task<BigUpdateSession> StageAsync(Guid wallId, IReadOnlyList<BigUpdatePhoto> photos, bool takeOverExisting = false, bool fullRevision = false) =>
         inner.StageAsync(wallId, photos, takeOverExisting, fullRevision);
 
+    public Task<BigUpdateSession> StageScanAsync(Guid wallId, IReadOnlyList<BigUpdatePhoto> panels, Guid modelId) =>
+        inner.StageScanAsync(wallId, panels, modelId);
+
     public Task<BigUpdateSession> GetStagedAsync(Guid wallId) => inner.GetStagedAsync(wallId);
 
     public async Task<BigUpdateSession> ResumeAsync(Guid wallId, bool use3DEvidence = false)

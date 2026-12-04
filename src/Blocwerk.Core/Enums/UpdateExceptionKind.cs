@@ -33,4 +33,10 @@ public enum UpdateExceptionKind
     /// hold) but kept where it was, and its boulders are marked for review. Answered like a possibly removed hold.
     /// </summary>
     ReplacedByOther = 5,
+
+    /// <summary>
+    /// An old hold a scan update is not sure about, with its guess (if any) which new hold it is. Nothing is linked and
+    /// nothing is asked before the update is applied: the old hold stays as it was and the look-over asks afterwards.
+    /// </summary>
+    ScanLinkProposal = 6,
 }
