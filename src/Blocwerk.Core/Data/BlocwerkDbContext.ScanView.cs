@@ -29,7 +29,7 @@ public partial class BlocwerkDbContext
         {
             entity.HasOne(m => m.GeometryModel).WithMany().HasForeignKey(m => m.GeometryModelId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(m => m.UpdateSession).WithMany().HasForeignKey(m => m.UpdateSessionId).OnDelete(DeleteBehavior.Cascade);
-            entity.HasIndex(m => m.GeometryModelId).IsUnique().HasFilter("\"UpdateSessionId\" IS NULL");
+            entity.HasIndex(m => m.GeometryModelId);
             entity.HasIndex(m => m.UpdateSessionId).IsUnique();
         });
 

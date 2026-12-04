@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Blocwerk.Core.Migrations
 {
     [DbContext(typeof(BlocwerkDbContext))]
-    [Migration("20261204222817_StageScanViewMesh")]
+    [Migration("20261204230309_StageScanViewMesh")]
     partial class StageScanViewMesh
     {
         /// <inheritdoc />
@@ -3895,9 +3895,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GeometryModelId")
-                        .IsUnique()
-                        .HasFilter("\"UpdateSessionId\" IS NULL");
+                    b.HasIndex("GeometryModelId");
 
                     b.HasIndex("UpdateSessionId")
                         .IsUnique();

@@ -27,6 +27,10 @@ public sealed class ScanViewerFolderTests : IDisposable
         ["camera without rotation"] = m => Photo(m)["camera"]!["r"] = new JsonArray(1, 0, 0),
         ["photo name with a slash"] = m => Photo(m)["name"] = "a/b",
         ["version 2"] = m => m["version"] = 2,
+        ["fade to 20"] = m => Photo(m)["fade"] = new JsonArray(1.5, 20),
+        ["tile of 8192 px"] = m => Photo(m)["tile"] = 8192,
+        ["level that is null"] = m => Levels(m)["2"] = null,
+        ["level with a null tile"] = m => Levels(m)["2"] = new JsonArray((JsonNode?)null),
     };
 
     private static readonly Dictionary<string, Action<string>> FileBreaks = new()
@@ -36,6 +40,16 @@ public sealed class ScanViewerFolderTests : IDisposable
         ["tile too large"] = v => File.WriteAllBytes(Path.Combine(v, "tiles/IMG_A/x1/0_0.webp"), [.. "RIFF\0\0\0\0WEBP"u8, .. new byte[400_000]]),
         ["piece cut short"] = v => File.WriteAllBytes(Path.Combine(v, "mesh/1.bwm"), ViewerFolderBuilder.ChunkBytes(1)[..^2]),
         ["texture not JPEG"] = v => File.WriteAllBytes(Path.Combine(v, "mesh/texture.jpg"), [1, 2, 3]),
+        ["tile is a link"] = v =>
+        {
+            File.Delete(Path.Combine(v, "tiles/IMG_A/x1/1_0.webp"));
+            File.CreateSymbolicLink(Path.Combine(v, "tiles/IMG_A/x1/1_0.webp"), Path.Combine(v, "tiles/IMG_A/x1/0_0.webp"));
+        },
+        ["tile folder is a link"] = v =>
+        {
+            Directory.Move(Path.Combine(v, "tiles/IMG_A/x2"), Path.Combine(v, "elsewhere"));
+            Directory.CreateSymbolicLink(Path.Combine(v, "tiles/IMG_A/x2"), Path.Combine(v, "elsewhere"));
+        },
     };
 
     private readonly string dir = Path.Combine(Path.GetTempPath(), "bwk-viewer-folder", Guid.NewGuid().ToString("N"));
@@ -106,6 +120,12 @@ public sealed class ScanViewerFolderTests : IDisposable
     [InlineData("camera without rotation")]
     [InlineData("photo name with a slash")]
     [InlineData("version 2")]
+    [InlineData("fade to 20")]
+    [InlineData("tile of 8192 px")]
+    [InlineData("level that is null")]
+    [InlineData("level with a null tile")]
+    [InlineData("tile is a link")]
+    [InlineData("tile folder is a link")]
     public void ABrokenFolder_IsRefusedWhole(string broken)
     {
         var root = Break(broken);

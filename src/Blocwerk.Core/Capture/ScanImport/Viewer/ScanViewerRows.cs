@@ -39,7 +39,7 @@ internal static class ScanViewerRows
         List<object> rows = [zoom];
         foreach (var (level, col, row, path) in ScanViewerFolder.Tiles(photo))
         {
-            var file = await writer.WriteAsync(path, WallScanFileKind.Tile, "image/webp", ct);
+            var file = await writer.WriteAsync(path, WallScanFileKind.Tile, "image/webp", ScanViewerChecks.MaxTileBytes, ct);
             (file.ZoomId, file.Level, file.Col, file.Row) = (zoom.Id, level, col, row);
             rows.Add(file);
         }
@@ -64,13 +64,13 @@ internal static class ScanViewerRows
             TextureWidth = mesh.TextureWidth,
             TextureHeight = mesh.TextureHeight,
         };
-        var texture = await writer.WriteAsync(mesh.Texture, WallScanFileKind.MeshTexture, "image/jpeg", ct);
+        var texture = await writer.WriteAsync(mesh.Texture, WallScanFileKind.MeshTexture, "image/jpeg", ScanViewerChecks.MaxTextureBytes, ct);
         texture.MeshId = row.Id;
         List<object> rows = [row, texture];
         for (var i = 0; i < mesh.Chunks.Count; i++)
         {
             var chunk = mesh.Chunks[i];
-            var file = await writer.WriteAsync(chunk.File, WallScanFileKind.MeshChunk, "application/octet-stream", ct);
+            var file = await writer.WriteAsync(chunk.File, WallScanFileKind.MeshChunk, "application/octet-stream", ScanViewerChecks.MaxChunkBytes, ct);
             (file.MeshId, file.Col) = (row.Id, i);
             file.BoxJson = JsonSerializer.Serialize(chunk.Min.Concat(chunk.Max), Json);
             rows.Add(file);

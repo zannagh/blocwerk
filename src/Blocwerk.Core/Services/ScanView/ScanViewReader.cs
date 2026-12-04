@@ -22,28 +22,42 @@ internal static class ScanViewReader
         return panels.Count == 0 ? null : new ScanViewDocument(1, wallId, panels, mesh?.Mesh);
     }
 
+    /// <summary>
+    /// Each live panel with the zoom made for exactly the photo it shows. Matched by the photo's hash, not by the panel
+    /// row: an undo shows an earlier photo again on a new row, and its tiles come back with it.
+    /// </summary>
     private static async Task<List<ScanViewPanel>> PanelsAsync(BlocwerkDbContext db, Guid wallId, Guid? modelId, CancellationToken ct)
     {
         var live = await LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct);
-        var zooms = await db.WallScanZooms.AsNoTracking()
-            .Where(z => live.Contains(z.PanelId) && z.Panel.PhotoSha256 == z.PhotoSha256)
-            .OrderBy(z => z.PanelId)
+        var shown = await db.WallPanels.AsNoTracking()
+            .Where(p => live.Contains(p.Id) && p.PhotoSha256 != null)
+            .OrderBy(p => p.Id)
+            .Select(p => new { p.Id, p.PhotoSha256 })
             .ToListAsync(ct);
-        var ids = zooms.Select(z => z.Id).ToList();
+        var stored = await db.WallScanZooms.AsNoTracking()
+            .Where(z => z.Panel.WallId == wallId && z.Panel.PhotoSha256 == z.PhotoSha256)
+            .ToListAsync(ct);
+        var zooms = shown
+            .Select(p => (PanelId: p.Id, Zoom: stored.Where(z => ContentHash.Same(z.PhotoSha256, p.PhotoSha256)).MaxBy(z => z.CreatedAt)))
+            .Where(p => p.Zoom is not null)
+            .Select(p => (p.PanelId, Zoom: p.Zoom!))
+            .ToList();
+        var ids = zooms.Select(z => z.Zoom.Id).ToList();
         var tiles = (await db.WallScanFiles.AsNoTracking()
                 .Where(f => f.Kind == WallScanFileKind.Tile && f.ZoomId != null && ids.Contains(f.ZoomId.Value) && f.Sha256 != null)
                 .ToListAsync(ct))
             .ToLookup(f => f.ZoomId!.Value);
-        return zooms.Where(z => tiles[z.Id].Any())
-            .Select(z => new ScanViewPanel(
-                z.PanelId,
-                ContentHash.ToHex(z.PhotoSha256)!,
-                z.Width,
-                z.Height,
-                z.TileSize,
-                [z.FadeFrom, z.FadeTo],
-                Levels(tiles[z.Id]),
-                modelId is not null && z.GeometryModelId == modelId ? Camera(z.CameraJson) : null))
+        return zooms.Where(p => tiles[p.Zoom.Id].Any())
+            .Select(p => (p.PanelId, z: p.Zoom))
+            .Select(p => new ScanViewPanel(
+                p.PanelId,
+                ContentHash.ToHex(p.z.PhotoSha256)!,
+                p.z.Width,
+                p.z.Height,
+                p.z.TileSize,
+                [p.z.FadeFrom, p.z.FadeTo],
+                Levels(tiles[p.z.Id]),
+                modelId is not null && p.z.GeometryModelId == modelId ? Camera(p.z.CameraJson) : null))
             .ToList();
     }
 
@@ -55,8 +69,8 @@ internal static class ScanViewReader
 
     private static async Task<(Guid ModelId, ScanViewMesh Mesh)?> MeshAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
-        var mesh = await db.WallScanMeshes.AsNoTracking()
-            .FirstOrDefaultAsync(m => m.GeometryModel.WallId == wallId && m.GeometryModel.IsActive && m.UpdateSessionId == null, ct);
+        var id = await ScanViewLiveMesh.IdAsync(db, wallId, ct);
+        var mesh = id is null ? null : await db.WallScanMeshes.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id, ct);
         if (mesh is null)
         {
             return null;

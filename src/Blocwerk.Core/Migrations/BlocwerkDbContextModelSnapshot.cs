@@ -3892,9 +3892,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GeometryModelId")
-                        .IsUnique()
-                        .HasFilter("\"UpdateSessionId\" IS NULL");
+                    b.HasIndex("GeometryModelId");
 
                     b.HasIndex("UpdateSessionId")
                         .IsUnique();

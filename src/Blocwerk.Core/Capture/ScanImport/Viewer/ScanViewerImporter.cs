@@ -12,9 +12,10 @@ namespace Blocwerk.Core.Capture.ScanImport.Viewer;
 /// <summary>
 /// Stores a scan's zoom tiles, cameras and mesh pieces (<see cref="ScanViewerFolder"/>) with the update the scan was just
 /// staged as. Each photo's tiles go to the staged panel at its place, which must hold exactly that photo; they show once
-/// the update is applied, and go with it when it is discarded. The mesh waits for the update in the same way
-/// (<see cref="WallScanMesh.UpdateSessionId"/>). All or nothing: on any failure no row and no file is left, and the staged
-/// update is discarded.
+/// the update is applied, and go with it when it is discarded. The mesh belongs to the update
+/// (<see cref="WallScanMesh.UpdateSessionId"/>) and shows while it is applied and not undone. All or nothing: on any
+/// failure no row and no file is left, and the staged update is discarded; when the update was applied or discarded
+/// meanwhile, the import is refused (<see cref="ScanViewerUpdateClosedException"/>) and the update left as it is.
 /// </summary>
 public sealed class ScanViewerImporter(IDbContextFactory<BlocwerkDbContext> dbContextFactory, ICaptureFileStore files)
 {
@@ -44,7 +45,7 @@ public sealed class ScanViewerImporter(IDbContextFactory<BlocwerkDbContext> dbCo
             sessionId = session.Id;
             return await StoreAsync(db, folder, session, modelId, ct);
         }
-        catch (Exception failure) when (sessionId is not null)
+        catch (Exception failure) when (sessionId is not null && failure is not ScanViewerUpdateClosedException)
         {
             try
             {
@@ -52,7 +53,8 @@ public sealed class ScanViewerImporter(IDbContextFactory<BlocwerkDbContext> dbCo
             }
             catch (Exception discard)
             {
-                throw new AggregateException("Storing the scan's zoom data failed, and so did discarding its update.", failure, discard);
+                throw new InvalidOperationException(
+                    "Storing the scan's zoom data failed, and so did discarding its update.", new AggregateException(failure, discard));
             }
 
             throw;
@@ -91,7 +93,7 @@ public sealed class ScanViewerImporter(IDbContextFactory<BlocwerkDbContext> dbCo
                 rows.AddRange(await ScanViewerRows.MeshAsync(writer, mesh, modelId, session.Id, ct));
             }
 
-            replaced = await ReplaceAsync(db, rows, session.Id, ct);
+            replaced = await ScanViewerStore.ReplaceAsync(db, rows, session.Id, ct);
         }
         catch
         {
@@ -114,34 +116,6 @@ public sealed class ScanViewerImporter(IDbContextFactory<BlocwerkDbContext> dbCo
             .Select(p => new { p.Id, p.Col, p.Row, p.StagedPhotoSha256 })
             .ToListAsync(ct);
         return panels.ToDictionary(p => (p.Col, p.Row), p => (p.Id, p.StagedPhotoSha256));
-    }
-
-    /// <summary>
-    /// Adds <paramref name="rows"/> in one transaction, in place of what an earlier run stored for the same panels and
-    /// photos and for the same update's mesh. Returns the stored names of the files that lost their rows.
-    /// </summary>
-    private static async Task<List<string>> ReplaceAsync(BlocwerkDbContext db, List<object> rows, Guid sessionId, CancellationToken ct)
-    {
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var zoomIds = new List<Guid>();
-        foreach (var zoom in rows.OfType<WallScanZoom>())
-        {
-            zoomIds.AddRange(await db.WallScanZooms
-                .Where(z => z.PanelId == zoom.PanelId && z.PhotoSha256 == zoom.PhotoSha256).Select(z => z.Id).ToListAsync(ct));
-        }
-
-        var meshIds = await db.WallScanMeshes.Where(m => m.UpdateSessionId == sessionId).Select(m => m.Id).ToListAsync(ct);
-        var replaced = await db.WallScanFiles
-            .Where(f => (f.ZoomId != null && zoomIds.Contains(f.ZoomId.Value)) || (f.MeshId != null && meshIds.Contains(f.MeshId.Value)))
-            .Select(f => f.StoredPath)
-            .ToListAsync(ct);
-        db.RemoveRange(await db.WallScanZooms.Where(z => zoomIds.Contains(z.Id)).ToListAsync(ct));
-        db.RemoveRange(await db.WallScanMeshes.Where(m => meshIds.Contains(m.Id)).ToListAsync(ct));
-        await db.SaveChangesAsync(ct);
-        db.AddRange(rows);
-        await db.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
-        return replaced;
     }
 
     /// <summary>The files of replaced rows (each stored under a name of its own). One that cannot go now is left to the capture sweep.</summary>

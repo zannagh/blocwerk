@@ -93,7 +93,7 @@ internal sealed class ViewerFolderBuilder
         {
             foreach (var (level, cells) in photo["levels"]!.AsObject())
             {
-                foreach (var cell in cells!.AsArray().Select(c => (string)c!))
+                foreach (var cell in (cells as JsonArray ?? []).OfType<JsonValue>().Select(c => (string)c!))
                 {
                     Put(viewer, $"tiles/{photo["name"]}/x{level}/{cell}.webp", TileBytes((string)photo["name"]!, level, cell));
                 }
