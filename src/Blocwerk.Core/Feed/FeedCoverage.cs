@@ -31,6 +31,7 @@ public static class FeedCoverage
         [typeof(WallLookOverFinding)] = "look-over answers and settle (update-procedure workflow)",
         [typeof(WallMarkerPlan)] = "marker planner, an editor tool",
         [typeof(WallRefresh)] = "refresh workflow and summary (update procedure)",
+        [typeof(WallUpdateRecord)] = "undo record of a wall update (update procedure); an undo writes mapped rows",
         [typeof(WallUpdateSession)] = "update-session state (update procedure)",
         [typeof(HoldProposal)] = "shape proposals, an editor workflow; accepting one changes Hold rows",
         [typeof(HoldLinkSuggestion)] = "link suggestions, an editor workflow; accepting one writes HoldLink rows",

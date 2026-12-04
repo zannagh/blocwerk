@@ -4036,6 +4036,64 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("WallUpdateNeighbourDecisions");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AfterJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("AppliedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("AppliedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BeforeJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("FromGeneration")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("ModelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ToGeneration")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UndoSummaryJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("UndoneAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UndoneByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("UndoneToGeneration")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WallId", "ToGeneration")
+                        .IsUnique();
+
+                    b.ToTable("WallUpdateRecords");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateRelocationProposal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5482,6 +5540,17 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Hold");
 
                     b.Navigation("Panel");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateRecord", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
+                        .WithMany()
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Wall");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateRelocationProposal", b =>

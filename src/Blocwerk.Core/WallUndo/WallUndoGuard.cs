@@ -1,0 +1,55 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Capture;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Enhancement;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Core.WallUndo;
+
+/// <summary>When an update can be undone.</summary>
+internal static class WallUndoGuard
+{
+    public const string OtherUpdateMessage = "Another update of this wall has been started. Finish or discard it first.";
+
+    public const string CaptureMessage = "A 3D capture of this wall is still being processed. Try again once it is done.";
+
+    public const string ChangedMessage = "The wall changed in the meantime. Nothing was undone. Please check the list again.";
+
+    /// <summary>How long after its confirm an update can be undone.</summary>
+    public static readonly TimeSpan Limit = TimeSpan.FromDays(14);
+
+    private static readonly WallCaptureStatus[] Working =
+    [
+        WallCaptureStatus.Queued, WallCaptureStatus.Detecting, WallCaptureStatus.Solving, WallCaptureStatus.Texturing,
+        WallCaptureStatus.Splatting,
+    ];
+
+    /// <summary>The wall's latest update, when it is still the current version, has a full record and is young enough.</summary>
+    public static async Task<WallUpdateRecord?> FindAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    {
+        var generation = await db.Walls.Where(w => w.Id == wallId).Select(w => (int?)w.CurrentGeneration).FirstOrDefaultAsync(ct);
+        var record = await db.WallUpdateRecords.FirstOrDefaultAsync(
+            r => r.WallId == wallId && r.ToGeneration == generation && r.UndoneAt == null && r.AfterJson != null, ct);
+        return record is not null && DateTimeOffset.UtcNow - record.AppliedAt <= Limit ? record : null;
+    }
+
+    /// <summary>Refuses while something else is about to change the wall or its 3D model.</summary>
+    public static async Task EnsureQuietAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    {
+        if (await WallEnhancementGuard.OpenUpdateReasonAsync(db, wallId, ct) is not null
+            || await db.WallPanels.AnyAsync(p => p.WallId == wallId && p.StagedPhoto != null, ct))
+        {
+            throw new UserFacingException(OtherUpdateMessage);
+        }
+
+        if (await db.WallCaptures.AnyAsync(c => c.WallId == wallId && Working.Contains(c.Status), ct)
+            || await CaptureRedoMarks.AnyOnWallAsync(db, wallId, ct))
+        {
+            throw new UserFacingException(CaptureMessage);
+        }
+    }
+}

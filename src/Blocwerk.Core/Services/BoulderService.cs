@@ -4,6 +4,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Telemetry;
+using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -46,7 +47,8 @@ public partial interface IBoulderService
         IReadOnlyList<Guid>? setterUserIds = null,
         string? customRule = null,
         BoulderStyle styles = BoulderStyle.None,
-        Guid? variantOfBoulderId = null);
+        Guid? variantOfBoulderId = null,
+        bool keepOnOldWall = false);
 
     /// <summary>
     /// Whether THIS session — a registered kiosk tablet with nobody signed in — satisfies every
@@ -301,7 +303,8 @@ public partial class BoulderService : IBoulderService
         IReadOnlyList<Guid>? setterUserIds = null,
         string? customRule = null,
         BoulderStyle styles = BoulderStyle.None,
-        Guid? variantOfBoulderId = null)
+        Guid? variantOfBoulderId = null,
+        bool keepOnOldWall = false)
     {
         using var op = BlocwerkMetrics.TimeOperation("Boulder.Create", wallId);
         try
@@ -368,6 +371,8 @@ public partial class BoulderService : IBoulderService
                 }
             }
 
+            await using var wallVersion = await WallVersionLock.ShareAsync(db, wallId);
+
             // Only the generation is needed: don't load the wall row with its ~10 MB photo blobs.
             var wallGeneration = await db.Walls
                 .Where(w => w.Id == wallId)
@@ -400,6 +405,7 @@ public partial class BoulderService : IBoulderService
             // A variant starts from its original's holds, so those count as already used.
             var originHolds = await AttachToOriginAsync(db, boulder, variantOfBoulderId);
             await EnsureHoldsOnWallAsync(db, wallId, holds);
+            await EnsureCurrentOrKeepAsync(db, boulder, holds.Select(h => h.HoldId).ToList(), keepOnOldWall);
             await EnsureNoUnconfirmedHoldAddedAsync(db, holds, originHolds);
             db.Boulders.Add(boulder);
 
@@ -429,6 +435,10 @@ public partial class BoulderService : IBoulderService
             }
 
             await db.SaveChangesAsync();
+            if (wallVersion is not null)
+            {
+                await wallVersion.CommitAsync();
+            }
 
             // The write landed, so now it costs budget. Everything that could still have refused it
             // — the setter allow-list, the wall lookup, the save itself — is behind us.
@@ -457,7 +467,7 @@ public partial class BoulderService : IBoulderService
                 // Notify at the SAME gate as the BoulderCreated activity: only when the boulder goes
                 // live, never for a draft (a draft that is published later notifies in PublishBoulderAsync).
                 // creatorId is the Ghost id for an anonymous-kiosk create, passed through as-is.
-                if (_pushNotificationService is not null)
+                if (_pushNotificationService is not null && !boulder.IsHistoric)
                 {
                     await _pushNotificationService.NotifyBoulderAddedAsync(wallId, boulder.Id, creatorId);
                 }
@@ -480,6 +490,7 @@ public partial class BoulderService : IBoulderService
             var user = await _currentUserService.GetCurrentUserAsync();
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
+            await using var wallVersion = await WallVersionLock.ShareForBoulderAsync(db, boulderId);
 
             var boulder = await db.Boulders
                 .Include(b => b.BoulderHolds)
@@ -514,6 +525,9 @@ public partial class BoulderService : IBoulderService
                 throw new InvalidOperationException("Select at least one hold before publishing");
             }
 
+            // Checked without the stored-holds exception: a draft goes live only on the wall as it is now.
+            await EnsureHoldsCurrentAsync(db, boulder.WallId, boulder.BoulderHolds.Select(bh => bh.HoldId));
+
             boulder.IsDraft = false;
             boulder.PublishedAt = DateTimeOffset.UtcNow;
 
@@ -527,6 +541,11 @@ public partial class BoulderService : IBoulderService
             }
 
             await db.SaveChangesAsync();
+            if (wallVersion is not null)
+            {
+                await wallVersion.CommitAsync();
+            }
+
             _logger.LogInformation(
                 "Boulder {BoulderId} published on wall {WallId} by {UserId}",
                 boulderId, boulder.WallId, user.Id);
@@ -989,6 +1008,7 @@ public partial class BoulderService : IBoulderService
             var user = await _currentUserService.GetCurrentUserAsync();
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
+            await using var wallVersion = await WallVersionLock.ShareForBoulderAsync(db, boulderId);
 
             var boulder = await db.Boulders
                 .Include(b => b.BoulderHolds)
@@ -1020,6 +1040,7 @@ public partial class BoulderService : IBoulderService
             if (holds != null)
             {
                 await EnsureHoldsOnWallAsync(db, boulder.WallId, holds);
+                await EnsureHoldsCurrentAsync(db, boulder.WallId, holds.Select(h => h.HoldId), boulder);
                 await EnsureNoUnconfirmedHoldAddedAsync(db, holds, boulder.BoulderHolds.Select(bh => bh.HoldId).ToList());
                 db.BoulderHolds.RemoveRange(boulder.BoulderHolds);
                 foreach (var h in EnforceHandsFollowFeet(holds, boulder.HandsFollowFeet))
@@ -1035,6 +1056,11 @@ public partial class BoulderService : IBoulderService
             }
 
             await db.SaveChangesAsync();
+            if (wallVersion is not null)
+            {
+                await wallVersion.CommitAsync();
+            }
+
             _logger.LogInformation("Boulder {BoulderId} updated by {UserId}", boulderId, user.Id);
             return boulder;
         }
@@ -1065,6 +1091,7 @@ public partial class BoulderService : IBoulderService
             var user = await _currentUserService.GetCurrentUserAsync();
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
+            await using var wallVersion = await WallVersionLock.ShareForBoulderAsync(db, boulderId);
 
             var boulder = await db.Boulders
                 .Include(b => b.BoulderHolds)
@@ -1109,6 +1136,11 @@ public partial class BoulderService : IBoulderService
                     {
                         boulder.NeedsReview = false;
                         await db.SaveChangesAsync();
+                        if (wallVersion is not null)
+                        {
+                            await wallVersion.CommitAsync();
+                        }
+
                         _logger.LogInformation(
                             "Boulder {BoulderId} signed off as reviewed by {UserId} with no other change",
                             boulderId, user.Id);
@@ -1202,6 +1234,7 @@ public partial class BoulderService : IBoulderService
             if (updatedHolds is not null)
             {
                 await EnsureHoldsOnWallAsync(db, boulder.WallId, updatedHolds);
+                await EnsureHoldsCurrentAsync(db, boulder.WallId, updatedHolds.Select(h => h.HoldId), boulder);
                 await EnsureNoUnconfirmedHoldAddedAsync(db, updatedHolds, boulder.BoulderHolds.Select(bh => bh.HoldId).ToList());
                 db.BoulderHolds.RemoveRange(boulder.BoulderHolds);
                 foreach (var h in EnforceHandsFollowFeet(updatedHolds, boulder.HandsFollowFeet))
@@ -1240,6 +1273,11 @@ public partial class BoulderService : IBoulderService
             }
 
             await db.SaveChangesAsync();
+            if (wallVersion is not null)
+            {
+                await wallVersion.CommitAsync();
+            }
+
             _logger.LogInformation(
                 "Boulder {BoulderId} revised on wall {WallId} by {UserId}",
                 boulderId, boulder.WallId, user.Id);
@@ -1673,6 +1711,7 @@ public partial class BoulderService : IBoulderService
         var user = await _currentUserService.GetCurrentUserAsync();
         await using var db = await _dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = user.Id;
+        await using var wallVersion = await WallVersionLock.ShareForBoulderAsync(db, boulderId);
 
         var boulder = await db.Boulders
                           .Include(b => b.Setters)
@@ -1691,6 +1730,10 @@ public partial class BoulderService : IBoulderService
 
         boulder.IsArchived = archived;
         await db.SaveChangesAsync();
+        if (wallVersion is not null)
+        {
+            await wallVersion.CommitAsync();
+        }
     }
 
     /// <summary>
