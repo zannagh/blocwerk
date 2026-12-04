@@ -71,7 +71,6 @@ internal static class FeedBulkSites
         Rows(Quarantined, typeof(BetaVideo), 1, QuarantineReason),
         Rows(Quarantined, typeof(WallImage), 1, QuarantineReason),
         Rows(Quarantined, typeof(WallGeometryTexture), 2, QuarantineReason + " (texture and mask)"),
-        Rows(Quarantined, typeof(WallScanFile), 1, QuarantineReason),
         Rows(Quarantined, typeof(WallGeometrySplat), 3, QuarantineReason + " (full scene, mobile copy, ladder level)"),
     ];
 
