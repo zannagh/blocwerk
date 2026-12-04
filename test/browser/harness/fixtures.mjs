@@ -105,6 +105,43 @@ export async function signIn(page, user, returnUrl = '/') {
 }
 
 /**
+ * Clicks `target` until `done` holds. A click on a prerendered page before its circuit is interactive does nothing, and
+ * Blazor has no public signal for "this page is interactive now" (its first render batch), so the click is repeated
+ * until its effect shows. `done` is an async check that throws while the effect is missing (an `expect` with a short
+ * timeout). A toggle is only clicked while `done` still fails, so a late first click is never undone by a second.
+ * @param {import('@playwright/test').Locator} target what to click
+ * @param {() => Promise<unknown>} done throws until the click took effect
+ */
+export async function clickUntil(target, done, { timeout = 30000 } = {}) {
+    await expect(async () => {
+        try {
+            await done();
+            return;
+        } catch {
+            if (await target.isVisible() && await target.isEnabled()) {
+                await target.click({ timeout: 2000 });
+            }
+        }
+        await done();
+    }).toPass({ timeout, intervals: [250, 500, 1000] });
+}
+
+/**
+ * Waits until what was just changed is saved: `control` (when given) is enabled again (a control that disables itself
+ * while it saves, e.g. the hold types) and the offline queue, through which the marks, ticks and ratings go, has
+ * nothing left to send. A reload or the next click before that can lose the change.
+ */
+export async function settled(page, control) {
+    if (control) {
+        await expect(control).toBeEnabled();
+    }
+    await expect.poll(() => page.evaluate(async () => {
+        const queue = window.blocwerkOfflineQueue;
+        return !queue || ((await queue.pending()).length === 0 && !queue.state().flushing);
+    }), { timeout: 15000 }).toBe(true);
+}
+
+/**
  * Waits until the page is controlled by an activated worker. clients.claim() only takes the documents that exist when
  * the worker activates, so a navigation already in flight at that moment stays uncontrolled for its whole life; such a
  * page is reloaded once.

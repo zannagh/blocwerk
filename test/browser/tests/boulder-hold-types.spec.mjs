@@ -3,7 +3,7 @@
 // same list, setting and clearing the type on the boulder page, and the same browsing in the offline client. The Grips
 // wall (seed/SeedHoldTypes.cs) is only listed here: 6 rows (the variant folds into its family), Jug 1, Crimp 2 (Crimpy and
 // the family), Heel hook 1 (Jug set, which has Jug and Heel hook set), Pinch, Sloper, Pocket and Toe hook empty, one Warmup boulder.
-import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { test, expect, signIn, settled, clickUntil } from '../harness/fixtures.mjs';
 import { precacheAs, expectClient } from '../harness/client.mjs';
 
 const PHONE = { width: 402, height: 874 }; // iPhone 16 Pro
@@ -94,16 +94,42 @@ test('phone: landing, hold-type cards, a type\'s list, its boulder and back agai
     await expect(list.locator('.style-card')).toHaveCount(5);
 });
 
+// The panel shows a pick at once and saves it with every pick disabled: the next click waits for the save. Right after a
+// navigation the page may not be interactive yet, so the click is repeated until the pick shows.
+async function pick(page, button, pressed) {
+    await settled(page, button);
+    await clickUntil(button, () => expect(button).toHaveAttribute('aria-pressed', pressed, { timeout: 1000 }));
+    await settled(page, button);
+}
+
+// "Override me" is the one boulder this file changes, and the cards and the offline client count it. Whatever a failed run
+// (or the other browser) left set is cleared before and after, so one failure does not turn into three.
+async function clearOverride(page, world) {
+    const wall = world.walls.grips;
+    await page.goto(`/walls/${wall.id}?view=boulders&style=all`);
+    await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeVisible();
+    await rows(listPage(page)).filter({ hasText: 'Override me' }).click();
+    const pressed = page.locator('[data-hold-type-panel] .style-pick[aria-pressed="true"]');
+    await expect(page.locator('[data-hold-type-panel]')).toBeVisible();
+    for (const type of await pressed.evaluateAll(picks => picks.map(p => p.dataset.holdType))) {
+        await pick(page, page.locator(`[data-hold-type-panel] .style-pick[data-hold-type="${type}"]`), 'false');
+    }
+}
+
+test.afterEach(async ({ page, world }, testInfo) => {
+    if (testInfo.title.startsWith('the boulder page sets') && testInfo.status !== testInfo.expectedStatus) {
+        await clearOverride(page, world);
+    }
+});
+
 test('the boulder page sets several hold types, a hook among them, and clears them again', async ({ page, world }) => {
     const wall = await open(page, world, 'view=boulders&style=all');
-    await rows(listPage(page)).filter({ hasText: 'Override me' }).click();
+    await clearOverride(page, world);
     const sloper = page.locator('[data-hold-type-panel] .style-pick[data-hold-type="sloper"]');
     const toe = page.locator('[data-hold-type-panel] .style-pick[data-hold-type="toe-hook"]');
     await expect(page.locator('[data-hold-type-panel]')).toContainText('None yet');
-    await sloper.click();
-    await expect(sloper).toHaveAttribute('aria-pressed', 'true');
-    await toe.click();
-    await expect(toe).toHaveAttribute('aria-pressed', 'true');
+    await pick(page, sloper, 'true');
+    await pick(page, toe, 'true');
     await page.reload();
     await expect(sloper).toHaveAttribute('aria-pressed', 'true');
     await expect(toe).toHaveAttribute('aria-pressed', 'true');
@@ -115,10 +141,8 @@ test('the boulder page sets several hold types, a hook among them, and clears th
     await rows(listPage(page)).filter({ hasText: 'Override me' }).click();
 
     // Cleared, the holds decide again (this boulder has none), and the wall is as seeded for the next browser.
-    await sloper.click();
-    await expect(sloper).toHaveAttribute('aria-pressed', 'false');
-    await toe.click();
-    await expect(toe).toHaveAttribute('aria-pressed', 'false');
+    await pick(page, sloper, 'false');
+    await pick(page, toe, 'false');
     await page.reload();
     await expect(sloper).toHaveAttribute('aria-pressed', 'false');
     await expect(toe).toHaveAttribute('aria-pressed', 'false');
