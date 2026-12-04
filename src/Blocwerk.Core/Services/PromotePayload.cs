@@ -24,6 +24,7 @@ public static class PromotePayload
             CarriedWarpShapes = matched.CarriedWarpShapes,
             HandPlacedMergeOldIds = StandingMerges(decisions, matched),
             NotFoundAgain = matched.NotFoundAgain,
+            ScanAsked = matched.ScanProposals?.ToDictionary(p => p.OldId, p => (Guid?)p.NewId),
             ExpectedMovesVersion = null,
         };
 

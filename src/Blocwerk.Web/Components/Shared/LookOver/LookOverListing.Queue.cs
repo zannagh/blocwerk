@@ -16,17 +16,20 @@ namespace Blocwerk.Web.Components.Shared.LookOver;
 /// </summary>
 public sealed partial class LookOverListing
 {
-    /// <summary>The open findings of a filter, in the order the deck asks about them.</summary>
+    /// <summary>The open findings of a filter, in the order the deck asks about them. A group is asked in its first hold's place.</summary>
     /// <param name="filter">Which findings.</param>
     /// <param name="boulderId">Only findings on a hold of this boulder.</param>
     /// <returns>The queue.</returns>
-    public IReadOnlyList<LookOverFindingView> Queue(LookOverFilter filter, Guid? boulderId) =>
-        Findings
-            .Where(f => f.Status == LookOverFindingStatus.Open && Shown(f, filter.OnBouldersOnly, boulderId) && InGroup(f, filter))
+    public IReadOnlyList<LookOverFindingView> Queue(LookOverFilter filter, Guid? boulderId)
+    {
+        var inside = InsideGroups(boulderId);
+        return Findings
+            .Where(f => f.Status == LookOverFindingStatus.Open && Shown(f, filter.OnBouldersOnly, boulderId) && InGroup(f, filter) && !inside.Contains(f.Id))
             .OrderBy(f => OnBoulder(f) ? 0 : 1)
             .ThenBy(f => f.Missing ? -1 : LookOverRules.Rank(f.Kind))
             .ThenBy(f => f.Missing ? missingOrder.IndexOf(f.Id) : order.IndexOf(f.Id))
             .ToList();
+    }
 
     /// <summary>
     /// The chips above the deck: everything, what is on boulders, then one per group that has something open. Each
@@ -80,9 +83,9 @@ public sealed partial class LookOverListing
 
         if (filter.MissingOnly)
         {
-            return finding.Missing;
+            return finding is { Missing: true, Kind: not LookOverFindingKind.ScanUnsure };
         }
 
-        return filter.Kind is not { } kind || (!finding.Missing && finding.Kind == kind);
+        return filter.Kind is not { } kind || (finding.Kind == kind && (!finding.Missing || kind == LookOverFindingKind.ScanUnsure));
     }
 }
