@@ -3,7 +3,7 @@
 // same list, setting and clearing the type on the boulder page, and the same browsing in the offline client. The Grips
 // wall (seed/SeedHoldTypes.cs) is only listed here: 6 rows (the variant folds into its family), Jug 1, Crimp 2 (Crimpy and
 // the family), Heel hook 1 (Jug set, which has Jug and Heel hook set), Pinch, Sloper, Pocket and Toe hook empty, one Warmup boulder.
-import { test, expect, signIn, settled, clickUntil } from '../harness/fixtures.mjs';
+import { test, expect, signIn, saved, clickUntil } from '../harness/fixtures.mjs';
 import { precacheAs, expectClient } from '../harness/client.mjs';
 
 const PHONE = { width: 402, height: 874 }; // iPhone 16 Pro
@@ -97,9 +97,9 @@ test('phone: landing, hold-type cards, a type\'s list, its boulder and back agai
 // The panel shows a pick at once and saves it with every pick disabled: the next click waits for the save. Right after a
 // navigation the page may not be interactive yet, so the click is repeated until the pick shows.
 async function pick(page, button, pressed) {
-    await settled(page, button);
+    await saved(page, button);
     await clickUntil(button, () => expect(button).toHaveAttribute('aria-pressed', pressed, { timeout: 1000 }));
-    await settled(page, button);
+    await saved(page, button);
 }
 
 // "Override me" is the one boulder this file changes, and the cards and the offline client count it. Whatever a failed run
