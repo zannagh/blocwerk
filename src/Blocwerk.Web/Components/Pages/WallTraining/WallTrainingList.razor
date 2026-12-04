@@ -1,0 +1,74 @@
+@page "/wall-training"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Blocwerk.Core.WallTraining
+@inject ITrainingAccessService Access
+@inject ITrainingProjectService Projects
+
+<PageTitle>Wall Training - Blocwerk</PageTitle>
+
+<div class="wall-training">
+    <a href="/tools" class="back-link">&larr; Tools</a>
+    <h1>Wall Training</h1>
+
+    @if (loading)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (!entry.Visible)
+    {
+        <p>@TrainingGate.NotEnabledMessage</p>
+    }
+    else
+    {
+        <p>Photos you label here help train the hold detector. They are not walls, and only you see them.</p>
+        @if (entry.Enabled && RendererInfo.IsInteractive)
+        {
+            @* Only once interactive: the first render replaces a prerendered form and its chosen file. *@
+            <form class="settings-panel" method="post" action="/api/wall-training/projects" enctype="multipart/form-data" data-training-upload>
+                <h2>New photo</h2>
+                <p>A sharp photo of a climbing wall, without people. JPEG, PNG, WebP or HEIC.</p>
+                <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" />
+                <button type="submit" class="apikey-btn">Upload</button>
+                <p role="status" data-training-status></p>
+            </form>
+        }
+        else if (!entry.Enabled)
+        {
+            <p class="bw-anon-notice">Wall Training is switched off for your account. You can still look at and delete your photos.</p>
+        }
+
+        <p class="usage">@usage!.Projects of @usage.MaxProjects projects, @TrainingUsage.Megabytes(usage.Bytes) of @TrainingUsage.Megabytes(usage.MaxBytes) MB</p>
+        <ul class="projects">
+            @foreach (var project in projects)
+            {
+                <li @key="project.Id">
+                    <a href="/wall-training/@project.Id">
+                        <img src="/api/wall-training/projects/@project.Id/preview" alt="" loading="lazy" />
+                        <span>@project.Title</span>
+                        <small>@project.State</small>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private bool loading = true;
+    private TrainingEntry entry;
+    private TrainingUsage? usage;
+    private IReadOnlyList<TrainingProjectItem> projects = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        entry = await Access.MineAsync();
+        if (entry.Visible)
+        {
+            usage = await Projects.UsageAsync();
+            projects = await Projects.ListAsync();
+        }
+
+        loading = false;
+    }
+}

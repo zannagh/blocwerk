@@ -1,0 +1,18 @@
+@using Blocwerk.Core.WallTraining
+@inject ITrainingAccessService Access
+
+@if (visible)
+{
+    <div class="guide-section-card">
+        <h2>Wall Training</h2>
+        <div class="guide-tools">
+            <a href="/wall-training" class="guide-tool-link">Label photos to train the hold detector</a>
+        </div>
+    </div>
+}
+
+@code {
+    private bool visible;
+
+    protected override async Task OnInitializedAsync() => visible = (await Access.MineAsync()).Visible;
+}

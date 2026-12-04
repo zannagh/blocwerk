@@ -1,0 +1,80 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Authentication.Authorization;
+using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Services;
+using Blocwerk.Core.WallTraining;
+
+namespace Blocwerk.Web.Endpoints;
+
+/// <summary>
+/// Wall Training's two browser routes: the photo upload, over HTTP rather than the page's live connection, and the
+/// owner's preview picture. No API or device key reaches them, and the service decides who may.
+/// </summary>
+public static class WallTrainingEndpoints
+{
+    public static void MapWallTraining(this WebApplication app)
+    {
+        // Antiforgery is off because the body is streamed, as for beta clips; the auth cookie is SameSite=Lax.
+        app.MapPost("/api/wall-training/projects", UploadAsync)
+            .RequireAuthorization()
+            .DenyApiKeyPrincipals()
+            .DisableAntiforgery();
+
+        app.MapGet("/api/wall-training/projects/{projectId:guid}/preview", PreviewAsync)
+            .RequireAuthorization()
+            .DenyApiKeyPrincipals();
+    }
+
+    private static async Task<IResult> UploadAsync(
+        HttpContext http,
+        ITrainingProjectService projects,
+        BlocwerkSettings settings,
+        ILoggerFactory loggerFactory,
+        CancellationToken ct)
+    {
+        try
+        {
+            // Decide first, read second.
+            await projects.EnsureCanUploadAsync(0, ct);
+            var photo = await WallTrainingUploadBody.ReadAsync(http, settings.Training.MaxUploadBytes, ct);
+            return Results.Ok(new WallTrainingUploadResponse(await projects.CreateAsync(photo, ct)));
+        }
+        catch (TrainingRefusedException ex)
+        {
+            return Refusal(ex.Message, StatusCodes.Status400BadRequest);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException or ApiKeySessionRestrictedException or UserFacingException)
+        {
+            return Refusal(ex.Message, StatusCodes.Status403Forbidden);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not BadHttpRequestException)
+        {
+            loggerFactory.CreateLogger("WallTrainingUpload").LogError(ex, "A training photo upload failed.");
+            return Refusal("The upload could not be processed.", StatusCodes.Status500InternalServerError);
+        }
+    }
+
+    private static async Task<IResult> PreviewAsync(Guid projectId, HttpContext http, ITrainingProjectService projects, CancellationToken ct)
+    {
+        try
+        {
+            var path = await projects.PreviewPathAsync(projectId, ct);
+            if (path is null)
+            {
+                return Results.NotFound();
+            }
+
+            http.Response.Headers.CacheControl = "private, no-store";
+            return Results.File(path, "image/jpeg");
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException or ApiKeySessionRestrictedException or UserFacingException)
+        {
+            return Results.NotFound();
+        }
+    }
+
+    private static IResult Refusal(string message, int status) =>
+        Results.Json(new WallTrainingUploadRefusal(message), statusCode: status);
+}
