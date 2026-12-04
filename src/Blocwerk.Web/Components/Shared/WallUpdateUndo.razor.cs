@@ -54,10 +54,11 @@ public partial class WallUpdateUndo
     }
 
     private static string Question(WallUndoPreview p) =>
-        p.BouldersKept.Count + p.HoldsLeft.Count == 0
+        p.BouldersKept.Count + p.HoldsLeft.Count + p.HoldsBack.Count + p.LinksLost == 0
             ? "Undo the last update? Everything done since comes along."
             : $"Undo the last update? {PlainCopy.Plural(p.BouldersKept.Count, "boulder")} and the work on "
-              + $"{PlainCopy.Plural(p.HoldsLeft.Count, "hold")} listed above stay with the undone version.";
+              + $"{PlainCopy.Plural(p.HoldsLeft.Count, "hold")} listed above stay with the undone version."
+              + (p.HoldsBack.Count > 0 ? $" {PlainCopy.Plural(p.HoldsBack.Count, "deleted hold")} will be back." : string.Empty);
 
     private static string? ModelText(WallUndoModelKind kind) => kind switch
     {

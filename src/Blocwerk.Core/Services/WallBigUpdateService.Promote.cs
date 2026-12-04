@@ -190,7 +190,7 @@ public partial class WallBigUpdateService
         await WallUpdateSessions.CloseOpenAsync(db, wallId, WallUpdateSessionStatus.Promoted, user.Id);
 
         var promoted = WallUpdateRecorder.Capture(db, undoRecord, logger);
-        await db.SaveChangesAsync();
+        await WallVersionLock.SaveWallFirstAsync(db, wallId);
         await FlagForDiscardedDetectionsAsync(db, wall, newGen);
         await ProposeNewHoldColorsAfterPromoteAsync(db, wallId, newGen);
         await SyncLinkedHoldsAfterPromoteAsync(db, wallId);
