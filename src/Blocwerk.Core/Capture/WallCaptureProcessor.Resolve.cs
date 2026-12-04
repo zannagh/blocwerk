@@ -97,7 +97,7 @@ public sealed partial class WallCaptureProcessor
         var status = await RunJobAsync(
             CaptureResolveMark.JobId(capture.SolveJobId),
             () => SubmitSolveAsync(run, client, ct),
-            jobId => UpdateAsync(capture.Id, c => c.SolveJobId = CaptureResolveMark.Mark + jobId, ct),
+            (jobId, save) => UpdateAsync(capture.Id, c => c.SolveJobId = CaptureResolveMark.Mark + jobId, save),
             client,
             new JobStage(capture.Id, WallCaptureStatus.Solving, 0, 1, "Solving the 3D model again", Silent: true),
             ct);
