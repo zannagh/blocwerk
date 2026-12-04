@@ -3381,6 +3381,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
 
+                    b.Property<bool?>("LooksUnchanged")
+                        .HasColumnType("boolean");
+
                     b.PrimitiveCollection<List<Guid>>("MarkedBoulderIds")
                         .HasColumnType("uuid[]");
 

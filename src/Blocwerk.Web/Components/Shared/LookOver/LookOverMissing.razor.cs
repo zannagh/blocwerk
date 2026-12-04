@@ -161,6 +161,10 @@ public partial class LookOverMissing
     /// <summary>The new hold on the old hold's spot, when the update knows it and the user may reassign.</summary>
     private Guid? Other => Finding is { CanReassign: true, OtherHoldId: { } other } ? other : null;
 
+    /// <summary>The scan's guess, while it is a hold on this photo.</summary>
+    private Guid? Guess => Finding is { Kind: LookOverFindingKind.ScanUnsure, OtherHoldId: { } other, PanelId: { } panelId }
+        && PanelHolds(panelId).Any(h => h.Id == other && !h.Kept) ? other : null;
+
     /// <summary>"It is the new hold here": picks it, so the question with both pictures opens.</summary>
     private void ChooseOther()
     {

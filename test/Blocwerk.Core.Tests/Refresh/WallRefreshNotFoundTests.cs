@@ -48,6 +48,25 @@ public class WallRefreshNotFoundTests
     }
 
     [Fact]
+    public async Task Applying_WorksOutWhetherAHoldNoBoulderUsesLooksUnchanged_BeforeTheLookOverIsOpened()
+    {
+        using var h = new WallTestHarness();
+        using var s = new RefreshScenario(h);
+        var probe = new ScriptedPresenceProbe();
+        await ArrangeAsync(h, s, probe, targetDetected: false, onBoulder: false);
+        probe.Set(TargetX, TargetY, 0.2);
+        var view = await s.PrepareAsync();
+
+        await s.Service.ApplyAsync(view.Id);
+        await s.RunQueuedAsync();
+
+        await using var db = h.CreateContext();
+        var finding = await db.WallLookOverFindings.SingleAsync(f => f.Kind == LookOverFindingKind.NotFound);
+        Assert.Equal((0, true), (finding.BouldersAtApply, finding.HoldKept));
+        Assert.NotNull(finding.LooksUnchanged);
+    }
+
+    [Fact]
     public async Task AReplacedHold_IsCountedListedAndAsked_AndAnAnswerRewritesTheMatchLine()
     {
         using var h = new WallTestHarness();
@@ -136,7 +155,7 @@ public class WallRefreshNotFoundTests
     /// a boulder on the target, and a detector that finds the anchors again (and the target's spot when asked to).
     /// </summary>
     private static async Task<(Guid TargetId, Guid BoulderId)> ArrangeAsync(
-        WallTestHarness h, RefreshScenario s, ScriptedPresenceProbe probe, bool targetDetected)
+        WallTestHarness h, RefreshScenario s, ScriptedPresenceProbe probe, bool targetDetected, bool onBoulder = true)
     {
         await s.SeedMarkerWallWithEarlierCaptureAsync();
         s.Matcher = new SameFrameHoldMatcher();
@@ -161,7 +180,11 @@ public class WallRefreshNotFoundTests
         db.Holds.Add(target);
         var boulder = new Boulder { WallId = wall.Id, Name = "Crimp line", CreatedByUserId = h.Owner.Id, Generation = wall.CurrentGeneration };
         db.Boulders.Add(boulder);
-        db.BoulderHolds.Add(new BoulderHold { BoulderId = boulder.Id, HoldId = target.Id });
+        if (onBoulder)
+        {
+            db.BoulderHolds.Add(new BoulderHold { BoulderId = boulder.Id, HoldId = target.Id });
+        }
+
         await db.SaveChangesAsync();
         return (target.Id, boulder.Id);
     }

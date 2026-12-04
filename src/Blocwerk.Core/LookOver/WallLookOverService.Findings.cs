@@ -26,6 +26,11 @@ public sealed partial class WallLookOverService
             var since = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.LookOverPendingSince).FirstOrDefaultAsync(ct);
             var round = await CurrentRound(db, wallId, since).ToListAsync(ct);
             var views = await WithPicturesAsync(db, wallId, round, await ToViewsAsync(db, wallId, round, access, ct), ct);
+            if (views.Any(v => v.LookPending))
+            {
+                CheckLooksInBackground(wallId);
+            }
+
             return views
                 .OrderBy(v => LookOverRules.Rank(v.Kind))
                 .ThenBy(v => v.Status)
@@ -112,6 +117,8 @@ public sealed partial class WallLookOverService
             SpotY = f.Y,
             DiscardReason = f.DiscardReason,
             Overlap = f.Overlap ?? 0,
+            LooksUnchanged = f.LooksUnchanged == true,
+            LookPending = UnchangedLooks.Pending(f),
         };
 
     private static LookOverFindingView ToView(
