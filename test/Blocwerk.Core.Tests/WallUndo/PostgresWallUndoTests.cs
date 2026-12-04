@@ -168,8 +168,9 @@ public class PostgresWallUndoTests
             await Task.Delay(50);
         }
 
-        // The update saves meanwhile; then this save writes a boulder the update also writes.
-        await Task.Delay(2000);
+        // The update's save waits for this transaction (on the wall row, or before the fix on its last statement); then this
+        // save writes a boulder the update writes too.
+        await WaitForALockWaitAsync(save!);
         (await save!.Boulders.SingleAsync(b => b.Id == plain)).Name = "Renamed meanwhile";
         await save.SaveChangesAsync().WaitAsync(TimeSpan.FromSeconds(30));
         await held!.CommitAsync();
@@ -194,6 +195,23 @@ public class PostgresWallUndoTests
         await transaction.CommitAsync();
         await archive;
         Assert.True((await s.BoulderAsync(s.Frozen)).IsArchived);
+    }
+
+    private static async Task WaitForALockWaitAsync(Data.BlocwerkDbContext db)
+    {
+        for (var i = 0; i < 600; i++)
+        {
+            var waiting = await db.Database.SqlQueryRaw<int>(
+                "SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").SingleAsync();
+            if (waiting > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+
+        throw new TimeoutException("The update never waited for the save.");
     }
 
     private static WallGeometryModel Model(Guid wallId, int days, bool active) => new()
