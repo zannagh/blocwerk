@@ -170,7 +170,7 @@ public class PostgresWallUndoTests
 
         // The update's save waits for this transaction (on the wall row, or before the fix on its last statement); then this
         // save writes a boulder the update writes too.
-        await WaitForALockWaitAsync(save!);
+        await WaitForALockWaitAsync(update);
         (await save!.Boulders.SingleAsync(b => b.Id == plain)).Name = "Renamed meanwhile";
         await save.SaveChangesAsync().WaitAsync(TimeSpan.FromSeconds(30));
         await held!.CommitAsync();
@@ -197,13 +197,17 @@ public class PostgresWallUndoTests
         Assert.True((await s.BoulderAsync(s.Frozen)).IsArchived);
     }
 
-    private static async Task WaitForALockWaitAsync(Data.BlocwerkDbContext db)
+    /// <summary>On a connection of its own: inside a transaction PostgreSQL keeps the first reading of its statistics.</summary>
+    private static async Task WaitForALockWaitAsync(Task<UndoScenario> update)
     {
-        for (var i = 0; i < 600; i++)
+        var server = new Npgsql.NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable(PostgresTestDatabase.EnvVar)) { Pooling = false };
+        await using var connection = new Npgsql.NpgsqlConnection(server.ConnectionString);
+        await connection.OpenAsync();
+        for (var i = 0; i < 600 && !update.IsCompleted; i++)
         {
-            var waiting = await db.Database.SqlQueryRaw<int>(
-                "SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").SingleAsync();
-            if (waiting > 0)
+            await using var count = new Npgsql.NpgsqlCommand(
+                "SELECT count(*) FROM pg_stat_activity WHERE datname LIKE 'blocwerk_test_%' AND wait_event_type = 'Lock'", connection);
+            if ((long)(await count.ExecuteScalarAsync())! > 0)
             {
                 return;
             }
