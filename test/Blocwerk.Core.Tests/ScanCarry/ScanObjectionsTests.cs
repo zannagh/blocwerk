@@ -48,26 +48,6 @@ public class ScanObjectionsTests
     }
 
     [Fact]
-    public void AClearPair_IsNotAskedForConfidenceOrOldSize_ButStillForColour()
-    {
-        old[Old(5)] = old[Old(5)] with { HalfMm = 300 };
-        pairs[5] = pairs[5] with { Clear = true };
-        pairs[6] = new ScanPair(Old(6), New(6), 0.3, false, 5, Clear: true);
-        pairs[7] = new ScanPair(Old(7), New(7), 0.9, true, 31, Clear: true);
-
-        Assert.Equal((Old(7), ScanReason.Colour), Find().Select(p => (p.OldId, p.Reason)).Single());
-    }
-
-    [Fact]
-    public void AClearPair_IsStillAsked_WhenAnotherNewHoldIsAtItsOldSpot()
-    {
-        pairs[6] = pairs[6] with { NewId = New(7), Clear = true };
-        pairs[7] = pairs[7] with { NewId = New(6), Clear = true };
-
-        Assert.Equal(2, Find().Count(p => p.Reason == ScanReason.SpotDiffers));
-    }
-
-    [Fact]
     public void SwappedLookalikes_AreBothAsked()
     {
         pairs[6] = pairs[6] with { NewId = New(7) };

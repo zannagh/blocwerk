@@ -58,7 +58,7 @@ public static class ScanObjections
         ScanPair pair, IReadOnlyDictionary<Guid, ScanSpot> old, IReadOnlyDictionary<Guid, ScanSpot> now,
         ILookup<(Guid? Panel, string Facet), (ScanSpot At, double Da, double Db)> shifts)
     {
-        if (!pair.Clear && (!pair.Sure || pair.Confidence < MinConfidence))
+        if (!pair.Sure || pair.Confidence < MinConfidence)
         {
             return ScanReason.PhotoUnsure;
         }
@@ -78,7 +78,7 @@ public static class ScanObjections
             return ScanReason.SpotDiffers;
         }
 
-        return !pair.Clear && from.HalfMm is { } x && to.HalfMm is { } y && Math.Max(x, y) / Math.Min(x, y) > MaxSizeRatio ? ScanReason.Size : null;
+        return from.HalfMm is { } x && to.HalfMm is { } y && Math.Max(x, y) / Math.Min(x, y) > MaxSizeRatio ? ScanReason.Size : null;
     }
 
     /// <summary>The pick is far from where the old hold should be, while the nearest new hold of the photo is right there.</summary>
