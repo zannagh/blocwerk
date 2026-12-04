@@ -24,6 +24,7 @@
         <WallUpdateUndoList Title="Boulders that cannot come along and become historic" Names="p.BouldersKept" />
         <WallUpdateUndoList Title="Holds edited or added since: this work does not come along" Names="p.HoldsLeft" />
         <WallUpdateUndoList Title="Boulders changed or set since: they come along, please check them" Names="p.BouldersEdited" />
+        <WallUpdateUndoList Title="Holds deleted since that come back" Names="p.HoldsBack" />
         @if (p.LinksLost > 0)
         {
             <p class="hint">@PlainCopy.Plural(p.LinksLost, "hold link") made since cannot come along.</p>
