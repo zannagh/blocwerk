@@ -122,6 +122,26 @@ public class ScanUpdateFlowTests
     }
 
     [Fact]
+    public async Task ACentrePairTakenApart_KeepsItsNewHold_WhichStaysLive_AsTheScansGuess()
+    {
+        using var h = new WallTestHarness();
+        var w = await ScanUpdateWall.SeedAsync(h);
+        await w.StageAsync();
+        var session = await w.Service.ResumeAsync(w.WallId);
+        var asked = Assert.Single(session.ScanProposals!);
+
+        // Neither carried nor a new hold, the promote would delete the detection as one nobody reviewed.
+        Assert.Contains(asked.NewId, session.NewCenterHoldIds);
+        await w.RecordAsync(session);
+        await w.ApplyAsync();
+
+        await using var db = h.CreateContext();
+        var detection = await db.Holds.SingleOrDefaultAsync(x => x.Id == asked.NewId);
+        Assert.Equal(3, detection?.Generation);
+        Assert.Equal(asked.NewId, (await db.WallLookOverFindings.SingleAsync(f => f.OldHoldId == asked.OldId)).OtherHoldId);
+    }
+
+    [Fact]
     public async Task InTheLookOver_ItIsThisHold_LinksTheBoulder_ButNeverOntoAHoldThatIsTaken()
     {
         using var h = new WallTestHarness();
