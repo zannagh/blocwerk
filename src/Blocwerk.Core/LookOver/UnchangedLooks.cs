@@ -13,9 +13,10 @@ namespace Blocwerk.Core.LookOver;
 
 /// <summary>
 /// Works out <see cref="WallLookOverFinding.LooksUnchanged"/> for the open holds the update could not find that no
-/// boulder used, once each, when the look-over list is read. Each photo is decoded once per call. A hold whose pictures
-/// cannot be compared (a photo missing, the spot off the photo) is marked false and stays a question of its own; a
-/// failure never fails the list.
+/// boulder used, once each: right after an update is applied (the background job that finishes it), and in the
+/// background when the look-over list finds some not worked out yet (an update applied another way). Each photo is
+/// decoded once per call. A hold whose pictures cannot be compared (a photo missing, the spot off the photo) is marked
+/// false and stays a question of its own; a failure never fails anything, the holds are then asked one by one.
 /// </summary>
 internal static class UnchangedLooks
 {
@@ -27,18 +28,15 @@ internal static class UnchangedLooks
     /// <returns>How many were marked as looking unchanged.</returns>
     public static async Task<int> MarkAsync(BlocwerkDbContext db, Guid wallId, ILogger logger, CancellationToken ct)
     {
-        var open = await db.WallLookOverFindings
-            .Where(f => f.WallId == wallId && f.Kind == LookOverFindingKind.NotFound && f.Status == LookOverFindingStatus.Open
-                && f.HoldKept && f.BouldersAtApply == 0 && f.LooksUnchanged == null && f.OldHoldId != null && f.PanelId != null)
-            .ToListAsync(ct);
-        if (open.Count == 0)
-        {
-            return 0;
-        }
-
         var photos = new Dictionary<Guid, SKBitmap?>();
         try
         {
+            var open = await Unmarked(db, wallId).ToListAsync(ct);
+            if (open.Count == 0)
+            {
+                return 0;
+            }
+
             var frames = await LookOverFrameSource.LoadAsync(db, wallId, open, ct);
             foreach (var finding in open)
             {
@@ -61,6 +59,14 @@ internal static class UnchangedLooks
             }
         }
     }
+
+    /// <summary>The findings still to be worked out.</summary>
+    /// <param name="db">The context.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <returns>The query.</returns>
+    public static IQueryable<WallLookOverFinding> Unmarked(BlocwerkDbContext db, Guid wallId) =>
+        db.WallLookOverFindings.Where(f => f.WallId == wallId && f.Kind == LookOverFindingKind.NotFound && f.Status == LookOverFindingStatus.Open
+            && f.HoldKept && f.BouldersAtApply == 0 && f.LooksUnchanged == null && f.OldHoldId != null && f.PanelId != null);
 
     private static async Task<LookVerdict?> JudgeAsync(
         BlocwerkDbContext db, LookOverFrameSource frames, WallLookOverFinding finding, Dictionary<Guid, SKBitmap?> photos, CancellationToken ct)

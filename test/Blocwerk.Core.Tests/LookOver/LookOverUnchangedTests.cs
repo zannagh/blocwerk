@@ -10,20 +10,23 @@ using static Blocwerk.Core.Tests.LookOver.LookOverFixture;
 namespace Blocwerk.Core.Tests.LookOver;
 
 /// <summary>
-/// "Keep all" for the holds that look unchanged: worked out once when the list is read, and only for holds no boulder
-/// uses; the one answer keeps exactly the holds that still qualify, a boulder's hold never, nor one that does not look
-/// unchanged.
+/// "Keep all" for the holds that look unchanged: worked out once, only for holds no boulder uses, and never while the
+/// list waits (a list that finds some not worked out yet says so and has them worked out in the background); the one
+/// answer keeps exactly the holds that still qualify, a boulder's hold never, nor one that does not look unchanged.
 /// </summary>
 public class LookOverUnchangedTests
 {
     [Fact]
-    public async Task ReadingTheList_WorksOutTheLook_OnlyForHoldsNoBoulderUses()
+    public async Task ReadingTheList_DoesNotWaitForTheLook_ButHasItWorkedOut_OnlyForHoldsNoBoulderUses()
     {
         using var h = new WallTestHarness();
         var k = await KeptHoldFixture.ApplyAsync(h);
 
-        await Service(h).ListAsync(k.Wall.WallId);
+        var views = await Service(h).ListAsync(k.Wall.WallId);
 
+        Assert.True(views.Single(v => v.HoldId == k.UnusedId).LookPending);
+        Assert.False(views.Single(v => v.HoldId == k.UsedId).LookPending);
+        await LookWorkedOutAsync(h, k.Wall.WallId);
         var findings = await FindingsAsync(h, k.Wall.WallId);
         Assert.NotNull(findings.Single(f => f.HoldId == k.UnusedId).LooksUnchanged);
         Assert.Null(findings.Single(f => f.HoldId == k.UsedId).LooksUnchanged);
@@ -38,6 +41,7 @@ public class LookOverUnchangedTests
         var k = await KeptHoldFixture.ApplyAsync(h);
         var service = Service(h);
         var ids = (await service.ListAsync(k.Wall.WallId)).Select(v => v.Id).ToList();
+        await LookWorkedOutAsync(h, k.Wall.WallId);
         await using (var db = h.CreateContext())
         {
             await db.WallLookOverFindings.Where(f => f.WallId == k.Wall.WallId)
@@ -64,6 +68,7 @@ public class LookOverUnchangedTests
         var k = await KeptHoldFixture.ApplyAsync(h);
         var service = Service(h);
         var ids = (await service.ListAsync(k.Wall.WallId)).Select(v => v.Id).ToList();
+        await LookWorkedOutAsync(h, k.Wall.WallId);
         await using (var db = h.CreateContext())
         {
             await db.WallLookOverFindings.Where(f => f.HoldId == k.UnusedId).ExecuteUpdateAsync(s => s.SetProperty(f => f.LooksUnchanged, true));
@@ -73,5 +78,21 @@ public class LookOverUnchangedTests
         var again = await service.KeepUnchangedAsync(k.Wall.WallId, ids);
 
         Assert.Equal(new LookOverBulkResult(0, 2), again);
+    }
+
+    /// <summary>Waits until the background check the list started has marked the hold no boulder uses.</summary>
+    private static async Task LookWorkedOutAsync(WallTestHarness h, Guid wallId)
+    {
+        for (var i = 0; i < 300; i++)
+        {
+            if ((await FindingsAsync(h, wallId)).All(f => f is not { Kind: LookOverFindingKind.NotFound, HoldKept: true, BouldersAtApply: 0, LooksUnchanged: null }))
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+
+        Assert.Fail("The look was not worked out in 30 s.");
     }
 }

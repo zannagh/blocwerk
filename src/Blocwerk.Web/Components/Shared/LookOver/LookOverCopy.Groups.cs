@@ -7,6 +7,10 @@ namespace Blocwerk.Web.Components.Shared.LookOver;
 /// <summary>The words of the grouped questions about holds the update could not find.</summary>
 internal static partial class LookOverCopy
 {
+    /// <summary>Said while it is still being worked out which holds look unchanged.</summary>
+    public const string StillChecking =
+        "Still checking which holds look unchanged. Until then they are asked one by one; reload in a minute to see them as one group.";
+
     /// <summary>What the group of unchanged-looking holds is.</summary>
     public const string UnchangedHint =
         "The old photo and the new one look the same at each of these spots. No boulder uses them. Open any one to answer it alone.";
