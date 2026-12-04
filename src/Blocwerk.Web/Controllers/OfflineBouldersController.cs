@@ -38,6 +38,7 @@ public sealed class OfflineBouldersController : ControllerBase
         [BoulderService.CreatorOrAdminRevisionMessage] = StatusCodes.Status403Forbidden,
         [BoulderService.SentByOthersRevisionMessage] = StatusCodes.Status403Forbidden,
         ["Select at least one hold"] = StatusCodes.Status400BadRequest,
+        [BoulderService.WallChangedMessage] = StatusCodes.Status400BadRequest,
         [BoulderService.UnconfirmedHoldMessage] = StatusCodes.Status400BadRequest,
         [BoulderService.HoldOtherWallMessage] = StatusCodes.Status400BadRequest,
         [BoulderService.IdOnOtherWallMessage] = StatusCodes.Status409Conflict,
@@ -87,7 +88,8 @@ public sealed class OfflineBouldersController : ControllerBase
                 request.Setters,
                 request.CustomRule,
                 (BoulderStyle)request.Styles,
-                request.VariantOfBoulderId);
+                request.VariantOfBoulderId,
+                keepOnOldWall: true);
 
             return Canonical(boulder);
         });

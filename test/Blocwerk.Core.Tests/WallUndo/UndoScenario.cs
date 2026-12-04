@@ -42,7 +42,8 @@ internal sealed class UndoScenario : IDisposable
     public Guid UndonePanelId { get; private set; }
 
     public static async Task<UndoScenario> UpdatedAsync(
-        bool newCell = false, PostgresTestDatabase? postgres = null, Func<UndoScenario, Task>? beforeUpdate = null)
+        bool newCell = false, PostgresTestDatabase? postgres = null, Func<UndoScenario, Task>? beforeUpdate = null,
+        Func<UndoScenario, IDbContextFactory<Data.BlocwerkDbContext>>? factory = null)
     {
         var s = new UndoScenario(postgres);
         await s.SeedAsync();
@@ -51,12 +52,13 @@ internal sealed class UndoScenario : IDisposable
             await beforeUpdate(s);
         }
 
-        await s.PromoteAsync(newCell);
+        await s.PromoteAsync(newCell, factory?.Invoke(s) ?? s.H.DbContextFactory);
         return s;
     }
 
-    public WallUndoService Service(IKioskContext? kiosk = null, IChangeJournal? journal = null) =>
-        new(H.DbContextFactory, H.CurrentUser, NullLogger<WallUndoService>.Instance, journal, kiosk);
+    public WallUndoService Service(
+        IKioskContext? kiosk = null, IChangeJournal? journal = null, IDbContextFactory<Data.BlocwerkDbContext>? factory = null) =>
+        new(factory ?? H.DbContextFactory, H.CurrentUser, NullLogger<WallUndoService>.Instance, journal, kiosk);
 
     public async Task<WallUndoPreview> PreviewAsync() =>
         await Service().PreviewAsync(WallId) ?? throw new InvalidOperationException("nothing to undo");
@@ -141,7 +143,7 @@ internal sealed class UndoScenario : IDisposable
         return id;
     }
 
-    private async Task PromoteAsync(bool newCell)
+    private async Task PromoteAsync(bool newCell, IDbContextFactory<Data.BlocwerkDbContext> factory)
     {
         var panel = new WallPanel { WallId = WallId, StagedPhoto = [7, 8, 9], StagedPhotoContentType = "image/jpeg", Generation = 3 };
         var twin = new Hold { WallId = WallId, WallPanelId = panel.Id, X = 0.21, Y = 0.31, Generation = 3, IsAutoDetected = true };
@@ -159,7 +161,7 @@ internal sealed class UndoScenario : IDisposable
         });
         (TwinId, NewHoldId, UndonePanelId) = (twin.Id, fresh.Id, panel.Id);
         var update = new WallBigUpdateService(
-            H.DbContextFactory, H.CurrentUser, H.HoldDetection, Substitute.For<IHoldOverlapMatcher>(), NullLogger<WallBigUpdateService>.Instance);
+            factory, H.CurrentUser, H.HoldDetection, Substitute.For<IHoldOverlapMatcher>(), NullLogger<WallBigUpdateService>.Instance);
         await update.PromoteAsync(WallId, new BigUpdateConfirmation(
             [new(Old[0], CarryKind.Carried, TwinId), new(Old[1], CarryKind.Carried, null), new(Old[2], CarryKind.Removed, null)],
             [NewHoldId], [], []));
