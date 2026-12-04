@@ -56,7 +56,7 @@ internal static class ScanViewReader
     private static async Task<(Guid ModelId, ScanViewMesh Mesh)?> MeshAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
         var mesh = await db.WallScanMeshes.AsNoTracking()
-            .FirstOrDefaultAsync(m => m.GeometryModel.WallId == wallId && m.GeometryModel.IsActive, ct);
+            .FirstOrDefaultAsync(m => m.GeometryModel.WallId == wallId && m.GeometryModel.IsActive && m.UpdateSessionId == null, ct);
         if (mesh is null)
         {
             return null;

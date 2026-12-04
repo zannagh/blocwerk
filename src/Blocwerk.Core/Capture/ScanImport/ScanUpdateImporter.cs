@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Capture.ScanImport.Viewer;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Geometry;
@@ -13,9 +14,12 @@ namespace Blocwerk.Core.Capture.ScanImport;
 /// <summary>
 /// EXPERIMENTAL. Takes the photos of a processed 3D scan as an UPDATE of the wall itself (unlike
 /// <see cref="ScanPipelineImporter"/>, which copies the wall): they are staged as the next generation and the normal
-/// confirm screen opens on them. Nothing goes live before a person applies it. Needs the wall's scan setting.
+/// confirm screen opens on them. Nothing goes live before a person applies it. Needs the wall's scan setting. When the
+/// pipeline wrote a <c>viewer/</c> folder, its zoom tiles, cameras and mesh are staged with the update
+/// (<see cref="ScanViewerImporter"/>).
 /// </summary>
-public sealed class ScanUpdateImporter(IDbContextFactory<BlocwerkDbContext> dbContextFactory, WallRefreshQueue queue)
+public sealed class ScanUpdateImporter(
+    IDbContextFactory<BlocwerkDbContext> dbContextFactory, WallRefreshQueue queue, ScanViewerImporter viewerImporter)
 {
     /// <summary>Stages the scan in <paramref name="root"/> on the wall and opens its update run; returns the run's id.</summary>
     public async Task<Guid> ImportAsync(
@@ -38,7 +42,20 @@ public sealed class ScanUpdateImporter(IDbContextFactory<BlocwerkDbContext> dbCo
         }
 
         var panels = LoadPanels(root, model, photos);
+
+        // Read and checked whole before staging, so a broken viewer folder stages nothing.
+        var viewer = ScanViewerFolder.Load(root);
+        if (viewer is not null)
+        {
+            ScanViewerPhotoCheck.EnsureMatches(viewer, panels);
+        }
+
         await bigUpdate.StageScanAsync(wallId, panels, model.Id);
+        if (viewer is not null)
+        {
+            await viewerImporter.StageAsync(viewer, wallId, bigUpdate, ct);
+        }
+
         return await OpenRunAsync(db, wallId, userId, ct);
     }
 

@@ -1,5 +1,6 @@
 using Blocwerk.Core.Capture.FollowUp;
 using Blocwerk.Core.Capture.ScanImport;
+using Blocwerk.Core.Capture.ScanImport.Viewer;
 using Blocwerk.Core.Compute;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -109,6 +110,7 @@ public static class CaptureServices
         // Experimental: the scan pipeline import and the model-export seed (reached only by development endpoints).
         services.AddScoped<ScanPipelineImporter>();
         services.AddScoped<ScanUpdateImporter>();
+        services.AddScoped<ScanViewerImporter>();
         services.AddScoped<WallModelExportSeeder>();
         return services;
     }
