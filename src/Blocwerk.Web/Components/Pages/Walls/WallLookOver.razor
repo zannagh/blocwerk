@@ -55,6 +55,10 @@
                             }
                             else
                             {
+                                @if (LookOverCopy.ScanQuestionsLeft(listing.OpenScanQuestions) is { } left)
+                                {
+                                    <p class="hint">@left</p>
+                                }
                                 <ConfirmAction Label="@LookOverCopy.FinishAnyway(OpenCount)" Question="@LookOverCopy.FinishAnywayQuestion(OpenCount)"
                                                ConfirmLabel="@StayOpenLabel" ConfirmClass="btn-primary" Neutral="true" Disabled="busy" OnConfirm="() => FinishAsync(true)" />
                             }
@@ -73,6 +77,10 @@
         @if (finished)
         {
             <p class="glyph-ok" role="status">The look-over is finished. <a href="/walls/@WallId">Back to the wall</a></p>
+            @if (LookOverCopy.ScanQuestionsLeft(listing.OpenScanQuestions) is { } stillOpen)
+            {
+                <p class="hint" role="status">@stillOpen</p>
+            }
         }
         @if (FilterBoulder is { } filtered)
         {

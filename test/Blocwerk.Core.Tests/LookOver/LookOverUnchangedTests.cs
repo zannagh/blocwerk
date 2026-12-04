@@ -62,6 +62,30 @@ public class LookOverUnchangedTests
     }
 
     [Fact]
+    public async Task KeepAll_LeavesAHoldAnsweredBetweenTheLoadAndTheClaim_AsItWasAnswered()
+    {
+        using var h = new WallTestHarness();
+        var k = await KeptHoldFixture.ApplyAsync(h);
+        var service = Service(h);
+        var ids = (await service.ListAsync(k.Wall.WallId)).Select(v => v.Id).ToList();
+        await LookWorkedOutAsync(h, k.Wall.WallId);
+        await using (var db = h.CreateContext())
+        {
+            await db.WallLookOverFindings.Where(f => f.HoldId == k.UnusedId).ExecuteUpdateAsync(s => s.SetProperty(f => f.LooksUnchanged, true));
+        }
+
+        // Someone else answers it after the keep has loaded it, before the keep claims it.
+        service.BeforeClaim = (db, id) => db.WallLookOverFindings.Where(f => f.Id == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(f => f.Status, LookOverFindingStatus.Settled).SetProperty(f => f.Answer, LookOverAnswer.RemoveHold));
+
+        var result = await service.KeepUnchangedAsync(k.Wall.WallId, ids);
+
+        Assert.Equal(new LookOverBulkResult(0, 2), result);
+        var finding = (await FindingsAsync(h, k.Wall.WallId)).Single(f => f.HoldId == k.UnusedId);
+        Assert.Equal((LookOverFindingStatus.Settled, (LookOverAnswer?)LookOverAnswer.RemoveHold), (finding.Status, finding.Answer));
+    }
+
+    [Fact]
     public async Task KeepAll_IsNotTakenTwice()
     {
         using var h = new WallTestHarness();
