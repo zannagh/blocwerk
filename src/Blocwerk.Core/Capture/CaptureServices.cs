@@ -1,4 +1,5 @@
 using Blocwerk.Core.Capture.FollowUp;
+using Blocwerk.Core.Capture.ScanImport;
 using Blocwerk.Core.Compute;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -104,6 +105,11 @@ public static class CaptureServices
         // Sharpness of capture photos stored unscored, or with the 0 every photo got before the scorer read colour JPEGs.
         services.AddSingleton<CapturePhotoSharpnessBackfill>();
         services.AddHostedService(sp => sp.GetRequiredService<CapturePhotoSharpnessBackfill>());
+
+        // Experimental: the scan pipeline import and the model-export seed (reached only by development endpoints).
+        services.AddScoped<ScanPipelineImporter>();
+        services.AddScoped<ScanUpdateImporter>();
+        services.AddScoped<WallModelExportSeeder>();
         return services;
     }
 }

@@ -52,6 +52,8 @@ namespace Blocwerk.Core.LookOver;
 /// How many boulders a "use the new hold" answered per boulder moved onto the new hold, when some were answered no
 /// and became historic; null when every boulder moved.
 /// </param>
+/// <param name="LooksUnchanged">A hold the update could not find, on no boulder, that looks the same on the new photo: asked about in one group.</param>
+/// <param name="LookPending">Whether it looks unchanged is not worked out yet (it is, in the background).</param>
 public sealed record LookOverFindingView(
     Guid Id,
     LookOverFindingKind Kind,
@@ -85,7 +87,9 @@ public sealed record LookOverFindingView(
     double SpotY = 0,
     string? DiscardReason = null,
     double Overlap = 0,
-    int? NewHoldBoulders = null)
+    int? NewHoldBoulders = null,
+    bool LooksUnchanged = false,
+    bool LookPending = false)
 {
     /// <summary>Gets a value indicating whether this is a detection the update discarded.</summary>
     public bool Discarded => Kind == LookOverFindingKind.DiscardedDetection;

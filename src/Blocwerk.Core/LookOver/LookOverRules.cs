@@ -29,6 +29,7 @@ public static class LookOverRules
     [
         LookOverFindingKind.ReplacedByOther,
         LookOverFindingKind.NotFound,
+        LookOverFindingKind.ScanUnsure,
         LookOverFindingKind.PossiblyRemoved,
         LookOverFindingKind.UnsureMatch,
         LookOverFindingKind.SuspectedMove,
@@ -60,7 +61,7 @@ public static class LookOverRules
     /// <param name="kind">The kind.</param>
     /// <returns>True for those.</returns>
     public static bool CanHaveOther(LookOverFindingKind kind) =>
-        kind is LookOverFindingKind.ReplacedByOther or LookOverFindingKind.NotFound or LookOverFindingKind.PossiblyRemoved or LookOverFindingKind.SameSpot;
+        kind is LookOverFindingKind.ReplacedByOther or LookOverFindingKind.NotFound or LookOverFindingKind.ScanUnsure or LookOverFindingKind.PossiblyRemoved or LookOverFindingKind.SameSpot;
 
     /// <summary>
     /// Settling this kind says the update's reason was wrong (the hold is the same one, the hold is still there), so

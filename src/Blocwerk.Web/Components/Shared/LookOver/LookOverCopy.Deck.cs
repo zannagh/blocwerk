@@ -18,6 +18,7 @@ internal static partial class LookOverCopy
     {
         LookOverFindingKind.ReplacedByOther => "Other hold here",
         LookOverFindingKind.NotFound => "Not found again",
+        LookOverFindingKind.ScanUnsure => "Which hold is it?",
         LookOverFindingKind.PossiblyRemoved => "Possibly removed",
         LookOverFindingKind.UnsureMatch => "Unsure matches",
         LookOverFindingKind.SuspectedMove => "May have moved",
@@ -30,7 +31,8 @@ internal static partial class LookOverCopy
     };
 
     /// <summary>What a card is about, in the queue list beside the deck and above a card.</summary>
-    public static string QueueLabel(LookOverFindingView f) => f.Missing ? MissingChip : f.ProbablyDuplicate ? DuplicatesChip : ChipLabel(f.Kind);
+    public static string QueueLabel(LookOverFindingView f) =>
+        f is { Missing: true, Kind: not LookOverFindingKind.ScanUnsure } ? MissingChip : f.ProbablyDuplicate ? DuplicatesChip : ChipLabel(f.Kind);
 
     /// <summary>The hold a card is about, named as the cards name it.</summary>
     public static string HoldLabel(LookOverFindingView f) => f.HoldName is { } name ? $"The {name} hold" : "This hold";

@@ -99,8 +99,8 @@ public partial class WallBigUpdateService
         // detection needs no slot (the enrichment then takes its own); the app's, if it falls back, runs inside it.
         var detected = queued is null ? null : await queued;
         var staged = recognitionGate is null || detected is not null
-            ? await DetectAndEnrichPanelAsync(db, wall, panel, image, stagedGen, detected)
-            : await recognitionGate.RunAsync("stage-panel", () => DetectAndEnrichPanelAsync(db, wall, panel, image, stagedGen, detected));
+            ? await DetectAndEnrichPanelAsync(db, wall, panel, photo, stagedGen, detected)
+            : await recognitionGate.RunAsync("stage-panel", () => DetectAndEnrichPanelAsync(db, wall, panel, photo, stagedGen, detected));
         await HoldStacker.StackNewAsync(db, staged);
         return photo.Col == 0 && photo.Row == 0 ? panel.Id : null;
     }
@@ -110,14 +110,16 @@ public partial class WallBigUpdateService
     /// <paramref name="stagedGen"/> and enriches them.
     /// </summary>
     private async Task<List<Hold>> DetectAndEnrichPanelAsync(
-        BlocwerkDbContext db, Wall wall, WallPanel panel, byte[] image, int stagedGen, List<DetectedHold>? detected = null)
+        BlocwerkDbContext db, Wall wall, WallPanel panel, BigUpdatePhoto photo, int stagedGen, List<DetectedHold>? detected = null)
     {
+        var image = photo.Image;
         detected ??= holdDetectionService is QueuedHoldDetectionService queued
             ? await queued.DetectInAppAsync(image)
             : await holdDetectionService.DetectHoldsAsync(image);
         var staged = new List<Hold>(detected.Count);
         foreach (var d in detected)
         {
+            var at = photo.Locate?.Invoke(d.X, d.Y);
             staged.Add(new Hold
             {
                 WallId = wall.Id,
@@ -131,6 +133,9 @@ public partial class WallBigUpdateService
                 IsAutoDetected = true,
                 NeedsReview = true,
                 Generation = stagedGen,
+                FacetId = at?.FacetId,
+                PlaneAMm = at?.A,
+                PlaneBMm = at?.B,
             });
         }
 

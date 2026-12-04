@@ -144,6 +144,14 @@ public class WallLookOverFinding
     /// </summary>
     public double? Overlap { get; set; }
 
+    /// <summary>
+    /// A hold the update could not find, on no boulder, whose old picture and the new photo at its spot show the same
+    /// hold: same picture, hardly shifted, same colour once the light is taken out (<see cref="LookOver.UnchangedLook"/>).
+    /// Such holds are asked about together, with one confirm. Null until worked out
+    /// (<see cref="LookOver.UnchangedLooks.MarkAsync"/>); false when it cannot be told.
+    /// </summary>
+    public bool? LooksUnchanged { get; set; }
+
     /// <summary>An unsure match a person called a different hold; it stays open as a replaced hold.</summary>
     public bool Converted { get; set; }
 

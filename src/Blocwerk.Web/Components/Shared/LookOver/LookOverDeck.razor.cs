@@ -21,6 +21,7 @@ public partial class LookOverDeck
     private LookOverDeckCard? card;
     private LookOverMissing? missingCard;
     private Guid? lastId;
+    private Guid? openedId;
     private int shownQueueKey;
 
     [Parameter]
@@ -52,6 +53,10 @@ public partial class LookOverDeck
     [Parameter]
     public RenderFragment? Empty { get; set; }
 
+    /// <summary>The grouped questions: each is asked where its first hold would be.</summary>
+    [Parameter]
+    public IReadOnlyList<LookOverGroup> Groups { get; set; } = [];
+
     [Parameter]
     public EventCallback<LookOverChoice> OnAnswer { get; set; }
 
@@ -65,6 +70,9 @@ public partial class LookOverDeck
 
     private LookOverFindingView? Current => Queue.Count == 0 ? null : Queue[Index];
 
+    /// <summary>A hold of a group that was opened to be asked about alone, while it is still to be answered.</summary>
+    private LookOverFindingView? OpenedAlone => openedId is { } id ? All.FirstOrDefault(f => f.Id == id && f.Missing) : null;
+
     private LookOverFindingView? LastAnswered =>
         lastId is { } id ? All.FirstOrDefault(f => f.Id == id && f.Status != LookOverFindingStatus.Open) : null;
 
@@ -73,9 +81,14 @@ public partial class LookOverDeck
 
     private List<LookOverFindingView> Window => Queue.Skip(WindowStart).Take(WindowSize).ToList();
 
-    /// <summary>Turns to a finding of the queue (from the list view, say).</summary>
+    /// <summary>Turns to a finding of the queue (from the list view, say); a hold inside a group is shown alone, at its group's place.</summary>
     /// <param name="findingId">The finding.</param>
-    public void JumpTo(Guid findingId) => cursor.JumpTo(findingId);
+    public void JumpTo(Guid findingId)
+    {
+        var group = Groups.FirstOrDefault(g => g.Findings.Any(f => f.Id == findingId));
+        openedId = group is null ? null : findingId;
+        cursor.JumpTo(group?.First.Id ?? findingId);
+    }
 
     protected override void OnParametersSet()
     {
@@ -100,7 +113,10 @@ public partial class LookOverDeck
         }
         else if (int.TryParse(key, out var number))
         {
-            var press = Current is { Missing: true } ? missingCard?.PressAsync(number) : card?.PressAsync(number);
+            // A group card has no numbered answers: they need a confirm.
+            var press = OpenedAlone is not null ? missingCard?.PressAsync(number)
+                : Current is not { } shown || GroupAt(shown) is not null ? null
+                : shown.Missing ? missingCard?.PressAsync(number) : card?.PressAsync(number);
             if (press is not null)
             {
                 await press;
@@ -108,7 +124,17 @@ public partial class LookOverDeck
         }
     }
 
-    private void Step(int by) => cursor.Step(by);
+    private LookOverGroup? GroupAt(LookOverFindingView finding) => Groups.FirstOrDefault(g => g.First.Id == finding.Id);
+
+    private string Label(LookOverFindingView finding) => GroupAt(finding) is { } group
+        ? (group.Kind == LookOverGroupKind.LookUnchanged ? LookOverCopy.UnchangedTitle(group.Findings.Count) : LookOverCopy.OnOneHoldTitle(group.Findings.Count))
+        : LookOverCopy.QueueLabel(finding);
+
+    private void Step(int by)
+    {
+        openedId = null;
+        cursor.Step(by);
+    }
 
     private Task AnswerAsync(LookOverChoice choice)
     {
