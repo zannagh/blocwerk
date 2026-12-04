@@ -1,0 +1,53 @@
+@using Blocwerk.Core.LookOver
+@using Blocwerk.Core.Refresh
+@* One grouped question about holds the update could not find, the same in the list and on the card deck: what the
+   group is, each hold with its old and its new picture side by side (small, so a hold of another colour stands out at
+   a glance) and Open (it is then asked alone and leaves the group), and the group's answers. *@
+
+<div class="lookover-bulk lookover-missing-group" role="group" aria-label="@Title">
+    <p>
+        <strong>@Title</strong>
+        <span class="lookover-group-sub">@Hint</span>
+    </p>
+    @if (notice is not null)
+    {
+        <p class="lookover-chip" role="status">@notice</p>
+    }
+    <div class="group-head" aria-hidden="true"><span></span><span>Before</span><span>Now</span><span></span></div>
+    <ul class="group-rows">
+        @foreach (var finding in Group.Findings)
+        {
+            <li @key="finding.Id">
+                <span><strong>@LookOverCopy.HoldLabel(finding)</strong></span>
+                @foreach (var view in new[] { CheckCropView.Old, CheckCropView.New })
+                {
+                    @if (finding.Pictures?.FirstOrDefault(p => p.View == view) is { } picture)
+                    {
+                        <LookOverPictureView WallId="WallId" FindingId="finding.Id" Picture="picture" />
+                    }
+                    else
+                    {
+                        <span></span>
+                    }
+                }
+                <button type="button" class="btn-secondary" @onclick="() => OnOpen.InvokeAsync(finding.Id)">Open</button>
+            </li>
+        }
+    </ul>
+    <div class="group-answers">
+        @if (Group.Kind == LookOverGroupKind.LookUnchanged)
+        {
+            <ConfirmAction Label="@LookOverCopy.UnchangedKeepLabel(Count)" Question="@LookOverCopy.UnchangedKeepQuestion(Count)"
+                           ConfirmLabel="@LookOverCopy.UnchangedKeepLabel(Count)" ConfirmClass="btn-primary" Neutral="true"
+                           Disabled="Disabled" OnConfirm="KeepUnchangedAsync" />
+        }
+        else
+        {
+            <ConfirmAction Label="@LookOverCopy.OnOneHoldKeepLabel(Count)" Question="@LookOverCopy.OnOneHoldKeepQuestion(Count)"
+                           ConfirmLabel="@LookOverCopy.OnOneHoldKeepLabel(Count)" ConfirmClass="btn-primary" Neutral="true"
+                           Disabled="Disabled" OnConfirm="KeepOnOneHoldAsync" />
+            <ConfirmAction Label="@LookOverCopy.OnOneHoldRemoveLabel(Count)" Question="@LookOverCopy.OnOneHoldRemoveQuestion(Count)"
+                           ConfirmLabel="@LookOverCopy.OnOneHoldRemoveLabel(Count)" Disabled="Disabled" OnConfirm="RemoveOnOneHoldAsync" />
+        }
+    </div>
+</div>

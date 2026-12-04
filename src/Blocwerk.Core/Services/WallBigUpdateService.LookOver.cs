@@ -233,6 +233,7 @@ public partial class WallBigUpdateService
             inputs.CardMarked,
             unaligned,
             newlyMarked,
-            MarkedForOneHold(db, HoldMoveOutcome.Replaced));
+            MarkedForOneHold(db, HoldMoveOutcome.Replaced),
+            inputs.Confirmation.ScanAsked);
     }
 }

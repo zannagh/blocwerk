@@ -38,10 +38,15 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
     /// mode, no wall in scope (<see cref="RecognitionWallScope"/>), or the fallback.
     /// </summary>
     /// <typeparam name="T">The in-process result type.</typeparam>
+    /// <param name="refusal">
+    /// Reads why a job ended without a result: the exception when the runner did its work and the photos were the reason, so
+    /// asking again cannot help; null for recognition that was not there.
+    /// </param>
     public Task<T?> RunAsync<T>(
-        string kind, IReadOnlyList<ComputeJobPart> parts, int? memoryMb, Func<JsonElement, T> read, CancellationToken ct)
+        string kind, IReadOnlyList<ComputeJobPart> parts, int? memoryMb, Func<JsonElement, T> read, CancellationToken ct,
+        Func<string, Exception?>? refusal = null)
         where T : class =>
-        RunAsync(kind, RecognitionLane.Interactive, null, parts, memoryMb, read, ct);
+        RunAsync(kind, RecognitionLane.Interactive, null, parts, memoryMb, read, ct, refusal: refusal);
 
     /// <summary>
     /// Like <see cref="RunAsync{T}(string, IReadOnlyList{ComputeJobPart}, int?, Func{JsonElement, T}, CancellationToken)"/> in
@@ -57,7 +62,8 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
         int? memoryMb,
         Func<JsonElement, T> read,
         CancellationToken ct,
-        int seeds = 0)
+        int seeds = 0,
+        Func<string, Exception?>? refusal = null)
         where T : class
     {
         if (!Queued)
@@ -95,7 +101,7 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
             }
         }
 
-        return Unserved<T>(kind, wallId, why);
+        return refusal?.Invoke(why) is { } refused ? throw refused : Unserved<T>(kind, wallId, why);
     }
 
     /// <summary>False in <c>queue+fallback</c> while the pod is gone (logged once until it is back): the app runs the job.</summary>

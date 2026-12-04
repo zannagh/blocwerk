@@ -12,8 +12,10 @@ namespace Blocwerk.Core.Services;
 /// <param name="NewHoldId">The staged new-centre detected hold it is suggested to map to.</param>
 /// <param name="Confidence">Matcher confidence 0..1 (informational; strength of the suggestion).</param>
 /// <param name="ResidualPx">Warp-field prediction error, in the new-centre image's pixels (informational).</param>
+/// <param name="Unsure">The matcher marked it as moved or as a last-resort pick.</param>
 public record CarryoverProposal(
     Guid OldHoldId,
     Guid NewHoldId,
     double Confidence,
-    double ResidualPx);
+    double ResidualPx,
+    bool Unsure = false);

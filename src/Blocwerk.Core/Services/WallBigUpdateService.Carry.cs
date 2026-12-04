@@ -109,7 +109,9 @@ public partial class WallBigUpdateService
                 db, wallId, destinationPanelId, newGen, oldHold, decision.Kind, decision.NewHoldId,
                 stagedTwins, claimedTwins, survivingCenterStaged, warpPositions, warpShapes, photoSizes, movePlan, userId,
                 confirmation.HandPlacedMergeOldIds?.Contains(decision.OldHoldId) == true);
-            MarkKeptUnconfirmed(successor, oldHold, stagedTwins, newGen, decision.Confirmed);
+
+            // A scan's open question changes nothing on the wall until a person answers it.
+            MarkKeptUnconfirmed(successor, oldHold, stagedTwins, newGen, decision.Confirmed || confirmation.ScanAsked?.ContainsKey(oldHold.Id) == true);
             successors.Add((oldHold, successor));
 
             // The confirm screen asked about this hold and nobody answered: it goes live as decided, marked for a look.
