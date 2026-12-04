@@ -40,6 +40,23 @@ public class LookOverMissingListingTests
     }
 
     [Fact]
+    public void AScanQuestion_HasItsOwnChip_AndSaysWhatTheScanGuesses()
+    {
+        var scan = Missing(0.5, 0.5) with { Kind = LookOverFindingKind.ScanUnsure, OtherHoldId = Guid.NewGuid() };
+        var lost = Missing(0.6, 0.5);
+        var listing = new LookOverListing();
+
+        listing.Take([scan, lost]);
+
+        Assert.Equal([lost.Id], listing.Queue(LookOverFilter.Missing, null).Select(f => f.Id));
+        Assert.Equal([scan.Id], listing.Queue(new LookOverFilter(Kind: LookOverFindingKind.ScanUnsure), null).Select(f => f.Id));
+        Assert.Equal("Which hold is it?", LookOverCopy.QueueLabel(scan));
+        Assert.Equal(LookOverCopy.ScanGuessQuestion, LookOverCopy.Question(scan, hasGuess: true));
+        Assert.Equal(LookOverCopy.ScanNoGuessQuestion, LookOverCopy.Question(scan, hasGuess: false));
+        Assert.Equal(LookOverCopy.MissingQuestion, LookOverCopy.Question(lost, hasGuess: false));
+    }
+
+    [Fact]
     public void AnAnsweredHold_LeavesTheQueue_TheOthersKeepTheirOrder_AndItIsListedAsAnswered()
     {
         var (first, second, third) = (Missing(0.1, 0.1), Missing(0.5, 0.1), Missing(0.9, 0.1));

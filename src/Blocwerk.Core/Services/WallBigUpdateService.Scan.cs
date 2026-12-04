@@ -74,9 +74,9 @@ public partial class WallBigUpdateService
         var holds = await db.Holds.AsNoTracking()
             .Where(h => h.WallId == wall.Id && (ids.Contains(h.Id) || (h.WallPanelId != null && panels.Contains(h.WallPanelId.Value))))
             .ToDictionaryAsync(h => h.Id);
-        var pairs = await ScanPairsAsync(db, wall, session.Carryover.Where(p => !merged.Contains(p.OldHoldId)).ToList(), holds);
-        var comparable = await IsActiveModelAsync(db, wall.Id, modelId);
         var sizes = await LoadStagedPhotoSizesAsync(db, panels);
+        var pairs = await ScanPairsAsync(db, wall, session, session.Carryover.Where(p => !merged.Contains(p.OldHoldId)).ToList(), holds, sizes);
+        var comparable = await IsActiveModelAsync(db, wall.Id, modelId);
         var links = (await db.HoldLinks.AsNoTracking().Where(l => l.WallId == wall.Id && l.Kind == HoldLinkKind.Same)
             .Select(l => new { l.HoldAId, l.HoldBId }).ToListAsync()).Select(l => (l.HoldAId, l.HoldBId));
         var asked = ScanObjections.Find(
@@ -84,7 +84,10 @@ public partial class WallBigUpdateService
             comparable ? OldSpots(session.Carryover.Select(p => holds[p.OldHoldId])) : new Dictionary<Guid, ScanSpot>(),
             comparable ? NewSpots(holds.Values.Where(h => h.WallPanelId is { } p && panels.Contains(p)), sizes) : new Dictionary<Guid, ScanSpot>(),
             links);
-        logger.LogInformation("Scan update of wall {WallId}: {Linked} pairs stand, {Asked} are asked about", wall.Id, session.Carryover.Count - asked.Count, asked.Count);
+        logger.LogInformation(
+            "Scan update of wall {WallId}: {Linked} pairs stand ({Clear} clear by the photos alone), {Asked} are asked about: {Reasons}",
+            wall.Id, session.Carryover.Count - asked.Count, pairs.Count(p => p.Clear), asked.Count,
+            string.Join(", ", asked.GroupBy(a => a.Reason).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}")));
         return Apart(session, asked);
     }
 
@@ -104,7 +107,8 @@ public partial class WallBigUpdateService
 
     /// <summary>The pairs with how far their colours are apart, each new photo's general difference from the old one removed.</summary>
     private static async Task<List<ScanPair>> ScanPairsAsync(
-        BlocwerkDbContext db, Wall wall, List<CarryoverProposal> proposals, IReadOnlyDictionary<Guid, Hold> holds)
+        BlocwerkDbContext db, Wall wall, BigUpdateSession session, List<CarryoverProposal> proposals,
+        IReadOnlyDictionary<Guid, Hold> holds, IReadOnlyDictionary<Guid, (int Width, int Height)> sizes)
     {
         var result = new List<ScanPair>();
         foreach (var panel in proposals.GroupBy(p => (Old: holds[p.OldHoldId].WallPanelId, New: holds[p.NewHoldId].WallPanelId)))
@@ -115,9 +119,15 @@ public partial class WallBigUpdateService
             var rows = panel.Select(p => (Pair: p, Colour: Difference(before.At(holds[p.OldHoldId].X, holds[p.OldHoldId].Y), after.At(holds[p.NewHoldId].X, holds[p.NewHoldId].Y)))).ToList();
             var known = rows.Select(r => r.Colour).OfType<(double A, double B)>().ToList();
             var (a, b) = known.Count == 0 ? (0, 0) : (ScanColour.Median(known.Select(k => k.A)), ScanColour.Median(known.Select(k => k.B)));
-            result.AddRange(rows.Select(r => new ScanPair(
-                r.Pair.OldHoldId, r.Pair.NewHoldId, r.Pair.Confidence, !r.Pair.Unsure,
-                r.Colour is { } c ? Math.Sqrt(((c.A - a) * (c.A - a)) + ((c.B - b) * (c.B - b))) : null)));
+            var size = panel.Key.New is { } id && sizes.TryGetValue(id, out var s) ? s : ((int Width, int Height)?)null;
+            foreach (var (pair, raw) in rows)
+            {
+                double? colour = raw is { } c ? Math.Sqrt(((c.A - a) * (c.A - a)) + ((c.B - b) * (c.B - b))) : null;
+                var clear = ScanSamePlace.IsClear(
+                    holds[pair.OldHoldId], session.CarriedWarpPositions?.GetValueOrDefault(pair.OldHoldId),
+                    session.CarriedWarpShapes?.GetValueOrDefault(pair.OldHoldId), holds[pair.NewHoldId], size, colour);
+                result.Add(new ScanPair(pair.OldHoldId, pair.NewHoldId, pair.Confidence, !pair.Unsure, colour, clear));
+            }
         }
 
         return result;
