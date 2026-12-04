@@ -110,12 +110,20 @@ internal static class WallUndoWriter
     private static async Task MoveBouldersAsync(BlocwerkDbContext db, WallUndoPlan plan, Dictionary<Guid, Hold> copies, CancellationToken ct)
     {
         var ids = plan.Boulders.Select(b => b.State.Id).ToList();
+        var parents = plan.Boulders.ToDictionary(b => b.State.Id, b => b.State.Parent);
         var boulders = await db.Boulders.Include(b => b.BoulderHolds).Where(b => ids.Contains(b.Id)).ToDictionaryAsync(b => b.Id, ct);
         foreach (var (state, kept, _) in plan.Boulders)
         {
             var boulder = boulders[state.Id];
-            var active = !state.Historic && !state.Archived;
+
+            // An archived boulder moves along too: taken out of the archive later it must be on the current wall.
+            var active = !state.Historic;
             (boulder.IsHistoric, boulder.IsArchived, boulder.NeedsReview) = (state.Historic, state.Archived, state.Review);
+            if (state.Parent is not { } parent || (parents.TryGetValue(parent, out var above) && above is null))
+            {
+                boulder.ParentBoulderId = state.Parent;
+            }
+
             boulder.Generation = active ? plan.NewGeneration : state.Generation;
             if (!kept)
             {

@@ -92,6 +92,7 @@ public sealed class WallUndoService(
                 model = plan.Model.Kind.ToString(),
             });
             await ShowModelAsync(db, plan, ct);
+            await EnsureStillAsPlannedAsync(db, plan, ct);
             await WallUndoWriter.WriteAsync(db, plan, db.CurrentUserId, ct);
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
@@ -100,6 +101,16 @@ public sealed class WallUndoService(
         {
             logger.LogWarning(ex, "Undo on wall {WallId} lost against another write", plan.Wall.Id);
             throw new UserFacingException(WallUndoGuard.ChangedMessage, ex);
+        }
+    }
+
+    /// <summary>A boulder saved between reading and writing is seen here: it would be overwritten otherwise.</summary>
+    private static async Task EnsureStillAsPlannedAsync(BlocwerkDbContext db, WallUndoPlan plan, CancellationToken ct)
+    {
+        var now = await WallStateReader.ReadAsync(db, plan.Wall.Id, plan.Cells.Select(c => c.Undone.Id).ToList(), ct);
+        if (!plan.Version.StartsWith(WallStateReader.Version(now), StringComparison.Ordinal))
+        {
+            throw new UserFacingException(WallUndoGuard.ChangedMessage);
         }
     }
 
