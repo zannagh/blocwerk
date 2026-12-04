@@ -14,6 +14,9 @@ namespace Blocwerk.Core.Capture.Corrections;
 /// </summary>
 public static class GeometrySourceText
 {
+    /// <summary>The angles' source when "up" came from the phone (a scan placed with its motion sensor).</summary>
+    public const string PhoneSensor = "from your phone's motion sensor (±1°)";
+
     /// <summary>The sizes' source.</summary>
     /// <param name="world">The model's world block (null: an old marker model).</param>
     /// <param name="carriedFrom">When the model the scale was carried over from was made, if known.</param>
@@ -51,14 +54,19 @@ public static class GeometrySourceText
 
         if (world?.IsFeatureFrame != true)
         {
-            return world?.GravitySource == "declared" ? "from the declared vertical surface" : "from the markers' surfaces";
+            return world?.GravitySource?.ToLowerInvariant() switch
+            {
+                "declared" => "from the declared vertical surface",
+                "device" => PhoneSensor,
+                _ => "from the markers' surfaces",
+            };
         }
 
         return world.GravitySource?.ToLowerInvariant() switch
         {
             "floor" => "from the floor",
             "declared" => "from the declared vertical surface",
-            "device" => "from your phone's motion sensor (±1°)",
+            "device" => PhoneSensor,
             "anchors" or "anchor-fit" => CarriedOver(carriedFrom),
             _ => "not measured",
         };
