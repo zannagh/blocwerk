@@ -18,9 +18,9 @@ internal static class WallStateReader
         var marks = (await db.BoulderHolds.AsNoTracking().Where(bh => bh.Boulder.WallId == wallId).ToListAsync(ct))
             .ToLookup(bh => bh.BoulderId, bh => new MarkState(bh.HoldId, bh.Type, bh.Usage));
         var boulders = (await db.Boulders.AsNoTracking().Where(b => b.WallId == wallId).OrderBy(b => b.Id)
-                .Select(b => new { b.Id, b.IsHistoric, b.IsArchived, b.NeedsReview, b.Generation }).ToListAsync(ct))
+                .Select(b => new { b.Id, b.IsHistoric, b.IsArchived, b.NeedsReview, b.Generation, b.ParentBoulderId }).ToListAsync(ct))
             .Select(b => new BoulderState(
-                b.Id, b.IsHistoric, b.IsArchived, b.NeedsReview, b.Generation, marks[b.Id].OrderBy(m => m.Hold).ToList()))
+                b.Id, b.IsHistoric, b.IsArchived, b.NeedsReview, b.Generation, marks[b.Id].OrderBy(m => m.Hold).ToList(), b.ParentBoulderId))
             .ToList();
         var links = (await db.HoldLinks.AsNoTracking().Where(l => l.WallId == wallId).OrderBy(l => l.Id).ToListAsync(ct))
             .Select(l => new LinkState(l.HoldAId, l.HoldBId, l.Kind, l.CreatedAt))

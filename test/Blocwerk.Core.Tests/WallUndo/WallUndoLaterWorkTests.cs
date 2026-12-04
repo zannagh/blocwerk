@@ -118,7 +118,7 @@ public class WallUndoLaterWorkTests
         await s.EditAsync(async db => (await db.Boulders.SingleAsync(b => b.Id == s.Plain)).IsArchived = true);
         await s.UndoAsync();
         Assert.True((await s.BoulderAsync(s.Plain)).IsArchived);
-        Assert.Equal(new[] { s.Old[0], s.Old[1] }.Order(), (await s.HoldsOfAsync(s.Plain)).Order());
+        Assert.Equal(new[] { await s.CopyOfAsync(0), await s.CopyOfAsync(1) }.Order(), (await s.HoldsOfAsync(s.Plain)).Order());
     }
 
     [Fact]

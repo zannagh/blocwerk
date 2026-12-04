@@ -41,16 +41,22 @@ internal sealed class UndoScenario : IDisposable
 
     public Guid UndonePanelId { get; private set; }
 
-    public static async Task<UndoScenario> UpdatedAsync(bool newCell = false, PostgresTestDatabase? postgres = null)
+    public static async Task<UndoScenario> UpdatedAsync(
+        bool newCell = false, PostgresTestDatabase? postgres = null, Func<UndoScenario, Task>? beforeUpdate = null)
     {
         var s = new UndoScenario(postgres);
         await s.SeedAsync();
+        if (beforeUpdate is not null)
+        {
+            await beforeUpdate(s);
+        }
+
         await s.PromoteAsync(newCell);
         return s;
     }
 
-    public WallUndoService Service(ICurrentUserService? user = null, IKioskContext? kiosk = null) =>
-        new(H.DbContextFactory, user ?? H.CurrentUser, NullLogger<WallUndoService>.Instance, null, kiosk);
+    public WallUndoService Service(IKioskContext? kiosk = null, IChangeJournal? journal = null) =>
+        new(H.DbContextFactory, H.CurrentUser, NullLogger<WallUndoService>.Instance, journal, kiosk);
 
     public async Task<WallUndoPreview> PreviewAsync() =>
         await Service().PreviewAsync(WallId) ?? throw new InvalidOperationException("nothing to undo");

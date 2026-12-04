@@ -54,7 +54,8 @@ public sealed record WallUndoModel(WallUndoModelKind Kind, Guid? ShownModelId)
 
         var earlier = models
             .Where(m => m.RetiredAt is not null && m.FilesRemovedAt is null && !OfUndone(m.Id))
-            .OrderByDescending(m => m.RetiredAt)
+            .OrderByDescending(m => m.Id == record.ModelId)
+            .ThenByDescending(m => m.RetiredAt)
             .FirstOrDefault();
         return new WallUndoModel(earlier is null ? WallUndoModelKind.Hidden : WallUndoModelKind.Earlier, earlier?.Id);
     }
