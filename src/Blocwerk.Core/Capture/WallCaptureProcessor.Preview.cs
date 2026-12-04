@@ -44,7 +44,7 @@ public sealed partial class WallCaptureProcessor
             var status = await RunJobAsync(
                 job.PreviewFinishJobId,
                 () => SubmitFinishAsync(job, path, job.PreviewFormat, stats, client, ct),
-                finishJobId => gpuJobs!.SetPreviewFinishJobAsync(job.Id, step, finishJobId, ct),
+                (finishJobId, save) => gpuJobs!.SetPreviewFinishJobAsync(job.Id, step, finishJobId, save),
                 client,
                 new JobStage(job.CaptureId, WallCaptureStatus.Splatting, 0, 1, GpuJobPreviews.Label(step, job.TotalSteps), Silent: true),
                 ct);

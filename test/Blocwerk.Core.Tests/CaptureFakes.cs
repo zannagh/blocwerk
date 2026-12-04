@@ -37,6 +37,9 @@ internal sealed class FakeComputeJobClient : IComputeJobClient
 
     public List<(string Kind, IReadOnlyList<ComputeJobPart> Parts)> MultipartSubmissions { get; } = [];
 
+    /// <summary>Runs after a job was accepted, before its id goes back to the caller (e.g. a shutdown at that moment).</summary>
+    public Action<string>? Submitted { get; set; }
+
     /// <summary>Thrown from every submit (e.g. a 401 mapped by the real client).</summary>
     public ComputeJobException? SubmitError { get; set; }
 
@@ -186,7 +189,9 @@ internal sealed class FakeComputeJobClient : IComputeJobClient
             throw SubmitError;
         }
 
-        return Task.FromResult(Adopt(kind));
+        var jobId = Adopt(kind);
+        Submitted?.Invoke(kind);
+        return Task.FromResult(jobId);
     }
 
     private ComputeJobStatus Succeeded(string jobId, string kind)

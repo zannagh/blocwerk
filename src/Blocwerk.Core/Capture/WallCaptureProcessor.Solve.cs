@@ -39,7 +39,7 @@ public sealed partial class WallCaptureProcessor
         var status = await RunJobAsync(
             capture.SolveJobId,
             () => SubmitSolveAsync(run, client, ct),
-            jobId => UpdateAsync(capture.Id, c => c.SolveJobId = jobId, ct),
+            (jobId, save) => UpdateAsync(capture.Id, c => c.SolveJobId = jobId, save),
             client,
             new JobStage(capture.Id, WallCaptureStatus.Solving, 0.2, 0.7, "Solving the 3D model"),
             ct);
@@ -118,13 +118,14 @@ public sealed partial class WallCaptureProcessor
 
     /// <summary>
     /// Submits (unless a job id is already recorded), persists the id at once, and polls to a
-    /// terminal state. A recorded job the worker no longer knows — it restarted, or the result
+    /// terminal state. The id is saved even when a shutdown arrives meanwhile: the job runs on the worker either way,
+    /// and a resume without its id would submit a second one. A recorded job the worker no longer knows — it restarted, or the result
     /// expired while the app was down — is submitted again, once.
     /// </summary>
     private async Task<ComputeJobStatus> RunJobAsync(
         string? existingJobId,
         Func<Task<string>> submit,
-        Func<string, Task> persistJobId,
+        Func<string, CancellationToken, Task> persistJobId,
         IComputeJobClient client,
         JobStage stage,
         CancellationToken ct)
@@ -141,7 +142,7 @@ public sealed partial class WallCaptureProcessor
                 }
 
                 jobId = await submit();
-                await persistJobId(jobId);
+                await persistJobId(jobId, CancellationToken.None);
             }
 
             try
