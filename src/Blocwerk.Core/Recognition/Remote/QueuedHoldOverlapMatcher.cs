@@ -27,13 +27,6 @@ public sealed class QueuedHoldOverlapMatcher(IHoldOverlapMatcher inProcess, Reco
         HoldOverlapSeed? seed = null) =>
         inProcess.Match(leftImage, leftHolds, rightImage, rightHolds, direction, diag, seed);
 
-    /// <summary>
-    /// The runner matched and the two photos do not line up: the same exception the in-app matcher throws, so the caller goes on
-    /// without links between these panels instead of ending the update as "recognition unavailable".
-    /// </summary>
-    private static Exception? NotAligned(string why) =>
-        why.Contains("Coarse homography failed", StringComparison.Ordinal) ? new InvalidOperationException(why) : null;
-
     /// <inheritdoc/>
     public async Task<HoldOverlapResult> MatchAsync(
         string operation, MatcherPair pair, HoldOverlapDirection direction, ILogger? diag, HoldOverlapSeed? seed, CancellationToken ct)
@@ -62,4 +55,12 @@ public sealed class QueuedHoldOverlapMatcher(IHoldOverlapMatcher inProcess, Reco
         inProcess is IHoldCarryMatcher carry
             ? carry.MatchCarry(leftImage, leftHolds, rightImage, rightHolds, direction, diag, seed)
             : inProcess.Match(leftImage, leftHolds, rightImage, rightHolds, direction, diag, seed);
+
+    /// <summary>
+    /// The runner matched and the two photos do not line up: the same exception the in-app matcher throws, so the caller
+    /// goes on without links between these panels instead of ending the update as "recognition unavailable". It is told
+    /// by the matcher's words, which a test pins against the matcher itself (NotAlignedWordingTests).
+    /// </summary>
+    internal static Exception? NotAligned(string why) =>
+        why.Contains("Coarse homography failed", StringComparison.Ordinal) ? new InvalidOperationException(why) : null;
 }
