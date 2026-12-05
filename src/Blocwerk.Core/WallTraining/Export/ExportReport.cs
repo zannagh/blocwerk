@@ -1,0 +1,54 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+namespace Blocwerk.Core.WallTraining.Export;
+
+/// <summary>report.json of a download: what went in, what was left out and why, and the mark for the next download.</summary>
+public sealed class ExportReport(DateTimeOffset? since, DateTimeOffset until)
+{
+    private readonly Dictionary<string, int> perSplit = [];
+    private int labels;
+    private int droppedAtEdge;
+    private int uncheckedHolds;
+
+    public HashSet<Guid> Exported { get; } = [];
+
+    public List<Guid> Blurry { get; } = [];
+
+    public List<Guid> Missing { get; } = [];
+
+    public List<Guid> Damaged { get; } = [];
+
+    public List<Guid> WithdrawnMeanwhile { get; } = [];
+
+    /// <summary>Photos resembling earlier ones in different splits: left out, so no near-copy sits on both sides.</summary>
+    public List<Guid> SplitConflicts { get; } = [];
+
+    public void Add(Guid bundleId, string split, ExportFrame frame)
+    {
+        Exported.Add(bundleId);
+        perSplit[split] = perSplit.GetValueOrDefault(split) + 1;
+        labels += frame.Labels.Count;
+        droppedAtEdge += frame.DroppedAtEdge;
+        uncheckedHolds += frame.Unchecked;
+    }
+
+    public object Finish(int withdrawn) => new
+    {
+        since,
+        until,
+        classes = ExportLabel.ClassNames,
+        photos = Exported.Count,
+        splits = perSplit,
+        labels,
+        labelsDroppedAtPaintedEdge = droppedAtEdge,
+        uncheckedHoldsNotUsed = uncheckedHolds,
+        leftOutBlurry = Blurry,
+        leftOutMissing = Missing,
+        leftOutDamaged = Damaged,
+        leftOutWithdrawnMeanwhile = WithdrawnMeanwhile,
+        leftOutLikePhotosInDifferentSplits = SplitConflicts,
+        withdrawn,
+        note = "Pixels nobody checked, and ignored ones, are grey in images/. A photo's split never changes once exported; a new photo like earlier ones takes their split, or is left out when they are in different splits.",
+    };
+}

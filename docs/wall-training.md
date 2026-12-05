@@ -28,6 +28,7 @@ After an upload the hold detector runs in the background, one photo at a time, o
 - Photos take turns by owner, so one person's many uploads do not hold up everyone else's. A photo is tried at most three times in all, "Detect again" included (runs a restart cut short count); after that the button is gone and the owner labels it by hand.
 - What the detector proposed is stored once and never changed. The detector's only label, "white" for a volume, is kept as a volume hint.
 - The first draft is that proposal. The project page opens it in the wall editor with only the hold tools (add, move, shape, colour, name, delete): no virtual holds, no "changed" marks, no wall border.
+- Under the editor, "Next not checked" steps through the holds nobody vouched for yet (top to bottom, ignored parts left out); the photo zooms onto each, nothing changes. Phone: the editor's tools sit in a dock at the bottom of the screen; the page leaves room to scroll past it.
 - The labels are one JSON draft on the project, never hold rows. The editor's holds exist only in the page.
 - Each save carries the draft's edit stamp. A save from an older page (another tab) is refused and writes nothing. The refused change stays unsaved in that page until the newest labels are loaded; the pre-deploy save reports it as not saved.
 - Shapes are checked on the server: finite numbers, at most 256 points and 16 holes per hold, at most 3000 holds.
@@ -77,6 +78,30 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 - Name and source change only on a draft. **Edit labels** opens a new draft; the confirmed versions stay. The next confirm is the next version.
 - Nothing enters training until an instance administrator approves that very version: **Administration → Wall Training** lists the versions waiting, with the bundle image (people already grey) and the source statement as it was confirmed with that version, including who gave permission (kept on the server, never in the bundle). *Approve for training* or *Do not use*; either can be changed later, and a withdrawn version is out of reach. Administrators see neither drafts nor who uploaded.
 
+## Download for training
+
+**Administration → Wall Training → Download for training** (`GET /api/wall-training/admin/export?since=…`, instance administrators in their own browser session, no API key, `no-store`). Per photo it takes the newest approved version that is not withdrawn, when a version of it was approved in the window; the window uses approval and withdrawal times. Every download is recorded, and its end (`until`, also in the `X-Training-Until` header and `report.json`) is the start for the next one.
+
+| Path | Content |
+|---|---|
+| `bundles/<id>.zip` | the frozen bundles |
+| `images/<split>/<id>.jpg` | the photo with pixels nobody checked, and ignored ones, painted grey |
+| `labels/<split>/<id>.txt` | YOLO segmentation: class, then the outline as fractions; holes filled |
+| `coco/<split>.json` | COCO: box and polygon, or an uncompressed run-length mask (with `iscrowd: 0`, which pycocotools reads) for an outline with holes; `area` leaves the holes out |
+| `data.yaml` | YOLO layout (paths relative to the file; all three split folders exist, also when empty) and classes: `0 hold`, `1 volume` (check the order against the training workspace) |
+| `split.json` | bundle, photo, group and split |
+| `credits.txt` | author credits of open-licence photos |
+| `withdrawn.json` | versions withdrawn in the window, with their SHA-256, to drop earlier copies |
+| `report.json` | counts, labels dropped at the painted edge, unchecked holds not used, photos left out (blurry, missing, damaged, withdrawn while the download ran, like photos in different splits) |
+
+- Kept, not grey: the whole photo when it was checked as a whole, else the checked areas and the holds the person edited; ignored areas are always grey. Only checked holds and the volumes are labels; one with less than half left inside is dropped.
+- Splits are by group, never by image, and **a photo's split never changes once it was exported**; stored splits are never rewritten. Each exported photo's split is stored with its 64-bit perceptual hash (and that of its mirror image).
+  - A photo exported before goes out in its stored split.
+  - New photos whose hashes (also mirrored) differ in at most 10 bits are one group. A group is compared with every stored photo, from all earlier downloads: like stored photos of one split, it takes that split; like stored photos of different splits, it is left out of this download and listed in `report.json`.
+  - Any other group is wholly train (80 %), val (10 %) or test (10 %), decided by its key.
+  - Users never learn that someone else uploaded a similar photo.
+- Photos measured blurrier than `TRAINING__EXPORTMINSHARPNESS` (default 20) are left out and named in the report.
+
 ## Withdrawing
 
 **Withdraw** takes a photo back for good: every version leaves later downloads, and the photo and bundle files are removed at once. Only ids, hashes and dates stay (the title becomes "Withdrawn photo"; the source text, licence and credit are cleared), so a trainer can drop old copies. A switched-off user can still withdraw. Deleting a project that has versions withdraws it; deleting a withdrawn one succeeds and leaves the same. Withdrawn projects do not count against the quota.
@@ -95,6 +120,7 @@ Database and file backups keep older data until they expire.
 | `TRAINING__MAXPROJECTSPERUSER` | `Training:MaxProjectsPerUser` | 100 |
 | `TRAINING__MAXUPLOADBYTES` | `Training:MaxUploadBytes` | 40 MB |
 | `TRAINING__PARALLELINTAKES` | `Training:ParallelIntakes` | 2 photos decoded at once, all users together |
+| `TRAINING__EXPORTMINSHARPNESS` | `Training:ExportMinSharpness` | 20; blurrier photos stay out of downloads |
 
 One user has one upload in progress at a time. An upload is written to disk as it arrives and decoded only in its turn. A daily sweep removes files in `training/` that no project names and that are older than a day.
 

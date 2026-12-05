@@ -2406,6 +2406,37 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("TrainingBundles");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.TrainingExport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AdminUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Bundles")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("Since")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("Until")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Withdrawn")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("At");
+
+                    b.ToTable("TrainingExports");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.TrainingProject", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2513,6 +2544,35 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("OwnerUserId", "ImageHash");
 
                     b.ToTable("TrainingProjects");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.TrainingSplit", b =>
+                {
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("AssignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Group")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<long>("MirrorSimilarityHash")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SimilarityHash")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Split")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.HasKey("ProjectId");
+
+                    b.ToTable("TrainingSplits");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.User", b =>
