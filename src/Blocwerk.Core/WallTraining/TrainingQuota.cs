@@ -13,7 +13,7 @@ public sealed class TrainingQuota(BlocwerkSettings settings)
     public async Task<TrainingUsage> UsageAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct)
     {
         var sizes = await db.TrainingProjects.AsNoTracking()
-            .Where(p => p.OwnerUserId == userId)
+            .Where(p => p.OwnerUserId == userId && p.State != Enums.TrainingProjectState.Withdrawn)
             .Select(p => p.StoredBytes)
             .ToListAsync(ct);
         return new TrainingUsage(sizes.Count, sizes.Sum(), settings.Training.MaxProjectsPerUser, settings.Training.QuotaBytes);

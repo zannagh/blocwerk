@@ -24,7 +24,7 @@ public sealed partial class TrainingBundleService(
     public async Task<TrainingConfirmCheck?> CheckAsync(Guid projectId, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.OwnerAsync(db);
+        var user = await gate.EnabledOwnerAsync(db, ct);
         var project = await db.TrainingProjects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct);
         if (project is null || project.State != TrainingProjectState.Draft || await store.Files.ReadAsync(project.ImageFile, ct) is not { } image)
         {

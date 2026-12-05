@@ -26,7 +26,6 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
     /// </summary>
     public int? PageStamp { get; set; }
 
-
     public async Task<HoldMergePreview> PreviewMergeAsync(Guid wallId, Guid firstId, Guid secondId, CancellationToken ct = default)
     {
         var (labels, aspect, _) = await ReadAsync(wallId, ct);

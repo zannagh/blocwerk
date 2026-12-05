@@ -2,6 +2,8 @@
 @using Blocwerk.Core.WallTraining
 @using Blocwerk.Core.WallTraining.Bundles
 @inject ITrainingBundleService Bundles
+@using Microsoft.Extensions.Logging
+@inject ILogger<TrainingConfirmPanel> Logger
 
 <div class="settings-panel confirm-panel">
     <h2>Confirm</h2>
@@ -90,6 +92,12 @@
         catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
         {
             message = ex.Message;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Another page confirmed or withdrew at the same moment, or the photo could not be read: say so, keep the page.
+            Logger.LogWarning(ex, "Confirming training project {ProjectId} failed.", ProjectId);
+            message = "Confirming did not work. Reload the page and try again.";
         }
         finally
         {
