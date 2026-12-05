@@ -7,6 +7,7 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.HoldMoves;
 using Blocwerk.Core.Recognition.Remote;
+using Blocwerk.Core.Refresh.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -39,6 +40,7 @@ public partial class WallBigUpdateService : IWallBigUpdateService
     private readonly IStagedHoldPlacer? stagedPlacer;
     private readonly IHoldColorProposer colorProposer;
     private readonly IImageRecognitionGate? recognitionGate;
+    private readonly UpdateDiagnosticsSettings? diagnostics;
 
     public WallBigUpdateService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
@@ -59,8 +61,10 @@ public partial class WallBigUpdateService : IWallBigUpdateService
         IStagedHoldPlacer? stagedPlacer = null,
         IHoldColorProposer? colorProposer = null,
         IImageRecognitionGate? recognitionGate = null,
-        IHoldOutlineBatch? outlineBatch = null)
+        IHoldOutlineBatch? outlineBatch = null,
+        UpdateDiagnosticsSettings? diagnostics = null)
     {
+        this.diagnostics = diagnostics;
         this.recognitionGate = recognitionGate;
         this.colorProposer = colorProposer ?? new HoldColorProposer();
         this.stagedPlacer = stagedPlacer;
@@ -288,6 +292,12 @@ public partial class WallBigUpdateService : IWallBigUpdateService
         var triage = await SuggestNewDiscardsAsync(db, wall, stagedGen, carryover, oldHolds, oldPanelPhotosById, oldCentrePhoto, neighbours, use3DEvidence, removals);
         RecordSwaps(triage, removals.NotFoundAgain, looks);
         var fitsAsked = await AdoptFitsAsync(db, triage, carryover, removedCandidates, newCenter, looks);
+        var weighed = diagnostics is { Enabled: true }
+            ? UpdateDiagnosticsCollector.TryCollect(
+                new UpdateDiagnosticsFacts(wall.Id, stagedGen, autoMatchStatus, unalignedCarry, oldHolds, carryover, removedCandidates, looks, triage.Discards),
+                moveOptions,
+                logger)
+            : null;
         return new BigUpdateSession(
             wall.Id, centerPanelId, carryover, removedCandidates, newCenter, neighbours,
             autoMatchStatus, autoMatchMessage, carriedWarp, carriedShapes,
@@ -302,7 +312,8 @@ public partial class WallBigUpdateService : IWallBigUpdateService
             handAmbiguous,
             looks.Findings,
             looks.NotFoundAgain,
-            ScanProposals: fitsAsked.Count > 0 ? fitsAsked : null);
+            ScanProposals: fitsAsked.Count > 0 ? fitsAsked : null,
+            Diagnostics: weighed);
     }
 
     /// <summary>
