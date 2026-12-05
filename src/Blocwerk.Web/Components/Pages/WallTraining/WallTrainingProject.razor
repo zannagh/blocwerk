@@ -118,7 +118,20 @@
 
     private async Task DeleteAsync()
     {
-        await Projects.DeleteAsync(ProjectId);
-        Navigation.NavigateTo("/wall-training");
+        try
+        {
+            await Projects.DeleteAsync(ProjectId);
+            Navigation.NavigateTo("/wall-training");
+        }
+        catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
+        {
+            confirmingDelete = false;
+            message = ex.Message;
+        }
+        catch (Exception ex) when (ex is IOException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            confirmingDelete = false;
+            message = "The project could not be deleted. Try again.";
+        }
     }
 }

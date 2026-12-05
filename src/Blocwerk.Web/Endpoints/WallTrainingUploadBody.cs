@@ -8,12 +8,15 @@ using Microsoft.Net.Http.Headers;
 
 namespace Blocwerk.Web.Endpoints;
 
-/// <summary>The one photo of a multipart upload, read as it arrives and never beyond the size limit.</summary>
+/// <summary>
+/// The one photo of a multipart upload, handed on as it arrives: the service writes it to disk and stops at the size
+/// limit, so no upload is held in memory while it waits for its turn.
+/// </summary>
 internal static class WallTrainingUploadBody
 {
     private const long Framing = 64 * 1024;
 
-    public static async Task<byte[]> ReadAsync(HttpContext http, long maxBytes, CancellationToken ct)
+    public static async Task<T> ReadAsync<T>(HttpContext http, long maxBytes, Func<Stream, Task<T>> take, CancellationToken ct)
     {
         var tooLarge = $"The photo is larger than {TrainingUsage.Megabytes(maxBytes)} MB.";
         if (http.Request.ContentLength > maxBytes + Framing)
@@ -32,7 +35,7 @@ internal static class WallTrainingUploadBody
             if (ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var disposition)
                 && disposition.Name.Equals("photo", StringComparison.Ordinal))
             {
-                return await CappedAsync(section.Body, maxBytes, tooLarge, ct);
+                return await take(section.Body);
             }
         }
 
@@ -48,23 +51,5 @@ internal static class WallTrainingUploadBody
         return string.IsNullOrEmpty(boundary)
             ? throw new TrainingRefusedException("Expected a multipart/form-data upload.")
             : boundary;
-    }
-
-    private static async Task<byte[]> CappedAsync(Stream source, long maxBytes, string tooLarge, CancellationToken ct)
-    {
-        using var buffer = new MemoryStream();
-        var chunk = new byte[81920];
-        int read;
-        while ((read = await source.ReadAsync(chunk, ct)) > 0)
-        {
-            if (buffer.Length + read > maxBytes)
-            {
-                throw new TrainingRefusedException(tooLarge);
-            }
-
-            buffer.Write(chunk, 0, read);
-        }
-
-        return buffer.ToArray();
     }
 }

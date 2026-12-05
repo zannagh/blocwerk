@@ -97,9 +97,8 @@ public static class KioskRestrictions
         // that — it is authority over every wall and every user in the installation.
         "/administration",
 
-        // Wall Training is a person's own photos and a rights statement in their name: never from a tablet. Its routes sit
-        // under the allowed /api prefix, so they are refused here too.
-        "/wall-training",
+        // Wall Training is a person's own photos and a rights statement in their name: never from a tablet. Its pages are
+        // refused by not being allowed; its routes sit under the allowed /api prefix, so they are refused here.
         "/api/wall-training",
 
         // Approving a device pairing, which mints a kiosk key: a credential that outlives the
