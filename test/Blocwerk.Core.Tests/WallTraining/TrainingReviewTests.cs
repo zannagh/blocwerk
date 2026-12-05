@@ -88,7 +88,7 @@ public sealed class TrainingReviewTests : IDisposable
         s.ActAs(s.Trainer);
         await s.Bundles().WithdrawAsync(id);
         await using var db = h.CreateContext();
-        Assert.All(await db.TrainingBundles.ToListAsync(), b => Assert.Null(b.RightsDetail ?? b.LicenceText ?? b.AuthorCredit ?? b.LicenceName));
+        Assert.All(await db.TrainingBundles.ToListAsync(), b => Assert.Null(b.Source ?? b.RightsDetail ?? b.LicenceText ?? b.AuthorCredit ?? b.LicenceName));
     }
 
     [Fact]
@@ -100,6 +100,29 @@ public sealed class TrainingReviewTests : IDisposable
         {
             var bundle = await db.TrainingBundles.SingleAsync();
             bundle.File = await s.Store.Files.SaveAsync(Array.Empty<byte>().Concat(System.Text.Encoding.UTF8.GetBytes("not a zip")).ToArray(), ".zip", CancellationToken.None);
+            await db.SaveChangesAsync();
+        }
+
+        s.ActAs(s.Admin);
+        Assert.Null(await Review(s).ImageAsync(bundleId));
+    }
+
+    [Fact]
+    public async Task ABundleWithoutItsImage_ShowsNoImage()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var bundleId = await ConfirmedAsync(s);
+        using var zip = new MemoryStream();
+        using (var archive = new System.IO.Compression.ZipArchive(zip, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using var manifest = archive.CreateEntry(BundleZip.ManifestEntry).Open();
+            manifest.Write("{}"u8);
+        }
+
+        await using (var db = h.CreateContext())
+        {
+            var bundle = await db.TrainingBundles.SingleAsync();
+            bundle.File = await s.Store.Files.SaveAsync(zip.ToArray(), ".zip", CancellationToken.None);
             await db.SaveChangesAsync();
         }
 
