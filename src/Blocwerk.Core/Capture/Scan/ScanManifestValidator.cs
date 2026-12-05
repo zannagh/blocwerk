@@ -7,7 +7,7 @@ namespace Blocwerk.Core.Capture.Scan;
 /// Checks a <c>blocwerk-scan/1</c> manifest before a byte of the package is taken: schema version, identity, the HEVC
 /// format and size, the exposure lock (whole recording or per segment), the optional wall box reach and coverage, the
 /// file lists (names, sizes, hashes, totals; <c>rawFiles</c> for the raw streams), segments, every frame's timestamp, pose
-/// and intrinsics, the depth samples and the mesh (which only a recovered package may leave out), and that every listed
+/// and intrinsics, the depth samples the mesh (which only a recovered package may leave out) and the photos with their panels, and that every listed
 /// file is used and every used file listed. Returns plain sentences naming the field (empty = valid).
 /// </summary>
 public static partial class ScanManifestValidator
@@ -37,6 +37,7 @@ public static partial class ScanManifestValidator
         CheckFrames(m.Frames, segments, size, errors);
         CheckDepth(m.Depth, m.Frames?.Count ?? 0, segments, files, errors);
         CheckMesh(m.Mesh, m.Recovery, files, errors);
+        CheckPanelPhotos(m.PanelPhotos, files, errors);
         CheckUnreferenced(m, files, errors);
         CheckRawFiles(m.RawFiles, errors);
         CheckPackageSize(m, maxPackageBytes, errors);

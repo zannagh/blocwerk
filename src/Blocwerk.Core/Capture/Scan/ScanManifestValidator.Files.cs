@@ -81,7 +81,7 @@ public static partial class ScanManifestValidator
     {
         if (file is null || ScanFileNames.KindOf(file.Name) == ScanFileKind.Invalid)
         {
-            errors.Add($"\"{file?.Name}\" is not a package file name (video/*.mov|mp4, depth/*.png, confidence/*.png, mesh/*.ply, raw/*).");
+            errors.Add($"\"{file?.Name}\" is not a package file name (video/*.mov|mp4, depth/*.png, confidence/*.png, mesh/*.ply, raw/*, photos/*.heic|jpg|jpeg).");
             return false;
         }
 
@@ -134,6 +134,11 @@ public static partial class ScanManifestValidator
         }
 
         AddIf(used, m.Mesh?.File);
+        foreach (var photo in m.PanelPhotos ?? [])
+        {
+            AddIf(used, photo?.File);
+        }
+
         foreach (var name in files.Keys.Where(n => !used.Contains(n)))
         {
             errors.Add($"files lists {name}, but nothing in the manifest uses it.");

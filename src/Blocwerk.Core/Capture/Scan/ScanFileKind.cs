@@ -19,4 +19,7 @@ public enum ScanFileKind
 
     /// <summary>A raw sensor or session stream (<c>raw/</c>), listed in <see cref="ScanManifest.RawFiles"/>; stored, not read.</summary>
     Raw = 5,
+
+    /// <summary>A photo taken with the scan (<c>photos/</c>, HEIC or JPEG), named by <see cref="ScanManifest.PanelPhotos"/>.</summary>
+    Photo = 6,
 }

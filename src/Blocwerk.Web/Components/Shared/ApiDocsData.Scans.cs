@@ -38,7 +38,7 @@ internal static partial class ApiDocsData
                 "{\n  \"scanId\": \"<guid>\",\n  \"name\": \"raw/imu-gyro.csv\",\n  \"bytes\": 7113308,\n  \"status\": \"received\"\n}",
                 "Size and SHA-256 are checked against the manifest (422, or 413 when longer). A file is sent whole: an "
                     + "interrupted one starts again. Video pieces up to 1 GiB, raw files and the mesh up to 512 MiB, depth "
-                    + "and confidence maps up to 2 MiB."),
+                    + "and confidence maps up to 2 MiB, photos (photos/*.heic or *.jpg, named in panelPhotos) up to 30 MiB."),
             new ApiEndpointDoc(
                 "POST",
                 "/api/walls/{wallId}/scans/{scanId}/commit",
