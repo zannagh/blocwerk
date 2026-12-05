@@ -19,8 +19,13 @@ public class ScanManifestPhotosTests
     [InlineData("photos/p01.heic", true)]
     [InlineData("photos/IMG_5230.jpg", true)]
     [InlineData("photos/p01.jpeg", true)]
+    [InlineData("photos/IMG_5230.HEIC", true)]
+    [InlineData("photos/IMG_5231.JPG", true)]
+    [InlineData("photos/p01.Jpeg", true)]
     [InlineData("photos/p01.png", false)]
-    [InlineData("photos/p01.HEIC", false)]
+    [InlineData("video/seg0-000.MOV", false)]
+    [InlineData("raw/imu-gyro.CSV", false)]
+    [InlineData("raw/imu-gyro.PART", false)]
     [InlineData("photos/sub/p01.heic", false)]
     [InlineData("photos/../p01.heic", false)]
     public void APhotoName_IsAHeicOrJpegInPhotos(string name, bool valid)
@@ -93,6 +98,36 @@ public class ScanManifestPhotosTests
     }
 
     [Fact]
+    public void TwoPhotosOnOnePanel_AreRefused_TwoWithoutAPanelAreNot()
+    {
+        var (manifest, _) = ScanPhotoPackage.Build(WallId);
+        var placed = manifest.PanelPhotos![0];
+
+        var twice = ScanManifestValidator.Validate(manifest with { PanelPhotos = [placed, new(ScanPhotoPackage.Unplaced, placed.Col, placed.Row)] }, WallId);
+        var open = ScanManifestValidator.Validate(manifest with { PanelPhotos = [placed with { Col = null, Row = null }, manifest.PanelPhotos![1]] }, WallId);
+
+        Assert.Contains($"panelPhotos: {ScanPhotoPackage.Unplaced} and {ScanPhotoPackage.Placed} are both on panel (1, -2); one photo per panel.", twice);
+        Assert.Empty(open);
+    }
+
+    [Fact]
+    public void APhotoNamedTwiceInAnotherCase_IsRefused()
+    {
+        var (manifest, _) = ScanPhotoPackage.Build(WallId);
+        var upper = ScanPhotoPackage.Placed.ToUpperInvariant().Replace("PHOTOS/", "photos/", StringComparison.Ordinal);
+
+        var problems = ScanManifestValidator.Validate(
+            manifest with
+            {
+                Files = [.. manifest.Files!, new ScanFileEntry(upper, 12, new string('a', 64))],
+                PanelPhotos = [.. manifest.PanelPhotos!, new(upper, null, null)],
+            },
+            WallId);
+
+        Assert.Contains($"panelPhotos names {upper} twice.", problems);
+    }
+
+    [Fact]
     public void MoreThanTwentyPhotos_AreRefused_TwentyAreNot()
     {
         var (manifest, _) = ScanPackageBuilder.Build(WallId);
@@ -121,7 +156,7 @@ public class ScanManifestPhotosTests
         return manifest with
         {
             Files = [.. manifest.Files!, .. names.Select(n => new ScanFileEntry(n, 1000, new string('a', 64)))],
-            PanelPhotos = names.Select(n => new ScanPanelPhoto(n, 0, 0)).ToList(),
+            PanelPhotos = names.Select((n, i) => new ScanPanelPhoto(n, i, 0)).ToList(),
         };
     }
 }

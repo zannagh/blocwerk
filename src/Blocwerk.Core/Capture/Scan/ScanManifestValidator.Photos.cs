@@ -3,7 +3,10 @@
 
 namespace Blocwerk.Core.Capture.Scan;
 
-/// <summary>The photos taken with the scan: each listed, named once by <c>panelPhotos</c>, with a whole panel or none.</summary>
+/// <summary>
+/// The photos taken with the scan: each listed, named once by <c>panelPhotos</c> (names compared without case), with a
+/// whole panel or none, and no two on one panel (processing refuses that, so it is refused before the upload).
+/// </summary>
 public static partial class ScanManifestValidator
 {
     private static void CheckPanelPhotos(
@@ -16,7 +19,8 @@ public static partial class ScanManifestValidator
             return;
         }
 
-        var named = new HashSet<string>(StringComparer.Ordinal);
+        var named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var panels = new Dictionary<(int Col, int Row), string>();
         foreach (var photo in photos ?? [])
         {
             if (ScanFileNames.KindOf(photo?.File) != ScanFileKind.Photo)
@@ -32,11 +36,11 @@ public static partial class ScanManifestValidator
             }
 
             RequireListed(photo.File!, files, "panelPhotos", errors);
-            CheckPanel(photo, errors);
+            CheckPanel(photo, panels, errors);
         }
     }
 
-    private static void CheckPanel(ScanPanelPhoto photo, ScanManifestErrors errors)
+    private static void CheckPanel(ScanPanelPhoto photo, Dictionary<(int Col, int Row), string> panels, ScanManifestErrors errors)
     {
         if (photo.Col is null != photo.Row is null)
         {
@@ -46,6 +50,10 @@ public static partial class ScanManifestValidator
             || Math.Abs(photo.Row ?? 0) > ScanPackageLimits.MaxPanelOffset)
         {
             errors.Add($"panelPhotos: {photo.File} lies more than {ScanPackageLimits.MaxPanelOffset} panels from the centre.");
+        }
+        else if (photo is { Col: { } col, Row: { } row } && !panels.TryAdd((col, row), photo.File!))
+        {
+            errors.Add($"panelPhotos: {photo.File} and {panels[(col, row)]} are both on panel ({col}, {row}); one photo per panel.");
         }
     }
 }
