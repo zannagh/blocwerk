@@ -53,9 +53,11 @@ public sealed partial class GpuJobQueue
 
     /// <summary>
     /// For an installation runner: the oldest queued scan job of a wall it does not serve whose own runners cannot take it
-    /// now; null for any other runner or when there is none.
+    /// now, within the runner's bundle size and not one it failed while another runner may take it; null for any other
+    /// runner or when there is none.
     /// </summary>
-    private async Task<GpuJob?> PickScanFallbackAsync(BlocwerkDbContext db, GpuRunner runner, IReadOnlyCollection<Guid> served, CancellationToken ct)
+    private async Task<GpuJob?> PickScanFallbackAsync(
+        BlocwerkDbContext db, GpuRunner runner, IReadOnlyCollection<Guid> served, long? maxBundleBytes, CancellationToken ct)
     {
         if (!RunnerCapabilities.Allows(runner.Capabilities, GpuJobKind.ProcessScan) || !await InstallationRunners(db).AnyAsync(r => r.Id == runner.Id, ct))
         {
@@ -63,17 +65,20 @@ public sealed partial class GpuJobQueue
         }
 
         var jobs = await db.GpuJobs.AsNoTracking()
-            .Where(j => j.Status == GpuJobStatus.Queued && j.Kind == GpuJobKind.ProcessScan && !served.Contains(j.WallId))
+            .Where(j => j.Status == GpuJobStatus.Queued && j.Kind == GpuJobKind.ProcessScan && !served.Contains(j.WallId)
+                        && (maxBundleBytes == null || j.BundleBytes <= maxBundleBytes))
             .OrderBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
+        var mayTake = new List<GpuJob>();
         foreach (var job in jobs)
         {
             if (ScanRunnerRule.MayClaim(ScanRunnerRole.Fallback, await OwnScanRunnerAvailableAsync(db, job.WallId, runner.Id, ct)))
             {
-                return job;
+                mayTake.Add(job);
             }
         }
 
-        return null;
+        // As any pick: a job this runner failed is left to another idle runner that may take it, for a while.
+        return await FirstNotLeftToOthersAsync(db, runner.Id, mayTake, ct);
     }
 
     /// <summary>
@@ -95,10 +100,19 @@ public sealed partial class GpuJobQueue
         if (ids.Count == 0)
         {
             logger.LogInformation("Scan job {JobId} of wall {WallId} waits: no runner that may process it is online", job.Id, job.WallId);
-            if (Now - job.CreatedAt >= ScanRunnerWaitNotice)
-            {
-                await NotifyNoRunnerOnceAsync(db, job, ct);
-            }
+        }
+        else if (Now - job.CreatedAt >= ScanRunnerWaitNotice)
+        {
+            // Runners are online, yet none took it: an own runner that looks idle but does not claim also keeps the
+            // installation's fallback away (ScanRunnerRule), so this is told too.
+            logger.LogWarning(
+                "Scan job {JobId} of wall {WallId} still waits after {Minutes} minutes with {Online} runners online ({Busy} busy): one may be stuck",
+                job.Id, job.WallId, (int)(Now - job.CreatedAt).TotalMinutes, ids.Count, busy);
+        }
+
+        if (Now - job.CreatedAt >= ScanRunnerWaitNotice)
+        {
+            await NotifyNoRunnerOnceAsync(db, job, ct);
         }
 
         return stage;

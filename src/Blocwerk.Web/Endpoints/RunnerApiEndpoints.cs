@@ -114,9 +114,17 @@ public static partial class RunnerApiEndpoints
     private static async Task<(GpuRunner? Runner, IResult Refused)> RunnerAsync(
         HttpContext http, GpuJobQueue queue, ILogger logger, RunnerCallLimiter? calls = null)
     {
+        // An address that keeps sending refused keys waits before any key is looked up (one database read each).
+        var address = http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        if (queue.RefusedKeys.Blocked(address))
+        {
+            return (null, TooManyRequests(http, "Too many refused runner keys from this address."));
+        }
+
         var runner = await queue.AuthenticateAsync(Bearer(http), http.RequestAborted);
         if (runner is null)
         {
+            queue.RefusedKeys.Record(address);
             logger.LogWarning(
                 "Runner API {Method} {Path}: key refused from {Address}",
                 http.Request.Method, http.Request.Path.Value, http.Connection.RemoteIpAddress);
