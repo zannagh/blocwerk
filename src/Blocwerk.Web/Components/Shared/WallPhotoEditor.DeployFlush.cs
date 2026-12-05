@@ -35,13 +35,17 @@ public partial class WallPhotoEditor
 
         StateHasChanged();
         return new WallFlushResult(
-            EditorFlushPolicy.WallEditorAfterSave(
-                _addedHolds.Count, _updatedHoldIds.Count, _alignmentChangedIds.Count, _deletedHoldIds.Count, _markChangedHoldIds.Count, EditorFlushPolicy.WallFlush),
+            OutcomeAfterFlushSave(EditorFlushPolicy.WallFlush),
             [.. _deletedHoldIds],
             [.. _markChangedHoldIds],
             retired,
             flagged);
     }
+
+    /// <summary>What the flush reports once its save returned, from what is still pending in <paramref name="scope"/>.</summary>
+    private EditFlushOutcome OutcomeAfterFlushSave(WallFlushScope scope) =>
+        EditorFlushPolicy.WallEditorAfterSave(
+            _addedHolds.Count, _updatedHoldIds.Count, _alignmentChangedIds.Count, _deletedHoldIds.Count, _markChangedHoldIds.Count, scope);
 
     /// <summary>
     /// Re-drafts deletions and "Mark as changed" decisions kept on the device by an adds-and-moves-only flush, for the

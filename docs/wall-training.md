@@ -32,7 +32,7 @@ After an upload the hold detector runs in the background, one photo at a time, o
 - Each save carries the draft's edit stamp. A save from an older page (another tab) is refused and writes nothing. The refused change stays unsaved in that page until the newest labels are loaded; the pre-deploy save reports it as not saved.
 - Shapes are checked on the server: finite numbers, at most 256 points and 16 holes per hold, at most 3000 holds.
 
-
+## Source
 
 Before a photo can be confirmed its owner states where it comes from and accepts the statement:
 
@@ -42,6 +42,21 @@ Before a photo can be confirmed its owner states where it comes from and accepts
 | I have permission | who gave it |
 | Open licence | CC0, CC BY or CC BY-SA, the licence text and the author to credit |
 | Other | a description |
+
+## Areas, merge and split
+
+Next to the holds, the project page has an area layer (the **Areas** tab). One drag on the photo draws a box of the chosen kind:
+
+| Kind | Meaning |
+|---|---|
+| Volume | A volume, labelled as its own class. What the detector called a volume starts as one. |
+| Ignore | Pixels left out of training, with a reason (a person, a mat, another wall, blurred, other). |
+| Checked | Every hold in here is labelled, so a spot without a hold has none. |
+
+- "Whole image checked" says the same for the whole photo outside the ignored parts.
+- An edit to a hold inside a checked area marks that area as changed since it was checked, and clears "whole image checked". The owner checks it again before it counts.
+- Areas are at most 200 per photo, 64 points each, kept inside the photo.
+- Merge and split work as on a wall, with the same outline maths, but on the draft: a merged hold remembers both proposed holds it came from, a cut-off part the one it was cut from. Undo works while nothing was saved since.
 
 ## Removing
 

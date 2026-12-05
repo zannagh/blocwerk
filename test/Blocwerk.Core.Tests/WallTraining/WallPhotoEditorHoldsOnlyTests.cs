@@ -18,6 +18,7 @@ public sealed class WallPhotoEditorHoldsOnlyTests
         var editor = new WallPhotoEditor();
 
         Assert.False(editor.HoldsOnly);
+        Assert.Null(editor.MergeSplitOverride);
     }
 
     [Theory]

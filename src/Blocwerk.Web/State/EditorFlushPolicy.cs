@@ -79,11 +79,6 @@ public static class EditorFlushPolicy
         !dirty || submitting ? EditFlushAction.Nothing : EditFlushAction.KeepOnDevice;
 
     /// <summary>
-    /// Wall edit mode: the pending hold batch is saved as "Save Changes" would (in the scope of <see cref="WallFlush"/>),
-    /// unless the user's own save is already in flight (<paramref name="submitting"/>), which carries it. A manual
-    /// alignment in progress is not confirmed for the user ("Confirm &amp; Update Wall" re-projects the whole wall).
-    /// </summary>
-    /// <summary>
     /// The wall editor's outcome after its flush save: saved only when nothing it tried to send is still pending. In
     /// the save-everything scope that includes deletions and "Mark as changed" (a host may refuse a batch that only
     /// deletes); in the adds-and-moves scope those stay pending on purpose and go back to be kept on the device.
@@ -93,6 +88,11 @@ public static class EditorFlushPolicy
             ? EditFlushOutcome.SavedOnServer
             : EditFlushOutcome.NotSaved;
 
+    /// <summary>
+    /// Wall edit mode: the pending hold batch is saved as "Save Changes" would (in the scope of <see cref="WallFlush"/>),
+    /// unless the user's own save is already in flight (<paramref name="submitting"/>), which carries it. A manual
+    /// alignment in progress is not confirmed for the user ("Confirm &amp; Update Wall" re-projects the whole wall).
+    /// </summary>
     public static EditFlushAction WallEditor(bool manualAlignment, bool alignmentWork, bool canEdit, bool pending, bool submitting) =>
         manualAlignment ? (alignmentWork ? EditFlushAction.CannotKeep : EditFlushAction.Nothing)
         : canEdit && pending && !submitting ? EditFlushAction.SaveOnServer

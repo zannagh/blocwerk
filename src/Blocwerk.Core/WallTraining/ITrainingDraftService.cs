@@ -11,6 +11,9 @@ public interface ITrainingDraftService
     /// <summary>Applies one editor save, unless the draft was saved since <paramref name="stamp"/>.</summary>
     Task<TrainingSaveResult> SaveAsync(Guid projectId, int stamp, TrainingDraftChanges changes, CancellationToken ct = default);
 
+    /// <summary>Replaces the areas and the "whole image checked" statement, unless the draft was saved since <paramref name="stamp"/>.</summary>
+    Task<TrainingSaveResult> SaveAreasAsync(Guid projectId, int stamp, IReadOnlyList<TrainingArea> areas, bool wholeImageChecked, CancellationToken ct = default);
+
     /// <summary>Queues detection again after it failed.</summary>
     Task<bool> RetryDetectionAsync(Guid projectId, CancellationToken ct = default);
 }

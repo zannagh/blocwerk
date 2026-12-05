@@ -1,5 +1,5 @@
 // Wall Training from switching a user on to their project, on desktop and phone, light and dark.
-import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 import { addHoldAndSave, checkLayout, switchOnTess, uploadPhoto } from '../harness/wall-training.mjs';
 
 for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 2]]) {
@@ -72,4 +72,33 @@ test('a save from a page left behind is refused and its change stays unsaved', a
 
     await behind.getByRole('button', { name: 'Load the newest labels' }).click();
     await expect(behind.locator('.training-editor .hint')).toContainText(`${start + 1} holds`);
+});
+
+test('an area drawn with one drag is saved and shown', async ({ page, world }, testInfo) => {
+    await switchOnTess(page, world);
+    await signIn(page, world.users.tess, '/wall-training');
+    await page.locator('.projects a', { hasText: 'Seeded photo' }).click();
+    await page.waitForURL(/\/wall-training\/[0-9a-f-]{36}$/);
+    const areasTab = page.getByRole('tab', { name: /Areas/ });
+    await clickUntil(areasTab, async () => {
+        await expect(areasTab).toHaveAttribute('aria-selected', 'true', { timeout: 1000 });
+    });
+    const before = await page.locator('.areas li').count();
+
+    await page.getByRole('button', { name: 'Ignore', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Why ignore it' }).selectOption({ label: 'a person' });
+    const surface = page.locator('.area-surface');
+    await surface.scrollIntoViewIfNeeded();
+    const box = await surface.boundingBox();
+    const top = 0.1 + (testInfo.project.name === 'webkit' ? 0.4 : 0) + testInfo.retry * 0.1;
+    await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * top);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * (top + 0.2), { steps: 5 });
+    await page.mouse.up();
+
+    await expect(page.locator('.areas li')).toHaveCount(before + 1);
+    await expect(page.locator('.areas li').last()).toContainText('Ignore: a person');
+    await page.getByRole('button', { name: 'Save areas' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Areas saved.' })).toBeVisible();
+    await expect(areasTab).toContainText(`Areas (${before + 1})`);
 });
