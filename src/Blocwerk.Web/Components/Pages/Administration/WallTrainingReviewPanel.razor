@@ -66,7 +66,17 @@
     private bool includeDecided;
     private string? message;
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadAsync();
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or TrainingRefusedException)
+        {
+            message = ex.Message;
+        }
+    }
 
     private async Task LoadAsync()
     {
@@ -76,9 +86,16 @@
 
     private async Task DecideAsync(TrainingReviewItem item, bool approve)
     {
-        var done = approve ? await Review.ApproveAsync(item.BundleId) : await Review.RejectAsync(item.BundleId);
-        message = !done ? "That version was withdrawn meanwhile." : approve ? $"Version {item.Version} approved." : $"Version {item.Version} will not be used.";
-        await LoadAsync();
+        try
+        {
+            var done = approve ? await Review.ApproveAsync(item.BundleId) : await Review.RejectAsync(item.BundleId);
+            message = !done ? "That version was withdrawn meanwhile." : approve ? $"Version {item.Version} approved." : $"Version {item.Version} will not be used.";
+            await LoadAsync();
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or TrainingRefusedException)
+        {
+            message = ex.Message;
+        }
     }
 
     private static string SourceName(string source) => source switch
