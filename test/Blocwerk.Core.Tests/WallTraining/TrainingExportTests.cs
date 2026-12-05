@@ -160,6 +160,31 @@ public sealed class TrainingExportTests : IDisposable
     }
 
     [Fact]
+    public async Task ABundleThatFailsToFrameInAnyWay_IsLeftOut()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var odd = await ConfirmedAsync(s, seed: 1, approve: true);
+        await ConfirmedAsync(s, seed: 2, approve: true);
+        await using (var db = h.CreateContext())
+        {
+            // A checked hold without a single outline point: framing it fails with something other than bad data.
+            var bundle = await db.TrainingBundles.SingleAsync(b => b.Id == odd);
+            var files = BundleZip.Read((await s.Store.Files.ReadAsync(bundle.File, CancellationToken.None))!);
+            var document = JsonSerializer.Deserialize<BundleDocument>(files[BundleZip.BundleEntry], BundleZip.Json)!;
+            document = document with { Holds = [document.Holds[0] with { Outline = [], Checked = true }] };
+            var zip = BundleZip.Write(document, files[BundleZip.ImageEntry], Encoding.UTF8.GetString(files[BundleZip.ProposalEntry]));
+            bundle.File = await s.Store.Files.SaveAsync(zip, ".zip", CancellationToken.None);
+            await db.SaveChangesAsync();
+        }
+
+        s.ActAs(s.Admin);
+        var (summary, files2) = await DownloadAsync(s, since: null);
+
+        Assert.Equal(1, summary.Bundles);
+        Assert.Equal(odd, JsonDocument.Parse(files2["report.json"]).RootElement.GetProperty("leftOutDamaged")[0].GetGuid());
+    }
+
+    [Fact]
     public async Task ASecondDownloadAtTheSameTime_IsRefused()
     {
         using var s = await TrainingScenario.SeedAsync(h);
@@ -192,8 +217,14 @@ public sealed class TrainingExportTests : IDisposable
 
         await Assert.ThrowsAnyAsync<IOException>(() => Export(s).WriteAsync(new BrokenStream(), null));
 
-        await using var db = h.CreateContext();
-        Assert.Single(await db.TrainingSplits.ToListAsync());
+        await using (var db = h.CreateContext())
+        {
+            Assert.Single(await db.TrainingSplits.ToListAsync());
+        }
+
+        // The failed download let go: the next one runs.
+        var (summary, _) = await DownloadAsync(s, since: null);
+        Assert.Equal(1, summary.Bundles);
     }
 
     [Fact]

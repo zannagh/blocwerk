@@ -44,18 +44,34 @@ public sealed partial class TrainingExportService
             .Select(b => (object)new { bundle = b.Id, project = b.ProjectId, version = b.Version, sha256 = b.Hash, withdrawnAt = b.WithdrawnAt })];
     }
 
+    // Another app instance stored the same photo's split first (PostgreSQL unique violation).
+    private static bool IsDuplicateKey(Exception ex)
+    {
+        for (Exception? e = ex; e is not null; e = e.InnerException)
+        {
+            if (e is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Plans the splits against every stored one, stores the new photos' splits and records the download, in one
     /// serializable transaction: a second download at the same moment (another app instance) is refused, never left
     /// holding splits that clash. A new photo's split is stored even when it is later left out (blurry, damaged); it is
     /// decided for good either way. Stored splits are never rewritten.
     /// </summary>
-    private async Task<(TrainingSplitPlan Plan, Guid ExportId)> ReserveAsync(
-        BlocwerkDbContext db, Guid adminId, DateTimeOffset? since, DateTimeOffset until, IReadOnlyList<ExportPhoto> photos, CancellationToken ct)
+    private async Task<(List<ExportPhoto> Photos, List<object> Withdrawn, TrainingSplitPlan Plan, Guid ExportId)> ReserveAsync(
+        BlocwerkDbContext db, Guid adminId, DateTimeOffset? since, DateTimeOffset until, CancellationToken ct)
     {
         try
         {
             await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+            var photos = await PhotosAsync(db, since, until, ct);
+            var withdrawn = await WithdrawnAsync(db, since, until, ct);
             var stored = await db.TrainingSplits.AsNoTracking()
                 .Select(s => new StoredSplit(s.ProjectId, s.Split, s.Group, s.SimilarityHash, s.MirrorSimilarityHash))
                 .ToListAsync(ct);
@@ -78,10 +94,11 @@ public sealed partial class TrainingExportService
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
             db.ChangeTracker.Clear();
-            return (plan, export.Id);
+            return (photos, withdrawn, plan, export.Id);
         }
-        catch (Exception ex) when (TrainingConflicts.IsConflict(ex) || ex is DbUpdateException)
+        catch (Exception ex) when (TrainingConflicts.IsConflict(ex) || IsDuplicateKey(ex))
         {
+            // Only a clash with another download; any other database error is reported as itself.
             throw new TrainingRefusedException(BusyMessage);
         }
     }
