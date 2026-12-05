@@ -41,6 +41,8 @@ public static class WallScanEndpoints
             .RequireWallScanRateLimit();
         group.MapPost(string.Empty, BeginAsync).RequireOneBeginPerUser();
         group.MapPut("{scanId:guid}/files/{**name}", PutFileAsync);
+        group.MapGet("{scanId:guid}/files/{**name}", (Guid wallId, Guid scanId, string name, IWallScanService scans, CancellationToken ct) =>
+            RunAsync(() => scans.GetFileAsync(wallId, scanId, name, ct)));
         group.MapPost("{scanId:guid}/commit", CommitAsync);
         group.MapGet("{scanId:guid}", (Guid wallId, Guid scanId, IWallScanService scans, CancellationToken ct) =>
             RunAsync(() => scans.GetAsync(wallId, scanId, ct)));
@@ -74,14 +76,31 @@ public static class WallScanEndpoints
             return scans.CommitAsync(wallId, scanId, ct);
         });
 
+    /// <summary>
+    /// One file in one request, or with <c>Content-Range: bytes start-end/total</c> one chunk of it (optional
+    /// <c>X-Chunk-SHA256</c> for the chunk's own hash). A range that cannot be read is 416.
+    /// </summary>
     internal static Task<IResult> PutFileAsync(Guid wallId, Guid scanId, string name, HttpContext http, IWallScanService scans, CancellationToken ct)
     {
-        SetBodyLimit(http, ScanPackageLimits.MaxVideoFileBytes);
+        var range = http.Request.Headers.ContentRange.FirstOrDefault();
+        var chunked = ScanChunk.TryParse(range, out var chunk);
+        SetBodyLimit(http, chunked ? ScanPackageLimits.MaxChunkBytes : ScanPackageLimits.MaxVideoFileBytes);
 
         // Per-request rates are HTTP/1.x only (Kestrel throws for HTTP/2; Caddy proxies over HTTP/1.1).
         if (HttpProtocol.IsHttp11(http.Request.Protocol) && http.Features.Get<IHttpMinRequestBodyDataRateFeature>() is { } rate)
         {
             rate.MinDataRate = MinBodyRate;
+        }
+
+        if (range is not null && !chunked)
+        {
+            return Task.FromResult(Error(StatusCodes.Status416RangeNotSatisfiable, "Content-Range must read bytes start-end/total."));
+        }
+
+        if (chunked)
+        {
+            var chunkSha = http.Request.Headers["X-Chunk-SHA256"].FirstOrDefault();
+            return RunAsync(() => scans.PutChunkAsync(wallId, scanId, name, chunk, chunkSha, http.Request.ContentLength, http.Request.Body, ct));
         }
 
         var sha256 = http.Request.Headers["X-Content-SHA256"].FirstOrDefault();

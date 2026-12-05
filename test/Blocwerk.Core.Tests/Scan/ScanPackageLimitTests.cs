@@ -41,14 +41,15 @@ public class ScanPackageLimitTests
         var wallId = Guid.NewGuid();
         var (manifest, _) = ScanRawPackage.Build(wallId);
 
-        // Pieces of 1 GiB less 100 kB, so the other files and the raw files fit beside fourteen of them.
-        var pieces = Enumerable.Range(0, videoGib).Select(i => $"video/seg0-{i:D3}.mov").ToList();
+        // Pieces of 512 MiB (the most one piece may be) less 50 kB, two per GiB, so the other files and the raw files fit
+        // beside twenty-eight of them.
+        var pieces = Enumerable.Range(0, videoGib * 2).Select(i => $"video/seg0-{i:D3}.mov").ToList();
         var segment = manifest.Segments![0] with { Videos = pieces.Select(p => new ScanVideoPiece(p, ScanPackageBuilder.Start)).ToList() };
         var big = manifest with
         {
             Segments = [segment],
             Files = [.. manifest.Files!.Where(f => !f.Name!.StartsWith("video/", StringComparison.Ordinal)),
-                .. pieces.Select(p => new ScanFileEntry(p, Gib - 100_000, new string('a', 64)))],
+                .. pieces.Select(p => new ScanFileEntry(p, ScanPackageLimits.MaxVideoFileBytes - 50_000, new string('a', 64)))],
         };
 
         var problems = ScanManifestValidator.Validate(big, wallId);

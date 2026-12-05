@@ -36,8 +36,11 @@ internal static partial class ApiDocsData
                 [WallParam, ScanIdParam, new("name", "path", "The name in the manifest, e.g. raw/imu-gyro.csv.")],
                 null,
                 "{\n  \"scanId\": \"<guid>\",\n  \"name\": \"raw/imu-gyro.csv\",\n  \"bytes\": 7113308,\n  \"status\": \"received\"\n}",
-                "Size and SHA-256 are checked against the manifest (422, or 413 when longer). A file is sent whole: an "
-                    + "interrupted one starts again. Video pieces up to 1 GiB, raw files and the mesh up to 512 MiB, depth "
+                "Size and SHA-256 are checked against the manifest (422, or 413 when longer). Sent whole, an interrupted file "
+                    + "starts again. With Content-Range: bytes start-end/total it is one chunk of at most 32 MiB, starting where "
+                    + "the server's bytes end (409 otherwise); the answer then carries receivedBytes and status partial or "
+                    + "received, and the last chunk checks the whole file's SHA-256. GET on the same path says how much "
+                    + "arrived. Video pieces up to 512 MiB, raw files and the mesh up to 512 MiB, depth "
                     + "and confidence maps up to 2 MiB, photos (photos/*.heic or *.jpg, named in panelPhotos) up to 30 MiB."),
             new ApiEndpointDoc(
                 "POST",
