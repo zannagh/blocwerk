@@ -1,0 +1,28 @@
+.wall-training {
+    max-width: 52rem;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+.photo {
+    display: block;
+    max-width: 100%;
+    max-height: 60vh;
+    margin: 0 auto;
+    border-radius: 0.5rem;
+}
+
+.facts {
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.field {
+    width: 100%;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.35rem;
+    background: var(--input-bg);
+    color: var(--text);
+}

@@ -42,6 +42,14 @@ internal sealed class SeedWalls
         captures = new FileSystemCaptureFileStore(settings);
     }
 
+    // Tara administers the installation and Tess labels training photos (wall-training.spec); neither has a wall.
+    private (User Admin, User Trainer) SeedWallTraining()
+    {
+        var tara = AddUser("tara@browser.test", "Tara");
+        tara.Role = IdentityRole.Admin;
+        return (tara, AddUser("tess@browser.test", "Tess"));
+    }
+
     public async Task<SeededWorld> SeedAsync()
     {
         var alice = AddUser("alice@browser.test", "Alice");
@@ -103,12 +111,15 @@ internal sealed class SeedWalls
         var uma = AddUser("uma@browser.test", "Uma");
         var undo = AddWall("Undo", uma, panels: 1, seed: 130);
         SeedUndo.Add(db, undo.Wall, db.WallPanels.Local.Single(p => p.WallId == undo.Wall.Id), uma.Id);
+        var (tara, tess) = SeedWallTraining();
         await db.SaveChangesAsync();
 
         return new SeededWorld(
             new Dictionary<string, SeededUser>
             {
                 ["alice"] = new(alice.Id, alice.DisplayName),
+                ["tara"] = new(tara.Id, tara.DisplayName),
+                ["tess"] = new(tess.Id, tess.DisplayName),
                 ["bob"] = new(bob.Id, bob.DisplayName),
                 ["carol"] = new(carol.Id, carol.DisplayName),
                 ["erin"] = new(erin.Id, erin.DisplayName),
