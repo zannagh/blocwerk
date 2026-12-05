@@ -98,7 +98,7 @@ public partial class WallBigUpdateService
             Carryover = session.Carryover.Where(p => !apart.Contains((p.OldHoldId, p.NewHoldId))).ToList(),
             NewCenterHoldIds = [.. session.NewCenterHoldIds, .. asked.Where(a => centre.Contains(a.OldId)).Select(a => a.NewId)],
             Looks = session.Looks?.Where(l => !old.Contains(l.OldHoldId)).ToList(),
-            ScanProposals = asked,
+            ScanProposals = [.. session.ScanProposals ?? [], .. asked],
         };
     }
 

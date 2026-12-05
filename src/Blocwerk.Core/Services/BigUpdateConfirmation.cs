@@ -51,4 +51,5 @@ public record BigUpdateConfirmation(
     IReadOnlyCollection<Guid>? HandPlacedMergeOldIds = null,
     string? ExpectedMovesVersion = null,
     IReadOnlyDictionary<Guid, Enums.HoldMoveOutcome>? NotFoundAgain = null,
-    IReadOnlyDictionary<Guid, Guid?>? ScanAsked = null);
+    IReadOnlyDictionary<Guid, Guid?>? ScanAsked = null,
+    IReadOnlyCollection<Guid>? FoundAgainAsked = null);

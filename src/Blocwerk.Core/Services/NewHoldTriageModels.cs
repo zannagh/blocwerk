@@ -13,7 +13,8 @@ internal sealed record PanelTriage(
     Dictionary<Guid, NewHoldDiscardReason> Discards,
     (int Width, int Height) Size,
     IReadOnlyList<(double X, double Y)> KeptNew,
-    IReadOnlyList<TriageSwap>? Swaps = null);
+    IReadOnlyList<TriageSwap>? Swaps = null,
+    IReadOnlyList<TriageFit>? Fits = null);
 
 /// <summary>
 /// The triaged staged centre, as a neighbour's triage needs it: its holds by id, photo size, kept new holds and the
@@ -66,6 +67,9 @@ internal sealed record NewHoldTriageOutcome(Dictionary<Guid, NewHoldDiscardReaso
 
     /// <summary>Detections kept because their colour says another hold sits on a carried hold's spot, with the staged panel.</summary>
     public List<(TriageSwap Swap, Guid PanelId)> Swaps { get; } = [];
+
+    /// <summary>Discarded inside detections that look like the old hold they lie in, with the staged panel.</summary>
+    public List<(TriageFit Fit, Guid PanelId)> Fits { get; } = [];
 }
 
 /// <summary>What the removal check needs besides the panels: the old holds per position, which were not found again, and where they should be.</summary>
