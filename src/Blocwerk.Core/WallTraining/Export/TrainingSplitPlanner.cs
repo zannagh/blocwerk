@@ -32,7 +32,7 @@ public static class TrainingSplitPlanner
         foreach (var photo in photos.Where(p => known.ContainsKey(p.ProjectId)))
         {
             splits[photo.ProjectId] = known[photo.ProjectId].Split;
-            groups[photo.ProjectId] = Key(photo.SimilarityHash);
+            groups[photo.ProjectId] = known[photo.ProjectId].Group;
         }
 
         var leftOut = new List<Guid>();

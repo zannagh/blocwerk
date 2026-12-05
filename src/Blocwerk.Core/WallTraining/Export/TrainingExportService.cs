@@ -29,7 +29,29 @@ public sealed partial class TrainingExportService(
         await gate.AdminAsync(db, ct);
     }
 
+    public const string BusyMessage = "Another training download is being made. Try again when it is done.";
+
+    // One download at a time in this app; a second app instance meets the serializable reservation instead.
+    private static readonly SemaphoreSlim Running = new(1, 1);
+
     public async Task<TrainingExportSummary> WriteAsync(Stream output, DateTimeOffset? since, CancellationToken ct = default)
+    {
+        if (!await Running.WaitAsync(0, ct))
+        {
+            throw new TrainingRefusedException(BusyMessage);
+        }
+
+        try
+        {
+            return await WriteOnceAsync(output, since, ct);
+        }
+        finally
+        {
+            Running.Release();
+        }
+    }
+
+    private async Task<TrainingExportSummary> WriteOnceAsync(Stream output, DateTimeOffset? since, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var admin = await gate.AdminAsync(db, ct);
@@ -37,11 +59,10 @@ public sealed partial class TrainingExportService(
         var photos = await PhotosAsync(db, since, until, ct);
         var report = new ExportReport(since, until);
         var withdrawn = await WithdrawnAsync(db, since, until, ct);
-        // Every split ever given, not only this window's: a new photo is compared with all of them.
-        var stored = await db.TrainingSplits.AsNoTracking()
-            .Select(s => new StoredSplit(s.ProjectId, s.Split, s.SimilarityHash, s.MirrorSimilarityHash))
-            .ToListAsync(ct);
-        var plan = TrainingSplitPlanner.Plan(photos, stored);
+
+        // The splits are decided and the new ones stored before anything goes out, so no download can carry a split
+        // that is then refused.
+        var (plan, exportId) = await ReserveAsync(db, admin.Id, since, until, photos, ct);
         report.SplitConflicts.AddRange(photos.Where(p => plan.LeftOut.Contains(p.ProjectId)).Select(p => p.BundleId));
 
         using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
@@ -72,7 +93,8 @@ public sealed partial class TrainingExportService(
             await AddAsync(zip, "report.json", Json(report.Finish(withdrawn.Count)), ct);
         }
 
-        await RecordAsync(db, admin.Id, since, until, report, withdrawn.Count, photos, plan, ct);
+        await db.TrainingExports.Where(e => e.Id == exportId)
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.Bundles, report.Exported.Count).SetProperty(e => e.Withdrawn, withdrawn.Count), ct);
         logger.LogInformation("Training download by {AdminId}: {Bundles} photos, {Withdrawn} withdrawn.", admin.Id, report.Exported.Count, withdrawn.Count);
         return new TrainingExportSummary(until, report.Exported.Count, withdrawn.Count);
     }
@@ -118,14 +140,13 @@ public sealed partial class TrainingExportService(
 
         if (Open(bundleZip) is not { } opened)
         {
-            // A damaged bundle is left out and named; the rest of the download goes on.
+            // A damaged bundle (unreadable zip, JSON or image) is left out and named; the rest of the download goes on.
             logger.LogWarning("Training bundle {BundleId} cannot be read and was left out of a download.", photo.BundleId);
             report.Damaged.Add(photo.BundleId);
             return;
         }
 
-        var (bundle, image) = opened;
-        var frame = ExportFramer.Frame(bundle, image);
+        var (bundle, frame) = opened;
         var split = plan.Splits[photo.ProjectId];
         await AddAsync(zip, $"bundles/{photo.BundleId}.zip", bundleZip, ct);
         await AddAsync(zip, $"images/{split}/{photo.BundleId}.jpg", frame.Image, ct);
@@ -139,14 +160,14 @@ public sealed partial class TrainingExportService(
         report.Add(photo.BundleId, split, frame);
     }
 
-    private static (BundleDocument Bundle, byte[] Image)? Open(byte[] bundleZip)
+    private static (BundleDocument Bundle, ExportFrame Frame)? Open(byte[] bundleZip)
     {
         try
         {
             var files = BundleZip.Read(bundleZip);
             return files.TryGetValue(BundleZip.BundleEntry, out var json) && files.TryGetValue(BundleZip.ImageEntry, out var image)
                 && JsonSerializer.Deserialize<BundleDocument>(json, BundleZip.Json) is { Image: not null } bundle
-                ? (bundle, image)
+                ? (bundle, ExportFramer.Frame(bundle, image))
                 : null;
         }
         catch (Exception ex) when (ex is InvalidDataException or JsonException)

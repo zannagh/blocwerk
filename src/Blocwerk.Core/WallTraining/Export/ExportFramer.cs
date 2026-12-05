@@ -76,7 +76,10 @@ public static class ExportFramer
             return image;
         }
 
-        using var bitmap = SKBitmap.Decode(image) ?? throw new InvalidDataException("The bundle image cannot be read.");
+        // SKBitmap.Decode throws, not returns null, for bytes that are no image: ask for a codec first.
+        using var data = SKData.CreateCopy(image);
+        using var codec = SKCodec.Create(data) ?? throw new InvalidDataException("The bundle image cannot be read.");
+        using var bitmap = SKBitmap.Decode(codec) ?? throw new InvalidDataException("The bundle image cannot be read.");
         using (var canvas = new SKCanvas(bitmap))
         using (var grey = new SKPaint { Color = BundleImagePainter.Grey, Style = SKPaintStyle.Fill })
         {

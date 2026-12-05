@@ -129,6 +129,74 @@ public sealed class TrainingExportTests : IDisposable
     }
 
     [Fact]
+    public async Task ABundleWhoseImageCannotBeDecoded_IsLeftOut_AndTheDownloadIsRecorded()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var broken = await ConfirmedAsync(s, seed: 1, approve: true);
+        var fine = await ConfirmedAsync(s, seed: 2, approve: true);
+        await using (var db = h.CreateContext())
+        {
+            // A sound zip and manifest whose image is not an image, on a photo checked by area (so it gets painted).
+            var bundle = await db.TrainingBundles.SingleAsync(b => b.Id == broken);
+            var files = BundleZip.Read((await s.Store.Files.ReadAsync(bundle.File, CancellationToken.None))!);
+            var document = JsonSerializer.Deserialize<BundleDocument>(files[BundleZip.BundleEntry], BundleZip.Json)! with
+            {
+                WholeImageChecked = false,
+                Areas = [new BundleArea(Guid.NewGuid(), "Checked", null, [[0, 0], [100, 0], [100, 100], [0, 100]], false, null)],
+            };
+            var zip = BundleZip.Write(document, Encoding.UTF8.GetBytes("not an image"), Encoding.UTF8.GetString(files[BundleZip.ProposalEntry]));
+            bundle.File = await s.Store.Files.SaveAsync(zip, ".zip", CancellationToken.None);
+            await db.SaveChangesAsync();
+        }
+
+        s.ActAs(s.Admin);
+        var (summary, files2) = await DownloadAsync(s, since: null);
+
+        Assert.Equal(1, summary.Bundles);
+        Assert.Contains($"bundles/{fine}.zip", files2.Keys);
+        Assert.Equal(broken, JsonDocument.Parse(files2["report.json"]).RootElement.GetProperty("leftOutDamaged")[0].GetGuid());
+        await using var check = h.CreateContext();
+        Assert.Equal(1, (await check.TrainingExports.SingleAsync()).Bundles);
+    }
+
+    [Fact]
+    public async Task ASecondDownloadAtTheSameTime_IsRefused()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        await ConfirmedAsync(s, seed: 1, approve: true);
+        s.ActAs(s.Admin);
+        var slow = new HeldWriteStream();
+
+        // On the thread pool: the zip writes synchronously, and a held write must not block the test's own threads.
+        var first = Task.Run(() => Export(s).WriteAsync(slow, null));
+        try
+        {
+            await slow.Writing.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            var second = await Assert.ThrowsAsync<TrainingRefusedException>(() => Export(s).WriteAsync(new MemoryStream(), null));
+            Assert.Equal(TrainingExportService.BusyMessage, second.Message);
+        }
+        finally
+        {
+            slow.Release();
+        }
+
+        await first.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
+    [Fact]
+    public async Task TheSplitsAreStored_BeforeAnythingIsStreamed()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        await ConfirmedAsync(s, seed: 1, approve: true);
+        s.ActAs(s.Admin);
+
+        await Assert.ThrowsAnyAsync<IOException>(() => Export(s).WriteAsync(new BrokenStream(), null));
+
+        await using var db = h.CreateContext();
+        Assert.Single(await db.TrainingSplits.ToListAsync());
+    }
+
+    [Fact]
     public async Task BlurryPhotos_AreLeftOut_AndNamedInTheReport()
     {
         using var s = await TrainingScenario.SeedAsync(h);
