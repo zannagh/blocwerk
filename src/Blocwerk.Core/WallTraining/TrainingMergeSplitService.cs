@@ -16,11 +16,22 @@ namespace Blocwerk.Core.WallTraining;
 /// </summary>
 public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer) : IHoldMergeSplitService
 {
+    public const string StaleMessage = "These labels were saved meanwhile from another page. Load the newest labels first.";
+
     private readonly Dictionary<Guid, (Guid ProjectId, int Stamp, TrainingLabels Before)> undo = [];
+
+    /// <summary>
+    /// The draft stamp the page shows. A merge or split is made from it and refused when the draft was saved since;
+    /// after one it is the new stamp. Null takes the current one.
+    /// </summary>
+    public int? PageStamp { get; set; }
+
+    /// <summary>Whether <paramref name="batchId"/> can still be undone: nothing was saved since it.</summary>
+    public bool CanUndo(Guid batchId) => undo.TryGetValue(batchId, out var step) && step.Stamp == PageStamp;
 
     public async Task<HoldMergePreview> PreviewMergeAsync(Guid wallId, Guid firstId, Guid secondId, CancellationToken ct = default)
     {
-        var (labels, aspect) = await ReadAsync(wallId, ct);
+        var (labels, aspect, _) = await ReadAsync(wallId, ct);
         var (a, b) = (Find(labels, firstId), Find(labels, secondId));
         var merged = Merged(a, b, firstId, secondId, aspect);
         var kept = OutlineRings.Of(Hold(a)).Area >= OutlineRings.Of(Hold(b)).Area ? firstId : secondId;
@@ -29,13 +40,13 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
 
     public async Task<HoldToolResult> MergeAsync(Guid wallId, Guid keptId, Guid removedId, CancellationToken ct = default)
     {
-        var (_, aspect) = await ReadAsync(wallId, ct);
+        var (_, aspect, proposed) = await ReadAsync(wallId, ct);
         return await ChangeAsync(wallId, keptId, removedId, labels =>
         {
             var (kept, removed) = (Find(labels, keptId), Find(labels, removedId));
             var hold = Hold(kept);
             Merged(kept, removed, keptId, removedId, aspect).Shape.WriteTo(hold);
-            var label = TrainingHoldMapper.ToLabel(hold, kept) with { Origins = [.. Origins(kept).Union(Origins(removed))] };
+            var label = TrainingHoldMapper.ToLabel(hold, kept) with { Origins = [.. Origins(kept, proposed).Union(Origins(removed, proposed))] };
             var holds = labels.Holds
                 .Where(h => h.Id != removedId)
                 .Select(h => h.Id == keptId ? label : h.StackedOnId == removedId ? h with { StackedOnId = keptId } : h)
@@ -46,7 +57,7 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
 
     public async Task<HoldSplitPreview> PreviewSplitAsync(Guid wallId, Guid holdId, IReadOnlyList<NormalizedPoint> stroke, CancellationToken ct = default)
     {
-        var (labels, aspect) = await ReadAsync(wallId, ct);
+        var (labels, aspect, _) = await ReadAsync(wallId, ct);
         var cut = HoldOutlineBoolean.Split(OutlineRings.Of(Hold(Find(labels, holdId))), Stroke(stroke), aspect);
         return cut.Refusal is { } refusal
             ? new HoldSplitPreview(refusal, null, null, [])
@@ -61,7 +72,7 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
         bool? panelLinksToSmaller = null,
         CancellationToken ct = default)
     {
-        var (_, aspect) = await ReadAsync(wallId, ct);
+        var (_, aspect, proposed) = await ReadAsync(wallId, ct);
         var partId = Guid.NewGuid();
         return await ChangeAsync(wallId, holdId, partId, labels =>
         {
@@ -75,8 +86,8 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
             var (larger, smaller) = (Hold(source), Hold(source with { Id = partId }));
             cut.Larger!.WriteTo(larger);
             cut.Smaller!.WriteTo(smaller);
-            var kept = TrainingHoldMapper.ToLabel(larger, source) with { Origins = Origins(source) };
-            var part = TrainingHoldMapper.ToLabel(smaller, null) with { Origins = Origins(source) };
+            var kept = TrainingHoldMapper.ToLabel(larger, source) with { Origins = Origins(source, proposed) };
+            var part = TrainingHoldMapper.ToLabel(smaller, null) with { Origins = Origins(source, proposed) };
             var holds = labels.Holds.SelectMany(h => h.Id == holdId ? new[] { kept, part } : [h]).ToList();
             return Touched(labels with { Holds = holds }, source, kept, part);
         }, ct);
@@ -90,6 +101,11 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
         }
 
         var result = await writer.ChangeAsync(wallId, step.Stamp, _ => step.Before, ct);
+        if (result.Outcome == TrainingSaveOutcome.Saved)
+        {
+            PageStamp = result.Stamp;
+        }
+
         return result.Outcome == TrainingSaveOutcome.Saved
             ? new ChangeJournalRevertResult(true, batchId, Guid.NewGuid(), [], null)
             : new ChangeJournalRevertResult(false, batchId, null, [], "The labels changed since, so this can no longer be undone.");
@@ -98,17 +114,18 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
     private async Task<HoldToolResult> ChangeAsync(Guid projectId, Guid keptId, Guid otherId, Func<TrainingLabels, TrainingLabels> change, CancellationToken ct)
     {
         TrainingLabels? before = null;
-        var result = await writer.ChangeAsync(projectId, null, labels => change(before = labels), ct);
+        var result = await writer.ChangeAsync(projectId, PageStamp, labels => change(before = labels), ct);
         if (result.Outcome != TrainingSaveOutcome.Saved)
         {
-            throw new UserFacingException("These labels can no longer be changed here. Reload the page.");
+            throw new UserFacingException(result.Outcome == TrainingSaveOutcome.Stale ? StaleMessage : "These labels can no longer be changed here.");
         }
 
+        PageStamp = result.Stamp;
         var batchId = Guid.NewGuid();
         undo[batchId] = (projectId, result.Stamp, before!);
         return new HoldToolResult(batchId, keptId, otherId, 0, 0);
     }
 
-    private async Task<(TrainingLabels Labels, double Aspect)> ReadAsync(Guid projectId, CancellationToken ct) =>
+    private async Task<(TrainingLabels Labels, double Aspect, IReadOnlySet<Guid> Proposed)> ReadAsync(Guid projectId, CancellationToken ct) =>
         await writer.ReadAsync(projectId, ct) ?? throw new UserFacingException("There is no such training photo.");
 }

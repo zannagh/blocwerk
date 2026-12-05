@@ -77,6 +77,41 @@ public sealed class TrainingMergeSplitTests : IDisposable
     }
 
     [Fact]
+    public async Task AMergeFromAPageLeftBehind_IsRefused()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var (id, first, second, _) = await ProjectAsync(s);
+        var tools = Tools(s);
+        tools.PageStamp = (await s.Drafts().GetAsync(id))!.Stamp;
+        await s.Drafts().SaveAsync(id, tools.PageStamp.Value, new TrainingDraftChanges([TrainingLabelSamples.Hold(0.1, 0.1)], [], []));
+
+        var refused = await Assert.ThrowsAsync<UserFacingException>(() => tools.MergeAsync(id, first, second));
+
+        Assert.Equal(TrainingMergeSplitService.StaleMessage, refused.Message);
+        Assert.Equal(4, (await s.Drafts().GetAsync(id))!.Labels.Holds.Count);
+    }
+
+    [Fact]
+    public async Task AHandAddedHold_BringsNoOriginToAMerge_AndUndoGoesOnceSavedSince()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var (id, first, _, _) = await ProjectAsync(s);
+        var draft = (await s.Drafts().GetAsync(id))!;
+        var added = TrainingLabelSamples.Hold(0.31, 0.42);
+        var saved = await s.Drafts().SaveAsync(id, draft.Stamp, new TrainingDraftChanges([added], [], []));
+        var tools = Tools(s);
+        tools.PageStamp = saved.Stamp;
+
+        var merge = await tools.MergeAsync(id, first, added.Id);
+
+        Assert.Equal([first], (await s.Drafts().GetAsync(id))!.Labels.Holds.Single(x => x.Id == first).Origins);
+        Assert.True(tools.CanUndo(merge.BatchId));
+        var after = await s.Drafts().SaveAsync(id, tools.PageStamp.Value, new TrainingDraftChanges([TrainingLabelSamples.Hold(0.9, 0.1)], [], []));
+        tools.PageStamp = after.Stamp;
+        Assert.False(tools.CanUndo(merge.BatchId));
+    }
+
+    [Fact]
     public async Task AnotherUsersProject_CannotBeMerged()
     {
         using var s = await TrainingScenario.SeedAsync(h);

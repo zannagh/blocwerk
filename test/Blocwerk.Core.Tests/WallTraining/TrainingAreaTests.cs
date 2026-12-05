@@ -66,6 +66,52 @@ public sealed class TrainingAreaTests : IDisposable
         Assert.False(labels.Areas.Single(a => a.Id == elsewhere.Id).NeedsCheck);
     }
 
+    [Fact]
+    public async Task ADetectedVolumeWithAFineOutline_StartsAsAnAreaThatCanBeSaved()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.Projects().CreateAsync(DrawnPhoto.Jpeg());
+        var detector = Substitute.For<IHoldDetectionService>();
+        detector.DetectHoldsAsync(Arg.Any<byte[]>(), Arg.Any<HoldDetectionParameters?>()).Returns([new DetectedHold(0.5, 0.5, 0.1, "white", 0.8)]);
+        var outliner = Substitute.For<IHoldOutlineBatch>();
+        outliner.OutlineAsync(Arg.Any<byte[]>(), Arg.Any<IReadOnlyList<HoldSeed>>(), Arg.Any<HoldOutlineBatchOptions>(), Arg.Any<CancellationToken>())
+            .Returns(new HoldOutlineBatchResult(1200, 900, [TrainingLabelSamples.RoundOutline(0.5, 0.5, 0.08, 96)]));
+        await s.Runner(detector, outliner).RunAsync(id, CancellationToken.None);
+
+        var draft = (await s.Drafts().GetAsync(id))!;
+        var volume = Assert.Single(draft.Labels.Areas);
+        Assert.InRange(volume.Points.Count, 3, TrainingAreaRules.MaxPoints);
+        Assert.Equal(TrainingSaveOutcome.Saved, (await s.Drafts().SaveAreasAsync(id, draft.Stamp, draft.Labels.Areas, false)).Outcome);
+    }
+
+    [Fact]
+    public async Task ABoxWithoutArea_IsRefused()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await DetectedAsync(s);
+        var stamp = (await s.Drafts().GetAsync(id))!.Stamp;
+        var flat = new TrainingArea { Id = Guid.NewGuid(), Kind = TrainingAreaKind.Checked, Points = TrainingArea.Box(0.1, 0.1, 0.6, 0.1) };
+
+        await Assert.ThrowsAsync<TrainingRefusedException>(() => s.Drafts().SaveAreasAsync(id, stamp, [flat], false));
+    }
+
+    [Fact]
+    public async Task AHoldWhoseOutlineReachesIntoACheckedArea_ClearsThatCheck()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await DetectedAsync(s);
+        var draft = (await s.Drafts().GetAsync(id))!;
+
+        // The hold's centre (0.3, 0.4) is outside the area; its outline (radius 0.05) reaches into it.
+        var edge = new TrainingArea { Id = Guid.NewGuid(), Kind = TrainingAreaKind.Checked, Points = TrainingArea.Box(0.33, 0.3, 0.6, 0.5) };
+        var saved = await s.Drafts().SaveAreasAsync(id, draft.Stamp, [edge], false);
+        var moved = TrainingHoldMapper.ToHold(draft.Labels.Holds[0], id);
+        moved.Color = "red";
+        await s.Drafts().SaveAsync(id, saved.Stamp, new TrainingDraftChanges([], [moved], []));
+
+        Assert.True((await s.Drafts().GetAsync(id))!.Labels.Areas.Single().NeedsCheck);
+    }
+
     private static async Task<Guid> DetectedAsync(TrainingScenario s)
     {
         var id = await s.Projects().CreateAsync(DrawnPhoto.Jpeg());

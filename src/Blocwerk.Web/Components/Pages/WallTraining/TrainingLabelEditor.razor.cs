@@ -19,6 +19,7 @@ public partial class TrainingLabelEditor
     private List<Hold> holds = [];
     private TrainingDraft? draft;
     private WallPhotoEditor? editor;
+    private TrainingAreaEditor? areaEditor;
     private IDisposable? flushRegistration;
     private Guid resetToken = Guid.NewGuid();
     private string? message;
@@ -65,6 +66,7 @@ public partial class TrainingLabelEditor
     private async Task LoadAsync()
     {
         draft = await Drafts.GetAsync(ProjectId);
+        MergeSplit.PageStamp = draft?.Stamp;
         holds = draft is null ? [] : [.. draft.Labels.Holds.Select(h => TrainingHoldMapper.ToHold(h, ProjectId))];
         resetToken = Guid.NewGuid();
     }
@@ -124,19 +126,34 @@ public partial class TrainingLabelEditor
         stale = feedback.Stale;
         message = feedback.Message;
         draft = draft with { Stamp = feedback.Stamp };
+        MergeSplit.PageStamp = feedback.Stamp;
     }
 
     // Merge, split and their undo saved the draft themselves: the editor shows the saved holds again.
-    private Task RestructuredAsync() => LoadAsync();
+    private Task RestructuredAsync()
+    {
+        message = null;
+        stale = false;
+        return LoadAsync();
+    }
 
     private async Task ShowAreasAsync(bool areas)
     {
-        if (areas && editor?.HasUnsavedChanges == true)
+        if (areas && !showAreas && editor?.HasUnsavedChanges == true)
         {
             message = "Save or undo the hold changes first.";
             return;
         }
 
+        if (!areas && showAreas && areaEditor?.HasUnsavedChanges == true)
+        {
+            message = "Save or remove the drawn areas first.";
+            return;
+        }
+
+        // Only the shown layer has a live component; the other one's reference would point at a removed one.
+        editor = areas ? null : editor;
+        areaEditor = areas ? areaEditor : null;
         showAreas = areas;
         message = null;
         await LoadAsync();
@@ -191,8 +208,15 @@ public partial class TrainingLabelEditor
         }
     }
 
-    private async Task<EditFlushOutcome> FlushForDeployAsync() =>
-        editor is null ? EditFlushOutcome.NothingToSave : TrainingSaveFeedback.FlushOutcome(await editor.FlushForDeployAsync());
+    private async Task<EditFlushOutcome> FlushForDeployAsync()
+    {
+        if (showAreas)
+        {
+            return areaEditor is null ? EditFlushOutcome.NothingToSave : await areaEditor.FlushAsync();
+        }
+
+        return editor is null ? EditFlushOutcome.NothingToSave : TrainingSaveFeedback.FlushOutcome(await editor.FlushForDeployAsync());
+    }
 
     // The token source is only cancelled, never disposed: the polling loop may still be reading it.
     public void Dispose()

@@ -16,7 +16,9 @@ public sealed partial class TrainingMergeSplitService
 
     private static Hold Hold(TrainingHold label) => TrainingHoldMapper.ToHold(label, Guid.Empty);
 
-    private static List<Guid> Origins(TrainingHold label) => label.Origins ?? [label.Id];
+    // Only proposed holds count as origins: a hold a person added has none.
+    private static List<Guid> Origins(TrainingHold label, IReadOnlySet<Guid> proposed) =>
+        [.. (label.Origins ?? [label.Id]).Where(proposed.Contains)];
 
     // A gap up to one and a half times the larger hold's size is bridged, as on a wall.
     private static HoldOutlineMerge Merged(TrainingHold a, TrainingHold b, Guid firstId, Guid secondId, double aspect)
@@ -39,7 +41,7 @@ public sealed partial class TrainingMergeSplitService
     }
 
     private static TrainingLabels Touched(TrainingLabels labels, params TrainingHold[] holds) =>
-        TrainingAreaRules.AfterHoldEdits(labels, [.. holds.Select(h => new TrainingPoint(h.X, h.Y))]);
+        TrainingAreaRules.AfterHoldEdits(labels, [.. holds.Select(TrainingAreaRules.Outline)]);
 
     private static List<P2> Stroke(IReadOnlyList<NormalizedPoint> stroke) => [.. stroke.Select(p => new P2(p.X, p.Y))];
 
