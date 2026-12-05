@@ -48,6 +48,65 @@ public sealed class ChangeJournalPreflightTests : IDisposable
     }
 
     [Fact]
+    public async Task AHoldMadeOnTheTarget_OnARePhotographedPanel_IsReported_ButItsHistoryIsNot()
+    {
+        var (s, package) = await TargetAsync();
+        var prodOnly = Guid.NewGuid();
+        await using (var db = s.TargetFactory!.CreateDbContext())
+        {
+            // The centre's photo on the target: an older row (history) and the live one the package replaces.
+            var history = new WallPanel { WallId = s.WallId, Col = 0, Row = 0, Generation = -1, Photo = [7], PhotoContentType = "image/jpeg" };
+            var live = new WallPanel { WallId = s.WallId, Col = 0, Row = 0, Generation = 0, Photo = [8], PhotoContentType = "image/jpeg" };
+            db.WallPanels.AddRange(history, live);
+            db.Holds.Add(new Hold { WallId = s.WallId, WallPanelId = history.Id, X = 0.3, Y = 0.3, Radius = 0.02, Generation = -1 });
+            db.Holds.Add(new Hold { WallId = s.WallId, X = 0.4, Y = 0.4, Radius = 0.02, Generation = -1 });
+            db.Holds.Add(new Hold { Id = prodOnly, WallId = s.WallId, WallPanelId = live.Id, X = 0.5, Y = 0.5, Radius = 0.02, Generation = 0 });
+            await db.SaveChangesAsync();
+        }
+
+        var issue = Assert.Single(await PreflightAsync(s, package));
+
+        Assert.Equal("hold-left-on-old-generation", issue.Kind);
+        Assert.Equal([prodOnly.ToString()], issue.Ids);
+    }
+
+    [Fact]
+    public async Task AWallAtAnotherGenerationHere_IsReportedAsNotCovered()
+    {
+        var (s, package) = await TargetAsync();
+        await using (var db = s.TargetFactory!.CreateDbContext())
+        {
+            (await db.Walls.FindAsync(s.WallId))!.CurrentGeneration = 5;
+            await db.SaveChangesAsync();
+        }
+
+        var issue = Assert.Single(await PreflightAsync(s, package));
+
+        Assert.Equal("batches-not-covered", issue.Kind);
+    }
+
+    [Fact]
+    public async Task AShareTokenTheTargetHasOtherwise_IsAnExplainedConflict()
+    {
+        var (s, package) = await TargetAsync();
+        await using (var db = s.TargetFactory!.CreateDbContext())
+        {
+            (await db.Walls.FindAsync(s.WallId))!.ShareToken = "production-token";
+            await db.SaveChangesAsync();
+        }
+
+        package.Entries.Add(new ChangeJournalPackageEntry
+        {
+            BatchId = package.Batches[^1].Id, Seq = 998, EntityType = nameof(Wall), Op = ChangeJournalOp.Update,
+            KeyJson = $$"""{"Id":"{{s.WallId}}"}""", BeforeJson = """{"ShareToken":null}""", AfterJson = """{"ShareToken":"rehearsal-token"}""",
+        });
+
+        var issue = Assert.Single(await PreflightAsync(s, package));
+
+        Assert.Equal(("wall-token-difference", (Guid?)s.WallId), (issue.Kind, issue.WallId));
+    }
+
+    [Fact]
     public async Task APackageLeavingTheWallFlagged_IsReported()
     {
         var (s, package) = await TargetAsync();

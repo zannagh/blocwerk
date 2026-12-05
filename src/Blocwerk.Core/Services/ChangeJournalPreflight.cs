@@ -43,6 +43,16 @@ internal static class ChangeJournalPreflight
             {
                 issues.Add(model);
             }
+
+            if (await CoverageIssueAsync(db, facts, wallId, ct) is { } coverage)
+            {
+                issues.Add(coverage);
+            }
+
+            if (await TokenIssueAsync(db, facts, wallId, ct) is { } token)
+            {
+                issues.Add(token);
+            }
         }
 
         return issues;
@@ -53,21 +63,28 @@ internal static class ChangeJournalPreflight
     {
         var issues = new List<ChangeJournalPreflightIssue>();
         var newPanels = facts.NewPanels(wallId);
-        if (newPanels.Count == 0)
+        if (newPanels.Count == 0 || facts.Generations(wallId) is not { } generations)
         {
             return issues;
         }
 
-        var panels = (await db.WallPanels.AsNoTracking().Where(p => p.WallId == wallId).Select(p => new { p.Id, p.Col, p.Row, p.Generation }).ToListAsync(ct))
-            .Where(p => newPanels.Any(n => n.Col == p.Col && n.Row == p.Row && p.Generation < n.Generation))
-            .Select(p => p.Id)
+        // Only what the package retires: at each re-photographed position the panel that is live when it starts (the newest
+        // with a photo up to the generation it replaces). Older panel rows are history already and stay as they are.
+        var replaced = generations.Before;
+        var panels = (await db.WallPanels.AsNoTracking()
+                .Where(p => p.WallId == wallId && p.Photo != null && p.Generation <= replaced)
+                .Select(p => new { p.Id, p.Col, p.Row, p.Generation })
+                .ToListAsync(ct))
+            .Where(p => newPanels.Any(n => n.Col == p.Col && n.Row == p.Row))
+            .GroupBy(p => (p.Col, p.Row))
+            .Select(g => g.OrderByDescending(p => p.Generation).ThenBy(p => p.Id).First().Id)
             .ToList();
 
-        // Holds without a panel are the legacy centre photo's: retired when the centre (0, 0) is photographed again.
-        var centre = newPanels.Where(n => n is { Col: 0, Row: 0 }).Select(n => (int?)n.Generation).Max();
+        // Holds without a panel are the legacy centre photo's: those of the replaced generation retire with the centre.
+        var centre = newPanels.Any(n => n is { Col: 0, Row: 0 });
         var holds = await db.Holds.AsNoTracking()
             .Where(h => h.WallId == wallId
-                && ((h.WallPanelId != null && panels.Contains(h.WallPanelId.Value)) || (centre != null && h.WallPanelId == null && h.Generation < centre)))
+                && ((h.WallPanelId != null && panels.Contains(h.WallPanelId.Value)) || (centre && h.WallPanelId == null && h.Generation == replaced)))
             .Select(h => h.Id).ToListAsync(ct);
         var unknown = holds.Where(id => !facts.Referenced.Contains(id)).OrderBy(id => id).ToList();
         if (unknown.Count > 0)
@@ -113,6 +130,51 @@ internal static class ChangeJournalPreflight
                 "active-model-differs", wallId,
                 $"The wall's active 3D model here ({target?.ToString() ?? "none"}) is not the source's ({source?.ToString() ?? "none"})." + placements,
                 []);
+    }
+
+    /// <summary>
+    /// The package must start where the wall is here: a wall at another generation than the one the package replaces (and
+    /// not already at its result) has updates the package does not cover, or lacks ones it builds on.
+    /// </summary>
+    private static async Task<ChangeJournalPreflightIssue?> CoverageIssueAsync(
+        BlocwerkDbContext db, ChangeJournalPackageFacts facts, Guid wallId, CancellationToken ct)
+    {
+        if (facts.Generations(wallId) is not { } generations)
+        {
+            return null;
+        }
+
+        var here = await db.Walls.IgnoreQueryFilters().AsNoTracking().Where(w => w.Id == wallId).Select(w => (int?)w.CurrentGeneration).FirstOrDefaultAsync(ct);
+        return here is null || here == generations.Before || here == generations.After
+            ? null
+            : new ChangeJournalPreflightIssue(
+                "batches-not-covered", wallId,
+                $"The package takes the wall from generation {generations.Before} to {generations.After}, but it is at generation {here} here: updates between them are not in the package. Export again from the target's generation, or bring the target there first.",
+                []);
+    }
+
+    /// <summary>
+    /// The test server is anonymised (share and join tokens cleared): a package row that writes a token the target holds
+    /// otherwise conflicts. Expected, and named here, so nobody mistakes it for a divergence of the wall.
+    /// </summary>
+    private static async Task<ChangeJournalPreflightIssue?> TokenIssueAsync(
+        BlocwerkDbContext db, ChangeJournalPackageFacts facts, Guid wallId, CancellationToken ct)
+    {
+        var tokens = await db.Walls.IgnoreQueryFilters().AsNoTracking().Where(w => w.Id == wallId).Select(w => new { w.ShareToken, w.JoinToken }).FirstOrDefaultAsync(ct);
+        if (tokens is null)
+        {
+            return null;
+        }
+
+        var share = facts.WallColumnBefore(wallId, nameof(Wall.ShareToken));
+        var join = facts.WallColumnBefore(wallId, nameof(Wall.JoinToken));
+        var differs = (share.Writes && share.Before != tokens.ShareToken) || (join.Writes && join.Before != tokens.JoinToken);
+        return differs
+            ? new ChangeJournalPreflightIssue(
+                "wall-token-difference", wallId,
+                "The package changes the wall's share or join token, and the token here is not the one it started from: the source is anonymised (tokens cleared), so that Wall row conflicts on replay, as expected. Sharing must not be changed during the rehearsal; set it here by hand if the change was meant.",
+                [])
+            : null;
     }
 
     private static string Key(Guid boulderId, Guid holdId) =>

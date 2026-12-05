@@ -76,6 +76,16 @@ internal sealed partial class ChangeJournalPackageFacts
             .Distinct()
             .ToList();
 
+    /// <summary>The value the package's first image of the wall had for <paramref name="column"/> before it wrote it, when it writes it.</summary>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="column">The column.</param>
+    /// <returns>Whether the package writes it, and the value before (null when it was null).</returns>
+    public (bool Writes, string? Before) WallColumnBefore(Guid wallId, string column)
+    {
+        var first = WallEntries(wallId).Select(e => Value(e.BeforeJson, column)).FirstOrDefault(v => v is not null);
+        return first is { } value ? (true, value.ValueKind == JsonValueKind.String ? value.GetString() : null) : (false, null);
+    }
+
     private static bool Writes(string? json, string[] columns) =>
         json is not null && columns.Any(c => Value(json, c) is not null);
 

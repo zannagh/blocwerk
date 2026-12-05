@@ -10,7 +10,7 @@ namespace Blocwerk.Core.Services;
 /// </summary>
 /// <param name="Kind">
 /// <c>hold-left-on-old-generation</c>, <c>boulder-on-retired-hold</c>, <c>look-over-without-findings</c>,
-/// <c>active-model-differs</c> or <c>active-model-unknown</c>.
+/// <c>active-model-differs</c>, <c>active-model-unknown</c>, <c>batches-not-covered</c> or <c>wall-token-difference</c>.
 /// </param>
 /// <param name="WallId">The wall.</param>
 /// <param name="Detail">What happens, in plain words.</param>
