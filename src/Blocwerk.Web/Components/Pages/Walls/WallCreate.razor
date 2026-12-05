@@ -73,12 +73,7 @@
             </div>
         }
 
-        <div class="form-group">
-            <label>Printed markers</label>
-            <WallMarkerDeclaration Label="This wall has printed ArUco markers"
-                                   Hint="Tick this only if you have fixed the printed marker sheets to the wall. The size is the side of the black square. You can change this later in the wall's settings, and every wall update asks again."
-                                   @bind-Enabled="_model.HasMarkers" @bind-SizeMm="_model.MarkerSizeMm" />
-        </div>
+        @* Printed markers are no longer offered: a new wall has none (HasMarkers stays false). *@
 
         <button type="submit" class="btn-submit" disabled="@(_isSubmitting || string.IsNullOrWhiteSpace(_model.Name))">
             @if (_isSubmitting)

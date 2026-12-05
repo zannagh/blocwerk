@@ -72,12 +72,7 @@ else
             </label>
         }
     </div>
-    @if (markers.Loaded)
-    {
-        <WallMarkerDeclaration Label="@WallMarkerDeclarationState.WholeWallLabel"
-                               Hint="@(markers.HintFor("Defaults to this wall's setting. Tick it if the printed marker sheets are in the photo you add."))"
-                               @bind-Enabled="markers.Enabled" @bind-SizeMm="markers.SizeMm" Disabled="_uploading" />
-    }
+    @* The marker switch is no longer shown: an added photo keeps the wall's own setting. *@
     <p class="hint">Add a neighbouring photo at any <strong>+</strong>. Detected holds are matched against the touching panel so shared holds stay one hold.</p>
 }
 
