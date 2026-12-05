@@ -50,4 +50,19 @@ public enum WallCaptureStatus
     /// processing. Nothing runs on it yet; no worker, sweep or retention rule picks it up.
     /// </summary>
     Received = 11,
+
+    /// <summary>A received scan whose processing job waits for a 3D runner (or for a result an admin uploads by hand).</summary>
+    ProcessingQueued = 12,
+
+    /// <summary>A runner holds the scan's processing job; the stage says the pipeline step.</summary>
+    Processing = 13,
+
+    /// <summary>The processing result was accepted; the wall update is being prepared from it.</summary>
+    Importing = 14,
+
+    /// <summary>The scan's update review is open on the wall (applied or discarded there).</summary>
+    Imported = 15,
+
+    /// <summary>Processing or the import failed; the stage says why. The scan (and a checked result) is kept for a retry.</summary>
+    ProcessingFailed = 16,
 }

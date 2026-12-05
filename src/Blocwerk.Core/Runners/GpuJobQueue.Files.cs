@@ -25,10 +25,10 @@ public sealed partial class GpuJobQueue
 
     /// <summary>
     /// What the job keeps once its training is over: its result, else an installed preview; with it the prepared state. A splat
-    /// prepare / finish job keeps its result alone (its "prepared state" is the input envelope, which always goes).
+    /// prepare / finish job and a scan job keep their result alone (its "prepared state" is the input envelope, which always goes).
     /// </summary>
     public static IReadOnlyList<string> Leftover(GpuJob job) =>
-        job.Kind is GpuJobKind.SplatPrepare or GpuJobKind.SplatFinish ? job.ResultPath is null ? [] : [job.ResultPath]
+        job.Kind is GpuJobKind.SplatPrepare or GpuJobKind.SplatFinish or GpuJobKind.ProcessScan ? job.ResultPath is null ? [] : [job.ResultPath]
         : job.ResultPath is not null ? [job.ResultPath, job.PreparedPath]
         : job.InstalledPreviewPath is not null ? [job.InstalledPreviewPath, job.PreparedPath]
         : [];

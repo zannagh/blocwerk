@@ -51,6 +51,7 @@ public sealed partial class GpuJobQueue
         : online == 0 && kind == GpuJobKind.SplatPrepare && markerless ? "waiting for a 3D runner to reconstruct the wall (none online)"
         : online == 0 && kind == GpuJobKind.SplatPrepare ? "waiting for a 3D runner to prepare the photos (none online)"
         : online == 0 && kind == GpuJobKind.SplatFinish ? "waiting for a 3D runner to finish it (none online)"
+        : online == 0 && kind == GpuJobKind.ProcessScan ? "waiting for the wall's 3D runner to process the scan (none online)"
         : online == 0 ? $"waiting for a 3D runner that can train {CaptureSplatDocuments.QualityName(quality)} (none online)"
         : busy >= online ? $"waiting for a 3D runner ({online} online, busy)"
         : busy == 0 ? $"waiting for a 3D runner ({online} online)"
@@ -122,6 +123,7 @@ public sealed partial class GpuJobQueue
         GpuJobKind.SplatPrepare when markerless => $"no 3D runner reconstructed the wall within {days} days",
         GpuJobKind.SplatPrepare => $"no 3D runner prepared the photos within {days} days",
         GpuJobKind.SplatFinish => $"no 3D runner finished the 3D view within {days} days",
+        GpuJobKind.ProcessScan => $"no 3D runner processed the scan within {days} days",
         _ => $"no 3D runner took the photo-real view within {days} days",
     };
 

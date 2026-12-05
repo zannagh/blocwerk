@@ -1,0 +1,89 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Capture.Replay;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.Capture.Scan.Processing;
+
+/// <summary>
+/// Start: the job's bundle (<c>job.json</c> and the active model) is written, then the job and the scan's new state are
+/// saved together in one transaction, so neither exists without the other.
+/// </summary>
+public sealed partial class WallScanProcessService
+{
+    /// <summary>Tests only: runs just before the job and the scan's state are saved.</summary>
+    internal Func<Task>? BeforeSave { get; set; }
+
+    public async Task<Guid> StartAsync(Guid wallId, Guid scanId, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct)
+    {
+        var db = await OpenForAdminAsync(wallId, ct);
+        await using (db)
+        {
+            return await CaptureImportLocks.RunAsync(scanId, () => StartLockedAsync(db, wallId, scanId, photos, ct), ct);
+        }
+    }
+
+    private async Task<Guid> StartLockedAsync(
+        BlocwerkDbContext db, Guid wallId, Guid scanId, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct)
+    {
+        var (capture, manifest) = await LoadAsync(db, wallId, scanId, ct);
+        var model = await db.WallGeometryModels.AsNoTracking().FirstOrDefaultAsync(m => m.WallId == wallId && m.IsActive, ct);
+        if (await BlockedAsync(db, capture, model is not null, ct) is { } reason)
+        {
+            throw new ScanUploadException(ScanUploadException.Conflict, reason);
+        }
+
+        var chosen = ScanJobPhotos.Choose(manifest, photos);
+        var job = await BuildJobAsync(wallId, scanId, model!, chosen, db.CurrentUserId, ct);
+        try
+        {
+            db.GpuJobs.Add(queue.PrepareScanJob(job));
+            capture.Status = WallCaptureStatus.ProcessingQueued;
+            capture.Stage = QueuedStage;
+            capture.Error = null;
+            if (BeforeSave is not null)
+            {
+                await BeforeSave();
+            }
+
+            await db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            files.Delete(job.BundlePath);
+            throw;
+        }
+
+        queue.WakeRunners();
+        logger.LogInformation(
+            "Scan {ScanId} on wall {WallId}: processing queued as GPU job {JobId} by user {UserId} ({Photos} photos, model {ModelId})",
+            scanId, wallId, job.Id, db.CurrentUserId, chosen.Count, model!.Id);
+        return job.Id;
+    }
+
+    /// <summary>The job with its bundle written to the store (not saved yet).</summary>
+    private async Task<GpuJob> BuildJobAsync(
+        Guid wallId, Guid scanId, WallGeometryModel model, IReadOnlyList<ScanJobPhoto> photos, Guid userId, CancellationToken ct)
+    {
+        var jobId = Guid.NewGuid();
+        var document = new ScanJobDocument(
+            jobId, scanId, wallId, model.Id, ScanJobBundle.ModelSha256(model.Json), photos, userId, DateTimeOffset.UtcNow);
+        var (stored, bytes, sha) = await ScanJobBundle.StoreAsync(files, document, model.Json, ct);
+        return new GpuJob
+        {
+            Id = jobId,
+            WallId = wallId,
+            CaptureId = scanId,
+            GeometryModelId = model.Id,
+            Kind = GpuJobKind.ProcessScan,
+            BundlePath = stored,
+            BundleBytes = bytes,
+            BundleSha256 = sha,
+            PreparedPath = stored,
+        };
+    }
+}

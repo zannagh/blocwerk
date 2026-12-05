@@ -104,7 +104,8 @@ public partial class WallCaptureStatusList : IAsyncDisposable
         WallCaptureStatus.SucceededWithoutSplat => "Model ready (no photo-real view)",
         WallCaptureStatus.StoredNotActivated => "Model stored, not activated",
         WallCaptureStatus.Failed => "Failed",
-        WallCaptureStatus.Received => Blocwerk.Core.Capture.Scan.WallScanService.ReceivedStage,
+        WallCaptureStatus.Received or WallCaptureStatus.ProcessingQueued or WallCaptureStatus.Processing or WallCaptureStatus.Importing
+            or WallCaptureStatus.Imported or WallCaptureStatus.ProcessingFailed => Blocwerk.Core.Capture.Scan.ScanStates.Label(status),
         _ => "Uploading",
     };
 

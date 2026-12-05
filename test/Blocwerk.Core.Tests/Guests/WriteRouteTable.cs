@@ -26,7 +26,8 @@ internal static class WriteRouteTable
     [
         "BetaVideoUploadEndpoint.cs", "CaptureVideoUploadEndpoint.cs", "ChangeJournalDevEndpoints.cs",
         "DevScanImportEndpoints.cs", "DevWallUpdateEndpoints.cs", "PhotoRealDiagnosticsEndpoints.cs", "RunnerApiEndpoints.cs",
-        "StorageProbeEndpoints.cs", "WallRefreshUploadEndpoint.cs", "WallScanEndpoints.cs", "WallTrainingEndpoints.cs",
+        "StorageProbeEndpoints.cs", "WallRefreshUploadEndpoint.cs", "WallScanEndpoints.cs", "WallScanProcessEndpoints.cs",
+        "WallTrainingEndpoints.cs",
     ];
 
     public static IReadOnlyList<(string Method, RouteEndpoint Endpoint)> All() =>
@@ -44,6 +45,7 @@ internal static class WriteRouteTable
         var builder = WebApplication.CreateBuilder();
         builder.Services.AddAuthorization();
         builder.Services.AddSingleton(Substitute.For<Blocwerk.Core.Capture.Scan.IWallScanService>());
+        builder.Services.AddSingleton(Substitute.For<Blocwerk.Core.Capture.Scan.Processing.IWallScanProcessService>());
 
         // Only so the minimal handlers' parameters read as services; nothing is ever resolved.
         builder.Services.AddSingleton(Substitute.For<IBetaVideoService>());
@@ -53,6 +55,7 @@ internal static class WriteRouteTable
         builder.Services.AddSingleton(new Blocwerk.Core.Configuration.BlocwerkSettings());
         var app = builder.Build();
         app.MapWallScans();
+        app.MapWallScanProcessing();
         app.MapStorageProbe();
         app.MapPhotoRealDiagnostics();
         app.MapBetaVideoUpload();

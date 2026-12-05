@@ -67,6 +67,7 @@ public sealed partial class JobProgressReader
         {
             GpuJobKind.Textures => JobKinds.GpuTextures,
             GpuJobKind.DetectHolds or GpuJobKind.RegisterPanels => JobKinds.GpuHolds,
+            GpuJobKind.ProcessScan => JobKinds.GpuScan,
             _ => JobKinds.GpuTraining,
         };
         var stage = TrainingStage(job, state);
@@ -138,6 +139,7 @@ public sealed partial class JobProgressReader
                 GpuJobKind.Textures => "rendering",
                 GpuJobKind.DetectHolds => "detecting",
                 GpuJobKind.RegisterPanels => "registering",
+                GpuJobKind.ProcessScan => "processing",
                 _ => "training",
             };
     }

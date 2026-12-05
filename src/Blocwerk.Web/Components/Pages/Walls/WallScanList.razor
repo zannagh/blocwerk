@@ -2,8 +2,10 @@
    no switch any more (the former "3D scan updates" setting). Admin-only and never on a tablet: the hiding is cosmetic, the
    access check below and the services refuse both. *@
 @using Blocwerk.Core.Capture.Scan
+@using Blocwerk.Core.Capture.Scan.Processing
 @inject IWallUpdateModeService UpdateModes
 @inject IWallScanService Scans
+@inject IWallScanProcessService Processing
 @inject ILogger<WallScanList> Logger
 
 @if (_scans.Count > 0)
@@ -15,18 +17,32 @@
             {
                 <div class="field-hint wall-scan-row">
                     Scan of @scan.CreatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm") · @(scan.DeviceModel ?? "iPhone")
-                    · @(scan.TotalBytes / (1024 * 1024)) MB: <strong>@(scan.Stage ?? "Uploading")</strong>
+                    · @(scan.TotalBytes / (1024 * 1024)) MB: <strong>@(scan.Stage ?? ScanStates.Label(scan.Status))</strong>
                     @if (scan.Synthetic)
                     {
                         <span class="chip">synthetic</span>
                     }
-                    @if (_mayDelete && scan.ReceivedAt is not null)
+                    @if (scan.Status == Blocwerk.Core.Entities.WallCaptureStatus.Imported)
+                    {
+                        <a href="/walls/@WallId/update">Review the update</a>
+                    }
+                    @if (_mayProcess && ScanStates.MayStart(scan.Status) && _processing != scan.ScanId)
+                    {
+                        <button type="button" class="btn btn-link btn-sm" disabled="@_busy" @onclick="() => _processing = scan.ScanId">
+                            @(scan.Status == Blocwerk.Core.Entities.WallCaptureStatus.ProcessingFailed ? "Retry" : "Process this scan")
+                        </button>
+                    }
+                    @if (_mayDelete && ScanStates.MayDelete(scan.Status))
                     {
                         <ConfirmAction Label="Remove" ConfirmLabel="Remove this scan" Disabled="@_busy"
                                        Question="Remove this scan and its files for good?"
                                        OnConfirm="() => DeleteAsync(scan.ScanId)" />
                     }
                 </div>
+                @if (_processing == scan.ScanId)
+                {
+                    <WallScanProcessPanel WallId="WallId" ScanId="scan.ScanId" OnStarted="StartedAsync" OnClose="() => _processing = null" />
+                }
             }
         </div>
         @if (_message is not null)
@@ -43,6 +59,8 @@
     private IReadOnlyList<WallScanSummary> _scans = [];
     private bool _busy;
     private bool _mayDelete;
+    private bool _mayProcess;
+    private Guid? _processing;
     private string? _message;
 
     protected override async Task OnParametersSetAsync()
@@ -53,11 +71,20 @@
             await UpdateModes.GetAsync(WallId);
             _scans = await Scans.ListAsync(WallId, CancellationToken.None);
             _mayDelete = await Scans.MayDeleteAsync(CancellationToken.None);
+            _mayProcess = await Processing.MayProcessAsync(WallId, CancellationToken.None);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
         {
             _scans = [];
         }
+    }
+
+    /// <summary>The job was queued: the panel closes and the list shows the new state.</summary>
+    private async Task StartedAsync()
+    {
+        _processing = null;
+        _scans = await Scans.ListAsync(WallId, CancellationToken.None);
+        _message = "Processing queued. The wall's 3D runner takes it when it is online.";
     }
 
     /// <summary>Site admins only (the service re-checks): removes a received scan to make room under the limits.</summary>
