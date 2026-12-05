@@ -41,6 +41,7 @@ public static class WallScanEndpoints
             .RequireWallScanRateLimit();
         group.MapPost(string.Empty, BeginAsync).RequireOneBeginPerUser();
         group.MapPut("{scanId:guid}/files/{**name}", PutFileAsync);
+        group.MapPut("{scanId:guid}/packs", PutPackAsync);
         group.MapGet("{scanId:guid}/files/{**name}", GetFileProgressAsync);
         group.MapPost("{scanId:guid}/commit", CommitAsync);
         group.MapGet("{scanId:guid}", (Guid wallId, Guid scanId, IWallScanService scans, CancellationToken ct) =>
@@ -111,6 +112,18 @@ public static class WallScanEndpoints
 
         var sha256 = http.Request.Headers["X-Content-SHA256"].FirstOrDefault();
         return RunAsync(() => scans.PutFileAsync(wallId, scanId, name, sha256, http.Request.ContentLength, http.Request.Body, ct));
+    }
+
+    /// <summary>A pack of small files: the index's length (8 bytes, big-endian), the JSON index, then the files' bytes.</summary>
+    internal static Task<IResult> PutPackAsync(Guid wallId, Guid scanId, HttpContext http, IWallScanService scans, CancellationToken ct)
+    {
+        SetBodyLimit(http, 8 + ScanPackageLimits.MaxPackIndexBytes + ScanPackageLimits.MaxPackBytes);
+        if (HttpProtocol.IsHttp11(http.Request.Protocol) && http.Features.Get<IHttpMinRequestBodyDataRateFeature>() is { } rate)
+        {
+            rate.MinDataRate = MinBodyRate;
+        }
+
+        return RunAsync(() => scans.PutPackAsync(wallId, scanId, http.Request.ContentLength, http.Request.Body, ct));
     }
 
     internal static async Task<IResult> RunAsync<T>(Func<Task<T>> action)

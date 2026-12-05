@@ -35,7 +35,7 @@ public sealed partial class WallScanService
             return Committed(scanId, name);
         }
 
-        await EnsureWallAsync(db, wallId, ct);
+        // No wall query: the capture row found on this wall already proves it (one query less per file).
         var (version, expected) = await FileOfAsync(db, scanId, name, ct);
         if (sha256 is not null && !string.Equals(sha256, expected.Sha256, StringComparison.OrdinalIgnoreCase))
         {

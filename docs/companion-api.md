@@ -350,6 +350,7 @@ these routes take it when it may write. For the wall's owner, admins and moderat
 | `PUT /api/walls/{w}/scans/{scanId}/files/{name}` | one file of `files` or `rawFiles` (photos with the scan included), raw; optional `X-Content-SHA256` | `{ scanId, name, bytes, status }`; 422 wrong bytes or hash |
 | `PUT /api/walls/{w}/scans/{scanId}/files/{name}` with `Content-Range: bytes start-end/total` | one chunk (≤ 32 MiB) of a large file, starting at the server's `receivedBytes`; `X-Chunk-SHA256` required | `{ scanId, name, bytes, receivedBytes, status: partial\|received }`; 409 for a chunk that does not start there |
 | `GET /api/walls/{w}/scans/{scanId}/files/{name}` | none | `{ scanId, name, bytes, receivedBytes, status: missing\|partial\|received }` |
+| `PUT /api/walls/{w}/scans/{scanId}/packs` | a pack of small files: index length (8 bytes, big-endian), JSON index `[{name, offset, bytes, sha256}]`, the files back to back; ≤ 64 MiB (`maxPackBytes` in the state) | `{ scanId, received[] }`; 400 invalid index, 422 files that did not match |
 | `POST /api/walls/{w}/scans/{scanId}/commit` | `{}` (`application/json`) | the state, `received`; 409 with the missing files |
 | `GET /api/walls/{w}/scans/{scanId}` | none | the state |
 
