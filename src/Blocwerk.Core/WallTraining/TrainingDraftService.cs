@@ -21,7 +21,7 @@ public sealed class TrainingDraftService(
         var user = await gate.OwnerAsync(db);
         var project = await db.TrainingProjects.AsNoTracking()
             .Where(p => p.Id == projectId && p.OwnerUserId == user.Id)
-            .Select(p => new { p.State, p.DraftJson, p.EditStamp, p.DetectionState, p.DetectionError })
+            .Select(p => new { p.State, p.DraftJson, p.EditStamp, p.DetectionState, p.DetectionError, p.DetectionAttempts })
             .FirstOrDefaultAsync(ct);
         if (project is null)
         {
@@ -30,7 +30,8 @@ public sealed class TrainingDraftService(
 
         var enabled = await db.TrainingAccesses.AnyAsync(a => a.UserId == user.Id, ct);
         var editable = enabled && project.State == TrainingProjectState.Draft && project.DetectionState is TrainingDetectionState.Done or TrainingDetectionState.Failed;
-        return new TrainingDraft(TrainingLabels.Parse(project.DraftJson), project.EditStamp, project.DetectionState, project.DetectionError, editable);
+        var canRetry = editable && project.DetectionState == TrainingDetectionState.Failed && project.DetectionAttempts < TrainingDetectionRunner.MaxAttempts;
+        return new TrainingDraft(TrainingLabels.Parse(project.DraftJson), project.EditStamp, project.DetectionState, project.DetectionError, editable, canRetry);
     }
 
     public async Task<TrainingSaveResult> SaveAsync(Guid projectId, int stamp, TrainingDraftChanges changes, CancellationToken ct = default)
@@ -75,11 +76,9 @@ public sealed class TrainingDraftService(
         var user = await gate.EnabledOwnerAsync(db, ct);
         var changed = await db.TrainingProjects
             .Where(p => p.Id == projectId && p.OwnerUserId == user.Id && p.State == TrainingProjectState.Draft
-                && p.DetectionState == TrainingDetectionState.Failed)
+                && p.DetectionState == TrainingDetectionState.Failed && p.DetectionAttempts < TrainingDetectionRunner.MaxAttempts)
             .ExecuteUpdateAsync(
-                s => s.SetProperty(p => p.DetectionState, TrainingDetectionState.Pending)
-                    .SetProperty(p => p.DetectionError, (string?)null)
-                    .SetProperty(p => p.DetectionAttempts, 0),
+                s => s.SetProperty(p => p.DetectionState, TrainingDetectionState.Pending).SetProperty(p => p.DetectionError, (string?)null),
                 ct);
         if (changed == 1)
         {

@@ -86,13 +86,14 @@ public sealed class TrainingDetectionTests : IDisposable
     {
         using var s = await TrainingScenario.SeedAsync(h);
         var id = await s.Projects().CreateAsync(DrawnPhoto.Jpeg());
-        await using (var db = h.CreateContext())
+
+        // Each run is cut short by the app going down; the next start takes the photo up again, as after a crash.
+        for (var run = 0; run < TrainingDetectionRunner.MaxAttempts; run++)
         {
-            // Three runs started and never finished: the app went down during each.
-            var project = await db.TrainingProjects.SingleAsync(p => p.Id == id);
-            project.DetectionState = TrainingDetectionState.Running;
-            project.DetectionAttempts = TrainingDetectionRunner.MaxAttempts;
-            await db.SaveChangesAsync();
+            using var shutdown = new CancellationTokenSource();
+            var running = s.Runner(new StoppingDetector(shutdown)).RunAsync(id, shutdown.Token);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
+            Assert.Equal([(id, s.Trainer.Id)], await s.Runner(Detector()).WaitingAsync(CancellationToken.None));
         }
 
         var detector = Detector(new DetectedHold(0.3, 0.4, 0.05, null, 0.9));
@@ -102,7 +103,30 @@ public sealed class TrainingDetectionTests : IDisposable
         var draft = (await s.Drafts().GetAsync(id))!;
         Assert.Equal(TrainingDetectionState.Failed, draft.Detection);
         Assert.Equal(TrainingDetectionRunner.GaveUpMessage, draft.DetectionError);
+        Assert.False(draft.CanRetry);
+        Assert.False(await s.Drafts().RetryDetectionAsync(id));
         Assert.Empty(await s.Runner(detector).WaitingAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task DetectAgain_CountsTowardsTheLimit()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.Projects().CreateAsync(DrawnPhoto.Jpeg());
+        var failing = Substitute.For<IHoldDetectionService>();
+        failing.DetectHoldsAsync(Arg.Any<byte[]>(), Arg.Any<HoldDetectionParameters?>()).ThrowsAsync(new InvalidOperationException("no model"));
+
+        for (var run = 1; run < TrainingDetectionRunner.MaxAttempts; run++)
+        {
+            await s.Runner(failing).RunAsync(id, CancellationToken.None);
+            Assert.True((await s.Drafts().GetAsync(id))!.CanRetry);
+            Assert.True(await s.Drafts().RetryDetectionAsync(id));
+        }
+
+        await s.Runner(failing).RunAsync(id, CancellationToken.None);
+
+        Assert.False((await s.Drafts().GetAsync(id))!.CanRetry);
+        Assert.False(await s.Drafts().RetryDetectionAsync(id));
     }
 
     [Fact]
