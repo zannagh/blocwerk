@@ -69,6 +69,64 @@ public class ScanReimportTests
         Assert.Equal(WallScanProcessService.OpenRefusal, (await s.Service.GetInfoAsync(s.Wall.WallId, s.ScanId, None)).Blocked);
     }
 
+    [Fact]
+    public async Task APhotoUpdateDiscardedBetweenResultAndImport_IsNotTakenForTheScansRun()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h);
+        var run = (await s.Service.UploadResultAsync(s.Wall.WallId, s.ScanId, s.ResultZip(), None)).RefreshId!.Value;
+        await SetRunAsync(h, run, WallRefreshStatus.Done);
+        var arrived = (await s.JobAsync()).CompletedAt!.Value;
+        await using (var db = h.CreateContext())
+        {
+            db.WallRefreshes.Add(new WallRefresh { WallId = s.Wall.WallId, CreatedByUserId = h.Owner.Id, Status = WallRefreshStatus.Discarded, CreatedAt = arrived });
+            await db.SaveChangesAsync();
+        }
+
+        // An import from before the run was recorded: the run must be the scan's (applied), not the discarded photo update.
+        File.Delete(Path.Combine(new ScanStorage(s.Files).Folder(s.ScanId), "derived", "jobs", $"{s.JobId:N}.run"));
+        var refused = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, None));
+
+        Assert.Equal(WallScanProcessService.AppliedRefusal, refused.Message);
+    }
+
+    [Theory]
+    [InlineData(WallRefreshStatus.Done, false)]
+    [InlineData(WallRefreshStatus.Discarded, true)]
+    public async Task AnImportedScanWhoseResultNoLongerFits_StartsANewRun_OnlyWhenItsUpdateWasDiscarded(WallRefreshStatus run, bool newRun)
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h);
+        var refresh = (await s.Service.UploadResultAsync(s.Wall.WallId, s.ScanId, s.ResultZip(), None)).RefreshId!.Value;
+        if (run == WallRefreshStatus.Discarded)
+        {
+            await DiscardAsync(h, s, refresh);
+        }
+        else
+        {
+            await SetRunAsync(h, refresh, run);
+        }
+
+        // The wall's model changed since: the kept result no longer fits, so processing means a new run on the PC.
+        await using (var db = h.CreateContext())
+        {
+            await db.WallGeometryModels.IgnoreQueryFilters().Where(m => m.WallId == s.Wall.WallId).ExecuteUpdateAsync(x => x.SetProperty(m => m.Json, "{ }"));
+        }
+
+        var start = () => s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, None);
+
+        if (newRun)
+        {
+            Assert.NotEqual(s.JobId, await start());
+            Assert.Equal(WallCaptureStatus.ProcessingQueued, (await s.CaptureAsync()).Status);
+        }
+        else
+        {
+            Assert.Equal(WallScanProcessService.AppliedRefusal, (await Assert.ThrowsAsync<ScanUploadException>(start)).Message);
+            Assert.Equal(s.JobId, (await s.JobAsync()).Id);
+        }
+    }
+
     /// <summary>What "Discard this update" does: the staged update goes, the run is marked discarded.</summary>
     private static async Task DiscardAsync(WallTestHarness h, ScanImportScenario s, Guid run)
     {

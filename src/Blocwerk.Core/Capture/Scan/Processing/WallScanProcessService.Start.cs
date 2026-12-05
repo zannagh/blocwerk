@@ -53,6 +53,7 @@ public sealed partial class WallScanProcessService
             return (kept, true);
         }
 
+        // A new run for an imported scan only gets here when its update was discarded (BlockedAsync refuses any other).
         var chosen = ScanJobPhotos.Choose(manifest, photos);
         await EnsurePhotosFitPanelsAsync(db, wallId, chosen, ct);
         var job = await BuildJobAsync(wallId, scanId, model!, chosen, db.CurrentUserId, ct);
