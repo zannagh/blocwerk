@@ -43,7 +43,7 @@ public sealed partial class TrainingProjectService
 
             var image = await intake.PrepareAsync(bytes, ct);
             var id = await StoreAsync(image, ct);
-            detections?.Enqueue(id);
+            detections?.Enqueue(id, userId);
             return id;
         }
         finally

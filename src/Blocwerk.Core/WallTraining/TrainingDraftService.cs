@@ -48,9 +48,11 @@ public sealed class TrainingDraftService(
             return new TrainingSaveResult(TrainingSaveOutcome.NotFound, stamp);
         }
 
+        // A refused save hands back the stamp it came with, never the newer one: a page that took the newer stamp would
+        // overwrite the other page's labels with its next save. Only loading the newest labels gives the newer stamp.
         if (project.EditStamp != stamp)
         {
-            return new TrainingSaveResult(TrainingSaveOutcome.Stale, project.EditStamp);
+            return new TrainingSaveResult(TrainingSaveOutcome.Stale, stamp);
         }
 
         var draft = TrainingDraftEdit.Apply(TrainingLabels.Parse(project.DraftJson), labels, changes.Deleted).ToJson();
@@ -74,10 +76,14 @@ public sealed class TrainingDraftService(
         var changed = await db.TrainingProjects
             .Where(p => p.Id == projectId && p.OwnerUserId == user.Id && p.State == TrainingProjectState.Draft
                 && p.DetectionState == TrainingDetectionState.Failed)
-            .ExecuteUpdateAsync(s => s.SetProperty(p => p.DetectionState, TrainingDetectionState.Pending).SetProperty(p => p.DetectionError, (string?)null), ct);
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(p => p.DetectionState, TrainingDetectionState.Pending)
+                    .SetProperty(p => p.DetectionError, (string?)null)
+                    .SetProperty(p => p.DetectionAttempts, 0),
+                ct);
         if (changed == 1)
         {
-            detections.Enqueue(projectId);
+            detections.Enqueue(projectId, user.Id);
         }
 
         return changed == 1;

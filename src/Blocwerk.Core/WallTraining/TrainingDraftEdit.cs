@@ -67,7 +67,8 @@ public static class TrainingDraftEdit
         hold.Id != Guid.Empty
         && Finite(hold.X) && Finite(hold.Y) && Finite(hold.Radius)
         && hold.X is >= -1 and <= 2 && hold.Y is >= -1 and <= 2 && hold.Radius is > 0 and <= 1
-        && Ring(hold.ShapePoints)
+        && Ring(hold.ShapePoints) && Ring(hold.ShapeControlPoints)
+        && (hold.Name is null || hold.Name.Length <= 100)
         && (hold.ShapeHoles is null || (hold.ShapeHoles.Count <= MaxHoles && hold.ShapeHoles.All(Ring)));
 
     private static bool Ring(List<ShapePoint>? points) =>

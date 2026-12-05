@@ -1,7 +1,6 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using System.Threading.Channels;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -14,31 +13,41 @@ namespace Blocwerk.Core.WallTraining;
 public sealed class TrainingDetectionQueue(TrainingDetectionRunner runner, ILogger<TrainingDetectionQueue> logger)
     : BackgroundService, ITrainingDetectionQueue
 {
-    private readonly Channel<Guid> waiting = Channel.CreateUnbounded<Guid>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly TrainingDetectionLine waiting = new();
 
-    public void Enqueue(Guid projectId) => waiting.Writer.TryWrite(projectId);
+    public void Enqueue(Guid projectId, Guid ownerUserId) => waiting.Add(projectId, ownerUserId);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
         {
-            foreach (var id in await runner.WaitingAsync(stoppingToken))
+            foreach (var (id, owner) in await runner.WaitingAsync(stoppingToken))
             {
-                Enqueue(id);
+                Enqueue(id, owner);
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
         {
             logger.LogWarning(ex, "Wall Training: the waiting photos could not be read.");
         }
 
-        await foreach (var id in waiting.Reader.ReadAllAsync(stoppingToken))
+        while (!stoppingToken.IsCancellationRequested)
         {
+            Guid id;
+            try
+            {
+                id = await waiting.TakeAsync(stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+
             try
             {
                 await runner.RunAsync(id, stoppingToken);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 logger.LogError(ex, "Training project {ProjectId}: the detection run stopped.", id);
             }

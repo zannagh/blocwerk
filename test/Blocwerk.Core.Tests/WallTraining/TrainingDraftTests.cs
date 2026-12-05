@@ -47,8 +47,31 @@ public sealed class TrainingDraftTests : IDisposable
 
         var late = await s.Drafts().SaveAsync(id, stamp, new TrainingDraftChanges([TrainingLabelSamples.Hold(0.2, 0.2)], [], []));
 
-        Assert.Equal(TrainingSaveOutcome.Stale, late.Outcome);
+        Assert.Equal(new TrainingSaveResult(TrainingSaveOutcome.Stale, stamp), late);
+
+        // The page left behind saves again with what it was given: still refused, the other page's labels stay.
+        var again = await s.Drafts().SaveAsync(id, late.Stamp, new TrainingDraftChanges([TrainingLabelSamples.Hold(0.3, 0.3)], [], []));
+        Assert.Equal(TrainingSaveOutcome.Stale, again.Outcome);
         Assert.Equal(3, (await s.Drafts().GetAsync(id))!.Labels.Holds.Count);
+    }
+
+    [Fact]
+    public async Task NameControlPointsAndKickboard_SurviveASave()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await DetectedAsync(s);
+        var draft = (await s.Drafts().GetAsync(id))!;
+        var hold = TrainingHoldMapper.ToHold(draft.Labels.Holds[0], id);
+        hold.Name = "Crimp";
+        hold.ShapeControlPoints = TrainingLabelSamples.Square(0.02);
+        hold.IsOnKickboard = true;
+
+        await s.Drafts().SaveAsync(id, draft.Stamp, new TrainingDraftChanges([], [hold], []));
+
+        var back = TrainingHoldMapper.ToHold((await s.Drafts().GetAsync(id))!.Labels.Holds[0], id);
+        Assert.Equal("Crimp", back.Name);
+        Assert.Equal(4, back.ShapeControlPoints!.Count);
+        Assert.True(back.IsOnKickboard);
     }
 
     [Fact]
@@ -113,8 +136,15 @@ public sealed class TrainingDraftTests : IDisposable
 
         var id = await DetectedAsync(s);
         var draft = (await s.Drafts().GetAsync(id))!;
-        await s.Drafts().SaveAsync(id, draft.Stamp, new TrainingDraftChanges([TrainingLabelSamples.Hold(0.1, 0.1)], [], [draft.Labels.Holds[0].Id]));
 
+        // The holds the editor works on, as the page makes them: they carry the project id where a wall id goes.
+        var shown = draft.Labels.Holds.Select(x => TrainingHoldMapper.ToHold(x, id)).ToList();
+        shown[1].X += 0.01;
+        var saved = await s.Drafts().SaveAsync(
+            id, draft.Stamp, new TrainingDraftChanges([TrainingLabelSamples.Hold(0.1, 0.1)], [shown[1]], [shown[0].Id]));
+
+        Assert.Equal(TrainingSaveOutcome.Saved, saved.Outcome);
+        Assert.All(shown, x => Assert.Equal(id, x.WallId));
         Assert.Equal(before, await CountsAsync());
     }
 

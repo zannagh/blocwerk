@@ -41,7 +41,11 @@ public partial class WallPhotoEditor
             List<Guid> deleted = includeDestructive ? [.. _deletedHoldIds] : [];
             List<Guid> markedChanged = includeDestructive ? [.. _markChangedHoldIds] : [];
 
-            await SendBatchAsync(added, updated, deleted, markedChanged);
+            if (!await SendBatchAsync(added, updated, deleted, markedChanged))
+            {
+                // The host did not save it: everything stays pending, to be saved again or flushed as not saved.
+                return true;
+            }
 
             _addedHolds.RemoveAll(added.Contains);
             touched.UnionWith(addedIds);
@@ -64,15 +68,17 @@ public partial class WallPhotoEditor
         }
     }
 
-    private async Task SendBatchAsync(List<Hold> added, List<Hold> updated, List<Guid> deleted, List<Guid> markedChanged)
+    /// <summary>Hands the batch to the host; false when the host rejected it.</summary>
+    private async Task<bool> SendBatchAsync(List<Hold> added, List<Hold> updated, List<Guid> deleted, List<Guid> markedChanged)
     {
         if (OnBatchSave.HasDelegate)
         {
             // Only a hold that still has no outline is a reset: one redrawn afterwards saves its new outline.
             var resetToCircle = updated.Where(h => circleResetIds.Contains(h.Id) && h.ShapePoints == null).Select(h => h.Id).ToHashSet();
             var restacked = updated.Select(h => h.Id).Where(restackedIds.Contains).ToHashSet();
-            await OnBatchSave.InvokeAsync(new BatchChanges(added, updated, deleted, markedChanged) { ResetToCircle = resetToCircle, Restacked = restacked });
-            return;
+            var batch = new BatchChanges(added, updated, deleted, markedChanged) { ResetToCircle = resetToCircle, Restacked = restacked };
+            await OnBatchSave.InvokeAsync(batch);
+            return !batch.Rejected;
         }
 
         foreach (var h in added)
@@ -97,5 +103,7 @@ public partial class WallPhotoEditor
         {
             await OnMarkHoldModified.InvokeAsync(id);
         }
+
+        return true;
     }
 }

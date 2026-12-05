@@ -2341,6 +2341,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("DetectionAttempts")
+                        .HasColumnType("integer");
+
                     b.Property<string>("DetectionError")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
