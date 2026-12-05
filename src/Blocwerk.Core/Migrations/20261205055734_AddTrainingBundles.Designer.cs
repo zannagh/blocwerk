@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Blocwerk.Core.Migrations
 {
     [DbContext(typeof(BlocwerkDbContext))]
-    [Migration("20261205050036_AddTrainingBundles")]
+    [Migration("20261205055734_AddTrainingBundles")]
     partial class AddTrainingBundles
     {
         /// <inheritdoc />
@@ -2467,6 +2467,7 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int>("State")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<DateTimeOffset?>("StatementAcceptedAt")
@@ -2484,6 +2485,7 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");

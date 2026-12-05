@@ -29,6 +29,11 @@ public partial class BlocwerkDbContext
             entity.HasIndex(p => new { p.OwnerUserId, p.ImageHash });
             entity.Property(p => p.ProposalJson).HasColumnType("text");
             entity.Property(p => p.DraftJson).HasColumnType("text");
+
+            // Every tracked write of a project checks that nobody changed it since it was read: a withdrawal committing
+            // between a rename's read and its save makes the rename fail instead of writing into the withdrawn row.
+            entity.Property(p => p.State).IsConcurrencyToken();
+            entity.Property(p => p.UpdatedAt).IsConcurrencyToken();
         });
 
         modelBuilder.Entity<TrainingBundle>(entity =>
