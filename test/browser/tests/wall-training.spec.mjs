@@ -13,8 +13,6 @@ for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 
             await signIn(page, world.users.tess, '/tools');
             await page.getByRole('link', { name: 'Label photos to train the hold detector' }).click();
             await expect(page.getByRole('heading', { name: 'Wall Training' })).toBeVisible();
-            await expect(page.locator('.usage')).toBeVisible();
-            const before = await page.locator('.projects li').count();
             // A picture of its own per browser and attempt: the same one twice is refused as a duplicate.
             const picture = seed * 100 + testInfo.retry + (testInfo.project.name === 'webkit' ? 50 : 0);
             const project = await uploadPhoto(page, picture);
@@ -32,7 +30,7 @@ for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 
             }).toPass();
 
             await page.goto('/wall-training');
-            await expect(page.locator('.projects li')).toHaveCount(before + 1);
+            await expect(page.locator(`.projects a[href="${project}"]`)).toHaveCount(1);
             await checkLayout(page, testInfo, `${size}-list`);
 
             await page.locator(`.projects a[href="${project}"]`).click();
@@ -42,7 +40,6 @@ for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 
             }).toPass();
             await page.getByRole('button', { name: 'Yes, delete it' }).click();
             await page.waitForURL(/\/wall-training$/);
-            await expect(page.locator('.projects li')).toHaveCount(before);
             await expect(page.locator(`.projects a[href="${project}"]`)).toHaveCount(0);
         });
     });
@@ -157,4 +154,37 @@ test('an administrator downloads the training data', async ({ page, world }) => 
 
     await page.reload();
     await expect(page.locator('.exports li').first()).toContainText('photos');
+});
+
+test('the holds nobody checked yet can be stepped through', async ({ page, world }, testInfo) => {
+    await switchOnTess(page, world);
+    await signIn(page, world.users.tess, '/wall-training');
+    await page.locator('.projects a', { hasText: 'Seeded photo' }).click();
+    await page.waitForURL(/\/wall-training\/[0-9a-f-]{36}$/);
+
+    const list = page.getByRole('group', { name: 'Holds not checked yet' });
+    await expect(list).toContainText('not checked yet');
+    await clickUntil(list.getByRole('button', { name: 'Next not checked' }), async () => {
+        await expect(list).toContainText('(looking at 1)', { timeout: 1000 });
+    });
+    await expect(page.getByRole('button', { name: /Save Changes/ })).toHaveCount(0);
+
+    // Deleting a hold that was not checked takes it off the list once saved. Each browser deletes its own seeded hold.
+    const before = Number((await list.textContent()).match(/(\d+) not checked yet/)[1]);
+    const [x, y] = testInfo.project.name === 'webkit' ? [0.6, 0.6] : [0.3, 0.4];
+    await page.reload();
+    await expect(list).toContainText('not checked yet');
+    await clickUntil(page.getByRole('button', { name: 'Delete hold' }), async () => {
+        await expect(page.getByRole('button', { name: 'Delete hold' })).toHaveClass(/is-active/, { timeout: 1000 });
+    });
+    const photo = page.locator('.training-editor img.wall-photo');
+    await photo.scrollIntoViewIfNeeded();
+    const box = await photo.boundingBox();
+    await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    await page.getByRole('button', { name: /Save Changes \(1\)/ }).click();
+    if (before > 1) {
+        await expect(list).toContainText(`${before - 1} not checked yet`);
+    } else {
+        await expect(list).toHaveCount(0);
+    }
 });

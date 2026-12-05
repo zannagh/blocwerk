@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Blocwerk.Web.Components.Shared;
 
@@ -25,5 +26,32 @@ public partial class WallPhotoEditor
     [Parameter]
     public IHoldMergeSplitService? MergeSplitOverride { get; set; }
 
+    /// <summary>
+    /// Centres and zooms the photo onto this hold, without selecting or changing it (Wall Training's "next hold not
+    /// checked"): once per new <see cref="FocusHoldId"/> or <see cref="FocusRequest"/>. Null, the default, does nothing.
+    /// </summary>
+    [Parameter]
+    public Guid? FocusHoldId { get; set; }
+
+    /// <summary>Raised by the host for every request, so the same hold can be centred again.</summary>
+    [Parameter]
+    public int FocusRequest { get; set; }
+
+    private (Guid Id, int Request)? focused;
+
     private bool WallHoldToolsAvailable => HoldToolsAvailable && !HoldsOnly;
+
+    private async Task FocusRequestedHoldAsync()
+    {
+        if (FocusHoldId is not { } id || focused == (id, FocusRequest) || Holds.FirstOrDefault(h => h.Id == id) is not { } hold)
+        {
+            return;
+        }
+
+        var zoom = Math.Clamp(0.12 / Math.Max(hold.Radius, 0.004), 2.0, 6.0);
+        await JS.InvokeVoidAsync("bwViewport.centerOn", _viewportRef, hold.X, hold.Y, zoom);
+
+        // Only once the photo moved: a call that failed (a stale element after a reconnect) is tried on the next render.
+        focused = (id, FocusRequest);
+    }
 }

@@ -44,6 +44,7 @@ public sealed class TrainingDetectionTests : IDisposable
         Assert.Equal((proposal.Holds[1].Id, TrainingAreaKind.Volume), (volume.Id, volume.Kind));
         Assert.True(TrainingAreaRules.Contains(volume, new TrainingPoint(0.6, 0.5)));
         Assert.Equal(1, project.EditStamp);
+        Assert.Equal([proposal.Holds[0].Id], (await s.Drafts().GetAsync(id))!.Unchecked);
     }
 
     [Fact]
