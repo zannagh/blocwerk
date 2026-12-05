@@ -34,9 +34,9 @@ public partial class WallPhotoEditor
         }
 
         StateHasChanged();
-        var unsent = _addedHolds.Count + _updatedHoldIds.Count + _alignmentChangedIds.Count;
         return new WallFlushResult(
-            unsent == 0 ? EditFlushOutcome.SavedOnServer : EditFlushOutcome.NotSaved,
+            EditorFlushPolicy.WallEditorAfterSave(
+                _addedHolds.Count, _updatedHoldIds.Count, _alignmentChangedIds.Count, _deletedHoldIds.Count, _markChangedHoldIds.Count, EditorFlushPolicy.WallFlush),
             [.. _deletedHoldIds],
             [.. _markChangedHoldIds],
             retired,

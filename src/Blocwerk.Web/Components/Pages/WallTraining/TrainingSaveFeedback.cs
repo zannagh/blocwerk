@@ -2,6 +2,8 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.WallTraining;
+using Blocwerk.Web.Components.Shared;
+using Blocwerk.Web.State;
 
 namespace Blocwerk.Web.Components.Pages.WallTraining;
 
@@ -23,4 +25,11 @@ public sealed record TrainingSaveFeedback(bool Accepted, int Stamp, bool Stale, 
     };
 
     public static TrainingSaveFeedback Refused(string message, int pageStamp) => new(false, pageStamp, false, message);
+
+    /// <summary>
+    /// The page's answer to the pre-deploy save. The page keeps nothing on the device, so deletions or marks the editor
+    /// handed back to be kept there are changes that were not saved.
+    /// </summary>
+    public static EditFlushOutcome FlushOutcome(WallFlushResult result) =>
+        result.KeepDeleted.Count > 0 || result.KeepMarked.Count > 0 ? EditFlushOutcome.NotSaved : result.Outcome;
 }

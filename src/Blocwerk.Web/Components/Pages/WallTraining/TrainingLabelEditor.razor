@@ -21,7 +21,7 @@
         {
             <p class="bw-anon-notice">
                 @(draft.DetectionError ?? TrainingDetectionRunner.FailedMessage)
-                @if (draft.Editable)
+                @if (draft.CanRetry)
                 {
                     <button class="btn-secondary" @onclick="RetryAsync">Detect again</button>
                 }

@@ -143,7 +143,7 @@ public partial class TrainingLabelEditor
     }
 
     private async Task<EditFlushOutcome> FlushForDeployAsync() =>
-        editor is null ? EditFlushOutcome.NothingToSave : (await editor.FlushForDeployAsync()).Outcome;
+        editor is null ? EditFlushOutcome.NothingToSave : TrainingSaveFeedback.FlushOutcome(await editor.FlushForDeployAsync());
 
     // The token source is only cancelled, never disposed: the polling loop may still be reading it.
     public void Dispose()

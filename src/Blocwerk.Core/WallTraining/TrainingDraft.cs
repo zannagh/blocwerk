@@ -11,9 +11,11 @@ namespace Blocwerk.Core.WallTraining;
 /// <param name="Detection">How far the detector is.</param>
 /// <param name="DetectionError">Why detection failed, for the owner.</param>
 /// <param name="Editable">Whether the owner may change it now.</param>
+/// <param name="CanRetry">Whether detection failed and may run again: not once it was given up.</param>
 public sealed record TrainingDraft(
     TrainingLabels Labels,
     int Stamp,
     TrainingDetectionState Detection,
     string? DetectionError,
-    bool Editable);
+    bool Editable,
+    bool CanRetry = false);
