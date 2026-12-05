@@ -29,28 +29,36 @@ public sealed partial class WallScanService
                           ?? throw new ScanUploadException(ScanUploadException.NotFound, "There is no scan with this id on this wall.");
             await EnsureCreatorAsync(db, capture, ct);
             EnsureOpen(capture);
-            var (index, head) = await ReadIndexAsync(body, ct);
-            var (version, files) = await PackFilesAsync(db, scanId, index, length - head, ct);
+
+            // Under a key of its own, so retention sees the scan busy while a pack streams.
             var packId = Guid.NewGuid();
-            var total = files.Sum(f => f.Bytes!.Value);
-            var reserved = Interlocked.Add(ref bytesInFlight, total);
-            var taken = new List<ScanFileEntry>();
-            try
+            return await FileLocks.RunAsync(
+                (scanId, $"pack:{packId:N}"), () => TakePackAsync(db, scanId, packId, length, body, ct), ct);
+        }
+    }
+
+    private async Task<ScanPackResult> TakePackAsync(BlocwerkDbContext db, Guid scanId, Guid packId, long? length, Stream body, CancellationToken ct)
+    {
+        var (index, head) = await ReadIndexAsync(body, ct);
+        var (version, files) = await PackFilesAsync(db, scanId, index, length - head, ct);
+        var total = files.Sum(f => f.Bytes!.Value);
+        var reserved = Interlocked.Add(ref bytesInFlight, total);
+        var taken = new List<ScanFileEntry>();
+        try
+        {
+            EnsureSpace(reserved);
+            var (held, problems) = await ReceivePackAsync(scanId, packId, files, body, taken, ct);
+            await CaptureImportLocks.RunAsync(scanId, () => PlacePackAsync(db, scanId, packId, version, taken, ct), ct);
+            return problems.Count == 0
+                ? new ScanPackResult(scanId, [.. held, .. taken.Select(f => f.Name!)])
+                : throw new ScanUploadException(ScanUploadException.Unprocessable, "Some files of the pack did not match the manifest.", problems);
+        }
+        finally
+        {
+            Interlocked.Add(ref bytesInFlight, -total);
+            foreach (var file in files)
             {
-                EnsureSpace(reserved);
-                var (held, problems) = await ReceivePackAsync(scanId, packId, files, body, taken, ct);
-                await CaptureImportLocks.RunAsync(scanId, () => PlacePackAsync(db, scanId, packId, version, taken, ct), ct);
-                return problems.Count == 0
-                    ? new ScanPackResult(scanId, [.. held, .. taken.Select(f => f.Name!)])
-                    : throw new ScanUploadException(ScanUploadException.Unprocessable, "Some files of the pack did not match the manifest.", problems);
-            }
-            finally
-            {
-                Interlocked.Add(ref bytesInFlight, -total);
-                foreach (var file in files)
-                {
-                    DeleteIfThere(storage.FilePath(scanId, file.Name!) + PackSuffix(packId));
-                }
+                DeleteIfThere(storage.FilePath(scanId, file.Name!) + PackSuffix(packId));
             }
         }
     }
@@ -69,7 +77,15 @@ public sealed partial class WallScanService
     private static async Task<(IReadOnlyList<ScanPackEntry> Index, long HeadBytes)> ReadIndexAsync(Stream body, CancellationToken ct)
     {
         var head = new byte[8];
-        await body.ReadExactlyAsync(head, ct);
+        try
+        {
+            await body.ReadExactlyAsync(head, ct);
+        }
+        catch (EndOfStreamException)
+        {
+            throw new ScanUploadException(ScanUploadException.BadRequest, "A pack starts with the 8 bytes of its index's length.");
+        }
+
         var length = BinaryPrimitives.ReadInt64BigEndian(head);
         if (length is <= 0 or > ScanPackageLimits.MaxPackIndexBytes)
         {
@@ -78,14 +94,14 @@ public sealed partial class WallScanService
         }
 
         var json = new byte[length];
-        await body.ReadExactlyAsync(json, ct);
         try
         {
+            await body.ReadExactlyAsync(json, ct);
             return (JsonSerializer.Deserialize<List<ScanPackEntry>>(json, CapturePackageFiles.Json) ?? [], 8 + length);
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or EndOfStreamException)
         {
-            throw new ScanUploadException(ScanUploadException.BadRequest, "The pack's index is not readable JSON.");
+            throw new ScanUploadException(ScanUploadException.BadRequest, "The pack's index is cut off or not readable JSON.");
         }
     }
 
@@ -100,12 +116,18 @@ public sealed partial class WallScanService
         }
 
         long next = 0;
-        long version = 0;
+        long? version = null;
         var files = new List<ScanFileEntry>();
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in index)
         {
             var (entryVersion, expected) = await FileOfAsync(db, scanId, entry.Name ?? string.Empty, ct);
+            if (version is { } first && first != entryVersion)
+            {
+                // A begin changed the manifest while the index was read: its entries were checked against two versions.
+                throw new ScanUploadException(ScanUploadException.Conflict, "The scan was begun again while the pack arrived; send it again.");
+            }
+
             version = entryVersion;
             if (entry.Offset != next || entry.Bytes != expected.Bytes || entry.Sha256 != expected.Sha256 || !names.Add(entry.Name!)
                 || expected.Bytes > ScanPackageLimits.MaxPackedFileBytes)
@@ -123,7 +145,7 @@ public sealed partial class WallScanService
         }
 
         return problems.Count == 0
-            ? (version, files)
+            ? (version ?? 0, files)
             : throw new ScanUploadException(ScanUploadException.BadRequest, "The pack's index is not valid.", problems);
     }
 }
