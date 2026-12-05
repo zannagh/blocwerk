@@ -67,8 +67,10 @@ public sealed class ScanViewAdminController(IScanViewTransferService transfer) :
             await Request.Body.CopyToAsync(file, ct);
             file.Position = 0;
             var report = await transfer.ImportAsync(file, dryRun, ct);
+
+            // A dry run always answers 200 with what it found; a real run 409 when it wrote nothing for a reason.
             var refused = report.FatalErrors.Count > 0 || report.Items.Any(i => i.Outcome == ScanViewImportOutcome.Refused);
-            return report.Applied || (report.DryRun && report.FatalErrors.Count == 0) || (!refused && !report.DryRun) ? Ok(report) : Conflict(report);
+            return report.DryRun || report.Applied || !refused ? Ok(report) : Conflict(report);
         });
 
     private static FileStream TempFile() => new(
@@ -87,6 +89,10 @@ public sealed class ScanViewAdminController(IScanViewTransferService transfer) :
         catch (UserFacingException ex)
         {
             return NotFound(new ApiErrorResponse(ex.Message));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new ApiErrorResponse(ex.Message));
         }
         catch (InvalidDataException ex)
         {

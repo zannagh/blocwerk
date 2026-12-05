@@ -28,6 +28,11 @@ internal static class ScanViewImportPlanner
     /// <returns>The items, zooms first.</returns>
     public static async Task<List<ScanViewImportItem>> PlanAsync(BlocwerkDbContext db, ScanViewPackage package, ZipArchive zip, CancellationToken ct)
     {
+        if (Duplicates(package) is { } duplicate)
+        {
+            return [new ScanViewImportItem("package", Guid.Empty, ScanViewImportOutcome.Refused, duplicate)];
+        }
+
         var items = new List<ScanViewImportItem>();
         foreach (var zoom in package.Zooms)
         {
@@ -62,6 +67,18 @@ internal static class ScanViewImportPlanner
         }
 
         return (Convert.ToHexStringLower(hash.GetHashAndReset()), size);
+    }
+
+    /// <summary>Why the manifest cannot be imported as one transaction (an id or a panel's photo named twice), or null.</summary>
+    private static string? Duplicates(ScanViewPackage package)
+    {
+        var ids = package.Zooms.Select(z => z.Id).Concat(package.Mesh is null ? [] : [package.Mesh.Id])
+            .Concat(package.Zooms.SelectMany(z => z.Files).Concat(package.Mesh?.Files ?? []).Select(f => f.Id))
+            .ToList();
+        var photos = package.Zooms.Select(z => (z.PanelId, Photo: z.PhotoSha256.ToLowerInvariant())).ToList();
+        return ids.Count != ids.Distinct().Count() || photos.Count != photos.Distinct().Count()
+            ? "the manifest names an id, or a panel's photo, more than once"
+            : null;
     }
 
     private static async Task<ScanViewImportItem> ItemAsync(
