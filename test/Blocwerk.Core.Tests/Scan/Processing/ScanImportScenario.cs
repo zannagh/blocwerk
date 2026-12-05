@@ -63,12 +63,17 @@ internal sealed class ScanImportScenario : IDisposable
 
     public ScanJobDocument Job { get; private set; } = null!;
 
-    public static async Task<ScanImportScenario> CreateAsync(WallTestHarness harness)
+    public static async Task<ScanImportScenario> CreateAsync(WallTestHarness harness, bool start = true)
     {
         var wall = await ScanUpdateWall.SeedAsync(harness);
         var scenario = new ScanImportScenario(harness, wall);
         scenario.Actors.Actors = new WallRefreshActors(null!, null!, wall.Service, wall.Sessions, null);
         await scenario.SeedScanAsync();
+        if (!start)
+        {
+            return scenario;
+        }
+
         scenario.JobId = await scenario.Service.StartAsync(wall.WallId, scenario.ScanId, null, CancellationToken.None);
         scenario.Job = new ScanJobFiles(scenario.Files).Read(await scenario.JobAsync());
         return scenario;

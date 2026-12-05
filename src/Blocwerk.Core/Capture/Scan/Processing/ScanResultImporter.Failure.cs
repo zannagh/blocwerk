@@ -3,6 +3,8 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Capture.Scan.Processing;
@@ -16,24 +18,31 @@ public sealed partial class ScanResultImporter
     /// <summary>Appended to the reason when the result is kept.</summary>
     public const string KeptHint = " The result is kept: Retry imports it again.";
 
-    private async Task FailAsync(BlocwerkDbContext db, WallCapture capture, GpuJob job, Exception ex)
+    private async Task FailAsync(BlocwerkDbContext db, WallCapture capture, GpuJob job, string stored, Exception ex)
     {
         var refused = ex is InvalidDataException;
-        var reason = refused ? $"the result was refused: {ex.Message}" : ex.Message;
-        var dropped = refused ? job.ResultPath : null;
-        if (refused)
-        {
-            job.Status = GpuJobStatus.Failed;
-            job.Error = Clip(reason, 2048);
-            job.ResultPath = null;
-        }
-
+        var reason = refused ? $"the result was refused: {ex.Message}"
+            : ex is UserFacingException or InvalidOperationException or IOException ? ex.Message
+            : $"the import stopped unexpectedly ({ex.GetType().Name}: {ex.Message})";
+        db.Entry(job).State = EntityState.Detached;
         capture.Status = WallCaptureStatus.ProcessingFailed;
         capture.Stage = Clip($"Processing failed: {reason}{(refused ? string.Empty : KeptHint)}", 200);
         capture.Error = Clip(reason, 2048);
         await db.SaveChangesAsync(CancellationToken.None);
-        files.Delete(dropped);
-        logger.LogWarning("Scan {ScanId}: the result of job {JobId} was not imported: {Reason}", capture.Id, job.Id, reason);
+
+        // Only the result that was refused goes: a newer one uploaded meanwhile is left alone.
+        var error = Clip(reason, 2048);
+        if (refused && await db.GpuJobs.Where(j => j.Id == job.Id && j.ResultPath == stored)
+                .ExecuteUpdateAsync(
+                    s => s.SetProperty(j => j.Status, GpuJobStatus.Failed)
+                        .SetProperty(j => j.Error, error)
+                        .SetProperty(j => j.ResultPath, (string?)null),
+                    CancellationToken.None) > 0)
+        {
+            files.Delete(stored);
+        }
+
+        logger.LogWarning(ex, "Scan {ScanId}: the result of job {JobId} was not imported: {Reason}", capture.Id, job.Id, reason);
     }
 
     private static string Clip(string text, int max) => text.Length <= max ? text : text[..max];

@@ -159,8 +159,15 @@ public static class ScanResultUnpacker
         Require(entry.Length <= MaxDocumentBytes, $"{entry.FullName} is too large.");
         await using var input = entry.Open();
         using var buffer = new MemoryStream();
-        await input.CopyToAsync(buffer, ct);
-        Require(buffer.Length <= MaxDocumentBytes, $"{entry.FullName} is too large.");
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await input.ReadAsync(chunk, ct)) > 0)
+        {
+            // Stops at the cap whatever the entry's header claims.
+            Require(buffer.Length + read <= MaxDocumentBytes, $"{entry.FullName} is too large.");
+            buffer.Write(chunk, 0, read);
+        }
+
         return buffer.ToArray();
     }
 

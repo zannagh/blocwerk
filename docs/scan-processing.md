@@ -69,6 +69,10 @@ model.json      the wall's active 3D model (the WallGeometryDocument JSON, as st
 | `requestedBy` | the user id of the admin who pressed the button; the import acts as this person |
 | `options.placeByMarkers` | run the pipeline with `--place-by-markers` |
 
+The photos are checked against the wall's panels when processing starts: each must be on one of the wall's live panels,
+and every live panel needs a photo (the update replaces every panel's picture). A package photo may be HEIC or JPEG;
+the server does not convert it. The pipeline writes each photo of the job as JPEG, `photos/<name>.jpg`, into the result.
+
 Fields not listed here may appear later; a runner ignores them.
 
 ## Scan files (runner routes)
@@ -168,3 +172,8 @@ Browser session or a personal key with write access.
 Retry (`process` on a failed scan) imports the kept result again without a new run when the import failed for a reason
 outside the result (another update was open, the admin's rights) and the wall's model and the chosen photos are still the
 job's; otherwise it queues a new job.
+
+A Retry and a result uploaded by hand act as the admin who presses Retry or uploads: the import runs as that person and
+the job's `requestedBy` becomes them (so a job whose starter lost their rights is not a dead end). An import that stops for
+any other reason fails the scan with that reason and keeps the result; a scan left Importing when the server stopped is
+marked failed at the next start (and by the regular sweep), its result kept for Retry.

@@ -31,8 +31,11 @@ public sealed partial class ScanResultImporter(
 
     private readonly ScanJobFiles jobFiles = new(files);
 
-    /// <summary>Imports the delivered result of scan job <paramref name="jobId"/>.</summary>
-    public async Task<ScanImportOutcome> ImportAsync(Guid jobId, CancellationToken ct)
+    /// <summary>
+    /// Imports the delivered result of scan job <paramref name="jobId"/>, acting as <paramref name="actingUserId"/> when given
+    /// (the admin who retries or uploads by hand; recorded as the job's <c>requestedBy</c>), else as the admin who started it.
+    /// </summary>
+    public async Task<ScanImportOutcome> ImportAsync(Guid jobId, CancellationToken ct, Guid? actingUserId = null)
     {
         Guid scanId;
         await using (var db = await dbContextFactory.CreateDbContextAsync(ct))
@@ -42,10 +45,10 @@ public sealed partial class ScanResultImporter(
                 ?? throw new ScanUploadException(ScanUploadException.NotFound, "There is no such scan job.");
         }
 
-        return await CaptureImportLocks.RunAsync(scanId, () => ImportLockedAsync(jobId, ct), ct);
+        return await CaptureImportLocks.RunAsync(scanId, () => ImportLockedAsync(jobId, actingUserId, ct), ct);
     }
 
-    private async Task<ScanImportOutcome> ImportLockedAsync(Guid jobId, CancellationToken ct)
+    private async Task<ScanImportOutcome> ImportLockedAsync(Guid jobId, Guid? actingUserId, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var job = await db.GpuJobs.IgnoreQueryFilters().FirstAsync(j => j.Id == jobId, ct);
@@ -67,7 +70,7 @@ public sealed partial class ScanResultImporter(
         var folder = jobFiles.UnpackFolder(capture.Id, job.Id);
         try
         {
-            var refreshId = await RunImportAsync(db, job, stored, folder, ct);
+            var refreshId = await RunImportAsync(db, job, stored, folder, actingUserId, ct);
             capture.Status = WallCaptureStatus.Imported;
             capture.Stage = ImportedStage;
             job.InstalledAt = DateTimeOffset.UtcNow;
@@ -76,9 +79,11 @@ public sealed partial class ScanResultImporter(
             logger.LogInformation("Scan {ScanId}: result of job {JobId} imported, update run {RefreshId}", capture.Id, job.Id, refreshId);
             return new ScanImportOutcome(capture.Id, job.Id, capture.Status, capture.Stage, refreshId);
         }
-        catch (Exception ex) when (ex is UserFacingException or InvalidDataException or InvalidOperationException or IOException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            await FailAsync(db, capture, job, ex);
+            // Anything (a malformed file the importer trips over included) fails the scan with its reason: it never stays
+            // Importing, which would block the wall's other scans. A cancelled import is reset by the sweep.
+            await FailAsync(db, capture, job, stored, ex);
             return new ScanImportOutcome(capture.Id, job.Id, capture.Status, capture.Stage, null);
         }
         finally
@@ -87,9 +92,15 @@ public sealed partial class ScanResultImporter(
         }
     }
 
-    private async Task<Guid> RunImportAsync(BlocwerkDbContext db, GpuJob job, string stored, string folder, CancellationToken ct)
+    private async Task<Guid> RunImportAsync(BlocwerkDbContext db, GpuJob job, string stored, string folder, Guid? actingUserId, CancellationToken ct)
     {
         var document = jobFiles.Read(job);
+        if (actingUserId is { } acting && acting != document.RequestedBy)
+        {
+            document = document with { RequestedBy = acting };
+            jobFiles.Keep(document);
+        }
+
         await EnsureStillValidAsync(db, job.WallId, document, ct);
         var path = files.ResolvePhysicalPath(stored) is { } p && File.Exists(p) ? p : throw new InvalidDataException("The result file is gone.");
         await ScanResultUnpacker.UnpackAsync(path, folder, document, ct);

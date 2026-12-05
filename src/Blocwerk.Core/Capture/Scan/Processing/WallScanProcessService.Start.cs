@@ -22,6 +22,7 @@ public sealed partial class WallScanProcessService
     {
         var db = await OpenForAdminAsync(wallId, ct);
         (Guid JobId, bool Reimport) started;
+        var actingUserId = db.CurrentUserId;
         await using (db)
         {
             started = await CaptureImportLocks.RunAsync(scanId, () => StartLockedAsync(db, wallId, scanId, photos, ct), ct);
@@ -29,7 +30,7 @@ public sealed partial class WallScanProcessService
 
         if (started.Reimport)
         {
-            await Importer().ImportAsync(started.JobId, CancellationToken.None);
+            await Importer().ImportAsync(started.JobId, CancellationToken.None, actingUserId);
         }
 
         return started.JobId;
@@ -52,6 +53,7 @@ public sealed partial class WallScanProcessService
         }
 
         var chosen = ScanJobPhotos.Choose(manifest, photos);
+        await EnsurePhotosFitPanelsAsync(db, wallId, chosen, ct);
         var job = await BuildJobAsync(wallId, scanId, model!, chosen, db.CurrentUserId, ct);
         try
         {

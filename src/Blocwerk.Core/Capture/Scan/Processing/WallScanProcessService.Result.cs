@@ -27,7 +27,7 @@ public sealed partial class WallScanProcessService
 
     public async Task<ScanImportOutcome> UploadResultAsync(Guid wallId, Guid scanId, Stream body, CancellationToken ct)
     {
-        var (job, document) = await JobForUploadAsync(wallId, scanId, ct);
+        var (job, document, uploader) = await JobForUploadAsync(wallId, scanId, ct);
         string stored;
         try
         {
@@ -47,11 +47,11 @@ public sealed partial class WallScanProcessService
         }
 
         logger.LogInformation("Scan {ScanId} on wall {WallId}: result for job {JobId} uploaded by hand ({Bytes} bytes)", scanId, wallId, job.Id, bytes);
-        return await Importer().ImportAsync(job.Id, CancellationToken.None);
+        return await Importer().ImportAsync(job.Id, CancellationToken.None, uploader);
     }
 
     /// <summary>The scan's current job and its <c>job.json</c>, when a result may be uploaded for it.</summary>
-    private async Task<(GpuJob Job, ScanJobDocument Document)> JobForUploadAsync(Guid wallId, Guid scanId, CancellationToken ct)
+    private async Task<(GpuJob Job, ScanJobDocument Document, Guid Uploader)> JobForUploadAsync(Guid wallId, Guid scanId, CancellationToken ct)
     {
         await using var db = await OpenForAdminAsync(wallId, ct);
         var (capture, _) = await LoadAsync(db, wallId, scanId, ct);
@@ -71,7 +71,7 @@ public sealed partial class WallScanProcessService
 
         try
         {
-            return (job, new ScanJobFiles(files).Read(job));
+            return (job, new ScanJobFiles(files).Read(job), db.CurrentUserId);
         }
         catch (InvalidDataException)
         {
@@ -87,7 +87,7 @@ public sealed partial class WallScanProcessService
         {
             await ScanResultUnpacker.UnpackAsync(files.ResolvePhysicalPath(stored)!, folder, document, ct);
         }
-        catch (InvalidDataException ex)
+        catch (Exception ex) when (ex is InvalidDataException or IOException or ArgumentException)
         {
             files.Delete(stored);
             throw new ScanUploadException(ScanUploadException.Unprocessable, $"The result was refused: {ex.Message}");

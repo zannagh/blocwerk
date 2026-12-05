@@ -35,6 +35,7 @@ public sealed partial class GpuJobQueue
         await RetryUnfinishedAsync(db, now, ct);
         await RetryPendingPreviewsAsync(now, ct);
         await RefreshWaitingAsync(db, ct);
+        await ResetStuckScanImportsAsync(db, ct);
         return expired.Count;
     }
 

@@ -15,6 +15,9 @@ namespace Blocwerk.Core.Runners;
 /// </summary>
 public sealed partial class GpuJobQueue
 {
+    /// <summary>The line of a scan whose import was interrupted.</summary>
+    internal const string InterruptedStage = "Processing failed: the import was interrupted. The result is kept: Retry imports it again.";
+
     /// <summary>
     /// Readies a scan job to be queued by the caller's own save, in one transaction with its scan's state (so a failure
     /// never leaves a job on a scan that does not say so). Call <see cref="WakeRunners"/> after the save.
@@ -86,5 +89,31 @@ public sealed partial class GpuJobQueue
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Scans left Importing with no import running (the server stopped mid-import, or an import was cancelled): failed with
+    /// that reason, their result kept for Retry. Runs with every sweep, the first at startup; a running import holds the
+    /// scan's lock and is left alone.
+    /// </summary>
+    internal async Task ResetStuckScanImportsAsync(BlocwerkDbContext db, CancellationToken ct)
+    {
+        var importing = await db.WallCaptures.IgnoreQueryFilters().AsNoTracking()
+            .Where(c => c.GeometryMode == WallCaptureGeometryMode.Device && c.Status == WallCaptureStatus.Importing)
+            .Select(c => c.Id).ToListAsync(ct);
+        foreach (var scanId in importing.Where(id => !Capture.Replay.CaptureImportLocks.Has(id)))
+        {
+            var reset = await db.WallCaptures.IgnoreQueryFilters()
+                .Where(c => c.Id == scanId && c.Status == WallCaptureStatus.Importing)
+                .ExecuteUpdateAsync(
+                    s => s.SetProperty(c => c.Status, WallCaptureStatus.ProcessingFailed)
+                        .SetProperty(c => c.Stage, InterruptedStage)
+                        .SetProperty(c => c.Error, "the import was interrupted"),
+                    ct);
+            if (reset > 0)
+            {
+                logger.LogWarning("Scan {ScanId}: its import was interrupted; marked failed, the result is kept", scanId);
+            }
+        }
     }
 }
