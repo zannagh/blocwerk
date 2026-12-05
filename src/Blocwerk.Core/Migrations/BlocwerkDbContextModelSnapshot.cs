@@ -3887,9 +3887,14 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("TextureWidth")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("UpdateSessionId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("GeometryModelId")
+                    b.HasIndex("GeometryModelId");
+
+                    b.HasIndex("UpdateSessionId")
                         .IsUnique();
 
                     b.ToTable("WallScanMeshes");
@@ -5607,7 +5612,14 @@ namespace Blocwerk.Core.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Blocwerk.Core.Entities.WallUpdateSession", "UpdateSession")
+                        .WithMany()
+                        .HasForeignKey("UpdateSessionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.Navigation("GeometryModel");
+
+                    b.Navigation("UpdateSession");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallScanZoom", b =>

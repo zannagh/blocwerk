@@ -89,10 +89,11 @@ internal static class AssetFileLookups
     public static async Task<ResolvedAsset?> ScanFileAsync(
         BlocwerkDbContext db, ICaptureFileStore files, Guid wallId, byte[] sha, CancellationToken ct)
     {
+        var mesh = await Services.ScanView.ScanViewLiveMesh.IdAsync(db, wallId, ct);
         var row = await db.WallScanFiles.AsNoTracking()
             .Where(f => f.Sha256 == sha
                 && ((f.Zoom != null && f.Zoom.Panel.WallId == wallId && f.Zoom.Panel.PhotoSha256 == f.Zoom.PhotoSha256)
-                    || (f.Mesh != null && f.Mesh.GeometryModel.WallId == wallId && f.Mesh.GeometryModel.IsActive)))
+                    || (mesh != null && f.MeshId == mesh)))
             .Select(f => new { f.Id, f.StoredPath, f.ContentType, f.SizeBytes })
             .FirstOrDefaultAsync(ct);
         return row is null

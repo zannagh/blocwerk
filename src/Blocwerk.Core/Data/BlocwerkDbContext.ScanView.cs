@@ -28,7 +28,9 @@ public partial class BlocwerkDbContext
         modelBuilder.Entity<WallScanMesh>(entity =>
         {
             entity.HasOne(m => m.GeometryModel).WithMany().HasForeignKey(m => m.GeometryModelId).OnDelete(DeleteBehavior.Cascade);
-            entity.HasIndex(m => m.GeometryModelId).IsUnique();
+            entity.HasOne(m => m.UpdateSession).WithMany().HasForeignKey(m => m.UpdateSessionId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(m => m.GeometryModelId);
+            entity.HasIndex(m => m.UpdateSessionId).IsUnique();
         });
 
         modelBuilder.Entity<WallScanFile>(entity =>
