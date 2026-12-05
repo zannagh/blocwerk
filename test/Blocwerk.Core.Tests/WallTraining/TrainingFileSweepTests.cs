@@ -25,7 +25,7 @@ public sealed class TrainingFileSweepTests : IDisposable
             File.SetLastWriteTimeUtc(s.Store.Files.ResolvePhysicalPath(name)!, DateTime.UtcNow.AddDays(-3));
         }
 
-        var removed = await new TrainingFileSweep(h.DbContextFactory, s.Store).SweepAsync(CancellationToken.None);
+        var removed = await new TrainingFileSweep(h.RootContextFactory, s.Store).SweepAsync(CancellationToken.None);
 
         Assert.Equal(1, removed);
         var left = s.Store.Files.ListFiles().Select(f => f.Name).ToHashSet();
