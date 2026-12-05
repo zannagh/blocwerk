@@ -30,6 +30,6 @@ internal static class WallLessEntities
         typeof(GpuRunner),
 
         // Wall Training: a person's own photos, and who may upload them. Access is decided by TrainingGate.
-        typeof(TrainingAccess), typeof(TrainingProject),
+        typeof(TrainingAccess), typeof(TrainingProject), typeof(TrainingBundle),
     };
 }

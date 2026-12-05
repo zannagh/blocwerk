@@ -81,9 +81,15 @@ public sealed partial class TrainingProjectService(
         return ChangeDraftAsync(projectId, p => rights.ApplyTo(p, clock.GetUtcNow()), ct);
     }
 
-    public async Task<bool> DeleteAsync(Guid projectId, CancellationToken ct = default)
+    public Task<bool> DeleteAsync(Guid projectId, CancellationToken ct = default) =>
+        TrainingConflicts.RetryOnceAsync(() => DeleteOnceAsync(projectId, ct));
+
+    private async Task<bool> DeleteOnceAsync(Guid projectId, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+
+        // One serializable transaction with the reads: a first confirm committing meanwhile is seen here or fails itself.
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var user = await gate.OwnerAsync(db);
         var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct);
         if (project is null)
@@ -91,9 +97,22 @@ public sealed partial class TrainingProjectService(
             return false;
         }
 
-        db.TrainingProjects.Remove(project);
+        // A project with confirmed versions is withdrawn instead (again on a withdrawn one, which finds nothing more):
+        // its files go, its ids, hashes and dates stay, so later exports can name what to drop.
+        List<string?> files;
+        if (project.State == TrainingProjectState.Withdrawn || await db.TrainingBundles.AnyAsync(b => b.ProjectId == projectId, ct))
+        {
+            files = await TrainingWithdrawal.StripAsync(db, project, clock.GetUtcNow(), ct);
+        }
+        else
+        {
+            files = [project.ImageFile, project.PreviewFile];
+            db.TrainingProjects.Remove(project);
+        }
+
         await db.SaveChangesAsync(ct);
-        DeleteFiles(projectId, [project.ImageFile, project.PreviewFile]);
+        await transaction.CommitAsync(ct);
+        DeleteFiles(projectId, files.OfType<string>());
         return true;
     }
 
@@ -114,14 +133,24 @@ public sealed partial class TrainingProjectService(
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var user = await gate.EnabledOwnerAsync(db, ct);
         var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct);
-        if (project is null || project.State == TrainingProjectState.Withdrawn)
+        // Name and source are frozen with each confirmed version: they change only on a draft.
+        if (project is null || project.State != TrainingProjectState.Draft)
         {
             return false;
         }
 
         change(project);
         project.UpdatedAt = clock.GetUtcNow();
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Changed meanwhile (withdrawn, confirmed or renamed from another page): this change is not written.
+            return false;
+        }
+
         return true;
     }
 

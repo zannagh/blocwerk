@@ -66,11 +66,40 @@ public static class TrainingAreaRules
     public static IReadOnlyList<TrainingPoint> Outline(TrainingHold hold) =>
         [.. HoldShapePolygon.Of(TrainingHoldMapper.ToHold(hold, Guid.Empty)).Select(p => new TrainingPoint(p.X, p.Y))];
 
-    /// <summary>Whether a hold's outline touches the area: a point of either lies inside the other.</summary>
+    /// <summary>
+    /// Whether a hold's outline touches the area: a point of either lies inside the other, or their edges cross (a long
+    /// thin hold lying across an area has neither).
+    /// </summary>
     public static bool Overlaps(TrainingArea area, IReadOnlyList<TrainingPoint> shape)
     {
         var ring = shape.Select(p => new P2(p.X, p.Y)).ToArray();
-        return shape.Any(p => Contains(area, p)) || (ring.Length >= 3 && area.Points.Any(p => ShapeGeometry.Contains(ring, new P2(p.X, p.Y))));
+        return shape.Any(p => Contains(area, p))
+            || (ring.Length >= 3 && area.Points.Any(p => ShapeGeometry.Contains(ring, new P2(p.X, p.Y))))
+            || EdgesCross(area.Points, shape);
+    }
+
+    private static bool EdgesCross(IReadOnlyList<TrainingPoint> a, IReadOnlyList<TrainingPoint> b)
+    {
+        for (var i = 0; i < a.Count; i++)
+        {
+            var (p1, p2) = (a[i], a[(i + 1) % a.Count]);
+            for (var j = 0; j < b.Count; j++)
+            {
+                if (Cross(p1, p2, b[j], b[(j + 1) % b.Count]))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // Proper crossing of the segments p1-p2 and q1-q2.
+    private static bool Cross(TrainingPoint p1, TrainingPoint p2, TrainingPoint q1, TrainingPoint q2)
+    {
+        static double Side(TrainingPoint a, TrainingPoint b, TrainingPoint c) => ((b.X - a.X) * (c.Y - a.Y)) - ((b.Y - a.Y) * (c.X - a.X));
+        return Side(p1, p2, q1) * Side(p1, p2, q2) < 0 && Side(q1, q2, p1) * Side(q1, q2, p2) < 0;
     }
 
     // A detector outline may have more points than an area may (up to 96): every n-th point keeps its shape.

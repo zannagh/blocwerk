@@ -100,7 +100,9 @@ public sealed class TrainingDetectionRunner(
     {
         await using var db = dbContextFactory.CreateDbContext();
         var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId, ct);
-        if (project is null)
+
+        // Withdrawn or deleted meanwhile: nothing may be written into it.
+        if (project is null || project.State != TrainingProjectState.Draft)
         {
             return;
         }
@@ -121,7 +123,7 @@ public sealed class TrainingDetectionRunner(
     private async Task FailAsync(Guid projectId, string message, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
-        await db.TrainingProjects.Where(p => p.Id == projectId)
+        await db.TrainingProjects.Where(p => p.Id == projectId && p.State == TrainingProjectState.Draft)
             .ExecuteUpdateAsync(
                 s => s.SetProperty(p => p.DetectionState, TrainingDetectionState.Failed).SetProperty(p => p.DetectionError, message),
                 ct);

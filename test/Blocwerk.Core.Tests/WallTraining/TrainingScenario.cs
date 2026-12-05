@@ -14,7 +14,7 @@ using NSubstitute;
 namespace Blocwerk.Core.Tests.WallTraining;
 
 /// <summary>A wall with an instance administrator, a switched-on user and one who is not, over a private file folder.</summary>
-internal sealed class TrainingScenario : IDisposable
+internal sealed partial class TrainingScenario : IDisposable
 {
     private readonly string folder = Path.Combine(Path.GetTempPath(), "blocwerk-training-tests", Guid.NewGuid().ToString("N"));
 
@@ -78,7 +78,8 @@ internal sealed class TrainingScenario : IDisposable
 
     public TrainingAccessService Access(TrainingGate? gate = null) => new(Harness.DbContextFactory, gate ?? Gate());
 
-    public TrainingProjectService Projects(TrainingGate? gate = null, ITrainingDetectionQueue? detections = null) =>
+    public TrainingProjectService Projects(
+        TrainingGate? gate = null, ITrainingDetectionQueue? detections = null) =>
         new(
             Harness.DbContextFactory,
             gate ?? Gate(),

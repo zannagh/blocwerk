@@ -4,8 +4,10 @@
 using System.Data.Common;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.WallTraining;
+using Blocwerk.Core.WallTraining.Bundles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -59,6 +61,135 @@ public sealed class TrainingRaceTests : IDisposable
         Assert.Equal(1, await check.TrainingAccesses.CountAsync(a => a.UserId == s.Stranger.Id));
     }
 
+    [Fact]
+    public async Task AConfirmFromAnotherTabDuringAWithdrawal_LeavesNoFile()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.ReadyAsync();
+        await s.Bundles().ConfirmAsync(id, await s.StampAsync(id));
+        await s.Bundles().EditAgainAsync(id);
+        var stamp = await s.StampAsync(id);
+        var other = new BeforeSave(async () =>
+        {
+            try
+            {
+                await s.Bundles().ConfirmAsync(id, stamp);
+            }
+            catch (Exception)
+            {
+                // Refused by the withdrawal's transaction: fine, nothing of it may stay.
+            }
+        });
+        var withdrawing = new TrainingBundleService(
+            new InterceptedFactory(h.DbContextFactory.ConnectionString, other), s.Gate(), s.Store, NullLogger<TrainingBundleService>.Instance);
+
+        Assert.True(await withdrawing.WithdrawAsync(id));
+
+        Assert.True(other.Ran);
+        Assert.Equal(0, s.StoredFiles());
+        await using var db = h.CreateContext();
+        Assert.All(await db.TrainingBundles.ToListAsync(), b => Assert.True(b.WithdrawnAt is not null && b.File.Length == 0));
+    }
+
+    [Fact]
+    public async Task AFirstConfirmFromAnotherTabDuringADelete_LeavesNoFile()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.ReadyAsync();
+        var stamp = await s.StampAsync(id);
+        var other = new BeforeSave(async () =>
+        {
+            try
+            {
+                await s.Bundles().ConfirmAsync(id, stamp);
+            }
+            catch (Exception)
+            {
+                // Refused by the delete's transaction.
+            }
+        });
+        var projects = new TrainingProjectService(
+            new InterceptedFactory(h.DbContextFactory.ConnectionString, other), s.Gate(), new TrainingQuota(s.Settings),
+            new TrainingImageIntake(s.Settings), s.Store, s.Slots, NullLogger<TrainingProjectService>.Instance);
+
+        Assert.True(await projects.DeleteAsync(id));
+
+        Assert.True(other.Ran);
+        Assert.Equal(0, s.StoredFiles());
+    }
+
+    [PostgresFact]
+    public async Task OnPostgres_AConfirmCommittingDuringAWithdrawal_MakesTheWithdrawalTryAgain()
+    {
+        using var pg = new WallTestHarness(PostgresTestDatabase.Create());
+        using var s = await TrainingScenario.SeedAsync(pg);
+        var id = await s.ReadyAsync();
+        await s.Bundles().ConfirmAsync(id, await s.StampAsync(id));
+        await s.Bundles().EditAgainAsync(id);
+        var stamp = await s.StampAsync(id);
+        var version = 0;
+
+        // The withdrawal has read the project and its versions; the other tab's confirm commits before it saves.
+        var paused = new BeforeSave(async () => version = await s.Bundles().ConfirmAsync(id, stamp));
+        var withdrawing = new TrainingBundleService(
+            new InterceptedFactory(pg.DbContextFactory.ConnectionString, paused), s.Gate(), s.Store, NullLogger<TrainingBundleService>.Instance);
+
+        Assert.True(await withdrawing.WithdrawAsync(id));
+
+        Assert.Equal(2, version);
+        Assert.NotNull(paused.Failure);
+        Assert.True(TrainingConflicts.IsConflict(paused.Failure));
+        Assert.Equal(0, s.StoredFiles());
+        await using var db = pg.CreateContext();
+        Assert.Equal(2, await db.TrainingBundles.CountAsync(b => b.WithdrawnAt != null && b.File == string.Empty));
+    }
+
+    [PostgresFact]
+    public async Task OnPostgres_AConfirmLosingToAWithdrawal_FailsWithAConflict_AndLeavesNoFile()
+    {
+        using var pg = new WallTestHarness(PostgresTestDatabase.Create());
+        using var s = await TrainingScenario.SeedAsync(pg);
+        var id = await s.ReadyAsync();
+        var stamp = await s.StampAsync(id);
+
+        // The confirm has built and stored its zip; the withdrawal commits before the confirm saves its rows.
+        var paused = new BeforeSave(async () => await s.Bundles().WithdrawAsync(id));
+        var confirming = new TrainingBundleService(
+            new InterceptedFactory(pg.DbContextFactory.ConnectionString, paused), s.Gate(), s.Store, NullLogger<TrainingBundleService>.Instance);
+
+        var lost = await Assert.ThrowsAnyAsync<Exception>(() => confirming.ConfirmAsync(id, stamp));
+
+        Assert.True(TrainingConflicts.IsConflict(lost));
+        Assert.Equal(0, s.StoredFiles());
+        await using var db = pg.CreateContext();
+        Assert.Empty(await db.TrainingBundles.ToListAsync());
+        Assert.Equal(TrainingProjectState.Withdrawn, (await db.TrainingProjects.SingleAsync()).State);
+    }
+
+    [PostgresFact]
+    public Task OnPostgres_ARenameLosingToAWithdrawal_WritesNothing() => RenameLosesToWithdrawalAsync(new WallTestHarness(PostgresTestDatabase.Create()));
+
+    [Fact]
+    public Task ARenameLosingToAWithdrawal_WritesNothing() => RenameLosesToWithdrawalAsync(new WallTestHarness());
+
+    private static async Task RenameLosesToWithdrawalAsync(WallTestHarness harness)
+    {
+        using var _ = harness;
+        using var s = await TrainingScenario.SeedAsync(harness);
+        var id = await s.ReadyAsync();
+        var paused = new BeforeSave(async () => await s.Bundles().WithdrawAsync(id));
+        var renaming = new TrainingProjectService(
+            new InterceptedFactory(harness.DbContextFactory.ConnectionString, paused), s.Gate(), new TrainingQuota(s.Settings),
+            new TrainingImageIntake(s.Settings), s.Store, s.Slots, NullLogger<TrainingProjectService>.Instance);
+
+        Assert.False(await renaming.RenameAsync(id, "my secret gym"));
+
+        Assert.True(paused.Ran);
+        await using var db = harness.CreateContext();
+        var project = await db.TrainingProjects.SingleAsync();
+        Assert.Equal((TrainingProjectState.Withdrawn, TrainingWithdrawal.Title), (project.State, project.Title));
+    }
+
     /// <summary>Contexts over the harness's database with one interceptor in.</summary>
     private sealed class InterceptedFactory(string connectionString, IInterceptor interceptor) : IDbContextFactory<BlocwerkDbContext>
     {
@@ -83,10 +214,18 @@ public sealed class TrainingRaceTests : IDisposable
         }
     }
 
-    /// <summary>Runs something once, right before the first save.</summary>
+    /// <summary>Runs something once, right before the first save, and keeps what a failed save threw.</summary>
     private sealed class BeforeSave(Func<Task> act) : SaveChangesInterceptor
     {
         public bool Ran { get; private set; }
+
+        public Exception? Failure { get; private set; }
+
+        public override Task SaveChangesFailedAsync(DbContextErrorEventData eventData, CancellationToken cancellationToken = default)
+        {
+            Failure ??= eventData.Exception;
+            return Task.CompletedTask;
+        }
 
         public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)

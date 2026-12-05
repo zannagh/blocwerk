@@ -13,6 +13,8 @@ public partial class BlocwerkDbContext
 
     public DbSet<TrainingProject> TrainingProjects => Set<TrainingProject>();
 
+    public DbSet<TrainingBundle> TrainingBundles => Set<TrainingBundle>();
+
     private static void ConfigureWallTraining(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<TrainingAccess>(entity =>
@@ -27,6 +29,18 @@ public partial class BlocwerkDbContext
             entity.HasIndex(p => new { p.OwnerUserId, p.ImageHash });
             entity.Property(p => p.ProposalJson).HasColumnType("text");
             entity.Property(p => p.DraftJson).HasColumnType("text");
+
+            // Every tracked write of a project checks that nobody changed it since it was read: a withdrawal committing
+            // between a rename's read and its save makes the rename fail instead of writing into the withdrawn row.
+            entity.Property(p => p.State).IsConcurrencyToken();
+            entity.Property(p => p.UpdatedAt).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<TrainingBundle>(entity =>
+        {
+            entity.HasOne(b => b.Project).WithMany().HasForeignKey(b => b.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(b => new { b.ProjectId, b.Version }).IsUnique();
+            entity.HasIndex(b => b.ConfirmedAt);
         });
     }
 }
