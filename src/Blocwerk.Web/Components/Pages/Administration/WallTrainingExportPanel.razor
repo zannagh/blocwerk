@@ -1,0 +1,59 @@
+@* The training download: approved versions since a point in time, as bundles, COCO and YOLO. *@
+@using System.Globalization
+@using Blocwerk.Core.WallTraining
+@using Blocwerk.Core.WallTraining.Export
+@inject ITrainingExportService Export
+
+<div class="settings-panel export-panel">
+    <h2>Download for training</h2>
+    <p>Approved versions, as their bundles and as COCO and YOLO with a split by group, credits and a report. Pixels nobody
+        checked are grey there. Withdrawn versions since then are listed with their hashes.</p>
+    <label>
+        Approved or withdrawn since (UTC)
+        <input class="field" type="datetime-local" step="1" @bind="since" @bind:format="yyyy-MM-ddTHH:mm:ss" />
+    </label>
+    <p class="hint">Leave empty for everything. The last download ended at @(last?.Until.ToString("yyyy-MM-dd HH:mm:ss") ?? "–"); start the next one there.</p>
+    <a class="apikey-btn" href="@Href" download>Download</a>
+
+    @if (recent.Count > 0)
+    {
+        <h3>Recent downloads</h3>
+        <ul class="exports">
+            @foreach (var item in recent)
+            {
+                <li>@item.At.ToString("yyyy-MM-dd HH:mm"): @item.Bundles photos, @item.Withdrawn withdrawn
+                    (@(item.Since?.ToString("yyyy-MM-dd HH:mm") ?? "everything") until @item.Until.ToString("yyyy-MM-dd HH:mm:ss"))</li>
+            }
+        </ul>
+    }
+
+    @if (message is not null)
+    {
+        <p role="status">@message</p>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<TrainingExportItem> recent = [];
+    private TrainingExportItem? last;
+    private DateTime? since;
+    private string? message;
+
+    private string Href => since is { } at
+        ? $"/api/wall-training/admin/export?since={Uri.EscapeDataString(DateTime.SpecifyKind(at, DateTimeKind.Utc).ToString("O", CultureInfo.InvariantCulture))}"
+        : "/api/wall-training/admin/export";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            recent = await Export.RecentAsync();
+            last = recent.FirstOrDefault();
+            since = last?.Until.UtcDateTime;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or TrainingRefusedException)
+        {
+            message = ex.Message;
+        }
+    }
+}

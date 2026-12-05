@@ -1,0 +1,17 @@
+.export-panel label {
+    display: grid;
+    gap: 0.35rem;
+    max-width: 22rem;
+}
+
+.exports {
+    padding-left: 1.1rem;
+    display: grid;
+    gap: 0.25rem;
+}
+
+.export-panel .apikey-btn {
+    display: inline-block;
+    margin: 0.25rem 0 0.75rem;
+    text-decoration: none;
+}

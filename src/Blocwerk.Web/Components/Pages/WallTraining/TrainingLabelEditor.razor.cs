@@ -27,6 +27,7 @@ public partial class TrainingLabelEditor
     private bool polling;
     private bool disposed;
     private bool showAreas;
+    private readonly TrainingFocusCursor focus = new();
 
     [Parameter]
     [EditorRequired]
@@ -136,7 +137,27 @@ public partial class TrainingLabelEditor
         message = feedback.Message;
         draft = draft with { Stamp = feedback.Stamp };
         MergeSplit.PageStamp = feedback.Stamp;
+        if (feedback.Accepted)
+        {
+            await RefreshUncheckedAsync(feedback.Stamp);
+        }
     }
+
+    // The list of holds not checked yet after a save (a fixed or deleted hold leaves it). The editor's own holds stay as
+    // they are, and so does the page's stamp: it is the one this save was given.
+    private async Task RefreshUncheckedAsync(int stamp)
+    {
+        if (await Drafts.GetAsync(ProjectId) is not { } fresh || draft is null)
+        {
+            return;
+        }
+
+        draft = draft with { Unchecked = fresh.Unchecked, Labels = fresh.Labels, Stamp = stamp };
+        focus.Follow(draft.Unchecked ?? []);
+    }
+
+    // Steps through the holds nobody checked yet; the editor only looks at each one, nothing changes.
+    private void Step(int by) => focus.Step(draft?.Unchecked ?? [], by);
 
     // Merge, split and their undo saved the draft themselves: the editor shows the saved holds again.
     private Task RestructuredAsync()
