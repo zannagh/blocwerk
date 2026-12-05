@@ -53,4 +53,10 @@ public sealed record TrainingHold
 
     /// <summary>The detector called it a volume (it labels only those, as "white").</summary>
     public bool VolumeHint { get; init; }
+
+    /// <summary>
+    /// The proposed holds this one came from when that is not simply its own id: both after a merge, the one it was cut
+    /// from after a split. Null means its own id.
+    /// </summary>
+    public List<Guid>? Origins { get; init; }
 }

@@ -28,6 +28,19 @@
             </p>
         }
 
+        <div class="layer-switch" role="tablist" aria-label="What to label">
+            <button type="button" role="tab" aria-selected="@(!showAreas ? "true" : "false")" @onclick="() => ShowAreasAsync(false)">Holds</button>
+            <button type="button" role="tab" aria-selected="@(showAreas ? "true" : "false")" @onclick="() => ShowAreasAsync(true)">
+                Areas (@draft.Labels.Areas.Count)
+            </button>
+        </div>
+
+        @if (showAreas)
+        {
+            <TrainingAreaEditor Labels="draft.Labels" Editable="draft.Editable" PhotoUrl="@PhotoUrl" OnSave="SaveAreasAsync" />
+        }
+        else
+        {
         <p class="hint">@holds.Count holds. Fix their outlines and colours, add the ones the detector missed, delete what is not a hold.</p>
         <WallPhotoEditor @ref="editor"
                          WallId="ProjectId"
@@ -38,7 +51,10 @@
                          HoldsOnly="true"
                          BottomToolbar="draft.Editable"
                          ResetToken="resetToken"
+                         MergeSplitOverride="MergeSplit"
+                         OnHoldsRestructured="RestructuredAsync"
                          OnBatchSave="SaveAsync" />
+        }
     }
 
     @if (message is not null)

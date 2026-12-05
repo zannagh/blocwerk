@@ -40,10 +40,13 @@ public static class TrainingDraftEdit
     {
         var holds = draft.Holds.ToList();
         var at = holds.Select((h, i) => (h.Id, i)).ToDictionary(x => x.Id, x => x.i);
+        var touched = new List<TrainingPoint>();
         foreach (var hold in edited)
         {
+            touched.Add(new TrainingPoint(hold.X, hold.Y));
             if (at.TryGetValue(hold.Id, out var index))
             {
+                touched.Add(new TrainingPoint(holds[index].X, holds[index].Y));
                 holds[index] = TrainingHoldMapper.ToLabel(hold, holds[index]);
             }
             else
@@ -54,13 +57,14 @@ public static class TrainingDraftEdit
         }
 
         var gone = deleted.ToHashSet();
+        touched.AddRange(holds.Where(h => gone.Contains(h.Id)).Select(h => new TrainingPoint(h.X, h.Y)));
         holds.RemoveAll(h => gone.Contains(h.Id));
         if (holds.Count > MaxHolds)
         {
             throw new TrainingRefusedException($"A photo can have at most {MaxHolds} holds.");
         }
 
-        return draft with { Holds = holds };
+        return TrainingAreaRules.AfterHoldEdits(draft with { Holds = holds }, touched);
     }
 
     private static bool Sane(Hold hold) =>

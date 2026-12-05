@@ -25,6 +25,7 @@ public partial class TrainingLabelEditor
     private bool stale;
     private bool polling;
     private bool disposed;
+    private bool showAreas;
 
     [Parameter]
     [EditorRequired]
@@ -35,6 +36,9 @@ public partial class TrainingLabelEditor
 
     [Inject]
     private CircuitEditFlush EditFlush { get; set; } = default!;
+
+    [Inject]
+    private TrainingMergeSplitService MergeSplit { get; set; } = default!;
 
     private string PhotoUrl => $"/api/wall-training/projects/{ProjectId}/preview";
 
@@ -120,6 +124,51 @@ public partial class TrainingLabelEditor
         stale = feedback.Stale;
         message = feedback.Message;
         draft = draft with { Stamp = feedback.Stamp };
+    }
+
+    // Merge, split and their undo saved the draft themselves: the editor shows the saved holds again.
+    private Task RestructuredAsync() => LoadAsync();
+
+    private async Task ShowAreasAsync(bool areas)
+    {
+        if (areas && editor?.HasUnsavedChanges == true)
+        {
+            message = "Save or undo the hold changes first.";
+            return;
+        }
+
+        showAreas = areas;
+        message = null;
+        await LoadAsync();
+    }
+
+    private async Task<bool> SaveAreasAsync(IReadOnlyList<TrainingArea> areas, bool wholeImageChecked)
+    {
+        if (draft is null)
+        {
+            return false;
+        }
+
+        TrainingSaveFeedback feedback;
+        try
+        {
+            feedback = TrainingSaveFeedback.From(await Drafts.SaveAreasAsync(ProjectId, draft.Stamp, areas, wholeImageChecked), draft.Stamp);
+        }
+        catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
+        {
+            feedback = TrainingSaveFeedback.Refused(ex.Message, draft.Stamp);
+        }
+
+        stale = feedback.Stale;
+        message = feedback.Accepted ? "Areas saved." : feedback.Message;
+        if (feedback.Accepted)
+        {
+            await LoadAsync();
+        }
+
+        // Called from the area editor through a plain delegate, so this page renders its message and count itself.
+        StateHasChanged();
+        return feedback.Accepted;
     }
 
     private async Task ReloadAsync()

@@ -38,7 +38,11 @@ public sealed class TrainingDetectionTests : IDisposable
         Assert.Equal(0.1, proposal.Holds[0].BoxWidth);
         var draft = TrainingLabels.Parse(project.DraftJson);
         Assert.Null(draft.Model);
-        Assert.Equal(proposal.Holds.Select(x => x.Id), draft.Holds.Select(x => x.Id));
+        // What the detector called a volume is a volume area in the first draft; the proposal keeps it as it was.
+        Assert.Equal([proposal.Holds[0].Id], draft.Holds.Select(x => x.Id));
+        var volume = Assert.Single(draft.Areas);
+        Assert.Equal((proposal.Holds[1].Id, TrainingAreaKind.Volume), (volume.Id, volume.Kind));
+        Assert.True(TrainingAreaRules.Contains(volume, new TrainingPoint(0.6, 0.5)));
         Assert.Equal(1, project.EditStamp);
     }
 

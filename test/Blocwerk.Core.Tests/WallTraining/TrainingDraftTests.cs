@@ -22,11 +22,11 @@ public sealed class TrainingDraftTests : IDisposable
         using var s = await TrainingScenario.SeedAsync(h);
         var id = await DetectedAsync(s);
         var draft = (await s.Drafts().GetAsync(id))!;
-        var (box, volume) = (draft.Labels.Holds[0], draft.Labels.Holds[1]);
+        var (box, other) = (draft.Labels.Holds[0], draft.Labels.Holds[1]);
 
         var moved = TrainingLabelSamples.Hold(0.35, 0.45, box.Id, "red");
         var added = TrainingLabelSamples.Hold(0.8, 0.8);
-        var result = await s.Drafts().SaveAsync(id, draft.Stamp, new TrainingDraftChanges([added], [moved], [volume.Id]));
+        var result = await s.Drafts().SaveAsync(id, draft.Stamp, new TrainingDraftChanges([added], [moved], [other.Id]));
 
         Assert.Equal(new TrainingSaveResult(TrainingSaveOutcome.Saved, draft.Stamp + 1), result);
         var saved = (await s.Drafts().GetAsync(id))!;
@@ -153,7 +153,7 @@ public sealed class TrainingDraftTests : IDisposable
         var id = await s.Projects().CreateAsync(DrawnPhoto.Jpeg());
         var detector = Substitute.For<IHoldDetectionService>();
         detector.DetectHoldsAsync(Arg.Any<byte[]>(), Arg.Any<HoldDetectionParameters?>())
-            .Returns([new DetectedHold(0.3, 0.4, 0.05, null, 0.9, 0.1, 0.08), new DetectedHold(0.6, 0.5, 0.2, "white", 0.7)]);
+            .Returns([new DetectedHold(0.3, 0.4, 0.05, null, 0.9, 0.1, 0.08), new DetectedHold(0.45, 0.5, 0.04, null, 0.8), new DetectedHold(0.75, 0.5, 0.1, "white", 0.7)]);
         await s.Runner(detector).RunAsync(id, CancellationToken.None);
         return id;
     }

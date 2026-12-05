@@ -109,7 +109,7 @@ public sealed class TrainingDetectionRunner(
         if (TrainingLabels.Parse(project.DraftJson).Holds.Count == 0)
         {
             // The first draft is the proposal; a draft the owner already labelled by hand is theirs to keep.
-            project.DraftJson = (TrainingLabels.Parse(project.ProposalJson) with { Model = null }).ToJson();
+            project.DraftJson = TrainingAreaRules.FirstDraft(TrainingLabels.Parse(project.ProposalJson)).ToJson();
             project.EditStamp++;
         }
 
