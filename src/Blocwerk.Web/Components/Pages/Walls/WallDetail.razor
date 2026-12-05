@@ -12,6 +12,7 @@
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 @inject CircuitEditActivity EditActivity
 @inject IWallUpdateSessionService WallUpdateSessions
+@inject Blocwerk.Core.Refresh.IWallRefreshService WallRefreshes
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject ILogger<WallDetail> Logger
@@ -147,8 +148,9 @@ else
                                     <a class="btn-primary update-action" href="/walls/@WallId/update">Update wall</a>
                                 }
                                 @* The step-by-step update is no longer offered. One that is still open can be continued
-                                   (to finish or discard it); its code stays. *@
-                                @if (_openUpdate is not null)
+                                   (to finish or discard it); its code stays. A session an "Update wall" run staged and owns
+                                   is that run's work, not a step-by-step update: never offered here. *@
+                                @if (_openStepByStep)
                                 {
                                     <details class="update-advanced" open>
                                         <summary>Step-by-step update in progress</summary>
@@ -1137,6 +1139,9 @@ else
 
     // The wall's in-flight update, if any — surfaced at the entry point so a second admin joins it.
     private WallUpdateSessionInfo? _openUpdate;
+
+    // The open session is a step-by-step one (no open "Update wall" run owns it), so it may be continued here.
+    private bool _openStepByStep;
     private bool _showLinkTool;
 
     // Whether an editor has declared cross-panel linking done for the generation currently on the
@@ -2159,6 +2164,7 @@ else
     /// </summary>
     private async Task LoadOpenUpdateAsync()
     {
+        _openStepByStep = false;
         if (!_isAdmin)
         {
             _openUpdate = null;
@@ -2168,11 +2174,13 @@ else
         try
         {
             _openUpdate = await WallUpdateSessions.GetOpenSessionAsync(WallId);
+            _openStepByStep = _openUpdate is { } open && !Blocwerk.Core.Refresh.RefreshSessionOwnership.Owns(await WallRefreshes.PeekCurrentAsync(WallId), open.Id);
         }
         catch (Exception ex)
         {
             Logger.LogDebug(ex, "Could not probe the update session of wall {WallId}", WallId);
             _openUpdate = null;
+            _openStepByStep = false;
         }
     }
 
