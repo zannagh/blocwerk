@@ -1,0 +1,116 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Capture.Replay;
+using Blocwerk.Core.Capture.ScanImport;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Refresh;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.Capture.Scan.Processing;
+
+/// <summary>
+/// Turns a scan job's delivered result into the wall's update (<c>docs/scan-processing.md</c>, "After the check"): unpacks
+/// and checks the zip again, then imports it through the real update services acting as the admin who started the job
+/// (<see cref="IWallRefreshActorFactory"/>), never as the wall's owner. Refused when that admin no longer administers the
+/// wall or the wall's model changed; another open update fails the scan but keeps the result for a retry. Runs under the
+/// scan's lock; importing an imported scan again changes nothing.
+/// </summary>
+public sealed partial class ScanResultImporter(
+    IDbContextFactory<BlocwerkDbContext> dbContextFactory,
+    ICaptureFileStore files,
+    IWallRefreshActorFactory actors,
+    ScanUpdateImporter importer,
+    ILogger<ScanResultImporter> logger)
+{
+    public const string ImportingStage = "Preparing the update";
+    public const string ImportedStage = "Update ready for review";
+
+    private readonly ScanJobFiles jobFiles = new(files);
+
+    /// <summary>Imports the delivered result of scan job <paramref name="jobId"/>.</summary>
+    public async Task<ScanImportOutcome> ImportAsync(Guid jobId, CancellationToken ct)
+    {
+        Guid scanId;
+        await using (var db = await dbContextFactory.CreateDbContextAsync(ct))
+        {
+            scanId = await db.GpuJobs.IgnoreQueryFilters().Where(j => j.Id == jobId && j.Kind == GpuJobKind.ProcessScan)
+                .Select(j => (Guid?)j.CaptureId).FirstOrDefaultAsync(ct)
+                ?? throw new ScanUploadException(ScanUploadException.NotFound, "There is no such scan job.");
+        }
+
+        return await CaptureImportLocks.RunAsync(scanId, () => ImportLockedAsync(jobId, ct), ct);
+    }
+
+    private async Task<ScanImportOutcome> ImportLockedAsync(Guid jobId, CancellationToken ct)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        var job = await db.GpuJobs.IgnoreQueryFilters().FirstAsync(j => j.Id == jobId, ct);
+        var capture = await db.WallCaptures.IgnoreQueryFilters().FirstAsync(c => c.Id == job.CaptureId, ct);
+        if (capture.Status == WallCaptureStatus.Imported && job.InstalledAt is not null)
+        {
+            return new ScanImportOutcome(capture.Id, job.Id, capture.Status, capture.Stage, null);
+        }
+
+        if (job is not { Status: GpuJobStatus.Succeeded, ResultPath: { } stored })
+        {
+            throw new ScanUploadException(ScanUploadException.Conflict, "This scan job has no result to import.");
+        }
+
+        capture.Status = WallCaptureStatus.Importing;
+        capture.Stage = ImportingStage;
+        capture.Error = null;
+        await db.SaveChangesAsync(ct);
+        var folder = jobFiles.UnpackFolder(capture.Id, job.Id);
+        try
+        {
+            var refreshId = await RunImportAsync(db, job, stored, folder, ct);
+            capture.Status = WallCaptureStatus.Imported;
+            capture.Stage = ImportedStage;
+            job.InstalledAt = DateTimeOffset.UtcNow;
+            job.Error = null;
+            await db.SaveChangesAsync(CancellationToken.None);
+            logger.LogInformation("Scan {ScanId}: result of job {JobId} imported, update run {RefreshId}", capture.Id, job.Id, refreshId);
+            return new ScanImportOutcome(capture.Id, job.Id, capture.Status, capture.Stage, refreshId);
+        }
+        catch (Exception ex) when (ex is UserFacingException or InvalidDataException or InvalidOperationException or IOException)
+        {
+            await FailAsync(db, capture, job, ex);
+            return new ScanImportOutcome(capture.Id, job.Id, capture.Status, capture.Stage, null);
+        }
+        finally
+        {
+            ScanJobFiles.Drop(folder);
+        }
+    }
+
+    private async Task<Guid> RunImportAsync(BlocwerkDbContext db, GpuJob job, string stored, string folder, CancellationToken ct)
+    {
+        var document = jobFiles.Read(job);
+        await EnsureStillValidAsync(db, job.WallId, document, ct);
+        var path = files.ResolvePhysicalPath(stored) is { } p && File.Exists(p) ? p : throw new InvalidDataException("The result file is gone.");
+        await ScanResultUnpacker.UnpackAsync(path, folder, document, ct);
+        var photos = document.Photos.ToDictionary(p => p.Name, p => (p.Col, p.Row), StringComparer.Ordinal);
+        await using var scope = await actors.CreateAsync(document.RequestedBy, ct);
+        return await importer.ImportAsync(job.WallId, folder, photos, scope.Actors.BigUpdate, document.RequestedBy, ct);
+    }
+
+    /// <summary>The admin who started the job still administers the wall, and the wall's active model is still the job's.</summary>
+    private static async Task EnsureStillValidAsync(BlocwerkDbContext db, Guid wallId, ScanJobDocument document, CancellationToken ct)
+    {
+        if (!(await WallAdminGuard.IsWallAdminAsync(db, wallId, document.RequestedBy, ct)
+              || await AppAdminGuard.IsAppAdminAsync(db, document.RequestedBy, ct)))
+        {
+            throw new UserFacingException("The admin who started processing no longer administers this wall; an admin of the wall should process the scan again.");
+        }
+
+        var model = await db.WallGeometryModels.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(m => m.WallId == wallId && m.IsActive, ct);
+        if (model is null || model.Id != document.ModelId || ScanJobBundle.ModelSha256(model.Json) != document.ModelSha256)
+        {
+            throw new UserFacingException("The wall's 3D model changed since processing started; process the scan again.");
+        }
+    }
+}

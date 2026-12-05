@@ -1,0 +1,53 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Entities;
+
+namespace Blocwerk.Core.Capture.Scan.Processing;
+
+/// <summary>
+/// A scan job's files kept in the scan's folder (<c>derived/</c>): a copy of its <c>job.json</c> (the bundle in the capture
+/// store may go with the queue's clean-up, the job's choices must stay for a result uploaded later), and the folder a result
+/// is unpacked into while it is checked or imported.
+/// </summary>
+public sealed class ScanJobFiles(ICaptureFileStore files)
+{
+    private readonly ScanStorage storage = new(files);
+
+    /// <summary>Keeps <paramref name="job"/>'s <c>job.json</c> with its scan.</summary>
+    public void Keep(ScanJobDocument job)
+    {
+        var path = JobPath(job.ScanId, job.JobId);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, job.ToJson());
+    }
+
+    /// <summary>The job's <c>job.json</c>: the kept copy, else the bundle's; <see cref="InvalidDataException"/> when neither is there.</summary>
+    public ScanJobDocument Read(GpuJob job)
+    {
+        var path = JobPath(job.CaptureId, job.Id);
+        return File.Exists(path) ? ScanJobDocument.Parse(File.ReadAllText(path)) : ScanJobBundle.Read(files, job.BundlePath);
+    }
+
+    /// <summary>A new, unused folder in the scan's folder to unpack a result of <paramref name="jobId"/> into.</summary>
+    public string UnpackFolder(Guid scanId, Guid jobId) =>
+        Path.Combine(storage.Folder(scanId), "derived", "results", $"{jobId:N}-{Guid.NewGuid():N}");
+
+    /// <summary>Deletes an unpack folder; a leftover goes with the scan.</summary>
+    public static void Drop(string folder)
+    {
+        try
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+            // Left in the scan's folder; removing the scan removes it.
+        }
+    }
+
+    private string JobPath(Guid scanId, Guid jobId) => Path.Combine(storage.Folder(scanId), "derived", "jobs", $"{jobId:N}.json");
+}
