@@ -1,5 +1,6 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -54,7 +55,16 @@ public sealed class ChangeJournalExporter
             Entries = entries.Select(ToPackageEntry).ToList(),
             Blobs = blobs,
             BaseMarkers = markers,
+            SourceActiveModelIds = await ActiveModelsAsync(db, markers, cancellationToken),
         };
+    }
+
+    /// <summary>The active 3D model of each wall the package is scoped to.</summary>
+    private static async Task<Dictionary<Guid, Guid?>> ActiveModelsAsync(BlocwerkDbContext db, List<ChangeJournalPackageBaseMarker> markers, CancellationToken ct)
+    {
+        var walls = markers.Where(m => m.ScopeKind == ChangeJournalScopeKind.Wall && m.ScopeId is not null).Select(m => m.ScopeId!.Value).Distinct().ToList();
+        var active = await db.WallGeometryModels.AsNoTracking().Where(m => walls.Contains(m.WallId) && m.IsActive).Select(m => new { m.WallId, m.Id }).ToListAsync(ct);
+        return walls.ToDictionary(w => w, w => active.FirstOrDefault(m => m.WallId == w)?.Id);
     }
 
     private static async Task<List<ChangeJournalPackageBlob>> LoadBlobsAsync(

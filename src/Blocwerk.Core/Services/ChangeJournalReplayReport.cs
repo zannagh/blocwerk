@@ -33,4 +33,5 @@ public sealed record ChangeJournalReplayReport(
     bool DryRun,
     IReadOnlyList<ChangeJournalReplayRow> Rows,
     IReadOnlyList<string> FatalErrors,
-    Guid? ReplayBatchId);
+    Guid? ReplayBatchId,
+    IReadOnlyList<ChangeJournalPreflightIssue>? Preflight = null);
