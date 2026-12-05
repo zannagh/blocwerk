@@ -58,6 +58,7 @@ public static class TrainingHoldMapper
         BoxWidth = before?.BoxWidth,
         BoxHeight = before?.BoxHeight,
         VolumeHint = before?.VolumeHint ?? false,
+        Origins = before?.Origins,
     };
 
     private static List<ShapePoint>? Copy(List<ShapePoint>? points) =>

@@ -31,5 +31,7 @@ public sealed class TrainingServicesTests
         Assert.NotEmpty(provider.GetServices<IHostedService>());
         using var scope = provider.CreateScope();
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<ITrainingProjectService>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<ITrainingDraftService>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<TrainingMergeSplitService>());
     }
 }

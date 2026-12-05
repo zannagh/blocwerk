@@ -22,6 +22,11 @@ public sealed record TrainingLabels
 
     public List<TrainingHold> Holds { get; init; } = [];
 
+    public List<TrainingArea> Areas { get; init; } = [];
+
+    /// <summary>The owner says every hold on the photo, outside the ignore areas, is labelled.</summary>
+    public bool WholeImageChecked { get; init; }
+
     /// <summary>Which model produced a proposal; null on a draft.</summary>
     public TrainingModelInfo? Model { get; init; }
 

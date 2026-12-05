@@ -68,9 +68,7 @@ export async function addHoldAndSave(page, x, y) {
     await clickUntil(page.getByRole('button', { name: 'Add hold' }), async () => {
         await expect(page.getByRole('button', { name: 'Add hold' })).toHaveClass(/is-active/, { timeout: 1000 });
     });
-    // A tap right after the tool switch can land while the editor re-renders (WebKit): tap again only while no change
-    // is pending, so one hold is added, never two.
-    // The cookie notice and the bottom bar lie over the lower part of the window: out of the way, photo in view, tap high.
+    // The cookie notice lies over the lower part of the window: out of the way, and the photo scrolled into view.
     const notice = page.getByRole('button', { name: 'OK', exact: true });
     if (await notice.isVisible()) {
         await notice.click();
@@ -78,6 +76,8 @@ export async function addHoldAndSave(page, x, y) {
 
     const photo = page.locator('.training-editor img.wall-photo');
     const save = page.getByRole('button', { name: /Save Changes/ });
+    // A tap right after the tool switch can land while the editor re-renders: tap again only while no change is
+    // pending, so one hold is added, never two.
     await expect(async () => {
         if (!(await save.isVisible())) {
             await photo.scrollIntoViewIfNeeded();

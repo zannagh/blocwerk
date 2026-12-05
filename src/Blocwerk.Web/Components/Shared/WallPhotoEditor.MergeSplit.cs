@@ -34,7 +34,9 @@ public partial class WallPhotoEditor
     public EventCallback OnHoldsRestructured { get; set; }
 
     [Inject]
-    private IHoldMergeSplitService MergeSplit { get; set; } = default!;
+    private IHoldMergeSplitService InjectedMergeSplit { get; set; } = default!;
+
+    private IHoldMergeSplitService MergeSplit => MergeSplitOverride ?? InjectedMergeSplit;
 
     [Inject]
     private ILogger<WallPhotoEditor> MergeSplitLogger { get; set; } = default!;

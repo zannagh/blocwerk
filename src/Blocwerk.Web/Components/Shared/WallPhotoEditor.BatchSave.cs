@@ -47,6 +47,13 @@ public partial class WallPhotoEditor
                 return true;
             }
 
+            if (MergeSplitOverride is not null)
+            {
+                // A host's own merge and split undo only while nothing was saved since (Wall Training): no button then.
+                mergeTool.LastBatchId = null;
+                splitTool.LastBatchId = null;
+            }
+
             _addedHolds.RemoveAll(added.Contains);
             touched.UnionWith(addedIds);
             _updatedHoldIds.ExceptWith(touched);
