@@ -83,6 +83,17 @@ public class UpdateDiagnosticsScanTests
         Assert.Null(diagnostics.OldHolds.Single(h => h.OldHoldId == Alone).ScanObjection);
     }
 
+    [Fact]
+    public void ANearestDetectionPairedOnlyByAPairTheScanCheckTookApart_IsNoLongerPaired()
+    {
+        var before = Collect(Twin);
+
+        var after = before.WithScanObjections(new Dictionary<Guid, ScanObjectionDiagnostics>(), new HashSet<Guid> { Twin });
+
+        Assert.Equal(NearestDetectionStatus.PairedWithAnother, before.OldHolds.Single(h => h.OldHoldId == Alone).NearestDetection!.Status);
+        Assert.Equal(NearestDetectionStatus.PairAskedByScanCheck, after.OldHolds.Single(h => h.OldHoldId == Alone).NearestDetection!.Status);
+    }
+
     private static UpdateDiagnostics Collect(Guid nearest)
     {
         var panel = new LookPanel(Guid.NewGuid(), 0, 0, [], [], [], []);

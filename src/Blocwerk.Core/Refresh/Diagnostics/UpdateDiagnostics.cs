@@ -31,11 +31,27 @@ public sealed record UpdateDiagnostics(
     /// <summary>Gets when it was written.</summary>
     public DateTimeOffset? WrittenAt { get; init; }
 
-    /// <summary>The same diagnostics with the scan check's objections on the old holds they concern.</summary>
+    /// <summary>
+    /// The same diagnostics with the scan check's objections on the old holds they concern. A nearest detection that was
+    /// paired only by a pair the scan check took apart (<paramref name="apartNewIds"/>) is no longer paired.
+    /// </summary>
     /// <param name="objections">The objections by old hold id.</param>
+    /// <param name="apartNewIds">The detections of the pairs taken apart.</param>
     /// <returns>The diagnostics.</returns>
-    public UpdateDiagnostics WithScanObjections(IReadOnlyDictionary<Guid, ScanObjectionDiagnostics> objections) =>
-        objections.Count == 0
+    public UpdateDiagnostics WithScanObjections(
+        IReadOnlyDictionary<Guid, ScanObjectionDiagnostics> objections, IReadOnlySet<Guid>? apartNewIds = null)
+    {
+        var apart = apartNewIds ?? new HashSet<Guid>();
+        return objections.Count == 0 && apart.Count == 0
             ? this
-            : this with { OldHolds = OldHolds.Select(h => objections.TryGetValue(h.OldHoldId, out var o) ? h with { ScanObjection = o } : h).ToList() };
+            : this with { OldHolds = OldHolds.Select(h => With(h, objections, apart)).ToList() };
+    }
+
+    private static OldHoldDiagnostics With(OldHoldDiagnostics h, IReadOnlyDictionary<Guid, ScanObjectionDiagnostics> objections, IReadOnlySet<Guid> apart)
+    {
+        var hold = objections.TryGetValue(h.OldHoldId, out var o) ? h with { ScanObjection = o } : h;
+        return hold.NearestDetection is { Status: NearestDetectionStatus.PairedWithAnother } n && apart.Contains(n.DetectionId)
+            ? hold with { NearestDetection = n with { Status = NearestDetectionStatus.PairAskedByScanCheck } }
+            : hold;
+    }
 }
