@@ -106,7 +106,9 @@ public sealed partial class ScanResultImporter(
         await ScanResultUnpacker.UnpackAsync(path, folder, document, ct);
         var photos = document.Photos.ToDictionary(p => p.Name, p => (p.Col, p.Row), StringComparer.Ordinal);
         await using var scope = await actors.CreateAsync(document.RequestedBy, ct);
-        return await importer.ImportAsync(job.WallId, folder, photos, scope.Actors.BigUpdate, document.RequestedBy, ct);
+        // This import holds the scan's lock for its whole run (the stuck-import sweep reads it); the cloud store must not take
+        // it again.
+        return await importer.ImportAsync(job.WallId, folder, photos, scope.Actors.BigUpdate, document.RequestedBy, ct, heldScanLock: job.CaptureId);
     }
 
     /// <summary>The admin who started the job still administers the wall, and the wall's active model is still the job's.</summary>
