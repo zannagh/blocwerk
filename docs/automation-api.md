@@ -325,8 +325,11 @@ curl -fsS -X POST -H "$AUTH" --data-binary @scan-view.zip "$BASE/api/v1/admin/sc
 
 * **Replay the journal first.** A zoom is refused unless its panel is on the wall and shows exactly the photo the tiles were made for (same bytes, which the replay brings). The mesh is refused unless its model is the wall's active model here.
 * **All or nothing.** A real import writes nothing while any item is refused. Files are stored first, then every row in one transaction with the package's ids; if anything fails before the commit, every file it stored is deleted again, so nothing half-written is left (should the commit itself fail, the files it left are orphans the capture sweep removes after its grace). A dry run always answers 200; read `fatalErrors` and `items`.
-* **Idempotent.** A zoom or mesh that is here already (same id, or a zoom for the same panel and photo) is reported as already there and left alone, so a package can be sent again after a failure.
-* The mesh is imported without its update session (sessions are not carried); it shows as the wall's mesh as it is. Reverting the replay batch takes the replayed panels away and their zooms with them (they belong to the panels); the mesh stays and is not tied to that batch.
+* **Idempotent.** A zoom or mesh that is here already (same id, same panel and photo or model, same files) is reported as already there and left alone, so a package can be sent again after a failure. A different row under the same id is refused, never overwritten.
+* **The package wins.** A zoom the target has for the same photo under another id (an older tiling; a scan update re-tiles every panel, changed or not) is replaced in the same transaction; its files are deleted once the import committed. The report lists them in `replacedZoomIds`. So the target ends with exactly the zooms the source shows for those photos.
+* **The imported mesh is the live one.** It counts from the import time (the viewer shows a wall's newest applied mesh), so it wins over any mesh the target had; the earlier ones stay as versions.
+* **Limits.** At most 20,000 files, 64 MB each and 1 GB in all (The Attic's scan 3: 401 files, 38 MB); no zip entry, id or photo may be named twice. The route takes a body of up to 1 GB itself (Kestrel's default is about 30 MB); production's edge sets no body limit, only a 30-minute request timeout.
+* The mesh is imported without its update session (sessions are not carried). Reverting the replay batch takes the replayed panels away and their zooms with them (they belong to the panels); the mesh stays and is not tied to that batch.
 * Not carried: the scan's raw upload and its point cloud. The viewer does not use them.
 
 ## Still in the browser

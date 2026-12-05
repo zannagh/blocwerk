@@ -17,8 +17,14 @@ namespace Blocwerk.Core.Services.ScanView.Transfer;
 /// </summary>
 internal static class ScanViewImportPlanner
 {
-    /// <summary>The largest file taken from a package.</summary>
-    public const long MaxFileBytes = 256L * 1024 * 1024;
+    /// <summary>The largest file taken from a package (scan 3 of The Attic: 1.5 MB, the mesh texture).</summary>
+    public const long MaxFileBytes = 64L * 1024 * 1024;
+
+    /// <summary>The most files a package may carry (scan 3 of The Attic, two panels: 401).</summary>
+    public const int MaxFiles = 20_000;
+
+    /// <summary>The most bytes a package may unpack to (scan 3 of The Attic: 38 MB).</summary>
+    public const long MaxTotalBytes = 1024L * 1024 * 1024;
 
     /// <summary>Each zoom and mesh with what an import does with it.</summary>
     /// <param name="db">A context on the target.</param>
@@ -69,16 +75,38 @@ internal static class ScanViewImportPlanner
         return (Convert.ToHexStringLower(hash.GetHashAndReset()), size);
     }
 
-    /// <summary>Why the manifest cannot be imported as one transaction (an id or a panel's photo named twice), or null.</summary>
+    /// <summary>The ids of the wall's zooms the package's zooms replace: another id, made for a photo the package brings tiles for.</summary>
+    /// <param name="db">A context on the target.</param>
+    /// <param name="package">The manifest.</param>
+    /// <param name="adds">The zooms the import adds.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The replaced zooms' ids.</returns>
+    public static async Task<List<Guid>> ReplacedZoomsAsync(BlocwerkDbContext db, ScanViewPackage package, IReadOnlySet<Guid> adds, CancellationToken ct)
+    {
+        var photos = package.Zooms.Where(z => adds.Contains(z.Id)).Select(z => ContentHash.FromHex(z.PhotoSha256)!).ToList();
+        var zooms = await db.WallScanZooms.AsNoTracking().Where(z => z.Panel.WallId == package.WallId).Select(z => new { z.Id, z.PhotoSha256 }).ToListAsync(ct);
+        return zooms.Where(z => !adds.Contains(z.Id) && photos.Any(p => ContentHash.Same(p, z.PhotoSha256))).Select(z => z.Id).ToList();
+    }
+
+    /// <summary>Why the manifest cannot be imported at all (a name used twice, or past the limits), or null.</summary>
     private static string? Duplicates(ScanViewPackage package)
     {
         var ids = package.Zooms.Select(z => z.Id).Concat(package.Mesh is null ? [] : [package.Mesh.Id])
             .Concat(package.Zooms.SelectMany(z => z.Files).Concat(package.Mesh?.Files ?? []).Select(f => f.Id))
             .ToList();
-        var photos = package.Zooms.Select(z => (z.PanelId, Photo: z.PhotoSha256.ToLowerInvariant())).ToList();
-        return ids.Count != ids.Distinct().Count() || photos.Count != photos.Distinct().Count()
-            ? "the manifest names an id, or a panel's photo, more than once"
-            : null;
+        var photos = package.Zooms.Select(z => z.PhotoSha256.ToLowerInvariant()).ToList();
+        var files = package.Zooms.SelectMany(z => z.Files).Concat(package.Mesh?.Files ?? []).ToList();
+        if (ids.Count != ids.Distinct().Count() || photos.Count != photos.Distinct().Count() || files.Count != files.Select(f => f.Entry).Distinct().Count())
+        {
+            return "the manifest names an id, a photo or a zip entry more than once";
+        }
+
+        if (files.Count > MaxFiles || files.Any(f => f.SizeBytes is < 0 or > MaxFileBytes) || files.Sum(f => f.SizeBytes) > MaxTotalBytes)
+        {
+            return $"the package is larger than a scan view can be (at most {MaxFiles} files, {MaxFileBytes / (1024 * 1024)} MB each, {MaxTotalBytes / (1024 * 1024)} MB in all)";
+        }
+
+        return null;
     }
 
     private static async Task<ScanViewImportItem> ItemAsync(
@@ -97,9 +125,12 @@ internal static class ScanViewImportPlanner
 
     private static async Task<(bool Skip, string? Why)> ZoomRefusalAsync(BlocwerkDbContext db, Guid wallId, ScanViewPackageZoom zoom, CancellationToken ct)
     {
-        if (await db.WallScanZooms.AnyAsync(z => z.Id == zoom.Id, ct))
+        if (await db.WallScanZooms.AsNoTracking().FirstOrDefaultAsync(z => z.Id == zoom.Id, ct) is { } here)
         {
-            return (true, "this zoom is here already");
+            return here.PanelId == zoom.PanelId && ContentHash.Same(here.PhotoSha256, ContentHash.FromHex(zoom.PhotoSha256))
+                && await SameFilesAsync(db, f => f.ZoomId == zoom.Id, zoom.Files, ct)
+                ? (true, "this zoom is here already")
+                : (false, $"a different zoom with the id {zoom.Id} is here: not overwritten");
         }
 
         var panel = await db.WallPanels.AsNoTracking().Where(p => p.Id == zoom.PanelId).Select(p => new { p.WallId, p.PhotoSha256 }).FirstOrDefaultAsync(ct);
@@ -114,16 +145,25 @@ internal static class ScanViewImportPlanner
             return (false, $"panel {zoom.PanelId} shows another photo here than the tiles were made for");
         }
 
-        var samePhoto = (await db.WallScanZooms.AsNoTracking().Where(z => z.PanelId == zoom.PanelId).Select(z => z.PhotoSha256).ToListAsync(ct))
-            .Any(s => ContentHash.Same(s, sha));
-        return samePhoto ? (true, "this panel's photo has a zoom here already") : (false, null);
+        // Another zoom for the same photo is replaced by this one (ScanViewImportWriter): the package wins.
+        return (false, null);
+    }
+
+    private static async Task<bool> SameFilesAsync(
+        BlocwerkDbContext db, System.Linq.Expressions.Expression<Func<WallScanFile, bool>> owner, IReadOnlyList<ScanViewPackageFile> files, CancellationToken ct)
+    {
+        var here = await db.WallScanFiles.AsNoTracking().Where(owner).Select(f => new { f.Id, f.Sha256 }).ToListAsync(ct);
+        return here.Count == files.Count
+            && files.All(f => here.Any(h => h.Id == f.Id && string.Equals(ContentHash.ToHex(h.Sha256), f.Sha256, StringComparison.OrdinalIgnoreCase)));
     }
 
     private static async Task<(bool Skip, string? Why)> MeshRefusalAsync(BlocwerkDbContext db, Guid wallId, ScanViewPackageMesh mesh, CancellationToken ct)
     {
-        if (await db.WallScanMeshes.AnyAsync(m => m.Id == mesh.Id, ct))
+        if (await db.WallScanMeshes.AsNoTracking().FirstOrDefaultAsync(m => m.Id == mesh.Id, ct) is { } here)
         {
-            return (true, "this mesh is here already");
+            return here.GeometryModelId == mesh.GeometryModelId && await SameFilesAsync(db, f => f.MeshId == mesh.Id, mesh.Files, ct)
+                ? (true, "this mesh is here already")
+                : (false, $"a different mesh with the id {mesh.Id} is here: not overwritten");
         }
 
         var model = await db.WallGeometryModels.AsNoTracking().Where(m => m.Id == mesh.GeometryModelId).Select(m => new { m.WallId, m.IsActive }).FirstOrDefaultAsync(ct);
@@ -145,6 +185,11 @@ internal static class ScanViewImportPlanner
             if (zip.GetEntry(file.Entry) is not { } entry)
             {
                 return $"{file.Entry} is missing from the package";
+            }
+
+            if (entry.Length != file.SizeBytes)
+            {
+                return $"{file.Entry} is not the file the manifest names (size differs)";
             }
 
             var (sha, size) = await HashAsync(entry, ct);
