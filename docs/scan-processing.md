@@ -1,0 +1,155 @@
+# Processing a received 3D scan: job, runner files, result
+
+What happens after a scan package arrived (`docs/scan-package.md`): a wall admin presses **Process this scan**, the
+server queues a job of kind `process-scan` in the 3D runner queue, a runner on a machine of the wall's owner runs the
+scan pipeline, and one result zip comes back. The server checks the zip and opens the wall's normal update review with
+it. This page is the contract between the server and the runner / pipeline. Version 1; anything not described here is
+refused.
+
+The same result zip can also be uploaded by a wall admin by hand (see "Admin routes"): it is checked the same way.
+
+## Who may do what
+
+| Who | May |
+|---|---|
+| Wall owner, wall admin, site admin | Start processing, download the job bundle, upload a result by hand, retry |
+| Wall moderator | Upload scans only (not start, not upload results) |
+| Runner | Only a runner **owned** by a wall admin and assigned to the wall (`bwr_` key). A runner shared with other walls never gets a `process-scan` job, whatever approvals it has. It reads only the files of the scan its current claim holds, can only deliver a result, and never applies an update |
+
+Only walls with an active 3D model can process scans today: the job carries that model, the result is placed on it.
+
+## Scan states
+
+Stored on the scan's capture (`WallCaptureStatus`), with a line of text in its `Stage`.
+
+| Value | State | Meaning |
+|---|---|---|
+| 11 | Received | The package is complete and checked; it may be processed |
+| 12 | Processing queued | A job waits for a runner (or for a result uploaded by hand) |
+| 13 | Processing | A runner holds the job; `Stage` says the pipeline stage |
+| 14 | Importing | A result was accepted; the update is being prepared |
+| 15 | Imported | The update review is open on the wall (`/walls/{wallId}/update`) |
+| 16 | Processing failed | `Stage` says why; the scan (and a result that passed the check) is kept; Retry starts again |
+
+Received, queued, processing and importing scans count against the wall's limit of waiting scans
+(`MaxWaitingPerWall`); imported and failed ones do not.
+
+## The job bundle (server to runner)
+
+The claim answers as for every kind (`kind: "process-scan"`, `bundleBytes`, `bundleSha256`); the runner downloads the
+bundle with the existing `GET /api/runners/jobs/{jobId}/bundle`. It is a small zip:
+
+```
+job.json
+model.json      the wall's active 3D model (the WallGeometryDocument JSON, as stored), for --wall-model
+```
+
+### job.json
+
+```json
+{
+  "schema": "blocwerk-scan-job/1",
+  "jobId": "1b0c…",
+  "scanId": "6f1e…",
+  "wallId": "a3d2…",
+  "model": { "id": "9c4a…", "file": "model.json", "sha256": "<sha256 of model.json, lowercase hex>" },
+  "photos": [ { "file": "photos/p01.heic", "name": "p01", "col": 0, "row": 0 } ],
+  "requestedBy": "e7b1…",
+  "requestedAt": "2026-12-05T14:03:00+00:00",
+  "options": { "placeByMarkers": true }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `schema` | `blocwerk-scan-job/1` |
+| `jobId`, `scanId`, `wallId` | ids (uuid strings). `scanId` is the package's `scanId` |
+| `model` | the active model at the time of the start; the result must name the same `id` and `sha256` |
+| `photos[]` | the package's panel photos chosen for the update: `file` the package name, `name` the file name without folder and extension (unique, compared without case), `col`/`row` the panel ((0, 0) the centre panel, columns right, rows down). May be empty |
+| `requestedBy` | the user id of the admin who pressed the button; the import acts as this person |
+| `options.placeByMarkers` | run the pipeline with `--place-by-markers` |
+
+Fields not listed here may appear later; a runner ignores them.
+
+## Scan files (runner routes)
+
+The package is not zipped again (a scan is several GB). A runner fetches the files of the scan its claim holds:
+
+| Route | Answer |
+|---|---|
+| `GET /api/runners/jobs/{jobId}/scan` | JSON: `{ "scanId", "manifestBytes", "manifestSha256", "files": [ { "name", "bytes", "sha256" } ] }`, every package file (`files[]` and `rawFiles[]` of the manifest) |
+| `GET /api/runners/jobs/{jobId}/scan/manifest` | `manifest.json` as uploaded (`application/json`) |
+| `GET /api/runners/jobs/{jobId}/scan/files/{name}` | one file by its package name (`video/seg0-000.mov`, `photos/p01.heic`, …), `application/octet-stream`. `Range: bytes=N-` and `bytes=N-M` answer `206` with `Content-Range`, so a stopped download goes on; `Accept-Ranges: bytes`; `X-Content-SHA256` carries the file's hash from the manifest (check it over the whole file) |
+
+The same rules as the other job routes: `Authorization: Bearer bwr_…`, the claim token in `X-Blocwerk-Claim`; `404`
+for a job that is not this runner's claim, `410` once the claim was taken away. A name that is not in the manifest is
+`404`. The routes answer only while the job is claimed or running.
+
+## The result zip (runner to server)
+
+One zip through the existing `PUT /api/runners/jobs/{jobId}/result` (or the admin upload below). At most 2 GiB as
+uploaded and 6 GiB unpacked, at most 20 000 entries. Entry names use `/`, no leading `/`, no `..`, no backslash, no
+drive letter, no links. Only these names are taken:
+
+```
+result.json
+poses.json                    must carry "scanId" = the job's scanId
+ortho/…                       facet-<id>.jpg per facet, facets-world.json
+photos/…                      photos.json (cameras by photo name) and <name>.jpg per photo of job.json
+place/…                       model.json (the model as placed)
+web/… or mesh/…               mesh.gltf.json, mesh-texture.jpg
+viewer/…                      viewer.json, tiles, cameras, mesh
+cloud/…                       point-cloud.ply (cleaned cloud, model frame, metres)
+```
+
+Folders (entries ending in `/`) are allowed and ignored. Anything else refuses the whole zip.
+
+### result.json
+
+```json
+{
+  "schema": "blocwerk-scan-result/1",
+  "jobId": "1b0c…",
+  "scanId": "6f1e…",
+  "model": { "id": "9c4a…", "sha256": "<as in job.json>" },
+  "pipelineVersion": "scan-process 0.4.1 (abc1234)",
+  "files": [ { "name": "ortho/facet-3.jpg", "bytes": 1234567, "sha256": "<lowercase hex>" } ]
+}
+```
+
+| Rule | Refused when |
+|---|---|
+| `schema` | not `blocwerk-scan-result/1` |
+| `jobId`, `scanId` | not the job's (a result uploaded by hand must name the job shown on the scan) |
+| `model.id`, `model.sha256` | not the job's model |
+| `pipelineVersion` | missing or longer than 200 characters |
+| `files[]` | an entry of the zip (other than `result.json` and folders) is not listed, a listed file is not in the zip, a name is listed twice, or a size or hash does not match |
+
+The check runs before anything is stored. A refused result fails the job with the reason; the scan stays.
+
+### After the check
+
+1. The scan goes to Importing; the zip is unpacked to a temporary folder in the capture store.
+2. The import runs as the admin in `requestedBy`, through the same services as a hand-made update. It is refused, and
+   the scan goes to Processing failed with the reason, when that person no longer administers the wall, the wall's
+   active model is not the job's model any more ("the wall's 3D model changed; process again"), or another update of
+   the wall is open ("finish or discard it, then retry"; the result is kept, and Retry imports it again without a new
+   run).
+3. On success the scan is Imported and the wall's update review is open. Delivering the same result again changes nothing.
+
+## Failing a job (runner)
+
+The existing `POST /api/runners/jobs/{jobId}/fail` with `{ "reason", "retryable" }`. `retryable: false` for a bad scan
+(too few camera positions, the wall model fits badly, a photo cannot be placed): the job ends at once and the scan shows
+the reason. `retryable: true` for a passing problem: at most 3 attempts. Progress through the existing
+`POST …/progress` (`stage` is shown on the scan, for example `"dense 40 %"`).
+
+## Admin routes (wall owner, wall admin, site admin)
+
+Browser session or a personal key with write access.
+
+| Route | What |
+|---|---|
+| `POST /api/walls/{wallId}/scans/{scanId}/process` | Starts processing (body `{ "photos": [ { "file", "col", "row" } ] }`, optional: without it the manifest's `panelPhotos` with a panel are used). Also Retry for a failed scan: imports a kept result again, otherwise queues a new job |
+| `GET /api/walls/{wallId}/scans/{scanId}/job` | The current job's bundle (the zip above), to run the pipeline by hand |
+| `PUT /api/walls/{wallId}/scans/{scanId}/result` | A result zip made by hand (`Content-Type: application/zip`), checked as above against the scan's current job. Refused (`409`) while a runner holds the job |
