@@ -1,0 +1,32 @@
+// <copyright file="OldHoldDiagnostics.cs" company="Blocwerk">
+// Copyright (c) Blocwerk. All rights reserved.
+// </copyright>
+
+namespace Blocwerk.Core.Refresh.Diagnostics;
+
+/// <summary>One old hold in <see cref="UpdateDiagnostics"/>: what it was paired with, and what was decided.</summary>
+/// <param name="OldHoldId">The old hold.</param>
+/// <param name="PanelId">Its panel (old photo).</param>
+/// <param name="Name">Its name, if any.</param>
+/// <param name="Candidates">The detections it was paired with, by the matcher or the hand-placed merge.</param>
+/// <param name="SpotScore">The look score of its predicted spot when it had no twin; null when not measured.</param>
+/// <param name="NotFoundOutcome">Why its boulders are marked for review (Replaced, NotFound), or null.</param>
+/// <param name="NoTwin">Whether it ended without a twin in the matching (kept in place unless a person links it).</param>
+public sealed record OldHoldDiagnostics(
+    Guid OldHoldId,
+    Guid? PanelId,
+    string? Name,
+    IReadOnlyList<CandidateDiagnostics> Candidates,
+    double? SpotScore,
+    string? NotFoundOutcome,
+    bool NoTwin)
+{
+    /// <summary>Gets the decision the quick review recorded (Carried, Changed, Removed).</summary>
+    public string? Decision { get; init; }
+
+    /// <summary>Gets the detection the decision links it to, or null (kept in place).</summary>
+    public Guid? DecidedNewHoldId { get; init; }
+
+    /// <summary>Gets the decision's reason in plain words.</summary>
+    public string? Reason { get; init; }
+}

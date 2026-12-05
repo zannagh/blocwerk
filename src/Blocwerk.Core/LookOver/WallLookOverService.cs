@@ -66,7 +66,8 @@ public sealed partial class WallLookOverService(
 
         // Counted, not loaded: the wall page and every boulder page ask this.
         // Discarded detections only count while they are likely a missed hold.
-        var round = CurrentRound(db, wallId, wall.LookOverPendingSince).Where(DiscardedDetections.Counts);
+        var live = await LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct);
+        var round = CurrentRound(db, wallId, wall.LookOverPendingSince, live).Where(DiscardedDetections.Counts);
         var open = await round.CountAsync(f => f.Status == LookOverFindingStatus.Open, ct);
         var total = await round.CountAsync(ct);
         var completedBy = wall.LookOverCompletedByUserId is { } by
@@ -97,7 +98,9 @@ public sealed partial class WallLookOverService(
                 return;
             }
 
-            var open = await db.WallLookOverFindings.Where(DiscardedDetections.Counts).CountAsync(f => f.WallId == wallId && f.Status == LookOverFindingStatus.Open, ct);
+            var open = await CurrentRound(db, wallId, wall.LookOverPendingSince, await LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct))
+                .Where(DiscardedDetections.Counts)
+                .CountAsync(f => f.Status == LookOverFindingStatus.Open, ct);
             if (open > 0 && !leaveOpen)
             {
                 throw new UserFacingException($"{open} findings are still open. Answer them, or finish anyway.");
@@ -135,11 +138,12 @@ public sealed partial class WallLookOverService(
     /// starts with the first update that leaves a finding and ends with Finish, so what an earlier round settled never
     /// comes back with the next update; while the wall is not flagged only what was left open is listed. The answered
     /// discarded detections are always listed: their answers can be taken back until the panel is photographed again.
+    /// A discarded detection on a photo that is no longer live is never listed or counted: it cannot be added any more.
     /// </summary>
-    private static IQueryable<WallLookOverFinding> CurrentRound(BlocwerkDbContext db, Guid wallId, DateTimeOffset? pendingSince)
+    private static IQueryable<WallLookOverFinding> CurrentRound(BlocwerkDbContext db, Guid wallId, DateTimeOffset? pendingSince, IReadOnlyCollection<Guid> livePanelIds)
     {
         const LookOverFindingKind Discarded = LookOverFindingKind.DiscardedDetection;
-        var ofWall = db.WallLookOverFindings.AsNoTracking().Where(f => f.WallId == wallId);
+        var ofWall = db.WallLookOverFindings.AsNoTracking().Where(f => f.WallId == wallId).Where(DiscardedDetections.OnLivePhoto(livePanelIds));
         return pendingSince is { } since
             ? ofWall.Where(f => f.Status == LookOverFindingStatus.Open
                 || (f.Status == LookOverFindingStatus.Settled && (f.AnsweredAt >= since || f.Kind == Discarded))

@@ -5,6 +5,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.LookOver;
@@ -24,7 +25,7 @@ public sealed partial class WallLookOverService
             await LookOverReconciler.ReconcileAsync(db, wallId, ct);
             await DiscardedDetections.RefreshOverlapAsync(db, wallId, ct);
             var since = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.LookOverPendingSince).FirstOrDefaultAsync(ct);
-            var round = await CurrentRound(db, wallId, since).ToListAsync(ct);
+            var round = await CurrentRound(db, wallId, since, await LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct)).ToListAsync(ct);
             var views = await WithPicturesAsync(db, wallId, round, await ToViewsAsync(db, wallId, round, access, ct), ct);
             if (views.Any(v => v.LookPending))
             {

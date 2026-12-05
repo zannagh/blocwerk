@@ -64,7 +64,9 @@ public partial class WallBigUpdateService
 
     /// <summary>
     /// A panel that was photographed again has findings of its own now; what was open on its old photo is history, and
-    /// so is the hold it was about.
+    /// so is the hold it was about. Discarded detections go with any photo that is no longer live, not only with the
+    /// photos this promote replaces: those of an earlier photo (a backfilled update, or one from before they were
+    /// retired here) would otherwise stay listed for good.
     /// </summary>
     private async Task SupersedeLookOverAsync(BlocwerkDbContext db, Guid wallId, IReadOnlyCollection<Guid> replacedPanelIds)
     {
@@ -78,6 +80,12 @@ public partial class WallBigUpdateService
 
             // The discarded detections of the old photo cannot be added any more: they go with it, answered or not.
             db.WallLookOverFindings.RemoveRange(stale.Where(f => f.Kind == Discarded));
+
+            // The saved state is the wall before this promote, so this sees the photos that were dead already.
+            var live = await LiveWallHolds.LoadPanelIdsAsync(db, wallId);
+            db.WallLookOverFindings.RemoveRange(await db.WallLookOverFindings
+                .Where(f => f.WallId == wallId && f.Kind == Discarded && f.PanelId != null && !live.Contains(f.PanelId.Value) && !replacedPanelIds.Contains(f.PanelId.Value))
+                .ToListAsync());
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

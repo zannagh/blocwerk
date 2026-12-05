@@ -165,6 +165,12 @@ public sealed partial class WallRefreshProcessor
         var quick = QuickUpdateDefaults.Build(matched, byPanel);
         var cards = UpdateExceptionBuilder.Build(matched, quick);
         var recordedAt = await RecordDecisionsAsync(refresh, actors.Sessions, quick, cards, onlyIfUnchangedSince);
+        if (recordedAt is not null)
+        {
+            // Only decisions that were recorded: a refused recording (the user's own choices win) leaves the last file.
+            await Diagnostics.UpdateDiagnosticsWriter.WriteAsync(diagnostics, refresh.Id, matched.Diagnostics, quick.Carryover, logger, ct);
+        }
+
         if (recordedAt is null && !summarizeIfRefused)
         {
             return null;

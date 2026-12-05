@@ -28,6 +28,15 @@ internal static class DiscardedDetections
         f => f.Kind != LookOverFindingKind.DiscardedDetection
             || (f.Confidence >= LookOverRules.SureDetection && f.Overlap < LookOverRules.NoOverlapBelow);
 
+    /// <summary>
+    /// Every finding but a discarded detection on a photo that is no longer live: that one cannot be added any more, so it is
+    /// neither listed nor counted (the next promote removes it).
+    /// </summary>
+    /// <param name="livePanelIds">The wall's live panels (<see cref="LiveWallHolds.LoadPanelIdsAsync"/>).</param>
+    /// <returns>The filter.</returns>
+    public static Expression<Func<WallLookOverFinding, bool>> OnLivePhoto(IReadOnlyCollection<Guid> livePanelIds) =>
+        f => f.Kind != LookOverFindingKind.DiscardedDetection || f.PanelId == null || livePanelIds.Contains(f.PanelId.Value);
+
     /// <summary>Whether a staged hold the promote deletes is a detection the triage discarded.</summary>
     /// <param name="hold">The deleted staged hold.</param>
     /// <param name="wallId">The wall.</param>
