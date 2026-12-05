@@ -18,6 +18,7 @@ public sealed partial class TrainingProjectService(
     TrainingUploadSlots slots,
     ILogger<TrainingProjectService> logger,
     ITrainingDetectionQueue? detections = null,
+    Bundles.ITrainingBundleService? bundles = null,
     TimeProvider? time = null) : ITrainingProjectService
 {
     private const double BlurryBelow = 40;
@@ -91,6 +92,13 @@ public sealed partial class TrainingProjectService(
             return false;
         }
 
+        // A project with confirmed versions is withdrawn instead: its files go, its ids, hashes and dates stay, so later
+        // exports can name what to drop.
+        if (await db.TrainingBundles.AnyAsync(b => b.ProjectId == projectId, ct))
+        {
+            return bundles is not null && await bundles.WithdrawAsync(projectId, ct);
+        }
+
         db.TrainingProjects.Remove(project);
         await db.SaveChangesAsync(ct);
         DeleteFiles(projectId, [project.ImageFile, project.PreviewFile]);
@@ -114,7 +122,8 @@ public sealed partial class TrainingProjectService(
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var user = await gate.EnabledOwnerAsync(db, ct);
         var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct);
-        if (project is null || project.State == TrainingProjectState.Withdrawn)
+        // Name and source are frozen with each confirmed version: they change only on a draft.
+        if (project is null || project.State != TrainingProjectState.Draft)
         {
             return false;
         }

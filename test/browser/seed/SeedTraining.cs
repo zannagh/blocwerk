@@ -19,8 +19,17 @@ internal static class SeedTraining
 
     public static async Task AddAsync(BlocwerkDbContext db, BlocwerkSettings settings, Guid ownerId)
     {
+        await AddOneAsync(db, settings, ownerId, Title, 77, ready: false);
+
+        // One ready to confirm per browser, so a test that confirms and withdraws never takes another browser's photo.
+        await AddOneAsync(db, settings, ownerId, "Ready photo chromium", 78, ready: true);
+        await AddOneAsync(db, settings, ownerId, "Ready photo webkit", 79, ready: true);
+    }
+
+    private static async Task AddOneAsync(BlocwerkDbContext db, BlocwerkSettings settings, Guid ownerId, string title, int seed, bool ready)
+    {
         var store = TrainingFileStore.For(settings).Files;
-        var photo = SeedImages.Jpeg(1600, 1200, 77);
+        var photo = SeedImages.Jpeg(1600, 1200, seed);
         var image = await store.SaveAsync(photo, ".jpg", default);
         var preview = await store.SaveAsync(photo, ".jpg", default);
         var proposal = new TrainingLabels
@@ -32,7 +41,10 @@ internal static class SeedTraining
         db.TrainingProjects.Add(new TrainingProject
         {
             OwnerUserId = ownerId,
-            Title = Title,
+            Title = title,
+            Source = ready ? TrainingSource.OwnPhoto : TrainingSource.NotStated,
+            StatementVersion = ready ? TrainingStatement.Version : null,
+            StatementAcceptedAt = ready ? now : null,
             State = TrainingProjectState.Draft,
             ImageFile = image,
             PreviewFile = preview,
@@ -44,7 +56,7 @@ internal static class SeedTraining
             DetectionState = TrainingDetectionState.Done,
             DetectionAttempts = 1,
             ProposalJson = proposal.ToJson(),
-            DraftJson = (proposal with { Model = null }).ToJson(),
+            DraftJson = (proposal with { Model = null, WholeImageChecked = ready }).ToJson(),
             EditStamp = 1,
             CreatedAt = now,
             UpdatedAt = now,

@@ -26,8 +26,6 @@ public sealed partial class TrainingMergeSplitService(TrainingDraftWriter writer
     /// </summary>
     public int? PageStamp { get; set; }
 
-    /// <summary>Whether <paramref name="batchId"/> can still be undone: nothing was saved since it.</summary>
-    public bool CanUndo(Guid batchId) => undo.TryGetValue(batchId, out var step) && step.Stamp == PageStamp;
 
     public async Task<HoldMergePreview> PreviewMergeAsync(Guid wallId, Guid firstId, Guid secondId, CancellationToken ct = default)
     {

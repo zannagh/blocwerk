@@ -105,10 +105,9 @@ public sealed class TrainingMergeSplitTests : IDisposable
         var merge = await tools.MergeAsync(id, first, added.Id);
 
         Assert.Equal([first], (await s.Drafts().GetAsync(id))!.Labels.Holds.Single(x => x.Id == first).Origins);
-        Assert.True(tools.CanUndo(merge.BatchId));
         var after = await s.Drafts().SaveAsync(id, tools.PageStamp.Value, new TrainingDraftChanges([TrainingLabelSamples.Hold(0.9, 0.1)], [], []));
         tools.PageStamp = after.Stamp;
-        Assert.False(tools.CanUndo(merge.BatchId));
+        Assert.False((await tools.UndoAsync(id, merge.BatchId)).Reverted);
     }
 
     [Fact]

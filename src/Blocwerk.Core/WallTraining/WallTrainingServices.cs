@@ -20,6 +20,7 @@ public static class WallTrainingServices
         services.AddScoped<ITrainingAccessService, TrainingAccessService>();
         services.AddScoped<ITrainingProjectService, TrainingProjectService>();
         services.AddScoped<ITrainingDraftService, TrainingDraftService>();
+        services.AddScoped<Bundles.ITrainingBundleService, Bundles.TrainingBundleService>();
         services.AddScoped<TrainingDraftWriter>();
         services.AddTransient<TrainingMergeSplitService>();
         services.AddSingleton<TrainingDetectionRunner>();

@@ -1,0 +1,15 @@
+.summary {
+    font-weight: 600;
+}
+
+.blocks li {
+    color: var(--danger, #c0392b);
+}
+
+.warnings li {
+    color: var(--warning-text, #b7791f);
+}
+
+.confirm-panel button {
+    margin: 0.25rem 0.5rem 0.25rem 0;
+}

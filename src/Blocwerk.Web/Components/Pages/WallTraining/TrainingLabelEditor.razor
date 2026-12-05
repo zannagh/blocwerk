@@ -57,6 +57,11 @@
         }
     }
 
+    @if (draft is not null && draft.Editable)
+    {
+        <TrainingConfirmPanel ProjectId="ProjectId" Stamp="draft.Stamp" Blocked="@ConfirmBlocked" OnConfirmed="ConfirmedAsync" />
+    }
+
     @if (message is not null)
     {
         <p role="status" class="save-message">

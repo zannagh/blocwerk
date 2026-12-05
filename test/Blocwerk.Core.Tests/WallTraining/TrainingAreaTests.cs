@@ -112,6 +112,24 @@ public sealed class TrainingAreaTests : IDisposable
         Assert.True((await s.Drafts().GetAsync(id))!.Labels.Areas.Single().NeedsCheck);
     }
 
+    [Fact]
+    public async Task ALongThinHoldLyingAcrossACheckedArea_ClearsThatCheck()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await DetectedAsync(s);
+        var draft = (await s.Drafts().GetAsync(id))!;
+        var area = new TrainingArea { Id = Guid.NewGuid(), Kind = TrainingAreaKind.Checked, Points = TrainingArea.Box(0.45, 0.6, 0.55, 0.8) };
+        var saved = await s.Drafts().SaveAreasAsync(id, draft.Stamp, [area], false);
+
+        // A rail from x 0.3 to 0.7 at y 0.7: none of its corners is in the area, none of the area's in it; edges cross.
+        var rail = TrainingLabelSamples.Hold(0.5, 0.7);
+        rail.ShapePoints = [new() { Dx = -0.2, Dy = -0.01 }, new() { Dx = 0.2, Dy = -0.01 }, new() { Dx = 0.2, Dy = 0.01 }, new() { Dx = -0.2, Dy = 0.01 }];
+        rail.X = 0.5;
+        await s.Drafts().SaveAsync(id, saved.Stamp, new TrainingDraftChanges([rail], [], []));
+
+        Assert.True((await s.Drafts().GetAsync(id))!.Labels.Areas.Single().NeedsCheck);
+    }
+
     private static async Task<Guid> DetectedAsync(TrainingScenario s)
     {
         var id = await s.Projects().CreateAsync(DrawnPhoto.Jpeg());
