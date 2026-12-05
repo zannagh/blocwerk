@@ -11,6 +11,9 @@ public static class TrainingAreaRules
     public const int MaxAreas = 200;
     public const int MaxPoints = 64;
 
+    /// <summary>The smallest area, as a share of the photo (a box of about 0.1 % by 0.1 %).</summary>
+    public const double MinArea = 1e-6;
+
     /// <summary>The areas, once each is a closed shape on the photo; points are kept inside the photo.</summary>
     public static List<TrainingArea> Validated(IReadOnlyList<TrainingArea> areas)
     {
@@ -26,7 +29,7 @@ public static class TrainingAreaRules
     /// The draft after holds changed at these spots: a checked area one of them falls into must be checked again, and
     /// "whole image checked" no longer holds.
     /// </summary>
-    public static TrainingLabels AfterHoldEdits(TrainingLabels draft, IReadOnlyCollection<TrainingPoint> touched)
+    public static TrainingLabels AfterHoldEdits(TrainingLabels draft, IReadOnlyCollection<IReadOnlyList<TrainingPoint>> touched)
     {
         if (touched.Count == 0)
         {
@@ -34,7 +37,7 @@ public static class TrainingAreaRules
         }
 
         var areas = draft.Areas
-            .Select(a => a.Kind == TrainingAreaKind.Checked && touched.Any(p => Contains(a, p)) ? a with { NeedsCheck = true } : a)
+            .Select(a => a.Kind == TrainingAreaKind.Checked && touched.Any(shape => Overlaps(a, shape)) ? a with { NeedsCheck = true } : a)
             .ToList();
         return draft with { Areas = areas, WholeImageChecked = false };
     }
@@ -49,7 +52,7 @@ public static class TrainingAreaRules
         {
             Id = v.Id,
             Kind = TrainingAreaKind.Volume,
-            Points = [.. HoldShapePolygon.Of(TrainingHoldMapper.ToHold(v, Guid.Empty)).Select(p => new TrainingPoint(Clamp(p.X), Clamp(p.Y)))],
+            Points = Simplified([.. Outline(v).Select(p => new TrainingPoint(Clamp(p.X), Clamp(p.Y)))]),
         });
         return proposal with
         {
@@ -57,6 +60,29 @@ public static class TrainingAreaRules
             Holds = [.. proposal.Holds.Where(h => !h.VolumeHint)],
             Areas = [.. proposal.Areas, .. areas],
         };
+    }
+
+    /// <summary>A hold's outline (or circle) in photo fractions.</summary>
+    public static IReadOnlyList<TrainingPoint> Outline(TrainingHold hold) =>
+        [.. HoldShapePolygon.Of(TrainingHoldMapper.ToHold(hold, Guid.Empty)).Select(p => new TrainingPoint(p.X, p.Y))];
+
+    /// <summary>Whether a hold's outline touches the area: a point of either lies inside the other.</summary>
+    public static bool Overlaps(TrainingArea area, IReadOnlyList<TrainingPoint> shape)
+    {
+        var ring = shape.Select(p => new P2(p.X, p.Y)).ToArray();
+        return shape.Any(p => Contains(area, p)) || (ring.Length >= 3 && area.Points.Any(p => ShapeGeometry.Contains(ring, new P2(p.X, p.Y))));
+    }
+
+    // A detector outline may have more points than an area may (up to 96): every n-th point keeps its shape.
+    private static List<TrainingPoint> Simplified(List<TrainingPoint> points)
+    {
+        if (points.Count <= MaxPoints)
+        {
+            return points;
+        }
+
+        var step = (int)Math.Ceiling(points.Count / (double)MaxPoints);
+        return [.. points.Where((_, i) => i % step == 0)];
     }
 
     public static bool Contains(TrainingArea area, TrainingPoint point) =>
@@ -69,6 +95,11 @@ public static class TrainingAreaRules
             || !Enum.IsDefined(area.Kind))
         {
             throw new TrainingRefusedException("An area has a shape that cannot be saved. Draw it again.");
+        }
+
+        if (Math.Abs(SignedArea(area.Points)) < MinArea)
+        {
+            throw new TrainingRefusedException("An area is too small. Draw it again.");
         }
 
         if (area.Kind == TrainingAreaKind.Ignore && (area.Reason is null || !Enum.IsDefined(area.Reason.Value)))
@@ -84,4 +115,7 @@ public static class TrainingAreaRules
     }
 
     private static double Clamp(double value) => Math.Clamp(value, 0, 1);
+
+    private static double SignedArea(IReadOnlyList<TrainingPoint> ring) =>
+        ring.Select((p, i) => (p.X * ring[(i + 1) % ring.Count].Y) - (ring[(i + 1) % ring.Count].X * p.Y)).Sum() / 2;
 }

@@ -55,15 +55,24 @@ public sealed class TrainingDraftWriter(IDbContextFactory<BlocwerkDbContext> dbC
             : new TrainingSaveResult(TrainingSaveOutcome.Stale, from);
     }
 
-    /// <summary>The saved labels and the photo's width over height, for reading only; null when not the caller's.</summary>
-    public async Task<(TrainingLabels Labels, double Aspect)?> ReadAsync(Guid projectId, CancellationToken ct)
+    /// <summary>
+    /// The saved labels, the photo's width over height and the ids of the proposed holds, for reading only; null when
+    /// not the caller's.
+    /// </summary>
+    public async Task<(TrainingLabels Labels, double Aspect, IReadOnlySet<Guid> Proposed)?> ReadAsync(Guid projectId, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var user = await gate.OwnerAsync(db);
         var row = await db.TrainingProjects.AsNoTracking()
             .Where(p => p.Id == projectId && p.OwnerUserId == user.Id)
-            .Select(p => new { p.DraftJson, p.ImageWidth, p.ImageHeight })
+            .Select(p => new { p.DraftJson, p.ProposalJson, p.ImageWidth, p.ImageHeight })
             .FirstOrDefaultAsync(ct);
-        return row is null ? null : (TrainingLabels.Parse(row.DraftJson), row.ImageHeight > 0 ? (double)row.ImageWidth / row.ImageHeight : 4.0 / 3.0);
+        if (row is null)
+        {
+            return null;
+        }
+
+        var aspect = row.ImageHeight > 0 ? (double)row.ImageWidth / row.ImageHeight : 4.0 / 3.0;
+        return (TrainingLabels.Parse(row.DraftJson), aspect, TrainingLabels.Parse(row.ProposalJson).Holds.Select(h => h.Id).ToHashSet());
     }
 }

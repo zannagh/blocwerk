@@ -40,24 +40,25 @@ public static class TrainingDraftEdit
     {
         var holds = draft.Holds.ToList();
         var at = holds.Select((h, i) => (h.Id, i)).ToDictionary(x => x.Id, x => x.i);
-        var touched = new List<TrainingPoint>();
+        var touched = new List<IReadOnlyList<TrainingPoint>>();
         foreach (var hold in edited)
         {
-            touched.Add(new TrainingPoint(hold.X, hold.Y));
             if (at.TryGetValue(hold.Id, out var index))
             {
-                touched.Add(new TrainingPoint(holds[index].X, holds[index].Y));
+                touched.Add(TrainingAreaRules.Outline(holds[index]));
                 holds[index] = TrainingHoldMapper.ToLabel(hold, holds[index]);
+                touched.Add(TrainingAreaRules.Outline(holds[index]));
             }
             else
             {
                 at[hold.Id] = holds.Count;
                 holds.Add(TrainingHoldMapper.ToLabel(hold, null));
+                touched.Add(TrainingAreaRules.Outline(holds[^1]));
             }
         }
 
         var gone = deleted.ToHashSet();
-        touched.AddRange(holds.Where(h => gone.Contains(h.Id)).Select(h => new TrainingPoint(h.X, h.Y)));
+        touched.AddRange(holds.Where(h => gone.Contains(h.Id)).Select(TrainingAreaRules.Outline));
         holds.RemoveAll(h => gone.Contains(h.Id));
         if (holds.Count > MaxHolds)
         {

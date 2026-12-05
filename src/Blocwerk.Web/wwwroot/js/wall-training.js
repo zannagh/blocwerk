@@ -73,6 +73,10 @@ window.wallTraining = {
             event.preventDefault();
         });
         surface.addEventListener('pointermove', event => start && show(at(event)));
+        surface.addEventListener('pointercancel', () => {
+            start = null;
+            box.style.display = 'none';
+        });
         surface.addEventListener('pointerup', event => {
             if (!start) {
                 return;

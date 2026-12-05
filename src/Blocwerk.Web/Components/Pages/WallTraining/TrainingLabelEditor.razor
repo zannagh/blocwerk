@@ -37,7 +37,7 @@
 
         @if (showAreas)
         {
-            <TrainingAreaEditor Labels="draft.Labels" Editable="draft.Editable" PhotoUrl="@PhotoUrl" OnSave="SaveAreasAsync" />
+            <TrainingAreaEditor @ref="areaEditor" Labels="draft.Labels" Editable="draft.Editable" PhotoUrl="@PhotoUrl" OnSave="SaveAreasAsync" />
         }
         else
         {

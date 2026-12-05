@@ -90,6 +90,18 @@ public partial class TrainingAreaEditor
         dirty = true;
     }
 
+    /// <summary>The pre-deploy save: drawn or changed areas are saved now.</summary>
+    public async Task<Blocwerk.Web.State.EditFlushOutcome> FlushAsync()
+    {
+        if (!dirty)
+        {
+            return Blocwerk.Web.State.EditFlushOutcome.NothingToSave;
+        }
+
+        await SaveAsync();
+        return dirty ? Blocwerk.Web.State.EditFlushOutcome.NotSaved : Blocwerk.Web.State.EditFlushOutcome.SavedOnServer;
+    }
+
     private async Task SaveAsync()
     {
         if (OnSave is not null && await OnSave([.. areas], wholeImageChecked))
