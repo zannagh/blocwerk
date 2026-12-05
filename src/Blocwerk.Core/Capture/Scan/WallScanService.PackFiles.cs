@@ -77,6 +77,19 @@ public sealed partial class WallScanService
         return Convert.ToHexStringLower(hash.GetHashAndReset());
     }
 
+    /// <summary>Whether a begin that changed the manifest still lists the file as it was checked (a dropped file is not).</summary>
+    private static async Task<bool> StillListedAsync(BlocwerkDbContext db, Guid scanId, ScanFileEntry file, CancellationToken ct)
+    {
+        try
+        {
+            return (await FileOfAsync(db, scanId, file.Name!, ct)).Entry == file;
+        }
+        catch (ScanUploadException ex) when (ex.StatusCode == ScanUploadException.NotFound)
+        {
+            return false;
+        }
+    }
+
     /// <summary>
     /// Moves the pack's checked files into place, under the scan's lock, after one look that the scan still takes files.
     /// A file whose entry a begin changed while the pack streamed is left out (it shows as missing again).
@@ -93,13 +106,17 @@ public sealed partial class WallScanService
         var changed = ScanFileTables.Version(scanId) != version;
         foreach (var file in taken.ToList())
         {
-            if (changed && (await FileOfAsync(db, scanId, file.Name!, ct)).Entry != file)
+            if (changed && !await StillListedAsync(db, scanId, file, ct))
             {
                 taken.Remove(file);
                 continue;
             }
 
             File.Move(storage.FilePath(scanId, file.Name!) + PackSuffix(packId), storage.FilePath(scanId, file.Name!), overwrite: true);
+
+            // A chunked upload of the same file that was given up is no longer needed.
+            DeleteIfThere(storage.PartPath(scanId, file.Name!));
+            DeleteIfThere(storage.PartShaPath(scanId, file.Name!));
         }
 
         return true;
