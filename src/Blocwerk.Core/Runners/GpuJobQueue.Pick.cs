@@ -39,7 +39,7 @@ public sealed partial class GpuJobQueue
         }
 
         // A scan of another wall only as the installation's fallback (ScanRunnerRule), never through a wall's approval.
-        if (await PickScanFallbackAsync(db, runner, served, ct) is { } scan)
+        if (await PickScanFallbackAsync(db, runner, served, maxBundleBytes, ct) is { } scan)
         {
             return scan;
         }
@@ -98,10 +98,14 @@ public sealed partial class GpuJobQueue
             .Where(rw => rw.WallId == job.WallId && rw.Runner.LastSeenAt >= online && rw.Runner.Paused != true && !failed.Contains(rw.RunnerId)
                          && !busy.Any(j => j.ClaimedByRunnerId == rw.RunnerId))
             .Select(rw => new { rw.Runner.MaxQuality, rw.Runner.Capabilities, rw.Runner.TexturesMemoryMb, rw.Runner.MemoryBudgetMb }).ToListAsync(ct);
-        var shared = await Approvals(db)
-            .Where(a => a.WallId == job.WallId && a.Runner.LastSeenAt >= online && a.Runner.Paused != true && !failed.Contains(a.RunnerId)
-                        && !busy.Any(j => j.ClaimedByRunnerId == a.RunnerId))
-            .Select(a => new { a.Runner.MaxQuality, a.Runner.Capabilities, a.Runner.TexturesMemoryMb, a.Runner.MemoryBudgetMb }).ToListAsync(ct);
+
+        // A scan is never processed through a wall's approval of a shared runner, only by the installation's (ScanRunnerRule).
+        var helpers = job.Kind == GpuJobKind.ProcessScan
+            ? InstallationRunners(db)
+            : Approvals(db).Where(a => a.WallId == job.WallId).Select(a => a.Runner);
+        var shared = await helpers
+            .Where(r => r.LastSeenAt >= online && r.Paused != true && !failed.Contains(r.Id) && !busy.Any(j => j.ClaimedByRunnerId == r.Id))
+            .Select(r => new { r.MaxQuality, r.Capabilities, r.TexturesMemoryMb, r.MemoryBudgetMb }).ToListAsync(ct);
         return own.Concat(shared).Any(r => Able(job, r.MaxQuality, r.Capabilities, r.TexturesMemoryMb, r.MemoryBudgetMb));
     }
 

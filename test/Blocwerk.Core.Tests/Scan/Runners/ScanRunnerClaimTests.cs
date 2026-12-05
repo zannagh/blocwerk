@@ -61,6 +61,34 @@ public class ScanRunnerClaimTests
         Assert.Equal(WallCaptureStatus.ProcessingQueued, await ScanJobSeed.ScanStatusAsync(h, job.CaptureId));
     }
 
+    [Fact]
+    public async Task TheInstallationsRunner_TakesNoScanBeyondTheBundleSizeItDownloads()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerFixture.CreateAsync(h);
+        var runners = await RunnersAsync(f, "none");
+        var job = await ScanJobSeed.AddAsync(f, h.WallId);
+
+        Assert.Null(await f.Queue.TryClaimRequestAsync(runners["installation"], new RunnerClaimRequest(null, MaxBundleBytes: 2), None));
+        Assert.Equal(job.Id, (await f.Queue.TryClaimRequestAsync(runners["installation"], new RunnerClaimRequest(null, MaxBundleBytes: 3), None))?.Id);
+    }
+
+    [Fact]
+    public async Task AScanJobThatEnds_DropsItsFileList()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerFixture.CreateAsync(h);
+        var runners = await RunnersAsync(f, "online");
+        var job = await ScanJobSeed.AddAsync(f, h.WallId);
+        await f.Queue.TryClaimAsync(runners["own"], null, None);
+        await f.Queue.ScanFileForRunnerAsync(runners["own"], job.Id, ScanJobSeed.Video, None);
+        Assert.Equal(1, f.Queue.ScanJobFiles.Count);
+
+        await f.Queue.FailAsync(runners["own"], job.Id, new RunnerFailure("out of memory", Retryable: false), None);
+
+        Assert.Equal(0, f.Queue.ScanJobFiles.Count);
+    }
+
     /// <summary>
     /// The runners of a case: the wall's own (in <paramref name="own"/>'s state, or none), the installation's, a runner a
     /// non-admin shared and the wall approved, and another user's private runner of their own wall. All may process scans.

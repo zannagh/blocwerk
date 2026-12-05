@@ -33,8 +33,9 @@ public class RunnerApiHardeningTests
             sent++;
         }
 
+        // Every one of those keys is refused, so the refused-key limit (before any lookup) stops them before the address burst.
         Assert.Equal(HttpStatusCode.TooManyRequests, last!.StatusCode);
-        Assert.Equal(RunnerApiEndpoints.AddressBurst + 1, sent);
+        Assert.Equal(RunnerRefusedKeys.MaxPerWindow + 1, sent);
     }
 
     [Fact]
