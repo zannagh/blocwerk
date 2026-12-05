@@ -63,26 +63,30 @@ public sealed partial class WallScanService
         {
             EnsureSpace(reserved);
             await ReceiveAsync(scanId, expected, length, body, ct);
-            await CaptureImportLocks.RunAsync(scanId, () => PlaceAsync(db, scanId, version, expected, ct), ct);
+            await CaptureImportLocks.RunAsync(
+                scanId, () => PlaceAsync(db, scanId, version, expected, storage.UploadPath(scanId, expected.Name!), ct), ct);
         }
         finally
         {
             Interlocked.Add(ref bytesInFlight, -bytes);
 
-            // Its folder may not exist yet (a length refused before anything was written).
-            var part = storage.PartPath(scanId, expected.Name!);
-            if (File.Exists(part))
+            // Its folder may not exist yet (a length refused before anything was written). A chunked upload's .part of
+            // the same file is left as it is: a failed one-request PUT does not cost its progress.
+            var upload = storage.UploadPath(scanId, expected.Name!);
+            if (File.Exists(upload))
             {
-                File.Delete(part);
+                File.Delete(upload);
             }
         }
     }
 
     /// <summary>
-    /// Moves the verified <c>.part</c> into place under the scan's lock, once it is sure the commit did not close the scan
-    /// and a begin did not change the file's entry while it streamed.
+    /// Moves the verified file (<paramref name="source"/>: a one-request upload or a chunked <c>.part</c>) into place under
+    /// the scan's lock, once it is sure the commit did not close the scan and a begin did not change the file's entry
+    /// while it streamed. A chunked upload's leftovers of the same file go.
     /// </summary>
-    private async Task<bool> PlaceAsync(BlocwerkDbContext db, Guid scanId, long version, ScanFileEntry expected, CancellationToken ct)
+    private async Task<bool> PlaceAsync(
+        BlocwerkDbContext db, Guid scanId, long version, ScanFileEntry expected, string source, CancellationToken ct)
     {
         var status = await db.WallCaptures.Where(c => c.Id == scanId).Select(c => (WallCaptureStatus?)c.Status).FirstOrDefaultAsync(ct);
         if (status != WallCaptureStatus.Draft)
@@ -96,7 +100,15 @@ public sealed partial class WallScanService
                 ScanUploadException.Conflict, $"The scan was begun again with a changed {expected.Name} while it was sent; send it again.");
         }
 
-        File.Move(storage.PartPath(scanId, expected.Name!), storage.FilePath(scanId, expected.Name!), overwrite: true);
+        File.Move(source, storage.FilePath(scanId, expected.Name!), overwrite: true);
+        foreach (var leftover in new[] { storage.PartPath(scanId, expected.Name!), storage.PartShaPath(scanId, expected.Name!) })
+        {
+            if (File.Exists(leftover))
+            {
+                File.Delete(leftover);
+            }
+        }
+
         return true;
     }
 
@@ -130,7 +142,7 @@ public sealed partial class WallScanService
         }
     }
 
-    /// <summary>Streams the body into the file's <c>.part</c> and checks its size and SHA-256 against the manifest.</summary>
+    /// <summary>Streams the body into the file's upload file and checks its size and SHA-256 against the manifest.</summary>
     private async Task ReceiveAsync(Guid scanId, ScanFileEntry expected, long? length, Stream body, CancellationToken ct)
     {
         var bytes = expected.Bytes!.Value;
@@ -139,7 +151,7 @@ public sealed partial class WallScanService
             throw new ScanUploadException(ScanUploadException.TooLarge, $"{expected.Name} is {length} bytes; the manifest says {bytes}.");
         }
 
-        var part = storage.PartPath(scanId, expected.Name!);
+        var part = storage.UploadPath(scanId, expected.Name!);
         Directory.CreateDirectory(Path.GetDirectoryName(part)!);
         try
         {

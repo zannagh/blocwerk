@@ -78,7 +78,7 @@ public static class WallScanEndpoints
 
     /// <summary>
     /// One file in one request, or with <c>Content-Range: bytes start-end/total</c> one chunk of it (optional
-    /// <c>X-Chunk-SHA256</c> for the chunk's own hash). A range that cannot be read is 416.
+    /// <c>X-Chunk-SHA256</c>, the chunk's own hash, required). A range that cannot be read is 400.
     /// </summary>
     internal static Task<IResult> PutFileAsync(Guid wallId, Guid scanId, string name, HttpContext http, IWallScanService scans, CancellationToken ct)
     {
@@ -94,7 +94,7 @@ public static class WallScanEndpoints
 
         if (range is not null && !chunked)
         {
-            return Task.FromResult(Error(StatusCodes.Status416RangeNotSatisfiable, "Content-Range must read bytes start-end/total."));
+            return Task.FromResult(Error(StatusCodes.Status400BadRequest, "Content-Range must read bytes start-end/total."));
         }
 
         if (chunked)
