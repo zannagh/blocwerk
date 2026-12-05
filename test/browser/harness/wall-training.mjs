@@ -62,7 +62,7 @@ export async function checkLayout(page, testInfo, name) {
 /** Adds a hold with the editor's Add tool at `x` (a fraction of the photo's width) and presses Save. */
 export async function addHoldAndSave(page, x) {
     await clickUntil(page.getByRole('button', { name: 'Add hold' }), async () => {
-        await expect(page.getByRole('button', { name: 'Add hold' })).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 });
+        await expect(page.getByRole('button', { name: 'Add hold' })).toHaveClass(/is-active/, { timeout: 1000 });
     });
     const photo = page.locator('.training-editor img.wall-photo');
     const box = await photo.boundingBox();
