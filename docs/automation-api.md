@@ -305,6 +305,33 @@ curl -fsS -X POST -H "$AUTH" --data-binary @update.json.gz "$BASE/api/v1/admin/j
 * Not in the journal, so not carried: look-over findings, update sessions, refresh runs and captures, and the look-over's "missing" `NeedsReview` flag.
 * Memory: the replay holds the whole package in memory. Expect a peak of roughly 3 to 4 times the uncompressed package size (the Base64 text as .NET strings, plus the decoded photos the applied rows need), so about 1 to 1.2 GB for a 300 MB package. Blobs no row needs are never decoded.
 
+## Scan view: carry a scan update's zoom tiles and mesh to another instance
+
+The journal replay carries a scan update's panels, holds and boulders, but not what the viewer shows of the scan: the zoom tiles and cameras of each panel photo and the textured mesh. They travel as a separate package, sent after the replay. Same key and administrator rule as the journal routes.
+
+| Route | What it does |
+|---|---|
+| `GET /api/v1/admin/scan-view/export?wallId=<id>` | A zip: `scan-view.json` (the zoom of every live panel photo and the live mesh of the active model, with their ids) and every file under `files/`. 404 when the wall shows no scan view. |
+| `POST /api/v1/admin/scan-view/import?dryRun=true` | Body: the zip, up to 1 GB. **A dry run unless `dryRun=false`.** Returns `dryRun`, `applied`, `items[]` (`kind` zoom or mesh, `id`, `outcome` 0 add / 1 already there / 2 refused, `detail`), `filesWritten`, `fatalErrors[]`. 409 when a real import was refused. |
+
+```sh
+# On the instance the scan update ran on (after the look-over is finished):
+curl -fsS -H "$AUTH" -o scan-view.zip "$LOCAL/api/v1/admin/scan-view/export?wallId=$WALL"
+
+# On production, after the journal replay: dry run, then import.
+curl -sS -X POST -H "$AUTH" --data-binary @scan-view.zip "$BASE/api/v1/admin/scan-view/import" | jq '{fatalErrors, items}'
+curl -fsS -X POST -H "$AUTH" --data-binary @scan-view.zip "$BASE/api/v1/admin/scan-view/import?dryRun=false" | jq '{applied, filesWritten}'
+```
+
+* **Replay the journal first.** A zoom is refused unless its panel is on the wall and shows exactly the photo the tiles were made for (same bytes, which the replay brings). The mesh is refused unless its model is the wall's active model here.
+* **All or nothing.** A real import writes nothing while any item is refused. Files are stored first, then every row in one transaction with the package's ids; if anything fails before the commit, every file it stored is deleted again, so nothing half-written is left (should the commit itself fail, the files it left are orphans the capture sweep removes after its grace). A dry run always answers 200; read `fatalErrors` and `items`.
+* **Idempotent.** A zoom or mesh that is here already (same id, same panel and photo or model, same files) is reported as already there and left alone, so a package can be sent again after a failure. A different row under the same id is refused, never overwritten.
+* **The package wins.** A zoom the target has for the same photo under another id (an older tiling; a scan update re-tiles every panel, changed or not) is replaced in the same transaction; its files are deleted once the import committed. The report lists them in `replacedZoomIds`. So the target ends with exactly the zooms the source shows for those photos.
+* **The imported mesh is the live one.** It counts from the import time (the viewer shows a wall's newest applied mesh), so it wins over any mesh the target had; the earlier ones stay as versions.
+* **Limits.** At most 20,000 files, 64 MB each and 1 GB in all (The Attic's scan 3: 401 files, 38 MB); no zip entry, id or photo may be named twice. The route takes a body of up to 1 GB itself (Kestrel's default is about 30 MB); production's edge sets no body limit, only a 30-minute request timeout.
+* The mesh is imported without its update session (sessions are not carried). Reverting the replay batch takes the replayed panels away and their zooms with them (they belong to the panels); the mesh stays and is not tied to that batch.
+* Not carried: the scan's raw upload and its point cloud. The viewer does not use them.
+
 ## Still in the browser
 
 * Looking over the wall after an update: "It is this hold" and "It is here" (the other answers, undo and finish have routes).
