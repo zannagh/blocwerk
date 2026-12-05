@@ -31,6 +31,9 @@ public sealed partial class WallScanProcessService(
     /// <summary>The scan's stage while its job waits.</summary>
     public const string QueuedStage = "Waiting for the wall's 3D runner to process it";
 
+    /// <summary>The scan's stage while its kept result is imported again.</summary>
+    public const string ReimportStage = "Importing the kept result again";
+
     private const string Action = "Processing an iPhone scan";
 
     public async Task<bool> MayProcessAsync(Guid wallId, CancellationToken ct)
@@ -58,13 +61,21 @@ public sealed partial class WallScanProcessService(
     }
 
     /// <summary>
-    /// Why processing of <paramref name="capture"/> cannot start, or null: it is not received or failed, the wall has no
+    /// Why processing of <paramref name="capture"/> cannot start, or null: it is not received, failed, or imported with its
+    /// update discarded (<see cref="ImportedBlockAsync"/>), the wall has no
     /// active model, another update of the wall is open, another scan of the wall is on its way to one (only one update can
     /// be open), or a failed scan would go back over the wall's waiting scans.
     /// </summary>
     internal async Task<string?> BlockedAsync(BlocwerkDbContext db, WallCapture capture, bool hasModel, CancellationToken ct)
     {
-        if (!ScanStates.MayStart(capture.Status))
+        if (capture.Status == WallCaptureStatus.Imported)
+        {
+            if (await ImportedBlockAsync(db, capture, ct) is { } imported)
+            {
+                return imported;
+            }
+        }
+        else if (!ScanStates.MayStart(capture.Status))
         {
             return ScanStates.IsBusy(capture.Status) ? "This scan is being processed." : "This scan cannot be processed now.";
         }
@@ -87,7 +98,7 @@ public sealed partial class WallScanProcessService(
         }
 
         var max = (uploadOptions ?? new ScanUploadOptions()).MaxWaitingScansPerWall;
-        return capture.Status == WallCaptureStatus.ProcessingFailed
+        return capture.Status is WallCaptureStatus.ProcessingFailed or WallCaptureStatus.Imported
                && await others.CountAsync(c => c.Status >= WallCaptureStatus.Received && c.Status <= WallCaptureStatus.Importing, ct) >= max
             ? $"This wall already has {max} scans waiting; process or remove one of them first."
             : null;

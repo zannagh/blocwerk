@@ -48,10 +48,12 @@ public sealed partial class WallScanProcessService
 
         if (await KeptResultAsync(db, capture, model!, manifest, photos, ct) is { } kept)
         {
-            logger.LogInformation("Scan {ScanId} on wall {WallId}: retry imports the kept result of job {JobId}", scanId, wallId, kept);
+            logger.LogInformation("Scan {ScanId} on wall {WallId}: {What} imports the kept result of job {JobId}", scanId, wallId, capture.Status, kept);
+            await ReopenKeptAsync(db, capture, kept, ct);
             return (kept, true);
         }
 
+        // A new run for an imported scan only gets here when its update was discarded (BlockedAsync refuses any other).
         var chosen = ScanJobPhotos.Choose(manifest, photos);
         await EnsurePhotosFitPanelsAsync(db, wallId, chosen, ct);
         var job = await BuildJobAsync(wallId, scanId, model!, chosen, db.CurrentUserId, ct);
@@ -82,14 +84,16 @@ public sealed partial class WallScanProcessService
     }
 
     /// <summary>
-    /// The job of a failed scan whose checked result is still kept (its import failed, not its run), when the wall's model
-    /// and the chosen photos are still the job's; null when a new run is needed.
+    /// The job of a failed scan whose checked result is still kept (its import failed, not its run), or of an imported scan
+    /// whose update was discarded (checked by the caller), when the wall's model and the chosen photos are still the job's;
+    /// null when a new run is needed.
     /// </summary>
     private async Task<Guid?> KeptResultAsync(
         BlocwerkDbContext db, WallCapture capture, WallGeometryModel model, ScanManifest manifest, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct)
     {
-        if (resultImporter is null || capture.Status != WallCaptureStatus.ProcessingFailed
-            || await LatestJobAsync(db, capture.Id, ct) is not { Status: GpuJobStatus.Succeeded, ResultPath: not null, InstalledAt: null } job)
+        if (resultImporter is null || capture.Status is not (WallCaptureStatus.ProcessingFailed or WallCaptureStatus.Imported)
+            || await LatestJobAsync(db, capture.Id, ct) is not { Status: GpuJobStatus.Succeeded, ResultPath: not null } job
+            || (job.InstalledAt is not null && capture.Status != WallCaptureStatus.Imported))
         {
             return null;
         }
