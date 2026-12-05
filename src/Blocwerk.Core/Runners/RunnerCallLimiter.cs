@@ -10,15 +10,15 @@ namespace Blocwerk.Core.Runners;
 /// it can only partition by address, since anything taken from an unauthenticated header is the caller's to rotate).
 /// Generous for a well-behaved runner: a claim every 25 s and a progress report every few seconds.
 /// </summary>
-public sealed class RunnerCallLimiter : IDisposable
+public sealed class RunnerCallLimiter(int tokenLimit = 60, int tokensPerTenSeconds = 20) : IDisposable
 {
     private readonly PartitionedRateLimiter<Guid> limiter = PartitionedRateLimiter.Create<Guid, Guid>(
         runnerId => RateLimitPartition.GetTokenBucketLimiter(
             runnerId,
             _ => new TokenBucketRateLimiterOptions
             {
-                TokenLimit = 60,
-                TokensPerPeriod = 20,
+                TokenLimit = tokenLimit,
+                TokensPerPeriod = tokensPerTenSeconds,
                 ReplenishmentPeriod = TimeSpan.FromSeconds(10),
                 QueueLimit = 0,
                 AutoReplenishment = true,

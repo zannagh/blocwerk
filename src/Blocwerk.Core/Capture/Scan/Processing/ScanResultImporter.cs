@@ -58,6 +58,12 @@ public sealed partial class ScanResultImporter(
             return new ScanImportOutcome(capture.Id, job.Id, capture.Status, capture.Stage, null);
         }
 
+        // A runner's delivery (no acting admin) imports only into a scan still waiting on its job; a failed scan waits for Retry.
+        if (actingUserId is null && capture.Status is not (WallCaptureStatus.ProcessingQueued or WallCaptureStatus.Processing or WallCaptureStatus.Importing))
+        {
+            return new ScanImportOutcome(capture.Id, job.Id, capture.Status, capture.Stage, null);
+        }
+
         if (job is not { Status: GpuJobStatus.Succeeded, ResultPath: { } stored })
         {
             throw new ScanUploadException(ScanUploadException.Conflict, "This scan job has no result to import.");
