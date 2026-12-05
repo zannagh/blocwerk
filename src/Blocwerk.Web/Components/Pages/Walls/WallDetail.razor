@@ -251,15 +251,8 @@ else
                         </details>
                     }
                     @* Moved here from "Enhance this wall": the 3D model's volumes, its existing holds placed on it, and the
-                       holds seen in its photos. Not on a tablet or a share link: the components hide themselves there. *@
-                    @if (!KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
-                    {
-                        <details class="segment-settings" id="wall-3d-holds">
-                            <summary>Holds and volumes on the 3D model</summary>
-                            <WallHoldPlacement WallId="_wall.Id" ShareToken="@ShareToken" />
-                            <WallHoldProposals WallId="_wall.Id" ShareToken="@ShareToken" />
-                        </details>
-                    }
+                       holds seen in its photos, with the outline tool's gate (detection on). *@
+                    <WallModelHolds WallId="_wall.Id" ShareToken="@ShareToken" />
                     @* "3D model: holds placed" (Wall3DHoldStats) is no longer shown: a diagnosis figure. *@
                     <WallPhotoPrivacy WallId="_wall.Id" ShareToken="@ShareToken" />
                 </LazySettingsCard>
