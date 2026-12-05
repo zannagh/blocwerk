@@ -14,7 +14,8 @@ for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 
             await page.getByRole('link', { name: 'Label photos to train the hold detector' }).click();
             await expect(page.getByRole('heading', { name: 'Wall Training' })).toBeVisible();
             await uploadPhoto(page, seed);
-            await expect(page.locator('img.photo')).toBeVisible();
+            // The detector runs in the background; the editor opens once it is done (or failed: no model in this app).
+            await expect(page.locator('.training-editor .hint')).toBeVisible({ timeout: 60000 });
             await checkLayout(page, testInfo, `${size}-project`);
 
             const source = page.getByRole('combobox', { name: 'Source' });

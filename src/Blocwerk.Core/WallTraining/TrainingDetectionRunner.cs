@@ -1,0 +1,125 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Enums;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.WallTraining;
+
+/// <summary>
+/// Detects, outlines and colours the holds of one training photo and stores the result as the model's proposal (once,
+/// never changed) and as the first draft. It calls the detector and the outliner directly, on the full photo: the
+/// services that enrich a wall's holds need a wall. Both go through the app's recognition gate.
+/// </summary>
+public sealed class TrainingDetectionRunner(
+    RootDbContextFactory dbContextFactory,
+    TrainingFileStore store,
+    IServiceScopeFactory scopes,
+    BlocwerkSettings settings,
+    ILogger<TrainingDetectionRunner> logger,
+    TimeProvider? time = null)
+{
+    public const string FailedMessage = "The holds could not be detected. Try again later, or mark them yourself.";
+
+    private readonly TimeProvider clock = time ?? TimeProvider.System;
+
+    public async Task RunAsync(Guid projectId, CancellationToken ct)
+    {
+        if (await ClaimAsync(projectId, ct) is not { } imageFile)
+        {
+            return;
+        }
+
+        try
+        {
+            var photo = await store.Files.ReadAsync(imageFile, ct)
+                ?? throw new FileNotFoundException("The training photo is missing.", imageFile);
+            var proposal = await ProposeAsync(photo, ct);
+            await StoreAsync(projectId, proposal, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Training project {ProjectId}: detection failed.", projectId);
+            await FailAsync(projectId, ct);
+        }
+    }
+
+    private async Task<TrainingLabels> ProposeAsync(byte[] photo, CancellationToken ct)
+    {
+        using var scope = scopes.CreateScope();
+        var detector = scope.ServiceProvider.GetRequiredService<IHoldDetectionService>();
+        var detected = await detector.DetectHoldsAsync(photo);
+        IReadOnlyList<HoldOutlineResult>? outlines = null;
+        if (detected.Count > 0 && settings.HoldDetection.OutlinesEnabled
+            && scope.ServiceProvider.GetService<IHoldOutlineBatch>() is { } outliner)
+        {
+            outlines = (await outliner.OutlineAsync(photo, TrainingProposalBuilder.Seeds(detected), HoldOutlineBatchOptions.Jointly, ct)).Outlines;
+        }
+
+        return TrainingProposalBuilder.Build(detected, outlines, photo, TrainingModelInfo.From(settings.HoldDetection));
+    }
+
+    /// <summary>Marks a draft waiting for detection as running; null when there is nothing to do.</summary>
+    private async Task<string?> ClaimAsync(Guid projectId, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId, ct);
+        if (project is null || project.State != TrainingProjectState.Draft || project.DetectionState == TrainingDetectionState.Done)
+        {
+            return null;
+        }
+
+        project.DetectionState = TrainingDetectionState.Running;
+        project.DetectionError = null;
+        await db.SaveChangesAsync(ct);
+        return project.ImageFile;
+    }
+
+    private async Task StoreAsync(Guid projectId, TrainingLabels proposal, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId, ct);
+        if (project is null)
+        {
+            return;
+        }
+
+        project.ProposalJson ??= proposal.ToJson();
+        if (TrainingLabels.Parse(project.DraftJson).Holds.Count == 0)
+        {
+            // The first draft is the proposal; a draft the owner already labelled by hand is theirs to keep.
+            project.DraftJson = (TrainingLabels.Parse(project.ProposalJson) with { Model = null }).ToJson();
+            project.EditStamp++;
+        }
+
+        project.DetectionState = TrainingDetectionState.Done;
+        project.UpdatedAt = clock.GetUtcNow();
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task FailAsync(Guid projectId, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        await db.TrainingProjects.Where(p => p.Id == projectId)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(p => p.DetectionState, TrainingDetectionState.Failed).SetProperty(p => p.DetectionError, FailedMessage),
+                ct);
+    }
+
+    /// <summary>The drafts still waiting for detection, e.g. after a restart cut a run short.</summary>
+    public async Task<IReadOnlyList<Guid>> WaitingAsync(CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        var waiting = await db.TrainingProjects
+            .Where(p => p.State == TrainingProjectState.Draft
+                && (p.DetectionState == TrainingDetectionState.Pending || p.DetectionState == TrainingDetectionState.Running))
+            .Select(p => new { p.Id, p.CreatedAt })
+            .ToListAsync(ct);
+        return [.. waiting.OrderBy(p => p.CreatedAt).Select(p => p.Id)];
+    }
+}

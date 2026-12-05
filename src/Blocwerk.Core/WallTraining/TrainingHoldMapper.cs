@@ -1,0 +1,59 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Entities;
+
+namespace Blocwerk.Core.WallTraining;
+
+/// <summary>
+/// Between the draft's labels and the <see cref="Hold"/> objects the wall editor works on. Those holds live only in the
+/// page's memory: their <see cref="Hold.WallId"/> carries the project id and they are never added to a database.
+/// </summary>
+public static class TrainingHoldMapper
+{
+    public static Hold ToHold(TrainingHold label, Guid projectId) => new()
+    {
+        Id = label.Id,
+        WallId = projectId,
+        X = label.X,
+        Y = label.Y,
+        Radius = label.Radius,
+        ShapePoints = Copy(label.Shape),
+        ShapeHoles = ShapePoint.CloneRings(label.Holes),
+        OutlineSource = label.OutlineSource,
+        Color = label.Color,
+        Category = label.Category,
+        Material = label.Material,
+        HandType = label.HandType,
+        StackedOnHoldId = label.StackedOnId,
+        Confidence = label.Confidence,
+        IsAutoDetected = label.Confidence > 0,
+    };
+
+    /// <summary>
+    /// The label for an edited hold. What the editor does not show (the detector's box and volume call) is kept from
+    /// <paramref name="before"/>, the same hold's label as it was.
+    /// </summary>
+    public static TrainingHold ToLabel(Hold hold, TrainingHold? before) => new()
+    {
+        Id = hold.Id,
+        X = hold.X,
+        Y = hold.Y,
+        Radius = hold.Radius,
+        Shape = Copy(hold.ShapePoints),
+        Holes = ShapePoint.CloneRings(hold.ShapeHoles),
+        OutlineSource = hold.OutlineSource,
+        Color = string.IsNullOrWhiteSpace(hold.Color) ? null : hold.Color,
+        Category = hold.Category,
+        Material = hold.Material,
+        HandType = hold.HandType,
+        StackedOnId = hold.StackedOnHoldId,
+        Confidence = before?.Confidence ?? 0,
+        BoxWidth = before?.BoxWidth,
+        BoxHeight = before?.BoxHeight,
+        VolumeHint = before?.VolumeHint ?? false,
+    };
+
+    private static List<ShapePoint>? Copy(List<ShapePoint>? points) =>
+        points?.Select(p => new ShapePoint { Dx = p.Dx, Dy = p.Dy }).ToList();
+}

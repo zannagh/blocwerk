@@ -21,7 +21,17 @@ Off for everyone. An instance administrator switches a user on under **Administr
 - The same photo cannot be uploaded twice by one user. A similar one is pointed out to its owner only.
 - Files live in `training/` under the wall-image storage root. Nothing but the owner's preview route serves them.
 
-## Source
+## Labelling
+
+After an upload the hold detector runs in the background, one photo at a time, on the full photo and behind the app's recognition gate. It also outlines the holds and reads their colours. Closing the page does not stop it; after a restart the waiting photos are taken up again. If it fails, the owner can try again or mark the holds by hand.
+
+- What the detector proposed is stored once and never changed. The detector's only label, "white" for a volume, is kept as a volume hint.
+- The first draft is that proposal. The project page opens it in the wall editor with only the hold tools (add, move, shape, colour, name, delete): no virtual holds, no "changed" marks, no wall border.
+- The labels are one JSON draft on the project, never hold rows. The editor's holds exist only in the page.
+- Each save carries the draft's edit stamp. A save from an older page (another tab) is refused and writes nothing.
+- Shapes are checked on the server: finite numbers, at most 256 points and 16 holes per hold, at most 3000 holds.
+
+
 
 Before a photo can be confirmed its owner states where it comes from and accepts the statement:
 
