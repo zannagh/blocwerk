@@ -76,6 +76,7 @@ internal static class GuestRoutesWithoutAWall
         ["DELETE api/v1/admin/capture-imports/{importId:guid}"] = Operator,
         ["POST api/v1/admin/journal/replay"] = Operator,
         ["POST api/v1/admin/journal/batches/{batchId:guid}/revert"] = Operator,
+        ["POST api/v1/admin/scan-view/import"] = Operator,
         ["POST api/diagnostics/photo-real"] = "A client's diagnostic report; writes a log line only.",
         ["POST api/probe/storage"] = "A client's diagnostic report; writes a log line only.",
     };
