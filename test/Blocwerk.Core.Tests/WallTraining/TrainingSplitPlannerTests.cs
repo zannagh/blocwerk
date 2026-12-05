@@ -35,16 +35,17 @@ public sealed class TrainingSplitPlannerTests
     {
         var a = Photo(Base, Other);
 
-        var plan = TrainingSplitPlanner.Plan([a], [new StoredSplit(a.ProjectId, TrainingSplitPlanner.Test, Base, Other)]);
+        var plan = TrainingSplitPlanner.Plan([a], [new StoredSplit(a.ProjectId, TrainingSplitPlanner.Test, "its-group", Base, Other)]);
 
         Assert.Equal(TrainingSplitPlanner.Test, plan.Splits[a.ProjectId]);
+        Assert.Equal("its-group", plan.Groups[a.ProjectId]);
         Assert.Empty(plan.New);
     }
 
     [Fact]
     public void ANewPhotoLikeOneFromAnEarlierDownload_TakesItsSplit_EvenWhenThatOneIsNotInThisDownload()
     {
-        var earlier = new StoredSplit(Guid.NewGuid(), TrainingSplitPlanner.Test, Base, Other);
+        var earlier = new StoredSplit(Guid.NewGuid(), TrainingSplitPlanner.Test, "g1", Base, Other);
         var copy = Photo(Close, Far);
         var friendOfCopy = Photo(0x0F0F_0F0F_0F0F_0F0CL, Far);
 
@@ -57,8 +58,8 @@ public sealed class TrainingSplitPlannerTests
     [Fact]
     public void ANewPhotoLikePhotosInDifferentSplits_IsLeftOut()
     {
-        var inTrain = new StoredSplit(Guid.NewGuid(), TrainingSplitPlanner.Train, Base, Other);
-        var inTest = new StoredSplit(Guid.NewGuid(), TrainingSplitPlanner.Test, 0x0F0F_0F0F_0F0F_0F0CL, Other);
+        var inTrain = new StoredSplit(Guid.NewGuid(), TrainingSplitPlanner.Train, "g1", Base, Other);
+        var inTest = new StoredSplit(Guid.NewGuid(), TrainingSplitPlanner.Test, "g2", 0x0F0F_0F0F_0F0F_0F0CL, Other);
         var between = Photo(Close, Far);
 
         var plan = TrainingSplitPlanner.Plan([between], [inTrain, inTest]);

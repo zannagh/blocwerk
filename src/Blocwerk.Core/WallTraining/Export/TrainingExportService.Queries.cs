@@ -44,36 +44,45 @@ public sealed partial class TrainingExportService
             .Select(b => (object)new { bundle = b.Id, project = b.ProjectId, version = b.Version, sha256 = b.Hash, withdrawnAt = b.WithdrawnAt })];
     }
 
-    private async Task RecordAsync(
-        BlocwerkDbContext db,
-        Guid adminId,
-        DateTimeOffset? since,
-        DateTimeOffset until,
-        ExportReport report,
-        int withdrawn,
-        IReadOnlyList<ExportPhoto> photos,
-        TrainingSplitPlan plan,
-        CancellationToken ct)
+    /// <summary>
+    /// Plans the splits against every stored one, stores the new photos' splits and records the download, in one
+    /// serializable transaction: a second download at the same moment (another app instance) is refused, never left
+    /// holding splits that clash. A new photo's split is stored even when it is later left out (blurry, damaged); it is
+    /// decided for good either way. Stored splits are never rewritten.
+    /// </summary>
+    private async Task<(TrainingSplitPlan Plan, Guid ExportId)> ReserveAsync(
+        BlocwerkDbContext db, Guid adminId, DateTimeOffset? since, DateTimeOffset until, IReadOnlyList<ExportPhoto> photos, CancellationToken ct)
     {
-        db.TrainingExports.Add(new TrainingExport
+        try
         {
-            AdminUserId = adminId, At = clock.GetUtcNow(), Since = since, Until = until, Bundles = report.Exported.Count, Withdrawn = withdrawn,
-        });
-
-        // Only new photos get a row; a stored split is never rewritten.
-        foreach (var photo in photos.Where(p => plan.New.Contains(p.ProjectId) && report.Exported.Contains(p.BundleId)))
-        {
-            db.TrainingSplits.Add(new TrainingSplit
+            await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+            var stored = await db.TrainingSplits.AsNoTracking()
+                .Select(s => new StoredSplit(s.ProjectId, s.Split, s.Group, s.SimilarityHash, s.MirrorSimilarityHash))
+                .ToListAsync(ct);
+            var plan = TrainingSplitPlanner.Plan(photos, stored);
+            foreach (var photo in photos.Where(p => plan.New.Contains(p.ProjectId)))
             {
-                ProjectId = photo.ProjectId,
-                Split = plan.Splits[photo.ProjectId],
-                Group = plan.Groups[photo.ProjectId],
-                AssignedAt = until,
-                SimilarityHash = photo.SimilarityHash,
-                MirrorSimilarityHash = photo.MirrorSimilarityHash,
-            });
-        }
+                db.TrainingSplits.Add(new TrainingSplit
+                {
+                    ProjectId = photo.ProjectId,
+                    Split = plan.Splits[photo.ProjectId],
+                    Group = plan.Groups[photo.ProjectId],
+                    AssignedAt = until,
+                    SimilarityHash = photo.SimilarityHash,
+                    MirrorSimilarityHash = photo.MirrorSimilarityHash,
+                });
+            }
 
-        await db.SaveChangesAsync(ct);
+            var export = new TrainingExport { AdminUserId = adminId, At = clock.GetUtcNow(), Since = since, Until = until };
+            db.TrainingExports.Add(export);
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            db.ChangeTracker.Clear();
+            return (plan, export.Id);
+        }
+        catch (Exception ex) when (TrainingConflicts.IsConflict(ex) || ex is DbUpdateException)
+        {
+            throw new TrainingRefusedException(BusyMessage);
+        }
     }
 }

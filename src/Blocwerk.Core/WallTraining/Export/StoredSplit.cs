@@ -4,4 +4,4 @@
 namespace Blocwerk.Core.WallTraining.Export;
 
 /// <summary>A split given at an earlier download, with the photo's hashes.</summary>
-public sealed record StoredSplit(Guid ProjectId, string Split, long SimilarityHash, long MirrorSimilarityHash);
+public sealed record StoredSplit(Guid ProjectId, string Split, string Group, long SimilarityHash, long MirrorSimilarityHash);

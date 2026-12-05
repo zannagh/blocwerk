@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Export;
 using Microsoft.AspNetCore.Mvc;
 
@@ -50,6 +51,12 @@ internal static class WallTrainingExportEndpoint
             http.Response.Headers.CacheControl = "private, no-store";
             http.Response.Headers["X-Training-Until"] = summary.Until.ToString("O", CultureInfo.InvariantCulture);
             return Results.Stream(file, "application/zip", $"wall-training-{summary.Until:yyyyMMdd-HHmmss}.zip");
+        }
+        catch (TrainingRefusedException ex)
+        {
+            // Another download is being made: nothing was written or stored.
+            await file.DisposeAsync();
+            return Results.Conflict(ex.Message);
         }
         catch
         {
