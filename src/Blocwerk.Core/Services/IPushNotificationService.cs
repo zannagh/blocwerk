@@ -58,6 +58,17 @@ public interface IPushNotificationService
     Task NotifyNoRunnerAsync(Guid wallId, Guid userId);
 
     /// <summary>
+    /// Tells a scan's uploader that its processing still waits after <paramref name="minutes"/> minutes, and why: a runner
+    /// that may process it is online but has not taken it, or none is online.
+    /// </summary>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="userId">The scan's uploader.</param>
+    /// <param name="runnerOnline">Whether a runner that may process it is online.</param>
+    /// <param name="minutes">How long it has waited.</param>
+    /// <returns>A task.</returns>
+    Task NotifyScanWaitingAsync(Guid wallId, Guid userId, bool runnerOnline, int minutes);
+
+    /// <summary>
     /// Broadcasts an "app back online" notice to every subscribed user who has not opted out of
     /// <see cref="NotificationType.AppOnline"/>. For use ONLY after a real downtime window.
     /// </summary>
