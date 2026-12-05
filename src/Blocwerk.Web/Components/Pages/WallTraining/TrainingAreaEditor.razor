@@ -1,0 +1,74 @@
+@* The area layer of a training photo: volumes, parts to ignore, parts checked. One drag on the photo draws a box of
+   the chosen kind. Saved through the parent, which holds the draft's edit stamp. *@
+@using Blocwerk.Core.WallTraining
+@implements IDisposable
+@inject IJSRuntime JS
+
+<div class="area-editor">
+    @if (Editable)
+    {
+        <div class="area-tools" role="group" aria-label="Kind of area to draw">
+            @foreach (var kind in Kinds)
+            {
+                <button type="button" class="area-kind @KindClass(kind)" aria-pressed="@(drawKind == kind ? "true" : "false")"
+                        @onclick="() => drawKind = kind">@KindName(kind)</button>
+            }
+
+            @if (drawKind == TrainingAreaKind.Ignore)
+            {
+                <select class="field" aria-label="Why ignore it" @bind="drawReason">
+                    @foreach (var reason in Enum.GetValues<TrainingIgnoreReason>())
+                    {
+                        <option value="@reason">@ReasonName(reason)</option>
+                    }
+                </select>
+            }
+        </div>
+        <p class="hint">Drag on the photo to draw a box.</p>
+    }
+
+    <div class="area-surface" @ref="surface" data-drawing="@(Editable ? "on" : "off")">
+        <img src="@PhotoUrl" alt="The training photo" draggable="false" />
+        <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+            @foreach (var area in areas)
+            {
+                <polygon class="area @KindClass(area.Kind) @(area.NeedsCheck ? "needs-check" : null)"
+                         points="@Points(area)" vector-effect="non-scaling-stroke" />
+            }
+        </svg>
+    </div>
+
+    <label class="whole">
+        <input type="checkbox" @bind="wholeImageChecked" disabled="@(!Editable)" />
+        Whole image checked: every hold outside the ignored parts is labelled.
+    </label>
+
+    <ul class="areas">
+        @foreach (var area in areas)
+        {
+            <li @key="area.Id">
+                <span class="swatch @KindClass(area.Kind)"></span>
+                <span>@KindName(area.Kind)@(area.Reason is { } r ? $": {ReasonName(r)}" : null)</span>
+                @if (area.NeedsCheck)
+                {
+                    <em>changed since it was checked</em>
+                }
+
+                @if (Editable)
+                {
+                    @if (area.NeedsCheck)
+                    {
+                        <button type="button" class="btn-secondary" @onclick="() => Recheck(area)">Checked again</button>
+                    }
+
+                    <button type="button" class="btn-secondary" @onclick="() => Remove(area)">Remove</button>
+                }
+            </li>
+        }
+    </ul>
+
+    @if (Editable)
+    {
+        <button type="button" class="apikey-btn" disabled="@(!dirty)" @onclick="SaveAsync">Save areas</button>
+    }
+</div>

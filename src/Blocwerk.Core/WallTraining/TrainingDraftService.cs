@@ -15,6 +15,8 @@ public sealed class TrainingDraftService(
 {
     private readonly TimeProvider clock = time ?? TimeProvider.System;
 
+    private TrainingDraftWriter Writer() => new(dbContextFactory, gate, clock);
+
     public async Task<TrainingDraft?> GetAsync(Guid projectId, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
@@ -34,40 +36,17 @@ public sealed class TrainingDraftService(
         return new TrainingDraft(TrainingLabels.Parse(project.DraftJson), project.EditStamp, project.DetectionState, project.DetectionError, editable, canRetry);
     }
 
-    public async Task<TrainingSaveResult> SaveAsync(Guid projectId, int stamp, TrainingDraftChanges changes, CancellationToken ct = default)
+    public Task<TrainingSaveResult> SaveAsync(Guid projectId, int stamp, TrainingDraftChanges changes, CancellationToken ct = default)
     {
-        var labels = TrainingDraftEdit.Validated(changes);
-        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var user = await gate.EnabledOwnerAsync(db, ct);
-        var project = await db.TrainingProjects.AsNoTracking()
-            .Where(p => p.Id == projectId && p.OwnerUserId == user.Id)
-            .Select(p => new { p.State, p.DraftJson, p.EditStamp, p.DetectionState })
-            .FirstOrDefaultAsync(ct);
-        if (project is null || project.State != TrainingProjectState.Draft
-            || project.DetectionState is TrainingDetectionState.Pending or TrainingDetectionState.Running)
-        {
-            return new TrainingSaveResult(TrainingSaveOutcome.NotFound, stamp);
-        }
+        var edited = TrainingDraftEdit.Validated(changes);
+        return Writer().ChangeAsync(projectId, stamp, draft => TrainingDraftEdit.Apply(draft, edited, changes.Deleted), ct);
+    }
 
-        // A refused save hands back the stamp it came with, never the newer one: a page that took the newer stamp would
-        // overwrite the other page's labels with its next save. Only loading the newest labels gives the newer stamp.
-        if (project.EditStamp != stamp)
-        {
-            return new TrainingSaveResult(TrainingSaveOutcome.Stale, stamp);
-        }
-
-        var draft = TrainingDraftEdit.Apply(TrainingLabels.Parse(project.DraftJson), labels, changes.Deleted).ToJson();
-        var now = clock.GetUtcNow();
-
-        // Written only if nobody saved in between: the stamp read above is the condition.
-        var written = await db.TrainingProjects
-            .Where(p => p.Id == projectId && p.OwnerUserId == user.Id && p.EditStamp == stamp && p.State == TrainingProjectState.Draft)
-            .ExecuteUpdateAsync(
-                s => s.SetProperty(p => p.DraftJson, draft).SetProperty(p => p.EditStamp, stamp + 1).SetProperty(p => p.UpdatedAt, now),
-                ct);
-        return written == 1
-            ? new TrainingSaveResult(TrainingSaveOutcome.Saved, stamp + 1)
-            : new TrainingSaveResult(TrainingSaveOutcome.Stale, stamp);
+    public Task<TrainingSaveResult> SaveAreasAsync(
+        Guid projectId, int stamp, IReadOnlyList<TrainingArea> areas, bool wholeImageChecked, CancellationToken ct = default)
+    {
+        var valid = TrainingAreaRules.Validated(areas);
+        return Writer().ChangeAsync(projectId, stamp, draft => draft with { Areas = valid, WholeImageChecked = wholeImageChecked }, ct);
     }
 
     public async Task<bool> RetryDetectionAsync(Guid projectId, CancellationToken ct = default)
