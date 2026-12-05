@@ -302,6 +302,8 @@ curl -fsS -X POST -H "$AUTH" --data-binary @update.json.gz "$BASE/api/v1/admin/j
 * **Replaying is idempotent.** Rows already at the package's result report `outcome` 1 and are left alone, so a package can be sent again after a partial failure.
 * **One wall update is one batch.** Staging, every touch-up of the staged holds (the Detected and Touchup steps, and the full review's editor) and the promote all record into the wall's `wall-update` batch, so exporting that batch alone carries the whole update. So is the triage's discard reason on each staged detection. Updates recorded before this change have their touch-ups in separate `adhoc` batches: `export?updateBatchId=` picks them up (they were written while the update was open), and the package is ordered by write time, so they replay in the order they were made.
 * Later batches on the wall (look-over answers, colour proposals) can go in the same package or in their own, sent afterwards. Do not export placement or remeasure batches: production recomputes those when the capture is imported (replay the journal first, then import the capture).
+* **A scan update is different:** there is no capture import on the target, so its placement batches must travel with it. Export it by `wallId` and `since` (the update's start, from the batch list) with `includeUnscoped=true`, after the look-over is finished: that one package carries the update, the look-over's answers and the placements. `updateBatchId` alone misses the look-over, which runs after the update is sealed.
+* **The preflight.** Every replay report (dry run or not) carries `preflight[]` (`kind`, `wallId`, `detail`, `ids`): what the row checks cannot see because the package never names those rows. `hold-left-on-old-generation`: holds of a re-photographed panel that the package does not carry (made on the target since the source's copy) stay on the old generation, unlinked. `boulder-on-retired-hold`: boulders on such holds stay on them. `look-over-without-findings`: the package leaves the wall flagged for a look-over, but findings are not carried. `active-model-differs` / `active-model-unknown`: the wall's active 3D model on the target is not the source's, so carried placements do not fit. `batches-not-covered`: the wall here is at another generation than the one the package starts from (or ends at), so updates between them are missing. `wall-token-difference`: the package writes a share or join token the target holds otherwise; that Wall row would conflict. It never refuses a replay; read it before `dryRun=false`.
 * Not in the journal, so not carried: look-over findings, update sessions, refresh runs and captures, and the look-over's "missing" `NeedsReview` flag.
 * Memory: the replay holds the whole package in memory. Expect a peak of roughly 3 to 4 times the uncompressed package size (the Base64 text as .NET strings, plus the decoded photos the applied rows need), so about 1 to 1.2 GB for a 300 MB package. Blobs no row needs are never decoded.
 
@@ -331,6 +333,32 @@ curl -fsS -X POST -H "$AUTH" --data-binary @scan-view.zip "$BASE/api/v1/admin/sc
 * **Limits.** At most 20,000 files, 64 MB each and 1 GB in all (The Attic's scan 3: 401 files, 38 MB); no zip entry, id or photo may be named twice. The route takes a body of up to 1 GB itself (Kestrel's default is about 30 MB); production's edge sets no body limit, only a 30-minute request timeout.
 * The mesh is imported without its update session (sessions are not carried). Reverting the replay batch takes the replayed panels away and their zooms with them (they belong to the panels); the mesh stays and is not tied to that batch.
 * Not carried: the scan's raw upload and its point cloud. The viewer does not use them.
+
+### Runbook: a scan update made on the test server, carried to production
+
+Each step names the check that must pass before the next one.
+
+1. **Freeze the wall on production**, then export production and refresh the test server from that export. Nothing may change on production's wall from the freeze on: anything made there afterwards is not in the package.
+   The test server is anonymised: its walls' share and join tokens are cleared. So during the rehearsal nobody may change the wall's sharing (share link, invite) on the test server, and no wall may be deleted there: those Wall rows would not match production's and conflict on replay.
+   Check: the test server's wall shows the same generation, holds and boulders as production's.
+2. **On the test server: run the scan update and apply it.**
+   Check: the update's summary, and the wall at the next generation.
+3. **Go through the look-over and finish it.**
+   Check: `GET /api/walls/{wall}/look-over` says `pending: false`.
+4. **Export the journal** by `wallId`, `since` (the update's start, from the batch list) and `includeUnscoped=true`. **Export the scan view** (`/api/v1/admin/scan-view/export`).
+   Check: the package's batches include the wall-update batch and the look-over's; the scan view export lists a zoom per panel and the mesh.
+5. **On production: replay as a dry run.**
+   Check: `fatalErrors` is empty, no row has `outcome` 2, and `preflight` is empty or every entry is understood (see below).
+6. **Replay with `dryRun=false`.** Keep `X-Replay-Batch-Id` (revert that batch to undo).
+   Check: `applied: true`; the wall is at the new generation.
+7. **Import the scan view as a dry run, then with `dryRun=false`.**
+   Check: the dry run refuses nothing; the real run says `applied: true`; the wall's 3D view shows the scan's tiles and mesh.
+
+What the preflight entries mean for this run:
+* `hold-left-on-old-generation`, `boulder-on-retired-hold`, `batches-not-covered`: production changed since the export (step 1 was not kept). Stop. Freeze again and start over from step 1.
+* `wall-token-difference`: a Wall row the package writes touches the share or join token, which the anonymised test server does not have. That row conflicts, and any conflict refuses the replay. **Stop. Do not use `force`:** it would skip the whole Wall row, including its `CurrentGeneration`. Find out why the package touches the tokens (a scan update never should; someone changed the wall's sharing on the test server), then start over from a fresh refresh (step 1).
+* `look-over-without-findings`: the look-over was not finished before the export. Finish it on the test server (step 3) and export again.
+* `active-model-differs`: the placements and the scan's mesh were made on another 3D model than production's active one. **Stop: do not replay this package**, since its placement batches would put the holds on the wrong model. The scan-view import would refuse the mesh too. Make the test server's active model production's (refresh it, step 1), run the scan pipeline again from its `place` stage with that model, redo steps 2 to 4, and start the dry run again.
 
 ## Still in the browser
 

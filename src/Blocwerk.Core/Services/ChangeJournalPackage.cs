@@ -25,6 +25,12 @@ public sealed class ChangeJournalPackage
 
     /// <summary>One base-state marker per distinct scoped aggregate, for the pre-apply divergence check.</summary>
     public List<ChangeJournalPackageBaseMarker> BaseMarkers { get; set; } = [];
+
+    /// <summary>
+    /// The active 3D model of each scoped wall on the source at export (null: none), for the replay's preflight
+    /// (<see cref="ChangeJournalPreflight"/>). Absent in packages from before it was recorded.
+    /// </summary>
+    public Dictionary<Guid, Guid?>? SourceActiveModelIds { get; set; }
 }
 
 /// <summary>A batch header carried in a <see cref="ChangeJournalPackage"/>.</summary>
