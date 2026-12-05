@@ -25,6 +25,11 @@ public static class TrainingWithdrawal
             files.Add(bundle.File);
             bundle.File = string.Empty;
             bundle.WithdrawnAt ??= now;
+            bundle.Source = null;
+            bundle.RightsDetail = null;
+            bundle.LicenceName = null;
+            bundle.LicenceText = null;
+            bundle.AuthorCredit = null;
         }
 
         project.State = TrainingProjectState.Withdrawn;

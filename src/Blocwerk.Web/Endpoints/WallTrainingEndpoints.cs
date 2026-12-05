@@ -5,6 +5,8 @@ using Blocwerk.Authentication.Authorization;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.WallTraining;
+using Blocwerk.Core.WallTraining.Bundles;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Blocwerk.Web.Endpoints;
 
@@ -24,6 +26,11 @@ public static class WallTrainingEndpoints
 
         app.MapGet("/api/wall-training/projects/{projectId:guid}/preview", PreviewAsync)
             .RequireAuthorization()
+            .DenyApiKeyPrincipals();
+
+        // The image of a confirmed version, for the administrator who decides on it.
+        app.MapGet("/api/wall-training/admin/bundles/{bundleId:guid}/image", BundleImageAsync)
+            .RequireAuthorization(BlocwerkPolicies.AppAdmin)
             .DenyApiKeyPrincipals();
     }
 
@@ -68,6 +75,25 @@ public static class WallTrainingEndpoints
 
             http.Response.Headers.CacheControl = "private, no-store";
             return Results.File(path, "image/jpeg");
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException or ApiKeySessionRestrictedException or UserFacingException)
+        {
+            return Results.NotFound();
+        }
+    }
+
+    private static async Task<IResult> BundleImageAsync(Guid bundleId, HttpContext http, [FromServices] ITrainingReviewService review, CancellationToken ct)
+    {
+        try
+        {
+            var image = await review.ImageAsync(bundleId, ct);
+            if (image is null)
+            {
+                return Results.NotFound();
+            }
+
+            http.Response.Headers.CacheControl = "private, no-store";
+            return Results.File(image, "image/jpeg");
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException or ApiKeySessionRestrictedException or UserFacingException)
         {
