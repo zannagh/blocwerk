@@ -41,9 +41,17 @@ public class WallRefreshPageSourceTests
         Assert.True(activityEnd > 0 && rail > activityEnd && rail < wallSettings, "\"Update wall\" sits between the Activity and Wall Settings cards");
         Assert.True(rail < markup.IndexOf("<Wall3DLink", StringComparison.Ordinal), "\"Update wall\" is not on the overview");
 
-        // The manual wizard is an advanced route, and deleting the wall is far from every update control.
-        var advanced = markup.IndexOf("<summary>Advanced: step by step</summary>", StringComparison.Ordinal);
-        Assert.True(advanced > 0 && markup.IndexOf("\"Update step by step\"", advanced, StringComparison.Ordinal) > advanced);
+        // The manual wizard is no longer offered: only an update already started step by step can be continued. And deleting
+        // the wall is far from every update control.
+        Assert.DoesNotContain("\"Update step by step\"", markup, StringComparison.Ordinal);
+        // Only a session no open "Update wall" run owns: the run's own session must not be offered to finish or discard.
+        var open = markup.IndexOf("@if (_openStepByStep)", StringComparison.Ordinal);
+        Assert.True(open > 0 && markup.IndexOf(">Continue the step-by-step update</button>", open, StringComparison.Ordinal) > open);
+        Assert.Contains("_openStepByStep = await StepByStepUpdateProbe.IsStepByStepAsync(", markup, StringComparison.Ordinal);
+
+        // The run is read on its own: on the wall tablet (or when the read fails) the open session and its notice stay.
+        var probe = markup.IndexOf("StepByStepUpdateProbe.IsStepByStepAsync(", StringComparison.Ordinal);
+        Assert.True(markup.IndexOf("KioskContext.IsKiosk", probe, StringComparison.Ordinal) > probe);
         var delete = markup.IndexOf("Label=\"Delete Wall\"", StringComparison.Ordinal);
         var deleteCard = markup.IndexOf("<LazySettingsCard Title=\"Delete this wall\"", StringComparison.Ordinal);
         var lastCard = markup.IndexOf("<LazySettingsCard Title=\"Kiosk Registration\"", StringComparison.Ordinal);

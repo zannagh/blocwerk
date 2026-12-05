@@ -80,10 +80,9 @@ kept. The scan's wall is the URL's; a manifest without `wallId` is stored withou
 ## Upload
 
 All under `/api/walls/{wallId}/scans`, JSON, `Authorization: Bearer bwk_…` (a personal API key with write access) or the
-browser session. Only the wall's owner, admins and moderators, and administrators of the installation, may upload; the
-wall must have "3D scan updates" switched on in its settings (off by default; the wall's owner and admins switch it, in
-the web or with `PUT /api/v1/walls/{wallId}/scan-mode`). Begin, every `PUT` and the commit are 409 while it is off, so
-switching it off stops an open upload; a received scan stays. Wall keys, kiosk keys, share links and visitors are refused.
+browser session. Only the wall's owner, admins and moderators, and administrators of the installation, may upload; every
+wall takes scans (the former "3D scan updates" setting is gone; `PUT /api/v1/walls/{wallId}/scan-mode` still answers for
+the released app but changes nothing). Wall keys, kiosk keys, share links and visitors are refused.
 Per user and key (or browser session) 200 requests a second with bursts of 4000, enough for a phone sending about 20
 files at a time with retries; 429 with `Retry-After: 1` beyond. The `POST`s need `Content-Type: application/json` (an
 empty or `{}` body for the commit); anything else is 415.
@@ -98,7 +97,7 @@ scan may be sent in parallel.
 
 | Call | Answer |
 |---|---|
-| `POST /` with the manifest (≤ 64 MiB; 15 minutes at 30 fps are about 13 MB) | 200 with the state; 400 with `problems[]` for an invalid manifest; 403/409 for a caller who may not upload or a wall with "3D scan updates" off, before the manifest is read; 409 when the `scanId` is taken or a limit below is reached; 429 while another begin of the same user runs |
+| `POST /` with the manifest (≤ 64 MiB; 15 minutes at 30 fps are about 13 MB) | 200 with the state; 400 with `problems[]` for an invalid manifest; 403 for a caller who may not upload, before the manifest is read; 404 for an unknown wall; 409 when the `scanId` is taken or a limit below is reached; 429 while another begin of the same user runs |
 | `PUT /{scanId}/files/{name}` raw body, optional `X-Content-SHA256` | 200 with `{scanId, name, bytes, status: "received"}` for that file only; a file already received is not read again; 422 for wrong bytes or hash; 413 when longer than the manifest says |
 | `POST /{scanId}/commit` | 200 with status `received`; 409 with the missing files in `problems[]` |
 | `GET /{scanId}` | 200 with the state |
