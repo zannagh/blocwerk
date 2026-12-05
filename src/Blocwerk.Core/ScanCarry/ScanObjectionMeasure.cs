@@ -24,17 +24,21 @@ public static class ScanObjectionMeasure
         IEnumerable<(Guid A, Guid B)> links)
     {
         var shifts = ScanObjections.Shifts(pairs, old, now);
-        var byOld = pairs.GroupBy(p => p.OldId).ToDictionary(g => g.Key, g => g.First());
-        var twins = links.SelectMany(l => new[] { (l.A, l.B), (l.B, l.A) }).GroupBy(l => l.Item1).ToDictionary(g => g.Key, g => g.First().Item2);
+        var byPair = pairs.GroupBy(p => (p.OldId, p.NewId)).ToDictionary(g => g.Key, g => g.First());
+
+        // Find judges linked twins among the pairs no other rule objected to, in the order of the links.
+        var objected = asked.Where(a => a.Reason != ScanReason.PhotosDisagree).Select(a => a.OldId).ToHashSet();
+        var standing = pairs.Where(p => !objected.Contains(p.OldId)).GroupBy(p => p.OldId).ToDictionary(g => g.Key, g => g.First().NewId);
+        var linkList = links.ToList();
         var facts = new Dictionary<Guid, ScanObjectionFacts>();
         foreach (var a in asked)
         {
-            var pair = byOld.GetValueOrDefault(a.OldId);
+            var pair = byPair.GetValueOrDefault((a.OldId, a.NewId));
             var from = old.GetValueOrDefault(a.OldId);
             var to = now.GetValueOrDefault(a.NewId);
             facts[a.OldId] = new ScanObjectionFacts(
                 a.Reason, pair?.Confidence ?? a.Confidence, pair?.Sure, pair?.Colour, SpotOffset(from, to, shifts), SizeRatio(from, to),
-                TwinsApart(a, twins, byOld, now));
+                a.Reason == ScanReason.PhotosDisagree ? TwinsApart(a, linkList, standing, now) : null);
         }
 
         return facts;
@@ -49,10 +53,20 @@ public static class ScanObjectionMeasure
     private static double? SizeRatio(ScanSpot? from, ScanSpot? to) =>
         from?.HalfMm is { } x && to?.HalfMm is { } y && x > 0 && y > 0 ? Math.Max(x, y) / Math.Min(x, y) : null;
 
+    /// <summary>How far apart the picks of the first link of the hold that <see cref="ScanObjections.Find"/> found disagreeing.</summary>
     private static double? TwinsApart(
-        ScanProposal asked, IReadOnlyDictionary<Guid, Guid> twins, IReadOnlyDictionary<Guid, ScanPair> byOld, IReadOnlyDictionary<Guid, ScanSpot> now) =>
-        twins.TryGetValue(asked.OldId, out var twin) && byOld.TryGetValue(twin, out var other)
-        && now.TryGetValue(asked.NewId, out var x) && now.TryGetValue(other.NewId, out var y) && x.FacetId is not null && x.FacetId == y.FacetId
-            ? x.DistanceTo(y.A, y.B)
-            : null;
+        ScanProposal asked, IReadOnlyList<(Guid A, Guid B)> links, IReadOnlyDictionary<Guid, Guid> standing, IReadOnlyDictionary<Guid, ScanSpot> now)
+    {
+        foreach (var (a, b) in links.Where(l => l.A == asked.OldId || l.B == asked.OldId))
+        {
+            if (standing.TryGetValue(a, out var newA) && standing.TryGetValue(b, out var newB)
+                && now.TryGetValue(newA, out var x) && now.TryGetValue(newB, out var y) && x.FacetId is not null && x.FacetId == y.FacetId
+                && x.DistanceTo(y.A, y.B) > ScanObjections.MaxApartMm)
+            {
+                return x.DistanceTo(y.A, y.B);
+            }
+        }
+
+        return null;
+    }
 }

@@ -17,6 +17,9 @@ namespace Blocwerk.Core.Refresh.Diagnostics;
 public sealed record ScanObjectionDiagnostics(
     string Rule, double? Confidence, bool? Sure, double? ColourDistance, double? SpotOffsetMm, double? SizeRatio, double? TwinsApartMm)
 {
+    /// <summary>The diagnostics of one measured objection.</summary>
+    /// <param name="f">The objection's facts (<see cref="ScanObjectionMeasure"/>).</param>
+    /// <returns>The same facts with the rule as its name.</returns>
     public static ScanObjectionDiagnostics From(ScanObjectionFacts f) =>
         new(f.Rule.ToString(), f.Confidence, f.Sure, f.Colour, f.SpotOffsetMm, f.SizeRatio, f.TwinsApartMm);
 

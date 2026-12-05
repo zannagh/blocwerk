@@ -29,6 +29,18 @@ public sealed class ScanJobFiles(ICaptureFileStore files)
         return File.Exists(path) ? ScanJobDocument.Parse(File.ReadAllText(path)) : ScanJobBundle.Read(files, job.BundlePath);
     }
 
+    /// <summary>Records the update run the import of <paramref name="jobId"/>'s result opened.</summary>
+    public void RecordRun(Guid scanId, Guid jobId, Guid refreshId)
+    {
+        var path = RunPath(scanId, jobId);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, refreshId.ToString());
+    }
+
+    /// <summary>The update run the import of the job's result opened, when recorded (imports since this record exist).</summary>
+    public Guid? RecordedRun(Guid scanId, Guid jobId) =>
+        File.Exists(RunPath(scanId, jobId)) && Guid.TryParse(File.ReadAllText(RunPath(scanId, jobId)), out var id) ? id : null;
+
     /// <summary>A new, unused folder in the scan's folder to unpack a result of <paramref name="jobId"/> into.</summary>
     public string UnpackFolder(Guid scanId, Guid jobId) =>
         Path.Combine(storage.Folder(scanId), "derived", "results", $"{jobId:N}-{Guid.NewGuid():N}");
@@ -48,6 +60,8 @@ public sealed class ScanJobFiles(ICaptureFileStore files)
             // Left in the scan's folder; removing the scan removes it.
         }
     }
+
+    private string RunPath(Guid scanId, Guid jobId) => Path.Combine(storage.Folder(scanId), "derived", "jobs", $"{jobId:N}.run");
 
     private string JobPath(Guid scanId, Guid jobId) => Path.Combine(storage.Folder(scanId), "derived", "jobs", $"{jobId:N}.json");
 }

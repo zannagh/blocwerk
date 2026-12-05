@@ -78,7 +78,28 @@ public partial class WallBigUpdateService
         var apart = Apart(session, asked);
 
         // Diagnostics only: which rule asked, with its numbers; the objections above are not changed by it.
-        return session.Diagnostics is null ? apart : apart with { Diagnostics = session.Diagnostics.WithScanObjections(Objections(session, asked, pairs, oldSpots, newSpots, links)) };
+        return session.Diagnostics is null ? apart : apart with { Diagnostics = TryObjections(session, asked, pairs, oldSpots, newSpots, links) };
+    }
+
+    /// <summary>The session's diagnostics with the scan check's objections; as they were when measuring fails (it never fails an update).</summary>
+    private Refresh.Diagnostics.UpdateDiagnostics TryObjections(
+        BigUpdateSession session,
+        IReadOnlyList<ScanProposal> asked,
+        IReadOnlyList<ScanPair> pairs,
+        IReadOnlyDictionary<Guid, ScanSpot> oldSpots,
+        IReadOnlyDictionary<Guid, ScanSpot> newSpots,
+        IEnumerable<(Guid A, Guid B)> links)
+    {
+        try
+        {
+            var apart = asked.Select(a => a.NewId).ToHashSet();
+            return session.Diagnostics!.WithScanObjections(Objections(session, asked, pairs, oldSpots, newSpots, links), apart);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "The scan check's diagnostics of wall {WallId} could not be measured; the update goes on without them", session.WallId);
+            return session.Diagnostics!;
+        }
     }
 
     private static Dictionary<Guid, Refresh.Diagnostics.ScanObjectionDiagnostics> Objections(

@@ -99,8 +99,8 @@ internal static class UpdateDiagnosticsCollector
             n.DistancePx,
             n.OldRadiusPx,
             discards.TryGetValue(n.DetectionId, out var reason) ? reason.ToString()
-            : paired.Contains(n.DetectionId) ? "paired with another old hold"
-            : "not paired");
+            : paired.Contains(n.DetectionId) ? NearestDetectionStatus.PairedWithAnother
+            : NearestDetectionStatus.NotPaired);
 
     private static List<CandidateDiagnostics> Candidates(
         IEnumerable<JudgedPair> judged, IEnumerable<CarryoverProposal> proposed, HashSet<(Guid Old, Guid New)> kept)

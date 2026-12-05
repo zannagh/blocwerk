@@ -26,10 +26,16 @@
                     {
                         <a href="/walls/@WallId/update">Review the update</a>
                     }
-                    @if (_mayProcess && ScanStates.MayStart(scan.Status) && _processing != scan.ScanId)
+                    @if (_mayProcess && (ScanStates.MayStart(scan.Status) || scan.Status == Blocwerk.Core.Entities.WallCaptureStatus.Imported) && _processing != scan.ScanId)
                     {
+                        @* An imported scan may be processed again only when its update was discarded; the panel says why not. *@
                         <button type="button" class="btn btn-link btn-sm" disabled="@_busy" @onclick="() => _processing = scan.ScanId">
-                            @(scan.Status == Blocwerk.Core.Entities.WallCaptureStatus.ProcessingFailed ? "Retry" : "Process this scan")
+                            @(scan.Status switch
+                            {
+                                Blocwerk.Core.Entities.WallCaptureStatus.ProcessingFailed => "Retry",
+                                Blocwerk.Core.Entities.WallCaptureStatus.Imported => "Process again",
+                                _ => "Process this scan",
+                            })
                         </button>
                     }
                     @if (_mayDelete && ScanStates.MayDelete(scan.Status))
