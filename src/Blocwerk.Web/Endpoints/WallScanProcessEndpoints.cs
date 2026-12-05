@@ -6,11 +6,13 @@ using Blocwerk.Authentication.Authorization;
 using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Services;
+using Microsoft.AspNetCore.Http.Features;
 
 namespace Blocwerk.Web.Endpoints;
 
 /// <summary>
-/// Processing a received scan (<c>docs/scan-processing.md</c>, "Admin routes"): start (or retry). The same policy as the
+/// Processing a received scan (<c>docs/scan-processing.md</c>, "Admin routes"): start (or retry), the job's bundle, and a
+/// result packed by hand. The same policy as the
 /// upload (a signed-in browser user or a personal key with write access); <see cref="IWallScanProcessService"/> admits
 /// only the wall's owner and admins and administrators of the installation, never a kiosk.
 /// </summary>
@@ -23,6 +25,35 @@ public static class WallScanProcessEndpoints
             .DisableAntiforgery()
             .RequireWallScanRateLimit();
         group.MapPost("{scanId:guid}/process", StartAsync);
+        group.MapGet("{scanId:guid}/job", JobAsync);
+        group.MapPut("{scanId:guid}/result", ResultAsync);
+    }
+
+    /// <summary>The scan's current job bundle (<c>job.json</c> and <c>model.json</c>), to run the pipeline by hand.</summary>
+    internal static async Task<IResult> JobAsync(Guid wallId, Guid scanId, IWallScanProcessService processing, CancellationToken ct)
+    {
+        try
+        {
+            var (path, jobId) = await processing.JobBundleAsync(wallId, scanId, ct);
+            return Results.File(path, "application/zip", $"scan-job-{jobId:N}.zip");
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException or UserFacingException)
+        {
+            return await RunAsync<object>(() => throw ex);
+        }
+    }
+
+    /// <summary>A result zip packed by hand for the scan's current job (raw body, <c>Content-Type: application/zip</c>).</summary>
+    internal static Task<IResult> ResultAsync(Guid wallId, Guid scanId, HttpContext http, IWallScanProcessService processing, CancellationToken ct)
+    {
+        if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size)
+        {
+            size.MaxRequestBodySize = ScanResultNames.MaxZipBytes + 1;
+        }
+
+        return RunAsync(() => http.Request.ContentType?.Split(';')[0].Trim() is "application/zip" or "application/octet-stream"
+            ? processing.UploadResultAsync(wallId, scanId, http.Request.Body, ct)
+            : throw new ScanUploadException(StatusCodes.Status415UnsupportedMediaType, "Send the result zip with Content-Type: application/zip."));
     }
 
     internal static Task<IResult> StartAsync(

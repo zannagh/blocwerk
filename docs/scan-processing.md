@@ -69,6 +69,10 @@ model.json      the wall's active 3D model (the WallGeometryDocument JSON, as st
 | `requestedBy` | the user id of the admin who pressed the button; the import acts as this person |
 | `options.placeByMarkers` | run the pipeline with `--place-by-markers` |
 
+The photos are checked against the wall's panels when processing starts: each must be on one of the wall's live panels,
+and every live panel needs a photo (the update replaces every panel's picture). A package photo may be HEIC or JPEG;
+the server does not convert it. The pipeline writes each photo of the job as JPEG, `photos/<name>.jpg`, into the result.
+
 Fields not listed here may appear later; a runner ignores them.
 
 ## Scan files (runner routes)
@@ -93,9 +97,12 @@ drive letter, no links. Only these names are taken:
 
 ```
 result.json
-poses.json                    must carry "scanId" = the job's scanId
+poses.json                    when present, its "scanId" must be the job's scanId
+job.json, model.json          optional copies of the job's bundle (a result packed by hand); checked, not stored
 ortho/…                       facet-<id>.jpg per facet, facets-world.json
-photos/…                      photos.json (cameras by photo name) and <name>.jpg per photo of job.json
+photos/…                      photos.json (cameras by photo name) and <name>.jpg for every photo of job.json,
+                              <name> exactly as job.json's "name" (the package photo's name without folder and
+                              extension, same case: IMG_5230.HEIC gives photos/IMG_5230.jpg)
 place/…                       model.json (the model as placed)
 web/… or mesh/…               mesh.gltf.json, mesh-texture.jpg
 viewer/…                      viewer.json, tiles, cameras, mesh
@@ -123,9 +130,17 @@ Folders (entries ending in `/`) are allowed and ignored. Anything else refuses t
 | `jobId`, `scanId` | not the job's (a result uploaded by hand must name the job shown on the scan) |
 | `model.id`, `model.sha256` | not the job's model |
 | `pipelineVersion` | missing or longer than 200 characters |
-| `files[]` | an entry of the zip (other than `result.json` and folders) is not listed, a listed file is not in the zip, a name is listed twice, or a size or hash does not match |
+| `files[]` | an entry of the zip (other than `result.json`, folders and the optional bundle copies) is not listed, a listed file is not in the zip, a name is listed twice, or a size or hash does not match |
+| `job.json` copy | present and not the job's (other job or scan id, or photo names other than the job's) |
+| `model.json` copy | present and its bytes are not the job's model (SHA-256 other than `model.sha256` in job.json) |
+| photos | a photo of job.json has no `photos/<name>.jpg`, or there is no `photos/photos.json` |
 
-The check runs before anything is stored. A refused result fails the job with the reason; the scan stays.
+Ids (`jobId`, `scanId`, model `id`, `poses.json`'s `scanId`) are compared as uuids, so upper and lower case are the same.
+`model.json` in the bundle is the wall's stored model text as-is, UTF-8 without a byte order mark; its SHA-256 is over
+those bytes.
+
+The check runs before anything is stored. A result uploaded by hand that is refused answers `422` with the reason and
+changes nothing (fix it and upload again); a runner's refused result fails the job with the reason; the scan stays.
 
 ### After the check
 
@@ -152,4 +167,13 @@ Browser session or a personal key with write access.
 |---|---|
 | `POST /api/walls/{wallId}/scans/{scanId}/process` | Starts processing (body `{ "photos": [ { "file", "col", "row" } ] }`, optional: without it the manifest's `panelPhotos` with a panel are used). Also Retry for a failed scan: imports a kept result again, otherwise queues a new job |
 | `GET /api/walls/{wallId}/scans/{scanId}/job` | The current job's bundle (the zip above), to run the pipeline by hand |
-| `PUT /api/walls/{wallId}/scans/{scanId}/result` | A result zip made by hand (`Content-Type: application/zip`), checked as above against the scan's current job. Refused (`409`) while a runner holds the job |
+| `PUT /api/walls/{wallId}/scans/{scanId}/result` | A result zip made by hand (`Content-Type: application/zip`, raw body, at most 2 GiB), checked as above against the scan's current job, then imported at once. Answers `{ scanId, jobId, status, stage, refreshId }`. `409` before processing was started, while a runner holds the job, or once the scan is imported; `422` with the reason when the check refuses it |
+
+Retry (`process` on a failed scan) imports the kept result again without a new run when the import failed for a reason
+outside the result (another update was open, the admin's rights) and the wall's model and the chosen photos are still the
+job's; otherwise it queues a new job.
+
+A Retry and a result uploaded by hand act as the admin who presses Retry or uploads: the import runs as that person and
+the job's `requestedBy` becomes them (so a job whose starter lost their rights is not a dead end). An import that stops for
+any other reason fails the scan with that reason and keeps the result; a scan left Importing when the server stopped is
+marked failed at the next start (and by the regular sweep), its result kept for Retry.

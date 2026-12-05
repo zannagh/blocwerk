@@ -25,7 +25,8 @@ public sealed partial class WallScanProcessService(
     GpuJobQueue queue,
     ILogger<WallScanProcessService> logger,
     IKioskContext? kioskContext = null,
-    ScanUploadOptions? uploadOptions = null) : IWallScanProcessService
+    ScanUploadOptions? uploadOptions = null,
+    ScanResultImporter? resultImporter = null) : IWallScanProcessService
 {
     /// <summary>The scan's stage while its job waits.</summary>
     public const string QueuedStage = "Waiting for the wall's 3D runner to process it";
