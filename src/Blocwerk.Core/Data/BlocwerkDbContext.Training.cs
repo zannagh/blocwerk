@@ -1,0 +1,32 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Core.Data;
+
+/// <summary>Wall Training's tables. None of them leads to a wall.</summary>
+public partial class BlocwerkDbContext
+{
+    public DbSet<TrainingAccess> TrainingAccesses => Set<TrainingAccess>();
+
+    public DbSet<TrainingProject> TrainingProjects => Set<TrainingProject>();
+
+    private static void ConfigureWallTraining(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<TrainingAccess>(entity =>
+        {
+            entity.Property(a => a.UserId).ValueGeneratedNever();
+            entity.HasOne<User>().WithOne().HasForeignKey<TrainingAccess>(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<TrainingProject>(entity =>
+        {
+            entity.HasOne(p => p.Owner).WithMany().HasForeignKey(p => p.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(p => new { p.OwnerUserId, p.ImageHash });
+            entity.Property(p => p.ProposalJson).HasColumnType("text");
+            entity.Property(p => p.DraftJson).HasColumnType("text");
+        });
+    }
+}

@@ -1,0 +1,20 @@
+.rights label {
+    display: block;
+}
+
+.rights .field {
+    display: block;
+    width: 100%;
+    margin: 0.25rem 0 0.75rem;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.35rem;
+    background: var(--input-bg);
+    color: var(--text);
+}
+
+.rights .statement {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}

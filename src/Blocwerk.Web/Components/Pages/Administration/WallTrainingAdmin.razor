@@ -1,0 +1,16 @@
+@page "/administration/wall-training"
+@rendermode InteractiveServer
+@using Blocwerk.Authentication.Authorization
+@using Blocwerk.Core.WallTraining
+@attribute [Authorize(Policy = BlocwerkPolicies.AppAdmin)]
+@inject ITrainingAccessService Access
+
+<PageTitle>Wall Training administration - Blocwerk</PageTitle>
+
+<div class="admin-dashboard">
+    <a href="/administration" class="back-link">&larr; Administration</a>
+    <div class="list-header">
+        <h1>Wall Training</h1>
+    </div>
+    <WallTrainingUsersPanel />
+</div>
