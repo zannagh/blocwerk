@@ -27,55 +27,54 @@
             <p class="glyph-ok" role="status">@message</p>
         }
 
-        @if (settings.Enabled || markerless)
+        @* Shown on every wall, with or without markers and whether or not the server answered about measuring without
+           them: computing a model from photos is how a wall gets or renews its 3D model for now. *@
+        <h4 class="glyph-subheading">Measured geometry</h4>
+        @if (active is null)
         {
-            <h4 class="glyph-subheading">Measured geometry</h4>
-            @if (active is null)
-            {
-                <p class="empty-msg">No geometry yet. Compute one from photos below@(settings.Enabled ? ", or import a wall-geometry.json" : string.Empty).</p>
-            }
-            else
-            {
-                <WallGlyphGeometryTable Active="active" />
-                <WallGeometryCorrections WallId="WallId" ModelId="active.Model.Id" OnCorrected="ReloadAfterCorrectionAsync" />
-            }
+            <p class="empty-msg">No geometry yet. Compute one from photos below@(settings.Enabled ? ", or import a wall-geometry.json" : string.Empty).</p>
+        }
+        else
+        {
+            <WallGlyphGeometryTable Active="active" />
+            <WallGeometryCorrections WallId="WallId" ModelId="active.Model.Id" OnCorrected="ReloadAfterCorrectionAsync" />
+        }
 
-            @if (!settings.Enabled)
-            {
-                <p class="hint">No markers needed: photos of the wall are enough. The 3D model is then measured from the photos' features, so its sizes may be estimates (shown with ≈).</p>
-            }
+        @if (!settings.Enabled)
+        {
+            <p class="hint">No markers needed: photos of the wall are enough. The 3D model is then measured from the photos' features, so its sizes may be estimates (shown with ≈).</p>
+        }
 
-            <WallCapturePanel WallId="WallId" Markerless="!settings.Enabled" MarkerlessAvailable="markerlessAvailable" OnModelActivated="ReloadAfterCaptureAsync"
-                              OnPanelStaged="OnPanelStaged" OnStartWallUpdate="OnStartWallUpdate" OnShowPanels="OnShowPanels" />
+        <WallCapturePanel WallId="WallId" Markerless="!settings.Enabled" MarkerlessAvailable="markerlessAvailable" OnModelActivated="ReloadAfterCaptureAsync"
+                          OnPanelStaged="OnPanelStaged" OnStartWallUpdate="OnStartWallUpdate" OnShowPanels="OnShowPanels" />
 
-            @if (settings.Enabled)
-            {
-                <div class="form-group glyph-import">
-                    <label for="glyph-import-notes">Import wall-geometry.json</label>
-                    <input id="glyph-import-notes" class="form-input" placeholder="Notes (optional), e.g. capture date"
-                           maxlength="2048" @bind="importNotes" disabled="@busy" />
-                    <SafeInputFile OnChange="ImportAsync" accept=".json,application/json" class="form-input" disabled="@busy" />
-                    @if (importErrors.Count > 0)
-                    {
-                        <ul class="field-error glyph-errors" role="alert">
-                            @foreach (var error in importErrors)
-                            {
-                                <li>@error</li>
-                            }
-                        </ul>
-                    }
-                </div>
-            }
+        @if (settings.Enabled)
+        {
+            <div class="form-group glyph-import">
+                <label for="glyph-import-notes">Import wall-geometry.json</label>
+                <input id="glyph-import-notes" class="form-input" placeholder="Notes (optional), e.g. capture date"
+                       maxlength="2048" @bind="importNotes" disabled="@busy" />
+                <SafeInputFile OnChange="ImportAsync" accept=".json,application/json" class="form-input" disabled="@busy" />
+                @if (importErrors.Count > 0)
+                {
+                    <ul class="field-error glyph-errors" role="alert">
+                        @foreach (var error in importErrors)
+                        {
+                            <li>@error</li>
+                        }
+                    </ul>
+                }
+            </div>
+        }
 
-            @if (active is not null && segments.Count > 0)
-            {
-                <WallGlyphSegmentBinding Segments="segments" Active="active" Disabled="busy" OnBind="BindSegmentAsync" />
-            }
+        @if (active is not null && segments.Count > 0)
+        {
+            <WallGlyphSegmentBinding Segments="segments" Active="active" Disabled="busy" OnBind="BindSegmentAsync" />
+        }
 
-            @if (history.Count > 1)
-            {
-                <WallGlyphHistory History="history" Disabled="busy" OnActivate="ActivateAsync" />
-            }
+        @if (history.Count > 1)
+        {
+            <WallGlyphHistory History="history" Disabled="busy" OnActivate="ActivateAsync" />
         }
     }
 </div>
