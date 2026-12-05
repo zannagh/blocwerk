@@ -35,20 +35,29 @@ public sealed partial class TrainingExportService(
         var admin = await gate.AdminAsync(db, ct);
         var until = clock.GetUtcNow();
         var photos = await PhotosAsync(db, since, until, ct);
-        var withdrawn = await WithdrawnAsync(db, since, until, ct);
-        var stored = await db.TrainingSplits.AsNoTracking()
-            .Where(s => photos.Select(p => p.ProjectId).Contains(s.ProjectId))
-            .ToDictionaryAsync(s => s.ProjectId, s => s.Split, ct);
-        var plan = TrainingSplitPlanner.Plan(photos, stored);
         var report = new ExportReport(since, until);
+        var withdrawn = await WithdrawnAsync(db, since, until, ct);
+        // Every split ever given, not only this window's: a new photo is compared with all of them.
+        var stored = await db.TrainingSplits.AsNoTracking()
+            .Select(s => new StoredSplit(s.ProjectId, s.Split, s.SimilarityHash, s.MirrorSimilarityHash))
+            .ToListAsync(ct);
+        var plan = TrainingSplitPlanner.Plan(photos, stored);
+        report.SplitConflicts.AddRange(photos.Where(p => plan.LeftOut.Contains(p.ProjectId)).Select(p => p.BundleId));
 
         using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
         {
             var coco = new Dictionary<string, CocoWriter>();
             var credits = new StringBuilder();
-            foreach (var photo in photos)
+            foreach (var split in new[] { TrainingSplitPlanner.Train, TrainingSplitPlanner.Val, TrainingSplitPlanner.Test })
             {
-                await WritePhotoAsync(zip, photo, plan, coco, credits, report, ct);
+                // Empty folders too, so the YOLO layout in data.yaml exists whatever this download holds.
+                zip.CreateEntry($"images/{split}/");
+                zip.CreateEntry($"labels/{split}/");
+            }
+
+            foreach (var photo in photos.Where(p => !plan.LeftOut.Contains(p.ProjectId)))
+            {
+                await WritePhotoAsync(db, zip, photo, plan, coco, credits, report, ct);
             }
 
             foreach (var (split, writer) in coco)
@@ -60,10 +69,10 @@ public sealed partial class TrainingExportService(
             await AddAsync(zip, "credits.txt", credits.ToString(), ct);
             await AddAsync(zip, "split.json", Json(photos.Where(p => report.Exported.Contains(p.BundleId)).Select(p => new { bundle = p.BundleId, project = p.ProjectId, group = plan.Groups[p.ProjectId], split = plan.Splits[p.ProjectId] })), ct);
             await AddAsync(zip, "withdrawn.json", Json(withdrawn), ct);
-            await AddAsync(zip, "report.json", Json(report.Finish(plan.MergedGroups, withdrawn.Count)), ct);
+            await AddAsync(zip, "report.json", Json(report.Finish(withdrawn.Count)), ct);
         }
 
-        await RecordAsync(db, admin.Id, since, until, report, withdrawn.Count, photos, plan, stored, ct);
+        await RecordAsync(db, admin.Id, since, until, report, withdrawn.Count, photos, plan, ct);
         logger.LogInformation("Training download by {AdminId}: {Bundles} photos, {Withdrawn} withdrawn.", admin.Id, report.Exported.Count, withdrawn.Count);
         return new TrainingExportSummary(until, report.Exported.Count, withdrawn.Count);
     }
@@ -79,11 +88,25 @@ public sealed partial class TrainingExportService(
     }
 
     private async Task WritePhotoAsync(
-        ZipArchive zip, ExportPhoto photo, TrainingSplitPlan plan, Dictionary<string, CocoWriter> coco, StringBuilder credits, ExportReport report, CancellationToken ct)
+        BlocwerkDbContext db,
+        ZipArchive zip,
+        ExportPhoto photo,
+        TrainingSplitPlan plan,
+        Dictionary<string, CocoWriter> coco,
+        StringBuilder credits,
+        ExportReport report,
+        CancellationToken ct)
     {
         if (photo.Sharpness < settings.Training.ExportMinSharpness)
         {
             report.Blurry.Add(photo.BundleId);
+            return;
+        }
+
+        // Withdrawn while this download ran: it does not go out.
+        if (!await db.TrainingBundles.AnyAsync(b => b.Id == photo.BundleId && b.WithdrawnAt == null, ct))
+        {
+            report.WithdrawnMeanwhile.Add(photo.BundleId);
             return;
         }
 
@@ -93,9 +116,16 @@ public sealed partial class TrainingExportService(
             return;
         }
 
-        var files = BundleZip.Read(bundleZip);
-        var bundle = JsonSerializer.Deserialize<BundleDocument>(files[BundleZip.BundleEntry], BundleZip.Json)!;
-        var frame = ExportFramer.Frame(bundle, files[BundleZip.ImageEntry]);
+        if (Open(bundleZip) is not { } opened)
+        {
+            // A damaged bundle is left out and named; the rest of the download goes on.
+            logger.LogWarning("Training bundle {BundleId} cannot be read and was left out of a download.", photo.BundleId);
+            report.Damaged.Add(photo.BundleId);
+            return;
+        }
+
+        var (bundle, image) = opened;
+        var frame = ExportFramer.Frame(bundle, image);
         var split = plan.Splits[photo.ProjectId];
         await AddAsync(zip, $"bundles/{photo.BundleId}.zip", bundleZip, ct);
         await AddAsync(zip, $"images/{split}/{photo.BundleId}.jpg", frame.Image, ct);
@@ -107,6 +137,22 @@ public sealed partial class TrainingExportService(
         }
 
         report.Add(photo.BundleId, split, frame);
+    }
+
+    private static (BundleDocument Bundle, byte[] Image)? Open(byte[] bundleZip)
+    {
+        try
+        {
+            var files = BundleZip.Read(bundleZip);
+            return files.TryGetValue(BundleZip.BundleEntry, out var json) && files.TryGetValue(BundleZip.ImageEntry, out var image)
+                && JsonSerializer.Deserialize<BundleDocument>(json, BundleZip.Json) is { Image: not null } bundle
+                ? (bundle, image)
+                : null;
+        }
+        catch (Exception ex) when (ex is InvalidDataException or JsonException)
+        {
+            return null;
+        }
     }
 
     private static async Task AddAsync(ZipArchive zip, string name, string text, CancellationToken ct) =>

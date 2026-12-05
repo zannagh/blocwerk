@@ -31,7 +31,7 @@ public static class YoloLabels
 
     /// <summary>data.yaml for the download's layout: images/{split} with labels/{split} beside it.</summary>
     public static string DataYaml() =>
-        "path: .\ntrain: images/train\nval: images/val\ntest: images/test\nnames:\n"
+        "train: images/train\nval: images/val\ntest: images/test\nnames:\n"
         + string.Concat(ExportLabel.ClassNames.Select((name, i) => $"  {i}: {name}\n"));
 
     private static string Fraction(double value, int size) =>

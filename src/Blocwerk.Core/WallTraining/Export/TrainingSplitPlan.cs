@@ -3,8 +3,12 @@
 
 namespace Blocwerk.Core.WallTraining.Export;
 
-/// <summary>The split of every photo in a download, the group it is in, and the groups whose stored splits differed.</summary>
+/// <summary>
+/// The split and group of every photo a download carries, which of them are new (their split is stored afterwards), and
+/// the photos left out because they resemble photos already in different splits.
+/// </summary>
 public sealed record TrainingSplitPlan(
     IReadOnlyDictionary<Guid, string> Splits,
     IReadOnlyDictionary<Guid, string> Groups,
-    IReadOnlyList<string> MergedGroups);
+    IReadOnlySet<Guid> New,
+    IReadOnlyList<Guid> LeftOut);

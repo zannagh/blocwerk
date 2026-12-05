@@ -35,7 +35,7 @@ public sealed class CocoWriter
                 ["image_id"] = imageId,
                 ["category_id"] = label.Class + 1,
                 ["bbox"] = new JsonArray(box[0], box[1], box[2], box[3]),
-                ["area"] = Math.Round(Math.Abs(Area(label.Outline)), 1),
+                ["area"] = Math.Round(Math.Max(0, Math.Abs(Area(label.Outline)) - (label.Holes ?? []).Sum(h => Math.Abs(Area(h)))), 1),
                 ["iscrowd"] = 0,
                 ["segmentation"] = segmentation,
             });

@@ -35,7 +35,9 @@ namespace Blocwerk.Core.Migrations
                     ProjectId = table.Column<Guid>(type: "uuid", nullable: false),
                     Split = table.Column<string>(type: "character varying(8)", maxLength: 8, nullable: false),
                     Group = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
-                    AssignedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                    AssignedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    SimilarityHash = table.Column<long>(type: "bigint", nullable: false),
+                    MirrorSimilarityHash = table.Column<long>(type: "bigint", nullable: false)
                 },
                 constraints: table =>
                 {

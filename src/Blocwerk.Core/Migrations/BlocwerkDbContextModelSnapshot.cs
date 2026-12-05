@@ -2559,6 +2559,12 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<long>("MirrorSimilarityHash")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SimilarityHash")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Split")
                         .IsRequired()
                         .HasMaxLength(8)

@@ -86,15 +86,19 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 | `bundles/<id>.zip` | the frozen bundles |
 | `images/<split>/<id>.jpg` | the photo with pixels nobody checked, and ignored ones, painted grey |
 | `labels/<split>/<id>.txt` | YOLO segmentation: class, then the outline as fractions; holes filled |
-| `coco/<split>.json` | COCO: box and polygon, or an uncompressed run-length mask for an outline with holes |
-| `data.yaml` | YOLO layout and classes: `0 hold`, `1 volume` (check the order against the training workspace) |
+| `coco/<split>.json` | COCO: box and polygon, or an uncompressed run-length mask (with `iscrowd: 0`, which pycocotools reads) for an outline with holes; `area` leaves the holes out |
+| `data.yaml` | YOLO layout (paths relative to the file; all three split folders exist, also when empty) and classes: `0 hold`, `1 volume` (check the order against the training workspace) |
 | `split.json` | bundle, photo, group and split |
 | `credits.txt` | author credits of open-licence photos |
 | `withdrawn.json` | versions withdrawn in the window, with their SHA-256, to drop earlier copies |
-| `report.json` | counts, labels dropped at the painted edge, unchecked holds not used, photos left out (blurry, missing), groups joined with different splits |
+| `report.json` | counts, labels dropped at the painted edge, unchecked holds not used, photos left out (blurry, missing, damaged, withdrawn while the download ran, like photos in different splits) |
 
 - Kept, not grey: the whole photo when it was checked as a whole, else the checked areas and the holds the person edited; ignored areas are always grey. Only checked holds and the volumes are labels; one with less than half left inside is dropped.
-- Splits are by group, never by image: photos whose 64-bit perceptual hashes (also mirrored) differ in at most 10 bits are one group, and a group is wholly train (80 %), val (10 %) or test (10 %), decided by its key. A photo's split is stored at its first download and kept; when groups with different splits join, test wins and the report says so. Users never learn that someone else uploaded a similar photo.
+- Splits are by group, never by image, and **a photo's split never changes once it was exported**; stored splits are never rewritten. Each exported photo's split is stored with its 64-bit perceptual hash (and that of its mirror image).
+  - A photo exported before goes out in its stored split.
+  - New photos whose hashes (also mirrored) differ in at most 10 bits are one group. A group is compared with every stored photo, from all earlier downloads: like stored photos of one split, it takes that split; like stored photos of different splits, it is left out of this download and listed in `report.json`.
+  - Any other group is wholly train (80 %), val (10 %) or test (10 %), decided by its key.
+  - Users never learn that someone else uploaded a similar photo.
 - Photos measured blurrier than `TRAINING__EXPORTMINSHARPNESS` (default 20) are left out and named in the report.
 
 ## Withdrawing

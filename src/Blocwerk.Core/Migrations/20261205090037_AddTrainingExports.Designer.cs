@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Blocwerk.Core.Migrations
 {
     [DbContext(typeof(BlocwerkDbContext))]
-    [Migration("20261205070943_AddTrainingExports")]
+    [Migration("20261205090037_AddTrainingExports")]
     partial class AddTrainingExports
     {
         /// <inheritdoc />
@@ -2561,6 +2561,12 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.Property<long>("MirrorSimilarityHash")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("SimilarityHash")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("Split")
                         .IsRequired()
