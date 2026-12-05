@@ -54,7 +54,7 @@ namespace Blocwerk.Core.Migrations
                     WHERE k."UpdateSessionId" IS NULL
                         OR (s."Status" = 1 AND NOT EXISTS (
                             SELECT 1 FROM "WallUpdateRecords" r WHERE r."SessionId" = k."UpdateSessionId" AND r."UndoneAt" IS NOT NULL))
-                    ORDER BY k."GeometryModelId", COALESCE(s."ClosedAt", k."CreatedAt") DESC, k."CreatedAt" DESC);
+                    ORDER BY k."GeometryModelId", COALESCE(s."ClosedAt", k."CreatedAt") DESC, k."CreatedAt" DESC, k."Id");
                 """);
 
             migrationBuilder.DropForeignKey(

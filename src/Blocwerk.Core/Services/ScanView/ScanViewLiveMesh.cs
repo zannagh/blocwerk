@@ -30,8 +30,15 @@ internal static class ScanViewLiveMesh
             .Select(m => new { m.Id, m.CreatedAt, Applied = m.UpdateSession == null ? null : m.UpdateSession.ClosedAt })
             .ToListAsync(ct);
 
-        // Ordered here: SQLite cannot order by a DateTimeOffset.
+        // Ordered here: SQLite cannot order by a DateTimeOffset. Equal times fall to the id, compared as PostgreSQL
+        // orders a uuid (its text, byte by byte), so the Down migration keeps the same mesh.
         return meshes.OrderByDescending(m => m.Applied ?? m.CreatedAt).ThenByDescending(m => m.CreatedAt)
+            .ThenBy(m => IdOrder(m.Id), StringComparer.Ordinal)
             .Select(m => (Guid?)m.Id).FirstOrDefault();
     }
+
+    /// <summary>An id in the order PostgreSQL gives a uuid; the final tiebreak wherever scan imagery is picked.</summary>
+    /// <param name="id">The id.</param>
+    /// <returns>Its lowercase text.</returns>
+    internal static string IdOrder(Guid id) => id.ToString("D");
 }

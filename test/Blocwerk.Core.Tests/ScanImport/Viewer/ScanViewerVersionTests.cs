@@ -25,12 +25,16 @@ public sealed class ScanViewerVersionTests
         Skip.If(postgres && !PostgresTestDatabase.Enabled, PostgresTestDatabase.SkipReason);
         using var s = await ScanViewerScenario.CreateAsync(postgres ? PostgresTestDatabase.Create() : null);
         await ImportAndApplyAsync(s, PhotoA, 64);
-        await ImportAndApplyAsync(s, PhotoB, 128);
+        await ImportAndApplyAsync(s, PhotoB, 128, "IMG_B");
 
         await s.UndoAsync();
 
         var document = (await s.ReadAsync())!;
-        Assert.Equal(Hex(PhotoA), Assert.Single(document.Panels).PhotoSha);
+        var panel = Assert.Single(document.Panels);
+        Assert.Equal(Hex(PhotoA), panel.PhotoSha);
+        var tile = ViewerFolderBuilder.TileBytes("IMG_A", "1", "1_0");
+        Assert.Equal(Hex(tile), panel.Levels["1"]["1_0"]);
+        Assert.Equal(tile, await s.ServeAsync(Hex(tile)));
         Assert.Equal(64, document.Mesh!.TextureWidth);
         Assert.Equal(ViewerFolderBuilder.ChunkBytes(1), await s.ServeAsync(document.Mesh.Chunks[1].Sha));
     }
@@ -40,7 +44,7 @@ public sealed class ScanViewerVersionTests
     {
         using var s = await ScanViewerScenario.CreateAsync();
         await ImportAndApplyAsync(s, PhotoA, 64);
-        await ImportAndApplyAsync(s, PhotoB, 128);
+        await ImportAndApplyAsync(s, PhotoB, 128, "IMG_B");
         await s.UndoAsync();
 
         await s.SweepAsync();
@@ -83,10 +87,10 @@ public sealed class ScanViewerVersionTests
 
     private static string Hex(byte[] bytes) => ContentHash.ToHex(ContentHash.Of(bytes))!;
 
-    private static async Task ImportAndApplyAsync(ScanViewerScenario s, byte[] photo, int textureWidth)
+    private static async Task ImportAndApplyAsync(ScanViewerScenario s, byte[] photo, int textureWidth, string name = "IMG_A")
     {
         await s.StageAsync(photo);
-        await s.ImportAsync(new ViewerFolderBuilder(photo).Change(m => m["mesh"]!["textureWidth"] = textureWidth).Write(s.Folder));
+        await s.ImportAsync(new ViewerFolderBuilder(photo, name).Change(m => m["mesh"]!["textureWidth"] = textureWidth).Write(s.Folder));
         await s.ApplyAsync();
     }
 
