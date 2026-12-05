@@ -13,10 +13,14 @@ for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 
             await signIn(page, world.users.tess, '/tools');
             await page.getByRole('link', { name: 'Label photos to train the hold detector' }).click();
             await expect(page.getByRole('heading', { name: 'Wall Training' })).toBeVisible();
-            await uploadPhoto(page, seed);
-            // This app has no detector model: detection runs in the background and fails, and the owner can label by hand.
-            await expect(page.getByRole('button', { name: 'Detect again' })).toBeVisible({ timeout: 60000 });
-            await expect(page.locator('.training-editor .hint')).toContainText('0 holds');
+            await expect(page.locator('.usage')).toBeVisible();
+            const before = await page.locator('.projects li').count();
+            // A picture of its own per browser and attempt: the same one twice is refused as a duplicate.
+            const picture = seed * 100 + testInfo.retry + (testInfo.project.name === 'webkit' ? 50 : 0);
+            const project = await uploadPhoto(page, picture);
+            // Detection runs in the background and may wait for a recognition slot; the page says so, or shows the
+            // editor once it is done. The labelling itself is tested on the seeded photo below.
+            await expect(page.getByText(/Detecting holds|holds\. Fix their outlines/)).toBeVisible();
             await checkLayout(page, testInfo, `${size}-project`);
 
             const source = page.getByRole('combobox', { name: 'Source' });
@@ -28,39 +32,44 @@ for (const [size, phone, seed] of [['desktop', null, 1], ['phone', 'iPhone 13', 
             }).toPass();
 
             await page.goto('/wall-training');
-            await expect(page.locator('.projects li')).toHaveCount(2);
+            await expect(page.locator('.projects li')).toHaveCount(before + 1);
             await checkLayout(page, testInfo, `${size}-list`);
 
-            await page.locator('.projects a', { hasText: 'Photo of' }).click();
+            await page.locator(`.projects a[href="${project}"]`).click();
             await expect(async () => {
                 await page.getByRole('button', { name: 'Delete project' }).click();
                 await expect(page.getByRole('button', { name: 'Yes, delete it' })).toBeVisible({ timeout: 1000 });
             }).toPass();
             await page.getByRole('button', { name: 'Yes, delete it' }).click();
             await page.waitForURL(/\/wall-training$/);
-            await expect(page.locator('.projects li')).toHaveCount(1);
+            await expect(page.locator('.projects li')).toHaveCount(before);
+            await expect(page.locator(`.projects a[href="${project}"]`)).toHaveCount(0);
         });
     });
 }
 
-test('a save from a page left behind is refused and its change stays unsaved', async ({ page, world }) => {
+test('a save from a page left behind is refused and its change stays unsaved', async ({ page, world }, testInfo) => {
+    // Every browser and attempt taps spots of its own: the seeded photo keeps the holds earlier ones added.
+    const row = 0.12 + (testInfo.project.name === 'webkit' ? 0.16 : 0) + testInfo.retry * 0.08;
     await switchOnTess(page, world);
     await signIn(page, world.users.tess, '/wall-training');
     await page.locator('.projects a', { hasText: 'Seeded photo' }).click();
     await page.waitForURL(/\/wall-training\/[0-9a-f-]{36}$/);
     const behind = await page.context().newPage();
     await behind.goto(page.url());
-    for (const p of [page, behind]) {
-        await expect(p.locator('.training-editor .hint')).toContainText('2 holds');
-    }
+    // The seeded photo is shared by the browsers of one run, so count from what it has now.
+    const hint = page.locator('.training-editor .hint');
+    await expect(hint).toContainText(/^\d+ holds/);
+    const start = Number((await hint.textContent()).match(/^(\d+) holds/)[1]);
+    await expect(behind.locator('.training-editor .hint')).toContainText(`${start} holds`);
 
-    await addHoldAndSave(page, 0.2);
+    await addHoldAndSave(page, 0.15, row);
     await expect(page.getByRole('button', { name: /Save Changes/ })).toHaveCount(0);
 
-    await addHoldAndSave(behind, 0.8);
+    await addHoldAndSave(behind, 0.85, row);
     await expect(behind.getByRole('status').filter({ hasText: 'saved meanwhile from another page' })).toBeVisible();
     await expect(behind.getByRole('button', { name: /Save Changes \(1\)/ })).toBeVisible();
 
     await behind.getByRole('button', { name: 'Load the newest labels' }).click();
-    await expect(behind.locator('.training-editor .hint')).toContainText('3 holds');
+    await expect(behind.locator('.training-editor .hint')).toContainText(`${start + 1} holds`);
 });

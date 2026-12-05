@@ -40,13 +40,14 @@ export async function switchOnTess(page, world) {
     await expect(row.getByRole('button', { name: 'Switch off' })).toBeVisible();
 }
 
-/** Uploads a drawn photo from the list page and waits for its project page. */
+/** Uploads a drawn photo from the list page, waits for its project page and returns that page's path. */
 export async function uploadPhoto(page, seed) {
     await page.goto('/wall-training');
     const form = page.locator('form[data-training-upload]');
     await form.locator('input[type="file"]').setInputFiles(await drawnPhoto(page, seed));
     await form.getByRole('button', { name: 'Upload' }).click();
     await page.waitForURL(/\/wall-training\/[0-9a-f-]{36}$/);
+    return new URL(page.url()).pathname;
 }
 
 /** No sideways scrolling, in light and in dark; a picture of each goes to the test's output for looking at. */
@@ -59,15 +60,32 @@ export async function checkLayout(page, testInfo, name) {
     }
 }
 
-/** Adds a hold with the editor's Add tool at `x` (a fraction of the photo's width) and presses Save. */
-export async function addHoldAndSave(page, x) {
+/**
+ * Adds a hold with the editor's Add tool at (`x`, `y`), fractions of the photo, and presses Save. The spot must be free:
+ * a tap on a hold selects it instead.
+ */
+export async function addHoldAndSave(page, x, y) {
     await clickUntil(page.getByRole('button', { name: 'Add hold' }), async () => {
         await expect(page.getByRole('button', { name: 'Add hold' })).toHaveClass(/is-active/, { timeout: 1000 });
     });
+    // A tap right after the tool switch can land while the editor re-renders (WebKit): tap again only while no change
+    // is pending, so one hold is added, never two.
+    // The cookie notice and the bottom bar lie over the lower part of the window: out of the way, photo in view, tap high.
+    const notice = page.getByRole('button', { name: 'OK', exact: true });
+    if (await notice.isVisible()) {
+        await notice.click();
+    }
+
     const photo = page.locator('.training-editor img.wall-photo');
-    const box = await photo.boundingBox();
-    await page.mouse.click(box.x + box.width * x, box.y + box.height * 0.5);
-    const save = page.getByRole('button', { name: /Save Changes \(1\)/ });
-    await expect(save).toBeVisible();
-    await save.click();
+    const save = page.getByRole('button', { name: /Save Changes/ });
+    await expect(async () => {
+        if (!(await save.isVisible())) {
+            await photo.scrollIntoViewIfNeeded();
+            const box = await photo.boundingBox();
+            await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+        }
+        await expect(save).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20000 });
+    await expect(page.getByRole('button', { name: /Save Changes \(1\)/ })).toBeVisible();
+    await page.getByRole('button', { name: /Save Changes \(1\)/ }).click();
 }
