@@ -122,6 +122,10 @@ for every kind. The scan's line follows the job ("Processing: the 3D runner is p
 that gives the job back puts the scan back to "waiting". A delivered result is imported in the background; if that is
 lost in a restart, the sweep offers it again.
 
+The runner routes refuse an address that sent 20 unknown or revoked keys within a minute with 429 before they look a key up,
+so the high limits of these routes cannot be used to drive database lookups. The file list of a running job's scan is
+kept in memory for at most four scans at a time and dropped when the job ends, fails or is given back.
+
 ## The result zip (runner to server)
 
 One zip through the existing `PUT /api/runners/jobs/{jobId}/result` (or the admin upload below). At most 2 GiB as
@@ -184,6 +188,10 @@ changes nothing (fix it and upload again); a runner's refused result fails the j
    the wall is open ("finish or discard it, then retry"; the result is kept, and Retry imports it again without a new
    run).
 3. On success the scan is Imported and the wall's update review is open. Delivering the same result again changes nothing.
+
+Imports run one at a time on the whole installation: a single background worker takes the delivered results in turn
+(`ScanResultImportWorker`), each in its own scope. A second delivered scan waits in Importing until the first is done;
+the sweep offers a result again if its import was lost (for example in a restart).
 
 ## Failing a job (runner)
 

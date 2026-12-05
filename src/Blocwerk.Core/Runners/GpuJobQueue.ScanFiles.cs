@@ -13,12 +13,20 @@ namespace Blocwerk.Core.Runners;
 /// <summary>
 /// A scan job's runner reads its scan's files one by one (<c>docs/scan-processing.md</c>, "Scan files"), only while it holds
 /// the claim (<see cref="FindClaimedAsync"/>): the scan is not copied into a bundle. The file list comes from the stored
-/// manifest, cached (<see cref="ScanFileTables"/>), so tens of thousands of small requests stay cheap.
+/// manifest, kept while the job runs (<see cref="ScanJobFileTables"/>), so tens of thousands of small requests stay cheap.
 /// </summary>
 public sealed partial class GpuJobQueue
 {
+    private RunnerRefusedKeys? refusedKeys;
+
+    /// <summary>Gets the refused keys per address, checked before any key is looked up (see <see cref="RunnerRefusedKeys"/>).</summary>
+    public RunnerRefusedKeys RefusedKeys => LazyInitializer.EnsureInitialized(ref refusedKeys, () => new RunnerRefusedKeys(() => Now));
+
     /// <summary>The per-runner limit of the scan file routes: a scan has tens of thousands of small files.</summary>
     public RunnerCallLimiter ScanFileCalls { get; } = new(tokenLimit: 2000, tokensPerTenSeconds: 2000);
+
+    /// <summary>Gets the file lists of the scans runners are reading (bounded; dropped when a scan job ends).</summary>
+    internal ScanJobFileTables ScanJobFiles { get; } = new();
 
     public async Task<(RunnerJobOutcome Outcome, RunnerScanListing? Listing)> ScanListingForRunnerAsync(GpuRunner runner, Guid jobId, CancellationToken ct)
     {
@@ -84,6 +92,6 @@ public sealed partial class GpuJobQueue
         return await db.WallScans.AsNoTracking().Where(s => s.CaptureId == scanId).Select(s => s.ManifestJson).FirstOrDefaultAsync(ct);
     }
 
-    private async Task<IReadOnlyDictionary<string, ScanFileEntry>> FileTableAsync(Guid scanId, CancellationToken ct) =>
-        (await ScanFileTables.GetAsync(scanId, () => ManifestAsync(scanId, ct)))?.Files ?? new Dictionary<string, ScanFileEntry>();
+    private Task<IReadOnlyDictionary<string, ScanFileEntry>> FileTableAsync(Guid scanId, CancellationToken ct) =>
+        ScanJobFiles.GetAsync(scanId, () => ManifestAsync(scanId, ct));
 }

@@ -247,6 +247,7 @@ public sealed partial class GpuJobQueue
         if (kind == GpuJobKind.ProcessScan)
         {
             // Checked in full and imported off the request; the sweep offers it again if that is lost.
+            ScanJobFiles.Drop(captureId);
             scanResults?.Offer(jobId);
             return RunnerJobOutcome.Ok;
         }
