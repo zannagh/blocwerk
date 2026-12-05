@@ -42,10 +42,11 @@ public sealed class ScanPointCloudTests : IDisposable
     }
 
     [Fact]
-    public async Task AGoodCloud_IsKeptWithItsScan_AndASecondReplacesIt()
+    public async Task AGoodCloud_IsKeptWithItsScan_AndASecondTakesItsPlace_KeepingTheFirstBeside()
     {
         await SeedAsync();
-        await StoreAsync(Output(PlyFile.Cloud(100)));
+        var first = PlyFile.Cloud(100);
+        await StoreAsync(Output(first));
 
         var second = PlyFile.Cloud(250);
         var bytes = await StoreAsync(Output(second));
@@ -53,6 +54,9 @@ public sealed class ScanPointCloudTests : IDisposable
         var stored = new ScanStorage(files).FilePath(scanId, ScanStorage.PointCloudFile);
         Assert.Equal(second, await File.ReadAllBytesAsync(stored));
         Assert.Equal(second.Length, bytes);
+        var kept = Assert.Single(Directory.GetFiles(Path.GetDirectoryName(stored)!, "point-cloud-*.ply"));
+        Assert.Matches(@"point-cloud-\d{8}T\d{6}Z\.ply$", kept);
+        Assert.Equal(first, await File.ReadAllBytesAsync(kept));
         Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(stored)!, "*.part"));
         await using var db = h.CreateContext();
         var scan = await db.WallScans.IgnoreQueryFilters().SingleAsync();
@@ -78,6 +82,9 @@ public sealed class ScanPointCloudTests : IDisposable
     [InlineData("a scan of another wall")]
     [InlineData("a scan not received")]
     [InlineData("a link")]
+    [InlineData("a cloud folder that is a link")]
+    [InlineData("a vertex count that overflows")]
+    [InlineData("integer positions")]
     public async Task AnUnusableCloud_IsRefused_AndNothingIsKept(string broken)
     {
         await SeedAsync(received: broken != "a scan not received");
@@ -87,6 +94,11 @@ public sealed class ScanPointCloudTests : IDisposable
             () => Service().CheckAsync(root, broken == "a scan of another wall" ? Guid.NewGuid() : wallId, CancellationToken.None));
 
         Assert.StartsWith("The scan's point cloud cannot be used", refusal.Message);
+        if (broken.Contains("link", StringComparison.Ordinal))
+        {
+            Assert.Contains("is a link", refusal.Message);
+        }
+
         Assert.False(File.Exists(new ScanStorage(files).FilePath(scanId, ScanStorage.PointCloudFile)));
     }
 
@@ -102,6 +114,24 @@ public sealed class ScanPointCloudTests : IDisposable
 
         Assert.Equal(0, outcome.Count);
         Assert.True(File.Exists(new ScanStorage(files).FilePath(scanId, ScanStorage.PointCloudFile)));
+    }
+
+    [Fact]
+    public async Task ACrashedCopysLeftover_IsRemovedBeforeTheNextCopy_AndByRetention()
+    {
+        await SeedAsync();
+        var derived = Path.GetDirectoryName(new ScanStorage(files).FilePath(scanId, ScanStorage.PointCloudFile))!;
+        Directory.CreateDirectory(derived);
+        await File.WriteAllBytesAsync(Path.Combine(derived, "point-cloud.ply.part"), [1, 2, 3]);
+
+        await StoreAsync(Output(PlyFile.Cloud(10)));
+
+        Assert.Empty(Directory.GetFiles(derived, "*.part"));
+        await File.WriteAllBytesAsync(Path.Combine(derived, "point-cloud.ply.part"), [1, 2, 3]);
+        File.SetLastWriteTimeUtc(Path.Combine(derived, "point-cloud.ply.part"), DateTime.UtcNow.AddDays(-30));
+        await ScanUploadRetention.RunAsync(h.RootContextFactory, files, new WallCapturePipelineOptions(), DateTimeOffset.UtcNow, NullLogger.Instance, CancellationToken.None);
+        Assert.Empty(Directory.GetFiles(derived, "*.part"));
+        Assert.True(File.Exists(Path.Combine(derived, "point-cloud.ply")));
     }
 
     private ScanPointCloud Service() => new(h.DbContextFactory, files);
@@ -142,6 +172,8 @@ public sealed class ScanPointCloudTests : IDisposable
             "a second element" => Output(PlyFile.Cloud(20, extra: "element face 3\nproperty list uchar int vertex_indices\n")),
             "not a PLY file" => Output([1, 2, 3, 4]),
             "no poses.json" => Output(good, poses: false),
+            "a vertex count that overflows" => Output(PlyFile.Cloud(20, claimed: long.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture))),
+            "integer positions" => Output(PlyFile.Cloud(20, xType: "int")),
             _ => Output(good),
         };
         if (broken == "a link")
@@ -149,6 +181,11 @@ public sealed class ScanPointCloudTests : IDisposable
             var cloud = Path.Combine(root, ScanPointCloud.PipelineFile);
             File.Move(cloud, cloud + ".real");
             File.CreateSymbolicLink(cloud, cloud + ".real");
+        }
+        else if (broken == "a cloud folder that is a link")
+        {
+            Directory.Move(Path.Combine(root, "cloud"), Path.Combine(root, "elsewhere"));
+            Directory.CreateSymbolicLink(Path.Combine(root, "cloud"), Path.Combine(root, "elsewhere"));
         }
 
         return root;

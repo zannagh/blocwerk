@@ -9,10 +9,17 @@ namespace Blocwerk.Core.Tests.Scan;
 internal static class PlyFile
 {
     /// <summary>A binary little-endian cloud of <paramref name="points"/> points with normals and colours.</summary>
-    public static byte[] Cloud(int points, string format = "binary_little_endian", bool normals = true, string extra = "")
+    /// <param name="points">How many points are written.</param>
+    /// <param name="format">The header's format.</param>
+    /// <param name="normals">Whether normals are written.</param>
+    /// <param name="extra">Header lines after the vertex properties.</param>
+    /// <param name="claimed">The vertex count the header claims, when it lies.</param>
+    /// <param name="xType">The type the header gives x (the bytes stay doubles).</param>
+    public static byte[] Cloud(
+        int points, string format = "binary_little_endian", bool normals = true, string extra = "", string? claimed = null, string xType = "double")
     {
-        var header = new StringBuilder($"ply\nformat {format} 1.0\ncomment Created by Open3D\nelement vertex {points}\n");
-        header.Append("property double x\nproperty double y\nproperty double z\n");
+        var header = new StringBuilder($"ply\nformat {format} 1.0\ncomment Created by Open3D\nelement vertex {claimed ?? points.ToString(System.Globalization.CultureInfo.InvariantCulture)}\n");
+        header.Append($"property {xType} x\nproperty double y\nproperty double z\n");
         if (normals)
         {
             header.Append("property double nx\nproperty double ny\nproperty double nz\n");

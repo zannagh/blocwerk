@@ -6,15 +6,19 @@ using Blocwerk.Core.Capture.Replay;
 using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Capture.ScanImport;
 
 /// <summary>
 /// The scan's cleaned point cloud (<c>cloud/point-cloud.ply</c> of the pipeline's output: cleaned dense cloud, wall
 /// model's frame, metres, binary PLY with normals), kept with the scan it was made from (<see cref="ScanStorage.PointCloudFile"/>,
-/// <see cref="Entities.WallScan.PointCloudPath"/>) for good: no retention rule removes it; deleting the scan does.
+/// <see cref="Entities.WallScan.PointCloudPath"/>) for good: no retention rule removes it, and a later cloud keeps the
+/// earlier one beside it (<see cref="ScanPointCloudFiles.Archived"/>). Deleting the scan removes them all.
 /// </summary>
-public sealed class ScanPointCloud(IDbContextFactory<BlocwerkDbContext> dbContextFactory, ICaptureFileStore files)
+public sealed class ScanPointCloud(
+    IDbContextFactory<BlocwerkDbContext> dbContextFactory, ICaptureFileStore files, ILogger<ScanPointCloud>? logger = null)
 {
     /// <summary>Where the pipeline writes it, under its output folder.</summary>
     public const string PipelineFile = "cloud/point-cloud.ply";
@@ -22,34 +26,41 @@ public sealed class ScanPointCloud(IDbContextFactory<BlocwerkDbContext> dbContex
     /// <summary>The largest cloud kept.</summary>
     public const long MaxBytes = 4L * 1024 * 1024 * 1024;
 
+    private readonly ILogger log = logger ?? NullLogger<ScanPointCloud>.Instance;
+
     /// <summary>
-    /// Checks the output's cloud and finds its scan, before anything else of the import is stored; null when the pipeline
-    /// wrote no cloud.
+    /// Checks the output's cloud and finds its scan, before anything else of the import is stored; null (and a warning)
+    /// when the pipeline wrote no cloud.
     /// </summary>
     /// <param name="root">The pipeline's output folder.</param>
-    /// <param name="wallId">The wall being updated or copied.</param>
+    /// <param name="wallId">The wall the scan belongs to.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The scan's id and the cloud's path, or null.</returns>
     /// <exception cref="InvalidOperationException">The cloud is not usable, or not of a received scan of the wall.</exception>
     public async Task<(Guid ScanId, string Path)?> CheckAsync(string root, Guid wallId, CancellationToken ct)
     {
-        var path = System.IO.Path.Combine(root, PipelineFile);
+        var path = Path.GetFullPath(Path.Combine(root, PipelineFile));
         if (!File.Exists(path))
         {
+            log.LogWarning("The scan output {Root} for wall {WallId} has no cleaned point cloud ({File}); the scan keeps none", root, wallId, PipelineFile);
             return null;
         }
 
-        Require(new FileInfo(path).LinkTarget is null && new FileInfo(path).Length <= MaxBytes, "it is a link or too large");
+        ScanPointCloudFiles.Require(!ScanPointCloudFiles.IsLinked(path, Path.GetFullPath(root)), "it, or a folder it is in, is a link");
+        ScanPointCloudFiles.Require(new FileInfo(path).Length <= MaxBytes, "it is larger than 4 GB");
         ScanPlyHeader.Check(path);
         var scanId = ScanIdOf(root);
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var received = await db.WallScans.IgnoreQueryFilters()
             .AnyAsync(s => s.CaptureId == scanId && s.Capture.WallId == wallId && s.ReceivedAt != null, ct);
-        Require(received, "the scan it was made from is not a received scan of this wall");
+        ScanPointCloudFiles.Require(received, "the scan it was made from is not a received scan of this wall");
         return (scanId, path);
     }
 
-    /// <summary>Stores a checked cloud in its scan's folder, in place of an earlier one, and records it on the scan.</summary>
+    /// <summary>
+    /// Stores a checked cloud in its scan's folder and records it on the scan. An earlier cloud is kept under a dated name;
+    /// the new one takes its place only after the database has it.
+    /// </summary>
     /// <param name="cloud">From <see cref="CheckAsync"/>.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The bytes stored.</returns>
@@ -61,48 +72,34 @@ public sealed class ScanPointCloud(IDbContextFactory<BlocwerkDbContext> dbContex
         var storage = new ScanStorage(files);
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var scan = await db.WallScans.IgnoreQueryFilters().FirstOrDefaultAsync(s => s.CaptureId == scanId && s.ReceivedAt != null, ct);
-        Require(scan is not null && storage.HasFolder, "its scan is gone");
+        ScanPointCloudFiles.Require(scan is not null && storage.HasFolder, "its scan is gone");
         var target = storage.FilePath(scanId, ScanStorage.PointCloudFile);
         var part = storage.PartPath(scanId, ScanStorage.PointCloudFile);
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(target)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        ScanPointCloudFiles.RemoveParts(Path.GetDirectoryName(target)!, DateTimeOffset.MaxValue);
         try
         {
-            await using (var from = File.OpenRead(source))
-            await using (var to = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20, useAsync: true))
-            {
-                await from.CopyToAsync(to, ct);
-            }
-
-            ScanPlyHeader.Check(part);
-            File.Move(part, target, overwrite: true);
+            var bytes = await ScanPointCloudFiles.CopyAsync(source, part, MaxBytes, ct);
+            (scan!.PointCloudPath, scan.PointCloudBytes) = (ScanStorage.PointCloudFile, bytes);
+            await db.SaveChangesAsync(ct);
+            ScanPointCloudFiles.Replace(part, target);
+            return bytes;
         }
         finally
         {
             File.Delete(part);
         }
-
-        (scan!.PointCloudPath, scan.PointCloudBytes) = (ScanStorage.PointCloudFile, new FileInfo(target).Length);
-        await db.SaveChangesAsync(ct);
-        return scan.PointCloudBytes.Value;
     }
 
     /// <summary>The scan the output was made from (<c>poses.json</c>'s <c>scanId</c>).</summary>
     private static Guid ScanIdOf(string root)
     {
-        var poses = System.IO.Path.Combine(root, "poses.json");
-        Require(File.Exists(poses), "the output has no poses.json to say which scan it is");
+        var poses = Path.Combine(root, "poses.json");
+        ScanPointCloudFiles.Require(File.Exists(poses), "the output has no poses.json to say which scan it is");
         using var doc = JsonDocument.Parse(File.ReadAllText(poses));
-        Require(
+        ScanPointCloudFiles.Require(
             doc.RootElement.TryGetProperty("scanId", out var id) && id.ValueKind == JsonValueKind.String && Guid.TryParse(id.GetString(), out _),
             "poses.json names no scan");
         return Guid.Parse(id.GetString()!);
-    }
-
-    private static void Require(bool ok, string problem)
-    {
-        if (!ok)
-        {
-            throw new InvalidOperationException($"The scan's point cloud cannot be used: {problem}.");
-        }
     }
 }
