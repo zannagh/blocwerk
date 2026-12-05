@@ -66,7 +66,10 @@ public sealed partial class GpuJobQueue
     /// </summary>
     private async Task<bool> StillEligibleAsync(BlocwerkDbContext db, GpuRunner runner, GpuJob job, CancellationToken ct)
     {
-        if (await MayServeAsync(db, runner.Id, job.WallId, ct))
+        var may = job.Kind == GpuJobKind.ProcessScan
+            ? ScanRunnerRule.MayHold(await ScanRoleAsync(db, runner.Id, job.WallId, ct))
+            : await MayServeAsync(db, runner.Id, job.WallId, ct);
+        if (may)
         {
             return true;
         }

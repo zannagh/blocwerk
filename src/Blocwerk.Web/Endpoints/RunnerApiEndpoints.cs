@@ -67,6 +67,7 @@ public static partial class RunnerApiEndpoints
         group.MapPut("/jobs/{jobId:guid}/preview", PreviewAsync);
         group.MapPost("/jobs/{jobId:guid}/fail", FailAsync);
         group.MapGet("/models/{sha256:length(64)}", ModelAsync);
+        MapScanFiles(app);
     }
 
     /// <summary>
@@ -79,7 +80,9 @@ public static partial class RunnerApiEndpoints
         AddRunnerRateLimit(services, TimeSpan.FromSeconds(10));
 
     /// <summary>The same policy with its own refill period (tests pass a long one so a slow run is not refilled mid-burst).</summary>
-    internal static void AddRunnerRateLimit(IServiceCollection services, TimeSpan replenishmentPeriod) =>
+    internal static void AddRunnerRateLimit(IServiceCollection services, TimeSpan replenishmentPeriod)
+    {
+        AddScanFilesRateLimit(services);
         services.AddRateLimitPolicy(
             RateLimitPolicy,
             http => RateLimitPartition.GetTokenBucketLimiter(
@@ -97,6 +100,7 @@ public static partial class RunnerApiEndpoints
                 context.HttpContext.Response.Headers.RetryAfter = RetryAfterSeconds.ToString(CultureInfo.InvariantCulture);
                 return ValueTask.CompletedTask;
             });
+    }
 
     private static string? Bearer(HttpContext http)
     {
@@ -107,7 +111,8 @@ public static partial class RunnerApiEndpoints
     }
 
     /// <summary>The calling runner, or the answer to give instead: 401 (and a warning line for the audit trail) or 429.</summary>
-    private static async Task<(GpuRunner? Runner, IResult Refused)> RunnerAsync(HttpContext http, GpuJobQueue queue, ILogger logger)
+    private static async Task<(GpuRunner? Runner, IResult Refused)> RunnerAsync(
+        HttpContext http, GpuJobQueue queue, ILogger logger, RunnerCallLimiter? calls = null)
     {
         var runner = await queue.AuthenticateAsync(Bearer(http), http.RequestAborted);
         if (runner is null)
@@ -118,7 +123,7 @@ public static partial class RunnerApiEndpoints
             return (null, Results.Unauthorized());
         }
 
-        if (!queue.Calls.TryAcquire(runner.Id))
+        if (!(calls ?? queue.Calls).TryAcquire(runner.Id))
         {
             return (null, TooManyRequests(http, "This runner calls too often."));
         }
