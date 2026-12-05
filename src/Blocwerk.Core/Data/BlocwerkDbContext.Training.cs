@@ -15,6 +15,10 @@ public partial class BlocwerkDbContext
 
     public DbSet<TrainingBundle> TrainingBundles => Set<TrainingBundle>();
 
+    public DbSet<TrainingExport> TrainingExports => Set<TrainingExport>();
+
+    public DbSet<TrainingSplit> TrainingSplits => Set<TrainingSplit>();
+
     private static void ConfigureWallTraining(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<TrainingAccess>(entity =>
@@ -42,5 +46,10 @@ public partial class BlocwerkDbContext
             entity.HasIndex(b => new { b.ProjectId, b.Version }).IsUnique();
             entity.HasIndex(b => b.ConfirmedAt);
         });
+
+        modelBuilder.Entity<TrainingExport>(entity => entity.HasIndex(e => e.At));
+
+        // No foreign key: a photo's split stays even after the photo is gone, so its group keeps its split.
+        modelBuilder.Entity<TrainingSplit>(entity => entity.Property(s => s.ProjectId).ValueGeneratedNever());
     }
 }

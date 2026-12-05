@@ -21,4 +21,7 @@ public class TrainingSettings
     /// into what is stored. One user always has at most one upload in progress.
     /// </summary>
     public int ParallelIntakes { get; set; } = 2;
+
+    /// <summary>Photos measured blurrier than this are left out of a training download (and named in its report).</summary>
+    public double ExportMinSharpness { get; set; } = 20;
 }

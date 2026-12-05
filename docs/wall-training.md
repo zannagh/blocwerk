@@ -77,6 +77,26 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 - Name and source change only on a draft. **Edit labels** opens a new draft; the confirmed versions stay. The next confirm is the next version.
 - Nothing enters training until an instance administrator approves that very version: **Administration → Wall Training** lists the versions waiting, with the bundle image (people already grey) and the source statement as it was confirmed with that version, including who gave permission (kept on the server, never in the bundle). *Approve for training* or *Do not use*; either can be changed later, and a withdrawn version is out of reach. Administrators see neither drafts nor who uploaded.
 
+## Download for training
+
+**Administration → Wall Training → Download for training** (`GET /api/wall-training/admin/export?since=…`, instance administrators in their own browser session, no API key, `no-store`). Per photo it takes the newest approved version that is not withdrawn, when a version of it was approved in the window; the window uses approval and withdrawal times. Every download is recorded, and its end (`until`, also in the `X-Training-Until` header and `report.json`) is the start for the next one.
+
+| Path | Content |
+|---|---|
+| `bundles/<id>.zip` | the frozen bundles |
+| `images/<split>/<id>.jpg` | the photo with pixels nobody checked, and ignored ones, painted grey |
+| `labels/<split>/<id>.txt` | YOLO segmentation: class, then the outline as fractions; holes filled |
+| `coco/<split>.json` | COCO: box and polygon, or an uncompressed run-length mask for an outline with holes |
+| `data.yaml` | YOLO layout and classes: `0 hold`, `1 volume` (check the order against the training workspace) |
+| `split.json` | bundle, photo, group and split |
+| `credits.txt` | author credits of open-licence photos |
+| `withdrawn.json` | versions withdrawn in the window, with their SHA-256, to drop earlier copies |
+| `report.json` | counts, labels dropped at the painted edge, unchecked holds not used, photos left out (blurry, missing), groups joined with different splits |
+
+- Kept, not grey: the whole photo when it was checked as a whole, else the checked areas and the holds the person edited; ignored areas are always grey. Only checked holds and the volumes are labels; one with less than half left inside is dropped.
+- Splits are by group, never by image: photos whose 64-bit perceptual hashes (also mirrored) differ in at most 10 bits are one group, and a group is wholly train (80 %), val (10 %) or test (10 %), decided by its key. A photo's split is stored at its first download and kept; when groups with different splits join, test wins and the report says so. Users never learn that someone else uploaded a similar photo.
+- Photos measured blurrier than `TRAINING__EXPORTMINSHARPNESS` (default 20) are left out and named in the report.
+
 ## Withdrawing
 
 **Withdraw** takes a photo back for good: every version leaves later downloads, and the photo and bundle files are removed at once. Only ids, hashes and dates stay (the title becomes "Withdrawn photo"; the source text, licence and credit are cleared), so a trainer can drop old copies. A switched-off user can still withdraw. Deleting a project that has versions withdraws it; deleting a withdrawn one succeeds and leaves the same. Withdrawn projects do not count against the quota.
@@ -95,6 +115,7 @@ Database and file backups keep older data until they expire.
 | `TRAINING__MAXPROJECTSPERUSER` | `Training:MaxProjectsPerUser` | 100 |
 | `TRAINING__MAXUPLOADBYTES` | `Training:MaxUploadBytes` | 40 MB |
 | `TRAINING__PARALLELINTAKES` | `Training:ParallelIntakes` | 2 photos decoded at once, all users together |
+| `TRAINING__EXPORTMINSHARPNESS` | `Training:ExportMinSharpness` | 20; blurrier photos stay out of downloads |
 
 One user has one upload in progress at a time. An upload is written to disk as it arrives and decoded only in its turn. A daily sweep removes files in `training/` that no project names and that are older than a day.
 

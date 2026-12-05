@@ -144,3 +144,17 @@ test('confirm freezes a version that waits for an administrator, and withdrawing
     await expect(page.getByText('Withdrawn. The photo and its versions are gone')).toBeVisible();
     await expect(versions.first()).toContainText('withdrawn');
 });
+
+test('an administrator downloads the training data', async ({ page, world }) => {
+    await signIn(page, world.users.tara, '/administration/wall-training');
+    const download = page.getByRole('link', { name: 'Download', exact: true });
+    await expect(download).toBeVisible();
+    const [file] = await Promise.all([page.waitForEvent('download'), download.click()]);
+
+    expect(file.suggestedFilename()).toMatch(/^wall-training-\d{8}-\d{6}\.zip$/);
+    const bytes = await (await import('node:fs/promises')).readFile(await file.path());
+    expect(bytes.subarray(0, 2).toString()).toBe('PK');
+
+    await page.reload();
+    await expect(page.locator('.exports li').first()).toContainText('photos');
+});
