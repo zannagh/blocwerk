@@ -66,12 +66,7 @@
         <p class="staged-hint">A photo is still being prepared — large images take a moment. Start will enable once it is ready.</p>
     }
 
-    @if (markers.Loaded)
-    {
-        <WallMarkerDeclaration Label="@WallMarkerDeclarationState.WholeWallLabel"
-                               Hint="@(markers.HintFor("Tick this if the printed marker sheets are on the wall in these photos. Leave it off for a wall without markers."))"
-                               @bind-Enabled="markers.Enabled" @bind-SizeMm="markers.SizeMm" Disabled="_busy" />
-    }
+    @* The marker switch is no longer shown: the update keeps the wall's own setting. *@
 
     <div class="staged-actions">
         <button class="btn-primary" @onclick="Start" disabled="@(_busy || !CentreReady || AnyInvalid || AnyWorking)">
