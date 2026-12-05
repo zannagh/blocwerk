@@ -28,6 +28,7 @@ After an upload the hold detector runs in the background, one photo at a time, o
 - Photos take turns by owner, so one person's many uploads do not hold up everyone else's. A photo is tried at most three times in all, "Detect again" included (runs a restart cut short count); after that the button is gone and the owner labels it by hand.
 - What the detector proposed is stored once and never changed. The detector's only label, "white" for a volume, is kept as a volume hint.
 - The first draft is that proposal. The project page opens it in the wall editor with only the hold tools (add, move, shape, colour, name, delete): no virtual holds, no "changed" marks, no wall border.
+- Under the editor, "Next not checked" steps through the holds nobody vouched for yet (top to bottom, ignored parts left out); the photo zooms onto each, nothing changes. Phone: the editor's tools sit in a dock at the bottom of the screen; the page leaves room to scroll past it.
 - The labels are one JSON draft on the project, never hold rows. The editor's holds exist only in the page.
 - Each save carries the draft's edit stamp. A save from an older page (another tab) is refused and writes nothing. The refused change stays unsaved in that page until the newest labels are loaded; the pre-deploy save reports it as not saved.
 - Shapes are checked on the server: finite numbers, at most 256 points and 16 holes per hold, at most 3000 holds.

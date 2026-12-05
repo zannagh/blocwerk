@@ -12,10 +12,12 @@ namespace Blocwerk.Core.WallTraining;
 /// <param name="DetectionError">Why detection failed, for the owner.</param>
 /// <param name="Editable">Whether the owner may change it now.</param>
 /// <param name="CanRetry">Whether detection failed and may run again: not once it was given up.</param>
+/// <param name="Unchecked">The holds nobody vouched for yet, top to bottom: they would not be used as labels.</param>
 public sealed record TrainingDraft(
     TrainingLabels Labels,
     int Stamp,
     TrainingDetectionState Detection,
     string? DetectionError,
     bool Editable,
-    bool CanRetry = false);
+    bool CanRetry = false,
+    IReadOnlyList<Guid>? Unchecked = null);
