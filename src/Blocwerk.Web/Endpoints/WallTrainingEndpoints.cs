@@ -32,6 +32,11 @@ public static class WallTrainingEndpoints
         app.MapGet("/api/wall-training/admin/bundles/{bundleId:guid}/image", BundleImageAsync)
             .RequireAuthorization(BlocwerkPolicies.AppAdmin)
             .DenyApiKeyPrincipals();
+
+        // The training download: approved versions as bundles, COCO and YOLO. Signed-in administrators only.
+        app.MapGet("/api/wall-training/admin/export", WallTrainingExportEndpoint.DownloadAsync)
+            .RequireAuthorization(BlocwerkPolicies.AppAdmin)
+            .DenyApiKeyPrincipals();
     }
 
     private static async Task<IResult> UploadAsync(

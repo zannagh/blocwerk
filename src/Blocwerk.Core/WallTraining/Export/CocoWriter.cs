@@ -1,0 +1,54 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Blocwerk.Core.WallTraining.Export;
+
+/// <summary>One COCO annotations file per split: images, annotations (box, polygon or mask) and the two categories.</summary>
+public sealed class CocoWriter
+{
+    private readonly JsonArray images = [];
+    private readonly JsonArray annotations = [];
+    private int nextImage = 1;
+    private int nextAnnotation = 1;
+
+    /// <summary>Adds a photo, its file named relative to the download's root.</summary>
+    public void Add(string fileName, ExportFrame frame)
+    {
+        var imageId = nextImage++;
+        images.Add(new JsonObject { ["id"] = imageId, ["file_name"] = fileName, ["width"] = frame.Width, ["height"] = frame.Height });
+        foreach (var label in frame.Labels)
+        {
+            var box = Bundles.BundleGeometry.Box(label.Outline);
+            JsonNode segmentation = label.Holes is { Length: > 0 } holes
+                ? new JsonObject
+                {
+                    ["size"] = new JsonArray(frame.Height, frame.Width),
+                    ["counts"] = new JsonArray([.. CocoRle.Encode(label.Outline, holes, frame.Width, frame.Height).Select(c => (JsonNode)c)]),
+                }
+                : new JsonArray(new JsonArray([.. label.Outline.SelectMany(p => p).Select(v => (JsonNode)v)]));
+            annotations.Add(new JsonObject
+            {
+                ["id"] = nextAnnotation++,
+                ["image_id"] = imageId,
+                ["category_id"] = label.Class + 1,
+                ["bbox"] = new JsonArray(box[0], box[1], box[2], box[3]),
+                ["area"] = Math.Round(Math.Abs(Area(label.Outline)), 1),
+                ["iscrowd"] = 0,
+                ["segmentation"] = segmentation,
+            });
+        }
+    }
+
+    public string Write() => new JsonObject
+    {
+        ["images"] = images,
+        ["annotations"] = annotations,
+        ["categories"] = new JsonArray([.. ExportLabel.ClassNames.Select((name, i) => (JsonNode)new JsonObject { ["id"] = i + 1, ["name"] = name })]),
+    }.ToJsonString(new JsonSerializerOptions { WriteIndented = false });
+
+    private static double Area(double[][] ring) =>
+        ring.Select((p, i) => (p[0] * ring[(i + 1) % ring.Length][1]) - (ring[(i + 1) % ring.Length][0] * p[1])).Sum() / 2;
+}
