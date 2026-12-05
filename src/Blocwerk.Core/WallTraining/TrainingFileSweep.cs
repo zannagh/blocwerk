@@ -10,7 +10,7 @@ namespace Blocwerk.Core.WallTraining;
 /// Removes what a crash or a failed delete left in the training folder: files no project names, and unfinished
 /// writes. Only old ones, so an upload in progress is never touched.
 /// </summary>
-public sealed class TrainingFileSweep(IDbContextFactory<BlocwerkDbContext> dbContextFactory, TrainingFileStore store, TimeProvider? time = null)
+public sealed class TrainingFileSweep(RootDbContextFactory dbContextFactory, TrainingFileStore store, TimeProvider? time = null)
 {
     public static readonly TimeSpan MinimumAge = TimeSpan.FromDays(1);
 
@@ -27,7 +27,7 @@ public sealed class TrainingFileSweep(IDbContextFactory<BlocwerkDbContext> dbCon
             return removed;
         }
 
-        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        await using var db = dbContextFactory.CreateDbContext();
         var named = await db.TrainingProjects
             .Select(p => new { p.ImageFile, p.PreviewFile })
             .ToListAsync(ct);
