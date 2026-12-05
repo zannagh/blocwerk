@@ -20,4 +20,10 @@ public enum ScanReason
 
     /// <summary>The two photos that show the hold put it at spots far apart.</summary>
     PhotosDisagree = 4,
+
+    /// <summary>
+    /// Not the scan's doubt: a detection dropped as inside the old hold looks like that hold found again, but boulders use
+    /// the hold, so it is offered rather than linked (<see cref="Services.TriageFit"/>).
+    /// </summary>
+    FitsKeptHold = 5,
 }
