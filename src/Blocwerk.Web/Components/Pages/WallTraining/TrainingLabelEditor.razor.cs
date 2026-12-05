@@ -27,8 +27,7 @@ public partial class TrainingLabelEditor
     private bool polling;
     private bool disposed;
     private bool showAreas;
-    private int? focusIndex;
-    private int focusRequest;
+    private readonly TrainingFocusCursor focus = new();
 
     [Parameter]
     [EditorRequired]
@@ -154,27 +153,11 @@ public partial class TrainingLabelEditor
         }
 
         draft = draft with { Unchecked = fresh.Unchecked, Labels = fresh.Labels, Stamp = stamp };
-        if (focusIndex >= (draft.Unchecked?.Count ?? 0))
-        {
-            focusIndex = null;
-        }
+        focus.Follow(draft.Unchecked ?? []);
     }
-
-    private Guid? FocusHold => focusIndex is { } i && draft?.Unchecked is { } list && i < list.Count ? list[i] : null;
 
     // Steps through the holds nobody checked yet; the editor only looks at each one, nothing changes.
-    private void Step(int by)
-    {
-        if (draft?.Unchecked is not { Count: > 0 } list)
-        {
-            return;
-        }
-
-        focusIndex = ((focusIndex ?? (by > 0 ? -1 : 0)) + by + list.Count) % list.Count;
-
-        // A new request each step, so stepping back onto the same hold (or the only one) centres it again.
-        focusRequest++;
-    }
+    private void Step(int by) => focus.Step(draft?.Unchecked ?? [], by);
 
     // Merge, split and their undo saved the draft themselves: the editor shows the saved holds again.
     private Task RestructuredAsync()

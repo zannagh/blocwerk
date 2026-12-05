@@ -45,7 +45,7 @@
         @if (draft.Unchecked is { Count: > 0 } notChecked)
         {
             <div class="unchecked" role="group" aria-label="Holds not checked yet">
-                <span>@notChecked.Count not checked yet@(focusIndex is { } i ? $" (looking at {i + 1})" : null)</span>
+                <span>@notChecked.Count not checked yet@(focus.PlaceIn(notChecked) is { } at ? $" (looking at {at})" : null)</span>
                 <button type="button" class="btn-secondary" @onclick="() => Step(-1)">Previous</button>
                 <button type="button" class="btn-secondary" @onclick="() => Step(1)">Next not checked</button>
             </div>
@@ -60,8 +60,8 @@
                          BottomToolbar="draft.Editable"
                          ResetToken="resetToken"
                          MergeSplitOverride="MergeSplit"
-                         FocusHoldId="FocusHold"
-                         FocusRequest="focusRequest"
+                         FocusHoldId="focus.Hold"
+                         FocusRequest="focus.Request"
                          OnHoldsRestructured="RestructuredAsync"
                          OnBatchSave="SaveAsync" />
         }
