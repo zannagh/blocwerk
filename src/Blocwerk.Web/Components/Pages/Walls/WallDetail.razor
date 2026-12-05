@@ -12,6 +12,7 @@
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 @inject CircuitEditActivity EditActivity
 @inject IWallUpdateSessionService WallUpdateSessions
+@inject Blocwerk.Core.Refresh.IWallRefreshService WallRefreshes
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject ILogger<WallDetail> Logger
@@ -138,7 +139,7 @@ else
                             }
                             @* The wall page's "Update wall" button is the one way in; this card repeats it next to the panel
                                grid. Not on the wall tablet (the page refuses kiosks too), not behind a share link. The
-                               step-by-step wizard is the manual route, kept under "Advanced". *@
+                               step-by-step wizard is no longer offered here; one already open can still be continued. *@
                             <div class="update-actions" role="group" aria-labelledby="update-actions-title">
                                 <h3 class="update-actions-title" id="update-actions-title">Update the wall</h3>
                                 <p class="field-hint">After a visit: upload the new panel photos (and the photos and videos for 3D, if you have them), check everything in one review, then apply.</p>
@@ -146,13 +147,17 @@ else
                                 {
                                     <a class="btn-primary update-action" href="/walls/@WallId/update">Update wall</a>
                                 }
-                                <details class="update-advanced" open="@(_openUpdate is not null)">
-                                    <summary>Advanced: step by step</summary>
-                                    <p class="field-hint">Manual route, panel photos only: you stage the new photos and decide every hold yourself, step by step.</p>
-                                    <button class="btn-secondary update-action" @onclick="OpenBigUpdate">
-                                        @(_openUpdate is null ? "Update step by step" : "Continue the step-by-step update")
-                                    </button>
-                                </details>
+                                @* The step-by-step update is no longer offered. One that is still open can be continued
+                                   (to finish or discard it); its code stays. A session an "Update wall" run staged and owns
+                                   is that run's work, not a step-by-step update: never offered here. *@
+                                @if (_openStepByStep)
+                                {
+                                    <details class="update-advanced" open>
+                                        <summary>Step-by-step update in progress</summary>
+                                        <p class="field-hint">An update was started step by step. Continue it to finish or discard it.</p>
+                                        <button class="btn-secondary update-action" @onclick="OpenBigUpdate">Continue the step-by-step update</button>
+                                    </details>
+                                }
                             </div>
                             <WallUpdateUndo WallId="WallId" ShareToken="@ShareToken" OnUndone="OnUpdateUndone" />
                         </div>
@@ -1134,6 +1139,9 @@ else
 
     // The wall's in-flight update, if any — surfaced at the entry point so a second admin joins it.
     private WallUpdateSessionInfo? _openUpdate;
+
+    // The open session is a step-by-step one (no open "Update wall" run owns it), so it may be continued here.
+    private bool _openStepByStep;
     private bool _showLinkTool;
 
     // Whether an editor has declared cross-panel linking done for the generation currently on the
@@ -2156,6 +2164,7 @@ else
     /// </summary>
     private async Task LoadOpenUpdateAsync()
     {
+        _openStepByStep = false;
         if (!_isAdmin)
         {
             _openUpdate = null;
@@ -2170,7 +2179,16 @@ else
         {
             Logger.LogDebug(ex, "Could not probe the update session of wall {WallId}", WallId);
             _openUpdate = null;
+            return;
         }
+
+        // On its own: the run cannot be read on a wall tablet, and failing to read it must not hide the open session (the
+        // "an update is in progress" notice), only stop offering it as a step-by-step update.
+        _openStepByStep = await StepByStepUpdateProbe.IsStepByStepAsync(
+            _openUpdate?.Id,
+            KioskContext.IsKiosk,
+            () => WallRefreshes.PeekCurrentAsync(WallId),
+            ex => Logger.LogDebug(ex, "Could not read the update run of wall {WallId}", WallId));
     }
 
     // Opens the standalone cross-panel hold-linking tool over the big-wall editor. Editor-gated the
