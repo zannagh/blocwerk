@@ -8,4 +8,4 @@ namespace Blocwerk.Core.ScanCarry;
 /// <param name="NewId">The photo matcher's pick, shown as the guess.</param>
 /// <param name="Reason">What speaks against it.</param>
 /// <param name="Confidence">The photo matcher's confidence.</param>
-public sealed record ScanProposal(Guid OldId, Guid NewId, ScanReason Reason, double Confidence);
+public sealed record ScanProposal(Guid OldId, Guid NewId, ScanReason Reason, double? Confidence);

@@ -35,10 +35,8 @@ internal static class NewHoldTriageFits
         foreach (var (candidate, old, query) in asked)
         {
             var score = query is null || next >= scores.Count ? null : scores[next++];
-            if (old.OldHoldId is { } oldId)
-            {
-                fits?.Add(new TriageFit(candidate.Id, oldId, score));
-            }
+            // The geometry reports a fit only for an old hold no detection carries, which has its id.
+            fits?.Add(new TriageFit(candidate.Id, old.OldHoldId!.Value, score));
         }
     }
 
