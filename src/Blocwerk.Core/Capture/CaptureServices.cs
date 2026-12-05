@@ -111,6 +111,7 @@ public static class CaptureServices
         services.AddScoped<ScanPipelineImporter>();
         services.AddScoped<ScanUpdateImporter>();
         services.AddScoped<ScanViewerImporter>();
+        services.AddScoped<ScanPointCloud>();
         services.AddScoped<WallModelExportSeeder>();
         return services;
     }
