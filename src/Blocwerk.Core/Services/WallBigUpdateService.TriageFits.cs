@@ -18,20 +18,23 @@ namespace Blocwerk.Core.Services;
 public partial class WallBigUpdateService
 {
     /// <summary>
-    /// Takes the triage's fits into the session: each old hold with exactly one fitting detection, and each detection
-    /// fitting exactly one old hold, that no look finding speaks about. Returns the ones asked about.
+    /// Takes the triage's fits into the session (<see cref="TriageFitSelection"/>). A linked detection is the old hold's
+    /// twin from then on, so it leaves the centre's new holds too: relocation must not offer it as another lost hold's
+    /// moved-to spot, nor the full review list it as new. Returns the ones asked about.
     /// </summary>
     private static async Task<List<ScanProposal>> AdoptFitsAsync(
-        BlocwerkDbContext db, NewHoldTriageOutcome triage, List<CarryoverProposal> carryover, List<Guid> removedCandidates, LookOutcome looks)
+        BlocwerkDbContext db,
+        NewHoldTriageOutcome triage,
+        List<CarryoverProposal> carryover,
+        List<Guid> removedCandidates,
+        List<Guid> newCenter,
+        LookOutcome looks)
     {
-        var notFound = removedCandidates.ToHashSet();
-        var taken = carryover.Select(p => p.NewHoldId).ToHashSet();
-        var spoken = looks.Findings.Select(f => f.OldHoldId).ToHashSet();
-        var fits = triage.Fits.Select(f => f.Fit)
-            .Where(f => notFound.Contains(f.OldHoldId) && !spoken.Contains(f.OldHoldId) && !taken.Contains(f.DetectionId))
-            .GroupBy(f => f.OldHoldId).Where(g => g.Count() == 1).Select(g => g.Single())
-            .GroupBy(f => f.DetectionId).Where(g => g.Count() == 1).Select(g => g.Single())
-            .ToList();
+        var fits = TriageFitSelection.Select(
+            triage.Fits.Select(f => f.Fit),
+            removedCandidates.ToHashSet(),
+            carryover.Select(p => p.NewHoldId).ToHashSet(),
+            looks.Findings.Select(f => f.OldHoldId).ToHashSet());
         if (fits.Count == 0)
         {
             return [];
@@ -49,7 +52,7 @@ public partial class WallBigUpdateService
             if (onBoulders.Contains(fit.OldHoldId))
             {
                 triage.Discards.Remove(fit.DetectionId);
-                asked.Add(new ScanProposal(fit.OldHoldId, fit.DetectionId, ScanReason.FitsKeptHold, fit.Score ?? 0));
+                asked.Add(new ScanProposal(fit.OldHoldId, fit.DetectionId, ScanReason.FitsKeptHold, fit.Score));
                 continue;
             }
 
@@ -61,6 +64,7 @@ public partial class WallBigUpdateService
             triage.Discards.Remove(fit.DetectionId);
             carryover.Add(new CarryoverProposal(fit.OldHoldId, fit.DetectionId, fit.Score!.Value, ResidualPx: 0));
             removedCandidates.Remove(fit.OldHoldId);
+            newCenter.Remove(fit.DetectionId);
             looks.NotFoundAgain.Remove(fit.OldHoldId);
         }
 

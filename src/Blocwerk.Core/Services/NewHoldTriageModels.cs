@@ -50,28 +50,6 @@ internal sealed record StagedRegistration(IReadOnlyList<FacetRegistration> Regis
 /// <param name="FromThisVisit">The model was built after the photo was staged.</param>
 internal sealed record PanelEvidence3D(Panel3DEvidence Evidence, bool FromThisVisit);
 
-/// <summary>A detection kept although it lies inside a carried hold, because its colour says another hold is there now.</summary>
-/// <param name="DetectionId">The staged detection.</param>
-/// <param name="OldHoldId">The old hold no detection carries that it lies in, or null when it lies in a found-again hold.</param>
-public readonly record struct TriageSwap(Guid DetectionId, Guid? OldHoldId);
-
-/// <summary>A hold's spot on a staged photo, RAW pixels.</summary>
-public readonly record struct TriageSpot(double X, double Y, double RadiusPx);
-
-/// <summary>
-/// A detection the triage discarded as inside an old hold no detection carries, but which may be that hold found again: at
-/// its spot, of about its size and colour. The session links it to the old hold when the old photo also shows the same
-/// there, or asks (whatever the old photo says) when boulders use that hold.
-/// </summary>
-/// <param name="DetectionId">The staged detection.</param>
-/// <param name="OldHoldId">The old hold it lies in.</param>
-/// <param name="Score">The old photo's presence score at the spot (the same from <see cref="NewHoldTriage.SameAsOldScore"/>); null when not asked.</param>
-public readonly record struct TriageFit(Guid DetectionId, Guid OldHoldId, double? Score)
-{
-    /// <summary>Whether the old photo shows the same at the spot.</summary>
-    public bool LooksSame => Score >= NewHoldTriage.SameAsOldScore;
-}
-
 /// <summary>
 /// The triage's outcome for the session: default discards, the kept new holds the 3D model also sees, and the evidence
 /// the confirm screen asks about (old holds possibly removed, discarded detections the 3D model sees as holds).
