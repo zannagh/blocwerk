@@ -7,6 +7,7 @@ using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.WallTraining;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -77,7 +78,7 @@ internal sealed class TrainingScenario : IDisposable
 
     public TrainingAccessService Access(TrainingGate? gate = null) => new(Harness.DbContextFactory, gate ?? Gate());
 
-    public TrainingProjectService Projects(TrainingGate? gate = null) =>
+    public TrainingProjectService Projects(TrainingGate? gate = null, ITrainingDetectionQueue? detections = null) =>
         new(
             Harness.DbContextFactory,
             gate ?? Gate(),
@@ -85,7 +86,29 @@ internal sealed class TrainingScenario : IDisposable
             new TrainingImageIntake(Settings, Converter),
             Store,
             Slots,
-            NullLogger<TrainingProjectService>.Instance);
+            NullLogger<TrainingProjectService>.Instance,
+            detections);
+
+    /// <summary>The background detection, with the given detector (and outliner) in its services.</summary>
+    public TrainingDetectionRunner Runner(IHoldDetectionService detector, IHoldOutlineBatch? outliner = null)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(detector);
+        if (outliner is not null)
+        {
+            services.AddSingleton(outliner);
+        }
+
+        return new TrainingDetectionRunner(
+            Harness.RootContextFactory,
+            Store,
+            services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            Settings,
+            NullLogger<TrainingDetectionRunner>.Instance);
+    }
+
+    public TrainingDraftService Drafts(ITrainingDetectionQueue? queue = null, TrainingGate? gate = null) =>
+        new(Harness.DbContextFactory, gate ?? Gate(), queue ?? Substitute.For<ITrainingDetectionQueue>());
 
     public static IKioskContext Kiosk(Guid wallId)
     {

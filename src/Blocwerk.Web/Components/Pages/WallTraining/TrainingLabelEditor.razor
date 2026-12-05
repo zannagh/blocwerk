@@ -1,0 +1,54 @@
+@* The wall editor on a training photo. Its holds come from the project's draft and go back to it; nothing here is a
+   wall or a hold row. While the detector runs, the page waits and looks again every two seconds. *@
+@using Blocwerk.Core.Entities
+@using Blocwerk.Core.Enums
+@using Blocwerk.Core.WallTraining
+@using Blocwerk.Web.Components.Shared
+@implements IDisposable
+
+<div class="training-editor">
+    @if (draft is null)
+    {
+        <p class="loading">Loading the labels...</p>
+    }
+    else if (draft.Detection is TrainingDetectionState.Pending or TrainingDetectionState.Running)
+    {
+        <p class="detecting" role="status">Detecting holds. This can take a minute; you may leave the page meanwhile.</p>
+    }
+    else
+    {
+        @if (draft.Detection == TrainingDetectionState.Failed)
+        {
+            <p class="bw-anon-notice">
+                @(draft.DetectionError ?? TrainingDetectionRunner.FailedMessage)
+                @if (draft.CanRetry)
+                {
+                    <button class="btn-secondary" @onclick="RetryAsync">Detect again</button>
+                }
+            </p>
+        }
+
+        <p class="hint">@holds.Count holds. Fix their outlines and colours, add the ones the detector missed, delete what is not a hold.</p>
+        <WallPhotoEditor @ref="editor"
+                         WallId="ProjectId"
+                         Holds="holds"
+                         BorderPoints="noBorder"
+                         PhotoUrlOverride="@PhotoUrl"
+                         CanEdit="draft.Editable"
+                         HoldsOnly="true"
+                         BottomToolbar="draft.Editable"
+                         ResetToken="resetToken"
+                         OnBatchSave="SaveAsync" />
+    }
+
+    @if (message is not null)
+    {
+        <p role="status" class="save-message">
+            @message
+            @if (stale)
+            {
+                <button class="btn-secondary" @onclick="ReloadAsync">Load the newest labels</button>
+            }
+        </p>
+    }
+</div>

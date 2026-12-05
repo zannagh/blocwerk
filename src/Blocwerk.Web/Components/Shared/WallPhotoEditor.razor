@@ -510,10 +510,10 @@
                 Items =
                 [
                     new ToolbarItem { Id = "merge", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.Merge, Label = "Merge a new hold into the matching old one", ShortcutKey = "G", Icon = IconMerge, Visible = () => HoldToolsAvailable && IsStaging && !ManualAlignment, Row = RowMerge },
-                    new ToolbarItem { Id = "make-actual", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.MakeActual, Label = "Make a virtual hold actual", ShortcutKey = "K", Icon = IconMakeActual, Visible = () => HoldToolsAvailable && !IsStaging, Row = RowMakeActual },
-                    new ToolbarItem { Id = "join-virtual", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.JoinVirtual, Label = "Join duplicate virtual holds", ShortcutKey = "J", Icon = IconJoinVirtual, Visible = () => HoldToolsAvailable && !IsStaging, Row = RowJoinVirtual },
-                    new ToolbarItem { Id = "mark-unchanged", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.MarkUnchanged, Label = "Mark a hold unchanged", ShortcutKey = "C", Icon = IconMarkUnchanged, Visible = () => HoldToolsAvailable, Row = RowMarkUnchanged },
-                    new ToolbarItem { Id = "mark-changed", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.MarkChanged, Label = "Mark a hold changed", ShortcutKey = "X", Icon = IconMarkChanged, Visible = () => HoldToolsAvailable && !IsStaging, Row = RowMarkChanged },
+                    new ToolbarItem { Id = "make-actual", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.MakeActual, Label = "Make a virtual hold actual", ShortcutKey = "K", Icon = IconMakeActual, Visible = () => WallHoldToolsAvailable && !IsStaging, Row = RowMakeActual },
+                    new ToolbarItem { Id = "join-virtual", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.JoinVirtual, Label = "Join duplicate virtual holds", ShortcutKey = "J", Icon = IconJoinVirtual, Visible = () => WallHoldToolsAvailable && !IsStaging, Row = RowJoinVirtual },
+                    new ToolbarItem { Id = "mark-unchanged", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.MarkUnchanged, Label = "Mark a hold unchanged", ShortcutKey = "C", Icon = IconMarkUnchanged, Visible = () => WallHoldToolsAvailable, Row = RowMarkUnchanged },
+                    new ToolbarItem { Id = "mark-changed", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.MarkChanged, Label = "Mark a hold changed", ShortcutKey = "X", Icon = IconMarkChanged, Visible = () => WallHoldToolsAvailable && !IsStaging, Row = RowMarkChanged },
                     MergeHoldsItem,
                     SplitHoldItem,
                 ],
@@ -570,7 +570,7 @@
 
     private bool BorderToolAvailable => CanEditShape && (BorderOnly || CanEdit);
 
-    private bool BorderToggleAvailable => (CanEdit && !BorderOnly) || (BorderOnly && CanEditShape);
+    private bool BorderToggleAvailable => (CanEdit && !BorderOnly && !HoldsOnly) || (BorderOnly && CanEditShape);
 
     private string? ChangedBadge
     {
@@ -1439,6 +1439,12 @@
         /// <c>StackedOnHoldId</c> is to be written (its base may be an <see cref="Added"/> hold).
         /// </summary>
         public IReadOnlySet<Guid> Restacked { get; init; } = new HashSet<Guid>();
+
+        /// <summary>
+        /// Set by a host that did not save the batch (Wall Training: saved meanwhile elsewhere, or refused). The editor
+        /// then keeps every change pending, and the pre-deploy flush reports it as not saved. Wall hosts never set it.
+        /// </summary>
+        public bool Rejected { get; set; }
     }
 
     public WallPhotoEditor()
@@ -3009,17 +3015,17 @@
             case "n" when tools: SetMode(HoldTouchupTool.Name); return true;
             case "d" when tools: SetMode(HoldTouchupTool.Delete); return true;
             case "t" when tools: SetMode(HoldTouchupTool.ShapeTilt); return true;
-            case "c" when tools: SetMode(HoldTouchupTool.MarkUnchanged); return true;
-            case "x" when tools && !IsStaging: SetMode(HoldTouchupTool.MarkChanged); return true;
+            case "c" when tools && !HoldsOnly: SetMode(HoldTouchupTool.MarkUnchanged); return true;
+            case "x" when tools && !IsStaging && !HoldsOnly: SetMode(HoldTouchupTool.MarkChanged); return true;
             case "g" when tools && IsStaging && !ManualAlignment: SetMode(HoldTouchupTool.Merge); return true;
-            case "k" when tools && !IsStaging: SetMode(HoldTouchupTool.MakeActual); return true;
-            case "j" when tools && !IsStaging: SetMode(HoldTouchupTool.JoinVirtual); return true;
+            case "k" when tools && !IsStaging && !HoldsOnly: SetMode(HoldTouchupTool.MakeActual); return true;
+            case "j" when tools && !IsStaging && !HoldsOnly: SetMode(HoldTouchupTool.JoinVirtual); return true;
             case "b" when CanEdit && CanEditShape: SetMode(HoldTouchupTool.Border); return true;
             case "f" when tools && MergeSplitAvailable: SetMode(HoldTouchupTool.MergeHolds); return true;
             case "v" when tools && MergeSplitAvailable: SetMode(HoldTouchupTool.SplitHold); return true;
             case "l": _showNames = !_showNames; return true;
             case "i" when CanEdit: CycleIncompleteCriteria(); return true;
-            case "o" when tools || (BorderOnly && CanEditShape): _showBorder = !_showBorder; return true;
+            case "o" when (tools && !HoldsOnly) || (BorderOnly && CanEditShape): _showBorder = !_showBorder; return true;
             default: return false;
         }
     }

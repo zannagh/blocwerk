@@ -74,6 +74,9 @@ public class TrainingProject
     [MaxLength(500)]
     public string? DetectionError { get; set; }
 
+    /// <summary>Detection runs started for this photo; past a few it is not tried again, so one photo cannot crash the app in a loop.</summary>
+    public int DetectionAttempts { get; set; }
+
     /// <summary>What the model first said, stored once and never changed.</summary>
     public string? ProposalJson { get; set; }
 

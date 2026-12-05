@@ -1,0 +1,56 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+
+namespace Blocwerk.Core.WallTraining;
+
+/// <summary>
+/// One labelled hold of a training photo, as the draft and the model's proposal store it. Positions are fractions of the
+/// photo, as on a wall's hold; the outline is in the <see cref="Hold.ShapePoints"/> convention.
+/// </summary>
+public sealed record TrainingHold
+{
+    public Guid Id { get; init; }
+
+    public double X { get; init; }
+
+    public double Y { get; init; }
+
+    public double Radius { get; init; }
+
+    public List<ShapePoint>? Shape { get; init; }
+
+    /// <summary>The spline points the editor fitted the outline from, when it was drawn that way.</summary>
+    public List<ShapePoint>? ShapeControls { get; init; }
+
+    public List<List<ShapePoint>>? Holes { get; init; }
+
+    public HoldOutlineSource? OutlineSource { get; init; }
+
+    public string? Color { get; init; }
+
+    public string? Name { get; init; }
+
+    public bool OnKickboard { get; init; }
+
+    public HoldCategory Category { get; init; }
+
+    public HoldMaterial? Material { get; init; }
+
+    public HoldHandType? HandType { get; init; }
+
+    public Guid? StackedOnId { get; init; }
+
+    /// <summary>The detector's confidence; 0 for a hold a person added.</summary>
+    public double Confidence { get; init; }
+
+    /// <summary>The detector's box, as fractions of the photo's width and height; null for a hold a person added.</summary>
+    public double? BoxWidth { get; init; }
+
+    public double? BoxHeight { get; init; }
+
+    /// <summary>The detector called it a volume (it labels only those, as "white").</summary>
+    public bool VolumeHint { get; init; }
+}

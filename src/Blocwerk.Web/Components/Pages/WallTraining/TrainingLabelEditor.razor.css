@@ -1,0 +1,18 @@
+.training-editor {
+    margin: 0.5rem 0 1rem;
+}
+
+.detecting,
+.hint {
+    color: var(--text-secondary);
+    margin: 0.5rem 0;
+}
+
+.save-message {
+    margin-top: 0.75rem;
+}
+
+.save-message button,
+.bw-anon-notice button {
+    margin-left: 0.5rem;
+}

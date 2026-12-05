@@ -1,0 +1,155 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.WallTraining;
+using Blocwerk.Web.Components.Shared;
+using Blocwerk.Web.State;
+using Microsoft.AspNetCore.Components;
+
+namespace Blocwerk.Web.Components.Pages.WallTraining;
+
+public partial class TrainingLabelEditor
+{
+    private static readonly TimeSpan PollEvery = TimeSpan.FromSeconds(2);
+
+    private readonly List<ShapePoint> noBorder = [];
+    private readonly CancellationTokenSource closing = new();
+    private List<Hold> holds = [];
+    private TrainingDraft? draft;
+    private WallPhotoEditor? editor;
+    private IDisposable? flushRegistration;
+    private Guid resetToken = Guid.NewGuid();
+    private string? message;
+    private bool stale;
+    private bool polling;
+    private bool disposed;
+
+    [Parameter]
+    [EditorRequired]
+    public Guid ProjectId { get; set; }
+
+    [Inject]
+    private ITrainingDraftService Drafts { get; set; } = default!;
+
+    [Inject]
+    private CircuitEditFlush EditFlush { get; set; } = default!;
+
+    private string PhotoUrl => $"/api/wall-training/projects/{ProjectId}/preview";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadAsync();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!RendererInfo.IsInteractive)
+        {
+            return;
+        }
+
+        flushRegistration ??= EditFlush.Register(InvokeAsync, FlushForDeployAsync, () => new EditFlushTarget("training labels", null, null));
+        if (!polling && draft?.Detection is TrainingDetectionState.Pending or TrainingDetectionState.Running)
+        {
+            polling = true;
+            _ = PollAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        draft = await Drafts.GetAsync(ProjectId);
+        holds = draft is null ? [] : [.. draft.Labels.Holds.Select(h => TrainingHoldMapper.ToHold(h, ProjectId))];
+        resetToken = Guid.NewGuid();
+    }
+
+    // Until the detector is done; the page may be closed meanwhile, detection goes on without it.
+    private async Task PollAsync()
+    {
+        using var timer = new PeriodicTimer(PollEvery);
+        try
+        {
+            while (!disposed && await timer.WaitForNextTickAsync(closing.Token))
+            {
+                var done = false;
+                await InvokeAsync(async () =>
+                {
+                    await LoadAsync();
+                    done = draft?.Detection is not (TrainingDetectionState.Pending or TrainingDetectionState.Running);
+                    StateHasChanged();
+                });
+                if (done)
+                {
+                    break;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            // The page closed while it looked.
+        }
+        finally
+        {
+            polling = false;
+        }
+    }
+
+    private async Task SaveAsync(WallPhotoEditor.BatchChanges changes)
+    {
+        if (draft is null)
+        {
+            changes.Rejected = true;
+            return;
+        }
+
+        TrainingSaveFeedback feedback;
+        try
+        {
+            var result = await Drafts.SaveAsync(ProjectId, draft.Stamp, new TrainingDraftChanges(changes.Added, changes.Updated, changes.Deleted));
+            feedback = TrainingSaveFeedback.From(result, draft.Stamp);
+        }
+        catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
+        {
+            feedback = TrainingSaveFeedback.Refused(ex.Message, draft.Stamp);
+        }
+
+        // A save that did not happen stays pending in the editor, and the pre-deploy flush reports it as not saved.
+        changes.Rejected = !feedback.Accepted;
+        stale = feedback.Stale;
+        message = feedback.Message;
+        draft = draft with { Stamp = feedback.Stamp };
+    }
+
+    private async Task ReloadAsync()
+    {
+        message = null;
+        stale = false;
+        await LoadAsync();
+    }
+
+    private async Task RetryAsync()
+    {
+        try
+        {
+            await Drafts.RetryDetectionAsync(ProjectId);
+            await LoadAsync();
+        }
+        catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
+        {
+            message = ex.Message;
+        }
+    }
+
+    private async Task<EditFlushOutcome> FlushForDeployAsync() =>
+        editor is null ? EditFlushOutcome.NothingToSave : TrainingSaveFeedback.FlushOutcome(await editor.FlushForDeployAsync());
+
+    // The token source is only cancelled, never disposed: the polling loop may still be reading it.
+    public void Dispose()
+    {
+        disposed = true;
+        closing.Cancel();
+        flushRegistration?.Dispose();
+    }
+}

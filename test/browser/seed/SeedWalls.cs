@@ -35,10 +35,12 @@ internal sealed class SeedWalls
 {
     private readonly BlocwerkDbContext db;
     private readonly FileSystemCaptureFileStore captures;
+    private readonly BlocwerkSettings settings;
 
     public SeedWalls(BlocwerkDbContext db, BlocwerkSettings settings)
     {
         this.db = db;
+        this.settings = settings;
         captures = new FileSystemCaptureFileStore(settings);
     }
 
@@ -112,6 +114,7 @@ internal sealed class SeedWalls
         var undo = AddWall("Undo", uma, panels: 1, seed: 130);
         SeedUndo.Add(db, undo.Wall, db.WallPanels.Local.Single(p => p.WallId == undo.Wall.Id), uma.Id);
         var (tara, tess) = SeedWallTraining();
+        await SeedTraining.AddAsync(db, settings, tess.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
