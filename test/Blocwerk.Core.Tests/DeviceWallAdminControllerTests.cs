@@ -1,7 +1,6 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
@@ -21,7 +20,7 @@ namespace Blocwerk.Core.Tests;
 public sealed class DeviceWallAdminControllerTests
 {
     [Fact]
-    public async Task AnAdmin_ReadsAndSetsTheMode_UntilAScanIsApplied()
+    public async Task AnAdmin_AlwaysReadsScan_AndSettingTheModeChangesNothing_ForTheReleasedApp()
     {
         using var h = new WallTestHarness();
         using var s = new ScanScenario(h);
@@ -29,8 +28,8 @@ public sealed class DeviceWallAdminControllerTests
         h.ActingUser = await h.AddMemberAsync("admin@test", WallRole.Admin);
 
         var view = View(await Controller(s).GetScanMode(h.WallId, default));
-        Assert.Equal(("Panels", true, 0, false), (view.Mode, view.CanSwitchToPanels, view.Scans.Count, view.MayDeleteScans));
-        Assert.Equal("Scan", View(await Controller(s).SetScanMode(h.WallId, new SetScanModeRequest { Mode = "scan" }, default)).Mode);
+        Assert.Equal(("Scan", true, 0, false), (view.Mode, view.CanSwitchToPanels, view.Scans.Count, view.MayDeleteScans));
+        Assert.Equal(("Scan", true), Pair(View(await Controller(s).SetScanMode(h.WallId, new SetScanModeRequest { Mode = "panels" }, default))));
         Refused(await Controller(s).SetScanMode(h.WallId, new SetScanModeRequest { Mode = "Lidar" }, default), 400);
         Refused(await Controller(s).SetScanMode(h.WallId, new SetScanModeRequest { Mode = "0" }, default), 400);
 
@@ -40,8 +39,8 @@ public sealed class DeviceWallAdminControllerTests
                 .ExecuteUpdateAsync(u => u.SetProperty(w => w.ActiveScanCaptureId, Guid.NewGuid()));
         }
 
-        Refused(await Controller(s).SetScanMode(h.WallId, new SetScanModeRequest { Mode = "Panels" }, default), 409, WallUpdateModeService.LockedMessage);
-        Assert.False(View(await Controller(s).GetScanMode(h.WallId, default)).CanSwitchToPanels);
+        Assert.Equal(("Scan", true), Pair(View(await Controller(s).SetScanMode(h.WallId, new SetScanModeRequest { Mode = "Panels" }, default))));
+        Assert.Equal(("Scan", true), Pair(View(await Controller(s).GetScanMode(h.WallId, default))));
     }
 
     [Fact]
@@ -139,4 +138,6 @@ public sealed class DeviceWallAdminControllerTests
                 HttpContext = new DefaultHttpContext { User = DeviceKeyTestPrincipals.Device() },
             },
         };
+
+    private static (string Mode, bool CanSwitchToPanels) Pair(DeviceScanModeResponse view) => (view.Mode, view.CanSwitchToPanels);
 }

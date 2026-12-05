@@ -12,6 +12,7 @@
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 @inject CircuitEditActivity EditActivity
 @inject IWallUpdateSessionService WallUpdateSessions
+@inject Blocwerk.Core.Refresh.IWallRefreshService WallRefreshes
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject ILogger<WallDetail> Logger
@@ -103,7 +104,7 @@ else
 
                     @if (!KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
                     {
-                        <WallUpdateModeSetting WallId="WallId" />
+                        <WallScanList WallId="WallId" />
                     }
 
                     @* Anchor for "where panel photos are managed" (linked from the capture section). *@
@@ -138,7 +139,7 @@ else
                             }
                             @* The wall page's "Update wall" button is the one way in; this card repeats it next to the panel
                                grid. Not on the wall tablet (the page refuses kiosks too), not behind a share link. The
-                               step-by-step wizard is the manual route, kept under "Advanced". *@
+                               step-by-step wizard is no longer offered here; one already open can still be continued. *@
                             <div class="update-actions" role="group" aria-labelledby="update-actions-title">
                                 <h3 class="update-actions-title" id="update-actions-title">Update the wall</h3>
                                 <p class="field-hint">After a visit: upload the new panel photos (and the photos and videos for 3D, if you have them), check everything in one review, then apply.</p>
@@ -146,13 +147,17 @@ else
                                 {
                                     <a class="btn-primary update-action" href="/walls/@WallId/update">Update wall</a>
                                 }
-                                <details class="update-advanced" open="@(_openUpdate is not null)">
-                                    <summary>Advanced: step by step</summary>
-                                    <p class="field-hint">Manual route, panel photos only: you stage the new photos and decide every hold yourself, step by step.</p>
-                                    <button class="btn-secondary update-action" @onclick="OpenBigUpdate">
-                                        @(_openUpdate is null ? "Update step by step" : "Continue the step-by-step update")
-                                    </button>
-                                </details>
+                                @* The step-by-step update is no longer offered. One that is still open can be continued
+                                   (to finish or discard it); its code stays. A session an "Update wall" run staged and owns
+                                   is that run's work, not a step-by-step update: never offered here. *@
+                                @if (_openStepByStep)
+                                {
+                                    <details class="update-advanced" open>
+                                        <summary>Step-by-step update in progress</summary>
+                                        <p class="field-hint">An update was started step by step. Continue it to finish or discard it.</p>
+                                        <button class="btn-secondary update-action" @onclick="OpenBigUpdate">Continue the step-by-step update</button>
+                                    </details>
+                                }
                             </div>
                             <WallUpdateUndo WallId="WallId" ShareToken="@ShareToken" OnUndone="OnUpdateUndone" />
                         </div>
@@ -190,23 +195,9 @@ else
                    restored when it closes. See the note on the guard inside the Wall Settings card. *@
                 @if (!_showBigUpdate)
                 {
-                @* "Enhance this wall": the one-time chain of every enhancing step per generation, and under "Advanced"
-                   each step on its own (moved here from Wall Shape). Not on a tablet or a share link: the components
-                   hide themselves there and their services refuse. *@
-                @if (!KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
-                {
-                <LazySettingsCard Title="Enhance this wall" Id="wall-enhance">
-                        <WallEnhancementCard WallId="_wall.Id" ShareToken="@ShareToken" />
-                        <details class="segment-settings" id="wall-enhance-advanced">
-                            <summary>Advanced: run one step on its own</summary>
-                            <WallOutlineUpgrade WallId="_wall.Id" ShareToken="@ShareToken" />
-                            <WallShapeCleanup WallId="_wall.Id" ShareToken="@ShareToken" />
-                            <WallDuplicateHolds WallId="_wall.Id" ShareToken="@ShareToken" />
-                            <WallLinkedHoldSync WallId="_wall.Id" ShareToken="@ShareToken" />
-                            <WallHoldColorSuggestions WallId="_wall.Id" ShareToken="@ShareToken" />
-                        </details>
-                </LazySettingsCard>
-                }
+                @* "Enhance this wall" (the one-time chain and its single steps: outlines, shape clean-up, duplicates, linked
+                   holds, colours) is no longer shown: updates and scans do the useful parts themselves. Its code and data
+                   stay. The 3D hold placement, the holds seen in the 3D photos and the volumes it held are in Wall Shape. *@
 
                 <LazySettingsCard Title="Wall Shape">
                     <div class="form-group">
@@ -264,7 +255,10 @@ else
                             <JobProgressList WallId="_wall.Id" />
                         </details>
                     }
-                    <Wall3DHoldStats WallId="_wall.Id" ShareToken="@ShareToken" />
+                    @* Moved here from "Enhance this wall": the 3D model's volumes, its existing holds placed on it, and the
+                       holds seen in its photos, with the outline tool's gate (detection on). *@
+                    <WallModelHolds WallId="_wall.Id" ShareToken="@ShareToken" />
+                    @* "3D model: holds placed" (Wall3DHoldStats) is no longer shown: a diagnosis figure. *@
                     <WallPhotoPrivacy WallId="_wall.Id" ShareToken="@ShareToken" />
                 </LazySettingsCard>
 
@@ -1145,6 +1139,9 @@ else
 
     // The wall's in-flight update, if any — surfaced at the entry point so a second admin joins it.
     private WallUpdateSessionInfo? _openUpdate;
+
+    // The open session is a step-by-step one (no open "Update wall" run owns it), so it may be continued here.
+    private bool _openStepByStep;
     private bool _showLinkTool;
 
     // Whether an editor has declared cross-panel linking done for the generation currently on the
@@ -2167,6 +2164,7 @@ else
     /// </summary>
     private async Task LoadOpenUpdateAsync()
     {
+        _openStepByStep = false;
         if (!_isAdmin)
         {
             _openUpdate = null;
@@ -2181,7 +2179,16 @@ else
         {
             Logger.LogDebug(ex, "Could not probe the update session of wall {WallId}", WallId);
             _openUpdate = null;
+            return;
         }
+
+        // On its own: the run cannot be read on a wall tablet, and failing to read it must not hide the open session (the
+        // "an update is in progress" notice), only stop offering it as a step-by-step update.
+        _openStepByStep = await StepByStepUpdateProbe.IsStepByStepAsync(
+            _openUpdate?.Id,
+            KioskContext.IsKiosk,
+            () => WallRefreshes.PeekCurrentAsync(WallId),
+            ex => Logger.LogDebug(ex, "Could not read the update run of wall {WallId}", WallId));
     }
 
     // Opens the standalone cross-panel hold-linking tool over the big-wall editor. Editor-gated the

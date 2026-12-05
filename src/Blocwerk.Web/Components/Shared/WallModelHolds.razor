@@ -1,0 +1,13 @@
+@* Wall Shape, "Holds and volumes on the 3D model": the 3D model's volumes, the wall's existing holds placed on it, and the
+   holds seen in its photos. Moved here from the outline tool of "Enhance this wall", with the same gate: shown only once
+   the outline status has loaded and hold detection is on (so "Find holds" is never offered on a server without it).
+   Never on a kiosk tablet or behind a share link; the services refuse both anyway. *@
+
+@if (!Hidden && status is { Enabled: true })
+{
+    <details class="segment-settings" id="wall-3d-holds">
+        <summary>Holds and volumes on the 3D model</summary>
+        <WallHoldPlacement WallId="WallId" ShareToken="@ShareToken" />
+        <WallHoldProposals WallId="WallId" ShareToken="@ShareToken" />
+    </details>
+}

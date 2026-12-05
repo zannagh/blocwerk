@@ -53,8 +53,6 @@
             <button class="btn-secondary" @onclick="RefineFootprintsAsync" disabled="@busy">Refine 3D hold shapes</button>
         </div>
 
-        <WallHoldPlacement WallId="WallId" ShareToken="@ShareToken" />
-        <WallHoldProposals WallId="WallId" ShareToken="@ShareToken" />
 
         @if (busy)
         {
