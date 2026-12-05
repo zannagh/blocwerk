@@ -61,16 +61,25 @@ public sealed class TrainingReviewService(
             return null;
         }
 
+        // A damaged bundle shows no image; it is not served half-checked.
+        IReadOnlyDictionary<string, byte[]> files;
         try
         {
-            return BundleZip.Read(zip).GetValueOrDefault(BundleZip.ImageEntry);
+            files = BundleZip.Read(zip);
         }
-        catch (Exception ex) when (ex is InvalidDataException or KeyNotFoundException or System.Text.Json.JsonException)
+        catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException)
         {
-            // A damaged bundle shows no image; it is not served half-checked.
             logger.LogWarning(ex, "Training bundle {BundleId} cannot be read.", bundleId);
             return null;
         }
+
+        if (!files.TryGetValue(BundleZip.ImageEntry, out var image))
+        {
+            logger.LogWarning("Training bundle {BundleId} has no image.", bundleId);
+            return null;
+        }
+
+        return image;
     }
 
     public Task<bool> ApproveAsync(Guid bundleId, CancellationToken ct = default) => DecideAsync(bundleId, approve: true, ct);
