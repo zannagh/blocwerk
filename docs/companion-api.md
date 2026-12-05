@@ -348,6 +348,8 @@ these routes take it when it may write. For the wall's owner, admins and moderat
 | --- | --- | --- |
 | `POST /api/walls/{w}/scans` | `manifest.json` (`application/json`, ≤ 64 MiB), stored as sent | `{ scanId, wallId, status, stage, missing[], totalFiles, totalBytes, receivedBytes }` |
 | `PUT /api/walls/{w}/scans/{scanId}/files/{name}` | one file of `files` or `rawFiles` (photos with the scan included), raw; optional `X-Content-SHA256` | `{ scanId, name, bytes, status }`; 422 wrong bytes or hash |
+| `PUT /api/walls/{w}/scans/{scanId}/files/{name}` with `Content-Range: bytes start-end/total` | one chunk (≤ 32 MiB) of a large file, starting at the server's `receivedBytes`; optional `X-Chunk-SHA256` | `{ scanId, name, bytes, receivedBytes, status: partial\|received }`; 409 for a chunk that does not start there |
+| `GET /api/walls/{w}/scans/{scanId}/files/{name}` | none | `{ scanId, name, bytes, receivedBytes, status: missing\|partial\|received }` |
 | `POST /api/walls/{w}/scans/{scanId}/commit` | `{}` (`application/json`) | the state, `received`; 409 with the missing files |
 | `GET /api/walls/{w}/scans/{scanId}` | none | the state |
 
