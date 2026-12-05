@@ -37,9 +37,9 @@ ingresses for the dashboard, backups, and every Secret (referenced by name in `s
   fails otherwise); with splat-cpu off, `SPLATSERVICE__URL`/`__APIKEY` are not set. Rollback: `splat.onRunners: false`
   plus `splatCpu.enabled: true`.
 - **3D scan uploads are large** ([docs/scan-package.md](../../docs/scan-package.md#hosting)). The chart sets nothing
-  on the ingress, so the environment must: request bodies up to 1 GiB, preferably unbuffered, and no short limit on how
-  long reading a request may take. ingress-nginx: `nginx.ingress.kubernetes.io/proxy-body-size: "1g"` (its default is
-  1m), `proxy-request-buffering: "off"`, `proxy-read-timeout` and `proxy-send-timeout: "600"`. Traefik: no body limit
+  on the ingress, so the environment must: request bodies up to 2 GiB (a video piece is at most 1 GiB; a scan's
+  result zip uploaded by hand or by a runner at most 2 GiB), preferably unbuffered, and no short limit on how long reading
+  a request may take. ingress-nginx: `nginx.ingress.kubernetes.io/proxy-body-size: "2g"` (its default is 1m), `proxy-request-buffering: "off"`, `proxy-read-timeout` and `proxy-send-timeout: "600"`. Traefik: no body limit
   by default, but raise the entry point's `transport.respondingTimeouts.readTimeout` (60 s by default). Size
   `web.persistence.data.size` (20Gi by default) for the scans: about 12 GB each, up to 3 waiting per wall. The limits
   are `web.env` entries (`SCAN__MAXPACKAGEGB`, …).
