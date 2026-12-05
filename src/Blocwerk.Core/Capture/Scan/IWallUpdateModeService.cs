@@ -6,8 +6,8 @@ using Blocwerk.Core.Entities;
 namespace Blocwerk.Core.Capture.Scan;
 
 /// <summary>
-/// The wall setting "3D scan updates" (<see cref="Wall.UpdateMode"/>). Read and changed by the wall's owner and admins only,
-/// never from a kiosk.
+/// The former wall setting "3D scan updates" (<see cref="Wall.UpdateMode"/>): every wall takes scans, so it always reads
+/// Scan and setting it changes nothing (kept for the released app). Owner and admins only, never from a kiosk.
 /// </summary>
 public interface IWallUpdateModeService
 {

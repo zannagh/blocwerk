@@ -16,9 +16,6 @@ namespace Blocwerk.Core.Services;
 /// </summary>
 public partial class WallBigUpdateService
 {
-    /// <summary>The refusal while the wall's scan setting is off.</summary>
-    public const string ScanUpdatesOff = "3D scan updates are switched off in this wall's settings.";
-
     /// <summary>The refusal of a scan made with another wall model.</summary>
     public const string ScanOfAnotherModel = "This scan was processed with a wall model that is not the wall's current one.";
 
@@ -37,11 +34,6 @@ public partial class WallBigUpdateService
 
     private static async Task EnsureScanFitsWallAsync(BlocwerkDbContext db, Wall wall, IReadOnlyList<BigUpdatePhoto> panels, Guid modelId)
     {
-        if (wall.UpdateMode != WallUpdateMode.Scan)
-        {
-            throw new UserFacingException(ScanUpdatesOff);
-        }
-
         if (!await IsActiveModelAsync(db, wall.Id, modelId))
         {
             throw new UserFacingException(ScanOfAnotherModel);

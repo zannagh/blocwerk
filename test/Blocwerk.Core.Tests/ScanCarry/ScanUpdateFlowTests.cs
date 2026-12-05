@@ -14,14 +14,23 @@ namespace Blocwerk.Core.Tests.ScanCarry;
 public class ScanUpdateFlowTests
 {
     [Fact]
-    public async Task SwitchedOff_OrAnotherModel_OrAPanelLeftOut_IsRefused()
+    public async Task AWallWhoseFormerSettingSaysPanels_TakesTheScanUpdate()
     {
         using var h = new WallTestHarness();
         var w = await ScanUpdateWall.SeedAsync(h, mode: WallUpdateMode.Panels);
-        Assert.Equal(WallBigUpdateService.ScanUpdatesOff, (await Assert.ThrowsAsync<UserFacingException>(w.StageAsync)).Message);
+
+        await w.StageAsync();
+
         await using var db = h.CreateContext();
-        Assert.Empty(await db.WallUpdateSessions.ToListAsync());
-        (await db.Walls.SingleAsync()).UpdateMode = WallUpdateMode.Scan;
+        Assert.Single(await db.WallUpdateSessions.ToListAsync());
+    }
+
+    [Fact]
+    public async Task AnotherModel_OrAPanelLeftOut_IsRefused()
+    {
+        using var h = new WallTestHarness();
+        var w = await ScanUpdateWall.SeedAsync(h);
+        await using var db = h.CreateContext();
         (await db.WallGeometryModels.SingleAsync()).IsActive = false;
         await db.SaveChangesAsync();
         Assert.Equal(WallBigUpdateService.ScanOfAnotherModel, (await Assert.ThrowsAsync<UserFacingException>(w.StageAsync)).Message);

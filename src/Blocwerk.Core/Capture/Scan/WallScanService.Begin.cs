@@ -18,7 +18,7 @@ public sealed partial class WallScanService
         var db = await OpenForUploaderAsync(wallId, ct);
         await using (db)
         {
-            await EnsureScanModeAsync(db, wallId, ct);
+            await EnsureWallAsync(db, wallId, ct);
         }
     }
 
@@ -27,7 +27,7 @@ public sealed partial class WallScanService
         var db = await OpenForUploaderAsync(wallId, ct);
         await using (db)
         {
-            await EnsureScanModeAsync(db, wallId, ct);
+            await EnsureWallAsync(db, wallId, ct);
             var manifest = JsonSerializer.Deserialize<ScanManifest>(manifestJson, CapturePackageFiles.Json)
                            ?? throw new JsonException("The manifest is empty.");
             var problems = ScanManifestValidator.Validate(manifest, wallId, scanOptions.MaxPackageBytes);
@@ -43,13 +43,12 @@ public sealed partial class WallScanService
         }
     }
 
-    private static async Task EnsureScanModeAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    /// <summary>The wall must exist. Every wall takes scans: there is no setting to switch on first.</summary>
+    private static async Task EnsureWallAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
-        var mode = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => (WallUpdateMode?)w.UpdateMode).FirstOrDefaultAsync(ct)
-                   ?? throw new ScanUploadException(ScanUploadException.NotFound, "There is no such wall.");
-        if (mode != WallUpdateMode.Scan)
+        if (!await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId, ct))
         {
-            throw new ScanUploadException(ScanUploadException.Conflict, "Switch on \"3D scan updates\" in this wall's settings first.");
+            throw new ScanUploadException(ScanUploadException.NotFound, "There is no such wall.");
         }
     }
 
