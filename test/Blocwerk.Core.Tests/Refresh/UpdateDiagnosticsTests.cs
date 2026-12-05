@@ -87,6 +87,20 @@ public sealed class UpdateDiagnosticsTests : IDisposable
         Assert.False(Directory.Exists(folder));
     }
 
+    [Fact]
+    public async Task Write_NeverThrows_WhenTheFileCannotBeWritten()
+    {
+        // The folder's place is taken by a file, so the folder cannot be made.
+        Directory.CreateDirectory(folder);
+        var blocked = Path.Combine(folder, "taken");
+        await File.WriteAllTextAsync(blocked, "x");
+
+        var written = await UpdateDiagnosticsWriter.WriteAsync(
+            new UpdateDiagnosticsSettings(true, blocked), Guid.NewGuid(), Collect(), Decisions(), NullLogger.Instance, CancellationToken.None);
+
+        Assert.Null(written);
+    }
+
     [Theory]
     [InlineData(null, false)]
     [InlineData("false", false)]

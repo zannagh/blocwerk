@@ -143,8 +143,7 @@ public sealed partial class WallLookOverService(
     private static IQueryable<WallLookOverFinding> CurrentRound(BlocwerkDbContext db, Guid wallId, DateTimeOffset? pendingSince, IReadOnlyCollection<Guid> livePanelIds)
     {
         const LookOverFindingKind Discarded = LookOverFindingKind.DiscardedDetection;
-        var ofWall = db.WallLookOverFindings.AsNoTracking()
-            .Where(f => f.WallId == wallId && (f.Kind != Discarded || f.PanelId == null || livePanelIds.Contains(f.PanelId.Value)));
+        var ofWall = db.WallLookOverFindings.AsNoTracking().Where(f => f.WallId == wallId).Where(DiscardedDetections.OnLivePhoto(livePanelIds));
         return pendingSince is { } since
             ? ofWall.Where(f => f.Status == LookOverFindingStatus.Open
                 || (f.Status == LookOverFindingStatus.Settled && (f.AnsweredAt >= since || f.Kind == Discarded))

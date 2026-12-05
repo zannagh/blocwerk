@@ -56,7 +56,11 @@ public sealed partial class WallRefreshService
             return null;
         }
 
-        var open = await db.WallLookOverFindings.Where(LookOver.DiscardedDetections.Counts).CountAsync(f => f.WallId == wallId && f.Status == LookOverFindingStatus.Open);
+        var live = await LiveWallHolds.LoadPanelIdsAsync(db, wallId);
+        var open = await db.WallLookOverFindings
+            .Where(LookOver.DiscardedDetections.Counts)
+            .Where(LookOver.DiscardedDetections.OnLivePhoto(live))
+            .CountAsync(f => f.WallId == wallId && f.Status == LookOverFindingStatus.Open);
         return new RefreshLookOver(pendingSince, open);
     }
 

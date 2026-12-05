@@ -21,6 +21,7 @@ internal static class UpdateDiagnosticsWriter
     {
         WriteIndented = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
     };
 
     /// <summary>Writes the run's diagnostics, when there are any.</summary>
@@ -39,23 +40,23 @@ internal static class UpdateDiagnosticsWriter
             return null;
         }
 
-        var done = Complete(diagnostics, decisions) with { RefreshId = refreshId, WrittenAt = DateTimeOffset.UtcNow };
         var path = settings.FileOf(refreshId);
         try
         {
+            var done = Complete(diagnostics, decisions) with { RefreshId = refreshId, WrittenAt = DateTimeOffset.UtcNow };
             Directory.CreateDirectory(settings.Folder);
             var temp = path + ".tmp";
             await File.WriteAllBytesAsync(temp, JsonSerializer.SerializeToUtf8Bytes(done, Json), ct);
             File.Move(temp, path, overwrite: true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            logger.LogWarning(ex, "Update diagnostics of run {RefreshId} could not be written to {Path}", refreshId, path);
+            LogSummary(logger, refreshId, done, path);
             return done;
         }
-
-        LogSummary(logger, refreshId, done, path);
-        return done;
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Diagnostics never fail an update.
+            logger.LogWarning(ex, "Update diagnostics of run {RefreshId} could not be written to {Path}", refreshId, path);
+            return null;
+        }
     }
 
     /// <summary>Adds each old hold's decision and its reason.</summary>
@@ -81,9 +82,10 @@ internal static class UpdateDiagnosticsWriter
     private static void LogSummary(ILogger logger, Guid refreshId, UpdateDiagnostics d, string path)
     {
         var linked = d.OldHolds.Count(h => h.DecidedNewHoldId is not null);
-        var kept = d.OldHolds.Count(h => h.DecidedNewHoldId is null && h.Decision == nameof(CarryKind.Carried));
-        var noCandidate = d.OldHolds.Count(h => h.DecidedNewHoldId is null && h.Candidates.Count == 0);
-        var takenApart = d.OldHolds.Count(h => h.DecidedNewHoldId is null && h.Candidates.Count > 0);
+        var keptHolds = d.OldHolds.Where(h => h.DecidedNewHoldId is null && h.Decision == nameof(CarryKind.Carried)).ToList();
+        var kept = keptHolds.Count;
+        var noCandidate = keptHolds.Count(h => h.Candidates.Count == 0);
+        var takenApart = keptHolds.Count(h => h.Candidates.Count > 0 && h.Candidates.All(c => !c.Kept));
         logger.LogInformation(
             "Update diagnostics of run {RefreshId} (wall {WallId}, generation {Generation}): {Old} old holds, {Linked} linked, {Kept} kept in place ({NoCandidate} without any candidate, {TakenApart} whose candidates were all dropped), {Discards} detections left out; written to {Path}",
             refreshId, d.WallId, d.StagedGeneration, d.OldHolds.Count, linked, kept, noCandidate, takenApart, d.Discards.Count, path);

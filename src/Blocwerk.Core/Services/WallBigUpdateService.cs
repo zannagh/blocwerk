@@ -293,9 +293,10 @@ public partial class WallBigUpdateService : IWallBigUpdateService
         RecordSwaps(triage, removals.NotFoundAgain, looks);
         var fitsAsked = await AdoptFitsAsync(db, triage, carryover, removedCandidates, newCenter, looks);
         var weighed = diagnostics is { Enabled: true }
-            ? UpdateDiagnosticsCollector.Collect(
+            ? UpdateDiagnosticsCollector.TryCollect(
                 new UpdateDiagnosticsFacts(wall.Id, stagedGen, autoMatchStatus, unalignedCarry, oldHolds, carryover, removedCandidates, looks, triage.Discards),
-                moveOptions)
+                moveOptions,
+                logger)
             : null;
         return new BigUpdateSession(
             wall.Id, centerPanelId, carryover, removedCandidates, newCenter, neighbours,

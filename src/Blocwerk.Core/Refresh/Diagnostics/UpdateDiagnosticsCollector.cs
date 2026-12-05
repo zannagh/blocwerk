@@ -2,10 +2,9 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
-using Blocwerk.Core.Entities;
-using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldMoves;
 using Blocwerk.Core.Services;
+using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Refresh.Diagnostics;
 
@@ -42,6 +41,24 @@ internal static class UpdateDiagnosticsCollector
         return new UpdateDiagnostics(
             facts.WallId, facts.StagedGeneration, facts.AutoMatchStatus.ToString(), facts.UnalignedPanelIds.OrderBy(id => id).ToList(),
             Thresholds(options), holds, discards);
+    }
+
+    /// <summary>As <see cref="Collect"/>, but never throws: diagnostics must not fail an update.</summary>
+    /// <param name="facts">The matching's results.</param>
+    /// <param name="options">The hold-move thresholds in force.</param>
+    /// <param name="logger">Where a failure is reported.</param>
+    /// <returns>The diagnostics, or null when they could not be gathered.</returns>
+    public static UpdateDiagnostics? TryCollect(UpdateDiagnosticsFacts facts, HoldMoveOptions options, ILogger logger)
+    {
+        try
+        {
+            return Collect(facts, options);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Update diagnostics of wall {WallId} could not be gathered; the update goes on without them", facts.WallId);
+            return null;
+        }
     }
 
     /// <summary>The thresholds the look check, the triage and the quick review apply.</summary>
