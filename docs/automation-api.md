@@ -336,12 +336,29 @@ curl -fsS -X POST -H "$AUTH" --data-binary @scan-view.zip "$BASE/api/v1/admin/sc
 
 ### Runbook: a scan update made on the test server, carried to production
 
-1. Refresh the test server from a fresh production export. Freeze the wall on production from then on (no edits, no new boulders): anything made there afterwards is not in the package (the preflight lists it).
-2. On the test server: run the scan update, apply it, go through the look-over and **finish it**.
-3. Export the journal by `wallId`, `since` (the update's start) and `includeUnscoped=true`; export the scan view (`/api/v1/admin/scan-view/export`).
-4. On production: replay as a dry run. Read `fatalErrors`, the conflicts and `preflight`; stop unless all are understood.
-5. Replay with `dryRun=false`; keep `X-Replay-Batch-Id` (revert it to undo).
-6. Import the scan view as a dry run, then with `dryRun=false`.
+Each step names the check that must pass before the next one.
+
+1. **Freeze the wall on production**, then export production and refresh the test server from that export. Nothing may change on production's wall from the freeze on: anything made there afterwards is not in the package.
+   The test server is anonymised: its walls' share and join tokens are cleared. So during the rehearsal nobody may change the wall's sharing (share link, invite) on the test server, and no wall may be deleted there: those Wall rows would not match production's and conflict on replay.
+   Check: the test server's wall shows the same generation, holds and boulders as production's.
+2. **On the test server: run the scan update and apply it.**
+   Check: the update's summary, and the wall at the next generation.
+3. **Go through the look-over and finish it.**
+   Check: `GET /api/walls/{wall}/look-over` says `pending: false`.
+4. **Export the journal** by `wallId`, `since` (the update's start, from the batch list) and `includeUnscoped=true`. **Export the scan view** (`/api/v1/admin/scan-view/export`).
+   Check: the package's batches include the wall-update batch and the look-over's; the scan view export lists a zoom per panel and the mesh.
+5. **On production: replay as a dry run.**
+   Check: `fatalErrors` is empty, no row has `outcome` 2, and `preflight` is empty or every entry is understood (see below).
+6. **Replay with `dryRun=false`.** Keep `X-Replay-Batch-Id` (revert that batch to undo).
+   Check: `applied: true`; the wall is at the new generation.
+7. **Import the scan view as a dry run, then with `dryRun=false`.**
+   Check: the dry run refuses nothing; the real run says `applied: true`; the wall's 3D view shows the scan's tiles and mesh.
+
+What the preflight entries mean for this run:
+* `hold-left-on-old-generation`, `boulder-on-retired-hold`, `batches-not-covered`: production changed since the export (step 1 was not kept). Stop. Freeze again and start over from step 1.
+* `wall-token-difference`: a Wall row the package writes touches the share or join token, which the anonymised test server does not have: that row conflicts, as expected. Nobody should have changed the wall's sharing during the rehearsal; set it on production by hand afterwards if it was meant.
+* `look-over-without-findings`: the look-over was not finished before the export. Finish it on the test server (step 3) and export again.
+* `active-model-differs`: the placements and the scan's mesh were made on another 3D model than production's active one. **Stop: do not replay this package**, since its placement batches would put the holds on the wrong model. The scan-view import would refuse the mesh too. Make the test server's active model production's (refresh it, step 1), run the scan pipeline again from its `place` stage with that model, redo steps 2 to 4, and start the dry run again.
 
 ## Still in the browser
 
