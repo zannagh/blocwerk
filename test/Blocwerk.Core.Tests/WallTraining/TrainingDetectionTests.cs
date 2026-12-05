@@ -76,9 +76,46 @@ public sealed class TrainingDetectionTests : IDisposable
 
         var queue = Substitute.For<ITrainingDetectionQueue>();
         Assert.True(await s.Drafts(queue).RetryDetectionAsync(id));
-        queue.Received(1).Enqueue(id);
+        queue.Received(1).Enqueue(id, s.Trainer.Id);
         Assert.Equal(TrainingDetectionState.Pending, (await s.Drafts().GetAsync(id))!.Detection);
-        Assert.Equal([id], await s.Runner(detector).WaitingAsync(CancellationToken.None));
+        Assert.Equal([(id, s.Trainer.Id)], await s.Runner(detector).WaitingAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task APhotoThatKeepsStoppingTheRun_IsGivenUp()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.Projects().CreateAsync(DrawnPhoto.Jpeg());
+        await using (var db = h.CreateContext())
+        {
+            // Three runs started and never finished: the app went down during each.
+            var project = await db.TrainingProjects.SingleAsync(p => p.Id == id);
+            project.DetectionState = TrainingDetectionState.Running;
+            project.DetectionAttempts = TrainingDetectionRunner.MaxAttempts;
+            await db.SaveChangesAsync();
+        }
+
+        var detector = Detector(new DetectedHold(0.3, 0.4, 0.05, null, 0.9));
+        await s.Runner(detector).RunAsync(id, CancellationToken.None);
+
+        await detector.DidNotReceive().DetectHoldsAsync(Arg.Any<byte[]>(), Arg.Any<HoldDetectionParameters?>());
+        var draft = (await s.Drafts().GetAsync(id))!;
+        Assert.Equal(TrainingDetectionState.Failed, draft.Detection);
+        Assert.Equal(TrainingDetectionRunner.GaveUpMessage, draft.DetectionError);
+        Assert.Empty(await s.Runner(detector).WaitingAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ARunCancelledByTheDetector_NotByShutdown_IsAFailure()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.Projects().CreateAsync(DrawnPhoto.Jpeg());
+        var detector = Substitute.For<IHoldDetectionService>();
+        detector.DetectHoldsAsync(Arg.Any<byte[]>(), Arg.Any<HoldDetectionParameters?>()).ThrowsAsync(new TaskCanceledException("no recognition slot"));
+
+        await s.Runner(detector).RunAsync(id, CancellationToken.None);
+
+        Assert.Equal(TrainingDetectionState.Failed, (await s.Drafts().GetAsync(id))!.Detection);
     }
 
     [Fact]
@@ -89,7 +126,7 @@ public sealed class TrainingDetectionTests : IDisposable
 
         var id = await s.Projects(detections: queue).CreateAsync(DrawnPhoto.Jpeg());
 
-        queue.Received(1).Enqueue(id);
+        queue.Received(1).Enqueue(id, s.Trainer.Id);
         Assert.False((await s.Drafts().GetAsync(id))!.Editable);
     }
 

@@ -22,11 +22,18 @@ public sealed record TrainingHold
 
     public List<ShapePoint>? Shape { get; init; }
 
+    /// <summary>The spline points the editor fitted the outline from, when it was drawn that way.</summary>
+    public List<ShapePoint>? ShapeControls { get; init; }
+
     public List<List<ShapePoint>>? Holes { get; init; }
 
     public HoldOutlineSource? OutlineSource { get; init; }
 
     public string? Color { get; init; }
+
+    public string? Name { get; init; }
+
+    public bool OnKickboard { get; init; }
 
     public HoldCategory Category { get; init; }
 

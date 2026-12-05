@@ -26,6 +26,11 @@ public sealed class TrainingDetectionRunner(
 {
     public const string FailedMessage = "The holds could not be detected. Try again later, or mark them yourself.";
 
+    public const string GaveUpMessage = "The holds could not be detected on this photo. Mark them yourself.";
+
+    /// <summary>Runs started for one photo before it is given up, counting runs a restart cut short.</summary>
+    public const int MaxAttempts = 3;
+
     private readonly TimeProvider clock = time ?? TimeProvider.System;
 
     public async Task RunAsync(Guid projectId, CancellationToken ct)
@@ -42,10 +47,11 @@ public sealed class TrainingDetectionRunner(
             var proposal = await ProposeAsync(photo, ct);
             await StoreAsync(projectId, proposal, ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
+            // A cancellation that is not the app stopping (a recognition slot that timed out) is a failure like any other.
             logger.LogWarning(ex, "Training project {ProjectId}: detection failed.", projectId);
-            await FailAsync(projectId, ct);
+            await FailAsync(projectId, FailedMessage, CancellationToken.None);
         }
     }
 
@@ -74,8 +80,18 @@ public sealed class TrainingDetectionRunner(
             return null;
         }
 
+        if (project.DetectionAttempts >= MaxAttempts)
+        {
+            project.DetectionState = TrainingDetectionState.Failed;
+            project.DetectionError = GaveUpMessage;
+            await db.SaveChangesAsync(ct);
+            logger.LogWarning("Training project {ProjectId}: detection given up after {Attempts} runs.", projectId, project.DetectionAttempts);
+            return null;
+        }
+
         project.DetectionState = TrainingDetectionState.Running;
         project.DetectionError = null;
+        project.DetectionAttempts++;
         await db.SaveChangesAsync(ct);
         return project.ImageFile;
     }
@@ -102,24 +118,24 @@ public sealed class TrainingDetectionRunner(
         await db.SaveChangesAsync(ct);
     }
 
-    private async Task FailAsync(Guid projectId, CancellationToken ct)
+    private async Task FailAsync(Guid projectId, string message, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
         await db.TrainingProjects.Where(p => p.Id == projectId)
             .ExecuteUpdateAsync(
-                s => s.SetProperty(p => p.DetectionState, TrainingDetectionState.Failed).SetProperty(p => p.DetectionError, FailedMessage),
+                s => s.SetProperty(p => p.DetectionState, TrainingDetectionState.Failed).SetProperty(p => p.DetectionError, message),
                 ct);
     }
 
     /// <summary>The drafts still waiting for detection, e.g. after a restart cut a run short.</summary>
-    public async Task<IReadOnlyList<Guid>> WaitingAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<(Guid ProjectId, Guid OwnerUserId)>> WaitingAsync(CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
         var waiting = await db.TrainingProjects
             .Where(p => p.State == TrainingProjectState.Draft
                 && (p.DetectionState == TrainingDetectionState.Pending || p.DetectionState == TrainingDetectionState.Running))
-            .Select(p => new { p.Id, p.CreatedAt })
+            .Select(p => new { p.Id, p.OwnerUserId, p.CreatedAt })
             .ToListAsync(ct);
-        return [.. waiting.OrderBy(p => p.CreatedAt).Select(p => p.Id)];
+        return [.. waiting.OrderBy(p => p.CreatedAt).Select(p => (p.Id, p.OwnerUserId))];
     }
 }

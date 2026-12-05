@@ -24,6 +24,7 @@ public partial class TrainingLabelEditor
     private string? message;
     private bool stale;
     private bool polling;
+    private bool disposed;
 
     [Parameter]
     [EditorRequired]
@@ -70,7 +71,7 @@ public partial class TrainingLabelEditor
         using var timer = new PeriodicTimer(PollEvery);
         try
         {
-            while (await timer.WaitForNextTickAsync(closing.Token))
+            while (!disposed && await timer.WaitForNextTickAsync(closing.Token))
             {
                 var done = false;
                 await InvokeAsync(async () =>
@@ -85,9 +86,9 @@ public partial class TrainingLabelEditor
                 }
             }
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
         {
-            // The page closed.
+            // The page closed while it looked.
         }
         finally
         {
@@ -99,25 +100,26 @@ public partial class TrainingLabelEditor
     {
         if (draft is null)
         {
+            changes.Rejected = true;
             return;
         }
 
+        TrainingSaveFeedback feedback;
         try
         {
             var result = await Drafts.SaveAsync(ProjectId, draft.Stamp, new TrainingDraftChanges(changes.Added, changes.Updated, changes.Deleted));
-            stale = result.Outcome == TrainingSaveOutcome.Stale;
-            message = result.Outcome switch
-            {
-                TrainingSaveOutcome.Saved => null,
-                TrainingSaveOutcome.Stale => "These labels were saved meanwhile from another page, so this change was not saved.",
-                _ => "This photo can no longer be changed.",
-            };
-            draft = draft with { Stamp = result.Stamp };
+            feedback = TrainingSaveFeedback.From(result, draft.Stamp);
         }
         catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
         {
-            message = ex.Message;
+            feedback = TrainingSaveFeedback.Refused(ex.Message, draft.Stamp);
         }
+
+        // A save that did not happen stays pending in the editor, and the pre-deploy flush reports it as not saved.
+        changes.Rejected = !feedback.Accepted;
+        stale = feedback.Stale;
+        message = feedback.Message;
+        draft = draft with { Stamp = feedback.Stamp };
     }
 
     private async Task ReloadAsync()
@@ -143,10 +145,11 @@ public partial class TrainingLabelEditor
     private async Task<EditFlushOutcome> FlushForDeployAsync() =>
         editor is null ? EditFlushOutcome.NothingToSave : (await editor.FlushForDeployAsync()).Outcome;
 
+    // The token source is only cancelled, never disposed: the polling loop may still be reading it.
     public void Dispose()
     {
+        disposed = true;
         closing.Cancel();
-        closing.Dispose();
         flushRegistration?.Dispose();
     }
 }

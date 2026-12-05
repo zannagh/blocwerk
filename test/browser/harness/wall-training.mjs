@@ -1,5 +1,5 @@
 // Helpers of wall-training.spec: drawn stand-ins for photos (never a real one), and the layout checks every page gets.
-import { expect, signIn } from './fixtures.mjs';
+import { clickUntil, expect, signIn } from './fixtures.mjs';
 
 /** A JPEG drawn in the page: a grey wall with coloured round holds. `seed` makes pictures differ. */
 export async function drawnPhoto(page, seed, width = 1600, height = 1200) {
@@ -57,4 +57,17 @@ export async function checkLayout(page, testInfo, name) {
         expect(overflow, `${name} (${colorScheme}) scrolls sideways`).toBeLessThanOrEqual(0);
         await page.screenshot({ path: testInfo.outputPath(`${name}-${colorScheme}.png`), fullPage: true });
     }
+}
+
+/** Adds a hold with the editor's Add tool at `x` (a fraction of the photo's width) and presses Save. */
+export async function addHoldAndSave(page, x) {
+    await clickUntil(page.getByRole('button', { name: 'Add hold' }), async () => {
+        await expect(page.getByRole('button', { name: 'Add hold' })).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 });
+    });
+    const photo = page.locator('.training-editor img.wall-photo');
+    const box = await photo.boundingBox();
+    await page.mouse.click(box.x + box.width * x, box.y + box.height * 0.5);
+    const save = page.getByRole('button', { name: /Save Changes \(1\)/ });
+    await expect(save).toBeVisible();
+    await save.click();
 }
