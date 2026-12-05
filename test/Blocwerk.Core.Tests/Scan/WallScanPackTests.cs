@@ -115,6 +115,40 @@ public class WallScanPackTests
     }
 
     [Fact]
+    public async Task ABodyTooShortForItsIndex_Is400()
+    {
+        using var h = new WallTestHarness();
+        using var s = new ScanScenario(h);
+        var (scanId, files, small) = await BeginAsync(s, h);
+        var good = ScanPackBytes.Build(small, files);
+
+        var noHead = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.PutPackAsync(h.WallId, scanId, 4, new MemoryStream(good[..4]), None));
+        var cutIndex = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.PutPackAsync(h.WallId, scanId, 20, new MemoryStream(good[..20]), None));
+
+        Assert.Equal(ScanUploadException.BadRequest, noHead.StatusCode);
+        Assert.Equal(ScanUploadException.BadRequest, cutIndex.StatusCode);
+    }
+
+    [Fact]
+    public async Task AFileGivenUpInChunks_LosesItsChunksWhenAPackBringsIt()
+    {
+        using var h = new WallTestHarness();
+        using var s = new ScanScenario(h);
+        var (scanId, files, small) = await BeginAsync(s, h);
+        var name = small[0];
+        await s.Service.PutChunkAsync(
+            h.WallId, scanId, name, new ScanChunk(0, 99, files[name].Length), ScanPackageBuilder.Sha(files[name][..100]), 100,
+            new MemoryStream(files[name][..100]), None);
+        Assert.True(File.Exists(s.Storage.PartPath(scanId, name)));
+
+        await PutAsync(s, h, scanId, ScanPackBytes.Build(small, files));
+
+        Assert.False(File.Exists(s.Storage.PartPath(scanId, name)));
+        Assert.False(File.Exists(s.Storage.PartShaPath(scanId, name)));
+        Assert.Equal(files[name], await File.ReadAllBytesAsync(s.Storage.FilePath(scanId, name)));
+    }
+
+    [Fact]
     public async Task APackForACommittedScan_IsRefused_AndTheBeginSaysHowLargeAPackMayBe()
     {
         using var h = new WallTestHarness();
