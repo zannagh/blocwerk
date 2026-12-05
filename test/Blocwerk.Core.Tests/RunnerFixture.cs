@@ -28,7 +28,7 @@ internal sealed class RunnerFixture : IDisposable
         Options = options ?? new GpuRunnerOptions { ClaimWait = TimeSpan.Zero };
         Queue = new GpuJobQueue(
             harness.RootContextFactory, Files, CaptureQueue, Options, new GpuJobSignal(), NullLogger<GpuJobQueue>.Instance, clock: Clock, diskSpace: Disk,
-            pulse: Pulses);
+            pulse: Pulses, scanResults: ScanResults);
     }
 
     public WallTestHarness Harness { get; }
@@ -44,6 +44,9 @@ internal sealed class RunnerFixture : IDisposable
     public FakeDiskSpace Disk { get; } = new();
 
     public WallCaptureQueue CaptureQueue { get; } = new();
+
+    /// <summary>Scan results runners delivered, waiting for the import.</summary>
+    public Capture.Scan.Processing.ScanResultHandoff ScanResults { get; } = new();
 
     public GpuRunnerOptions Options { get; }
 

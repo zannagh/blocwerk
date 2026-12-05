@@ -128,6 +128,11 @@ public sealed partial class GpuJobQueue
         }
 
         PulseJob(job.WallId, job.Id, progress);
+        if (job.Kind == GpuJobKind.ProcessScan)
+        {
+            await ScanFollowsJobAsync(db, job.Id, ct);
+        }
+
         return RunnerJobOutcome.Ok;
     }
 
@@ -193,19 +198,25 @@ public sealed partial class GpuJobQueue
         claimedAt + MaxDuration(kind) + (uploading ? options.MaxUploadDuration : TimeSpan.Zero);
 
     /// <summary>A prepare claim may run <see cref="GpuRunnerOptions.PrepareMaxJobDuration"/>; every other kind <see cref="GpuRunnerOptions.MaxJobDuration"/>.</summary>
-    private TimeSpan MaxDuration(GpuJobKind kind) => kind == GpuJobKind.SplatPrepare ? options.PrepareMaxJobDuration : options.MaxJobDuration;
+    private TimeSpan MaxDuration(GpuJobKind kind) => kind switch
+    {
+        GpuJobKind.SplatPrepare => options.PrepareMaxJobDuration,
+        GpuJobKind.ProcessScan => options.ScanMaxJobDuration,
+        _ => options.MaxJobDuration,
+    };
 
     private string TooLongReason(GpuJobKind kind = GpuJobKind.Splat) =>
-        $"the {(kind == GpuJobKind.SplatPrepare ? "preparation" : "training")} took longer than {MaxDuration(kind).TotalHours.ToString("0.#", CultureInfo.InvariantCulture)} h";
+        $"the {kind switch { GpuJobKind.SplatPrepare => "preparation", GpuJobKind.ProcessScan => "processing", _ => "training" }} took longer than {MaxDuration(kind).TotalHours.ToString("0.#", CultureInfo.InvariantCulture)} h";
 
     private static string Describe(RunnerProgress report, GpuJobKind kind = GpuJobKind.Splat)
     {
         var stage = report.Stage switch
         {
+            "download" when kind == GpuJobKind.ProcessScan => "is downloading the scan",
             "download" => "is downloading the photos",
             "upload" when kind == GpuJobKind.DetectHolds => "is uploading the holds it found",
             "upload" when kind == GpuJobKind.RegisterPanels => "is uploading the panel photo poses",
-            "upload" when kind is GpuJobKind.SplatPrepare or GpuJobKind.SplatFinish => UploadingResultStage,
+            "upload" when kind is GpuJobKind.SplatPrepare or GpuJobKind.SplatFinish or GpuJobKind.ProcessScan => UploadingResultStage,
             "upload" => kind == GpuJobKind.Textures ? UploadingTexturesStage : UploadingStage,
             _ => kind switch
             {
@@ -214,6 +225,7 @@ public sealed partial class GpuJobQueue
                 GpuJobKind.Textures => "is rendering the wall textures",
                 GpuJobKind.DetectHolds => "is finding holds in the photos",
                 GpuJobKind.RegisterPanels => "is registering the panel photos",
+                GpuJobKind.ProcessScan => $"is processing the scan{(string.IsNullOrWhiteSpace(report.Stage) ? string.Empty : $" ({Clip(report.Stage, 40)})")}",
                 _ => "is training",
             },
         };

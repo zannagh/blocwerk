@@ -160,8 +160,7 @@ public sealed partial class GpuJobQueue
             if (job.Kind == GpuJobKind.ProcessScan)
             {
                 // Its scan's import decides (and Retry repeats it); never the capture pipeline.
-                job.LeaseExpiresAt = null;
-                await db.SaveChangesAsync(ct);
+                await RetryScanDeliveryAsync(db, job, now, ct);
                 continue;
             }
 
@@ -254,6 +253,12 @@ public sealed partial class GpuJobQueue
             .ToHashSet();
         foreach (var job in waiting)
         {
+            if (job.Kind == GpuJobKind.ProcessScan)
+            {
+                await SetWaitingStageAsync(db, job, await ScanWaitingStageAsync(db, job, ct), ct);
+                continue;
+            }
+
             var candidates = own.Concat(shared)
                 .Where(o => o.WallId == job.WallId && Able(job, o.MaxQuality, o.Capabilities, o.TexturesMemoryMb, o.MemoryBudgetMb)).ToList();
             var able = candidates.Where(o => !o.Paused).Select(o => o.RunnerId).Distinct().ToList();

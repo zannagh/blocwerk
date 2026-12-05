@@ -1,0 +1,106 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.Runners;
+
+/// <summary>
+/// The runners of scan jobs (<see cref="ScanRunnerRule"/>): the facts the rule needs, read from the database, the fallback
+/// pick, and the waiting line of a queued scan job (with the no-runner notice, the hook for waking a runner later).
+/// </summary>
+public sealed partial class GpuJobQueue
+{
+    /// <summary>How long a scan job waits with no runner that may take it before the scan's uploader is told.</summary>
+    internal static readonly TimeSpan ScanRunnerWaitNotice = TimeSpan.FromMinutes(15);
+
+    /// <summary>Active owned runners a site admin shared whose owner is a site admin: the installation's scan fallback.</summary>
+    internal IQueryable<GpuRunner> InstallationRunners(BlocwerkDbContext db) =>
+        ActiveRunners(db).Where(r => r.Scope == RunnerScope.Owned && r.SharedWithOtherWalls
+                                     && db.Users.IgnoreQueryFilters().Any(u => u.Id == r.OwnerUserId && u.DeletedAt == null && u.Role == IdentityRole.Admin));
+
+    /// <summary>The runner's role for <paramref name="wallId"/>'s scans.</summary>
+    internal async Task<ScanRunnerRole> ScanRoleAsync(BlocwerkDbContext db, Guid runnerId, Guid wallId, CancellationToken ct)
+    {
+        var facts = await ActiveRunners(db).Where(r => r.Id == runnerId && r.Scope == RunnerScope.Owned)
+            .Select(r => new
+            {
+                r.SharedWithOtherWalls,
+                OwnerIsSiteAdmin = db.Users.IgnoreQueryFilters().Any(u => u.Id == r.OwnerUserId && u.DeletedAt == null && u.Role == IdentityRole.Admin),
+            })
+            .FirstOrDefaultAsync(ct);
+        return facts is null
+            ? ScanRunnerRole.None
+            : ScanRunnerRule.RoleOf(
+                await Assignments(db).AnyAsync(rw => rw.RunnerId == runnerId && rw.WallId == wallId, ct), facts.SharedWithOtherWalls, facts.OwnerIsSiteAdmin);
+    }
+
+    /// <summary>Whether an own runner of the wall (but <paramref name="exceptRunnerId"/>) that processes scans is online, not paused and idle.</summary>
+    internal async Task<bool> OwnScanRunnerAvailableAsync(BlocwerkDbContext db, Guid wallId, Guid? exceptRunnerId, CancellationToken ct)
+    {
+        var online = Now - options.OnlineWindow;
+        var busy = db.GpuJobs.Where(j => j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running);
+        var capabilities = await Assignments(db)
+            .Where(rw => rw.WallId == wallId && rw.RunnerId != exceptRunnerId && rw.Runner.LastSeenAt >= online && rw.Runner.Paused != true
+                         && !busy.Any(j => j.ClaimedByRunnerId == rw.RunnerId))
+            .Select(rw => rw.Runner.Capabilities).ToListAsync(ct);
+        return capabilities.Any(c => RunnerCapabilities.Allows(c, GpuJobKind.ProcessScan));
+    }
+
+    /// <summary>
+    /// For an installation runner: the oldest queued scan job of a wall it does not serve whose own runners cannot take it
+    /// now; null for any other runner or when there is none.
+    /// </summary>
+    private async Task<GpuJob?> PickScanFallbackAsync(BlocwerkDbContext db, GpuRunner runner, IReadOnlyCollection<Guid> served, CancellationToken ct)
+    {
+        if (!RunnerCapabilities.Allows(runner.Capabilities, GpuJobKind.ProcessScan) || !await InstallationRunners(db).AnyAsync(r => r.Id == runner.Id, ct))
+        {
+            return null;
+        }
+
+        var jobs = await db.GpuJobs.AsNoTracking()
+            .Where(j => j.Status == GpuJobStatus.Queued && j.Kind == GpuJobKind.ProcessScan && !served.Contains(j.WallId))
+            .OrderBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
+        foreach (var job in jobs)
+        {
+            if (ScanRunnerRule.MayClaim(ScanRunnerRole.Fallback, await OwnScanRunnerAvailableAsync(db, job.WallId, runner.Id, ct)))
+            {
+                return job;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The waiting line of a queued scan job, counting only the runners that may take it (the wall's own and the
+    /// installation's that process scans). With none online the scan's uploader is told once after
+    /// <see cref="ScanRunnerWaitNotice"/>; this is where waking a runner on demand will hook in.
+    /// </summary>
+    private async Task<string> ScanWaitingStageAsync(BlocwerkDbContext db, GpuJob job, CancellationToken ct)
+    {
+        var online = Now - options.OnlineWindow;
+        var own = Assignments(db).Where(rw => rw.WallId == job.WallId).Select(rw => rw.Runner);
+        var runners = await own.Union(InstallationRunners(db)).Where(r => r.LastSeenAt >= online)
+            .Select(r => new { r.Id, r.Capabilities, Paused = r.Paused == true }).ToListAsync(ct);
+        var able = runners.Where(r => RunnerCapabilities.Allows(r.Capabilities, GpuJobKind.ProcessScan)).ToList();
+        var ids = able.Where(r => !r.Paused).Select(r => r.Id).ToList();
+        var busy = await db.GpuJobs.CountAsync(
+            j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && j.ClaimedByRunnerId != null && ids.Contains(j.ClaimedByRunnerId.Value), ct);
+        var stage = WaitingStage(job.Quality, ids.Count, busy, able.Count(r => r.Paused), GpuJobKind.ProcessScan);
+        if (ids.Count == 0)
+        {
+            logger.LogInformation("Scan job {JobId} of wall {WallId} waits: no runner that may process it is online", job.Id, job.WallId);
+            if (Now - job.CreatedAt >= ScanRunnerWaitNotice)
+            {
+                await NotifyNoRunnerOnceAsync(db, job, ct);
+            }
+        }
+
+        return stage;
+    }
+}
