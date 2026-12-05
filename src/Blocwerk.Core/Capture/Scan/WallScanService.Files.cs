@@ -35,7 +35,7 @@ public sealed partial class WallScanService
             return Committed(scanId, name);
         }
 
-        await EnsureScanModeAsync(db, wallId, ct);
+        await EnsureWallAsync(db, wallId, ct);
         var (version, expected) = await FileOfAsync(db, scanId, name, ct);
         if (sha256 is not null && !string.Equals(sha256, expected.Sha256, StringComparison.OrdinalIgnoreCase))
         {

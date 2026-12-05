@@ -131,16 +131,16 @@ public class WallScanUploadTests
     }
 
     [Fact]
-    public async Task AWallNotSetToIPhoneScan_TakesNoScan()
+    public async Task AWallNeverSetToIPhoneScan_TakesAScan_EveryWallDoes()
     {
         using var h = new WallTestHarness();
         using var s = new ScanScenario(h);
         await h.SeedWallAsync();
         var (manifest, _) = ScanPackageBuilder.Build(h.WallId);
 
-        var refused = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.BeginAsync(h.WallId, manifest, None));
+        var begun = await s.Service.BeginAsync(h.WallId, manifest, None);
 
-        Assert.Equal(ScanUploadException.Conflict, refused.StatusCode);
+        Assert.Equal(manifest.ScanId, begun.ScanId);
     }
 
     [Fact]

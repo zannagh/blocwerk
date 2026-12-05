@@ -10,24 +10,31 @@ using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Capture.Scan;
 
-/// <summary>The "3D scan updates" wall setting (<see cref="IWallUpdateModeService"/>).</summary>
+/// <summary>
+/// The former "3D scan updates" wall setting (<see cref="IWallUpdateModeService"/>). Every wall takes 3D scans now, so it
+/// always reads Scan, with the way back to panel photos open, and setting it changes nothing. It stays because the released
+/// iPhone app (0.2) still reads and sets it; access is checked as before. The stored column is left as it is.
+/// </summary>
 public sealed class WallUpdateModeService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     ICurrentUserService currentUserService,
     ILogger<WallUpdateModeService> logger,
     IKioskContext? kioskContext = null) : IWallUpdateModeService
 {
-    /// <summary>The refusal once a scan has been applied.</summary>
+    /// <summary>The refusal once a scan had been applied; no longer raised, kept for the device route's mapping.</summary>
     public const string LockedMessage =
         "This wall has been moved onto a 3D scan. To go back to panel photos, start a panel update instead.";
 
     private const string Action = "Changing how this wall is updated";
 
+    /// <summary>What every wall answers: it takes scans, and nothing ties it to them.</summary>
+    public static readonly WallUpdateModeView Always = new(WallUpdateMode.Scan, CanSwitchToPanels: true);
+
     public async Task<WallUpdateModeView> GetAsync(Guid wallId)
     {
         await using var db = await OpenForAdminAsync(wallId);
-        var wall = await LoadAsync(db, wallId);
-        return View(wall);
+        await LoadAsync(db, wallId);
+        return Always;
     }
 
     public async Task<WallUpdateModeView> SetAsync(Guid wallId, WallUpdateMode mode)
@@ -38,25 +45,10 @@ public sealed class WallUpdateModeService(
         }
 
         await using var db = await OpenForAdminAsync(wallId);
-        var wall = await LoadAsync(db, wallId);
-
-        // The seam for the first scan's migration: once a scan is applied, the wall is no panel wall any more.
-        if (mode == WallUpdateMode.Panels && wall.ActiveScanCaptureId is not null)
-        {
-            throw new UserFacingException(LockedMessage);
-        }
-
-        if (wall.UpdateMode != mode)
-        {
-            wall.UpdateMode = mode;
-            await db.SaveChangesAsync();
-            logger.LogInformation("Wall {WallId} update mode set to {Mode} by {UserId}", wallId, mode, db.CurrentUserId);
-        }
-
-        return View(wall);
+        await LoadAsync(db, wallId);
+        logger.LogInformation("Wall {WallId}: update mode {Mode} asked by {UserId}; every wall takes scans, nothing changed", wallId, mode, db.CurrentUserId);
+        return Always;
     }
-
-    private static WallUpdateModeView View(Wall wall) => new(wall.UpdateMode, wall.ActiveScanCaptureId is null);
 
     private static async Task<Wall> LoadAsync(BlocwerkDbContext db, Guid wallId) =>
         await db.Walls.IgnoreQueryFilters().FirstOrDefaultAsync(w => w.Id == wallId)

@@ -14,7 +14,7 @@ namespace Blocwerk.Core.Capture.ScanImport;
 /// <summary>
 /// EXPERIMENTAL. Takes the photos of a processed 3D scan as an UPDATE of the wall itself (unlike
 /// <see cref="ScanPipelineImporter"/>, which copies the wall): they are staged as the next generation and the normal
-/// confirm screen opens on them. Nothing goes live before a person applies it. Needs the wall's scan setting. The scan's
+/// confirm screen opens on them. Nothing goes live before a person applies it. Every wall takes scans. The scan's
 /// cleaned point cloud, when the pipeline wrote one, is kept with the scan first (<see cref="ScanPointCloud"/>). When the
 /// pipeline wrote a <c>viewer/</c> folder, its zoom tiles, cameras and mesh are staged with the update
 /// (<see cref="ScanViewerImporter"/>).
@@ -31,11 +31,9 @@ public sealed class ScanUpdateImporter(
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         db.CurrentUserId = userId;
-        var mode = await db.Walls.Where(w => w.Id == wallId).Select(w => (WallUpdateMode?)w.UpdateMode).FirstOrDefaultAsync(ct)
-            ?? throw new UserFacingException("Wall not found");
-        if (mode != WallUpdateMode.Scan)
+        if (!await db.Walls.AnyAsync(w => w.Id == wallId, ct))
         {
-            throw new UserFacingException(WallBigUpdateService.ScanUpdatesOff);
+            throw new UserFacingException("Wall not found");
         }
 
         var model = await db.WallGeometryModels.AsNoTracking().FirstOrDefaultAsync(m => m.WallId == wallId && m.IsActive, ct)
