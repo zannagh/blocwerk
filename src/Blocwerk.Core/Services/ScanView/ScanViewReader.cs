@@ -38,7 +38,8 @@ internal static class ScanViewReader
             .Where(z => z.Panel.WallId == wallId && z.Panel.PhotoSha256 == z.PhotoSha256)
             .ToListAsync(ct);
         var zooms = shown
-            .Select(p => (PanelId: p.Id, Zoom: stored.Where(z => ContentHash.Same(z.PhotoSha256, p.PhotoSha256)).MaxBy(z => z.CreatedAt)))
+            .Select(p => (PanelId: p.Id, Zoom: stored.Where(z => ContentHash.Same(z.PhotoSha256, p.PhotoSha256))
+                .OrderByDescending(z => z.CreatedAt).ThenBy(z => ScanViewLiveMesh.IdOrder(z.Id), StringComparer.Ordinal).FirstOrDefault()))
             .Where(p => p.Zoom is not null)
             .Select(p => (p.PanelId, Zoom: p.Zoom!))
             .ToList();

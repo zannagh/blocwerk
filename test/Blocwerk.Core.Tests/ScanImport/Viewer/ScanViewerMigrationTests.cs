@@ -36,6 +36,37 @@ public sealed class ScanViewerMigrationTests
         Assert.Equal(meshes["applied last"], await ScanViewLiveMesh.IdAsync(db, wallId, CancellationToken.None));
     }
 
+    [SkippableTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TwoMeshesOfEqualTimes_TheLowerIdWins_InTheCodeAndInTheDownMigration(bool postgres)
+    {
+        Skip.If(postgres && !PostgresTestDatabase.Enabled, PostgresTestDatabase.SkipReason);
+        using var h = new WallTestHarness(postgres ? PostgresTestDatabase.Create() : null);
+        await using var db = h.CreateContext();
+        var user = new User { Identifier = "owner@test", DisplayName = "Owner" };
+        var wall = new Wall { Name = "Attic", OwnerId = user.Id };
+        var model = new WallGeometryModel { WallId = wall.Id, Json = "{}", SchemaVersion = 1, Source = "test", IsActive = true };
+        db.AddRange(user, wall, model, new WallMember { WallId = wall.Id, UserId = user.Id, Role = WallRole.Admin });
+        var at = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+        var (low, high) = (Guid.Parse("10000000-0000-0000-0000-0000000000ff"), Guid.Parse("20000000-0000-0000-0000-000000000001"));
+        foreach (var id in new[] { high, low })
+        {
+            db.WallScanMeshes.Add(new WallScanMesh { Id = id, GeometryModelId = model.Id, TextureWidth = 64, TextureHeight = 32, CreatedAt = at });
+        }
+
+        db.CurrentUserId = user.Id;
+        await db.SaveChangesAsync();
+
+        Assert.Equal(low, await ScanViewLiveMesh.IdAsync(db, wall.Id, CancellationToken.None));
+        if (postgres)
+        {
+            await db.GetService<IMigrator>().MigrateAsync(Before);
+            Assert.Equal([low], await db.Database.SqlQuery<Guid>($"SELECT \"Id\" AS \"Value\" FROM \"WallScanMeshes\"").ToListAsync());
+            await db.GetService<IMigrator>().MigrateAsync();
+        }
+    }
+
     /// <summary>
     /// One model with five meshes: one stored without an update (oldest), two of applied updates, one of an applied update
     /// that was undone (newest of all), and one staged with the open update.
