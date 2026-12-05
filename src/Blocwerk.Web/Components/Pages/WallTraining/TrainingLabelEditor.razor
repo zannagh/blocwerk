@@ -42,6 +42,14 @@
         else
         {
         <p class="hint">@holds.Count holds. Fix their outlines and colours, add the ones the detector missed, delete what is not a hold.</p>
+        @if (draft.Unchecked is { Count: > 0 } notChecked)
+        {
+            <div class="unchecked" role="group" aria-label="Holds not checked yet">
+                <span>@notChecked.Count not checked yet@(focusIndex is { } i ? $" (looking at {i + 1})" : null)</span>
+                <button type="button" class="btn-secondary" @onclick="() => Step(-1)">Previous</button>
+                <button type="button" class="btn-secondary" @onclick="() => Step(1)">Next not checked</button>
+            </div>
+        }
         <WallPhotoEditor @ref="editor"
                          WallId="ProjectId"
                          Holds="holds"
@@ -52,6 +60,7 @@
                          BottomToolbar="draft.Editable"
                          ResetToken="resetToken"
                          MergeSplitOverride="MergeSplit"
+                         FocusHoldId="FocusHold"
                          OnHoldsRestructured="RestructuredAsync"
                          OnBatchSave="SaveAsync" />
         }
