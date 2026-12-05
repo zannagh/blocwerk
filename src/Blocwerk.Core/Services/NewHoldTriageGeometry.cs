@@ -67,6 +67,12 @@ internal sealed class NewHoldTriageGeometry
     /// <summary>A swap is a hold of about the carried one's size: the detection covers at least this share of its footprint.</summary>
     public const double SwapMinCover = 0.4;
 
+    /// <summary>
+    /// A detection inside an old hold that no detection carries may be that hold found again when its centre lies within this
+    /// share of the old hold's radius from the old hold's (on The Attic's scan 3 rehearsal: 0.05 to 0.27).
+    /// </summary>
+    public const double FitMaxOffset = 0.35;
+
     private readonly List<(HoldArea Area, TriageOutline Outline)> carried;
     private readonly List<IReadOnlyList<(double X, double Y)>> oldMarkers;
     private readonly TriageLab? colourShift;
@@ -150,10 +156,12 @@ internal sealed class NewHoldTriageGeometry
     /// </summary>
     /// <param name="c">The candidate.</param>
     /// <param name="swappedWith">For a swap, the carried hold it lies in.</param>
+    /// <param name="fitsWith">For an inside detection that may be the old hold it lies in found again (<see cref="Fits"/>), that hold.</param>
     /// <returns>The verdict.</returns>
-    public InsideVerdict InsideCarried(TriageCandidate c, out TriageOutline? swappedWith)
+    public InsideVerdict InsideCarried(TriageCandidate c, out TriageOutline? swappedWith, out TriageOutline? fitsWith)
     {
         swappedWith = null;
+        fitsWith = null;
         var area = Area(c);
         var under = area.Area <= 0 ? [] : carried.Where(u => area.MayTouch(u.Area)).ToList();
         if (under.Count == 0 || area.CoveredBy(under.Select(u => u.Area)) < InsideCarriedShare)
@@ -173,7 +181,27 @@ internal sealed class NewHoldTriageGeometry
             return InsideVerdict.Swapped;
         }
 
+        fitsWith = Fits(c, area, main) ? main.Outline : null;
         return InsideVerdict.Inside;
+    }
+
+    /// <summary>
+    /// Whether an inside detection may be the old hold it lies in, found again: that hold is one no detection carries, the
+    /// two colours are known (and do not differ, or it would be a swap), the centres lie within <see cref="FitMaxOffset"/>
+    /// of its radius, and the detection covers at least <see cref="SwapMinCover"/> of it (a bolt hole or facet is far
+    /// smaller). The old photo then has the last word (<see cref="NewHoldTriageFits"/>).
+    /// </summary>
+    private static bool Fits(TriageCandidate c, HoldArea area, (HoldArea Area, TriageOutline Outline) main)
+    {
+        var old = main.Outline;
+        if (old.OldHoldId is null || c.Lab is null || old.Lab is null || old.RadiusPx <= 0 || main.Area.Area <= 0)
+        {
+            return false;
+        }
+
+        var offset = Math.Sqrt(((c.X - old.X) * (c.X - old.X)) + ((c.Y - old.Y) * (c.Y - old.Y)));
+        var coverOfOld = area.CoveredBy([main.Area]) * area.Area / main.Area.Area;
+        return offset <= FitMaxOffset * old.RadiusPx && coverOfOld >= SwapMinCover;
     }
 
     /// <summary>

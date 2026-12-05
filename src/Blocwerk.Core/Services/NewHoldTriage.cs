@@ -17,14 +17,6 @@ public readonly record struct TriageCandidate(
     IReadOnlyList<(double X, double Y)>? Outline = null,
     TriageLab? Lab = null);
 
-/// <summary>A detection kept although it lies inside a carried hold, because its colour says another hold is there now.</summary>
-/// <param name="DetectionId">The staged detection.</param>
-/// <param name="OldHoldId">The old hold no detection carries that it lies in, or null when it lies in a found-again hold.</param>
-public readonly record struct TriageSwap(Guid DetectionId, Guid? OldHoldId);
-
-/// <summary>A hold's spot on a staged photo, RAW pixels.</summary>
-public readonly record struct TriageSpot(double X, double Y, double RadiusPx);
-
 /// <summary>What the triage of one staged panel knows (all RAW pixels).</summary>
 /// <param name="Candidates">The unpaired auto-detected staged holds.</param>
 /// <param name="NewToOld">Matched pairs, staged photo → old photo. Empty when the panel was not aligned.</param>
@@ -119,22 +111,29 @@ public static class NewHoldTriage
     /// <param name="input">The panel's detections and what is known about them.</param>
     /// <param name="presence">The presence probe against the old photo, or null when there is none.</param>
     /// <param name="swaps">Collects the detections kept as another hold on a carried hold's spot (see <see cref="TriageSwap"/>).</param>
+    /// <param name="fits">Collects the discarded inside detections that look like the old hold they lie in (see <see cref="TriageFit"/>).</param>
     /// <returns>The suggested discards by detection id.</returns>
     public static Dictionary<Guid, NewHoldDiscardReason> Classify(
         NewHoldTriageInput input,
         Func<IReadOnlyList<PresenceQuery>, IReadOnlyList<double?>>? presence,
-        ICollection<TriageSwap>? swaps = null)
+        ICollection<TriageSwap>? swaps = null,
+        ICollection<TriageFit>? fits = null)
     {
         var result = new Dictionary<Guid, NewHoldDiscardReason>();
         var aligned = input.OldSize is not null && input.NewToOld.Count >= MinimumPairs;
         var geometry = NewHoldTriageGeometry.For(input, aligned);
         var queries = new List<(Guid Id, PresenceQuery Query)>();
         var swapCandidates = new List<(TriageCandidate Candidate, TriageOutline Carried)>();
+        var fitCandidates = new List<(TriageCandidate Candidate, TriageOutline Old)>();
         foreach (var c in input.Candidates)
         {
-            if (Verdict(input, geometry, aligned, c, out var swappedWith) is { } reason)
+            if (Verdict(input, geometry, aligned, c, out var swappedWith, out var fitsWith) is { } reason)
             {
                 result[c.Id] = reason;
+                if (fitsWith is { } old)
+                {
+                    fitCandidates.Add((c, old));
+                }
             }
             else if (swappedWith is { } swapped)
             {
@@ -148,6 +147,7 @@ public static class NewHoldTriage
 
         AddUnchanged(result, queries, presence);
         NewHoldTriageSwaps.Resolve(input, aligned, swapCandidates, presence, result, swaps);
+        NewHoldTriageFits.Resolve(input, aligned, fitCandidates, presence, fits);
         return result;
     }
 
@@ -183,9 +183,10 @@ public static class NewHoldTriage
 
     /// <summary>The rule that discards the candidate without asking the old photo, or null when none does.</summary>
     private static NewHoldDiscardReason? Verdict(
-        NewHoldTriageInput input, NewHoldTriageGeometry geometry, bool aligned, TriageCandidate c, out TriageOutline? swappedWith)
+        NewHoldTriageInput input, NewHoldTriageGeometry geometry, bool aligned, TriageCandidate c, out TriageOutline? swappedWith, out TriageOutline? fitsWith)
     {
         swappedWith = null;
+        fitsWith = null;
         if (input.MarkerQuads.Any(q => InsideGrown(q, c.X, c.Y)) || geometry.OnOldMarker(c) || geometry.OnModelMarker(c))
         {
             return NewHoldDiscardReason.OnMarker;
@@ -203,7 +204,7 @@ public static class NewHoldTriage
             return reason3D;
         }
 
-        var inside = geometry.InsideCarried(c, out swappedWith);
+        var inside = geometry.InsideCarried(c, out swappedWith, out fitsWith);
         if (inside == InsideVerdict.Inside)
         {
             return NewHoldDiscardReason.InsideCarriedHold;
