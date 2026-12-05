@@ -140,7 +140,7 @@ public sealed partial class WallScanService(
         return new ScanUploadState(
             capture.Id,
             capture.WallId,
-            capture.Status == WallCaptureStatus.Received ? ScanUploadState.Received : ScanUploadState.Uploading,
+            ScanStates.IsReceived(capture.Status) ? ScanUploadState.Received : ScanUploadState.Uploading,
             capture.Stage,
             missing.Select(f => f.Name!).ToList(),
             listed.Count,

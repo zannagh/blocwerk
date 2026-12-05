@@ -1,0 +1,103 @@
+@* "Process this scan": the scan's photos with their panels (changeable), whether the wall can take a scan update now, and
+   the start. The service re-checks everything; this panel only shows it. *@
+@using Blocwerk.Core.Capture.Scan
+@using Blocwerk.Core.Capture.Scan.Processing
+@inject IWallScanProcessService Processing
+@inject ILogger<WallScanProcessPanel> Logger
+
+<div class="wall-scan-process" role="group" aria-label="Process this scan">
+    @if (_info is null)
+    {
+        <p class="field-hint">@(_message ?? "Loading…")</p>
+    }
+    else
+    {
+        @if (_info.Photos.Count == 0)
+        {
+            <p class="field-hint">This scan has no panel photos; it cannot become an update.</p>
+        }
+        @foreach (var photo in _rows)
+        {
+            <div class="field-hint wall-scan-photo">
+                <label>
+                    <input type="checkbox" @bind="photo.Use" disabled="@_busy" /> @photo.File
+                </label>
+                · panel column <input type="number" min="-100" max="100" class="wall-scan-panel" @bind="photo.Col" disabled="@(_busy || !photo.Use)" aria-label="Panel column of @photo.File" />
+                row <input type="number" min="-100" max="100" class="wall-scan-panel" @bind="photo.Row" disabled="@(_busy || !photo.Use)" aria-label="Panel row of @photo.File" />
+            </div>
+        }
+        <p class="field-hint">(0, 0) is the wall's centre panel; columns count to the right, rows downwards.</p>
+        @if (_info.Blocked is not null)
+        {
+            <p class="field-hint" role="status"><strong>@_info.Blocked</strong></p>
+        }
+        <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _info.Blocked is not null)" @onclick="StartAsync">Start processing</button>
+        <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="OnClose">Cancel</button>
+        @if (_message is not null)
+        {
+            <p class="field-hint" role="status">@_message</p>
+        }
+    }
+</div>
+
+@code {
+    [Parameter]
+    public Guid WallId { get; set; }
+
+    [Parameter]
+    public Guid ScanId { get; set; }
+
+    /// <summary>Called after the job was queued.</summary>
+    [Parameter]
+    public EventCallback OnStarted { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private ScanProcessInfo? _info;
+    private List<ScanPhotoChoice> _rows = [];
+    private bool _busy;
+    private string? _message;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            _info = await Processing.GetInfoAsync(WallId, ScanId, CancellationToken.None);
+            _rows = _info.Photos.Select(p => new ScanPhotoChoice { File = p.File ?? string.Empty, Col = p.Col, Row = p.Row, Use = p.Col is not null }).ToList();
+        }
+        catch (UserFacingException ex)
+        {
+            _message = ex.Message;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
+        {
+            _message = "Only the wall's owner and admins may process scans.";
+        }
+    }
+
+    private async Task StartAsync()
+    {
+        _busy = true;
+        _message = null;
+        try
+        {
+            var photos = _rows.Where(r => r.Use).Select(r => new ScanPanelPhoto(r.File, r.Col, r.Row)).ToList();
+            await Processing.StartAsync(WallId, ScanId, photos, CancellationToken.None);
+            await OnStarted.InvokeAsync();
+        }
+        catch (UserFacingException ex)
+        {
+            _message = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not start processing scan {ScanId} of wall {WallId}.", ScanId, WallId);
+            _message = "Could not start processing. Please try again.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

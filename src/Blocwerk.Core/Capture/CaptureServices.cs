@@ -86,6 +86,7 @@ public static class CaptureServices
         // Replaying a finished capture on another instance without training (app admins; see CapturePackageService).
         services.AddScoped<Replay.ICapturePackageService, Replay.CapturePackageService>();
         services.AddScoped<Scan.IWallScanService, Scan.WallScanService>();
+        services.AddScoped<Scan.Processing.IWallScanProcessService, Scan.Processing.WallScanProcessService>();
         services.AddSingleton(sp => Scan.ScanUploadOptions.Bind(sp.GetService<IConfiguration>()));
         services.AddScoped<Scan.IWallUpdateModeService, Scan.WallUpdateModeService>();
 

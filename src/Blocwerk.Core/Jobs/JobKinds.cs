@@ -21,6 +21,9 @@ public static class JobKinds
     /// </summary>
     public const string GpuHolds = "gpuHolds";
 
+    /// <summary>An iPhone scan processed into a wall update on the wall's 3D runner (queued, download, processing, upload).</summary>
+    public const string GpuScan = "gpuScan";
+
     /// <summary>The server finishing a trained view (crop, export, LOD) and installing it.</summary>
     public const string Finish = "finish";
 

@@ -11,7 +11,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Capture.Scan;
 
-/// <summary>Delete: a site admin removes a received scan, its row and its folder, to make room under the limits.</summary>
+/// <summary>
+/// Delete: a site admin removes a received, imported or failed scan, its row, its jobs and its folder, to make room under the
+/// limits. A scan being processed is refused until that is over.
+/// </summary>
 public sealed partial class WallScanService
 {
     public async Task<bool> MayDeleteAsync(CancellationToken ct)
@@ -41,7 +44,12 @@ public sealed partial class WallScanService
         var capture = await db.WallCaptures.IgnoreQueryFilters().FirstOrDefaultAsync(
                           c => c.Id == scanId && c.WallId == wallId && c.GeometryMode == WallCaptureGeometryMode.Device, ct)
                       ?? throw new ScanUploadException(ScanUploadException.NotFound, "There is no scan with this id on this wall.");
-        if (capture.Status != WallCaptureStatus.Received)
+        if (ScanStates.IsBusy(capture.Status))
+        {
+            throw new ScanUploadException(ScanUploadException.Conflict, "This scan is being processed; wait until that is over.");
+        }
+
+        if (!ScanStates.MayDelete(capture.Status))
         {
             throw new ScanUploadException(
                 ScanUploadException.Conflict, "Only a received scan can be removed here; an unfinished upload is removed by retention.");
