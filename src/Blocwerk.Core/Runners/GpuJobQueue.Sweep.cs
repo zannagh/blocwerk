@@ -156,6 +156,14 @@ public sealed partial class GpuJobQueue
                 continue;
             }
 
+            if (job.Kind == GpuJobKind.ProcessScan)
+            {
+                // Its scan's import decides (and Retry repeats it); never the capture pipeline.
+                job.LeaseExpiresAt = null;
+                await db.SaveChangesAsync(ct);
+                continue;
+            }
+
             if (job.CompletedAt < now - FinishGiveUp)
             {
                 // The capture's processor gives up (it tells the capture why, or restores a re-finish's state); only a

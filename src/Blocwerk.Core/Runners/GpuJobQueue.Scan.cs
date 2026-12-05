@@ -50,4 +50,41 @@ public sealed partial class GpuJobQueue
             logger.LogInformation("Scan {ScanId}: processing job {JobId} ended: {Reason}", job.CaptureId, job.Id, reason);
         }
     }
+
+    /// <summary>
+    /// Takes a result for a scan job that no runner holds (an admin uploaded it by hand): the job is delivered with it, any
+    /// earlier result goes. False when a runner claimed the job meanwhile.
+    /// </summary>
+    public async Task<bool> TakeScanResultAsync(Guid jobId, string stored, long bytes, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        var before = await db.GpuJobs.AsNoTracking().Where(j => j.Id == jobId).Select(j => j.ResultPath).FirstOrDefaultAsync(ct);
+        var now = Now;
+        var taken = await db.GpuJobs
+            .Where(j => j.Id == jobId && j.Kind == GpuJobKind.ProcessScan && j.Status != GpuJobStatus.Claimed && j.Status != GpuJobStatus.Running)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(j => j.Status, GpuJobStatus.Succeeded)
+                    .SetProperty(j => j.ResultPath, stored)
+                    .SetProperty(j => j.ResultBytes, bytes)
+                    .SetProperty(j => j.ResultFormat, "zip")
+                    .SetProperty(j => j.CompletedAt, now)
+                    .SetProperty(j => j.LeaseExpiresAt, (DateTimeOffset?)null)
+                    .SetProperty(j => j.InstalledAt, (DateTimeOffset?)null)
+                    .SetProperty(j => j.ClaimedByRunnerId, (Guid?)null)
+                    .SetProperty(j => j.ClaimToken, (string?)null)
+                    .SetProperty(j => j.Stage, "result uploaded by hand")
+                    .SetProperty(j => j.Error, (string?)null),
+                ct);
+        if (taken == 0)
+        {
+            return false;
+        }
+
+        if (before is not null && before != stored)
+        {
+            DeleteQuietly(before, jobId);
+        }
+
+        return true;
+    }
 }
