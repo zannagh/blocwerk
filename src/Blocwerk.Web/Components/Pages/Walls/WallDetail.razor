@@ -2174,14 +2174,21 @@ else
         try
         {
             _openUpdate = await WallUpdateSessions.GetOpenSessionAsync(WallId);
-            _openStepByStep = _openUpdate is { } open && !Blocwerk.Core.Refresh.RefreshSessionOwnership.Owns(await WallRefreshes.PeekCurrentAsync(WallId), open.Id);
         }
         catch (Exception ex)
         {
             Logger.LogDebug(ex, "Could not probe the update session of wall {WallId}", WallId);
             _openUpdate = null;
-            _openStepByStep = false;
+            return;
         }
+
+        // On its own: the run cannot be read on a wall tablet, and failing to read it must not hide the open session (the
+        // "an update is in progress" notice), only stop offering it as a step-by-step update.
+        _openStepByStep = await StepByStepUpdateProbe.IsStepByStepAsync(
+            _openUpdate?.Id,
+            KioskContext.IsKiosk,
+            () => WallRefreshes.PeekCurrentAsync(WallId),
+            ex => Logger.LogDebug(ex, "Could not read the update run of wall {WallId}", WallId));
     }
 
     // Opens the standalone cross-panel hold-linking tool over the big-wall editor. Editor-gated the
