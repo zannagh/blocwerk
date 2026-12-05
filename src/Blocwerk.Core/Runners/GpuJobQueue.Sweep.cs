@@ -35,6 +35,7 @@ public sealed partial class GpuJobQueue
         await RetryUnfinishedAsync(db, now, ct);
         await RetryPendingPreviewsAsync(now, ct);
         await RefreshWaitingAsync(db, ct);
+        await ResetStuckScanImportsAsync(db, ct);
         return expired.Count;
     }
 
@@ -153,6 +154,14 @@ public sealed partial class GpuJobQueue
             if (job.Kind is GpuJobKind.SplatPrepare or GpuJobKind.SplatFinish)
             {
                 await RetryComputeDeliveryAsync(db, job, now, ct);
+                continue;
+            }
+
+            if (job.Kind == GpuJobKind.ProcessScan)
+            {
+                // Its scan's import decides (and Retry repeats it); never the capture pipeline.
+                job.LeaseExpiresAt = null;
+                await db.SaveChangesAsync(ct);
                 continue;
             }
 

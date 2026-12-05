@@ -21,13 +21,22 @@ public sealed partial class WallScanProcessService
     public async Task<Guid> StartAsync(Guid wallId, Guid scanId, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct)
     {
         var db = await OpenForAdminAsync(wallId, ct);
+        (Guid JobId, bool Reimport) started;
+        var actingUserId = db.CurrentUserId;
         await using (db)
         {
-            return await CaptureImportLocks.RunAsync(scanId, () => StartLockedAsync(db, wallId, scanId, photos, ct), ct);
+            started = await CaptureImportLocks.RunAsync(scanId, () => StartLockedAsync(db, wallId, scanId, photos, ct), ct);
         }
+
+        if (started.Reimport)
+        {
+            await Importer().ImportAsync(started.JobId, CancellationToken.None, actingUserId);
+        }
+
+        return started.JobId;
     }
 
-    private async Task<Guid> StartLockedAsync(
+    private async Task<(Guid JobId, bool Reimport)> StartLockedAsync(
         BlocwerkDbContext db, Guid wallId, Guid scanId, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct)
     {
         var (capture, manifest) = await LoadAsync(db, wallId, scanId, ct);
@@ -37,7 +46,14 @@ public sealed partial class WallScanProcessService
             throw new ScanUploadException(ScanUploadException.Conflict, reason);
         }
 
+        if (await KeptResultAsync(db, capture, model!, manifest, photos, ct) is { } kept)
+        {
+            logger.LogInformation("Scan {ScanId} on wall {WallId}: retry imports the kept result of job {JobId}", scanId, wallId, kept);
+            return (kept, true);
+        }
+
         var chosen = ScanJobPhotos.Choose(manifest, photos);
+        await EnsurePhotosFitPanelsAsync(db, wallId, chosen, ct);
         var job = await BuildJobAsync(wallId, scanId, model!, chosen, db.CurrentUserId, ct);
         try
         {
@@ -62,7 +78,32 @@ public sealed partial class WallScanProcessService
         logger.LogInformation(
             "Scan {ScanId} on wall {WallId}: processing queued as GPU job {JobId} by user {UserId} ({Photos} photos, model {ModelId})",
             scanId, wallId, job.Id, db.CurrentUserId, chosen.Count, model!.Id);
-        return job.Id;
+        return (job.Id, false);
+    }
+
+    /// <summary>
+    /// The job of a failed scan whose checked result is still kept (its import failed, not its run), when the wall's model
+    /// and the chosen photos are still the job's; null when a new run is needed.
+    /// </summary>
+    private async Task<Guid?> KeptResultAsync(
+        BlocwerkDbContext db, WallCapture capture, WallGeometryModel model, ScanManifest manifest, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct)
+    {
+        if (resultImporter is null || capture.Status != WallCaptureStatus.ProcessingFailed
+            || await LatestJobAsync(db, capture.Id, ct) is not { Status: GpuJobStatus.Succeeded, ResultPath: not null, InstalledAt: null } job)
+        {
+            return null;
+        }
+
+        try
+        {
+            var document = new ScanJobFiles(files).Read(job);
+            var samePhotos = photos is null || ScanJobPhotos.Choose(manifest, photos).SequenceEqual(document.Photos);
+            return samePhotos && document.ModelId == model.Id && document.ModelSha256 == ScanJobBundle.ModelSha256(model.Json) ? job.Id : null;
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The job with its bundle written to the store (not saved yet).</summary>
@@ -73,6 +114,7 @@ public sealed partial class WallScanProcessService
         var document = new ScanJobDocument(
             jobId, scanId, wallId, model.Id, ScanJobBundle.ModelSha256(model.Json), photos, userId, DateTimeOffset.UtcNow);
         var (stored, bytes, sha) = await ScanJobBundle.StoreAsync(files, document, model.Json, ct);
+        new ScanJobFiles(files).Keep(document);
         return new GpuJob
         {
             Id = jobId,
