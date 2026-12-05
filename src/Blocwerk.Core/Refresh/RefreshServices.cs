@@ -2,6 +2,9 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Refresh.Diagnostics;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Blocwerk.Core.Refresh;
@@ -17,6 +20,8 @@ public static class RefreshServices
         services.AddSingleton<ICaptureVideoJoiner, CaptureVideoJoiner>();
         services.AddSingleton<IWallRefreshActorFactory, ScopedWallRefreshActorFactory>();
         services.AddSingleton<MatchedSessionCache>();
+        services.AddSingleton(sp => UpdateDiagnosticsSettings.Bind(sp.GetService<IConfiguration>(), sp.GetService<BlocwerkSettings>()));
+        services.AddScoped<UpdateDiagnosticsReader>();
         services.AddSingleton<WallRefreshProcessor>();
         services.AddScoped<Review.IUpdateReviewService, Review.UpdateReviewService>();
         services.AddHostedService<WallRefreshWorker>();
