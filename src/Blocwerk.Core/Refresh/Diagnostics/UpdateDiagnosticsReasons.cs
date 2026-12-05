@@ -56,7 +56,7 @@ internal static class UpdateDiagnosticsReasons
         {
             var spot = hold.SpotScore is { } s
                 ? $"; its spot scored {Num(s)} (gone below {Num(t.GetValueOrDefault("look.goneMaxScore"))})"
-                : "; its spot was not measured";
+                : "; its spot was not measured (outside the new photo, or the photo could not be lined up with the old one)";
             return "kept in place: the matcher proposed no detection for it" + spot;
         }
 
