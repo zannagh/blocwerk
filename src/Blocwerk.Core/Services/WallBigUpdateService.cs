@@ -287,6 +287,7 @@ public partial class WallBigUpdateService : IWallBigUpdateService
         var removals = new RemovalInputs(oldByPosition, removedCandidates.ToHashSet(), carriedWarp, carriedShapes, looks.NotFoundAgain.Keys.ToHashSet());
         var triage = await SuggestNewDiscardsAsync(db, wall, stagedGen, carryover, oldHolds, oldPanelPhotosById, oldCentrePhoto, neighbours, use3DEvidence, removals);
         RecordSwaps(triage, removals.NotFoundAgain, looks);
+        var fitsAsked = await AdoptFitsAsync(db, triage, carryover, removedCandidates, newCenter, looks);
         return new BigUpdateSession(
             wall.Id, centerPanelId, carryover, removedCandidates, newCenter, neighbours,
             autoMatchStatus, autoMatchMessage, carriedWarp, carriedShapes,
@@ -300,7 +301,8 @@ public partial class WallBigUpdateService : IWallBigUpdateService
             handMerges,
             handAmbiguous,
             looks.Findings,
-            looks.NotFoundAgain);
+            looks.NotFoundAgain,
+            ScanProposals: fitsAsked.Count > 0 ? fitsAsked : null);
     }
 
     /// <summary>

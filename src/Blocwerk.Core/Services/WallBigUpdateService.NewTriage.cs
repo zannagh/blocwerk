@@ -83,6 +83,7 @@ public partial class WallBigUpdateService
             db, new TriagedPanel(panel.Id, staged, twins, oldPhoto, oldPanelId, context.ModelMarkers), OwnerSource(centre, overlap, staged), verdicts, notFound);
         Collect(result, outcome, verdicts);
         result.Swaps.AddRange((outcome?.Swaps ?? []).Select(w => (w, panel.Id)));
+        result.Fits.AddRange((outcome?.Fits ?? []).Select(f => (f, panel.Id)));
         result.Evidence3DModelId ??= verdicts is null ? null : context.Model3D?.Id;
         if (evidence is not null && context.Model3D is { } model)
         {
@@ -172,17 +173,18 @@ public partial class WallBigUpdateService
         Func<IReadOnlyList<PresenceQuery>, IReadOnlyList<double?>>? presence =
             presenceProbe is null || panel.OldPhoto is null ? null : q => presenceProbe.Score(panel.OldPhoto, newPhoto, q);
         var swaps = new List<TriageSwap>();
+        var fits = new List<TriageFit>();
         var result = presence is null
-            ? NewHoldTriage.Classify(input, presence, swaps)
+            ? NewHoldTriage.Classify(input, presence, swaps, fits)
             : presenceProbe is IAsyncHoldPresenceProbe remote
-                ? await ClassifyPrefetchedAsync(remote, panel.OldPhoto!, newPhoto, input, swaps)
-                : await recognitionGate.RecogniseAsync("new-triage", () => NewHoldTriage.Classify(input, presence, swaps));
+                ? await ClassifyPrefetchedAsync(remote, panel.OldPhoto!, newPhoto, input, swaps, fits)
+                : await recognitionGate.RecogniseAsync("new-triage", () => NewHoldTriage.Classify(input, presence, swaps, fits));
         logger.LogInformation(
             "New-hold triage on panel {PanelId}: {Discarded} of {Candidates} unpaired detections discarded by default ({Reasons})",
             panel.PanelId, result.Count, candidates.Count,
             string.Join(", ", result.GroupBy(r => r.Value).Select(g => $"{g.Key} {g.Count()}")));
         var kept = candidates.Where(c => !result.ContainsKey(c.Id)).Select(c => (c.X, c.Y)).ToList();
-        return new PanelTriage(result, newSize, kept, swaps);
+        return new PanelTriage(result, newSize, kept, swaps, fits);
     }
 
     /// <summary>
@@ -190,11 +192,11 @@ public partial class WallBigUpdateService
     /// gate slot (<see cref="PresencePrefetch"/>); the triage itself does no image work.
     /// </summary>
     private static async Task<Dictionary<Guid, NewHoldDiscardReason>> ClassifyPrefetchedAsync(
-        IAsyncHoldPresenceProbe probe, byte[] oldPhoto, byte[] newPhoto, NewHoldTriageInput input, List<TriageSwap> swaps)
+        IAsyncHoldPresenceProbe probe, byte[] oldPhoto, byte[] newPhoto, NewHoldTriageInput input, List<TriageSwap> swaps, List<TriageFit> fits)
     {
         var prefetch = new PresencePrefetch();
-        NewHoldTriage.Classify(input, prefetch.Probe("photo"), new List<TriageSwap>());
+        NewHoldTriage.Classify(input, prefetch.Probe("photo"), new List<TriageSwap>(), new List<TriageFit>());
         await prefetch.ScoreAsync((_, q, ct) => probe.ScoreAsync("new-triage", oldPhoto, newPhoto, q, ct), CancellationToken.None);
-        return NewHoldTriage.Classify(input, prefetch.Probe("photo"), swaps);
+        return NewHoldTriage.Classify(input, prefetch.Probe("photo"), swaps, fits);
     }
 }

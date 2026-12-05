@@ -24,6 +24,13 @@ internal static partial class LookOverCopy
     /// <summary>The question about a hold a scan update did not link: what the scan guesses, when it has a guess.</summary>
     public const string ScanGuessQuestion = "The scan's guess is the new hold marked green on the photo, but it is not sure. Is that this hold?";
 
+    /// <summary>
+    /// The question about a hold whose new photo shows a hold at the very same spot, of its size and colour, that the update
+    /// did not link because boulders use the hold: offered plainly as the same hold.
+    /// </summary>
+    public const string FoundAgainQuestion =
+        "This hold was found again at the same spot on the new photo: the hold marked green. Is it the same hold?";
+
     /// <summary>The same without a guess: another hold has it by now, or it was removed.</summary>
     public const string ScanNoGuessQuestion = "The scan could not tell which new hold this is. Which one is it, or is it gone?";
 
@@ -36,7 +43,14 @@ internal static partial class LookOverCopy
 
     /// <summary>The question of a card about a hold that was not linked.</summary>
     public static string Question(LookOverFindingView f, bool hasGuess) =>
-        f.Kind != LookOverFindingKind.ScanUnsure ? MissingQuestion : hasGuess ? ScanGuessQuestion : ScanNoGuessQuestion;
+        f.Kind != LookOverFindingKind.ScanUnsure ? MissingQuestion
+        : !hasGuess ? ScanNoGuessQuestion
+        : FoundAgain(f) ? FoundAgainQuestion
+        : ScanGuessQuestion;
+
+    /// <summary>Whether the card offers the hold found again at its spot (its guess was dropped as inside the kept hold).</summary>
+    public static bool FoundAgain(LookOverFindingView f) =>
+        f.Kind == LookOverFindingKind.ScanUnsure && f.DiscardReason == nameof(NewHoldDiscardReason.InsideCarriedHold);
 
     /// <summary>What "it is this hold" does, asked before it is done.</summary>
     public static string ReassignQuestion(LookOverFindingView f)
