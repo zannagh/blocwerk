@@ -1,0 +1,21 @@
+.versions {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.35rem;
+}
+
+.versions li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.versions small {
+    color: var(--text-secondary);
+}
+
+.versions-panel button {
+    margin: 0.25rem 0.5rem 0.25rem 0;
+}

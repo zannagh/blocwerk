@@ -31,7 +31,8 @@ public sealed class TrainingFileSweep(RootDbContextFactory dbContextFactory, Tra
         var named = await db.TrainingProjects
             .Select(p => new { p.ImageFile, p.PreviewFile })
             .ToListAsync(ct);
-        var keep = named.SelectMany(n => new[] { n.ImageFile, n.PreviewFile }).ToHashSet(StringComparer.Ordinal);
+        var bundles = await db.TrainingBundles.Where(b => b.File != string.Empty).Select(b => b.File).ToListAsync(ct);
+        var keep = named.SelectMany(n => new[] { n.ImageFile, n.PreviewFile }).Concat(bundles).ToHashSet(StringComparer.Ordinal);
         var orphans = old.Where(name => !keep.Contains(name)).ToList();
         return removed + orphans.Count - store.TryDelete(orphans).Count;
     }

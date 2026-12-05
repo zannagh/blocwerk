@@ -23,9 +23,13 @@
     else
     {
         var project = detail.Project;
-        var editable = entry.Enabled && project.State != TrainingProjectState.Withdrawn;
+        var editable = entry.Enabled && project.State == TrainingProjectState.Draft;
         <h1>@project.Title</h1>
-        <TrainingLabelEditor ProjectId="project.Id" />
+        @if (project.State != TrainingProjectState.Withdrawn)
+        {
+            <TrainingLabelEditor @key="project.State" ProjectId="project.Id" OnConfirmed="ReloadAsync" />
+        }
+        <TrainingVersionsPanel ProjectId="project.Id" State="project.State" Enabled="entry.Enabled" OnChanged="ReloadAsync" />
         <p class="facts">@project.ImageWidth &times; @project.ImageHeight pixels &middot; @project.State</p>
         @if (detail.Blurry)
         {
@@ -91,6 +95,12 @@
         entry = await Access.MineAsync();
         await LoadAsync();
         loading = false;
+    }
+
+    private async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
     }
 
     private async Task LoadAsync()

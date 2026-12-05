@@ -98,7 +98,38 @@ test('an area drawn with one drag is saved and shown', async ({ page, world }, t
 
     await expect(page.locator('.areas li')).toHaveCount(before + 1);
     await expect(page.locator('.areas li').last()).toContainText('Ignore: a person');
+
+    // Back to the holds with the box unsaved: refused, nothing is dropped.
+    await page.getByRole('tab', { name: 'Holds' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Save or remove the drawn areas first.' })).toBeVisible();
+    await expect(areasTab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.areas li')).toHaveCount(before + 1);
+
     await page.getByRole('button', { name: 'Save areas' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Areas saved.' })).toBeVisible();
     await expect(areasTab).toContainText(`Areas (${before + 1})`);
+});
+
+test('confirm freezes a version that waits for an administrator, and withdrawing takes it back', async ({ page, world }, testInfo) => {
+    await switchOnTess(page, world);
+    await signIn(page, world.users.tess, '/wall-training');
+    await page.locator('.projects a', { hasText: `Ready photo ${testInfo.project.name}` }).click();
+    await page.waitForURL(/\/wall-training\/[0-9a-f-]{36}$/);
+
+    const check = page.getByRole('button', { name: 'Check before confirming' });
+    await clickUntil(check, async () => {
+        await expect(page.locator('.confirm-panel .summary')).toBeVisible({ timeout: 1000 });
+    });
+    await expect(page.locator('.confirm-panel .summary')).toContainText('2 holds, 2 checked');
+    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+
+    const versions = page.locator('.versions li');
+    await expect(versions).toHaveCount(1);
+    await expect(versions.first()).toContainText('waiting for an administrator');
+    await expect(page.locator('.facts')).toContainText('Confirmed');
+
+    await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
+    await page.getByRole('button', { name: 'Yes, withdraw' }).click();
+    await expect(page.getByText('Withdrawn. The photo and its versions are gone')).toBeVisible();
+    await expect(versions.first()).toContainText('withdrawn');
 });

@@ -19,6 +19,7 @@ public partial class TrainingAreaEditor
     private TrainingIgnoreReason drawReason = TrainingIgnoreReason.Person;
     private bool wholeImageChecked;
     private bool dirty;
+    private bool saving;
     private TrainingLabels? shown;
 
     [Parameter]
@@ -93,8 +94,9 @@ public partial class TrainingAreaEditor
     /// <summary>The pre-deploy save: drawn or changed areas are saved now.</summary>
     public async Task<Blocwerk.Web.State.EditFlushOutcome> FlushAsync()
     {
-        if (!dirty)
+        if (!dirty || saving)
         {
+            // Nothing drawn, or the owner's own save is under way and carries it.
             return Blocwerk.Web.State.EditFlushOutcome.NothingToSave;
         }
 
@@ -104,9 +106,22 @@ public partial class TrainingAreaEditor
 
     private async Task SaveAsync()
     {
-        if (OnSave is not null && await OnSave([.. areas], wholeImageChecked))
+        if (saving || OnSave is null)
         {
-            dirty = false;
+            return;
+        }
+
+        saving = true;
+        try
+        {
+            if (await OnSave([.. areas], wholeImageChecked))
+            {
+                dirty = false;
+            }
+        }
+        finally
+        {
+            saving = false;
         }
     }
 

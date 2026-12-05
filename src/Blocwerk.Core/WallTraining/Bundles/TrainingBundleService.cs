@@ -1,0 +1,120 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Data;
+using System.Security.Cryptography;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.WallTraining.Bundles;
+
+public sealed partial class TrainingBundleService(
+    IDbContextFactory<BlocwerkDbContext> dbContextFactory,
+    TrainingGate gate,
+    TrainingFileStore store,
+    ILogger<TrainingBundleService> logger,
+    TimeProvider? time = null) : ITrainingBundleService
+{
+    private const string EmptyProposal = "{\"holds\":[]}";
+    private readonly TimeProvider clock = time ?? TimeProvider.System;
+
+    public async Task<TrainingConfirmCheck?> CheckAsync(Guid projectId, CancellationToken ct = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        var user = await gate.OwnerAsync(db);
+        var project = await db.TrainingProjects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct);
+        if (project is null || project.State != TrainingProjectState.Draft || await store.Files.ReadAsync(project.ImageFile, ct) is not { } image)
+        {
+            return null;
+        }
+
+        return TrainingBundleBuilder.Build(project, image, Guid.Empty, 0, null, clock.GetUtcNow()).Check;
+    }
+
+    public async Task<int> ConfirmAsync(Guid projectId, int stamp, CancellationToken ct = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var user = await gate.EnabledOwnerAsync(db, ct);
+        var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct)
+            ?? throw new TrainingRefusedException("There is no such training photo.");
+        EnsureConfirmable(project, stamp);
+        var image = await store.Files.ReadAsync(project.ImageFile, ct) ?? throw new TrainingRefusedException("The photo is missing.");
+        var previous = await db.TrainingBundles.Where(b => b.ProjectId == projectId).MaxAsync(b => (int?)b.Version, ct);
+        var bundle = new TrainingBundle { ProjectId = projectId, Version = (previous ?? 0) + 1, ConfirmedAt = clock.GetUtcNow() };
+        var (document, bundleImage, check) = TrainingBundleBuilder.Build(project, image, bundle.Id, bundle.Version, previous, bundle.ConfirmedAt);
+        if (!check.CanConfirm)
+        {
+            throw new TrainingRefusedException(check.Blocks[0]);
+        }
+
+        var zip = BundleZip.Write(document, bundleImage, project.ProposalJson ?? EmptyProposal);
+        bundle.File = await store.Files.SaveAsync(zip, ".zip", ct);
+        try
+        {
+            bundle.Hash = Convert.ToHexStringLower(SHA256.HashData(zip));
+            bundle.SizeBytes = zip.LongLength;
+            bundle.Format = BundleDocument.FormatName;
+            db.TrainingBundles.Add(bundle);
+            project.State = TrainingProjectState.Confirmed;
+            project.EditStamp++;
+            project.StoredBytes += zip.LongLength;
+            project.UpdatedAt = bundle.ConfirmedAt;
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+        catch
+        {
+            store.TryDelete([bundle.File]);
+            throw;
+        }
+
+        logger.LogInformation("Training project {ProjectId}: version {Version} confirmed.", projectId, bundle.Version);
+        return bundle.Version;
+    }
+
+    public async Task<bool> EditAgainAsync(Guid projectId, CancellationToken ct = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        var user = await gate.EnabledOwnerAsync(db, ct);
+        var now = clock.GetUtcNow();
+        var changed = await db.TrainingProjects
+            .Where(p => p.Id == projectId && p.OwnerUserId == user.Id && p.State == TrainingProjectState.Confirmed)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(p => p.State, TrainingProjectState.Draft).SetProperty(p => p.EditStamp, p => p.EditStamp + 1).SetProperty(p => p.UpdatedAt, now),
+                ct);
+        return changed == 1;
+    }
+
+    public async Task<IReadOnlyList<TrainingBundleItem>> VersionsAsync(Guid projectId, CancellationToken ct = default)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        var user = await gate.OwnerAsync(db);
+        var rows = await db.TrainingBundles.AsNoTracking()
+            .Where(b => b.ProjectId == projectId && b.Project.OwnerUserId == user.Id)
+            .Select(b => new TrainingBundleItem(b.Id, b.Version, b.ConfirmedAt, b.ApprovedAt != null, b.RejectedAt != null, b.WithdrawnAt != null))
+            .ToListAsync(ct);
+        return [.. rows.OrderBy(b => b.Version)];
+    }
+
+    private static void EnsureConfirmable(TrainingProject project, int stamp)
+    {
+        if (project.State != TrainingProjectState.Draft)
+        {
+            throw new TrainingRefusedException("Only a draft can be confirmed.");
+        }
+
+        if (project.DetectionState is TrainingDetectionState.Pending or TrainingDetectionState.Running)
+        {
+            throw new TrainingRefusedException("Wait until the holds are detected.");
+        }
+
+        if (project.EditStamp != stamp)
+        {
+            throw new TrainingRefusedException("The labels were saved meanwhile from another page. Load the newest labels first.");
+        }
+    }
+}
