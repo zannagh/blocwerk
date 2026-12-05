@@ -92,6 +92,9 @@ internal static partial class ApiDocsData
         new("GET", RefreshBase + "/{refreshId}", "The run, as the page shows it.", RefreshOnWall, null, RefreshViewJson, RefreshStatusNote),
         new("DELETE", RefreshBase + "/{refreshId}", "Discards the run and its prepared panel update.", RefreshOnWall, null, null,
             "204; 409 while a step is running."),
+        new("GET", RefreshBase + "/{refreshId}/diagnostics", "What the matching of a run weighed, when the server records it.", RefreshOnWall, null,
+            "{\n  \"thresholds\": { … },\n  \"oldHolds\": [ { \"oldHoldId\": \"<guid>\", \"candidates\": [ … ], \"decision\": \"Carried\", \"reason\": \"…\" } ],\n  \"discards\": [ … ]\n}",
+            "Any run of the wall, not only the current one. 404 unless the server has Blocwerk:UpdateDiagnostics on (a test server) and the run was matched; the latest matching of the run is kept."),
         .. LookOverEndpoints(),
     ];
 }
