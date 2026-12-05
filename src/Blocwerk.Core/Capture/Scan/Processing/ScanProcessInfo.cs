@@ -1,0 +1,19 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+namespace Blocwerk.Core.Capture.Scan.Processing;
+
+/// <summary>What the "Process this scan" dialog shows for one scan.</summary>
+/// <param name="ScanId">The scan.</param>
+/// <param name="Photos">The package's photos with the panel the manifest gives them (null: not known yet).</param>
+/// <param name="HasActiveModel">The wall has an active 3D model (needed to process).</param>
+/// <param name="OpenUpdate">Another update of the wall is open.</param>
+/// <param name="Blocked">Why processing cannot start now, or null.</param>
+/// <param name="JobId">The scan's current processing job, or null.</param>
+public sealed record ScanProcessInfo(
+    Guid ScanId,
+    IReadOnlyList<ScanPanelPhoto> Photos,
+    bool HasActiveModel,
+    bool OpenUpdate,
+    string? Blocked,
+    Guid? JobId);

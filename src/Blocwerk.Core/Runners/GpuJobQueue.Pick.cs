@@ -130,6 +130,7 @@ public sealed partial class GpuJobQueue
         {
             GpuJobKind.Textures => (job.RequiredMemoryMb ?? 0) <= (texturesMemoryMb ?? 0),
             GpuJobKind.SplatPrepare or GpuJobKind.SplatFinish => (job.RequiredMemoryMb ?? 0) <= (memoryBudgetMb ?? 0),
+            GpuJobKind.ProcessScan => true,
             _ => QualityCap(maxQuality, null) >= job.Quality,
         };
 }

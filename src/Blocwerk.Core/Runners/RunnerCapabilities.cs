@@ -32,6 +32,12 @@ public static class RunnerCapabilities
     /// <summary>Runs the splat worker's <c>splat-finish</c> job (the finishing package imports on the runner).</summary>
     public const string SplatFinish = "splat-finish";
 
+    /// <summary>
+    /// Processes received iPhone scans (the scan pipeline is on the runner). Not accepted from a hello yet (not in
+    /// <see cref="Known"/>), so no runner claims a scan job until the runner's scan file routes exist.
+    /// </summary>
+    public const string ProcessScan = "process-scan";
+
     /// <summary>The names a hello may list: the 3D kinds and the recognition kinds (runner protocol 1.2).</summary>
     private static readonly string[] Known = [Splat, Textures, DetectHolds, RegisterPanels, SplatPrepare, SplatFinish, .. RecognitionKinds.All];
 
@@ -60,6 +66,7 @@ public static class RunnerCapabilities
         GpuJobKind.RegisterPanels => Has(stored, RegisterPanels),
         GpuJobKind.SplatPrepare => Has(stored, SplatPrepare),
         GpuJobKind.SplatFinish => Has(stored, SplatFinish),
+        GpuJobKind.ProcessScan => Has(stored, ProcessScan),
         _ => stored is null || Has(stored, Splat),
     };
 
@@ -75,6 +82,7 @@ public static class RunnerCapabilities
         GpuJobKind.RegisterPanels => RegisterPanels,
         GpuJobKind.SplatPrepare => SplatPrepare,
         GpuJobKind.SplatFinish => SplatFinish,
+        GpuJobKind.ProcessScan => ProcessScan,
         _ => Splat,
     };
 }

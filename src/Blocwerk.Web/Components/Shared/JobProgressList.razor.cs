@@ -118,6 +118,7 @@ public partial class JobProgressList : IAsyncDisposable
         JobKinds.GpuTraining => "Photo-real training",
         JobKinds.GpuTextures => "Textures on a 3D runner",
         JobKinds.GpuHolds => "Holds found on a 3D runner",
+        JobKinds.GpuScan => "iPhone scan processed",
         JobKinds.Finish => "Finishing the view",
         JobKinds.FollowUp => "Follow-up step",
         JobKinds.TextureRerender => "Textures again",

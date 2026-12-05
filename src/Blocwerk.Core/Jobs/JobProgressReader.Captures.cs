@@ -110,8 +110,9 @@ public sealed partial class JobProgressReader
 
     private static string CaptureState(WallCaptureStatus status) => status switch
     {
-        WallCaptureStatus.Queued or WallCaptureStatus.Received => JobStates.Queued,
-        WallCaptureStatus.Failed => JobStates.Failed,
+        WallCaptureStatus.Queued or WallCaptureStatus.Received or WallCaptureStatus.ProcessingQueued => JobStates.Queued,
+        WallCaptureStatus.Processing or WallCaptureStatus.Importing => JobStates.Running,
+        WallCaptureStatus.Failed or WallCaptureStatus.ProcessingFailed => JobStates.Failed,
         _ when RunningStatuses.Contains(status) => JobStates.Running,
         _ => JobStates.Succeeded,
     };

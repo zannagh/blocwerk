@@ -23,7 +23,7 @@ public sealed partial class WallScanService
                     var (capture, scan, manifest) = await LoadAsync(db, wallId, scanId, ct);
                     await EnsureCreatorAsync(db, capture, ct);
                     var state = State(capture, manifest);
-                    if (capture.Status == WallCaptureStatus.Received)
+                    if (ScanStates.IsReceived(capture.Status))
                     {
                         return state;
                     }
