@@ -56,13 +56,11 @@ public sealed partial class TrainingExportService(
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var admin = await gate.AdminAsync(db, ct);
         var until = clock.GetUtcNow();
-        var photos = await PhotosAsync(db, since, until, ct);
         var report = new ExportReport(since, until);
-        var withdrawn = await WithdrawnAsync(db, since, until, ct);
 
-        // The splits are decided and the new ones stored before anything goes out, so no download can carry a split
-        // that is then refused.
-        var (plan, exportId) = await ReserveAsync(db, admin.Id, since, until, photos, ct);
+        // What goes out and its splits are read, decided and stored before anything is streamed, so no download can
+        // carry a split that is then refused.
+        var (photos, withdrawn, plan, exportId) = await ReserveAsync(db, admin.Id, since, until, ct);
         report.SplitConflicts.AddRange(photos.Where(p => plan.LeftOut.Contains(p.ProjectId)).Select(p => p.BundleId));
 
         using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
@@ -138,10 +136,9 @@ public sealed partial class TrainingExportService(
             return;
         }
 
-        if (Open(bundleZip) is not { } opened)
+        if (Open(photo.BundleId, bundleZip) is not { } opened)
         {
-            // A damaged bundle (unreadable zip, JSON or image) is left out and named; the rest of the download goes on.
-            logger.LogWarning("Training bundle {BundleId} cannot be read and was left out of a download.", photo.BundleId);
+            // A damaged bundle is left out and named; the rest of the download goes on.
             report.Damaged.Add(photo.BundleId);
             return;
         }
@@ -160,7 +157,8 @@ public sealed partial class TrainingExportService(
         report.Add(photo.BundleId, split, frame);
     }
 
-    private static (BundleDocument Bundle, ExportFrame Frame)? Open(byte[] bundleZip)
+    // Whatever goes wrong with one bundle (zip, JSON, image, an encoder) leaves out that bundle only.
+    private (BundleDocument Bundle, ExportFrame Frame)? Open(Guid bundleId, byte[] bundleZip)
     {
         try
         {
@@ -170,8 +168,9 @@ public sealed partial class TrainingExportService(
                 ? (bundle, ExportFramer.Frame(bundle, image))
                 : null;
         }
-        catch (Exception ex) when (ex is InvalidDataException or JsonException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            logger.LogWarning(ex, "Training bundle {BundleId} cannot be read and was left out of a download.", bundleId);
             return null;
         }
     }
