@@ -34,7 +34,9 @@ public sealed partial class WallScanProcessService
 
     /// <summary>
     /// The update run the scan's latest import opened: the one recorded with the job, else (imports from before that record)
-    /// the wall's first run opened after the job's result arrived.
+    /// the wall's latest run without a 3D capture (a scan's run has none) opened up to when the job was marked installed:
+    /// the import opens its run just before it stamps that (<c>ScanResultImporter</c>). Not the first run after the result
+    /// arrived: a photo update opened and discarded in between would be taken for the scan's.
     /// </summary>
     private async Task<WallRefresh?> ScanRunAsync(BlocwerkDbContext db, Guid scanId, CancellationToken ct)
     {
@@ -48,11 +50,15 @@ public sealed partial class WallScanProcessService
             return await db.WallRefreshes.AsNoTracking().FirstOrDefaultAsync(r => r.Id == recorded, ct);
         }
 
-        var since = job.CompletedAt ?? job.CreatedAt;
-        var runs = await db.WallRefreshes.AsNoTracking().Where(r => r.WallId == job.WallId).ToListAsync(ct);
+        if (job.InstalledAt is not { } installed)
+        {
+            return null;
+        }
+
+        var runs = await db.WallRefreshes.AsNoTracking().Where(r => r.WallId == job.WallId && r.CaptureId == null).ToListAsync(ct);
 
         // Filtered in memory: SQLite (the tests) cannot compare DateTimeOffset.
-        return runs.Where(r => r.CreatedAt >= since).OrderBy(r => r.CreatedAt).FirstOrDefault();
+        return runs.Where(r => r.CreatedAt <= installed).OrderByDescending(r => r.CreatedAt).FirstOrDefault();
     }
 
     /// <summary>The kept result is imported anew: its job counts as not installed, the scan as waiting for the import.</summary>
