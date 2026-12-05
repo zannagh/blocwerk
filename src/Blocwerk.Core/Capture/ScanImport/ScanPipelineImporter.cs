@@ -23,7 +23,8 @@ public sealed partial class ScanPipelineImporter(
     ICaptureFileStore files,
     IHoldDetectionService holdDetection,
     ILogger<ScanPipelineImporter> logger,
-    IHoldEnrichmentService? holdEnrichment = null)
+    IHoldEnrichmentService? holdEnrichment = null,
+    ScanPointCloud? pointCloud = null)
 {
     /// <summary>The <see cref="WallGeometryModel.Source"/> of an imported version.</summary>
     public const string Source = "scan-pipeline";
@@ -45,20 +46,9 @@ public sealed partial class ScanPipelineImporter(
 
         var images = LoadImages(folder, doc, request);
         var place = ScanPlaceAngles.Load(folder);
+        await KeepPointCloudAsync(request.Folder, source.Id, ct);
         var wall = CopyWall(db, source, request.Label, place);
-        var model = new WallGeometryModel
-        {
-            WallId = wall.Id,
-            Json = place is null ? sourceModel.Json : ScanPlaceAngles.Patch(sourceModel.Json, place),
-            SchemaVersion = sourceModel.SchemaVersion,
-            Source = Source,
-            IsActive = true,
-            FrameSource = WallGeometryFrameSource.Features,
-            DerivedFromModelId = sourceModel.Id,
-            WidthMm = sourceModel.WidthMm,
-            HeightMm = sourceModel.HeightMm,
-            Notes = $"Experimental import of {request.Label} from the scan pipeline ({request.Folder}).",
-        };
+        var model = NewModel(wall, sourceModel, request, place);
         db.WallGeometryModels.Add(model);
         foreach (var image in images)
         {
@@ -80,6 +70,31 @@ public sealed partial class ScanPipelineImporter(
             request.Label, wall.Id, source.Id, model.Id, images.Count, panels.Count, sources is null ? "orthophotos" : "renders", meshFacet is not null, holds);
         return new ScanImportResult(wall.Id, model.Id, images.Select(i => i.FacetId).ToList(), meshFacet is not null, holds);
     }
+
+    /// <summary>The scan's cleaned point cloud, kept with the scan (the source wall's) when the pipeline wrote one.</summary>
+    private async Task KeepPointCloudAsync(string folder, Guid sourceWallId, CancellationToken ct)
+    {
+        if (pointCloud is not null && await pointCloud.CheckAsync(folder, sourceWallId, ct) is { } cloud)
+        {
+            await pointCloud.StoreAsync(cloud, ct);
+        }
+    }
+
+    /// <summary>The imported version: the source wall's model with the angles the scan measured, marked as the scan pipeline's.</summary>
+    private static WallGeometryModel NewModel(
+        Wall wall, WallGeometryModel sourceModel, ScanImportRequest request, WallGeometryDocument? place) => new()
+    {
+        WallId = wall.Id,
+        Json = place is null ? sourceModel.Json : ScanPlaceAngles.Patch(sourceModel.Json, place),
+        SchemaVersion = sourceModel.SchemaVersion,
+        Source = Source,
+        IsActive = true,
+        FrameSource = WallGeometryFrameSource.Features,
+        DerivedFromModelId = sourceModel.Id,
+        WidthMm = sourceModel.WidthMm,
+        HeightMm = sourceModel.HeightMm,
+        Notes = $"Experimental import of {request.Label} from the scan pipeline ({request.Folder}).",
+    };
 
     private static List<ScanOrthoImage> LoadImages(ScanPipelineFolder folder, WallGeometryDocument doc, ScanImportRequest request)
     {

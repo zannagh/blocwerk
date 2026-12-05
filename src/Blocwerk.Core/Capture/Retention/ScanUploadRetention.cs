@@ -35,7 +35,18 @@ public static class ScanUploadRetention
         var outcome = RetentionOutcome.None;
         foreach (var scanId in storage.List())
         {
-            if (WallScanService.IsBusy(scanId) || !(storage.LastActivity(scanId) < cutoff) || await IsKeptAsync(dbContextFactory, scanId, ct))
+            if (WallScanService.IsBusy(scanId))
+            {
+                continue;
+            }
+
+            if (await IsKeptAsync(dbContextFactory, scanId, ct))
+            {
+                await RemoveStalePartsAsync(storage, scanId, cutoff, logger, ct);
+                continue;
+            }
+
+            if (!(storage.LastActivity(scanId) < cutoff))
             {
                 continue;
             }
@@ -46,11 +57,29 @@ public static class ScanUploadRetention
         return outcome;
     }
 
-    /// <summary>True for a scan past its upload: its capture exists and is no draft.</summary>
+    /// <summary>A crashed point cloud copy's leftovers in a kept scan (<c>derived/*.part</c>), under the scan's lock.</summary>
+    private static Task<int> RemoveStalePartsAsync(ScanStorage storage, Guid scanId, DateTimeOffset cutoff, ILogger logger, CancellationToken ct) =>
+        CaptureImportLocks.RunAsync(scanId, () =>
+        {
+            var folder = Path.GetDirectoryName(storage.FilePath(scanId, ScanStorage.PointCloudFile))!;
+            var removed = ScanImport.ScanPointCloudFiles.RemoveParts(folder, cutoff);
+            if (removed > 0)
+            {
+                logger.LogInformation("Removed {Count} unfinished point cloud copies of scan {ScanId}", removed, scanId);
+            }
+
+            return Task.FromResult(removed);
+        }, ct);
+
+    /// <summary>
+    /// True for a scan past its upload (its capture exists and is no draft), and for any scan that holds its cleaned point
+    /// cloud: that is kept for good.
+    /// </summary>
     private static async Task<bool> IsKeptAsync(RootDbContextFactory dbContextFactory, Guid scanId, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
-        return await db.WallCaptures.AnyAsync(c => c.Id == scanId && c.Status != WallCaptureStatus.Draft, ct);
+        return await db.WallCaptures.AnyAsync(c => c.Id == scanId && c.Status != WallCaptureStatus.Draft, ct)
+            || await db.WallScans.AnyAsync(s => s.CaptureId == scanId && s.PointCloudPath != null, ct);
     }
 
     private static async Task<RetentionOutcome> RemoveAsync(
