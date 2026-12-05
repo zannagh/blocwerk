@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Bundles;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +37,12 @@ public sealed class TrainingReviewTests : IDisposable
 
         Assert.True(await Review(s).RejectAsync(bundleId));
         Assert.Equal(new TrainingReviewCounts(0, 0, 1, 0), await Review(s).CountsAsync());
+        await using (var db = h.CreateContext())
+        {
+            var bundle = await db.TrainingBundles.SingleAsync();
+            Assert.Equal((s.Admin.Id, (Guid?)null), (bundle.RejectedByUserId, bundle.ApprovedByUserId));
+        }
+
         Assert.True(Assert.Single(await Review(s).ListAsync(includeDecided: true)).Rejected);
     }
 
@@ -59,6 +66,45 @@ public sealed class TrainingReviewTests : IDisposable
         Assert.False(await Review(s).ApproveAsync(bundleId));
         Assert.Null(await Review(s).ImageAsync(bundleId));
         Assert.Equal(new TrainingReviewCounts(0, 0, 0, 1), await Review(s).CountsAsync());
+    }
+
+    [Fact]
+    public async Task EachVersion_IsShownWithTheStatementItWasConfirmedWith()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.ReadyAsync();
+        await s.Projects().SaveRightsAsync(id, new TrainingRights(TrainingSource.OpenLicence, null, "CC BY", "Attribution 4.0", "A. Climber", true));
+        await s.Bundles().ConfirmAsync(id, await s.StampAsync(id));
+        await s.Bundles().EditAgainAsync(id);
+        await s.Projects().SaveRightsAsync(id, new TrainingRights(TrainingSource.Permission, "the gym owner", null, null, null, true));
+        await s.Bundles().ConfirmAsync(id, await s.StampAsync(id));
+
+        s.ActAs(s.Admin);
+        var versions = (await Review(s).ListAsync()).OrderBy(v => v.Version).ToList();
+
+        Assert.Equal(("OpenLicence", "CC BY", "A. Climber", (string?)null), (versions[0].Source, versions[0].LicenceName, versions[0].AuthorCredit, versions[0].Detail));
+        Assert.Equal(("Permission", (string?)null, "the gym owner"), (versions[1].Source, versions[1].LicenceName, versions[1].Detail));
+
+        s.ActAs(s.Trainer);
+        await s.Bundles().WithdrawAsync(id);
+        await using var db = h.CreateContext();
+        Assert.All(await db.TrainingBundles.ToListAsync(), b => Assert.Null(b.RightsDetail ?? b.LicenceText ?? b.AuthorCredit ?? b.LicenceName));
+    }
+
+    [Fact]
+    public async Task ADamagedBundle_ShowsNoImage()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var bundleId = await ConfirmedAsync(s);
+        await using (var db = h.CreateContext())
+        {
+            var bundle = await db.TrainingBundles.SingleAsync();
+            bundle.File = await s.Store.Files.SaveAsync(Array.Empty<byte>().Concat(System.Text.Encoding.UTF8.GetBytes("not a zip")).ToArray(), ".zip", CancellationToken.None);
+            await db.SaveChangesAsync();
+        }
+
+        s.ActAs(s.Admin);
+        Assert.Null(await Review(s).ImageAsync(bundleId));
     }
 
     [Fact]

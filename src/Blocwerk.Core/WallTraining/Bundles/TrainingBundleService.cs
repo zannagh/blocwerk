@@ -58,6 +58,11 @@ public sealed partial class TrainingBundleService(
             bundle.Hash = Convert.ToHexStringLower(SHA256.HashData(zip));
             bundle.SizeBytes = zip.LongLength;
             bundle.Format = BundleDocument.FormatName;
+            bundle.Source = project.Source.ToString();
+            bundle.RightsDetail = project.RightsDetail;
+            bundle.LicenceName = project.LicenceName;
+            bundle.LicenceText = project.LicenceText;
+            bundle.AuthorCredit = project.AuthorCredit;
             db.TrainingBundles.Add(bundle);
             project.State = TrainingProjectState.Confirmed;
             project.EditStamp++;

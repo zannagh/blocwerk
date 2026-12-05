@@ -40,11 +40,11 @@ public sealed class TrainingReviewService(
                 b.Id,
                 b.Version,
                 b.ConfirmedAt,
-                b.Project.Source.ToString(),
-                b.Project.RightsDetail,
-                b.Project.LicenceName,
-                b.Project.LicenceText,
-                b.Project.AuthorCredit,
+                b.Source ?? string.Empty,
+                b.RightsDetail,
+                b.LicenceName,
+                b.LicenceText,
+                b.AuthorCredit,
                 b.ApprovedAt != null,
                 b.RejectedAt != null))
             .ToListAsync(ct);
@@ -61,7 +61,16 @@ public sealed class TrainingReviewService(
             return null;
         }
 
-        return BundleZip.Read(zip)[BundleZip.ImageEntry];
+        try
+        {
+            return BundleZip.Read(zip).GetValueOrDefault(BundleZip.ImageEntry);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or KeyNotFoundException or System.Text.Json.JsonException)
+        {
+            // A damaged bundle shows no image; it is not served half-checked.
+            logger.LogWarning(ex, "Training bundle {BundleId} cannot be read.", bundleId);
+            return null;
+        }
     }
 
     public Task<bool> ApproveAsync(Guid bundleId, CancellationToken ct = default) => DecideAsync(bundleId, approve: true, ct);
@@ -74,13 +83,14 @@ public sealed class TrainingReviewService(
         var admin = await gate.AdminAsync(db, ct);
         DateTimeOffset? at = clock.GetUtcNow();
         Guid? by = admin.Id;
-        var (approvedAt, approvedBy, rejectedAt) = approve ? (at, by, (DateTimeOffset?)null) : (null, null, at);
+        var (approvedAt, approvedBy, rejectedAt, rejectedBy) = approve ? (at, by, (DateTimeOffset?)null, (Guid?)null) : (null, null, at, by);
         var changed = await db.TrainingBundles
             .Where(b => b.Id == bundleId && b.WithdrawnAt == null)
             .ExecuteUpdateAsync(
                 s => s.SetProperty(b => b.ApprovedAt, approvedAt)
                     .SetProperty(b => b.ApprovedByUserId, approvedBy)
-                    .SetProperty(b => b.RejectedAt, rejectedAt),
+                    .SetProperty(b => b.RejectedAt, rejectedAt)
+                    .SetProperty(b => b.RejectedByUserId, rejectedBy),
                 ct);
         if (changed == 1)
         {
