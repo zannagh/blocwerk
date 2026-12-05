@@ -21,6 +21,9 @@ public sealed class ScanViewTransferService(
     /// <summary>Gets or sets a step run just before an import's rows commit (tests make it fail).</summary>
     internal Func<Task>? BeforeCommit { get; set; }
 
+    /// <summary>Gets or sets a step run once an import's commit is attempted (tests make the commit fail).</summary>
+    internal Func<Task>? DuringCommit { get; set; }
+
     /// <inheritdoc/>
     public async Task<Guid> EnsureAdminAsync(CancellationToken ct)
     {
@@ -63,15 +66,21 @@ public sealed class ScanViewTransferService(
             return report;
         }
 
-        var writer = new ScanViewImportWriter(files) { BeforeCommit = BeforeCommit };
+        var writer = new ScanViewImportWriter(files) { BeforeCommit = BeforeCommit, DuringCommit = DuringCommit };
         try
         {
             var written = await writer.WriteAsync(db, package, archive, adds, replaced, ct);
             logger.LogInformation(
                 "Scan view import of wall {WallId} by {UserId}: {Items} added, {Replaced} zooms replaced, {Files} files", package.WallId, userId, adds.Count, replaced.Count, written);
+            if (writer.KeptReplacedFiles.Count > 0)
+            {
+                logger.LogWarning(
+                    "Scan view import of wall {WallId}: {Count} files of replaced zooms could not be deleted; the orphan sweep takes them", package.WallId, writer.KeptReplacedFiles.Count);
+            }
+
             return report with { Applied = true, FilesWritten = written };
         }
-        catch (Exception ex) when (ex is DbUpdateException or IOException or InvalidDataException or InvalidOperationException)
+        catch (Exception ex) when (ex is DbUpdateException or System.Data.Common.DbException or IOException or InvalidDataException or InvalidOperationException)
         {
             if (writer.CommitAttempted)
             {
