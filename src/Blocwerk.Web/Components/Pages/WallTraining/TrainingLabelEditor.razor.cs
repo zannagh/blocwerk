@@ -27,6 +27,7 @@ public partial class TrainingLabelEditor
     private bool polling;
     private bool disposed;
     private bool showAreas;
+    private int? focusIndex;
 
     [Parameter]
     [EditorRequired]
@@ -136,6 +137,19 @@ public partial class TrainingLabelEditor
         message = feedback.Message;
         draft = draft with { Stamp = feedback.Stamp };
         MergeSplit.PageStamp = feedback.Stamp;
+    }
+
+    private Guid? FocusHold => focusIndex is { } i && draft?.Unchecked is { } list && i < list.Count ? list[i] : null;
+
+    // Steps through the holds nobody checked yet; the editor only looks at each one, nothing changes.
+    private void Step(int by)
+    {
+        if (draft?.Unchecked is not { Count: > 0 } list)
+        {
+            return;
+        }
+
+        focusIndex = ((focusIndex ?? (by > 0 ? -1 : 0)) + by + list.Count) % list.Count;
     }
 
     // Merge, split and their undo saved the draft themselves: the editor shows the saved holds again.

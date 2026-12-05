@@ -26,3 +26,10 @@
     background: var(--input-bg);
     color: var(--text);
 }
+
+@media (max-width: 640px) {
+    /* The editor's tool dock sits at the bottom of the screen on a phone: leave room to scroll the last panels past it. */
+    .wall-training {
+        padding-bottom: 11rem;
+    }
+}
