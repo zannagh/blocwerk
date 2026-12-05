@@ -17,6 +17,13 @@ public sealed class ExportReport(DateTimeOffset? since, DateTimeOffset until)
 
     public List<Guid> Missing { get; } = [];
 
+    public List<Guid> Damaged { get; } = [];
+
+    public List<Guid> WithdrawnMeanwhile { get; } = [];
+
+    /// <summary>Photos resembling earlier ones in different splits: left out, so no near-copy sits on both sides.</summary>
+    public List<Guid> SplitConflicts { get; } = [];
+
     public void Add(Guid bundleId, string split, ExportFrame frame)
     {
         Exported.Add(bundleId);
@@ -26,7 +33,7 @@ public sealed class ExportReport(DateTimeOffset? since, DateTimeOffset until)
         uncheckedHolds += frame.Unchecked;
     }
 
-    public object Finish(IReadOnlyList<string> mergedGroups, int withdrawn) => new
+    public object Finish(int withdrawn) => new
     {
         since,
         until,
@@ -38,8 +45,10 @@ public sealed class ExportReport(DateTimeOffset? since, DateTimeOffset until)
         uncheckedHoldsNotUsed = uncheckedHolds,
         leftOutBlurry = Blurry,
         leftOutMissing = Missing,
-        groupsJoinedWithDifferentSplits = mergedGroups,
+        leftOutDamaged = Damaged,
+        leftOutWithdrawnMeanwhile = WithdrawnMeanwhile,
+        leftOutLikePhotosInDifferentSplits = SplitConflicts,
         withdrawn,
-        note = "Pixels nobody checked, and ignored ones, are grey in images/. A split is kept for good; when groups with different splits join, test wins.",
+        note = "Pixels nobody checked, and ignored ones, are grey in images/. A photo's split never changes once exported; a new photo like earlier ones takes their split, or is left out when they are in different splits.",
     };
 }

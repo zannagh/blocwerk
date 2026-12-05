@@ -53,7 +53,6 @@ public sealed partial class TrainingExportService
         int withdrawn,
         IReadOnlyList<ExportPhoto> photos,
         TrainingSplitPlan plan,
-        IReadOnlyDictionary<Guid, string> stored,
         CancellationToken ct)
     {
         db.TrainingExports.Add(new TrainingExport
@@ -61,19 +60,18 @@ public sealed partial class TrainingExportService
             AdminUserId = adminId, At = clock.GetUtcNow(), Since = since, Until = until, Bundles = report.Exported.Count, Withdrawn = withdrawn,
         });
 
-        // Splits stay for good: new photos get theirs, and a group joined with a test one moves to test.
-        foreach (var photo in photos.Where(p => report.Exported.Contains(p.BundleId)))
+        // Only new photos get a row; a stored split is never rewritten.
+        foreach (var photo in photos.Where(p => plan.New.Contains(p.ProjectId) && report.Exported.Contains(p.BundleId)))
         {
-            var split = plan.Splits[photo.ProjectId];
-            if (!stored.TryGetValue(photo.ProjectId, out var before))
+            db.TrainingSplits.Add(new TrainingSplit
             {
-                db.TrainingSplits.Add(new TrainingSplit { ProjectId = photo.ProjectId, Split = split, Group = plan.Groups[photo.ProjectId], AssignedAt = until });
-            }
-            else if (before != split)
-            {
-                var row = await db.TrainingSplits.SingleAsync(s => s.ProjectId == photo.ProjectId, ct);
-                (row.Split, row.Group, row.AssignedAt) = (split, plan.Groups[photo.ProjectId], until);
-            }
+                ProjectId = photo.ProjectId,
+                Split = plan.Splits[photo.ProjectId],
+                Group = plan.Groups[photo.ProjectId],
+                AssignedAt = until,
+                SimilarityHash = photo.SimilarityHash,
+                MirrorSimilarityHash = photo.MirrorSimilarityHash,
+            });
         }
 
         await db.SaveChangesAsync(ct);

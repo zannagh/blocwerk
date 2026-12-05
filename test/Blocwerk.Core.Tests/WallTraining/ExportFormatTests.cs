@@ -21,6 +21,7 @@ public sealed class ExportFormatTests
 
         Assert.Equal("0 0.1 0.2 0.3 0.2 0.3 0.6 0.1 0.6\n1 0.1 0.2 0.3 0.2 0.3 0.6 0.1 0.6\n", YoloLabels.Write(frame));
         Assert.Contains("  0: hold\n  1: volume\n", YoloLabels.DataYaml());
+        Assert.DoesNotContain("path:", YoloLabels.DataYaml());
     }
 
     [Fact]
@@ -36,6 +37,8 @@ public sealed class ExportFormatTests
         Assert.Equal(2, polygon.GetProperty("category_id").GetInt32());
         Assert.Equal([10d, 10, 20, 20], polygon.GetProperty("bbox").EnumerateArray().Select(v => v.GetDouble()));
         Assert.Equal(Square.SelectMany(p => p), polygon.GetProperty("segmentation")[0].EnumerateArray().Select(v => v.GetDouble()));
+        Assert.Equal(400, polygon.GetProperty("area").GetDouble());
+        Assert.Equal(300, annotations[1].GetProperty("area").GetDouble());
 
         var mask = Decode(annotations[1].GetProperty("segmentation"), 100, 50);
         Assert.True(mask[12, 12]);

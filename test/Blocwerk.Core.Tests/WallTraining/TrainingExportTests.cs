@@ -4,6 +4,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Bundles;
 using Blocwerk.Core.WallTraining.Export;
@@ -40,6 +41,8 @@ public sealed class TrainingExportTests : IDisposable
         Assert.Equal(1, JsonDocument.Parse(files["report.json"]).RootElement.GetProperty("photos").GetInt32());
 
         BundleZip.Read(files[$"bundles/{approved}.zip"]);
+        Assert.Contains("images/test/", files.Keys);
+        Assert.Contains("labels/val/", files.Keys);
         await using var db = h.CreateContext();
         Assert.Equal(split, (await db.TrainingSplits.SingleAsync()).Split);
         Assert.Single(await db.TrainingExports.ToListAsync());
@@ -68,6 +71,61 @@ public sealed class TrainingExportTests : IDisposable
         var withdrawn = Assert.Single(JsonDocument.Parse(files["withdrawn.json"]).RootElement.EnumerateArray());
         Assert.Equal(first, withdrawn.GetProperty("bundle").GetGuid());
         Assert.False(string.IsNullOrEmpty(withdrawn.GetProperty("sha256").GetString()));
+    }
+
+    [Fact]
+    public async Task AStoredSplit_IsNeverRewritten_AndALaterLikePhotoTakesIt()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var first = await ConfirmedAsync(s, seed: 1, approve: true);
+        s.ActAs(s.Admin);
+        var (earlier, _) = await DownloadAsync(s, since: null);
+        TrainingSplit stored;
+        await using (var db = h.CreateContext())
+        {
+            stored = await db.TrainingSplits.AsNoTracking().SingleAsync();
+        }
+
+        // A later photo whose hash is one bit away from the first one's.
+        var second = await ConfirmedAsync(s, seed: 2, approve: true);
+        await using (var db = h.CreateContext())
+        {
+            var project = await db.TrainingProjects.SingleAsync(p => p.Id == db.TrainingBundles.Single(b => b.Id == second).ProjectId);
+            project.SimilarityHash = stored.SimilarityHash ^ 1;
+            await db.SaveChangesAsync();
+        }
+
+        s.ActAs(s.Admin);
+        var (_, files) = await DownloadAsync(s, since: earlier.Until);
+
+        Assert.Contains($"images/{stored.Split}/{second}.jpg", files.Keys);
+        await using var check = h.CreateContext();
+        var rows = await check.TrainingSplits.AsNoTracking().ToListAsync();
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, r => Assert.Equal(stored.Split, r.Split));
+        Assert.Equal(stored.AssignedAt, rows.Single(r => r.ProjectId == stored.ProjectId).AssignedAt);
+        Assert.NotEqual(Guid.Empty, first);
+    }
+
+    [Fact]
+    public async Task ADamagedBundle_IsLeftOut_AndTheRestOfTheDownloadGoesOn()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var damaged = await ConfirmedAsync(s, seed: 1, approve: true);
+        var fine = await ConfirmedAsync(s, seed: 2, approve: true);
+        await using (var db = h.CreateContext())
+        {
+            var bundle = await db.TrainingBundles.SingleAsync(b => b.Id == damaged);
+            bundle.File = await s.Store.Files.SaveAsync(Encoding.UTF8.GetBytes("not a zip"), ".zip", CancellationToken.None);
+            await db.SaveChangesAsync();
+        }
+
+        s.ActAs(s.Admin);
+        var (summary, files) = await DownloadAsync(s, since: null);
+
+        Assert.Equal(1, summary.Bundles);
+        Assert.Contains($"bundles/{fine}.zip", files.Keys);
+        Assert.Equal(damaged, JsonDocument.Parse(files["report.json"]).RootElement.GetProperty("leftOutDamaged")[0].GetGuid());
     }
 
     [Fact]
