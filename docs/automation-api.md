@@ -302,8 +302,19 @@ curl -fsS -X POST -H "$AUTH" --data-binary @update.json.gz "$BASE/api/v1/admin/j
 * **Replaying is idempotent.** Rows already at the package's result report `outcome` 1 and are left alone, so a package can be sent again after a partial failure.
 * **One wall update is one batch.** Staging, every touch-up of the staged holds (the Detected and Touchup steps, and the full review's editor) and the promote all record into the wall's `wall-update` batch, so exporting that batch alone carries the whole update. So is the triage's discard reason on each staged detection. Updates recorded before this change have their touch-ups in separate `adhoc` batches: `export?updateBatchId=` picks them up (they were written while the update was open), and the package is ordered by write time, so they replay in the order they were made.
 * Later batches on the wall (look-over answers, colour proposals) can go in the same package or in their own, sent afterwards. Do not export placement or remeasure batches: production recomputes those when the capture is imported (replay the journal first, then import the capture).
+* **A scan update is different:** there is no capture import on the target, so its placement batches must travel with it. Export it by `wallId` and `since` (the update's start, from the batch list) with `includeUnscoped=true`, after the look-over is finished: that one package carries the update, the look-over's answers and the placements. `updateBatchId` alone misses the look-over, which runs after the update is sealed.
+* **The preflight.** Every replay report (dry run or not) carries `preflight[]` (`kind`, `wallId`, `detail`, `ids`): what the row checks cannot see because the package never names those rows. `hold-left-on-old-generation`: holds of a re-photographed panel that the package does not carry (made on the target since the source's copy) stay on the old generation, unlinked. `boulder-on-retired-hold`: boulders on such holds stay on them. `look-over-without-findings`: the package leaves the wall flagged for a look-over, but findings are not carried. `active-model-differs` / `active-model-unknown`: the wall's active 3D model on the target is not the source's, so carried placements do not fit. It never refuses a replay; read it before `dryRun=false`.
 * Not in the journal, so not carried: look-over findings, update sessions, refresh runs and captures, and the look-over's "missing" `NeedsReview` flag.
 * Memory: the replay holds the whole package in memory. Expect a peak of roughly 3 to 4 times the uncompressed package size (the Base64 text as .NET strings, plus the decoded photos the applied rows need), so about 1 to 1.2 GB for a 300 MB package. Blobs no row needs are never decoded.
+
+### Runbook: a scan update made on the test server, carried to production
+
+1. Refresh the test server from a fresh production export. Freeze the wall on production from then on (no edits, no new boulders): anything made there afterwards is not in the package (the preflight lists it).
+2. On the test server: run the scan update, apply it, go through the look-over and **finish it**.
+3. Export the journal by `wallId`, `since` (the update's start) and `includeUnscoped=true`; export the scan view (`/api/v1/admin/scan-view/export`).
+4. On production: replay as a dry run. Read `fatalErrors`, the conflicts and `preflight`; stop unless all are understood.
+5. Replay with `dryRun=false`; keep `X-Replay-Batch-Id` (revert it to undo).
+6. Import the scan view as a dry run, then with `dryRun=false`.
 
 ## Still in the browser
 
