@@ -81,7 +81,10 @@ public sealed partial class TrainingProjectService(
         return ChangeDraftAsync(projectId, p => rights.ApplyTo(p, clock.GetUtcNow()), ct);
     }
 
-    public async Task<bool> DeleteAsync(Guid projectId, CancellationToken ct = default)
+    public Task<bool> DeleteAsync(Guid projectId, CancellationToken ct = default) =>
+        TrainingConflicts.RetryOnceAsync(() => DeleteOnceAsync(projectId, ct));
+
+    private async Task<bool> DeleteOnceAsync(Guid projectId, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
 
@@ -138,7 +141,16 @@ public sealed partial class TrainingProjectService(
 
         change(project);
         project.UpdatedAt = clock.GetUtcNow();
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Changed meanwhile (withdrawn, confirmed or renamed from another page): this change is not written.
+            return false;
+        }
+
         return true;
     }
 

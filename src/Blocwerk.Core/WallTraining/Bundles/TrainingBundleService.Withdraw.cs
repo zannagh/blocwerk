@@ -9,7 +9,10 @@ namespace Blocwerk.Core.WallTraining.Bundles;
 
 public sealed partial class TrainingBundleService
 {
-    public async Task<bool> WithdrawAsync(Guid projectId, CancellationToken ct = default)
+    public Task<bool> WithdrawAsync(Guid projectId, CancellationToken ct = default) =>
+        TrainingConflicts.RetryOnceAsync(() => WithdrawOnceAsync(projectId, ct));
+
+    private async Task<bool> WithdrawOnceAsync(Guid projectId, CancellationToken ct)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
 
