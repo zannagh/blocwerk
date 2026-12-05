@@ -37,7 +37,7 @@ internal static partial class ApiDocsData
                 null,
                 "{\n  \"scanId\": \"<guid>\",\n  \"name\": \"raw/imu-gyro.csv\",\n  \"bytes\": 7113308,\n  \"status\": \"received\"\n}",
                 "Size and SHA-256 are checked against the manifest (422, or 413 when longer). Sent whole, an interrupted file "
-                    + "starts again. With Content-Range: bytes start-end/total it is one chunk of at most 32 MiB, starting where "
+                    + "starts again. With Content-Range: bytes start-end/total and X-Chunk-SHA256 it is one chunk of at most 32 MiB, starting where "
                     + "the server's bytes end (409 otherwise); the answer then carries receivedBytes and status partial or "
                     + "received, and the last chunk checks the whole file's SHA-256. GET on the same path says how much "
                     + "arrived. Video pieces up to 512 MiB, raw files and the mesh up to 512 MiB, depth "

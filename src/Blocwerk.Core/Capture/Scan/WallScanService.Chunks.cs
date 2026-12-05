@@ -69,7 +69,7 @@ public sealed partial class WallScanService
             return await FinishAsync(db, scanId, version, expected, ct);
         }
 
-        CheckChunk(expected, chunk, held.ReceivedBytes, length);
+        CheckChunk(expected, chunk, held.ReceivedBytes, length, chunkSha256);
         if (held.Status == ScanFileProgress.Received || chunk.End < held.ReceivedBytes)
         {
             // Already here (a retry of a chunk whose answer was lost): nothing is read.
@@ -105,14 +105,36 @@ public sealed partial class WallScanService
             return ScanFileProgress.Of(scanId, expected.Name!, bytes, bytes);
         }
 
-        var part = new FileInfo(storage.PartPath(scanId, expected.Name!));
-        var held = part.Exists ? Math.Min(part.Length, bytes) : 0;
+        var held = ChunkBytes(scanId, expected);
         return new ScanFileProgress(
             scanId, expected.Name!, bytes, held, held > 0 ? ScanFileProgress.Partial : ScanFileProgress.Missing);
     }
 
-    private static void CheckChunk(ScanFileEntry expected, ScanChunk chunk, long held, long? length)
+    /// <summary>The bytes of the file's <c>.part</c>, when it was started for this very file (its hash beside it).</summary>
+    private long ChunkBytes(Guid scanId, ScanFileEntry expected)
     {
+        var part = new FileInfo(storage.PartPath(scanId, expected.Name!));
+        var sha = storage.PartShaPath(scanId, expected.Name!);
+        if (!part.Exists || !File.Exists(sha) || File.ReadAllText(sha) != expected.Sha256)
+        {
+            return 0;
+        }
+
+        return Math.Min(part.Length, expected.Bytes!.Value);
+    }
+
+    /// <summary>The chunk bytes held for files of <paramref name="manifest"/> not placed yet; they need no more space.</summary>
+    private long HeldChunkBytes(Guid scanId, ScanManifest manifest) =>
+        manifest.AllFiles().Where(f => !storage.Has(scanId, f.Name!, f.Bytes!.Value)).Sum(f => ChunkBytes(scanId, f));
+
+    private static void CheckChunk(ScanFileEntry expected, ScanChunk chunk, long held, long? length, string? chunkSha256)
+    {
+        if (chunkSha256 is null)
+        {
+            throw new ScanUploadException(
+                ScanUploadException.BadRequest, "Send each chunk with X-Chunk-SHA256, its own SHA-256, so a broken chunk is found at once.");
+        }
+
         if (chunk.Total != expected.Bytes)
         {
             throw new ScanUploadException(
@@ -137,8 +159,14 @@ public sealed partial class WallScanService
     {
         var part = storage.PartPath(scanId, expected.Name!);
         Directory.CreateDirectory(Path.GetDirectoryName(part)!);
+        if (chunk.Start == 0)
+        {
+            // A new start: the .part is written for this very file from here on (an older one of a changed file goes).
+            await File.WriteAllTextAsync(storage.PartShaPath(scanId, expected.Name!), expected.Sha256, ct);
+        }
+
         await using var file = new FileStream(part, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, 81920, useAsync: true);
-        if (file.Length != chunk.Start)
+        if (chunk.Start > 0 && file.Length != chunk.Start)
         {
             // The .part changed since it was measured (a begin dropped it): never fill a gap.
             throw new ScanUploadException(
@@ -157,7 +185,7 @@ public sealed partial class WallScanService
                     ScanUploadException.Unprocessable, $"{expected.Name}: the chunk arrived with {received.Bytes} of {chunk.Length} bytes.");
             }
 
-            if (chunkSha256 is not null && !string.Equals(chunkSha256, received.Sha256, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(chunkSha256, received.Sha256, StringComparison.OrdinalIgnoreCase))
             {
                 throw new ScanUploadException(ScanUploadException.Unprocessable, $"{expected.Name}: the chunk's SHA-256 is not the one sent.");
             }
@@ -182,9 +210,14 @@ public sealed partial class WallScanService
     {
         var part = storage.PartPath(scanId, expected.Name!);
         string sha;
-        await using (var file = new FileStream(part, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true))
+        try
         {
+            await using var file = new FileStream(part, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
             sha = Convert.ToHexStringLower(await SHA256.HashDataAsync(file, ct));
+        }
+        catch (FileNotFoundException)
+        {
+            throw new ScanUploadException(ScanUploadException.Conflict, $"{expected.Name}: its chunks are gone; ask how many bytes the server holds.");
         }
 
         if (sha != expected.Sha256)
@@ -195,7 +228,7 @@ public sealed partial class WallScanService
                 $"{expected.Name} arrived whole with SHA-256 {sha}, not {expected.Sha256}; send it again from its start.");
         }
 
-        await CaptureImportLocks.RunAsync(scanId, () => PlaceAsync(db, scanId, version, expected, ct), ct);
+        await CaptureImportLocks.RunAsync(scanId, () => PlaceAsync(db, scanId, version, expected, part, ct), ct);
         return ScanFileProgress.Of(scanId, expected.Name!, expected.Bytes!.Value, expected.Bytes.Value);
     }
 }

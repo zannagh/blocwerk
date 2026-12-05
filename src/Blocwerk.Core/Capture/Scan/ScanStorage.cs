@@ -37,6 +37,15 @@ public sealed class ScanStorage(ICaptureFileStore files)
 
     public string PartPath(Guid scanId, string name) => FilePath(scanId, name) + PartSuffix;
 
+    /// <summary>
+    /// Beside a chunked upload's <c>.part</c>: the SHA-256 of the file it was started for. A <c>.part</c> whose file
+    /// changed since (the scan was begun again with another one) counts as nothing and is written again from byte 0.
+    /// </summary>
+    public string PartShaPath(Guid scanId, string name) => PartPath(scanId, name) + ".sha";
+
+    /// <summary>Where a file sent in one request streams to, apart from a chunked upload's <c>.part</c>.</summary>
+    public string UploadPath(Guid scanId, string name) => FilePath(scanId, name) + ".upload";
+
     /// <summary>True when the file is in the folder with the expected size (its hash was checked when it arrived).</summary>
     public bool Has(Guid scanId, string name, long bytes)
     {

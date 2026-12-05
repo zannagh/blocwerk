@@ -102,7 +102,7 @@ scan may be sent in parallel.
 |---|---|
 | `POST /` with the manifest (≤ 64 MiB; 15 minutes at 30 fps are about 13 MB) | 200 with the state; 400 with `problems[]` for an invalid manifest; 403 for a caller who may not upload, before the manifest is read; 404 for an unknown wall; 409 when the `scanId` is taken or a limit below is reached; 429 while another begin of the same user runs |
 | `PUT /{scanId}/files/{name}` raw body, optional `X-Content-SHA256` | 200 with `{scanId, name, bytes, status: "received"}` for that file only; a file already received is not read again; 422 for wrong bytes or hash; 413 when longer than the manifest says |
-| `PUT /{scanId}/files/{name}` one chunk, `Content-Range: bytes start-end/total` (end inclusive, total the file's size), optional `X-Chunk-SHA256` (the chunk's own hash) | 200 with `{scanId, name, bytes, receivedBytes, status: "partial"\|"received"}`; the chunk must start at the server's `receivedBytes` (409 otherwise; a chunk the server already holds is answered without being read); at most 32 MiB (413); 422 for a wrong total, a short chunk or a wrong chunk hash (the chunk is cut off again); with the last chunk the whole file's SHA-256 is checked as for a whole file, and a wrong one is 422 with the file started again from its first byte; 416 for a `Content-Range` that cannot be read |
+| `PUT /{scanId}/files/{name}` one chunk, `Content-Range: bytes start-end/total` (end inclusive, total the file's size), `X-Chunk-SHA256` (the chunk's own hash, required) | 200 with `{scanId, name, bytes, receivedBytes, status: "partial"\|"received"}`; the chunk must start at the server's `receivedBytes` (409 otherwise; a chunk the server already holds is answered without being read); at most 32 MiB (413); 422 for a wrong total, a short chunk or a wrong chunk hash (the chunk is cut off again); with the last chunk the whole file's SHA-256 is checked as for a whole file, and a wrong one is 422 with the file started again from its first byte; 400 for a `Content-Range` that cannot be read or a chunk without `X-Chunk-SHA256`. A whole-file `PUT` that fails does not touch the chunks that arrived |
 | `GET /{scanId}/files/{name}` | 200 with `{scanId, name, bytes, receivedBytes, status: "missing"\|"partial"\|"received"}`: where to go on with a chunked upload |
 | `POST /{scanId}/commit` | 200 with status `received`; 409 with the missing files in `problems[]` |
 | `GET /{scanId}` | 200 with the state |
@@ -110,8 +110,9 @@ scan may be sent in parallel.
 
 The state is `{scanId, wallId, status: "uploading"|"received", stage, missing[], totalFiles, totalBytes, receivedBytes}`.
 After an interruption, `POST` the same manifest again and send exactly `missing[]`. A file sent whole is sent again from
-its start; a file sent in chunks goes on from the `receivedBytes` that `GET /{scanId}/files/{name}` answers (a begin
-with a changed file drops its chunks). A received scan shows on the wall's
+its start; a file sent in chunks goes on from the `receivedBytes` that `GET /{scanId}/files/{name}` answers (chunks of a
+file that a begin changed count as nothing). One video piece may be at most 512 MiB (1 GiB before chunked uploads); an
+upload begun before that change with a larger piece has to be begun again as a new scan. A received scan shows on the wall's
 3D capture list as "Received, waiting for processing". An upload left unfinished for the import retention period
 (`ImportStagingDays`, default 3 days) is removed by the capture retention, even while retention is a dry run (it is the
 server's own staging, not anybody's data); a received scan, and the point cloud that

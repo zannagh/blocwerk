@@ -61,7 +61,7 @@ public class WallScanChunkTests
         await ChunkAsync(s, h, scanId, video, 0, 2000);
 
         var resent = new MemoryStream(video[..1000]);
-        var again = await s.Service.PutChunkAsync(h.WallId, scanId, Video, new ScanChunk(0, 999, video.Length), null, 1000, resent, None);
+        var again = await s.Service.PutChunkAsync(h.WallId, scanId, Video, new ScanChunk(0, 999, video.Length), ScanPackageBuilder.Sha(video[..1000]), 1000, resent, None);
         var gap = await Assert.ThrowsAsync<ScanUploadException>(() => ChunkAsync(s, h, scanId, video, 2500, 3000));
 
         Assert.Equal(2000, again.ReceivedBytes);
@@ -80,7 +80,8 @@ public class WallScanChunkTests
         await ChunkAsync(s, h, scanId, video, 0, 1000);
 
         var shortChunk = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.PutChunkAsync(
-            h.WallId, scanId, Video, new ScanChunk(1000, 1999, video.Length), null, null, new MemoryStream(video[1000..1500]), None));
+            h.WallId, scanId, Video, new ScanChunk(1000, 1999, video.Length), ScanPackageBuilder.Sha(video[1000..2000]), null,
+            new MemoryStream(video[1000..1500]), None));
         var wrongHash = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.PutChunkAsync(
             h.WallId, scanId, Video, new ScanChunk(1000, 1999, video.Length), new string('0', 64), 1000, new MemoryStream(video[1000..2000]), None));
 
@@ -115,13 +116,17 @@ public class WallScanChunkTests
         var (scanId, files) = await BeginAsync(s, h);
         var video = files[Video];
 
+        var sha = ScanPackageBuilder.Sha(video[..10]);
         var wrongTotal = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.PutChunkAsync(
-            h.WallId, scanId, Video, new ScanChunk(0, 9, video.Length + 1), null, 10, new MemoryStream(video[..10]), None));
+            h.WallId, scanId, Video, new ScanChunk(0, 9, video.Length + 1), sha, 10, new MemoryStream(video[..10]), None));
         var longerBody = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.PutChunkAsync(
-            h.WallId, scanId, Video, new ScanChunk(0, 9, video.Length), null, 20, new MemoryStream(video[..20]), None));
+            h.WallId, scanId, Video, new ScanChunk(0, 9, video.Length), sha, 20, new MemoryStream(video[..20]), None));
+        var noHash = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.PutChunkAsync(
+            h.WallId, scanId, Video, new ScanChunk(0, 9, video.Length), null, 10, new MemoryStream(video[..10]), None));
 
         Assert.Equal(ScanUploadException.Unprocessable, wrongTotal.StatusCode);
         Assert.Equal(ScanUploadException.TooLarge, longerBody.StatusCode);
+        Assert.Equal(ScanUploadException.BadRequest, noHash.StatusCode);
         Assert.Equal(32L * 1024 * 1024, ScanPackageLimits.MaxChunkBytes);
         Assert.Equal(512L * 1024 * 1024, ScanPackageLimits.MaxVideoFileBytes);
     }
@@ -144,6 +149,27 @@ public class WallScanChunkTests
         await s.Service.BeginAsync(h.WallId, changed, None);
 
         Assert.Equal(0, (await s.Service.GetFileAsync(h.WallId, scanId, Video, None)).ReceivedBytes);
+        Assert.True(File.Exists(s.Storage.PartPath(scanId, Video)));  // left alone: a chunk may be writing it
+        var restarted = await ChunkAsync(s, h, scanId, other, 0, other.Length);
+        Assert.Equal(ScanFileProgress.Received, restarted.Status);
+        Assert.Equal(other, await File.ReadAllBytesAsync(s.Storage.FilePath(scanId, Video)));
+    }
+
+    [Fact]
+    public async Task AFailedOneRequestPut_KeepsTheChunksThatArrived()
+    {
+        using var h = new WallTestHarness();
+        using var s = new ScanScenario(h);
+        var (scanId, files) = await BeginAsync(s, h);
+        var video = files[Video];
+        await ChunkAsync(s, h, scanId, video, 0, 2000);
+        var changed = video.ToArray();
+        changed[0] ^= 1;
+
+        await Assert.ThrowsAsync<ScanUploadException>(() => s.PutAsync(scanId, Video, changed));
+
+        Assert.Equal(2000, (await s.Service.GetFileAsync(h.WallId, scanId, Video, None)).ReceivedBytes);
+        Assert.False(File.Exists(s.Storage.UploadPath(scanId, Video)));
     }
 
     [Fact]
@@ -156,7 +182,8 @@ public class WallScanChunkTests
         await ChunkAsync(s, h, scanId, video, 0, video.Length);
         var body = new MemoryStream(video[3000..]);
 
-        var again = await s.Service.PutChunkAsync(h.WallId, scanId, Video, new ScanChunk(3000, video.Length - 1, video.Length), null, null, body, None);
+        var again = await s.Service.PutChunkAsync(
+            h.WallId, scanId, Video, new ScanChunk(3000, video.Length - 1, video.Length), ScanPackageBuilder.Sha(video[3000..]), null, body, None);
 
         Assert.Equal(ScanFileProgress.Received, again.Status);
         Assert.Equal(0, body.Position);
@@ -170,7 +197,7 @@ public class WallScanChunkTests
         var (scanId, files) = await BeginAsync(s, h);
         var video = files[Video];
         await ChunkAsync(s, h, scanId, video, 0, 1000);
-        await File.WriteAllBytesAsync(s.Storage.PartPath(scanId, Video), video);
+        await File.WriteAllBytesAsync(s.Storage.PartPath(scanId, Video), video);  // as if the last chunk's request ended after writing
 
         var progress = await s.Service.GetFileAsync(h.WallId, scanId, Video, None);
         Assert.Equal((ScanFileProgress.Partial, (long)video.Length), (progress.Status, progress.ReceivedBytes));

@@ -79,7 +79,7 @@ public class WallScanHttpTests
         Assert.Equal(HttpStatusCode.Conflict, gap.StatusCode);
         Assert.Equal(HttpStatusCode.OK, rest.StatusCode);
         Assert.Equal(ScanFileProgress.Received, (await rest.Content.ReadFromJsonAsync<ScanFileProgress>(CapturePackageFiles.Json))!.Status);
-        Assert.Equal(HttpStatusCode.RequestedRangeNotSatisfiable, (await client.PutAsync(file, badRange)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsync(file, badRange)).StatusCode);
         foreach (var name in begun.Missing.Where(n => n != "video/seg0-000.mov"))
         {
             Assert.Equal(HttpStatusCode.OK, (await PutAsync(client, $"{scans}/{begun.ScanId}/files/{name}", files[name])).StatusCode);
@@ -140,6 +140,7 @@ public class WallScanHttpTests
     {
         var content = new ByteArrayContent(file[(int)start..(int)end]);
         content.Headers.ContentRange = new System.Net.Http.Headers.ContentRangeHeaderValue(start, end - 1, file.Length);
+        content.Headers.Add("X-Chunk-SHA256", ScanPackageBuilder.Sha(file[(int)start..(int)end]));
         return client.PutAsync(url, content);
     }
 
