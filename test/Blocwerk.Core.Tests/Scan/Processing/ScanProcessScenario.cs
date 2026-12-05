@@ -17,15 +17,16 @@ internal sealed class ScanProcessScenario : IDisposable
 {
     public const string ModelJson = "{\"segments\":[]}";
 
-    public ScanProcessScenario(WallTestHarness harness, IKioskContext? kiosk = null, GpuRunnerOptions? options = null)
+    public ScanProcessScenario(
+        WallTestHarness harness, IKioskContext? kiosk = null, GpuRunnerOptions? options = null, ScanUploadOptions? uploads = null)
     {
-        Scans = new ScanScenario(harness, kiosk);
+        Scans = new ScanScenario(harness, kiosk, uploads);
         Clock = new MutableTestClock(new DateTimeOffset(2026, 12, 5, 12, 0, 0, TimeSpan.Zero));
         Queue = new GpuJobQueue(
             harness.RootContextFactory, Scans.Files, new WallCaptureQueue(), options ?? new GpuRunnerOptions { ClaimWait = TimeSpan.Zero },
             new GpuJobSignal(), NullLogger<GpuJobQueue>.Instance, clock: Clock);
         Service = new WallScanProcessService(
-            harness.DbContextFactory, harness.CurrentUser, Scans.Files, Queue, NullLogger<WallScanProcessService>.Instance, kiosk);
+            harness.DbContextFactory, harness.CurrentUser, Scans.Files, Queue, NullLogger<WallScanProcessService>.Instance, kiosk, uploads);
     }
 
     public WallTestHarness Harness => Scans.Harness;
@@ -39,10 +40,14 @@ internal sealed class ScanProcessScenario : IDisposable
     public WallScanProcessService Service { get; }
 
     /// <summary>Seeds the scan wall with an active model and receives a package with two photos; answers the scan id.</summary>
-    public async Task<Guid> ReceivePhotoScanAsync(bool withModel = true)
+    public async Task<Guid> ReceivePhotoScanAsync(bool withModel = true, bool seed = true)
     {
-        await Scans.SeedScanWallAsync();
-        if (withModel)
+        if (seed)
+        {
+            await Scans.SeedScanWallAsync();
+        }
+
+        if (withModel && seed)
         {
             await using var db = Harness.CreateContext();
             db.WallGeometryModels.Add(new WallGeometryModel { WallId = Harness.WallId, Json = ModelJson, Source = "test", IsActive = true });
@@ -71,6 +76,13 @@ internal sealed class ScanProcessScenario : IDisposable
     {
         await using var db = Harness.CreateContext();
         return await db.GpuJobs.IgnoreQueryFilters().AsNoTracking().FirstAsync(j => j.Id == jobId);
+    }
+
+    /// <summary>The zips in the capture store's top level (job bundles and results).</summary>
+    public IReadOnlyList<string> StoredZips()
+    {
+        var folder = Path.GetDirectoryName(Scans.Files.ResolvePhysicalPath("probe.bin")!)!;
+        return Directory.Exists(folder) ? Directory.GetFiles(folder, "*.zip") : [];
     }
 
     public void Dispose() => Scans.Dispose();

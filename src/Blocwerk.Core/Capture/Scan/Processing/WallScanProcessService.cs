@@ -24,7 +24,8 @@ public sealed partial class WallScanProcessService(
     ICaptureFileStore files,
     GpuJobQueue queue,
     ILogger<WallScanProcessService> logger,
-    IKioskContext? kioskContext = null) : IWallScanProcessService
+    IKioskContext? kioskContext = null,
+    ScanUploadOptions? uploadOptions = null) : IWallScanProcessService
 {
     /// <summary>The scan's stage while its job waits.</summary>
     public const string QueuedStage = "Waiting for the wall's 3D runner to process it";
@@ -52,15 +53,44 @@ public sealed partial class WallScanProcessService(
         var openUpdate = await HasOpenUpdateAsync(db, wallId, ct);
         var job = await LatestJobAsync(db, scanId, ct);
         return new ScanProcessInfo(
-            scanId, ScanJobPhotos.Offered(manifest), hasModel, openUpdate, Blocked(capture.Status, hasModel, openUpdate), job?.Id);
+            scanId, ScanJobPhotos.Offered(manifest), hasModel, openUpdate, await BlockedAsync(db, capture, hasModel, ct), job?.Id);
     }
 
-    /// <summary>Why processing cannot start, or null.</summary>
-    internal static string? Blocked(WallCaptureStatus status, bool hasModel, bool openUpdate) =>
-        !ScanStates.MayStart(status) ? (ScanStates.IsBusy(status) ? "This scan is being processed." : "This scan cannot be processed now.")
-        : !hasModel ? "The wall has no 3D model yet; scans can only update walls that have one."
-        : openUpdate ? "Another update of this wall is open. Finish or discard it first."
-        : null;
+    /// <summary>
+    /// Why processing of <paramref name="capture"/> cannot start, or null: it is not received or failed, the wall has no
+    /// active model, another update of the wall is open, another scan of the wall is on its way to one (only one update can
+    /// be open), or a failed scan would go back over the wall's waiting scans.
+    /// </summary>
+    internal async Task<string?> BlockedAsync(BlocwerkDbContext db, WallCapture capture, bool hasModel, CancellationToken ct)
+    {
+        if (!ScanStates.MayStart(capture.Status))
+        {
+            return ScanStates.IsBusy(capture.Status) ? "This scan is being processed." : "This scan cannot be processed now.";
+        }
+
+        if (!hasModel)
+        {
+            return "The wall has no 3D model yet; scans can only update walls that have one.";
+        }
+
+        if (await HasOpenUpdateAsync(db, capture.WallId, ct))
+        {
+            return "Another update of this wall is open. Finish or discard it first.";
+        }
+
+        var others = db.WallCaptures.AsNoTracking().Where(c => c.WallId == capture.WallId && c.Id != capture.Id
+                                                               && c.GeometryMode == WallCaptureGeometryMode.Device);
+        if (await others.AnyAsync(c => c.Status >= WallCaptureStatus.ProcessingQueued && c.Status <= WallCaptureStatus.Importing, ct))
+        {
+            return "Another scan of this wall is being processed. Wait until its update is open.";
+        }
+
+        var max = (uploadOptions ?? new ScanUploadOptions()).MaxWaitingScansPerWall;
+        return capture.Status == WallCaptureStatus.ProcessingFailed
+               && await others.CountAsync(c => c.Status >= WallCaptureStatus.Received && c.Status <= WallCaptureStatus.Importing, ct) >= max
+            ? $"This wall already has {max} scans waiting; process or remove one of them first."
+            : null;
+    }
 
     /// <summary>Whether an update of the wall is open (a run not yet applied, or a staged update session).</summary>
     internal static async Task<bool> HasOpenUpdateAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>

@@ -16,6 +16,21 @@ namespace Blocwerk.Core.Runners;
 public sealed partial class GpuJobQueue
 {
     /// <summary>
+    /// Readies a scan job to be queued by the caller's own save, in one transaction with its scan's state (so a failure
+    /// never leaves a job on a scan that does not say so). Call <see cref="WakeRunners"/> after the save.
+    /// </summary>
+    public GpuJob PrepareScanJob(GpuJob job)
+    {
+        job.Status = GpuJobStatus.Queued;
+        job.CreatedAt = Now;
+        job.Stage = "waiting for a 3D runner";
+        return job;
+    }
+
+    /// <summary>Wakes the runners waiting in a claim (a job was queued outside <see cref="EnqueueAsync"/>).</summary>
+    public void WakeRunners() => signal.Pulse();
+
+    /// <summary>
     /// A scan job that ended for good (failed, cancelled, expired): its scan, while it still waits on processing, fails with
     /// the reason, and keeps its files for a retry.
     /// </summary>

@@ -55,9 +55,13 @@ public sealed partial class WallScanService
                 ScanUploadException.Conflict, "Only a received scan can be removed here; an unfinished upload is removed by retention.");
         }
 
+        // The scan's jobs go with it (cascade); their bundles and results are in the capture store, not the scan's folder.
+        var jobFiles = (await db.GpuJobs.IgnoreQueryFilters().AsNoTracking().Where(j => j.CaptureId == scanId).ToListAsync(ct))
+            .SelectMany(Runners.GpuJobQueue.FilesOf).ToList();
         db.WallCaptures.Remove(capture);
         await db.SaveChangesAsync(ct);
         ScanFileTables.Forget(scanId);
+        DeleteJobFiles(jobFiles, scanId);
         if (storage.HasFolder)
         {
             // Left to the scan retention (a folder whose capture is gone) when it cannot go now.
@@ -73,5 +77,21 @@ public sealed partial class WallScanService
 
         logger.LogInformation("Scan {ScanId} on wall {WallId}: removed by user {UserId}", scanId, wallId, db.CurrentUserId);
         return true;
+    }
+
+    /// <summary>Deletes the removed scan's job files; one that cannot go is left to the capture sweep (an orphan).</summary>
+    private void DeleteJobFiles(IEnumerable<string> paths, Guid scanId)
+    {
+        foreach (var path in paths)
+        {
+            try
+            {
+                files.Delete(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(ex, "Could not delete {File} of removed scan {ScanId}; the capture sweep removes it", path, scanId);
+            }
+        }
     }
 }
