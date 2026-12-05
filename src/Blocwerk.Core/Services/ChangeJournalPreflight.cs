@@ -155,7 +155,7 @@ internal static class ChangeJournalPreflight
 
     /// <summary>
     /// The test server is anonymised (share and join tokens cleared): a package row that writes a token the target holds
-    /// otherwise conflicts. Expected, and named here, so nobody mistakes it for a divergence of the wall.
+    /// otherwise conflicts, which refuses the replay. Named with its cause, since a scan update never touches the tokens.
     /// </summary>
     private static async Task<ChangeJournalPreflightIssue?> TokenIssueAsync(
         BlocwerkDbContext db, ChangeJournalPackageFacts facts, Guid wallId, CancellationToken ct)
@@ -172,7 +172,7 @@ internal static class ChangeJournalPreflight
         return differs
             ? new ChangeJournalPreflightIssue(
                 "wall-token-difference", wallId,
-                "The package changes the wall's share or join token, and the token here is not the one it started from: the source is anonymised (tokens cleared), so that Wall row conflicts on replay, as expected. Sharing must not be changed during the rehearsal; set it here by hand if the change was meant.",
+                "The package changes the wall's share or join token, and the token here is not the one it started from (the source is anonymised: tokens cleared), so that Wall row conflicts and the replay is refused. Stop; do not use force (it would skip the whole Wall row, its generation included). Find out why the package touches the tokens, then start over from a fresh refresh.",
                 [])
             : null;
     }
