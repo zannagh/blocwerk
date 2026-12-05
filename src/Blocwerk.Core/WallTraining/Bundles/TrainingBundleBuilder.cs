@@ -35,7 +35,6 @@ public static class TrainingBundleBuilder
                 painted),
             Rights = new BundleRights(
                 project.Source.ToString(),
-                project.RightsDetail,
                 project.LicenceName,
                 project.LicenceText,
                 project.AuthorCredit,

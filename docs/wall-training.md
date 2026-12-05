@@ -69,7 +69,8 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 | `proposal.json` | what the detector proposed, unchanged |
 | `manifest.json` | SHA-256 and size of the three files above |
 
-- Coordinates in `bundle.json` are pixels of `image.jpg`. No user id or name is in it.
+- Coordinates in `bundle.json` are pixels of `image.jpg`; `proposal.json` is the detector's answer as stored, in photo fractions. No user id or name is in the bundle, and neither is who gave permission (that stays on the server for the administrator); the author credit is in it, as the licence asks.
+- A bundle is byte-for-byte the same for the same input on the same runtime and system; JPEG and zip encoders of other versions may differ, the hashes in `manifest.json` always describe the files as written.
 - What happened to each hold (accepted, moved, reshaped, relabelled, added, merged, split) is worked out on the server by comparing draft and proposal. Moves and reshapes under 2 pixels or 1 % of the hold's size do not count.
 - Checked: whole image checked (outside ignored parts), inside a checked area, or edited by the person. An untouched detection with nothing said is not checked; a deleted detection is listed as a known wrong one.
 - Confirm is refused without a complete source statement, with nothing checked, with an outline off the photo, or from a page whose labels were saved meanwhile. It warns about blur, unchecked detections and a photo less than half checked.
@@ -78,7 +79,7 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 
 ## Withdrawing
 
-**Withdraw** takes a photo back for good: every version leaves later downloads, and the photo and bundle files are removed at once. Only ids, hashes and dates stay, so a trainer can drop old copies. A switched-off user can still withdraw. Deleting a project that has versions withdraws it.
+**Withdraw** takes a photo back for good: every version leaves later downloads, and the photo and bundle files are removed at once. Only ids, hashes and dates stay (the title becomes "Withdrawn photo"; the source text, licence and credit are cleared), so a trainer can drop old copies. A switched-off user can still withdraw. Deleting a project that has versions withdraws it; deleting a withdrawn one succeeds and leaves the same. Withdrawn projects do not count against the quota.
 
 ## Removing
 

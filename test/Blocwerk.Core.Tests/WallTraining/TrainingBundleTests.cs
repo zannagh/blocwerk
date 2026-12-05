@@ -135,6 +135,13 @@ public sealed class TrainingBundleTests : IDisposable
         Assert.Empty(bundle.File);
         var project = await db.TrainingProjects.SingleAsync();
         Assert.Equal((TrainingProjectState.Withdrawn, (string?)null, 0L), (project.State, project.DraftJson, project.StoredBytes));
+        Assert.Equal(TrainingWithdrawal.Title, project.Title);
+        Assert.Null(project.RightsDetail ?? project.LicenceText ?? project.AuthorCredit ?? project.LicenceName);
+        Assert.NotEmpty(project.ImageHash);
+
+        // Deleting it now succeeds and leaves the same; it no longer counts against the quota.
+        Assert.True(await s.Projects().DeleteAsync(project.Id));
+        Assert.Equal(0, (await s.Projects().UsageAsync()).Projects);
     }
 
     [Fact]
@@ -143,7 +150,7 @@ public sealed class TrainingBundleTests : IDisposable
         using var s = await TrainingScenario.SeedAsync(h);
         var first = await s.ReadyAsync(seed: 1);
         await s.Bundles().ConfirmAsync(first, await s.StampAsync(first));
-        Assert.True(await s.Projects(bundles: s.Bundles()).DeleteAsync(first));
+        Assert.True(await s.Projects().DeleteAsync(first));
         await using (var db = h.CreateContext())
         {
             Assert.Equal(TrainingProjectState.Withdrawn, (await db.TrainingProjects.SingleAsync()).State);
@@ -175,6 +182,48 @@ public sealed class TrainingBundleTests : IDisposable
         Assert.InRange(pixel.Red, 120, 136);
         Assert.InRange(pixel.Green, 120, 136);
         Assert.InRange(pixel.Blue, 120, 136);
+    }
+
+    [Fact]
+    public async Task WhoGavePermission_StaysOnTheServer_TheAuthorCreditGoesIntoTheBundle()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.ReadyAsync();
+        await s.Projects().SaveRightsAsync(id, new TrainingRights(TrainingSource.Permission, "Anna Example, gym owner", null, null, null, true));
+
+        await s.Bundles().ConfirmAsync(id, await s.StampAsync(id));
+
+        await using var db = h.CreateContext();
+        var json = Encoding.UTF8.GetString(BundleZip.Read((await s.Store.Files.ReadAsync((await db.TrainingBundles.SingleAsync()).File, CancellationToken.None))!)[BundleZip.BundleEntry]);
+        Assert.Contains("Permission", json);
+        Assert.DoesNotContain("Anna Example", json);
+    }
+
+    [Fact]
+    public async Task ASwitchedOffOwner_CannotRunTheCheck_AndDetectionWritesNothingIntoAWithdrawnPhoto()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.ReadyAsync();
+        await using (var db = h.CreateContext())
+        {
+            var project = await db.TrainingProjects.SingleAsync(p => p.Id == id);
+            project.DetectionState = TrainingDetectionState.Pending;
+            await db.SaveChangesAsync();
+        }
+
+        await s.Bundles().WithdrawAsync(id);
+        await s.Runner(NSubstitute.Substitute.For<Blocwerk.Core.Abstractions.IHoldDetectionService>()).RunAsync(id, CancellationToken.None);
+        await using (var db = h.CreateContext())
+        {
+            var project = await db.TrainingProjects.SingleAsync(p => p.Id == id);
+            Assert.Equal((TrainingProjectState.Withdrawn, (string?)null), (project.State, project.ProposalJson));
+        }
+
+        var other = await s.ReadyAsync(seed: 2);
+        s.ActAs(s.Admin);
+        await s.Access().SetEnabledAsync(s.Trainer.Id, false);
+        s.ActAs(s.Trainer);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => s.Bundles().CheckAsync(other));
     }
 
     [Fact]

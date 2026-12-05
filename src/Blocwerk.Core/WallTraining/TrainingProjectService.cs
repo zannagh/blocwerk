@@ -18,7 +18,6 @@ public sealed partial class TrainingProjectService(
     TrainingUploadSlots slots,
     ILogger<TrainingProjectService> logger,
     ITrainingDetectionQueue? detections = null,
-    Bundles.ITrainingBundleService? bundles = null,
     TimeProvider? time = null) : ITrainingProjectService
 {
     private const double BlurryBelow = 40;
@@ -85,6 +84,9 @@ public sealed partial class TrainingProjectService(
     public async Task<bool> DeleteAsync(Guid projectId, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+
+        // One serializable transaction with the reads: a first confirm committing meanwhile is seen here or fails itself.
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var user = await gate.OwnerAsync(db);
         var project = await db.TrainingProjects.FirstOrDefaultAsync(p => p.Id == projectId && p.OwnerUserId == user.Id, ct);
         if (project is null)
@@ -92,16 +94,22 @@ public sealed partial class TrainingProjectService(
             return false;
         }
 
-        // A project with confirmed versions is withdrawn instead: its files go, its ids, hashes and dates stay, so later
-        // exports can name what to drop.
-        if (await db.TrainingBundles.AnyAsync(b => b.ProjectId == projectId, ct))
+        // A project with confirmed versions is withdrawn instead (again on a withdrawn one, which finds nothing more):
+        // its files go, its ids, hashes and dates stay, so later exports can name what to drop.
+        List<string?> files;
+        if (project.State == TrainingProjectState.Withdrawn || await db.TrainingBundles.AnyAsync(b => b.ProjectId == projectId, ct))
         {
-            return bundles is not null && await bundles.WithdrawAsync(projectId, ct);
+            files = await TrainingWithdrawal.StripAsync(db, project, clock.GetUtcNow(), ct);
+        }
+        else
+        {
+            files = [project.ImageFile, project.PreviewFile];
+            db.TrainingProjects.Remove(project);
         }
 
-        db.TrainingProjects.Remove(project);
         await db.SaveChangesAsync(ct);
-        DeleteFiles(projectId, [project.ImageFile, project.PreviewFile]);
+        await transaction.CommitAsync(ct);
+        DeleteFiles(projectId, files.OfType<string>());
         return true;
     }
 

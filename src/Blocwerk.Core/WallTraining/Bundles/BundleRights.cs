@@ -3,9 +3,11 @@
 
 namespace Blocwerk.Core.WallTraining.Bundles;
 
-/// <summary>Where the photo comes from, as its owner stated it at confirm.</summary>
+/// <summary>
+/// Where the photo comes from, as its owner stated it at confirm. Who gave permission (often another person's name) stays
+/// on the server for the administrator and is not in the bundle; the author credit is, as the licence asks for it.
+/// </summary>
 /// <param name="Source">OwnPhoto, Permission, OpenLicence or Other.</param>
-/// <param name="Detail">Who gave permission, or what applies for "other".</param>
 /// <param name="LicenceName">CC0, CC BY or CC BY-SA.</param>
 /// <param name="LicenceText">The licence text or notice.</param>
 /// <param name="AuthorCredit">The author to credit.</param>
@@ -14,7 +16,6 @@ namespace Blocwerk.Core.WallTraining.Bundles;
 /// <param name="AcceptedAt">When it was accepted.</param>
 public sealed record BundleRights(
     string Source,
-    string? Detail,
     string? LicenceName,
     string? LicenceText,
     string? AuthorCredit,

@@ -6,6 +6,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.WallTraining;
+using Blocwerk.Core.WallTraining.Bundles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -57,6 +58,63 @@ public sealed class TrainingRaceTests : IDisposable
         Assert.True(other.Ran);
         await using var check = h.CreateContext();
         Assert.Equal(1, await check.TrainingAccesses.CountAsync(a => a.UserId == s.Stranger.Id));
+    }
+
+    [Fact]
+    public async Task AConfirmFromAnotherTabDuringAWithdrawal_LeavesNoFile()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.ReadyAsync();
+        await s.Bundles().ConfirmAsync(id, await s.StampAsync(id));
+        await s.Bundles().EditAgainAsync(id);
+        var stamp = await s.StampAsync(id);
+        var other = new BeforeSave(async () =>
+        {
+            try
+            {
+                await s.Bundles().ConfirmAsync(id, stamp);
+            }
+            catch (Exception)
+            {
+                // Refused by the withdrawal's transaction: fine, nothing of it may stay.
+            }
+        });
+        var withdrawing = new TrainingBundleService(
+            new InterceptedFactory(h.DbContextFactory.ConnectionString, other), s.Gate(), s.Store, NullLogger<TrainingBundleService>.Instance);
+
+        Assert.True(await withdrawing.WithdrawAsync(id));
+
+        Assert.True(other.Ran);
+        Assert.Equal(0, s.StoredFiles());
+        await using var db = h.CreateContext();
+        Assert.All(await db.TrainingBundles.ToListAsync(), b => Assert.True(b.WithdrawnAt is not null && b.File.Length == 0));
+    }
+
+    [Fact]
+    public async Task AFirstConfirmFromAnotherTabDuringADelete_LeavesNoFile()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.ReadyAsync();
+        var stamp = await s.StampAsync(id);
+        var other = new BeforeSave(async () =>
+        {
+            try
+            {
+                await s.Bundles().ConfirmAsync(id, stamp);
+            }
+            catch (Exception)
+            {
+                // Refused by the delete's transaction.
+            }
+        });
+        var projects = new TrainingProjectService(
+            new InterceptedFactory(h.DbContextFactory.ConnectionString, other), s.Gate(), new TrainingQuota(s.Settings),
+            new TrainingImageIntake(s.Settings), s.Store, s.Slots, NullLogger<TrainingProjectService>.Instance);
+
+        Assert.True(await projects.DeleteAsync(id));
+
+        Assert.True(other.Ran);
+        Assert.Equal(0, s.StoredFiles());
     }
 
     /// <summary>Contexts over the harness's database with one interceptor in.</summary>

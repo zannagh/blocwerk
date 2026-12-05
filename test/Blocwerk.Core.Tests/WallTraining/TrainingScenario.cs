@@ -79,7 +79,7 @@ internal sealed partial class TrainingScenario : IDisposable
     public TrainingAccessService Access(TrainingGate? gate = null) => new(Harness.DbContextFactory, gate ?? Gate());
 
     public TrainingProjectService Projects(
-        TrainingGate? gate = null, ITrainingDetectionQueue? detections = null, Blocwerk.Core.WallTraining.Bundles.ITrainingBundleService? bundles = null) =>
+        TrainingGate? gate = null, ITrainingDetectionQueue? detections = null) =>
         new(
             Harness.DbContextFactory,
             gate ?? Gate(),
@@ -88,8 +88,7 @@ internal sealed partial class TrainingScenario : IDisposable
             Store,
             Slots,
             NullLogger<TrainingProjectService>.Instance,
-            detections,
-            bundles);
+            detections);
 
     /// <summary>The background detection, with the given detector (and outliner) in its services.</summary>
     public TrainingDetectionRunner Runner(IHoldDetectionService detector, IHoldOutlineBatch? outliner = null)
