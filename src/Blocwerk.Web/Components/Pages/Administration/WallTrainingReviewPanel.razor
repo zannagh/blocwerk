@@ -1,0 +1,92 @@
+@* The administrator's decision on each confirmed version: nothing is used for training until it is approved here. *@
+@using Blocwerk.Core.WallTraining
+@using Blocwerk.Core.WallTraining.Bundles
+@inject ITrainingReviewService Review
+
+<div class="settings-panel review-panel">
+    <h2>Photos for training</h2>
+    @if (counts is not null)
+    {
+        <p class="counts">@counts.Waiting waiting, @counts.Approved approved, @counts.Rejected not used, @counts.Withdrawn withdrawn.</p>
+    }
+
+    <p>Each confirmed version is used for training only once it is approved here. Check the photo and the source statement.
+        People marked on the photo are already painted grey.</p>
+    <label class="decided"><input type="checkbox" @bind="includeDecided" @bind:after="LoadAsync" /> Show decided versions too</label>
+
+    @if (items.Count == 0)
+    {
+        <p class="empty">Nothing waits for a decision.</p>
+    }
+
+    <ul class="reviews">
+        @foreach (var item in items)
+        {
+            <li @key="item.BundleId">
+                <img src="/api/wall-training/admin/bundles/@item.BundleId/image" alt="Training photo, version @item.Version" loading="lazy" />
+                <div class="facts">
+                    <strong>Version @item.Version</strong>, confirmed @item.ConfirmedAt.ToString("yyyy-MM-dd HH:mm")
+                    <dl>
+                        <dt>Source</dt><dd>@SourceName(item.Source)</dd>
+                        @if (item.Detail is not null)
+                        {
+                            <dt>Details</dt><dd>@item.Detail</dd>
+                        }
+                        @if (item.LicenceName is not null)
+                        {
+                            <dt>Licence</dt><dd>@item.LicenceName</dd>
+                            <dt>Credit</dt><dd>@item.AuthorCredit</dd>
+                            <dt>Licence text</dt><dd class="licence">@item.LicenceText</dd>
+                        }
+                    </dl>
+                    <p class="state">@(item.Approved ? "Approved" : item.Rejected ? "Not used" : "Waiting")</p>
+                    @if (!item.Approved)
+                    {
+                        <button class="apikey-btn" @onclick="() => DecideAsync(item, true)">Approve for training</button>
+                    }
+
+                    @if (!item.Rejected)
+                    {
+                        <button class="btn-secondary" @onclick="() => DecideAsync(item, false)">Do not use</button>
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+
+    @if (message is not null)
+    {
+        <p role="status">@message</p>
+    }
+</div>
+
+@code {
+    private TrainingReviewCounts? counts;
+    private IReadOnlyList<TrainingReviewItem> items = [];
+    private bool includeDecided;
+    private string? message;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        counts = await Review.CountsAsync();
+        items = await Review.ListAsync(includeDecided);
+    }
+
+    private async Task DecideAsync(TrainingReviewItem item, bool approve)
+    {
+        var done = approve ? await Review.ApproveAsync(item.BundleId) : await Review.RejectAsync(item.BundleId);
+        message = !done ? "That version was withdrawn meanwhile." : approve ? $"Version {item.Version} approved." : $"Version {item.Version} will not be used.";
+        await LoadAsync();
+    }
+
+    private static string SourceName(string source) => source switch
+    {
+        "OwnPhoto" => "Taken by the uploader",
+        "Permission" => "With permission",
+        "OpenLicence" => "Open licence",
+        "Other" => "Other",
+        _ => source,
+    };
+}

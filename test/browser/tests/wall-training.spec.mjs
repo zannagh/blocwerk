@@ -127,7 +127,18 @@ test('confirm freezes a version that waits for an administrator, and withdrawing
     await expect(versions).toHaveCount(1);
     await expect(versions.first()).toContainText('waiting for an administrator');
     await expect(page.locator('.facts')).toContainText('Confirmed');
+    const projectPage = new URL(page.url()).pathname;
 
+    // The administrator sees the version with its source and lets it into training.
+    await signIn(page, world.users.tara, '/administration/wall-training');
+    const review = page.locator('.reviews li').first();
+    await expect(review).toContainText('Taken by the uploader');
+    await clickUntil(review.getByRole('button', { name: 'Approve for training' }), async () => {
+        await expect(page.getByRole('status').filter({ hasText: 'approved' })).toBeVisible({ timeout: 1000 });
+    });
+
+    await signIn(page, world.users.tess, projectPage);
+    await expect(versions.first()).toContainText('approved for training');
     await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
     await page.getByRole('button', { name: 'Yes, withdraw' }).click();
     await expect(page.getByText('Withdrawn. The photo and its versions are gone')).toBeVisible();
