@@ -63,9 +63,15 @@ public sealed class ScanPointCloud(
     /// </summary>
     /// <param name="cloud">From <see cref="CheckAsync"/>.</param>
     /// <param name="ct">Cancellation.</param>
+    /// <param name="heldScanLock">
+    /// The scan whose lock the caller already holds (a scan job's import). When it is the cloud's scan, the store runs
+    /// without taking the lock again: the lock is a semaphore per id, not re-entrant, so taking it twice waits forever.
+    /// </param>
     /// <returns>The bytes stored.</returns>
-    public Task<long> StoreAsync((Guid ScanId, string Path) cloud, CancellationToken ct) =>
-        CaptureImportLocks.RunAsync(cloud.ScanId, () => StoreLockedAsync(cloud.ScanId, cloud.Path, ct), ct);
+    public Task<long> StoreAsync((Guid ScanId, string Path) cloud, CancellationToken ct, Guid? heldScanLock = null) =>
+        heldScanLock == cloud.ScanId
+            ? StoreLockedAsync(cloud.ScanId, cloud.Path, ct)
+            : CaptureImportLocks.RunAsync(cloud.ScanId, () => StoreLockedAsync(cloud.ScanId, cloud.Path, ct), ct);
 
     private async Task<long> StoreLockedAsync(Guid scanId, string source, CancellationToken ct)
     {

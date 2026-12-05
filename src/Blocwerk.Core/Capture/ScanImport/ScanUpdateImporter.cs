@@ -25,9 +25,19 @@ public sealed class ScanUpdateImporter(
     ScanViewerImporter viewerImporter,
     ScanPointCloud pointCloud)
 {
-    /// <summary>Stages the scan in <paramref name="root"/> on the wall and opens its update run; returns the run's id.</summary>
+    /// <summary>
+    /// Stages the scan in <paramref name="root"/> on the wall and opens its update run; returns the run's id.
+    /// <paramref name="heldScanLock"/>: the scan whose <c>CaptureImportLocks</c> lock the caller already holds (a scan job's
+    /// import holds it for the whole import), so storing that scan's cloud does not take it a second time.
+    /// </summary>
     public async Task<Guid> ImportAsync(
-        Guid wallId, string root, IReadOnlyDictionary<string, (int Col, int Row)> photos, IWallBigUpdateService bigUpdate, Guid userId, CancellationToken ct)
+        Guid wallId,
+        string root,
+        IReadOnlyDictionary<string, (int Col, int Row)> photos,
+        IWallBigUpdateService bigUpdate,
+        Guid userId,
+        CancellationToken ct,
+        Guid? heldScanLock = null)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         db.CurrentUserId = userId;
@@ -55,7 +65,7 @@ public sealed class ScanUpdateImporter(
         // The cloud is the scan's own, whatever becomes of the update.
         if (await pointCloud.CheckAsync(root, wallId, ct) is { } cloud)
         {
-            await pointCloud.StoreAsync(cloud, ct);
+            await pointCloud.StoreAsync(cloud, ct, heldScanLock);
         }
 
         await bigUpdate.StageScanAsync(wallId, panels, model.Id);
