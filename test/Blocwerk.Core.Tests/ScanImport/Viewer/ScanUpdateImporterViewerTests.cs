@@ -57,7 +57,7 @@ public sealed class ScanUpdateImporterViewerTests
 
     private static IReadOnlyDictionary<string, (int Col, int Row)> Positions => new Dictionary<string, (int Col, int Row)> { ["IMG_A"] = (0, 0) };
 
-    private static ScanUpdateImporter Importer(ScanViewerScenario s) => new(s.Harness.DbContextFactory, new WallRefreshQueue(), s.Importer);
+    private static ScanUpdateImporter Importer(ScanViewerScenario s) => new(s.Harness.DbContextFactory, new WallRefreshQueue(), s.Importer, new ScanPointCloud(s.Harness.DbContextFactory, s.Store));
 
     /// <summary>A pipeline output: the viewer folder, the photo with its camera, and the model's place in the scan world.</summary>
     private static string Pipeline(ScanViewerScenario s, ViewerFolderBuilder viewer, byte[] photo)
