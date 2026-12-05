@@ -21,6 +21,12 @@ public interface ITrainingProjectService
     /// <summary>Checks and stores a photo as a new project; returns its id.</summary>
     Task<Guid> CreateAsync(byte[] upload, CancellationToken ct = default);
 
+    /// <summary>
+    /// Checks and stores a photo read from <paramref name="upload"/> as a new project; returns its id. The stream is
+    /// written to disk as it arrives and refused beyond the size limit, and one user has one upload at a time.
+    /// </summary>
+    Task<Guid> CreateAsync(Stream upload, CancellationToken ct = default);
+
     Task<bool> RenameAsync(Guid projectId, string title, CancellationToken ct = default);
 
     Task<bool> SaveRightsAsync(Guid projectId, TrainingRights rights, CancellationToken ct = default);
