@@ -17,10 +17,11 @@ depth/d000123.png          16-bit greyscale PNG, millimetres, 0 = no value
 confidence/d000123.png     8-bit greyscale PNG, 0/1/2
 mesh/arkit.ply             binary PLY, metres, ARKit world, with classification
 raw/imu-gyro.csv, …        raw streams (IMU at 100 Hz, session events, mesh anchor changes)
+photos/p01.heic, …         optional: photos of panels taken with the scan (HEIC or JPEG), for the update's panel pictures
 ```
 
-A file name is one of these five folders and `[A-Za-z0-9_-]{1,64}` plus the folder's extension (under `raw/`, any
-extension of 1–8 lowercase letters or digits except `part`); nothing else is taken. The server stores and hash-checks
+A file name is one of these six folders and `[A-Za-z0-9_-]{1,64}` plus the folder's extension (under `raw/`, any
+extension of 1–8 lowercase letters or digits except `part`; under `photos/`, `heic`, `jpg` or `jpeg` in any case, so `IMG_5230.HEIC` is taken as the iPhone names it); nothing else is taken. The server stores and hash-checks
 the raw streams and does not read them.
 
 The app writes about 370–385 MB a minute; 30 minutes are about 12 GB.
@@ -47,7 +48,8 @@ The app writes about 370–385 MB a minute; 30 minutes are about 12 GB.
 | `depth[]` | `{t, segment, file, confidenceFile, width, height}` | at a lower rate than the frames, at least one, no more than there are frames; sides 1–1024 px |
 | `mesh` | `{file}` | `mesh/*.ply`; required, except when `recovery.meshMissing` is `true` |
 | `recovery` | `{meshMissing, …}`, optional | sent when the app finalised an interrupted recording later. With `meshMissing: true` the package may leave `mesh` out (the app saves it only at Finish); everything else is checked as usual. Other fields here are not read |
-| `files[]` | `{name, bytes, sha256}` | 1–40 000 video, depth, confidence and mesh files, sha256 lowercase hex; video ≤ 1 GiB, depth/confidence ≤ 2 MiB, mesh ≤ 512 MiB; every file used by the manifest and every used file listed |
+| `files[]` | `{name, bytes, sha256}` | 1–40 000 video, depth, confidence, mesh and photo files, sha256 lowercase hex; video ≤ 1 GiB, depth/confidence ≤ 2 MiB, mesh ≤ 512 MiB, photo ≤ 30 MiB; every file used by the manifest and every used file listed |
+| `panelPhotos[]` | `{file, col, row}`, optional | the photos taken with the scan for the update's panel pictures, at most 20: `file` a `photos/*.heic`, `*.jpg` or `*.jpeg` listed in `files[]`, each named once (names compared without case); `col` and `row` the panel it shows ((0, 0) the wall's centre panel, columns to the right, rows downwards, each within ±100, at most one photo per panel), both sent or both left out when the app does not know the panel (it is then set on the web before processing) |
 | `rawFiles[]` | `{name, bytes, sha256}`, optional | at most 64 `raw/` files, each ≤ 512 MiB; uploaded and checked like `files[]`; nothing else has to name them |
 | anything else | any JSON, optional | e.g. `capture` (how the app recorded). Not read |
 

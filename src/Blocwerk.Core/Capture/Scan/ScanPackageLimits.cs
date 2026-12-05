@@ -20,7 +20,7 @@ public static class ScanPackageLimits
     /// </summary>
     public const long DefaultMaxManifestBytes = 64L * 1024 * 1024;
 
-    /// <summary>Video, depth, confidence and mesh files. 30 minutes with depth at 10 Hz are about 36 100.</summary>
+    /// <summary>Video, depth, confidence, mesh and photo files. 30 minutes with depth at 10 Hz are about 36 100.</summary>
     public const int MaxFiles = 40_000;
 
     /// <summary>Entries of <see cref="ScanManifest.RawFiles"/>; the app writes six.</summary>
@@ -39,6 +39,15 @@ public static class ScanPackageLimits
 
     /// <summary>One raw stream. The largest the app writes (device motion at 100 Hz) is about 55 MB in 30 minutes.</summary>
     public const long MaxRawFileBytes = 512L * 1024 * 1024;
+
+    /// <summary>One photo taken with the scan (a 48 MP HEIC is about 5–15 MB).</summary>
+    public const long MaxPhotoFileBytes = 30L * 1024 * 1024;
+
+    /// <summary>Photos in one package (<c>photos/</c>), each named once by <see cref="ScanManifest.PanelPhotos"/>.</summary>
+    public const int MaxPhotos = 20;
+
+    /// <summary>The furthest a photo's panel may lie from the wall's centre panel, in columns or rows.</summary>
+    public const int MaxPanelOffset = 100;
 
     /// <summary>30 minutes at 60 frames per second, with some room.</summary>
     public const int MaxFrames = 120_000;
@@ -74,6 +83,7 @@ public static class ScanPackageLimits
         ScanFileKind.Video => MaxVideoFileBytes,
         ScanFileKind.Mesh => MaxMeshBytes,
         ScanFileKind.Raw => MaxRawFileBytes,
+        ScanFileKind.Photo => MaxPhotoFileBytes,
         _ => MaxDepthFileBytes,
     };
 }
