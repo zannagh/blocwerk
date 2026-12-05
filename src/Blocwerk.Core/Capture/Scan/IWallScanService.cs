@@ -38,6 +38,12 @@ public interface IWallScanService
     Task<ScanFileProgress> PutChunkAsync(
         Guid wallId, Guid scanId, string name, ScanChunk chunk, string? chunkSha256, long? length, Stream body, CancellationToken ct);
 
+    /// <summary>
+    /// Takes a pack of small files in one request (index, then the files' bytes back to back), each checked as a
+    /// one-file upload is. Answers every file of the pack the server holds; 422 names the files that did not match.
+    /// </summary>
+    Task<ScanPackResult> PutPackAsync(Guid wallId, Guid scanId, long? length, Stream body, CancellationToken ct);
+
     /// <summary>How much of one file the server holds, to resume a chunked upload from there.</summary>
     Task<ScanFileProgress> GetFileAsync(Guid wallId, Guid scanId, string name, CancellationToken ct);
 

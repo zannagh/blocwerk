@@ -15,6 +15,9 @@ namespace Blocwerk.Core.Capture.Scan;
 /// <param name="TotalFiles">Files in the package.</param>
 /// <param name="TotalBytes">Bytes in the package.</param>
 /// <param name="ReceivedBytes">Bytes received and verified so far.</param>
+/// <param name="MaxPackBytes">
+/// The most one pack of small files may carry (<c>PUT …/packs</c>); a client that does not know packs ignores it.
+/// </param>
 public sealed record ScanUploadState(
     Guid ScanId,
     Guid WallId,
@@ -23,7 +26,8 @@ public sealed record ScanUploadState(
     IReadOnlyList<string> Missing,
     int TotalFiles,
     long TotalBytes,
-    long ReceivedBytes)
+    long ReceivedBytes,
+    long MaxPackBytes = ScanPackageLimits.MaxPackBytes)
 {
     public const string Uploading = "uploading";
 

@@ -104,11 +104,20 @@ scan may be sent in parallel.
 | `PUT /{scanId}/files/{name}` raw body, optional `X-Content-SHA256` | 200 with `{scanId, name, bytes, status: "received"}` for that file only; a file already received is not read again; 422 for wrong bytes or hash; 413 when longer than the manifest says |
 | `PUT /{scanId}/files/{name}` one chunk, `Content-Range: bytes start-end/total` (end inclusive, total the file's size), `X-Chunk-SHA256` (the chunk's own hash, required) | 200 with `{scanId, name, bytes, receivedBytes, status: "partial"\|"received"}`; the chunk must start at the server's `receivedBytes` (409 otherwise; a chunk the server already holds is answered without being read); at most 32 MiB (413); 422 for a wrong total, a short chunk or a wrong chunk hash (the chunk is cut off again); with the last chunk the whole file's SHA-256 is checked as for a whole file, and a wrong one is 422 with the file started again from its first byte; 400 for a `Content-Range` that cannot be read or a chunk without `X-Chunk-SHA256`. A whole-file `PUT` that fails does not touch the chunks that arrived |
 | `GET /{scanId}/files/{name}` | 200 with `{scanId, name, bytes, receivedBytes, status: "missing"\|"partial"\|"received"}`: where to go on with a chunked upload |
+| `PUT /{scanId}/packs` raw body: a pack of small files (below) | 200 with `{scanId, received[]}`: every file of the pack the server holds, also those it held before (they are read past); 400 for an index that is not valid (a gap or overlap, a size or SHA-256 that is not the manifest's, a file twice or over 16 MiB, files over 64 MiB in all, a body of another length; nothing is kept); 404 for a file the scan does not list; 422 naming a file whose bytes do not match (the others are kept) or a body that ends early; 409 for a committed scan |
 | `POST /{scanId}/commit` | 200 with status `received`; 409 with the missing files in `problems[]` |
 | `GET /{scanId}` | 200 with the state |
 | `DELETE /{scanId}` | site admins only: removes a received scan and its files (200); 409 for an upload still open |
 
-The state is `{scanId, wallId, status: "uploading"|"received", stage, missing[], totalFiles, totalBytes, receivedBytes}`.
+The state is `{scanId, wallId, status: "uploading"|"received", stage, missing[], totalFiles, totalBytes, receivedBytes,
+maxPackBytes}`; `maxPackBytes` says the server takes packs, and how large.
+
+A **pack** carries many small files in one request, so a scan of 24 000 depth and confidence maps goes up in about a
+hundred requests instead of 24 000: 8 bytes (big-endian) with the length of the index (at most 1 MiB), the index as JSON
+(`[{name, offset, bytes, sha256}]`, at most 4096 files, `offset` counted from the first byte after the index, the files
+back to back from 0 in index order), then the files' bytes. Each file is at most 16 MiB and all together at most
+`maxPackBytes` (64 MiB). Every file is checked as a one-file upload is. A client that does not know packs sends each file
+on its own as before.
 After an interruption, `POST` the same manifest again and send exactly `missing[]`. A file sent whole is sent again from
 its start; a file sent in chunks goes on from the `receivedBytes` that `GET /{scanId}/files/{name}` answers (chunks of a
 file that a begin changed count as nothing). One video piece may be at most 512 MiB (1 GiB before chunked uploads); an
