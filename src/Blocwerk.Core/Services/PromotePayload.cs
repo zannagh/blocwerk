@@ -25,6 +25,7 @@ public static class PromotePayload
             HandPlacedMergeOldIds = StandingMerges(decisions, matched),
             NotFoundAgain = matched.NotFoundAgain,
             ScanAsked = matched.ScanProposals?.ToDictionary(p => p.OldId, p => (Guid?)p.NewId),
+            FoundAgainAsked = matched.ScanProposals?.Where(p => p.Reason == ScanCarry.ScanReason.FitsKeptHold).Select(p => p.OldId).ToList(),
             ExpectedMovesVersion = null,
         };
 

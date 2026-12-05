@@ -57,6 +57,19 @@ public class LookOverMissingListingTests
     }
 
     [Fact]
+    public void AHoldFoundAgainAtItsSpot_IsOfferedPlainly_NotAsTheScansDoubt()
+    {
+        var found = Missing(0.5, 0.5) with
+        {
+            Kind = LookOverFindingKind.ScanUnsure, OtherHoldId = Guid.NewGuid(), DiscardReason = nameof(NewHoldDiscardReason.InsideCarriedHold),
+        };
+
+        Assert.Equal(LookOverCopy.FoundAgainQuestion, LookOverCopy.Question(found, hasGuess: true));
+        Assert.DoesNotContain("not sure", LookOverCopy.FoundAgainQuestion);
+        Assert.DoesNotContain("scan", LookOverCopy.FoundAgainQuestion, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void AnAnsweredHold_LeavesTheQueue_TheOthersKeepTheirOrder_AndItIsListedAsAnswered()
     {
         var (first, second, third) = (Missing(0.1, 0.1), Missing(0.5, 0.1), Missing(0.9, 0.1));

@@ -234,6 +234,7 @@ public partial class WallBigUpdateService
             unaligned,
             newlyMarked,
             MarkedForOneHold(db, HoldMoveOutcome.Replaced),
-            inputs.Confirmation.ScanAsked);
+            inputs.Confirmation.ScanAsked,
+            inputs.Confirmation.FoundAgainAsked);
     }
 }

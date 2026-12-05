@@ -9,10 +9,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Services;
 
 /// <summary>
-/// The detections the triage dropped as inside an old hold the matcher found no twin for, but which look like that hold
-/// found again (<see cref="TriageFit"/>). Off boulders the old hold is carried onto the detection, as for a twin the matcher
-/// found. On a hold that boulders use, nothing is linked: the old hold stays as it was, the detection is kept, and the
-/// look-over asks with the detection offered as the answer (a <see cref="ScanProposal"/>, <see cref="ScanReason.FitsKeptHold"/>).
+/// The detections the triage dropped as inside an old hold the matcher found no twin for, but which fit that hold by place,
+/// size and colour (<see cref="TriageFit"/>). Off boulders, when the old photo also shows the same there, the old hold is
+/// carried onto the detection, as for a twin the matcher found. On a hold that boulders use, nothing is linked, whatever the
+/// old photo says (a person decides on the card): the old hold stays as it was, the detection is kept, and the look-over
+/// asks whether it is the hold found again (a <see cref="ScanProposal"/>, <see cref="ScanReason.FitsKeptHold"/>).
 /// </summary>
 public partial class WallBigUpdateService
 {
@@ -45,14 +46,20 @@ public partial class WallBigUpdateService
         var asked = new List<ScanProposal>();
         foreach (var fit in fits)
         {
-            triage.Discards.Remove(fit.DetectionId);
             if (onBoulders.Contains(fit.OldHoldId))
             {
-                asked.Add(new ScanProposal(fit.OldHoldId, fit.DetectionId, ScanReason.FitsKeptHold, fit.Score));
+                triage.Discards.Remove(fit.DetectionId);
+                asked.Add(new ScanProposal(fit.OldHoldId, fit.DetectionId, ScanReason.FitsKeptHold, fit.Score ?? 0));
                 continue;
             }
 
-            carryover.Add(new CarryoverProposal(fit.OldHoldId, fit.DetectionId, fit.Score, ResidualPx: 0));
+            if (!fit.LooksSame)
+            {
+                continue;
+            }
+
+            triage.Discards.Remove(fit.DetectionId);
+            carryover.Add(new CarryoverProposal(fit.OldHoldId, fit.DetectionId, fit.Score!.Value, ResidualPx: 0));
             removedCandidates.Remove(fit.OldHoldId);
             looks.NotFoundAgain.Remove(fit.OldHoldId);
         }

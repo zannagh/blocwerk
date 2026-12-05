@@ -44,4 +44,5 @@ internal sealed record LookOverPromoteFacts(
     IReadOnlySet<Guid> UnalignedPanelIds,
     IReadOnlyDictionary<Guid, List<Guid>> NewlyMarked,
     IReadOnlyDictionary<Guid, List<Guid>>? NewlyReplaced = null,
-    IReadOnlyDictionary<Guid, Guid?>? ScanAsked = null);
+    IReadOnlyDictionary<Guid, Guid?>? ScanAsked = null,
+    IReadOnlyCollection<Guid>? FoundAgainAsked = null);
