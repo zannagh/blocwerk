@@ -31,6 +31,7 @@ internal sealed class ScanViewImportWriter(ICaptureFileStore files)
     /// <returns>The number of files stored.</returns>
     public async Task<int> WriteAsync(BlocwerkDbContext db, ScanViewPackage package, ZipArchive zip, IReadOnlySet<Guid> adds, CancellationToken ct)
     {
+        var committing = false;
         try
         {
             var models = await db.WallGeometryModels.AsNoTracking().Where(m => m.WallId == package.WallId).Select(m => m.Id).ToListAsync(ct);
@@ -60,10 +61,12 @@ internal sealed class ScanViewImportWriter(ICaptureFileStore files)
                 await hook();
             }
 
-            await transaction.CommitAsync(ct);
+            // Past this point the rows may be committed: a client that goes away must not take the files with it.
+            committing = true;
+            await transaction.CommitAsync(CancellationToken.None);
             return written.Count;
         }
-        catch
+        catch when (!committing)
         {
             DeleteWritten();
             throw;

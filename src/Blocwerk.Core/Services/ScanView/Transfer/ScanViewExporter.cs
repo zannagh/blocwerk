@@ -27,7 +27,8 @@ internal static class ScanViewExporter
     /// <param name="target">A writable stream for the zip.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The manifest written.</returns>
-    /// <exception cref="UserFacingException">The wall shows no scan view, or a file is missing from the store.</exception>
+    /// <exception cref="UserFacingException">The wall shows no scan view.</exception>
+    /// <exception cref="InvalidOperationException">A file is missing from the store.</exception>
     public static async Task<ScanViewPackage> WriteAsync(BlocwerkDbContext db, ICaptureFileStore files, Guid wallId, Stream target, CancellationToken ct)
     {
         var zooms = await LiveZoomsAsync(db, wallId, ct);
@@ -40,7 +41,7 @@ internal static class ScanViewExporter
 
         var ownerIds = zooms.Select(z => z.Id).Append(mesh?.Id ?? Guid.Empty).ToList();
         var rows = (await db.WallScanFiles.AsNoTracking()
-                .Where(f => (f.ZoomId != null && ownerIds.Contains(f.ZoomId.Value)) || (f.MeshId != null && ownerIds.Contains(f.MeshId.Value)))
+                .Where(f => (f.ZoomId != null && ownerIds.Contains(f.ZoomId.Value) && f.Sha256 != null) || (f.MeshId != null && ownerIds.Contains(f.MeshId.Value)))
                 .ToListAsync(ct))
             .OrderBy(f => f.Kind).ThenBy(f => f.Level).ThenBy(f => f.Row).ThenBy(f => f.Col).ThenBy(f => f.Id)
             .ToList();
@@ -82,10 +83,13 @@ internal static class ScanViewExporter
         var stored = await db.WallScanZooms.AsNoTracking()
             .Where(z => z.Panel.WallId == wallId && z.Panel.PhotoSha256 == z.PhotoSha256)
             .ToListAsync(ct);
+
+        // By the photo's hash alone, as the viewer picks it: an undo shows an earlier photo on a new row, with its tiles.
         return shown
-            .Select(p => stored.Where(z => z.PanelId == p.Id && ContentHash.Same(z.PhotoSha256, p.PhotoSha256))
+            .Select(p => stored.Where(z => ContentHash.Same(z.PhotoSha256, p.PhotoSha256))
                 .OrderByDescending(z => z.CreatedAt).ThenBy(z => ScanViewLiveMesh.IdOrder(z.Id), StringComparer.Ordinal).FirstOrDefault())
             .OfType<WallScanZoom>()
+            .DistinctBy(z => z.Id)
             .OrderBy(z => z.Id)
             .ToList();
     }
@@ -96,7 +100,7 @@ internal static class ScanViewExporter
         var path = files.ResolvePhysicalPath(row.StoredPath);
         if (path is null || !System.IO.File.Exists(path))
         {
-            throw new UserFacingException($"The scan file {row.Id} ({row.StoredPath}) is missing from the store; the package would be incomplete.");
+            throw new InvalidOperationException($"The scan file {row.Id} ({row.StoredPath}) is missing from the store; the package would be incomplete.");
         }
 
         // Tiles and mesh pieces are compressed already.

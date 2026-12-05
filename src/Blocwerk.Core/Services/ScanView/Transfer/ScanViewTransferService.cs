@@ -89,7 +89,9 @@ public sealed class ScanViewTransferService(
         try
         {
             var package = await JsonSerializer.DeserializeAsync<ScanViewPackage>(stream, ScanViewExporter.Json, ct);
-            return package?.Version == ScanViewPackage.CurrentVersion ? package : null;
+            return package is { Version: ScanViewPackage.CurrentVersion, Zooms: not null } && (package.Mesh is null || package.Mesh.Files is not null) && package.Zooms.All(z => z.Files is not null)
+                ? package
+                : null;
         }
         catch (JsonException)
         {

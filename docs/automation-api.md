@@ -324,7 +324,7 @@ curl -fsS -X POST -H "$AUTH" --data-binary @scan-view.zip "$BASE/api/v1/admin/sc
 ```
 
 * **Replay the journal first.** A zoom is refused unless its panel is on the wall and shows exactly the photo the tiles were made for (same bytes, which the replay brings). The mesh is refused unless its model is the wall's active model here.
-* **All or nothing.** A real import writes nothing while any item is refused. Files are stored first, then every row in one transaction with the package's ids; if anything fails, every file it stored is deleted again, so nothing half-written is left.
+* **All or nothing.** A real import writes nothing while any item is refused. Files are stored first, then every row in one transaction with the package's ids; if anything fails before the commit, every file it stored is deleted again, so nothing half-written is left (should the commit itself fail, the files it left are orphans the capture sweep removes after its grace). A dry run always answers 200; read `fatalErrors` and `items`.
 * **Idempotent.** A zoom or mesh that is here already (same id, or a zoom for the same panel and photo) is reported as already there and left alone, so a package can be sent again after a failure.
 * The mesh is imported without its update session (sessions are not carried); it shows as the wall's mesh as it is. Reverting the replay batch takes the replayed panels away and their zooms with them (they belong to the panels); the mesh stays and is not tied to that batch.
 * Not carried: the scan's raw upload and its point cloud. The viewer does not use them.
