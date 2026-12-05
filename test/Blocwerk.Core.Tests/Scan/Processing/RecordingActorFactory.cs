@@ -12,9 +12,17 @@ internal sealed class RecordingActorFactory : IWallRefreshActorFactory
 
     public List<Guid> Users { get; } = [];
 
-    public Task<WallRefreshActorScope> CreateAsync(Guid userId, CancellationToken ct)
+    /// <summary>Runs when the import asks for its actors: in the middle of the import, under the scan's lock.</summary>
+    public Func<Task>? During { get; set; }
+
+    public async Task<WallRefreshActorScope> CreateAsync(Guid userId, CancellationToken ct)
     {
         Users.Add(userId);
-        return Task.FromResult(new WallRefreshActorScope(Actors));
+        if (During is not null)
+        {
+            await During();
+        }
+
+        return new WallRefreshActorScope(Actors);
     }
 }
