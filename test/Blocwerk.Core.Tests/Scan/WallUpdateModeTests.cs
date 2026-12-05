@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
@@ -10,20 +11,23 @@ using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Scan;
 
-/// <summary>The "3D scan updates" wall setting: panels by default, owners and admins switch it, freely until a scan is applied.</summary>
+/// <summary>
+/// The former "3D scan updates" wall setting, kept for the released app: it always reads Scan with the way back open, and
+/// setting it changes nothing. Who may read and set it is checked as before.
+/// </summary>
 public class WallUpdateModeTests
 {
     [Fact]
-    public async Task AWall_StartsOnPanels_AndAnAdminSwitchesItBothWays()
+    public async Task AnyWall_ReadsScan_AndSettingItChangesNothing()
     {
         using var h = new WallTestHarness();
         using var s = new ScanScenario(h);
         await h.SeedWallAsync();
         h.ActingUser = await h.AddMemberAsync("admin", WallRole.Admin);
 
-        Assert.Equal(WallUpdateMode.Panels, (await s.Modes.GetAsync(h.WallId)).Mode);
-        Assert.Equal(WallUpdateMode.Scan, (await s.Modes.SetAsync(h.WallId, WallUpdateMode.Scan)).Mode);
-        Assert.Equal(WallUpdateMode.Panels, (await s.Modes.SetAsync(h.WallId, WallUpdateMode.Panels)).Mode);
+        Assert.Equal(new WallUpdateModeView(WallUpdateMode.Scan, CanSwitchToPanels: true), await s.Modes.GetAsync(h.WallId));
+        Assert.Equal(WallUpdateModeService.Always, await s.Modes.SetAsync(h.WallId, WallUpdateMode.Scan));
+        Assert.Equal(WallUpdateModeService.Always, await s.Modes.SetAsync(h.WallId, WallUpdateMode.Panels));
         await using var db = h.CreateContext();
         Assert.Equal(WallUpdateMode.Panels, (await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == h.WallId)).UpdateMode);
     }
@@ -55,7 +59,7 @@ public class WallUpdateModeTests
     }
 
     [Fact]
-    public async Task OnceAScanIsApplied_GoingBackToPanelsIsRefused()
+    public async Task AWallWithAnAppliedScan_IsNotTiedToIt()
     {
         using var h = new WallTestHarness();
         using var s = new ScanScenario(h);
@@ -67,10 +71,7 @@ public class WallUpdateModeTests
             await db.SaveChangesAsync();
         }
 
-        var view = await s.Modes.GetAsync(h.WallId);
-        var refused = await Assert.ThrowsAsync<UserFacingException>(() => s.Modes.SetAsync(h.WallId, WallUpdateMode.Panels));
-
-        Assert.False(view.CanSwitchToPanels);
-        Assert.Equal(Capture.Scan.WallUpdateModeService.LockedMessage, refused.Message);
+        Assert.Equal(WallUpdateModeService.Always, await s.Modes.GetAsync(h.WallId));
+        Assert.Equal(WallUpdateModeService.Always, await s.Modes.SetAsync(h.WallId, WallUpdateMode.Panels));
     }
 }
