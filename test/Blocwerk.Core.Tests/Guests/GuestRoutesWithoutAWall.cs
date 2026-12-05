@@ -15,6 +15,8 @@ internal static class GuestRoutesWithoutAWall
     private const string Tablet = "Tablet registration and sessions; any write as a picked guest meets the data guard.";
     private const string Operator = "Installation key or app administrator.";
 
+    private const string WallTraining = "The caller's own training photo, no wall; needs the instance switch (TrainingGate).";
+
     public static readonly IReadOnlyDictionary<string, string> Reasons = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["DELETE api/v1/me/api-key"] = Account,
@@ -52,6 +54,7 @@ internal static class GuestRoutesWithoutAWall
         ["POST api/offline/comments"] = Guarded,
         ["POST api/offline/boulders"] = Guarded,
         ["POST api/offline/boulders/{id:guid}"] = Guarded,
+        ["POST api/wall-training/projects"] = WallTraining,
         ["POST api/v1/walls"] = "Creates the caller's own new wall.",
         ["POST api/v1/join/{token}"] = "Joining never changes an existing membership, and a former guest rejoins as a guest.",
         ["POST visit/{token}/start"] = "A visitor link, used without an account.",

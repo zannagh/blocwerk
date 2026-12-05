@@ -1,0 +1,48 @@
+.wall-training {
+    max-width: 52rem;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+.wall-training input[type="file"] {
+    display: block;
+    max-width: 100%;
+    margin-bottom: 0.75rem;
+    color: var(--text);
+}
+
+.usage {
+    color: var(--text-secondary);
+}
+
+.projects {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 0.75rem;
+    padding: 0;
+    list-style: none;
+}
+
+.projects a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--bg-surface);
+    color: var(--text);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.projects img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 0.35rem;
+}
+
+.projects small {
+    color: var(--text-secondary);
+}

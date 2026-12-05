@@ -3,6 +3,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.WallTraining;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -20,6 +21,7 @@ public partial class AccountDeletionService : IAccountDeletionService
     private readonly IKioskContext? kioskContext;
     private readonly IApiKeySessionContext? apiKeySession;
     private readonly ILogger<AccountDeletionService> logger;
+    private readonly TrainingFileStore? trainingFiles;
 
     public AccountDeletionService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
@@ -27,8 +29,10 @@ public partial class AccountDeletionService : IAccountDeletionService
         ICurrentUserService currentUserService,
         ILogger<AccountDeletionService> logger,
         IKioskContext? kioskContext = null,
-        IApiKeySessionContext? apiKeySession = null)
+        IApiKeySessionContext? apiKeySession = null,
+        TrainingFileStore? trainingFiles = null)
     {
+        this.trainingFiles = trainingFiles;
         this.dbContextFactory = dbContextFactory;
         this.betaVideoStorage = betaVideoStorage;
         this.currentUserService = currentUserService;
@@ -71,6 +75,7 @@ public partial class AccountDeletionService : IAccountDeletionService
                 + await db.PullupSessions.CountAsync(s => s.UserId == userId, ct)
                 + await db.ClimbingSessions.CountAsync(s => s.UserId == userId, ct),
             BetaVideosRemoved = await db.BetaVideos.CountAsync(v => v.UploadedByUserId == userId, ct),
+            TrainingPhotosRemoved = await db.TrainingProjects.CountAsync(p => p.OwnerUserId == userId, ct),
         };
     }
 
@@ -143,6 +148,9 @@ public partial class AccountDeletionService : IAccountDeletionService
             throw new AccountDeletionBlockedException(blocking);
         }
 
+        // Under the transaction, so a photo uploaded until this moment is in the list; one uploaded later is refused
+        // by its own transaction (the switch-on row it reads is gone).
+        var trainingPhotos = await TrainingFileNamesAsync(db, userId, ct);
         var feedWalls = await FeedAccountRows.WallsAsync(db, userId, logger);
         await TransferWallOwnershipAsync(db, userId, transfers, ct);
         await ErasePersonalRowsAsync(db, userId, tokenOwnership, ct);
@@ -157,6 +165,7 @@ public partial class AccountDeletionService : IAccountDeletionService
         await FeedAccountRows.ScrubCommittedAsync(db, userId, logger);
 
         DeleteBetaVideoFiles(userId, betaVideoFiles);
+        DeleteTrainingFiles(userId, trainingPhotos);
 
         // The audit record: that a deletion happened, when, and how much moved — and nothing about
         // who the person was. User.DeletedAt is the durable half of the same record.

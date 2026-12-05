@@ -55,6 +55,10 @@
                 <li>Your favourites and projects, your TopLogger connection and every ascent imported from it</li>
                 <li>Your membership of every wall, along with your kiosk PIN and kiosk consent (@preview.MembershipsRemoved membership(s))</li>
                 <li>Beta clips you uploaded (@preview.BetaVideosRemoved) &mdash; those show you climbing</li>
+                @if (preview.TrainingPhotosRemoved > 0)
+                {
+                    <li>Your Wall Training photos (@preview.TrainingPhotosRemoved)</li>
+                }
             </ul>
 
             <h3 class="delete-account-subhead">Kept, credited to @PlaceholderIdentity.DisplayName</h3>

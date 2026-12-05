@@ -1,0 +1,15 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Enums;
+
+namespace Blocwerk.Core.WallTraining;
+
+/// <summary>A project in its owner's list.</summary>
+public sealed record TrainingProjectItem(
+    Guid Id,
+    string Title,
+    TrainingProjectState State,
+    TrainingDetectionState Detection,
+    DateTimeOffset CreatedAt,
+    long StoredBytes);

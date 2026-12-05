@@ -26,7 +26,7 @@ internal static class WriteRouteTable
     [
         "BetaVideoUploadEndpoint.cs", "CaptureVideoUploadEndpoint.cs", "ChangeJournalDevEndpoints.cs",
         "DevScanImportEndpoints.cs", "DevWallUpdateEndpoints.cs", "PhotoRealDiagnosticsEndpoints.cs", "RunnerApiEndpoints.cs",
-        "StorageProbeEndpoints.cs", "WallRefreshUploadEndpoint.cs", "WallScanEndpoints.cs",
+        "StorageProbeEndpoints.cs", "WallRefreshUploadEndpoint.cs", "WallScanEndpoints.cs", "WallTrainingEndpoints.cs",
     ];
 
     public static IReadOnlyList<(string Method, RouteEndpoint Endpoint)> All() =>
@@ -49,12 +49,14 @@ internal static class WriteRouteTable
         builder.Services.AddSingleton(Substitute.For<IBetaVideoService>());
         builder.Services.AddSingleton(Substitute.For<IBetaVideoStorage>());
         builder.Services.AddSingleton<BetaVideoQuota>(_ => null!);
+        builder.Services.AddSingleton(Substitute.For<Blocwerk.Core.WallTraining.ITrainingProjectService>());
         builder.Services.AddSingleton(new Blocwerk.Core.Configuration.BlocwerkSettings());
         var app = builder.Build();
         app.MapWallScans();
         app.MapStorageProbe();
         app.MapPhotoRealDiagnostics();
         app.MapBetaVideoUpload();
+        app.MapWallTraining();
         return ((IEndpointRouteBuilder)app).DataSources.SelectMany(s => s.Endpoints).OfType<RouteEndpoint>();
     }
 }

@@ -28,5 +28,8 @@ internal static class WallLessEntities
 
         // A person's own 3D runner; which walls it serves are rows of their own, which name the wall.
         typeof(GpuRunner),
+
+        // Wall Training: a person's own photos, and who may upload them. Access is decided by TrainingGate.
+        typeof(TrainingAccess), typeof(TrainingProject),
     };
 }

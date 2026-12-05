@@ -484,6 +484,9 @@ public static class Program
 
         app.MapBetaVideoUpload();
 
+        // Wall Training's photo upload and previews (see WallTrainingEndpoints).
+        app.MapWallTraining();
+
         // A capture draft's optional walk-along video (photo-real view only), streamed to disk.
         app.MapCaptureVideoUpload();
 

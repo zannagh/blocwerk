@@ -9,12 +9,20 @@ public sealed class FileSystemCaptureFileStore : ICaptureFileStore
     private readonly string tempRoot;
 
     public FileSystemCaptureFileStore(BlocwerkSettings settings)
+        : this(Path.Combine(settings.WallImage.StoragePath, "captures"))
     {
-        root = Path.GetFullPath(Path.Combine(settings.WallImage.StoragePath, "captures"));
+    }
+
+    private FileSystemCaptureFileStore(string directory)
+    {
+        root = Path.GetFullPath(directory);
         tempRoot = Path.Combine(root, "tmp");
         Directory.CreateDirectory(root);
         Directory.CreateDirectory(tempRoot);
     }
+
+    /// <summary>The same store rooted at another private folder.</summary>
+    public static FileSystemCaptureFileStore At(string directory) => new(directory);
 
     public async Task<string> SaveAsync(byte[] bytes, string extension, CancellationToken ct)
     {
