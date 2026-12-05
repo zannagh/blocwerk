@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldMoves;
 using Blocwerk.Core.Services;
 using Microsoft.Extensions.Logging;
@@ -24,6 +25,8 @@ internal static class UpdateDiagnosticsCollector
         var noTwin = facts.RemovedCandidates.ToHashSet();
         var judged = facts.Looks.Pairs.ToLookup(p => p.Pair.OldHoldId);
         var proposed = facts.Carryover.ToLookup(p => p.OldHoldId);
+        var nearest = facts.Looks.Nearest.GroupBy(n => n.OldHoldId).ToDictionary(g => g.Key, g => g.MinBy(n => n.DistancePx)!);
+        var paired = facts.Carryover.Select(p => p.NewHoldId).ToHashSet();
         var holds = facts.OldHolds
             .Select(h => new OldHoldDiagnostics(
                 h.Id,
@@ -32,7 +35,10 @@ internal static class UpdateDiagnosticsCollector
                 Candidates(judged[h.Id], proposed[h.Id], kept),
                 facts.Looks.Spots.Where(s => s.OldHoldId == h.Id).Select(s => s.Score).FirstOrDefault(s => s is not null),
                 facts.Looks.NotFoundAgain.TryGetValue(h.Id, out var outcome) ? outcome.ToString() : null,
-                noTwin.Contains(h.Id)))
+                noTwin.Contains(h.Id))
+            {
+                NearestDetection = nearest.TryGetValue(h.Id, out var n) ? Nearest(n, facts.Discards, paired) : null,
+            })
             .ToList();
         var discards = facts.Discards
             .OrderBy(d => d.Key)
@@ -77,7 +83,24 @@ internal static class UpdateDiagnosticsCollector
         ["triage.markerGrowth"] = NewHoldTriage.MarkerGrowth,
         ["triage.outsideMargin"] = NewHoldTriage.OutsideMargin,
         ["quick.overlapThreshold"] = QuickUpdateDefaults.OverlapThreshold,
+        ["scan.minConfidence"] = ScanCarry.ScanObjections.MinConfidence,
+        ["scan.maxColour"] = ScanCarry.ScanObjections.MaxColour,
+        ["scan.farMm"] = ScanCarry.ScanObjections.FarMm,
+        ["scan.atSpotMm"] = ScanCarry.ScanObjections.AtSpotMm,
+        ["scan.maxSizeRatio"] = ScanCarry.ScanObjections.MaxSizeRatio,
+        ["scan.maxApartMm"] = ScanCarry.ScanObjections.MaxApartMm,
     };
+
+    /// <summary>The nearest detection with what became of it: left out (and why), paired with another old hold, or not paired.</summary>
+    private static NearestDetectionDiagnostics Nearest(
+        NearestDetection n, IReadOnlyDictionary<Guid, NewHoldDiscardReason> discards, HashSet<Guid> paired) =>
+        new(
+            n.DetectionId,
+            n.DistancePx,
+            n.OldRadiusPx,
+            discards.TryGetValue(n.DetectionId, out var reason) ? reason.ToString()
+            : paired.Contains(n.DetectionId) ? NearestDetectionStatus.PairedWithAnother
+            : NearestDetectionStatus.NotPaired);
 
     private static List<CandidateDiagnostics> Candidates(
         IEnumerable<JudgedPair> judged, IEnumerable<CarryoverProposal> proposed, HashSet<(Guid Old, Guid New)> kept)

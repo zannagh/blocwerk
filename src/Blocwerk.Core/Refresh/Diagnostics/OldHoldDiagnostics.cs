@@ -29,4 +29,10 @@ public sealed record OldHoldDiagnostics(
 
     /// <summary>Gets the decision's reason in plain words.</summary>
     public string? Reason { get; init; }
+
+    /// <summary>Gets why the scan check took the hold's pair apart (asked in the look-over), or null.</summary>
+    public ScanObjectionDiagnostics? ScanObjection { get; init; }
+
+    /// <summary>Gets, for a hold the matcher proposed nothing for, the staged detection nearest to its predicted spot, or null.</summary>
+    public NearestDetectionDiagnostics? NearestDetection { get; init; }
 }

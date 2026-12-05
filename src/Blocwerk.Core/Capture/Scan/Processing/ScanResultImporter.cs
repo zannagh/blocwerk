@@ -76,6 +76,7 @@ public sealed partial class ScanResultImporter(
             job.InstalledAt = DateTimeOffset.UtcNow;
             job.Error = null;
             await db.SaveChangesAsync(CancellationToken.None);
+            jobFiles.RecordRun(capture.Id, job.Id, refreshId);
             logger.LogInformation("Scan {ScanId}: result of job {JobId} imported, update run {RefreshId}", capture.Id, job.Id, refreshId);
             return new ScanImportOutcome(capture.Id, job.Id, capture.Status, capture.Stage, refreshId);
         }

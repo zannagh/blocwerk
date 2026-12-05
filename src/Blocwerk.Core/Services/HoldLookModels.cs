@@ -129,6 +129,9 @@ internal sealed class LookOutcome
     /// <summary>Gets every predicted spot that was looked at.</summary>
     public List<JudgedSpot> Spots { get; } = [];
 
+    /// <summary>Gets, for the old holds without a twin, the staged detection nearest to each predicted spot (diagnostics only).</summary>
+    public List<NearestDetection> Nearest { get; } = [];
+
     /// <summary>Gets the old holds whose boulders are marked for review, with why (filled by the service).</summary>
     public Dictionary<Guid, HoldMoveOutcome> NotFoundAgain { get; } = [];
 
