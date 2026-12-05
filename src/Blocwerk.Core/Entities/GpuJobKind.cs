@@ -39,4 +39,11 @@ public enum GpuJobKind
     /// advertise <c>splat-finish</c> and have the memory get it.
     /// </summary>
     SplatFinish = 5,
+
+    /// <summary>
+    /// Process a received iPhone scan into a wall update (the scan pipeline on the owner's machine). Only runners owned by an
+    /// admin of the wall and assigned to it that advertise <c>process-scan</c> get it; shared runners never do. The bundle
+    /// is <c>job.json</c> and the wall's model (<c>docs/scan-processing.md</c>); <see cref="GpuJob.CaptureId"/> is the scan.
+    /// </summary>
+    ProcessScan = 6,
 }

@@ -123,12 +123,13 @@ public sealed partial class GpuJobQueue
         GpuJobKind.RegisterPanels => "panel photos registered",
         GpuJobKind.SplatPrepare => "prepared; reading the result on the server",
         GpuJobKind.SplatFinish => "finished; reading the result on the server",
+        GpuJobKind.ProcessScan => "processed; preparing the update on the server",
         _ => "trained; finishing on the server",
     };
 
     /// <summary>
     /// A job that ended for good (failed, cancelled, expired): the capture pipeline hears of it the way its kind needs. A
-    /// textures job wakes the re-render, a hold detection job nothing (its search polls), a splat prepare / finish job wakes the capture parked on it, a splat job marks the capture.
+    /// textures job wakes the re-render, a hold detection job nothing (its search polls), a splat prepare / finish job wakes the capture parked on it, a scan job marks its scan failed, a splat job marks the capture.
     /// </summary>
     private async Task JobEndedAsync(BlocwerkDbContext db, GpuJob job, string reason, CancellationToken ct)
     {
@@ -141,6 +142,9 @@ public sealed partial class GpuJobQueue
                 break;
             case GpuJobKind.SplatPrepare or GpuJobKind.SplatFinish:
                 await HandBackAsync(db, job.CaptureId, job.Kind, ct);
+                break;
+            case GpuJobKind.ProcessScan:
+                await ScanJobEndedAsync(db, job, reason, ct);
                 break;
             default:
                 await MarkCaptureWithoutSplatAsync(db, job, reason, ct);
