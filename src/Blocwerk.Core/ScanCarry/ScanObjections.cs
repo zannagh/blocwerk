@@ -13,11 +13,11 @@ public static class ScanObjections
     /// <summary>Below this the matcher is unsure.</summary>
     public const double MinConfidence = 0.45;
 
-    private const double MaxColour = 30;
-    private const double FarMm = 60;
-    private const double AtSpotMm = 20;
-    private const double MaxSizeRatio = 3.0;
-    private const double MaxApartMm = 300;
+    internal const double MaxColour = 30;
+    internal const double FarMm = 60;
+    internal const double AtSpotMm = 20;
+    internal const double MaxSizeRatio = 3.0;
+    internal const double MaxApartMm = 300;
     private const int ShiftNeighbours = 25;
     private const int MinShiftPairs = 5;
 
@@ -91,13 +91,12 @@ public static class ScanObjections
             return false;
         }
 
-        var near = shifts[(to.PanelId, facet)].OrderBy(s => s.At.DistanceTo(from.A, from.B)).Take(ShiftNeighbours).ToList();
-        if (near.Count < MinShiftPairs)
+        if (Expected(from, to.PanelId, facet, shifts) is not { } expected)
         {
             return false;
         }
 
-        var (a, b) = (from.A + Median(near.Select(s => s.Da)), from.B + Median(near.Select(s => s.Db)));
+        var (a, b) = expected;
         if (to.DistanceTo(a, b) <= FarMm)
         {
             return false;
@@ -107,8 +106,19 @@ public static class ScanObjections
         return nearest.Key != newId && nearest.Value.DistanceTo(a, b) <= AtSpotMm;
     }
 
+    /// <summary>
+    /// Where the old hold should be on the new photo: its old wall position plus the median shift of the nearest sure pairs on
+    /// the same photo and facet; null with too few of them.
+    /// </summary>
+    internal static (double A, double B)? Expected(
+        ScanSpot from, Guid? panel, string facet, ILookup<(Guid? Panel, string Facet), (ScanSpot At, double Da, double Db)> shifts)
+    {
+        var near = shifts[(panel, facet)].OrderBy(s => s.At.DistanceTo(from.A, from.B)).Take(ShiftNeighbours).ToList();
+        return near.Count < MinShiftPairs ? null : (from.A + Median(near.Select(s => s.Da)), from.B + Median(near.Select(s => s.Db)));
+    }
+
     /// <summary>How far each sure pair moved between the two visits, per new photo and facet: the wall positions' own difference.</summary>
-    private static ILookup<(Guid? Panel, string Facet), (ScanSpot At, double Da, double Db)> Shifts(
+    internal static ILookup<(Guid? Panel, string Facet), (ScanSpot At, double Da, double Db)> Shifts(
         IReadOnlyList<ScanPair> pairs, IReadOnlyDictionary<Guid, ScanSpot> old, IReadOnlyDictionary<Guid, ScanSpot> now) =>
         pairs.Where(p => p.Sure && p.Confidence >= MinConfidence && old.ContainsKey(p.OldId) && now.ContainsKey(p.NewId))
             .Select(p => (Old: old[p.OldId], New: now[p.NewId]))
