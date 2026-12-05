@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Data.Common;
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -10,7 +11,9 @@ using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Bundles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests.WallTraining;
 
@@ -182,12 +185,48 @@ public sealed class TrainingRaceTests : IDisposable
             new InterceptedFactory(harness.DbContextFactory.ConnectionString, paused), s.Gate(), new TrainingQuota(s.Settings),
             new TrainingImageIntake(s.Settings), s.Store, s.Slots, NullLogger<TrainingProjectService>.Instance);
 
-        Assert.False(await renaming.RenameAsync(id, "my secret gym"));
+        var refused = await Assert.ThrowsAsync<TrainingRefusedException>(() => renaming.RenameAsync(id, "my secret gym"));
+
+        Assert.Equal(TrainingConflicts.Message, refused.Message);
 
         Assert.True(paused.Ran);
         await using var db = harness.CreateContext();
         var project = await db.TrainingProjects.SingleAsync();
         Assert.Equal((TrainingProjectState.Withdrawn, TrainingWithdrawal.Title), (project.State, project.Title));
+    }
+
+    [Fact]
+    public async Task ARenameWhileTheDetectorRuns_DoesNotCostTheProposal()
+    {
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.Projects().CreateAsync(DrawnPhoto.Jpeg());
+
+        // Save 1 claims the photo, save 2 stores the proposal: the owner renames it right before that.
+        var rename = new BeforeSave(async () => await s.Projects().RenameAsync(id, "renamed meanwhile"), onSave: 2);
+        var detector = Substitute.For<IHoldDetectionService>();
+        detector.DetectHoldsAsync(Arg.Any<byte[]>(), Arg.Any<HoldDetectionParameters?>()).Returns([new DetectedHold(0.3, 0.4, 0.05, null, 0.9)]);
+        var services = new ServiceCollection().AddSingleton(detector).BuildServiceProvider();
+        var runner = new TrainingDetectionRunner(
+            new InterceptedRoot(h.DbContextFactory.ConnectionString, rename),
+            s.Store,
+            services.GetRequiredService<IServiceScopeFactory>(),
+            s.Settings,
+            NullLogger<TrainingDetectionRunner>.Instance);
+
+        await runner.RunAsync(id, CancellationToken.None);
+
+        Assert.True(rename.Ran);
+        await using var db = h.CreateContext();
+        var project = await db.TrainingProjects.SingleAsync(p => p.Id == id);
+        Assert.Equal((TrainingDetectionState.Done, "renamed meanwhile"), (project.DetectionState, project.Title));
+        Assert.Single(TrainingLabels.Parse(project.ProposalJson).Holds);
+    }
+
+    /// <summary>A background database factory over the harness's database with one interceptor in.</summary>
+    private sealed class InterceptedRoot(string connectionString, IInterceptor interceptor)
+        : RootDbContextFactory(new DbContextOptionsBuilder<BlocwerkDbContext>().Options)
+    {
+        public override BlocwerkDbContext CreateDbContext() => TestDb.Create(connectionString, interceptor);
     }
 
     /// <summary>Contexts over the harness's database with one interceptor in.</summary>
@@ -214,9 +253,11 @@ public sealed class TrainingRaceTests : IDisposable
         }
     }
 
-    /// <summary>Runs something once, right before the first save, and keeps what a failed save threw.</summary>
-    private sealed class BeforeSave(Func<Task> act) : SaveChangesInterceptor
+    /// <summary>Runs something once, right before the given save (the first by default), and keeps what a failed save threw.</summary>
+    private sealed class BeforeSave(Func<Task> act, int onSave = 1) : SaveChangesInterceptor
     {
+        private int saves;
+
         public bool Ran { get; private set; }
 
         public Exception? Failure { get; private set; }
@@ -230,7 +271,7 @@ public sealed class TrainingRaceTests : IDisposable
         public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
-            if (!Ran)
+            if (!Ran && ++saves == onSave)
             {
                 Ran = true;
                 await act();

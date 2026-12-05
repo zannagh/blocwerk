@@ -45,5 +45,27 @@ public class TrainingBundle
     /// <summary>When an administrator turned it down; it can still be approved later.</summary>
     public DateTimeOffset? RejectedAt { get; set; }
 
+    /// <summary>The administrator who kept it out. Not a foreign key, like <see cref="ApprovedByUserId"/>.</summary>
+    public Guid? RejectedByUserId { get; set; }
+
     public DateTimeOffset? WithdrawnAt { get; set; }
+
+    // The source statement as it was confirmed with this version, for the administrator who decides on it. The owner may
+    // change the project's statement for a later version; this one stays. Cleared by a withdrawal.
+
+    [MaxLength(20)]
+    public string? Source { get; set; }
+
+    /// <summary>Who gave permission: server side only, never in bundle.json.</summary>
+    [MaxLength(1000)]
+    public string? RightsDetail { get; set; }
+
+    [MaxLength(100)]
+    public string? LicenceName { get; set; }
+
+    [MaxLength(4000)]
+    public string? LicenceText { get; set; }
+
+    [MaxLength(300)]
+    public string? AuthorCredit { get; set; }
 }

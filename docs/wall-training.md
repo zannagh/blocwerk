@@ -75,7 +75,7 @@ Next to the holds, the project page has an area layer (the **Areas** tab). One d
 - Checked: whole image checked (outside ignored parts), inside a checked area, or edited by the person. An untouched detection with nothing said is not checked; a deleted detection is listed as a known wrong one.
 - Confirm is refused without a complete source statement, with nothing checked, with an outline off the photo, or from a page whose labels were saved meanwhile. It warns about blur, unchecked detections and a photo less than half checked.
 - Name and source change only on a draft. **Edit labels** opens a new draft; the confirmed versions stay. The next confirm is the next version.
-- Nothing enters training until an instance administrator approves that very version.
+- Nothing enters training until an instance administrator approves that very version: **Administration → Wall Training** lists the versions waiting, with the bundle image (people already grey) and the source statement as it was confirmed with that version, including who gave permission (kept on the server, never in the bundle). *Approve for training* or *Do not use*; either can be changed later, and a withdrawn version is out of reach. Administrators see neither drafts nor who uploaded.
 
 ## Withdrawing
 

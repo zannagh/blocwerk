@@ -66,7 +66,13 @@ public static class BundleZip
             stream.CopyTo(copy);
             return copy.ToArray();
         });
-        var manifest = JsonSerializer.Deserialize<Dictionary<string, BundleManifestEntry>>(files[ManifestEntry], Json)!;
+        if (!files.TryGetValue(ManifestEntry, out var manifestBytes))
+        {
+            throw new InvalidDataException("The bundle has no manifest.");
+        }
+
+        var manifest = JsonSerializer.Deserialize<Dictionary<string, BundleManifestEntry>>(manifestBytes, Json)
+            ?? throw new InvalidDataException("The bundle's manifest is empty.");
         foreach (var (name, expected) in manifest)
         {
             if (!files.TryGetValue(name, out var bytes) || Convert.ToHexStringLower(SHA256.HashData(bytes)) != expected.Sha256 || bytes.LongLength != expected.Size)
