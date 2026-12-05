@@ -15,14 +15,15 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>
-/// The wall settings' "3D scan updates" switch and danger zone for the companion app, through the web's own service calls:
-/// <see cref="IWallUpdateModeService"/> for the mode (admins), <see cref="IWallScanService"/> for the scan list (admins)
+/// The former "3D scan updates" switch, the scan list and the danger zone for the companion app, through the web's own
+/// service calls: <see cref="IWallUpdateModeService"/> for the mode (admins; every wall takes scans, so it always reads Scan
+/// and setting it changes nothing, kept for the released app 0.2), <see cref="IWallScanService"/> for the scan list (admins)
 /// and the removal of a received scan (administrators of the installation), <see cref="IWallService.DeleteWallAsync"/>
 /// for deleting the wall (the owner only, with its name typed again, as the web's confirmation asks).
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. A wall the caller is not a member of answers a bare 404; a member without the
-/// role gets 403 <c>{ message }</c>. Setting the mode and deleting are absolute, so a retry is harmless.
+/// role gets 403 <c>{ message }</c>. Setting the mode changes nothing and deleting is absolute, so a retry is harmless.
 /// </remarks>
 [ApiController]
 [Route("api/v1/walls/{wallId:guid}")]
@@ -65,7 +66,10 @@ public sealed class DeviceWallAdminController : ControllerBase
         return await RunAsync(async () => Ok(await ViewAsync(await modes.GetAsync(wallId), wallId, ct)));
     }
 
-    /// <summary>Sets the update mode (Panels or Scan); back to Panels is refused once a scan has been applied.</summary>
+    /// <summary>
+    /// Kept for the released app (0.2): accepts Panels or Scan, checks the caller as before, changes nothing and answers as
+    /// <c>GET</c> (Scan, with the way back open). Every wall takes scans.
+    /// </summary>
     [HttpPut("scan-mode")]
     [DeviceKeyWriteRateLimit]
     public async Task<IActionResult> SetScanMode(Guid wallId, [FromBody] SetScanModeRequest request, CancellationToken ct)

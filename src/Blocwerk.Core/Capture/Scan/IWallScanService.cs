@@ -6,8 +6,7 @@ namespace Blocwerk.Core.Capture.Scan;
 /// <summary>
 /// Receiving an iPhone scan package (companion app): begin with the manifest, put each missing file, commit. Re-running
 /// any call is safe; a re-run begin answers with only the files still missing. Only the wall's owner, admins and
-/// moderators, and administrators of the installation, may upload; never from a kiosk. Begin, put and commit take a
-/// package only while the wall has "3D scan updates" on. Throws
+/// moderators, and administrators of the installation, may upload; never from a kiosk. Every wall takes scans. Throws
 /// <see cref="ScanUploadException"/> for a refusal and <see cref="UnauthorizedAccessException"/> for a caller who may not.
 /// </summary>
 public interface IWallScanService
