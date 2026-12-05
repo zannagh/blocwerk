@@ -14,12 +14,16 @@ namespace Blocwerk.Core.Capture.ScanImport;
 /// <summary>
 /// EXPERIMENTAL. Takes the photos of a processed 3D scan as an UPDATE of the wall itself (unlike
 /// <see cref="ScanPipelineImporter"/>, which copies the wall): they are staged as the next generation and the normal
-/// confirm screen opens on them. Nothing goes live before a person applies it. Needs the wall's scan setting. When the
+/// confirm screen opens on them. Nothing goes live before a person applies it. Needs the wall's scan setting. The scan's
+/// cleaned point cloud, when the pipeline wrote one, is kept with the scan first (<see cref="ScanPointCloud"/>). When the
 /// pipeline wrote a <c>viewer/</c> folder, its zoom tiles, cameras and mesh are staged with the update
 /// (<see cref="ScanViewerImporter"/>).
 /// </summary>
 public sealed class ScanUpdateImporter(
-    IDbContextFactory<BlocwerkDbContext> dbContextFactory, WallRefreshQueue queue, ScanViewerImporter viewerImporter)
+    IDbContextFactory<BlocwerkDbContext> dbContextFactory,
+    WallRefreshQueue queue,
+    ScanViewerImporter viewerImporter,
+    ScanPointCloud pointCloud)
 {
     /// <summary>Stages the scan in <paramref name="root"/> on the wall and opens its update run; returns the run's id.</summary>
     public async Task<Guid> ImportAsync(
@@ -43,11 +47,17 @@ public sealed class ScanUpdateImporter(
 
         var panels = LoadPanels(root, model, photos);
 
-        // Read and checked whole before staging, so a broken viewer folder stages nothing.
+        // Read and checked whole before anything is stored, so a broken viewer folder or cloud stages nothing.
         var viewer = ScanViewerFolder.Load(root);
         if (viewer is not null)
         {
             ScanViewerPhotoCheck.EnsureMatches(viewer, panels);
+        }
+
+        // The cloud is the scan's own, whatever becomes of the update.
+        if (await pointCloud.CheckAsync(root, wallId, ct) is { } cloud)
+        {
+            await pointCloud.StoreAsync(cloud, ct);
         }
 
         await bigUpdate.StageScanAsync(wallId, panels, model.Id);

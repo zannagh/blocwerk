@@ -46,11 +46,15 @@ public static class ScanUploadRetention
         return outcome;
     }
 
-    /// <summary>True for a scan past its upload: its capture exists and is no draft.</summary>
+    /// <summary>
+    /// True for a scan past its upload (its capture exists and is no draft), and for any scan that holds its cleaned point
+    /// cloud: that is kept for good.
+    /// </summary>
     private static async Task<bool> IsKeptAsync(RootDbContextFactory dbContextFactory, Guid scanId, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
-        return await db.WallCaptures.AnyAsync(c => c.Id == scanId && c.Status != WallCaptureStatus.Draft, ct);
+        return await db.WallCaptures.AnyAsync(c => c.Id == scanId && c.Status != WallCaptureStatus.Draft, ct)
+            || await db.WallScans.AnyAsync(s => s.CaptureId == scanId && s.PointCloudPath != null, ct);
     }
 
     private static async Task<RetentionOutcome> RemoveAsync(
