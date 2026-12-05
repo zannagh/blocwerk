@@ -106,7 +106,14 @@ public sealed class ChangeJournalAdminService(
             }
         }
 
-        var report = await replayer.ImportReplayAsync(package, dryRun, force, ct);
+        // What the row checks cannot see, read before anything is written (informational; never refuses).
+        List<ChangeJournalPreflightIssue> preflight;
+        await using (var db = rootFactory.CreateDbContext())
+        {
+            preflight = await ChangeJournalPreflight.RunAsync(db, package, ct);
+        }
+
+        var report = await replayer.ImportReplayAsync(package, dryRun, force, ct) with { Preflight = preflight };
         logger.LogInformation(
             "Journal replay of {BatchCount} batch(es) by {UserId}: dryRun={DryRun}, force={Force}, applied={Applied}, conflicts={Conflicts}, fatal={Fatal}, replayBatch={ReplayBatchId}",
             package.Batches.Count, userId, dryRun, force, report.Applied,
