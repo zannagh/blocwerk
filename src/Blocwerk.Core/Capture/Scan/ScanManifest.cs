@@ -68,6 +68,12 @@ public sealed record ScanManifest
     public IReadOnlyList<ScanFileEntry>? Files { get; init; }
 
     /// <summary>
+    /// Optional: the photos taken with the scan (<c>photos/</c> files, listed in <see cref="Files"/>) and the panel each
+    /// shows, when the app knows it; a panel left out is set later on the web.
+    /// </summary>
+    public IReadOnlyList<ScanPanelPhoto>? PanelPhotos { get; init; }
+
+    /// <summary>
     /// Optional: the raw streams in <c>raw/</c> (IMU, session events, mesh anchor changes). Uploaded and hash-checked like
     /// <see cref="Files"/>; nothing else in the manifest has to name them.
     /// </summary>

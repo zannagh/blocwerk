@@ -345,7 +345,7 @@ these routes take it when it may write. For the wall's owner, admins and moderat
 | Route | Body | Answer |
 | --- | --- | --- |
 | `POST /api/walls/{w}/scans` | `manifest.json` (`application/json`, ≤ 64 MiB), stored as sent | `{ scanId, wallId, status, stage, missing[], totalFiles, totalBytes, receivedBytes }` |
-| `PUT /api/walls/{w}/scans/{scanId}/files/{name}` | one file of `files` or `rawFiles`, raw; optional `X-Content-SHA256` | `{ scanId, name, bytes, status }`; 422 wrong bytes or hash |
+| `PUT /api/walls/{w}/scans/{scanId}/files/{name}` | one file of `files` or `rawFiles` (photos with the scan included), raw; optional `X-Content-SHA256` | `{ scanId, name, bytes, status }`; 422 wrong bytes or hash |
 | `POST /api/walls/{w}/scans/{scanId}/commit` | `{}` (`application/json`) | the state, `received`; 409 with the missing files |
 | `GET /api/walls/{w}/scans/{scanId}` | none | the state |
 
