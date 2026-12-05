@@ -324,7 +324,7 @@ The native wall settings pages call the web settings card's own service calls. *
 
 ## 3D scan updates and deleting a wall
 
-The settings' "3D scan updates" switch and the danger zone call the web's own services. **Device key only**, `no-store`, and refusals are `{ message }`. A wall the caller is not a member of is a bare 404.
+The former "3D scan updates" switch, the scan list and the danger zone call the web's own services. **Device key only**, `no-store`, and refusals are `{ message }`. A wall the caller is not a member of is a bare 404.
 
 | Route | Who | Body | Answer |
 | --- | --- | --- | --- |
@@ -333,7 +333,7 @@ The settings' "3D scan updates" switch and the danger zone call the web's own se
 | `DELETE /api/v1/walls/{w}/scans/{scanId}` | administrators of the installation | none | 204 |
 | `DELETE /api/v1/walls/{w}` | the wall's **owner** | `{ confirmName }` | 204 |
 
-- **The switch.** "3D scan updates" is `mode`: `Scan` is on, `Panels` (the default) is off. Only a wall with it on takes 3D scan packages. It goes through `IWallUpdateModeService`, and the scan list through `IWallScanService.ListAsync` (the ten most recent scans, newest first). Once a scan has been applied to the wall, going back to `Panels` is a 409 with the service's message; `canSwitchToPanels` says so beforehand. An unknown mode is a 400.
+- **The former switch.** Every wall takes 3D scan packages now, so there is nothing to switch. `GET` always answers `mode: "Scan"` and `canSwitchToPanels: true`; `PUT` checks the caller as before, accepts `Panels` or `Scan`, changes nothing and answers the same. The routes stay for the released app (0.2). An unknown mode is still a 400. The scan list comes from `IWallScanService.ListAsync` (the ten most recent scans, newest first).
 - **Removing a scan.** This calls `IWallScanService.DeleteAsync`, for administrators of the installation only (`mayDeleteScans`). A wall member who isn't one gets 403, and anyone else 404. A refusal that lands between the check and the delete (a demotion, a kiosk session) is also a 403. Only a received scan can be removed: an open upload is a 409, and an unknown scan is a 404 `{ message }`. The same delete under `/api/walls/{w}/scans/{id}` stays as it was; this route is its device-key alias.
 - **Deleting the wall.** This calls `IWallService.DeleteWallAsync`. The web shows the button to admins, but the service deletes only for the owner, so this route is for the owner only: another admin gets 403. `confirmName` must equal the wall's name, compared exactly (case included) after trimming surrounding spaces on both, as the web's confirmation field does; otherwise it is a 400 and nothing is deleted. The web now shows the danger card to the owner only; other admins leave the wall instead. Leaving a wall and removing a member are `POST /api/v1/walls/{w}/leave` and `DELETE /api/v1/walls/{w}/members/{userId}`, in their own PR.
 
@@ -349,9 +349,8 @@ these routes take it when it may write. For the wall's owner, admins and moderat
 | `POST /api/walls/{w}/scans/{scanId}/commit` | `{}` (`application/json`) | the state, `received`; 409 with the missing files |
 | `GET /api/walls/{w}/scans/{scanId}` | none | the state |
 
-Refusals here are `{ message, problems[] }`. All of them are 409 while the wall's "3D scan updates" switch is off. A
-package is at most 14 GiB (files and raw files together). Moderators may upload but cannot read the switch (`scan-mode`
-is for admins): they learn it from the 409.
+Refusals here are `{ message, problems[] }`. Every wall takes scans; there is no switch to turn on first. A
+package is at most 14 GiB (files and raw files together).
 
 ## Wall activity, leaderboard, temperature and look-over
 
