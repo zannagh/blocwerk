@@ -30,4 +30,12 @@ public sealed record UpdateDiagnostics(
 
     /// <summary>Gets when it was written.</summary>
     public DateTimeOffset? WrittenAt { get; init; }
+
+    /// <summary>The same diagnostics with the scan check's objections on the old holds they concern.</summary>
+    /// <param name="objections">The objections by old hold id.</param>
+    /// <returns>The diagnostics.</returns>
+    public UpdateDiagnostics WithScanObjections(IReadOnlyDictionary<Guid, ScanObjectionDiagnostics> objections) =>
+        objections.Count == 0
+            ? this
+            : this with { OldHolds = OldHolds.Select(h => objections.TryGetValue(h.OldHoldId, out var o) ? h with { ScanObjection = o } : h).ToList() };
 }

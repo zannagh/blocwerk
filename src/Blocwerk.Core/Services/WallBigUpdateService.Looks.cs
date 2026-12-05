@@ -140,6 +140,7 @@ public partial class WallBigUpdateService
             HoldLookCheck.SameKind(oldById[p.OldHoldId].FingerprintJson, stagedById[p.NewHoldId].FingerprintJson, moveOptions))).ToList();
         looks.Pairs.AddRange(judged);
         looks.Spots.AddRange(missing.Select((id, i) => new JudgedSpot(id, panel, scores[pairs.Count + i], frame.RadiusPx(oldById[id]))));
+        looks.Nearest.AddRange(NearestDetection.Of(missing, warp, panel.Staged, newSize, id => frame.RadiusPx(oldById[id])));
 
         bool LowAt(int i) => scores[i] is { } s && HoldLookCheck.Judge(s, moveOptions) == HoldLook.Replaced;
         var low = Enumerable.Range(0, pairs.Count).Where(LowAt).ToList();

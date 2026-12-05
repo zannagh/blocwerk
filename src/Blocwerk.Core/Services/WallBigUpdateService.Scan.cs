@@ -71,13 +71,33 @@ public partial class WallBigUpdateService
         var sizes = await LoadStagedPhotoSizesAsync(db, panels);
         var links = (await db.HoldLinks.AsNoTracking().Where(l => l.WallId == wall.Id && l.Kind == HoldLinkKind.Same)
             .Select(l => new { l.HoldAId, l.HoldBId }).ToListAsync()).Select(l => (l.HoldAId, l.HoldBId));
-        var asked = ScanObjections.Find(
-            pairs,
-            comparable ? OldSpots(session.Carryover.Select(p => holds[p.OldHoldId])) : new Dictionary<Guid, ScanSpot>(),
-            comparable ? NewSpots(holds.Values.Where(h => h.WallPanelId is { } p && panels.Contains(p)), sizes) : new Dictionary<Guid, ScanSpot>(),
-            links);
+        var oldSpots = comparable ? OldSpots(session.Carryover.Select(p => holds[p.OldHoldId])) : new Dictionary<Guid, ScanSpot>();
+        var newSpots = comparable ? NewSpots(holds.Values.Where(h => h.WallPanelId is { } p && panels.Contains(p)), sizes) : new Dictionary<Guid, ScanSpot>();
+        var asked = ScanObjections.Find(pairs, oldSpots, newSpots, links);
         logger.LogInformation("Scan update of wall {WallId}: {Linked} pairs stand, {Asked} are asked about", wall.Id, session.Carryover.Count - asked.Count, asked.Count);
-        return Apart(session, asked);
+        var apart = Apart(session, asked);
+
+        // Diagnostics only: which rule asked, with its numbers; the objections above are not changed by it.
+        return session.Diagnostics is null ? apart : apart with { Diagnostics = session.Diagnostics.WithScanObjections(Objections(session, asked, pairs, oldSpots, newSpots, links)) };
+    }
+
+    private static Dictionary<Guid, Refresh.Diagnostics.ScanObjectionDiagnostics> Objections(
+        BigUpdateSession session,
+        IReadOnlyList<ScanProposal> asked,
+        IReadOnlyList<ScanPair> pairs,
+        IReadOnlyDictionary<Guid, ScanSpot> oldSpots,
+        IReadOnlyDictionary<Guid, ScanSpot> newSpots,
+        IEnumerable<(Guid A, Guid B)> links)
+    {
+        var objections = (session.ScanProposals ?? [])
+            .GroupBy(p => p.OldId)
+            .ToDictionary(g => g.Key, g => Refresh.Diagnostics.ScanObjectionDiagnostics.RuleOnly(g.First().Reason, g.First().Confidence));
+        foreach (var (oldId, facts) in ScanObjectionMeasure.Of(asked, pairs, oldSpots, newSpots, links))
+        {
+            objections[oldId] = Refresh.Diagnostics.ScanObjectionDiagnostics.From(facts);
+        }
+
+        return objections;
     }
 
     private static BigUpdateSession Apart(BigUpdateSession session, IReadOnlyList<ScanProposal> asked)

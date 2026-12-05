@@ -34,7 +34,7 @@ internal static class UpdateDiagnosticsReasons
         }
 
         var outcome = hold.NotFoundOutcome is { } o ? $"; boulders marked for review ({o})" : string.Empty;
-        return Kept(hold, thresholds) + outcome;
+        return (hold.ScanObjection is { } asked ? Asked(asked) : Kept(hold, thresholds) + Near(hold.NearestDetection)) + outcome;
     }
 
     private static string Linked(CandidateDiagnostics? c, IReadOnlyDictionary<string, double> t)
@@ -71,6 +71,26 @@ internal static class UpdateDiagnosticsReasons
 
         return "kept in place: a pair survived the matching but the quick review did not use it";
     }
+
+    /// <summary>The scan check's question, with the numbers its rule weighed.</summary>
+    private static string Asked(ScanObjectionDiagnostics o)
+    {
+        var numbers = new[]
+        {
+            o.Confidence is { } c ? $"matcher confidence {Num(c)}{(o.Sure == false ? " (unsure)" : string.Empty)}" : null,
+            o.ColourDistance is { } colour ? $"colour distance {Num(colour)}" : null,
+            o.SpotOffsetMm is { } spot ? $"{Num(spot)} mm from the expected spot" : null,
+            o.SizeRatio is { } size ? $"size ratio {Num(size)}" : null,
+            o.TwinsApartMm is { } apart ? $"its twin's pick {Num(apart)} mm away" : null,
+        }.OfType<string>();
+        return $"kept in place: the scan check asked about the pair ({o.Rule}: {string.Join(", ", numbers)})";
+    }
+
+    /// <summary>For a hold the matcher proposed nothing for: the nearest detection and what became of it.</summary>
+    private static string Near(NearestDetectionDiagnostics? n) =>
+        n is null
+            ? string.Empty
+            : $"; nearest detection {Short(n.DetectionId)} {Num(n.DistancePx)} px from its spot (its radius {Num(n.OldRadiusPx)} px), {n.Status}";
 
     private static string Num(double? value) => value is { } v ? v.ToString("0.###", CultureInfo.InvariantCulture) : "n/a";
 
