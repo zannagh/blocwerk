@@ -47,7 +47,11 @@ public class WallRefreshPageSourceTests
         // Only a session no open "Update wall" run owns: the run's own session must not be offered to finish or discard.
         var open = markup.IndexOf("@if (_openStepByStep)", StringComparison.Ordinal);
         Assert.True(open > 0 && markup.IndexOf(">Continue the step-by-step update</button>", open, StringComparison.Ordinal) > open);
-        Assert.Contains("_openStepByStep = _openUpdate is { } open && !Blocwerk.Core.Refresh.RefreshSessionOwnership.Owns(", markup, StringComparison.Ordinal);
+        Assert.Contains("_openStepByStep = await StepByStepUpdateProbe.IsStepByStepAsync(", markup, StringComparison.Ordinal);
+
+        // The run is read on its own: on the wall tablet (or when the read fails) the open session and its notice stay.
+        var probe = markup.IndexOf("StepByStepUpdateProbe.IsStepByStepAsync(", StringComparison.Ordinal);
+        Assert.True(markup.IndexOf("KioskContext.IsKiosk", probe, StringComparison.Ordinal) > probe);
         var delete = markup.IndexOf("Label=\"Delete Wall\"", StringComparison.Ordinal);
         var deleteCard = markup.IndexOf("<LazySettingsCard Title=\"Delete this wall\"", StringComparison.Ordinal);
         var lastCard = markup.IndexOf("<LazySettingsCard Title=\"Kiosk Registration\"", StringComparison.Ordinal);
