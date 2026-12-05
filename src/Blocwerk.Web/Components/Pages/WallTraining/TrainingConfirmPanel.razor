@@ -1,0 +1,107 @@
+@* Confirm: freezes the saved labels as the next version. The check runs first and says what blocks it and what to know. *@
+@using Blocwerk.Core.WallTraining
+@using Blocwerk.Core.WallTraining.Bundles
+@inject ITrainingBundleService Bundles
+@using Microsoft.Extensions.Logging
+@inject ILogger<TrainingConfirmPanel> Logger
+
+<div class="settings-panel confirm-panel">
+    <h2>Confirm</h2>
+    <p>Confirming freezes these labels as a version. An administrator looks at each version before it is used for training.
+        You can withdraw it later; a model already trained cannot forget it.</p>
+
+    @if (Blocked is not null)
+    {
+        <p class="bw-anon-notice">@Blocked</p>
+    }
+    else if (check is null)
+    {
+        <button class="btn-secondary" @onclick="CheckAsync">Check before confirming</button>
+    }
+    else
+    {
+        <p class="summary">@check.Holds holds, @check.CheckedHolds checked, @check.Rejected detections deleted.</p>
+        @if (check.Blocks.Count > 0)
+        {
+            <ul class="blocks">
+                @foreach (var block in check.Blocks)
+                {
+                    <li>@block</li>
+                }
+            </ul>
+        }
+
+        @if (check.Warnings.Count > 0)
+        {
+            <ul class="warnings">
+                @foreach (var warning in check.Warnings)
+                {
+                    <li>@warning</li>
+                }
+            </ul>
+        }
+
+        <button class="btn-secondary" @onclick="CheckAsync">Check again</button>
+        @if (check.CanConfirm)
+        {
+            <button class="apikey-btn" disabled="@confirming" @onclick="ConfirmAsync">Confirm</button>
+        }
+    }
+
+    @if (message is not null)
+    {
+        <p role="status">@message</p>
+    }
+</div>
+
+@code {
+    private TrainingConfirmCheck? check;
+    private string? message;
+    private bool confirming;
+
+    [Parameter, EditorRequired]
+    public Guid ProjectId { get; set; }
+
+    /// <summary>The draft stamp the page shows; confirm is refused when the labels were saved since.</summary>
+    [Parameter]
+    public int Stamp { get; set; }
+
+    /// <summary>Why confirm cannot be offered now (unsaved changes), or null.</summary>
+    [Parameter]
+    public string? Blocked { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnConfirmed { get; set; }
+
+    private async Task CheckAsync()
+    {
+        message = null;
+        check = await Bundles.CheckAsync(ProjectId);
+        message = check is null ? "This photo cannot be confirmed now." : null;
+    }
+
+    private async Task ConfirmAsync()
+    {
+        confirming = true;
+        try
+        {
+            var version = await Bundles.ConfirmAsync(ProjectId, Stamp);
+            check = null;
+            await OnConfirmed.InvokeAsync(version);
+        }
+        catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
+        {
+            message = ex.Message;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Another page confirmed or withdrew at the same moment, or the photo could not be read: say so, keep the page.
+            Logger.LogWarning(ex, "Confirming training project {ProjectId} failed.", ProjectId);
+            message = "Confirming did not work. Reload the page and try again.";
+        }
+        finally
+        {
+            confirming = false;
+        }
+    }
+}

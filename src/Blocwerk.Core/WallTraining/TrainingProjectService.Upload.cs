@@ -5,6 +5,7 @@ using System.Data;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.WallTraining;
@@ -103,7 +104,7 @@ public sealed partial class TrainingProjectService
     private static async Task EnsureNewPhotoAsync(BlocwerkDbContext db, Guid userId, string hash, CancellationToken ct)
     {
         var existing = await db.TrainingProjects
-            .Where(p => p.OwnerUserId == userId && p.ImageHash == hash)
+            .Where(p => p.OwnerUserId == userId && p.ImageHash == hash && p.State != TrainingProjectState.Withdrawn)
             .Select(p => p.Title)
             .FirstOrDefaultAsync(ct);
         if (existing is not null)

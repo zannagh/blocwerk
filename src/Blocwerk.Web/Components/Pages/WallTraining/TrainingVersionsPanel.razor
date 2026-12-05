@@ -1,0 +1,96 @@
+@* The confirmed versions of a training photo, with editing again and withdrawing. *@
+@using Blocwerk.Core.Enums
+@using Blocwerk.Core.WallTraining
+@using Blocwerk.Core.WallTraining.Bundles
+@inject ITrainingBundleService Bundles
+
+@if (versions.Count > 0)
+{
+    <div class="settings-panel versions-panel">
+        <h2>Versions</h2>
+        <ul class="versions">
+            @foreach (var version in versions)
+            {
+                <li @key="version.Id">
+                    <span>Version @version.Version, confirmed @version.ConfirmedAt.ToString("yyyy-MM-dd HH:mm")</span>
+                    <small>@StatusOf(version)</small>
+                </li>
+            }
+        </ul>
+
+        @if (State == TrainingProjectState.Withdrawn)
+        {
+            <p class="bw-anon-notice">Withdrawn. The photo and its versions are gone and leave every later download.</p>
+        }
+        else
+        {
+            @if (State == TrainingProjectState.Confirmed && Enabled)
+            {
+                <button class="btn-secondary" @onclick="EditAgainAsync">Edit labels</button>
+            }
+
+            @if (confirmingWithdraw)
+            {
+                <p>Withdraw for good? The photo and every version are removed now and left out of later downloads.</p>
+                <button class="apikey-btn" @onclick="WithdrawAsync">Yes, withdraw</button>
+                <button class="btn-secondary" @onclick="() => confirmingWithdraw = false">Cancel</button>
+            }
+            else
+            {
+                <button class="btn-secondary" @onclick="() => confirmingWithdraw = true">Withdraw</button>
+            }
+        }
+
+        @if (message is not null)
+        {
+            <p role="status">@message</p>
+        }
+    </div>
+}
+
+@code {
+    private IReadOnlyList<TrainingBundleItem> versions = [];
+    private bool confirmingWithdraw;
+    private string? message;
+
+    [Parameter, EditorRequired]
+    public Guid ProjectId { get; set; }
+
+    [Parameter]
+    public TrainingProjectState State { get; set; }
+
+    [Parameter]
+    public bool Enabled { get; set; }
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        versions = await Bundles.VersionsAsync(ProjectId);
+    }
+
+    private static string StatusOf(TrainingBundleItem version) =>
+        version.Withdrawn ? "withdrawn" : version.Approved ? "approved for training" : version.Rejected ? "not used for training" : "waiting for an administrator";
+
+    private async Task EditAgainAsync() => await ChangeAsync(() => Bundles.EditAgainAsync(ProjectId));
+
+    private async Task WithdrawAsync()
+    {
+        confirmingWithdraw = false;
+        await ChangeAsync(() => Bundles.WithdrawAsync(ProjectId));
+    }
+
+    private async Task ChangeAsync(Func<Task<bool>> change)
+    {
+        try
+        {
+            message = await change() ? null : "This photo can no longer be changed.";
+            await OnChanged.InvokeAsync();
+        }
+        catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
+        {
+            message = ex.Message;
+        }
+    }
+}

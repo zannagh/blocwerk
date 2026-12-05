@@ -35,6 +35,15 @@ public partial class TrainingLabelEditor
     [Inject]
     private ITrainingDraftService Drafts { get; set; } = default!;
 
+    /// <summary>Raised once a version was confirmed: the page shows the project's new state.</summary>
+    [Parameter]
+    public EventCallback OnConfirmed { get; set; }
+
+    private string? ConfirmBlocked =>
+        editor?.HasUnsavedChanges == true || areaEditor?.HasUnsavedChanges == true ? "Save your changes first."
+        : stale ? "Load the newest labels first."
+        : null;
+
     [Inject]
     private CircuitEditFlush EditFlush { get; set; } = default!;
 
@@ -186,6 +195,13 @@ public partial class TrainingLabelEditor
         // Called from the area editor through a plain delegate, so this page renders its message and count itself.
         StateHasChanged();
         return feedback.Accepted;
+    }
+
+    private async Task ConfirmedAsync(int version)
+    {
+        message = $"Version {version} confirmed.";
+        await OnConfirmed.InvokeAsync();
+        await LoadAsync();
     }
 
     private async Task ReloadAsync()

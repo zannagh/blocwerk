@@ -15,7 +15,11 @@ public partial class AccountDeletionService
             .Where(p => p.OwnerUserId == userId)
             .Select(p => new { p.ImageFile, p.PreviewFile })
             .ToListAsync(ct);
-        return rows.SelectMany(r => new[] { r.ImageFile, r.PreviewFile }).ToList();
+        var bundles = await db.TrainingBundles
+            .Where(b => b.Project.OwnerUserId == userId && b.File != string.Empty)
+            .Select(b => b.File)
+            .ToListAsync(ct);
+        return [.. rows.SelectMany(r => new[] { r.ImageFile, r.PreviewFile }), .. bundles];
     }
 
     private static async Task EraseWallTrainingAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct)
