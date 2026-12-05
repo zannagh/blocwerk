@@ -25,7 +25,7 @@
         var project = detail.Project;
         var editable = entry.Enabled && project.State != TrainingProjectState.Withdrawn;
         <h1>@project.Title</h1>
-        <img class="photo" src="/api/wall-training/projects/@project.Id/preview" alt="@project.Title" />
+        <TrainingLabelEditor ProjectId="project.Id" />
         <p class="facts">@project.ImageWidth &times; @project.ImageHeight pixels &middot; @project.State</p>
         @if (detail.Blurry)
         {

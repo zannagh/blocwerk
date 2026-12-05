@@ -1,0 +1,19 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Enums;
+
+namespace Blocwerk.Core.WallTraining;
+
+/// <summary>A project's labels as its owner edits them.</summary>
+/// <param name="Labels">The saved draft.</param>
+/// <param name="Stamp">Hand it back with the next save; a save made from an older stamp is refused.</param>
+/// <param name="Detection">How far the detector is.</param>
+/// <param name="DetectionError">Why detection failed, for the owner.</param>
+/// <param name="Editable">Whether the owner may change it now.</param>
+public sealed record TrainingDraft(
+    TrainingLabels Labels,
+    int Stamp,
+    TrainingDetectionState Detection,
+    string? DetectionError,
+    bool Editable);

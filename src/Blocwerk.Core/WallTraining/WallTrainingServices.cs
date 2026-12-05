@@ -19,6 +19,11 @@ public static class WallTrainingServices
         services.AddScoped<TrainingGate>();
         services.AddScoped<ITrainingAccessService, TrainingAccessService>();
         services.AddScoped<ITrainingProjectService, TrainingProjectService>();
+        services.AddScoped<ITrainingDraftService, TrainingDraftService>();
+        services.AddSingleton<TrainingDetectionRunner>();
+        services.AddSingleton<TrainingDetectionQueue>();
+        services.AddSingleton<ITrainingDetectionQueue>(sp => sp.GetRequiredService<TrainingDetectionQueue>());
+        services.AddHostedService(sp => sp.GetRequiredService<TrainingDetectionQueue>());
         return services;
     }
 }

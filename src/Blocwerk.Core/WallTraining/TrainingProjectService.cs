@@ -17,6 +17,7 @@ public sealed partial class TrainingProjectService(
     TrainingFileStore store,
     TrainingUploadSlots slots,
     ILogger<TrainingProjectService> logger,
+    ITrainingDetectionQueue? detections = null,
     TimeProvider? time = null) : ITrainingProjectService
 {
     private const double BlurryBelow = 40;
