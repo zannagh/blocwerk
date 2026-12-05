@@ -25,8 +25,14 @@ internal sealed class ScanViewImportWriter(ICaptureFileStore files)
     /// <summary>Gets the stored names of the replaced zooms' files, deleted once the import committed.</summary>
     public List<string> ReplacedFiles { get; } = [];
 
+    /// <summary>Gets the replaced files that could not be deleted after the commit (left to the orphan sweep).</summary>
+    public List<string> KeptReplacedFiles { get; } = [];
+
     /// <summary>Gets or sets a step run just before the rows commit (tests make it fail).</summary>
     internal Func<Task>? BeforeCommit { get; set; }
+
+    /// <summary>Gets or sets a step run once the commit is attempted (tests make the commit fail).</summary>
+    internal Func<Task>? DuringCommit { get; set; }
 
     /// <summary>Writes the added items; returns how many files were stored.</summary>
     /// <param name="db">A context on the target.</param>
@@ -57,11 +63,13 @@ internal sealed class ScanViewImportWriter(ICaptureFileStore files)
 
             // Past this point the rows may be committed: a client that goes away must not take the files with it.
             CommitAttempted = true;
-            await transaction.CommitAsync(CancellationToken.None);
-            foreach (var name in ReplacedFiles)
+            if (DuringCommit is { } failing)
             {
-                files.Delete(name);
+                await failing();
             }
+
+            await transaction.CommitAsync(CancellationToken.None);
+            DeleteReplaced();
 
             return written.Count;
         }
@@ -125,6 +133,25 @@ internal sealed class ScanViewImportWriter(ICaptureFileStore files)
         }
 
         return rows;
+    }
+
+    /// <summary>
+    /// Deletes the replaced zooms' files once the import committed. A file that cannot be deleted is kept for the orphan
+    /// sweep (no row points at it any more): the import itself is done.
+    /// </summary>
+    private void DeleteReplaced()
+    {
+        foreach (var name in ReplacedFiles)
+        {
+            try
+            {
+                files.Delete(name);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                KeptReplacedFiles.Add(name);
+            }
+        }
     }
 
     private void DeleteWritten()

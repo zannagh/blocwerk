@@ -106,6 +106,71 @@ public class ScanViewTransferTests
     }
 
     [Fact]
+    public async Task ACommitThatFails_IsReportedAsSuch_AndKeepsTheFiles()
+    {
+        using var s = await AppliedAsync();
+        var package = await ExportAsync(s);
+        await ForgetScanViewAsync(s);
+        var service = await ServiceAsync(s);
+        service.DuringCommit = () => throw new LostConnectionException();
+
+        var report = await service.ImportAsync(new MemoryStream(package), dryRun: false, default);
+
+        Assert.False(report.Applied);
+        Assert.StartsWith("The commit failed", Assert.Single(report.FatalErrors));
+        await using var db = s.Harness.CreateContext();
+        Assert.Empty(await db.WallScanFiles.ToListAsync());
+        Assert.NotEmpty(s.StoredFiles());
+    }
+
+    [Fact]
+    public async Task AFileOverTheLimit_RefusesThePackage()
+    {
+        using var s = await AppliedAsync();
+        var package = Rewrite(await ExportAsync(s), m => m with
+        {
+            Zooms = [m.Zooms[0] with { Files = [m.Zooms[0].Files[0] with { SizeBytes = ScanViewImportPlanner.MaxFileBytes + 1 }, .. m.Zooms[0].Files.Skip(1)] }],
+        });
+
+        var report = await (await ServiceAsync(s)).ImportAsync(new MemoryStream(package), dryRun: true, default);
+
+        Assert.Contains("larger than a scan view can be", Assert.Single(report.Items).Detail);
+    }
+
+    [Fact]
+    public async Task TooManyFiles_RefuseThePackage()
+    {
+        using var s = await AppliedAsync();
+        var package = Rewrite(await ExportAsync(s), m =>
+        {
+            var model = m.Zooms[0].Files[0];
+            var many = Enumerable.Range(0, ScanViewImportPlanner.MaxFiles + 1).Select(i => model with { Id = Guid.NewGuid(), Entry = $"files/{i}.webp" }).ToList();
+            return m with { Zooms = [m.Zooms[0] with { Files = many }] };
+        });
+
+        var report = await (await ServiceAsync(s)).ImportAsync(new MemoryStream(package), dryRun: true, default);
+
+        Assert.Contains("larger than a scan view can be", Assert.Single(report.Items).Detail);
+    }
+
+    [Fact]
+    public async Task AnEntryOfAnotherLength_IsRefused()
+    {
+        using var s = await AppliedAsync();
+        var package = Rewrite(await ExportAsync(s), m => m with
+        {
+            Zooms = [m.Zooms[0] with { Files = [m.Zooms[0].Files[0] with { SizeBytes = m.Zooms[0].Files[0].SizeBytes + 1 }, .. m.Zooms[0].Files.Skip(1)] }],
+        });
+        await ForgetScanViewAsync(s);
+
+        var report = await (await ServiceAsync(s)).ImportAsync(new MemoryStream(package), dryRun: false, default);
+
+        Assert.False(report.Applied);
+        Assert.Contains(report.Items, i => i is { Kind: "zoom", Outcome: ScanViewImportOutcome.Refused } && i.Detail!.Contains("size differs"));
+        await AssertNothingAsync(s);
+    }
+
+    [Fact]
     public async Task ANonAdmin_IsRefused()
     {
         using var s = await AppliedAsync();
