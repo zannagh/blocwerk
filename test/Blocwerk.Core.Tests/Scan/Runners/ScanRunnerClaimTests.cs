@@ -5,6 +5,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Runners;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Scan.Runners;
 
@@ -87,6 +88,39 @@ public class ScanRunnerClaimTests
         await f.Queue.FailAsync(runners["own"], job.Id, new RunnerFailure("out of memory", Retryable: false), None);
 
         Assert.Equal(0, f.Queue.ScanJobFiles.Count);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AScanThatWaitsAQuarterOfAnHour_TellsItsUploaderWhy(bool runnerOnline)
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerFixture.CreateAsync(h);
+        if (runnerOnline)
+        {
+            await RunnersAsync(f, "online");
+        }
+
+        await ScanJobSeed.AddAsync(f, h.WallId);
+
+        // Nobody claims: an own runner that is online and idle keeps the installation's fallback away.
+        f.Clock.Advance(GpuJobQueue.ScanRunnerWaitNotice + TimeSpan.FromMinutes(1));
+        await using (var db = h.CreateContext())
+        {
+            foreach (var runner in await db.GpuRunners.Where(r => r.LastSeenAt != null).ToListAsync())
+            {
+                runner.LastSeenAt = f.Clock.GetUtcNow();
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        await f.Queue.SweepAsync(None);
+        await f.Queue.SweepAsync(None);
+
+        await f.Push.Received(1).NotifyScanWaitingAsync(h.WallId, Arg.Any<Guid>(), runnerOnline, (int)GpuJobQueue.ScanRunnerWaitNotice.TotalMinutes);
+        await f.Push.DidNotReceive().NotifyNoRunnerAsync(Arg.Any<Guid>(), Arg.Any<Guid>());
     }
 
     /// <summary>

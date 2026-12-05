@@ -43,7 +43,7 @@ public sealed partial class GpuJobQueue
             return stage;
         }
 
-        await NotifyNoRunnerOnceAsync(db, job, ct);
+        await NotifyNoRunnerOnceAsync(db, job, null, ct);
         return stage.Replace(NoneOnline, NoneOnlineForADay, StringComparison.Ordinal);
     }
 
@@ -62,8 +62,11 @@ public sealed partial class GpuJobQueue
         return seen > job.CreatedAt ? seen : job.CreatedAt;
     }
 
-    /// <summary>Pushes the capture's creator, once per job: only the update that stamps <see cref="GpuJob.NoRunnerNotifiedAt"/> sends it.</summary>
-    private async Task NotifyNoRunnerOnceAsync(BlocwerkDbContext db, GpuJob job, CancellationToken ct)
+    /// <summary>
+    /// Pushes the capture's creator, once per job: only the update that stamps <see cref="GpuJob.NoRunnerNotifiedAt"/> sends
+    /// it. A scan job says what happened (<paramref name="scanRunnerOnline"/>: a runner is online but did not take it).
+    /// </summary>
+    private async Task NotifyNoRunnerOnceAsync(BlocwerkDbContext db, GpuJob job, bool? scanRunnerOnline, CancellationToken ct)
     {
         if (notifications is null || job.NoRunnerNotifiedAt is not null)
         {
@@ -83,6 +86,12 @@ public sealed partial class GpuJobQueue
         if (creator is { } userId)
         {
             logger.LogInformation("GPU job {JobId}: no 3D runner for a day; telling user {UserId}", job.Id, userId);
+            if (scanRunnerOnline is { } online)
+            {
+                await notifications.NotifyScanWaitingAsync(job.WallId, userId, online, (int)ScanRunnerWaitNotice.TotalMinutes);
+                return;
+            }
+
             await notifications.NotifyNoRunnerAsync(job.WallId, userId);
         }
     }

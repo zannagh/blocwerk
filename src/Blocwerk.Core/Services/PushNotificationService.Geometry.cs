@@ -70,4 +70,17 @@ public sealed partial class PushNotificationService
             .Where(m => m.WallId == wallId && m.Role == WallRole.Admin).Select(m => m.UserId)
             .Union(db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.OwnerId))
             .ToListAsync();
+
+    public Task NotifyScanWaitingAsync(Guid wallId, Guid userId, bool runnerOnline, int minutes) =>
+        GuardAsync(nameof(NotifyScanWaitingAsync), async db =>
+        {
+            var wallName = await WallNameAsync(db, wallId);
+            var body = runnerOnline
+                ? $"Your scan of {wallName} is waiting: a 3D runner is online but hasn't taken it for {minutes} minutes."
+                : $"Your scan of {wallName} is waiting: no 3D runner that processes scans has been online for {minutes} minutes. It goes on once one is.";
+            var payload = new PushPayload(Title: wallName, Body: body, Url: $"/walls/{wallId}", Tag: $"wall-scan-wait-{wallId}");
+
+            // Same opt-out bit as the model notice (WallModelReady).
+            await SendToUsersAsync([userId], payload, NotificationType.WallModelReady);
+        });
 }
