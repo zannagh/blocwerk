@@ -1,0 +1,52 @@
+.reviews {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+}
+
+.reviews li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.75rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
+}
+
+.reviews img {
+    width: 100%;
+    height: auto;
+    border-radius: 0.35rem;
+}
+
+.reviews dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.2rem 0.6rem;
+    margin: 0.5rem 0;
+}
+
+.reviews dt {
+    color: var(--text-secondary);
+}
+
+.reviews dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.licence {
+    white-space: pre-wrap;
+    max-height: 8rem;
+    overflow-y: auto;
+}
+
+.reviews button {
+    margin: 0.25rem 0.5rem 0.25rem 0;
+}
+
+@media (max-width: 640px) {
+    .reviews li {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

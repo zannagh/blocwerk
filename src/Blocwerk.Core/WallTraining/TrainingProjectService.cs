@@ -148,7 +148,7 @@ public sealed partial class TrainingProjectService(
         catch (DbUpdateConcurrencyException)
         {
             // Changed meanwhile (withdrawn, confirmed or renamed from another page): this change is not written.
-            return false;
+            throw new TrainingRefusedException(TrainingConflicts.Message);
         }
 
         return true;

@@ -45,7 +45,13 @@ public sealed class TrainingDetectionRunner(
             var photo = await store.Files.ReadAsync(imageFile, ct)
                 ?? throw new FileNotFoundException("The training photo is missing.", imageFile);
             var proposal = await ProposeAsync(photo, ct);
-            await StoreAsync(projectId, proposal, ct);
+
+            // A rename or source change saved meanwhile makes the first store lose its token: store again on fresh rows.
+            await TrainingConflicts.RetryOnceAsync(async () =>
+            {
+                await StoreAsync(projectId, proposal, ct);
+                return true;
+            });
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
