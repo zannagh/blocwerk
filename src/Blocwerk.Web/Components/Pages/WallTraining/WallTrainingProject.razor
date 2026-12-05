@@ -1,0 +1,137 @@
+@page "/wall-training/{ProjectId:guid}"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Blocwerk.Core.Enums
+@using Blocwerk.Core.WallTraining
+@inject ITrainingAccessService Access
+@inject ITrainingProjectService Projects
+@inject NavigationManager Navigation
+
+<PageTitle>Training photo - Blocwerk</PageTitle>
+
+<div class="wall-training">
+    <a href="/wall-training" class="back-link">&larr; Wall Training</a>
+
+    @if (loading)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (detail is null)
+    {
+        <p>There is no such project.</p>
+    }
+    else
+    {
+        var project = detail.Project;
+        var editable = entry.Enabled && project.State != TrainingProjectState.Withdrawn;
+        <h1>@project.Title</h1>
+        <img class="photo" src="/api/wall-training/projects/@project.Id/preview" alt="@project.Title" />
+        <p class="facts">@project.ImageWidth &times; @project.ImageHeight pixels &middot; @project.State</p>
+        @if (detail.Blurry)
+        {
+            <p class="bw-anon-notice">This photo looks blurred. A sharper one trains better.</p>
+        }
+
+        @foreach (var other in detail.Similar)
+        {
+            <p class="bw-anon-notice">Similar to your project <a href="/wall-training/@other.Id">@other.Title</a>.</p>
+        }
+
+        @if (!entry.Enabled)
+        {
+            <p class="bw-anon-notice">Wall Training is switched off for your account. You can still delete this project.</p>
+        }
+
+        @if (editable)
+        {
+            <div class="settings-panel">
+                <h2>Name</h2>
+                <input class="field" maxlength="200" @bind="title" aria-label="Name" />
+                <button class="apikey-btn" @onclick="RenameAsync">Save name</button>
+            </div>
+            <TrainingRightsForm Initial="TrainingRights.Of(project)" OnSave="SaveRightsAsync" />
+        }
+
+        @if (message is not null)
+        {
+            <p role="status">@message</p>
+        }
+
+        <div class="settings-panel">
+            <h2>Delete</h2>
+            <p>Removes the photo and everything labelled on it at once.</p>
+            @if (confirmingDelete)
+            {
+                <button class="apikey-btn" @onclick="DeleteAsync">Yes, delete it</button>
+                <button class="btn-secondary" @onclick="() => confirmingDelete = false">Cancel</button>
+            }
+            else
+            {
+                <button class="btn-secondary" @onclick="() => confirmingDelete = true">Delete project</button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private bool loading = true;
+    private bool confirmingDelete;
+    private TrainingEntry entry;
+    private TrainingProjectDetail? detail;
+    private string title = string.Empty;
+    private string? message;
+
+    [Parameter]
+    public Guid ProjectId { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        confirmingDelete = false;
+        message = null;
+        entry = await Access.MineAsync();
+        await LoadAsync();
+        loading = false;
+    }
+
+    private async Task LoadAsync()
+    {
+        detail = entry.Visible ? await Projects.GetAsync(ProjectId) : null;
+        title = detail?.Project.Title ?? string.Empty;
+    }
+
+    private Task RenameAsync() => ChangeAsync(() => Projects.RenameAsync(ProjectId, title), "Name saved.");
+
+    private Task SaveRightsAsync(TrainingRights rights) => ChangeAsync(() => Projects.SaveRightsAsync(ProjectId, rights), "Source saved.");
+
+    private async Task ChangeAsync(Func<Task<bool>> change, string done)
+    {
+        try
+        {
+            message = await change() ? done : "This project can no longer be changed.";
+            await LoadAsync();
+        }
+        catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
+        {
+            message = ex.Message;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        try
+        {
+            await Projects.DeleteAsync(ProjectId);
+            Navigation.NavigateTo("/wall-training");
+        }
+        catch (Exception ex) when (ex is TrainingRefusedException or UnauthorizedAccessException)
+        {
+            confirmingDelete = false;
+            message = ex.Message;
+        }
+        catch (Exception ex) when (ex is IOException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            confirmingDelete = false;
+            message = "The project could not be deleted. Try again.";
+        }
+    }
+}

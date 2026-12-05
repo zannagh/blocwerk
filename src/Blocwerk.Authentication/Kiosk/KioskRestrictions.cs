@@ -97,6 +97,10 @@ public static class KioskRestrictions
         // that — it is authority over every wall and every user in the installation.
         "/administration",
 
+        // Wall Training is a person's own photos and a rights statement in their name: never from a tablet. Its pages are
+        // refused by not being allowed; its routes sit under the allowed /api prefix, so they are refused here.
+        "/api/wall-training",
+
         // Approving a device pairing, which mints a kiosk key: a credential that outlives the
         // session. /kiosk is an allowed PREFIX, so without this entry the middleware waves the page
         // through and the route gate is the only thing refusing it. Both refuse it now — the gate
@@ -313,6 +317,11 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Administration.DbStats",
         "Blocwerk.Web.Components.Pages.Administration.Jobs",
         "Blocwerk.Web.Components.Pages.Administration.Runners",
+        "Blocwerk.Web.Components.Pages.Administration.WallTrainingAdmin",
+
+        // A person's own training photos, with a rights statement made in their name.
+        "Blocwerk.Web.Components.Pages.WallTraining.WallTrainingList",
+        "Blocwerk.Web.Components.Pages.WallTraining.WallTrainingProject",
 
         // Creating an account, and resetting the password of an existing one, from a public tablet.
         "Blocwerk.Web.Components.Pages.Signup",
