@@ -59,14 +59,18 @@ public readonly record struct TriageSwap(Guid DetectionId, Guid? OldHoldId);
 public readonly record struct TriageSpot(double X, double Y, double RadiusPx);
 
 /// <summary>
-/// A detection the triage discarded as inside an old hold no detection carries, but which looks like that hold found
-/// again: at its spot, of about its size and colour, and the old photo shows the same there. The session links it to the
-/// old hold, or asks when boulders use that hold.
+/// A detection the triage discarded as inside an old hold no detection carries, but which may be that hold found again: at
+/// its spot, of about its size and colour. The session links it to the old hold when the old photo also shows the same
+/// there, or asks (whatever the old photo says) when boulders use that hold.
 /// </summary>
 /// <param name="DetectionId">The staged detection.</param>
 /// <param name="OldHoldId">The old hold it lies in.</param>
-/// <param name="Score">The old photo's presence score at the spot (the same from <see cref="NewHoldTriage.SameAsOldScore"/>).</param>
-public readonly record struct TriageFit(Guid DetectionId, Guid OldHoldId, double Score);
+/// <param name="Score">The old photo's presence score at the spot (the same from <see cref="NewHoldTriage.SameAsOldScore"/>); null when not asked.</param>
+public readonly record struct TriageFit(Guid DetectionId, Guid OldHoldId, double? Score)
+{
+    /// <summary>Whether the old photo shows the same at the spot.</summary>
+    public bool LooksSame => Score >= NewHoldTriage.SameAsOldScore;
+}
 
 /// <summary>
 /// The triage's outcome for the session: default discards, the kept new holds the 3D model also sees, and the evidence

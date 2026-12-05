@@ -10,7 +10,8 @@ namespace Blocwerk.Core.Tests.Triage;
 
 /// <summary>
 /// A detection dropped as inside an old hold that no detection carries may be that hold found again: at its spot, of about
-/// its size and colour, and the old photo shows the same there. The triage still drops it and reports the fit.
+/// its size and colour. The triage still drops it and reports the fit with what the old photo says there; the session
+/// decides how much that counts (off boulders it must look the same, on a boulder hold a person decides).
 /// </summary>
 public class NewHoldTriageFitTests
 {
@@ -30,15 +31,29 @@ public class NewHoldTriageFitTests
 
         Assert.Equal(NewHoldDiscardReason.InsideCarriedHold, result[detection.Id]);
         Assert.Equal([new TriageFit(detection.Id, oldId, 0.9)], fits);
+        Assert.True(fits[0].LooksSame);
     }
 
     [Theory]
-    [InlineData("the old photo shows something else")]
+    [InlineData(0.5)]
+    [InlineData(null)]
+    public void AFitTheOldPhotoDoesNotConfirm_IsReportedWithWhatItSays(double? score)
+    {
+        var oldId = Guid.NewGuid();
+        var detection = new TriageCandidate(Guid.NewGuid(), 2010, 1505, 50, Confident: true, Lab: Orange);
+        var fits = new List<TriageFit>();
+
+        NewHoldTriage.Classify(Input(detection, Old(oldId)), score is { } s ? Presence(s) : null, [], fits);
+
+        Assert.Equal([new TriageFit(detection.Id, oldId, score)], fits);
+        Assert.False(fits[0].LooksSame);
+    }
+
+    [Theory]
     [InlineData("too far from the old hold's spot")]
     [InlineData("a small part of the hold")]
     [InlineData("a hold found again, not a kept one")]
     [InlineData("no colour")]
-    [InlineData("no old photo")]
     public void ADetectionThatDoesNotFit_IsDroppedAsToday_AndNotReported(string why)
     {
         var oldId = Guid.NewGuid();
@@ -50,15 +65,9 @@ public class NewHoldTriageFitTests
             _ => new TriageCandidate(Guid.NewGuid(), 2010, 1505, 50, Confident: true, Lab: Orange),
         };
         var old = why == "a hold found again, not a kept one" ? Old(oldId) with { OldHoldId = null } : Old(oldId);
-        var presence = why switch
-        {
-            "the old photo shows something else" => Presence(0.5),
-            "no old photo" => null,
-            _ => Presence(0.9),
-        };
         var fits = new List<TriageFit>();
 
-        var result = NewHoldTriage.Classify(Input(detection, old), presence, [], fits);
+        var result = NewHoldTriage.Classify(Input(detection, old), Presence(0.9), [], fits);
 
         Assert.Equal(NewHoldDiscardReason.InsideCarriedHold, result[detection.Id]);
         Assert.Empty(fits);

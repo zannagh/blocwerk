@@ -13,9 +13,10 @@ namespace Blocwerk.Core.Tests.Triage;
 
 /// <summary>
 /// Patrick's decision on proposal 2 (5 Dec 2026), through the real session: a detection dropped as inside an old hold the
-/// matcher did not find again, that fits that hold (place, outline, colour, and the old photo shows the same there),
-/// becomes the old hold's new hold. Off boulders it is linked like a twin the matcher found; on a hold boulders use it is
-/// asked, with the detection offered as the answer.
+/// matcher did not find again, that fits that hold (place, outline, colour),
+/// becomes the old hold's new hold. Off boulders it is linked like a twin the matcher found, when the old photo also shows
+/// the same there; on a hold boulders use it is asked, with the detection offered as the hold found again, whatever the
+/// old photo says (a person decides).
 /// </summary>
 public class FittingInsideDetectionServiceTests
 {
@@ -64,14 +65,34 @@ public class FittingInsideDetectionServiceTests
     }
 
     [Fact]
-    public async Task WhenTheOldPhotoShowsSomethingElse_NothingIsLinkedOrOffered()
+    public async Task OnAHoldBouldersUse_ItIsOffered_EvenWhenTheOldPhotoLooksDifferent_AndTheLookOverAsksPlainly()
     {
         using var h = new WallTestHarness();
-        var (w, _) = await SeedAsync(h, onBoulder: false);
-        w.Probe.Set(TargetX, TargetY, 0.05);
+        var (w, extra) = await SeedAsync(h, onBoulder: true);
+        w.Probe.Set(FitX, TargetY, 0.3);
+
+        var session = await w.Service.ResumeAsync(w.WallId);
+        await RecordAsync(w, session);
+        await PromoteAsync(w, session);
+
+        var asked = Assert.Single(session.ScanProposals!);
+        Assert.Equal((w.TargetId, extra, ScanReason.FitsKeptHold), (asked.OldId, asked.NewId, asked.Reason));
+        await using var db = h.CreateContext();
+        var finding = await db.WallLookOverFindings.SingleAsync(f => f.WallId == w.WallId && f.Kind == LookOverFindingKind.ScanUnsure);
+        Assert.Equal((w.TargetId, (Guid?)extra), (finding.OldHoldId, finding.OtherHoldId));
+        Assert.Equal(nameof(NewHoldDiscardReason.InsideCarriedHold), finding.DiscardReason);
+    }
+
+    [Fact]
+    public async Task OffBoulders_WhenTheOldPhotoLooksDifferent_ItIsDroppedAsToday_AndNothingIsLinked()
+    {
+        using var h = new WallTestHarness();
+        var (w, extra) = await SeedAsync(h, onBoulder: false);
+        w.Probe.Set(FitX, TargetY, 0.3);
 
         var session = await w.Service.ResumeAsync(w.WallId);
 
+        Assert.Equal(NewHoldDiscardReason.InsideCarriedHold, session.SuggestedNewDiscards![extra]);
         Assert.DoesNotContain(session.Carryover, p => p.OldHoldId == w.TargetId);
         Assert.Null(session.ScanProposals);
     }
