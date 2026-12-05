@@ -115,6 +115,91 @@ public class ScanViewTransferTests
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.ImportAsync(new MemoryStream(), dryRun: true, default));
     }
 
+    [Fact]
+    public async Task ATargetWithALiveMesh_ShowsTheImportedOne_AndKeepsTheOtherAsAVersion()
+    {
+        using var s = await AppliedAsync();
+        var package = await ExportAsync(s);
+        await ForgetScanViewAsync(s);
+        var older = Guid.NewGuid();
+        await using (var db = s.Harness.CreateContext())
+        {
+            db.WallScanMeshes.Add(new WallScanMesh { Id = older, GeometryModelId = s.Wall.ModelId, TextureWidth = 1, TextureHeight = 1, CreatedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync();
+        }
+
+        var report = await (await ServiceAsync(s)).ImportAsync(new MemoryStream(package), dryRun: false, default);
+
+        Assert.True(report.Applied);
+        await using var check = s.Harness.CreateContext();
+        var imported = report.Items.Single(i => i.Kind == "mesh").Id;
+        Assert.Equal(imported, await Blocwerk.Core.Services.ScanView.ScanViewLiveMesh.IdAsync(check, s.WallId, default));
+        Assert.True(await check.WallScanMeshes.AnyAsync(m => m.Id == older));
+    }
+
+    [Fact]
+    public async Task AZoomForTheSamePhotoUnderAnotherId_IsReplacedByThePackages()
+    {
+        using var s = await AppliedAsync();
+        var package = await ExportAsync(s);
+        await ForgetScanViewAsync(s);
+        var (theirs, file) = await TargetZoomAsync(s);
+
+        var report = await (await ServiceAsync(s)).ImportAsync(new MemoryStream(package), dryRun: false, default);
+
+        Assert.True(report.Applied);
+        Assert.Equal([theirs], report.ReplacedZoomIds);
+        await using var db = s.Harness.CreateContext();
+        var zoom = Assert.Single(await db.WallScanZooms.ToListAsync());
+        Assert.Equal(report.Items.Single(i => i.Kind == "zoom").Id, zoom.Id);
+        Assert.DoesNotContain(file, s.StoredFiles());
+        Assert.Single((await s.ReadAsync())!.Panels);
+    }
+
+    [Fact]
+    public async Task ADifferentRowUnderTheSameId_IsAConflict_NotASkip()
+    {
+        using var s = await AppliedAsync();
+        var package = await ExportAsync(s);
+        await ForgetScanViewAsync(s);
+        await (await ServiceAsync(s)).ImportAsync(new MemoryStream(package), dryRun: false, default);
+        await using (var db = s.Harness.CreateContext())
+        {
+            (await db.WallScanFiles.FirstAsync(f => f.ZoomId != null)).Sha256 = [1, 1, 1];
+            await db.SaveChangesAsync();
+        }
+
+        var report = await (await ServiceAsync(s)).ImportAsync(new MemoryStream(package), dryRun: false, default);
+
+        Assert.False(report.Applied);
+        Assert.Contains(report.Items, i => i is { Kind: "zoom", Outcome: ScanViewImportOutcome.Refused } && i.Detail!.Contains("different zoom"));
+    }
+
+    [Fact]
+    public async Task AnEntryUsedTwice_IsRefused()
+    {
+        using var s = await AppliedAsync();
+        var package = Rewrite(await ExportAsync(s), m =>
+        {
+            var files = m.Zooms[0].Files;
+            return m with { Zooms = [m.Zooms[0] with { Files = [files[0], files[1] with { Entry = files[0].Entry, SizeBytes = files[0].SizeBytes, Sha256 = files[0].Sha256 }] }] };
+        });
+
+        var report = await (await ServiceAsync(s)).ImportAsync(new MemoryStream(package), dryRun: true, default);
+
+        Assert.Equal(ScanViewImportOutcome.Refused, Assert.Single(report.Items).Outcome);
+    }
+
+    [Fact]
+    public void TheImportRoute_TakesAPackageOfAGigabyte()
+    {
+        // Kestrel's default body limit (about 30 MB) is below a scan view package (The Attic's is about 40 MB).
+        var limit = typeof(Blocwerk.Web.Controllers.ScanViewAdminController).GetMethod(nameof(Blocwerk.Web.Controllers.ScanViewAdminController.Import))!
+            .GetCustomAttributes(true).OfType<Microsoft.AspNetCore.Http.Metadata.IRequestSizeLimitMetadata>().Single();
+
+        Assert.Equal(1024L * 1024 * 1024, limit.MaxRequestBodySize);
+    }
+
     private static async Task<ScanViewerScenario> AppliedAsync()
     {
         var s = await ScanViewerScenario.CreateAsync();
@@ -153,6 +238,44 @@ public class ScanViewTransferTests
         Assert.Empty(await db.WallScanMeshes.ToListAsync());
         Assert.Empty(await db.WallScanFiles.ToListAsync());
         Assert.Empty(s.StoredFiles());
+    }
+
+    /// <summary>A zoom the target made itself for the live photo, with one stored tile; returns it and the tile's stored name.</summary>
+    private static async Task<(Guid Zoom, string File)> TargetZoomAsync(ScanViewerScenario s)
+    {
+        var stored = await s.Store.SaveAsync([5, 5, 5], ".webp", default);
+        await using var db = s.Harness.CreateContext();
+        var panel = (await db.WallPanels.Where(p => p.WallId == s.WallId && p.Photo != null).ToListAsync()).OrderByDescending(p => p.Generation).First();
+        var zoom = new WallScanZoom { PanelId = panel.Id, PhotoSha256 = panel.PhotoSha256!, Width = 4, Height = 4, TileSize = 4, FadeFrom = 1, FadeTo = 2 };
+        db.WallScanZooms.Add(zoom);
+        db.WallScanFiles.Add(new WallScanFile
+        {
+            Kind = WallScanFileKind.Tile, ZoomId = zoom.Id, Level = 1, StoredPath = stored, ContentType = "image/webp", SizeBytes = 3, Sha256 = [5],
+        });
+        await db.SaveChangesAsync();
+        return (zoom.Id, stored);
+    }
+
+    /// <summary>The package with its manifest changed by <paramref name="change"/>.</summary>
+    private static byte[] Rewrite(byte[] package, Func<ScanViewPackage, ScanViewPackage> change)
+    {
+        using var stream = new MemoryStream();
+        stream.Write(package);
+        using (var zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true))
+        {
+            var entry = zip.GetEntry(ScanViewPackage.ManifestEntry)!;
+            ScanViewPackage manifest;
+            using (var read = entry.Open())
+            {
+                manifest = System.Text.Json.JsonSerializer.Deserialize<ScanViewPackage>(read, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+            }
+
+            entry.Delete();
+            using var write = zip.CreateEntry(ScanViewPackage.ManifestEntry).Open();
+            System.Text.Json.JsonSerializer.Serialize(write, change(manifest), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        }
+
+        return stream.ToArray();
     }
 
     private static async Task<ScanViewTransferService> ServiceAsync(ScanViewerScenario s)

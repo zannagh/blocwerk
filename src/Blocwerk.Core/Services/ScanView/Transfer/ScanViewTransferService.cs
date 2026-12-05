@@ -56,22 +56,32 @@ public sealed class ScanViewTransferService(
 
         var items = await ScanViewImportPlanner.PlanAsync(db, package, archive, ct);
         var adds = items.Where(i => i.Outcome == ScanViewImportOutcome.Add).Select(i => i.Id).ToHashSet();
-        var report = new ScanViewImportReport(dryRun, false, items, Count(package, adds), []);
+        var replaced = await ScanViewImportPlanner.ReplacedZoomsAsync(db, package, adds, ct);
+        var report = new ScanViewImportReport(dryRun, false, items, Count(package, adds), [], replaced);
         if (dryRun || items.Any(i => i.Outcome == ScanViewImportOutcome.Refused) || adds.Count == 0)
         {
             return report;
         }
 
+        var writer = new ScanViewImportWriter(files) { BeforeCommit = BeforeCommit };
         try
         {
-            var written = await new ScanViewImportWriter(files) { BeforeCommit = BeforeCommit }.WriteAsync(db, package, archive, adds, ct);
-            logger.LogInformation("Scan view import of wall {WallId} by {UserId}: {Items} added, {Files} files", package.WallId, userId, adds.Count, written);
+            var written = await writer.WriteAsync(db, package, archive, adds, replaced, ct);
+            logger.LogInformation(
+                "Scan view import of wall {WallId} by {UserId}: {Items} added, {Replaced} zooms replaced, {Files} files", package.WallId, userId, adds.Count, replaced.Count, written);
             return report with { Applied = true, FilesWritten = written };
         }
         catch (Exception ex) when (ex is DbUpdateException or IOException or InvalidDataException or InvalidOperationException)
         {
+            if (writer.CommitAttempted)
+            {
+                // The commit itself failed: whether it reached the database is not known here, so nothing is deleted.
+                logger.LogError(ex, "Scan view import of wall {WallId}: the commit failed; its files were kept", package.WallId);
+                return report with { FatalErrors = [$"The commit failed ({ex.Message}). Send the package again as a dry run: rows that did commit show as already there; files of rows that did not are swept as orphans."] };
+            }
+
             logger.LogWarning(ex, "Scan view import of wall {WallId} failed; every file it stored was deleted again", package.WallId);
-            return report with { FilesWritten = 0, FatalErrors = [$"The import failed and was taken back (no row, no file): {ex.Message}"] };
+            return report with { FilesWritten = 0, ReplacedZoomIds = [], FatalErrors = [$"The import failed and was taken back (no row, no file): {ex.Message}"] };
         }
     }
 
