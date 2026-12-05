@@ -45,5 +45,8 @@ Database and file backups keep older data until they expire.
 | `TRAINING__QUOTABYTES` | `Training:QuotaBytes` | 2 GB per user |
 | `TRAINING__MAXPROJECTSPERUSER` | `Training:MaxProjectsPerUser` | 100 |
 | `TRAINING__MAXUPLOADBYTES` | `Training:MaxUploadBytes` | 40 MB |
+| `TRAINING__PARALLELINTAKES` | `Training:ParallelIntakes` | 2 photos decoded at once, all users together |
+
+One user has one upload in progress at a time. An upload is written to disk as it arrives and decoded only in its turn. A daily sweep removes files in `training/` that no project names and that are older than a day.
 
 HEIC needs `heif-convert`, as wall photos do.

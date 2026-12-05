@@ -38,8 +38,8 @@ public static class WallTrainingEndpoints
         {
             // Decide first, read second.
             await projects.EnsureCanUploadAsync(0, ct);
-            var photo = await WallTrainingUploadBody.ReadAsync(http, settings.Training.MaxUploadBytes, ct);
-            return Results.Ok(new WallTrainingUploadResponse(await projects.CreateAsync(photo, ct)));
+            var id = await WallTrainingUploadBody.ReadAsync(http, settings.Training.MaxUploadBytes, photo => projects.CreateAsync(photo, ct), ct);
+            return Results.Ok(new WallTrainingUploadResponse(id));
         }
         catch (TrainingRefusedException ex)
         {
