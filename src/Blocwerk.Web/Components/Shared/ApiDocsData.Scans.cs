@@ -43,6 +43,17 @@ internal static partial class ApiDocsData
                     + "arrived. Video pieces up to 512 MiB, raw files and the mesh up to 512 MiB, depth "
                     + "and confidence maps up to 2 MiB, photos (photos/*.heic or *.jpg, named in panelPhotos) up to 30 MiB."),
             new ApiEndpointDoc(
+                "PUT",
+                "/api/walls/{wallId}/scans/{scanId}/packs",
+                "Send many small files in one request: 8 bytes (big-endian) with the index's length, the JSON index "
+                    + "[{name, offset, bytes, sha256}], then the files back to back.",
+                [WallParam, ScanIdParam],
+                null,
+                "{\n  \"scanId\": \"<guid>\",\n  \"received\": [\"depth/d000001.png\", \"confidence/d000001.png\"]\n}",
+                "Each file is checked as a one-file upload is; files held already are read past. Files up to 16 MiB, "
+                    + "at most 4096 and 64 MiB (maxPackBytes in the state) a pack. 400 for an invalid index (nothing kept), "
+                    + "422 naming files that did not match (the others are kept)."),
+            new ApiEndpointDoc(
                 "POST",
                 "/api/walls/{wallId}/scans/{scanId}/commit",
                 "Mark the scan received once every file arrived.",
