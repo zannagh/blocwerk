@@ -36,30 +36,25 @@ public sealed class DataDocumentReviewFixTests
         Assert.DoesNotContain(outsider.Boulders, b => b.Id == f.ArchivedId || b.IsArchived);
     }
 
-    /// <summary>Eight callers that all find the wall stale share one build per document: four marks, not thirty-two.</summary>
+    /// <summary>
+    /// Eight callers that all find the wall stale share one build per document: one mark per document, not one per caller.
+    /// Each build is held until all eight wait on it, so no caller can find a document stale and then miss its build.
+    /// </summary>
     [Fact]
     public async Task ConcurrentCallers_ShareOneBuildPerDocument()
     {
+        const int Callers = 8;
         using var f = await SeededAsync();
-        var feed = new WriteAfterMarkFeed(f.Feed);
+        var feed = new AllJoinedMarkFeed(f.Feed, () => f.Flights.Waiting >= Callers);
         f.Feed = feed;
-        var release = new TaskCompletionSource();
-        feed.Arm(() => release.Task);
 
-        var callers = Enumerable.Range(0, 8).Select(_ => Task.Run(() => f.IndexAsync())).ToList();
-        var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (f.Flights.Count == 0 && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(10);
-        }
-
-        await Task.Delay(300); // every caller is waiting on the first build now
-        release.SetResult();
-        var indexes = await Task.WhenAll(callers);
+        var callers = Enumerable.Range(0, Callers).Select(_ => Task.Run(() => f.IndexAsync())).ToList();
+        var indexes = await Task.WhenAll(callers).WaitAsync(TimeSpan.FromSeconds(60));
 
         Assert.Equal(DataDocumentKinds.All.Count, feed.Marks);
         Assert.Single(indexes.Select(i => i.Cursor).Distinct());
         Assert.Equal(0, f.Flights.Count);
+        Assert.Equal(0, f.Flights.Waiting);
     }
 
     [Fact]
