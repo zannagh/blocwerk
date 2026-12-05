@@ -200,11 +200,14 @@ public sealed partial class WallScanService
         var current = now.AllFiles().ToDictionary(f => f.Name!, f => f.Sha256, StringComparer.Ordinal);
         foreach (var old in previous.AllFiles().Where(f => !current.TryGetValue(f.Name!, out var sha) || sha != f.Sha256))
         {
-            // Asked first: Delete throws for a folder that does not exist (nothing of its kind has arrived yet).
-            var path = storage.FilePath(scanId, old.Name!);
-            if (File.Exists(path))
+            // Asked first: Delete throws for a folder that does not exist (nothing of its kind has arrived yet). The
+            // chunks of a changed file held so far go too.
+            foreach (var path in new[] { storage.FilePath(scanId, old.Name!), storage.PartPath(scanId, old.Name!) })
             {
-                File.Delete(path);
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
             }
         }
     }

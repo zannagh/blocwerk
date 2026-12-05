@@ -48,7 +48,7 @@ The app writes about 370–385 MB a minute; 30 minutes are about 12 GB.
 | `depth[]` | `{t, segment, file, confidenceFile, width, height}` | at a lower rate than the frames, at least one, no more than there are frames; sides 1–1024 px |
 | `mesh` | `{file}` | `mesh/*.ply`; required, except when `recovery.meshMissing` is `true` |
 | `recovery` | `{meshMissing, …}`, optional | sent when the app finalised an interrupted recording later. With `meshMissing: true` the package may leave `mesh` out (the app saves it only at Finish); everything else is checked as usual. Other fields here are not read |
-| `files[]` | `{name, bytes, sha256}` | 1–40 000 video, depth, confidence, mesh and photo files, sha256 lowercase hex; video ≤ 1 GiB, depth/confidence ≤ 2 MiB, mesh ≤ 512 MiB, photo ≤ 30 MiB; every file used by the manifest and every used file listed |
+| `files[]` | `{name, bytes, sha256}` | 1–40 000 video, depth, confidence, mesh and photo files, sha256 lowercase hex; video ≤ 512 MiB, depth/confidence ≤ 2 MiB, mesh ≤ 512 MiB, photo ≤ 30 MiB; every file used by the manifest and every used file listed |
 | `panelPhotos[]` | `{file, col, row}`, optional | the photos taken with the scan for the update's panel pictures, at most 20: `file` a `photos/*.heic`, `*.jpg` or `*.jpeg` listed in `files[]`, each named once (names compared without case); `col` and `row` the panel it shows ((0, 0) the wall's centre panel, columns to the right, rows downwards, each within ±100, at most one photo per panel), both sent or both left out when the app does not know the panel (it is then set on the web before processing) |
 | `rawFiles[]` | `{name, bytes, sha256}`, optional | at most 64 `raw/` files, each ≤ 512 MiB; uploaded and checked like `files[]`; nothing else has to name them |
 | anything else | any JSON, optional | e.g. `capture` (how the app recorded). Not read |
@@ -70,10 +70,11 @@ kept. The scan's wall is the URL's; a manifest without `wallId` is stored withou
 
 ## Hosting
 
-- Each file is its own request, streamed to disk (nothing is buffered in memory or `/tmp`). A proxy or ingress in front
-  must let a body of **1 GiB** through (a video piece; about 350 MB as the app records), and the manifest (64 MiB). It
-  should not buffer request bodies, and must not cut a request off for taking long: a video piece on a slow connection
-  takes many minutes. The server drops an upload only when it falls under 16 kB/s.
+- Each file, or each chunk of a large one, is its own request, streamed to disk (nothing is buffered in memory or
+  `/tmp`). A proxy or ingress in front must let a body of **512 MiB** through for an old client that sends a video
+  piece whole (about 350 MB as the app records), 32 MiB for a chunk, and the manifest (64 MiB). It should not buffer
+  request bodies. A chunk of 32 MiB takes under 5 minutes at 1 Mbit/s, so a proxy that cuts requests off after 30
+  minutes is fine for chunked uploads. The server drops an upload only when it falls under 16 kB/s.
 - The files stay on the volume of the capture store (`WALLIMAGE__STORAGEPATH`, `captures/scans/`). A full 30 minute scan
   is about 12 GB, and a wall may hold 3 received ones: size the volume (and its backups) for that.
 - A begin needs the whole package plus 2 GiB free, and every `PUT` needs its file, with the files streaming in beside
@@ -101,13 +102,16 @@ scan may be sent in parallel.
 |---|---|
 | `POST /` with the manifest (≤ 64 MiB; 15 minutes at 30 fps are about 13 MB) | 200 with the state; 400 with `problems[]` for an invalid manifest; 403 for a caller who may not upload, before the manifest is read; 404 for an unknown wall; 409 when the `scanId` is taken or a limit below is reached; 429 while another begin of the same user runs |
 | `PUT /{scanId}/files/{name}` raw body, optional `X-Content-SHA256` | 200 with `{scanId, name, bytes, status: "received"}` for that file only; a file already received is not read again; 422 for wrong bytes or hash; 413 when longer than the manifest says |
+| `PUT /{scanId}/files/{name}` one chunk, `Content-Range: bytes start-end/total` (end inclusive, total the file's size), optional `X-Chunk-SHA256` (the chunk's own hash) | 200 with `{scanId, name, bytes, receivedBytes, status: "partial"\|"received"}`; the chunk must start at the server's `receivedBytes` (409 otherwise; a chunk the server already holds is answered without being read); at most 32 MiB (413); 422 for a wrong total, a short chunk or a wrong chunk hash (the chunk is cut off again); with the last chunk the whole file's SHA-256 is checked as for a whole file, and a wrong one is 422 with the file started again from its first byte; 416 for a `Content-Range` that cannot be read |
+| `GET /{scanId}/files/{name}` | 200 with `{scanId, name, bytes, receivedBytes, status: "missing"\|"partial"\|"received"}`: where to go on with a chunked upload |
 | `POST /{scanId}/commit` | 200 with status `received`; 409 with the missing files in `problems[]` |
 | `GET /{scanId}` | 200 with the state |
 | `DELETE /{scanId}` | site admins only: removes a received scan and its files (200); 409 for an upload still open |
 
 The state is `{scanId, wallId, status: "uploading"|"received", stage, missing[], totalFiles, totalBytes, receivedBytes}`.
-After an interruption, `POST` the same manifest again and send exactly `missing[]`. Resuming is per file: a file cut off
-part way is sent again from its start. A received scan shows on the wall's
+After an interruption, `POST` the same manifest again and send exactly `missing[]`. A file sent whole is sent again from
+its start; a file sent in chunks goes on from the `receivedBytes` that `GET /{scanId}/files/{name}` answers (a begin
+with a changed file drops its chunks). A received scan shows on the wall's
 3D capture list as "Received, waiting for processing". An upload left unfinished for the import retention period
 (`ImportStagingDays`, default 3 days) is removed by the capture retention, even while retention is a dry run (it is the
 server's own staging, not anybody's data); a received scan, and the point cloud that

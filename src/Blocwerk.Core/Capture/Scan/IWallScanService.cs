@@ -30,6 +30,17 @@ public interface IWallScanService
     /// </summary>
     Task<ScanFileState> PutFileAsync(Guid wallId, Guid scanId, string name, string? sha256, long? length, Stream body, CancellationToken ct);
 
+    /// <summary>
+    /// Takes one chunk of a large file into its <c>.part</c> (it must start where the server's bytes end; a chunk the
+    /// server already holds is answered without being read) and, with the last one, checks the whole file's SHA-256 and
+    /// moves it into place.
+    /// </summary>
+    Task<ScanFileProgress> PutChunkAsync(
+        Guid wallId, Guid scanId, string name, ScanChunk chunk, string? chunkSha256, long? length, Stream body, CancellationToken ct);
+
+    /// <summary>How much of one file the server holds, to resume a chunked upload from there.</summary>
+    Task<ScanFileProgress> GetFileAsync(Guid wallId, Guid scanId, string name, CancellationToken ct);
+
     /// <summary>Marks the scan received once every file is there; 409 with the missing files otherwise.</summary>
     Task<ScanUploadState> CommitAsync(Guid wallId, Guid scanId, CancellationToken ct);
 
