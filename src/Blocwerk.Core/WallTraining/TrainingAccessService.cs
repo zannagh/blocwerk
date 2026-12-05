@@ -76,7 +76,24 @@ public sealed class TrainingAccessService(
             db.TrainingAccesses.Add(new TrainingAccess { UserId = userId, EnabledByUserId = admin.Id, EnabledAt = clock.GetUtcNow() });
         }
 
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException) when (enabled)
+        {
+            // Another administrator may have switched the same user on a moment earlier: that is what was asked for.
+            if (!await IsEnabledAsync(userId, ct))
+            {
+                throw;
+            }
+        }
+    }
+
+    private async Task<bool> IsEnabledAsync(Guid userId, CancellationToken ct)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        return await db.TrainingAccesses.AnyAsync(a => a.UserId == userId, ct);
     }
 
     private static TrainingUserRow Row(BlocwerkDbContext db, User user, bool enabled, int projects)

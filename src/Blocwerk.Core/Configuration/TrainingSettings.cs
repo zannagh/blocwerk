@@ -15,4 +15,10 @@ public class TrainingSettings
 
     /// <summary>The shortest side a photo may have, in pixels.</summary>
     public int MinShortSide { get; set; } = 800;
+
+    /// <summary>
+    /// Photos decoded at the same time, across all users. Each takes up to a few hundred megabytes while it is turned
+    /// into what is stored. One user always has at most one upload in progress.
+    /// </summary>
+    public int ParallelIntakes { get; set; } = 2;
 }

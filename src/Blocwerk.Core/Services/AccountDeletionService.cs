@@ -127,8 +127,6 @@ public partial class AccountDeletionService : IAccountDeletionService
             .Select(v => v.StoragePath!)
             .ToListAsync(ct);
 
-        var trainingPhotos = await TrainingFileNamesAsync(db, userId, ct);
-
         // RefreshToken.UserId is the OAuth subject string, not a User FK, so the subjects have to be
         // captured before the identities are deleted.
         var tokenOwnership = await ResolveRefreshTokenOwnershipAsync(db, user, ct);
@@ -150,6 +148,9 @@ public partial class AccountDeletionService : IAccountDeletionService
             throw new AccountDeletionBlockedException(blocking);
         }
 
+        // Under the transaction, so a photo uploaded until this moment is in the list; one uploaded later is refused
+        // by its own transaction (the switch-on row it reads is gone).
+        var trainingPhotos = await TrainingFileNamesAsync(db, userId, ct);
         var feedWalls = await FeedAccountRows.WallsAsync(db, userId, logger);
         await TransferWallOwnershipAsync(db, userId, transfers, ct);
         await ErasePersonalRowsAsync(db, userId, tokenOwnership, ct);

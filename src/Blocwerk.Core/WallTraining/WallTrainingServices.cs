@@ -13,6 +13,9 @@ public static class WallTrainingServices
         services.AddSingleton(sp => TrainingFileStore.For(sp.GetRequiredService<BlocwerkSettings>()));
         services.AddSingleton<TrainingImageIntake>();
         services.AddSingleton<TrainingQuota>();
+        services.AddSingleton<TrainingUploadSlots>();
+        services.AddSingleton<TrainingFileSweep>();
+        services.AddHostedService<TrainingFileSweeper>();
         services.AddScoped<TrainingGate>();
         services.AddScoped<ITrainingAccessService, TrainingAccessService>();
         services.AddScoped<ITrainingProjectService, TrainingProjectService>();

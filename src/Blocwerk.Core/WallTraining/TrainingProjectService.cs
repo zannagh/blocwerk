@@ -15,6 +15,7 @@ public sealed partial class TrainingProjectService(
     TrainingQuota quota,
     TrainingImageIntake intake,
     TrainingFileStore store,
+    TrainingUploadSlots slots,
     ILogger<TrainingProjectService> logger,
     TimeProvider? time = null) : ITrainingProjectService
 {
