@@ -156,7 +156,7 @@ test('an administrator downloads the training data', async ({ page, world }) => 
     await expect(page.locator('.exports li').first()).toContainText('photos');
 });
 
-test('the holds nobody checked yet can be stepped through', async ({ page, world }) => {
+test('the holds nobody checked yet can be stepped through', async ({ page, world }, testInfo) => {
     await switchOnTess(page, world);
     await signIn(page, world.users.tess, '/wall-training');
     await page.locator('.projects a', { hasText: 'Seeded photo' }).click();
@@ -168,4 +168,23 @@ test('the holds nobody checked yet can be stepped through', async ({ page, world
         await expect(list).toContainText('(looking at 1)', { timeout: 1000 });
     });
     await expect(page.getByRole('button', { name: /Save Changes/ })).toHaveCount(0);
+
+    // Deleting a hold that was not checked takes it off the list once saved. Each browser deletes its own seeded hold.
+    const before = Number((await list.textContent()).match(/(\d+) not checked yet/)[1]);
+    const [x, y] = testInfo.project.name === 'webkit' ? [0.6, 0.6] : [0.3, 0.4];
+    await page.reload();
+    await expect(list).toContainText('not checked yet');
+    await clickUntil(page.getByRole('button', { name: 'Delete hold' }), async () => {
+        await expect(page.getByRole('button', { name: 'Delete hold' })).toHaveClass(/is-active/, { timeout: 1000 });
+    });
+    const photo = page.locator('.training-editor img.wall-photo');
+    await photo.scrollIntoViewIfNeeded();
+    const box = await photo.boundingBox();
+    await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    await page.getByRole('button', { name: /Save Changes \(1\)/ }).click();
+    if (before > 1) {
+        await expect(list).toContainText(`${before - 1} not checked yet`);
+    } else {
+        await expect(list).toHaveCount(0);
+    }
 });

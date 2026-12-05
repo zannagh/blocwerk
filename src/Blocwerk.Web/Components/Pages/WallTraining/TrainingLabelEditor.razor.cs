@@ -28,6 +28,7 @@ public partial class TrainingLabelEditor
     private bool disposed;
     private bool showAreas;
     private int? focusIndex;
+    private int focusRequest;
 
     [Parameter]
     [EditorRequired]
@@ -137,6 +138,26 @@ public partial class TrainingLabelEditor
         message = feedback.Message;
         draft = draft with { Stamp = feedback.Stamp };
         MergeSplit.PageStamp = feedback.Stamp;
+        if (feedback.Accepted)
+        {
+            await RefreshUncheckedAsync(feedback.Stamp);
+        }
+    }
+
+    // The list of holds not checked yet after a save (a fixed or deleted hold leaves it). The editor's own holds stay as
+    // they are, and so does the page's stamp: it is the one this save was given.
+    private async Task RefreshUncheckedAsync(int stamp)
+    {
+        if (await Drafts.GetAsync(ProjectId) is not { } fresh || draft is null)
+        {
+            return;
+        }
+
+        draft = draft with { Unchecked = fresh.Unchecked, Labels = fresh.Labels, Stamp = stamp };
+        if (focusIndex >= (draft.Unchecked?.Count ?? 0))
+        {
+            focusIndex = null;
+        }
     }
 
     private Guid? FocusHold => focusIndex is { } i && draft?.Unchecked is { } list && i < list.Count ? list[i] : null;
@@ -150,6 +171,9 @@ public partial class TrainingLabelEditor
         }
 
         focusIndex = ((focusIndex ?? (by > 0 ? -1 : 0)) + by + list.Count) % list.Count;
+
+        // A new request each step, so stepping back onto the same hold (or the only one) centres it again.
+        focusRequest++;
     }
 
     // Merge, split and their undo saved the draft themselves: the editor shows the saved holds again.
