@@ -1,24 +1,31 @@
 // The 3D side of the photo magnifier: draws the scan mesh around one spot of a panel photo, seen at first exactly as the
-// photo's camera sees it, then tilted around the spot. Loaded by scan-lens-hook.js on the first press.
+// photo's camera sees it, then tilted around the spot. On a boulder page the boulder's marked holds are drawn over it
+// (scan-lens-marks.js) and tilt with it. Loaded by scan-lens-hook.js on the first press.
 import * as THREE from '../lib/three/three.module.min.js';
 import { chunksNear, findSpot, lensAllowed, photoRay, pixelToCamera, readChunk } from './scan-lens-math.js';
+import { drawMarks, marksNear, placeMarks } from './scan-lens-marks.js';
 
 const RADIUS_MM = 400;      // how much of the mesh around the spot is shown
 const MAX_PIECES = 48;      // pieces kept in memory
 const MAX_TILT = 1.0;       // radians
 const SMALL_TEXTURE = 2048; // longest side of the texture on a phone
 const NEAR = 50, FAR = 20000;
+const MARK_REACH = 1.5;     // marks this many lens widths around the spot are drawn (more come into view when tilted)
 
 export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(url, { credentials: 'same-origin' }) }) {
+    // The page shows `canvas`: the 3D picture, rendered off the page, with the marks drawn over it.
     const canvas = document.createElement('canvas');
     canvas.className = 'bw-scan-lens';
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    const picture = document.createElement('canvas'), ratio = Math.min(2, window.devicePixelRatio || 1);
+    // No preserveDrawingBuffer: the picture is copied onto `canvas` in the same frame it is rendered.
+    const renderer = new THREE.WebGLRenderer({ canvas: picture, alpha: true, antialias: true });
+    renderer.setPixelRatio(ratio);
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
     const group = new THREE.Group();
     scene.add(group);
     const pieces = new Map();
-    let material = null, spot = null, disposed = false;
+    const hits = new Map(); // mesh points of mark outlines found so far (scan-lens-marks.js)
+    let material = null, spot = null, disposed = false, marks = [], unit = 1, frame = 0, turn = [0, 0];
 
     async function get(sha) {
         const response = await fetchFile(fileUrl(sha));
@@ -88,7 +95,20 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
         camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }
 
+    /** Tilts the picture; a finger moves faster than frames come, so it is drawn once per frame, with the last turn. */
     function tilt(aroundUp, aroundRight) {
+        turn = [aroundUp, aroundRight];
+        if (spot && !frame) {
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                if (!disposed) {
+                    draw(turn[0], turn[1]);
+                }
+            });
+        }
+    }
+
+    function draw(aroundUp, aroundRight) {
         if (!spot) {
             return;
         }
@@ -96,18 +116,35 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
         const clamp = v => Math.max(-MAX_TILT, Math.min(MAX_TILT, v)), r = panel.camera.r;
         const up = new THREE.Vector3(-r[3], -r[4], -r[5]), right = new THREE.Vector3(r[0], r[1], r[2]);
         const centre = new THREE.Vector3(...spot);
-        const turn = new THREE.Quaternion().setFromAxisAngle(right, clamp(aroundRight))
+        const rotation = new THREE.Quaternion().setFromAxisAngle(right, clamp(aroundRight))
             .multiply(new THREE.Quaternion().setFromAxisAngle(up, clamp(aroundUp)));
-        group.quaternion.copy(turn);
-        group.position.copy(centre).sub(centre.clone().applyQuaternion(turn));
+        group.quaternion.copy(rotation);
+        group.position.copy(centre).sub(centre.clone().applyQuaternion(rotation));
         renderer.render(scene, camera);
+        paint();
+    }
+
+    /** The 3D picture onto the page's canvas, and the marks over it. */
+    function paint() {
+        const ctx = canvas.getContext('2d'), size = canvas.width / ratio, at = new THREE.Vector3();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(picture, 0, 0, canvas.width, canvas.height);
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        drawMarks(ctx, marks, point => {
+            at.set(point[0], point[1], point[2]).applyMatrix4(group.matrixWorld).project(camera);
+            return at.z > 1 ? null : [(at.x + 1) / 2 * size, (1 - at.y) / 2 * size];
+        }, unit);
     }
 
     return {
         canvas,
         tilt,
-        /** Shows the mesh at the photo pixel; false when there is none or it fits the photo badly. `current()` false: given up. */
-        async show({ px, py, span, size, current }) {
+        /**
+         * Shows the mesh at the photo pixel; false when there is none or it fits the photo badly. `current()` false: given
+         * up. `marks` (photo pixels, scan-lens-marks.js) are drawn over it; `unit` is the lens pixels of one overlay unit.
+         */
+        async show({ px, py, span, size, current, marks: wanted = [], unit: overlayUnit = 1 }) {
             if (!lensAllowed(panel.camera.faces, px, py, span)) {
                 return false;
             }
@@ -117,10 +154,8 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
                 return false;
             }
 
-            const [loaded, ready] = await Promise.all([
-                Promise.all(chunksNear(found, view.mesh.chunks, RADIUS_MM).map(load)),
-                material ?? loadMaterial(),
-            ]);
+            const near = chunksNear(found, view.mesh.chunks, RADIUS_MM);
+            const [loaded, ready] = await Promise.all([Promise.all(near.map(load)), material ?? loadMaterial()]);
             if (disposed || !current()) {
                 return false;
             }
@@ -129,13 +164,23 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
             empty();
             loaded.forEach(piece => group.add(meshOf(piece)));
             spot = found;
+            marks = placeMarks(
+                marksNear(wanted, px, py, span * MARK_REACH),
+                panel.camera,
+                near.map((chunk, i) => ({ chunk, piece: loaded[i] })),
+                found,
+                hits);
+            unit = overlayUnit;
             renderer.setSize(size, size, false);
+            canvas.width = canvas.height = Math.round(size * ratio);
             aim(px, py, span);
-            tilt(0, 0);
+            draw(0, 0);
             return true;
         },
         dispose() {
             disposed = true;
+            cancelAnimationFrame(frame);
+            hits.clear();
             empty();
             material?.map?.image?.close?.();
             material?.map?.dispose();
