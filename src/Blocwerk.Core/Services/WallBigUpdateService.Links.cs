@@ -41,17 +41,17 @@ public partial class WallBigUpdateService
     /// win a source-of-truth vote; they would also pin the retained holds under the links' Restrict FK.
     /// </para>
     /// <para>
-    /// A carried link that would give a hold a second link to one panel next to a link this update just made (the
-    /// one-link-per-panel rule, <see cref="HoldLinkClash"/>) is not re-stated: the update's own link stays, and it is
-    /// added to <paramref name="clashKept"/> so the look-over asks whether it is right. Carried links that broke the
-    /// rule among themselves before it existed are carried as they are.
+    /// Every re-stated link goes through <paramref name="ledger"/>, which already holds the links this update's own
+    /// decisions made: one that would give a hold a second link to one photo (next to such a link, or next to another
+    /// carried link once two old holds merged onto one successor) is not re-stated, and the look-over asks about the
+    /// link it clashed with. Old links that already did that before the update are carried as they are.
     /// </para>
     /// </summary>
     private static async Task CarryHoldLinksAsync(
         BlocwerkDbContext db,
         Guid wallId,
         IReadOnlySet<Guid> inScopeOldHoldIds,
-        ICollection<(Guid A, Guid B)> clashKept)
+        HoldLinkLedger ledger)
     {
         var successors = CollectSuccessors(db, wallId);
 
@@ -64,29 +64,31 @@ public partial class WallBigUpdateService
 
         // Seed the dedupe set with every pair that will exist after this promote but is not ours to
         // rewrite: the links PromoteNeighboursAsync just added between freshly promoted detections.
-        var fresh = live
+        var taken = live
             .Where(l => db.Entry(l).State == EntityState.Added)
-            .Select(l => (A: l.HoldAId, B: l.HoldBId))
-            .ToList();
-        var taken = fresh.Select(l => Unordered(l.A, l.B)).ToHashSet();
+            .Select(l => Unordered(l.HoldAId, l.HoldBId))
+            .ToHashSet();
         var carried = live.Where(l => db.Entry(l).State != EntityState.Added).ToList();
-        var panelOf = await HoldLinkClash.PanelsAsync(db, fresh.SelectMany(l => new[] { l.A, l.B })
-            .Concat(carried.SelectMany(l => new[] { ResolveEnd(l.HoldAId, successors, inScopeOldHoldIds), ResolveEnd(l.HoldBId, successors, inScopeOldHoldIds) }).OfType<Guid>()));
+        await ledger.LearnPanelsAsync(db, carried.SelectMany(l => new[]
+        {
+            l.HoldAId, l.HoldBId, ResolveEnd(l.HoldAId, successors, inScopeOldHoldIds), ResolveEnd(l.HoldBId, successors, inScopeOldHoldIds),
+        }).OfType<Guid>());
+
+        // The links this promote does not touch stay as they are; the re-stated ones are checked against them too.
+        foreach (var link in carried.Where(l => ResolveEnd(l.HoldAId, successors, inScopeOldHoldIds) == l.HoldAId
+                     && ResolveEnd(l.HoldBId, successors, inScopeOldHoldIds) == l.HoldBId))
+        {
+            ledger.Keep((link.HoldAId, link.HoldBId));
+        }
 
         foreach (var link in carried)
         {
-            if (RemapLink(db, wallId, link, successors, inScopeOldHoldIds, taken) is not { } moved)
+            var was = (link.HoldAId, link.HoldBId);
+            if (RemapLink(db, wallId, link, successors, inScopeOldHoldIds, taken) is { } moved
+                && ledger.TryAdd((moved.HoldAId, moved.HoldBId), was))
             {
-                continue;
+                db.HoldLinks.Add(moved);
             }
-
-            if (HoldLinkClash.Find(fresh, panelOf, moved.HoldAId, moved.HoldBId) is { } kept)
-            {
-                clashKept.Add(kept);
-                continue;
-            }
-
-            db.HoldLinks.Add(moved);
         }
     }
 

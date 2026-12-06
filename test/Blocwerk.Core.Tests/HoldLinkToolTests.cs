@@ -95,19 +95,42 @@ public class HoldLinkToolTests
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0);
         var (holdA, holdB, secondOnA) = await SeedTwoPanelsWithHoldsAsync(h);
+        Guid thirdOnA;
         await using (var db = h.CreateContext())
         {
             // Links from before the rule: holdB tied to two holds of the first panel.
             db.HoldLinks.AddRange(NewLink(h, holdA, holdB), NewLink(h, secondOnA, holdB));
+            var panelA = await db.Holds.Where(x => x.Id == holdA).Select(x => x.WallPanelId!.Value).SingleAsync();
+            var third = NewHold(h.WallId, panelA, 0.7, 0.7);
+            db.Holds.Add(third);
             await db.SaveChangesAsync();
+            thirdOnA = third.Id;
         }
 
         var service = NewService(h);
         Assert.Equal(2, (await service.GetHoldLinksAsync(h.WallId)).Count);
 
-        // Re-linking an existing pair stays a no-op rather than an error.
+        // Re-linking an existing pair stays a no-op; a third hold of that panel is refused.
         await service.CreateHoldLinkAsync(h.WallId, holdB, holdA);
+        await Assert.ThrowsAsync<UserFacingException>(() => service.CreateHoldLinkAsync(h.WallId, thirdOnA, holdB));
         Assert.Equal(2, (await service.GetHoldLinksAsync(h.WallId)).Count);
+    }
+
+    [Fact]
+    public async Task TwoClashingLinksAtOnce_OnlyOneIsMade()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var (holdA, holdB, secondOnA) = await SeedTwoPanelsWithHoldsAsync(h);
+        var service = NewService(h);
+
+        var results = await Task.WhenAll(
+            Attempt(() => service.CreateHoldLinkAsync(h.WallId, holdA, holdB)),
+            Attempt(() => NewService(h).CreateHoldLinkAsync(h.WallId, secondOnA, holdB)));
+
+        Assert.Equal(1, results.Count(ok => ok));
+        await using var db = h.CreateContext();
+        Assert.Equal(1, await db.HoldLinks.CountAsync(l => l.WallId == h.WallId));
     }
 
     [Fact]
@@ -156,6 +179,19 @@ public class HoldLinkToolTests
 
         await db.SaveChangesAsync();
         return (holdA.Id, holdB.Id, secondOnA.Id);
+    }
+
+    private static async Task<bool> Attempt(Func<Task> link)
+    {
+        try
+        {
+            await link();
+            return true;
+        }
+        catch (UserFacingException)
+        {
+            return false;
+        }
     }
 
     private static HoldLink NewLink(WallTestHarness h, Guid a, Guid b) =>

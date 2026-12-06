@@ -3,6 +3,7 @@
 // </copyright>
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.HoldLinks;
@@ -48,6 +49,16 @@ internal static class HoldLinkClash
 
         return null;
     }
+
+    /// <summary>
+    /// True when one panel's confirmed links pair a hold with two different holds. All new holds of the set sit on one
+    /// panel and all their partners on the other, so that is always a second link to one photo.
+    /// </summary>
+    /// <param name="links">One panel's confirmed links.</param>
+    /// <returns>True when a hold is paired twice.</returns>
+    public static bool PairsAHoldTwice(IReadOnlyCollection<ConfirmedLink> links) =>
+        links.GroupBy(l => l.NeighborHoldId).Any(g => g.Select(l => l.NewHoldId).Distinct().Count() > 1)
+        || links.GroupBy(l => l.NewHoldId).Any(g => g.Select(l => l.NeighborHoldId).Distinct().Count() > 1);
 
     /// <summary>The panel photo of each of <paramref name="holdIds"/> that has one: tracked rows first, the rest read.</summary>
     /// <param name="db">The context; rows it tracks (a promote's pending holds) win over the database.</param>

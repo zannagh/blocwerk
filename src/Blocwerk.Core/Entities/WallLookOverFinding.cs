@@ -48,6 +48,13 @@ public class WallLookOverFinding
     /// <summary>The panel of the new generation the spot is on.</summary>
     public Guid? PanelId { get; set; }
 
+    /// <summary>
+    /// For an unsure link the update kept over a clashing one: the hold the dropped link went to. It shares one of
+    /// <see cref="HoldId"/> and <see cref="OtherHoldId"/> (the one on another photo than this hold); answering "two holds"
+    /// links them again.
+    /// </summary>
+    public Guid? DroppedLinkHoldId { get; set; }
+
     /// <summary>The spot on that panel's photo, normalised.</summary>
     public double X { get; set; }
 
