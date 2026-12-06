@@ -96,4 +96,11 @@ public sealed partial class WallRefreshProcessor
             .ToList();
         return (lines.Count == 0 ? null : lines, uses.Select(u => u.BoulderId).Distinct().Count());
     }
+
+    /// <summary>The live boulders whose holds really change (<see cref="BouldersChanging"/>).</summary>
+    private async Task<int> CountBouldersChangingAsync(QuickDecisions quick, HoldMovePlan? plan, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        return await BouldersChanging.CountAsync(db, BouldersChanging.HoldIds(quick, plan), ct);
+    }
 }

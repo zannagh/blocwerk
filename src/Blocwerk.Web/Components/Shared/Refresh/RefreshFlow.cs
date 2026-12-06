@@ -69,7 +69,8 @@ internal static class RefreshFlow
             new(s.NewHolds, "new"),
             new(s.KeptInPlace, "not found", s.KeptInPlace > 0),
             new(s.ReplacedHolds, "replaced", s.ReplacedHolds > 0),
-            new(s.BouldersOnKeptHolds, "boulders affected", s.BouldersOnKeptHolds > 0),
+            // Only boulders whose holds really change; a boulder on a hold that is merely kept in place stays as it is.
+            new(s.BouldersChanging, "boulders affected", s.BouldersChanging > 0),
         ];
     }
 
