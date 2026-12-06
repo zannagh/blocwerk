@@ -3631,6 +3631,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("DroppedLinkHoldId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("DroppedLinkKind")
+                        .HasColumnType("integer");
+
                     b.Property<string>("FacetId")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");

@@ -97,6 +97,9 @@ public partial class WallPanelService
         return hold.Id;
     }
 
+    /// <summary>Gets or sets what runs between the link check and the write (tests: two links made at once).</summary>
+    internal Func<Task>? AfterLinkCheck { get; set; }
+
     /// <inheritdoc/>
     public async Task CreateHoldLinkAsync(Guid wallId, Guid holdAId, Guid holdBId)
     {
@@ -134,6 +137,11 @@ public partial class WallPanelService
         if (!await IsNewLinkAsync(db, wallId, holdAId, holdBId))
         {
             return;
+        }
+
+        if (AfterLinkCheck is { } afterCheck)
+        {
+            await afterCheck();
         }
 
         db.HoldLinks.Add(new HoldLink

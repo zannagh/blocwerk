@@ -122,11 +122,27 @@ public class HoldLinkToolTests
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0);
         var (holdA, holdB, secondOnA) = await SeedTwoPanelsWithHoldsAsync(h);
-        var service = NewService(h);
 
+        // Each call waits after its check until the other one has checked too (or two seconds passed). Without the
+        // wall's lock both get past the check and both link; with it the second waits for the first to finish.
+        var arrived = 0;
+        var bothChecked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        async Task AfterCheck()
+        {
+            if (Interlocked.Increment(ref arrived) == 2)
+            {
+                bothChecked.TrySetResult();
+            }
+
+            await Task.WhenAny(bothChecked.Task, Task.Delay(TimeSpan.FromSeconds(2)));
+        }
+
+        var first = NewService(h);
+        var second = NewService(h);
+        (first.AfterLinkCheck, second.AfterLinkCheck) = (AfterCheck, AfterCheck);
         var results = await Task.WhenAll(
-            Attempt(() => service.CreateHoldLinkAsync(h.WallId, holdA, holdB)),
-            Attempt(() => NewService(h).CreateHoldLinkAsync(h.WallId, secondOnA, holdB)));
+            Attempt(() => first.CreateHoldLinkAsync(h.WallId, holdA, holdB)),
+            Attempt(() => second.CreateHoldLinkAsync(h.WallId, secondOnA, holdB)));
 
         Assert.Equal(1, results.Count(ok => ok));
         await using var db = h.CreateContext();

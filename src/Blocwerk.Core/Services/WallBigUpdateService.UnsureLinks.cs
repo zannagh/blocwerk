@@ -51,9 +51,9 @@ public partial class WallBigUpdateService
         {
             if (asked.TryGetValue(clash.Kept, out var finding) || ClashFinding(holds, clash) is not { } made)
             {
-                if (finding is not null)
+                if (finding is { DroppedLinkHoldId: null })
                 {
-                    finding.DroppedLinkHoldId ??= clash.DroppedHoldId;
+                    (finding.DroppedLinkHoldId, finding.DroppedLinkKind) = (clash.DroppedHoldId, clash.DroppedKind);
                 }
 
                 continue;
@@ -65,23 +65,38 @@ public partial class WallBigUpdateService
         return asked.Values.ToList();
     }
 
-    /// <summary>The card about a kept link: on whichever end the promote tracks (the second first), null when neither.</summary>
+    /// <summary>
+    /// The card about a kept link, on whichever end has a panel photo (the second first). Both ends are tracked: the
+    /// look-over step loads them before this runs (<see cref="LoadClashHoldsAsync"/>). Null only when neither end has a
+    /// panel, and then the two links could not have clashed.
+    /// </summary>
     private static WallLookOverFinding? ClashFinding(Dictionary<Guid, Hold> holds, LinkClashCard clash)
     {
-        var other = clash.Kept.A;
-        if (!holds.TryGetValue(clash.Kept.B, out var hold) && holds.TryGetValue(clash.Kept.A, out hold))
+        foreach (var (end, other) in new[] { (clash.Kept.B, clash.Kept.A), (clash.Kept.A, clash.Kept.B) })
         {
-            other = clash.Kept.B;
+            if (holds.TryGetValue(end, out var hold) && hold.WallPanelId is { } panel)
+            {
+                var finding = Finding(hold, other, panel);
+                (finding.DroppedLinkHoldId, finding.DroppedLinkKind) = (clash.DroppedHoldId, clash.DroppedKind);
+                return finding;
+            }
         }
 
-        if (hold?.WallPanelId is not { } panel)
-        {
-            return null;
-        }
+        return null;
+    }
 
-        var finding = Finding(hold, other, panel);
-        finding.DroppedLinkHoldId = clash.DroppedHoldId;
-        return finding;
+    /// <summary>Tracks both ends of every kept link, so a card can be made about each (a hold outside the update is not tracked yet).</summary>
+    /// <param name="db">The promote's context.</param>
+    /// <param name="clashes">The links this update kept over a clashing one.</param>
+    /// <returns>A task.</returns>
+    internal static async Task LoadClashHoldsAsync(BlocwerkDbContext db, IReadOnlyCollection<LinkClashCard> clashes)
+    {
+        var tracked = db.Holds.Local.Select(h => h.Id).ToHashSet();
+        var missing = clashes.SelectMany(c => new[] { c.Kept.A, c.Kept.B }).Where(id => !tracked.Contains(id)).Distinct().ToList();
+        if (missing.Count > 0)
+        {
+            await db.Holds.Where(h => missing.Contains(h.Id)).LoadAsync();
+        }
     }
 
     private static WallLookOverFinding Finding(Hold hold, Guid other, Guid panelId) => new()

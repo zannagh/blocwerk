@@ -109,6 +109,8 @@ public sealed partial class WallLookOverService
         Guid userId,
         CancellationToken ct)
     {
+        // Taking a link apart may link a dropped one again: one writer of the wall's links at a time, until it is saved.
+        using var linkWrite = answer == LookOverAnswer.Unlink ? await WallHoldWriteLock.AcquireAsync(finding.WallId, ct: ct) : null;
         var mine = db.WallLookOverFindings.Where(f => f.Id == finding.Id);
         var different = answer == LookOverAnswer.DifferentHold;
         var claimed = different

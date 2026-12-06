@@ -161,8 +161,20 @@ public partial class PanelOverlapStepper
         return _manualLinks.Any(l => l.NewHoldId == newHoldId);
     }
 
-    /// <summary>A neighbour hold is the same as at most one hold of the new photo: one link per hold and photo.</summary>
-    private bool IsNeighbourHoldTaken(Guid neighbourHoldId) =>
-        _decisions.Any(d => d is { } link && link.NeighborHoldId == neighbourHoldId)
-        || _manualLinks.Any(l => l.NeighborHoldId == neighbourHoldId);
+    /// <summary>
+    /// A neighbour hold is the same as at most one hold of the new photo: one link per hold and photo. The step at
+    /// <paramref name="exceptIndex"/> (the one being decided) does not count.
+    /// </summary>
+    private bool IsNeighbourHoldTaken(Guid neighbourHoldId, int exceptIndex = -1)
+    {
+        for (var i = 0; i < _decisions.Length; i++)
+        {
+            if (i != exceptIndex && _decisions[i] is { } d && d.NeighborHoldId == neighbourHoldId)
+            {
+                return true;
+            }
+        }
+
+        return _manualLinks.Any(l => l.NeighborHoldId == neighbourHoldId);
+    }
 }

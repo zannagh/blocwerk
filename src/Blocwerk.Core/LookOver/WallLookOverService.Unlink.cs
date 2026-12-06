@@ -16,7 +16,7 @@ public sealed partial class WallLookOverService
     /// <summary>
     /// The link between the two holds goes; both holds stay as they are. When the update kept this link over another
     /// one it left out (<see cref="WallLookOverFinding.DroppedLinkHoldId"/>), that one is linked again. Saved with the
-    /// answer.
+    /// answer, which holds the wall's hold-write lock (<see cref="ChangeAsync"/>).
     /// </summary>
     private static async Task UnlinkAsync(BlocwerkDbContext db, WallLookOverFinding finding, CancellationToken ct)
     {
@@ -27,18 +27,19 @@ public sealed partial class WallLookOverService
         db.HoldLinks.RemoveRange(links);
         if (finding.DroppedLinkHoldId is { } dropped && a is { } holdA && b is { } holdB)
         {
-            await RestoreDroppedLinkAsync(db, finding.WallId, dropped, holdA, holdB, ct);
+            await RestoreDroppedLinkAsync(db, finding, dropped, holdA, holdB, ct);
         }
     }
 
     /// <summary>
     /// Links <paramref name="dropped"/> again to the card's hold it shared the dropped link with: the one on another
     /// photo than <paramref name="dropped"/>. Nothing happens when a hold is gone or the link would break the
-    /// one-link-per-photo rule now.
+    /// one-link-per-photo rule now. The link keeps its kind and is the answering person's.
     /// </summary>
     private static async Task RestoreDroppedLinkAsync(
-        BlocwerkDbContext db, Guid wallId, Guid dropped, Guid holdA, Guid holdB, CancellationToken ct)
+        BlocwerkDbContext db, WallLookOverFinding finding, Guid dropped, Guid holdA, Guid holdB, CancellationToken ct)
     {
+        var wallId = finding.WallId;
         var panelOf = await HoldLinkClash.PanelsAsync(db, [dropped, holdA, holdB], ct);
         if (!panelOf.TryGetValue(dropped, out var droppedPanel) || !panelOf.TryGetValue(holdA, out var panelA)
             || !panelOf.TryGetValue(holdB, out var panelB))
@@ -70,7 +71,14 @@ public sealed partial class WallLookOverService
 
         if (HoldLinkClash.Find(others, panelOf, shared, dropped) is null)
         {
-            db.HoldLinks.Add(new HoldLink { WallId = wallId, HoldAId = shared, HoldBId = dropped, Kind = HoldLinkKind.Same });
+            db.HoldLinks.Add(new HoldLink
+            {
+                WallId = wallId,
+                HoldAId = shared,
+                HoldBId = dropped,
+                Kind = finding.DroppedLinkKind ?? HoldLinkKind.Same,
+                CreatedByUserId = db.CurrentUserId,
+            });
         }
     }
 }

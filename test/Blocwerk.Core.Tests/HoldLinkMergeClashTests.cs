@@ -4,6 +4,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldLinks;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
@@ -31,7 +32,7 @@ public class HoldLinkMergeClashTests
         Assert.True(ledger.TryAdd((successor, x), (oldA, x)));
         Assert.False(ledger.TryAdd((successor, y), (oldB, y)));
 
-        Assert.Equal(new LinkClashCard((successor, x), y), Assert.Single(cards));
+        Assert.Equal(new LinkClashCard((successor, x), y, HoldLinkKind.Same), Assert.Single(cards));
     }
 
     [Fact]
