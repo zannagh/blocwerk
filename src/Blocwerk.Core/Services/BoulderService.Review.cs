@@ -29,6 +29,12 @@ public partial class BoulderService
                 throw new InvalidOperationException("Only the creator, a setter, or a wall admin can sign off a boulder");
             }
 
+            // A historic or archived boulder is signed off by revising it onto the current holds, never by a confirm.
+            if (boulder.IsHistoric || boulder.IsArchived)
+            {
+                throw new InvalidOperationException("A historic or archived boulder is brought back by revising it, not by confirming it");
+            }
+
             if (!boulder.NeedsReview)
             {
                 return;

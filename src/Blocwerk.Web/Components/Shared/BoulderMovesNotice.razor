@@ -48,7 +48,7 @@
     </div>
 }
 
-else if (NeedsReview && loaded && string.IsNullOrEmpty(ShareToken))
+else if (loaded && Blocwerk.Web.State.BoulderReviseRules.ShowsPlainReviewNotice(NeedsReview, moves.Count, ShareToken))
 {
     <div class="bw-revision-notice bw-moves-notice" role="status">
         <p>
