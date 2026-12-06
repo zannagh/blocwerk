@@ -14,12 +14,14 @@
     position: absolute;
 }
 
+/* A tile shows once loaded, without a fade: tiles mostly load mid-pinch, and a running opacity transition puts each
+   tile, and the hold overlay above it, on a compositing layer of its own. During the zoom that overlay layer lagged
+   behind the photo (WebKit), so the outlines jumped about until the fades were over. */
 .scan-zoom-layer img {
     position: absolute;
     display: block;
     max-width: none;
     opacity: 0;
-    transition: opacity 220ms ease-out;
     pointer-events: none;
     user-select: none;
     -webkit-user-drag: none;
