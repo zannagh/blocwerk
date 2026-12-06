@@ -97,26 +97,10 @@ public sealed partial class WallRefreshProcessor
         return (lines.Count == 0 ? null : lines, uses.Select(u => u.BoulderId).Distinct().Count());
     }
 
-    /// <summary>
-    /// The live boulders whose holds really change: a hold removed, moved (anything but stayed), or not found again and
-    /// marked (replaced by another hold, or not found). A boulder on a hold that is merely kept in place is not counted.
-    /// </summary>
+    /// <summary>The live boulders whose holds really change (<see cref="BouldersChanging"/>).</summary>
     private async Task<int> CountBouldersChangingAsync(QuickDecisions quick, HoldMovePlan? plan, CancellationToken ct)
     {
-        var holds = quick.Carryover.Where(d => d.Kind == CarryKind.Removed).Select(d => d.OldHoldId)
-            .Concat(plan?.Moves.Where(m => m.Outcome != HoldMoveOutcome.Stayed).Select(m => m.OldHoldId) ?? [])
-            .Concat(plan?.NotFound?.Keys ?? [])
-            .ToHashSet();
-        if (holds.Count == 0)
-        {
-            return 0;
-        }
-
         await using var db = dbContextFactory.CreateDbContext();
-        return await db.BoulderHolds.AsNoTracking()
-            .Where(bh => holds.Contains(bh.HoldId) && !bh.Boulder.IsArchived && !bh.Boulder.IsHistoric)
-            .Select(bh => bh.BoulderId)
-            .Distinct()
-            .CountAsync(ct);
+        return await BouldersChanging.CountAsync(db, BouldersChanging.HoldIds(quick, plan), ct);
     }
 }
