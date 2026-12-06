@@ -32,7 +32,7 @@ public class WallRefreshNotFoundTests
 
         var summary = view.Summary!;
         Assert.Equal((Anchors.Length, 1, 0), (summary.Refound, summary.KeptInPlace, summary.ReplacedHolds));
-        Assert.Equal((1, 1), (summary.NotFoundOnBoulders, summary.BouldersMarkedNotFound));
+        Assert.Equal((1, 1, 1), (summary.NotFoundOnBoulders, summary.BouldersMarkedNotFound, summary.BouldersChanging));
         var line = Assert.Single(summary.NotFoundHolds!);
         Assert.Equal((target, "Yellow crimp", HoldMoveOutcome.NotFound, "not found again on the new photo"), (line.OldHoldId, line.HoldName, line.Outcome, line.Text));
         Assert.Equal(["Crimp line"], line.Boulders);
@@ -79,7 +79,7 @@ public class WallRefreshNotFoundTests
 
         var summary = view.Summary!;
         Assert.Equal((Anchors.Length, 1, 1, 1), (summary.Refound, summary.KeptInPlace, summary.ReplacedHolds, summary.NewHolds));
-        Assert.Equal((1, 1, 1), (summary.NotFoundOnBoulders, summary.BouldersMarkedNotFound, summary.ChecksOpen));
+        Assert.Equal((1, 1, 1, 1), (summary.NotFoundOnBoulders, summary.BouldersMarkedNotFound, summary.ChecksOpen, summary.BouldersChanging));
         var line = Assert.Single(summary.NotFoundHolds!);
         Assert.Equal((target, HoldMoveOutcome.Replaced, "another hold is here now"), (line.OldHoldId, line.Outcome, line.Text));
         Assert.Equal(
@@ -111,7 +111,7 @@ public class WallRefreshNotFoundTests
 
         var summary = view.Summary!;
         Assert.Equal((Anchors.Length + 1, 0, 0, 0), (summary.Refound, summary.KeptInPlace, summary.ReplacedHolds, summary.ChecksOpen));
-        Assert.Equal((0, 0), (summary.NotFoundOnBoulders, summary.BouldersMarkedNotFound));
+        Assert.Equal((0, 0, 0), (summary.NotFoundOnBoulders, summary.BouldersMarkedNotFound, summary.BouldersChanging));
         Assert.Null(summary.NotFoundHolds);
         Assert.Equal($"{Anchors.Length + 1} old holds found again, 0 kept where they were", MatchLine(view));
 
