@@ -23,8 +23,7 @@ import { createFocus } from './wall3d-focus.js';
 import { availableModes, createModeController, normalizeMode, PHOTO_REAL_FAILED, watchRenderFailures } from './wall3d-modes.js';
 import { createTweener, presetPose, wallFrame } from './wall3d-camera.js';
 import { buildOverlay, chromeInsets } from './wall3d-ui.js';
-import { createPhotoReal } from './wall3d-splat.js';
-import { createMeshReal } from './wall3d-mesh.js';
+import { createPhoto } from './wall3d-photo-pick.js';
 import { createPhotoLoader } from './wall3d-photos.js';
 import { createFacetSides } from './wall3d-sides.js';
 import { createPicker, screenPointOf } from './wall3d-pick.js';
@@ -125,17 +124,16 @@ function build(container, renderer, view, options) {
     });
     const request = () => { if (!disposed) loop.request(); };
 
-    // Photo-real mode swaps the modelled wall for the captured splat; the hold outlines and boulder
-    // glow (wall3d-overlay.js), the selection and hold taps stay.
-    // Experimental: a version imported from the scan pipeline brings a textured mesh instead of a splat.
-    const photo = (view.meshUrl && !view.splatUrl ? createMeshReal : createPhotoReal)({
+    // Photo-real mode swaps the modelled wall for the captured scene (wall3d-photo-pick.js: the scan mesh or the
+    // splat); the hold outlines and boulder glow (wall3d-overlay.js), the selection and hold taps stay.
+    const photo = createPhoto({
         renderer, scene, view, clip, body: view.splatMatrix?.length === 16 ? body : null,
         facetParts: [facets.group, textures, markers, holds.lit, holds.dim, volumes.plain, ...surroundings],
         photoTextures: textures,
         onGiveUp: message => modeCtl.fail(message),
         onProgress: f => ui.say(f == null ? 'Loading the photo-real view…' : `Loading the photo-real view… ${Math.round(f * 100)}%`),
         request: () => request(),
-    });
+    }, body);
     const modes = availableModes(view, photo.available);
     const ui = buildOverlay(container, view, {
         preset: name => goTo(name),

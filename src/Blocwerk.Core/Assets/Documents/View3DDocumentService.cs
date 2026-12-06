@@ -6,6 +6,7 @@ using Blocwerk.Core.Assets.Partition;
 using Blocwerk.Core.Assets.Resolution;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Geometry.View3D;
+using Blocwerk.Core.Services.ScanView;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -55,7 +56,34 @@ public sealed class View3DDocumentService(
 
         var noStore = kioskContext is { IsKiosk: true } && !KioskCacheRules.AllowsKioskCache(kioskContext, wallId);
         var document = store.Find(wallId, sha) ?? await RebuildAsync(wallId, sha, shareToken, boulderId, ct);
+        if (document is { HasScanMesh: true } && !await SeesScanImageryAsync(wallId, shareToken, ct))
+        {
+            return null;
+        }
+
         return document is null ? null : new ServedView3DDocument(document, noStore);
+    }
+
+    /// <summary>Whether the caller may see the wall's scan imagery (<see cref="ScanViewAccess"/>); never a share link.</summary>
+    private async Task<bool> SeesScanImageryAsync(Guid wallId, string? shareToken, CancellationToken ct)
+    {
+        if (!string.IsNullOrEmpty(shareToken))
+        {
+            return false;
+        }
+
+        Guid userId;
+        try
+        {
+            userId = (await currentUserService.GetCurrentUserAsync()).Id;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        return await ScanViewAccess.AllowsAsync(db, wallId, userId, kioskContext, ct);
     }
 
     private async Task<AssetAccess> AccessAsync(Guid wallId, string? shareToken, CancellationToken ct)

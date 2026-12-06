@@ -82,6 +82,14 @@ public sealed record Wall3DView
     public string? MeshUrl { get; init; }
 
     /// <summary>
+    /// The wall's live scan mesh (<see cref="Services.ScanView.ScanViewLiveMesh"/>): pieces in this view's world (wall-model
+    /// mm, z up) and one texture, each read at <c>/api/walls/{wallId}/a/{sha}</c>. Only for a viewer who may see scan
+    /// imagery (<see cref="Services.ScanView.ScanViewAccess"/>); the view's photo-real mode then shows it, and the splat
+    /// only when the mesh cannot be loaded. Null for everyone else and for a wall without one.
+    /// </summary>
+    public Services.ScanView.ScanViewMesh? ScanMesh { get; init; }
+
+    /// <summary>
     /// The same scene pruned for phones and low-memory devices (same frame, same
     /// <see cref="SplatMatrix"/>); null when the full scene is small enough or has no mobile copy yet.
     /// </summary>

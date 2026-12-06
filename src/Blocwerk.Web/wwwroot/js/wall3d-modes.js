@@ -106,14 +106,15 @@ export function createModeController({ modes, parts, photo, ui, request, onMode 
          */
         fail(message, reason, shader) {
             const showing = mode === 'photoreal';
-            photo.fail(reason, shader);                // a switch still loading it now throws instead
+            // a switch still loading it now throws instead; a mesh with the splat behind it names its own line
+            const instead = photo.fail(reason, shader);
             if (!showing) return pending;
             pending = pending.then(() => {
                 showModelled('schematic');
                 mode = 'schematic';
                 onMode?.(mode);
                 ui.setMode(mode, false);
-                ui.say(message);
+                ui.say(instead || message);
                 request();
             });
             return pending;
