@@ -271,10 +271,11 @@ public partial class WallBigUpdateService
     }
 
     /// <summary>
-    /// PASS 0. Marks every live boulder that references any removed hold historic (frozen), leaving all
-    /// its <see cref="BoulderHold"/>s pointing at the retained gen-N rows so its schematic still renders.
-    /// No membership is deleted and no boulder is advanced — the later repoint guard excludes these.
-    /// Archived and already-historic boulders are left untouched (already frozen).
+    /// PASS 0. Marks every live boulder that references any removed hold historic (frozen) and puts it in the
+    /// archive, leaving all its <see cref="BoulderHold"/>s pointing at the retained gen-N rows so its schematic still
+    /// renders. No membership is deleted and no boulder is advanced — the later repoint guard excludes these. A revision
+    /// brings such a boulder back onto the current holds (out of the archive). Archived and already-historic boulders
+    /// are left untouched (already frozen).
     /// </summary>
     private static async Task FreezeRemovedBouldersAsync(BlocwerkDbContext db, IReadOnlyCollection<Guid> removedOldHoldIds)
     {
@@ -293,10 +294,13 @@ public partial class WallBigUpdateService
             .Where(b => boulderIds.Contains(b.Id) && !b.IsArchived && !b.IsHistoric)
             .ToListAsync();
 
+        var now = DateTimeOffset.UtcNow;
         foreach (var b in boulders)
         {
             b.IsHistoric = true;
             b.NeedsReview = false;
+            b.IsArchived = true;
+            b.ArchivedAt = now;
         }
     }
 

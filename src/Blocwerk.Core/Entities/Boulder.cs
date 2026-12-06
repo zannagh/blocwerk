@@ -84,6 +84,12 @@ public class Boulder
     public bool IsArchived { get; set; }
 
     /// <summary>
+    /// When the boulder went to the archive (by hand, or because an update took one of its holds away); null while it is
+    /// not archived, and for boulders archived before this was recorded. The archive lists the latest first.
+    /// </summary>
+    public DateTimeOffset? ArchivedAt { get; set; }
+
+    /// <summary>
     /// The style tags the boulder carries, any combination. Stays on the same row through revisions, so a boulder
     /// keeps its tags in every generation.
     /// </summary>

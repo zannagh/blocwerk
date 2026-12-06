@@ -15,18 +15,24 @@
     {
         <RefreshRevisionSummary Summary="Summary" Revision="revision" />
     }
-    @if (Summary.BouldersToArchive is { Count: > 0 } archived)
+    @if (Summary.BouldersToArchive is { Count: > 0 } || Summary.DraftsToArchive > 0)
     {
+        var archived = Summary.BouldersToArchive ?? [];
+        var total = archived.Count + Summary.DraftsToArchive;
         <section class="refresh-moves" aria-labelledby="refresh-archive-title" data-testid="refresh-to-archive">
-            <h3 id="refresh-archive-title">@(archived.Count == 1 ? "1 boulder goes to the archive" : $"{archived.Count} boulders go to the archive")</h3>
+            <h3 id="refresh-archive-title">@(total == 1 ? "1 boulder goes to the archive" : $"{total} boulders go to the archive")</h3>
             <p class="hint">
-                A hold of @(archived.Count == 1 ? "it" : "theirs") is answered as gone, so Apply keeps @(archived.Count == 1 ? "it" : "them")
-                on the old holds as history. After Apply you can review each one right away (pick another hold) or leave it in the archive.
+                A hold of @(total == 1 ? "it" : "theirs") is answered as gone, so Apply puts @(total == 1 ? "it" : "them") in the
+                archive, on the old holds. After Apply you can review each one right away and pick another hold to bring it back.
             </p>
             <ul class="refresh-moves-list">
                 @foreach (var boulder in archived)
                 {
                     <li class="is-removed">@boulder.Name</li>
+                }
+                @if (Summary.DraftsToArchive > 0)
+                {
+                    <li class="is-removed">@(Summary.DraftsToArchive == 1 ? "1 draft" : $"{Summary.DraftsToArchive} drafts")</li>
                 }
             </ul>
         </section>

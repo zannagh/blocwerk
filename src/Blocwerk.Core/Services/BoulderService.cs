@@ -1269,6 +1269,10 @@ public partial class BoulderService : IBoulderService
                 boulder.IsHistoric = false;
                 boulder.NeedsReview = false;
 
+                // A boulder an update put in the archive (a hold of it was gone) comes back with its revision.
+                boulder.IsArchived = false;
+                boulder.ArchivedAt = null;
+
                 var wallGeneration = await db.Walls
                     .Where(w => w.Id == boulder.WallId)
                     .Select(w => (int?)w.CurrentGeneration)
@@ -1736,6 +1740,7 @@ public partial class BoulderService : IBoulderService
         }
 
         boulder.IsArchived = archived;
+        boulder.ArchivedAt = archived ? DateTimeOffset.UtcNow : null;
         await db.SaveChangesAsync();
         if (wallVersion is not null)
         {
