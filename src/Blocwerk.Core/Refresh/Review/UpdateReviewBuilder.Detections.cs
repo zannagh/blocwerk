@@ -28,9 +28,23 @@ internal static partial class UpdateReviewBuilder
         var areas = goesLive.ToLookup(h => h.PanelId, h => Area(facts, h));
         foreach (var hold in free)
         {
-            yield return hold.DiscardReason is null ? NewHold(facts, hold) : LeftOut(facts, hold, areas[hold.PanelId]);
+            var item = hold.DiscardReason is null ? NewHold(facts, hold) : LeftOut(facts, hold, areas[hold.PanelId]);
+            if (!HandledWithoutAQuestion(item))
+            {
+                yield return item;
+            }
         }
     }
+
+    /// <summary>
+    /// A detection left out because the neighbouring panel's photo shows the same hold (D-2026-12-06i) is handled without
+    /// a question when it is not likely a missed hold (covered by a hold going live, or not confident): it stays left out.
+    /// On the scan 3 update all 100 such detections stayed left out, while 41 of the 60 likely-missed ones became holds, so
+    /// those are still asked. An answered one is always shown.
+    /// </summary>
+    private static bool HandledWithoutAQuestion(ReviewItem item) =>
+        item is { Group: ReviewGroup.LeftOut, Answer: null, LeavesFinding: false }
+        && item.Reason == nameof(NewHoldDiscardReason.SeenOnNeighbourPanel);
 
     /// <summary>
     /// A new detection is answered "not a hold" while the session leaves it out (whoever did), and "it is a hold" only
