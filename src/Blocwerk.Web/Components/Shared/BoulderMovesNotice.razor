@@ -3,7 +3,9 @@
 @inject IBoulderService BoulderService
 @inject Blocwerk.Core.LookOver.IWallLookOverService LookOver
 @* Shown on a boulder that needs a look because a hold it used physically moved, or was not found again, when the
-   panels were updated. The old position stays visible in "Then"; the setter can revise the boulder or archive it from here. *@
+   panels were updated. The old position stays visible in "Then"; the setter can revise the boulder or archive it from here.
+   A boulder marked for review without such a move (marked by a merge, a look-over or an older update) gets a plain notice
+   instead, so the mark is never invisible: the setter confirms it as it is, or revises it. *@
 
 @if (moves.Count > 0)
 {
@@ -46,9 +48,27 @@
     </div>
 }
 
+else if (NeedsReview && loaded && string.IsNullOrEmpty(ShareToken))
+{
+    <div class="bw-revision-notice bw-moves-notice" role="status">
+        <p>
+            <strong>This boulder is marked for review.</strong>
+            Check that it still works.
+        </p>
+        @if (CanManage)
+        {
+            <div class="revision-actions">
+                <button class="btn-revise" @onclick="OnConfirm">Confirm, it still works</button>
+                <a href="/walls/@WallId/boulders/@BoulderId/revise?review=true" class="btn-archive">Revise Boulder</a>
+            </div>
+        }
+    </div>
+}
+
 @code {
     private IReadOnlyList<BoulderMoveView> moves = [];
     private bool lookOverPending;
+    private bool loaded;
 
     [Parameter]
     public Guid WallId { get; set; }
@@ -71,6 +91,10 @@
     [Parameter]
     public EventCallback OnArchive { get; set; }
 
+    /// <summary>Signs the boulder off as it is (the plain notice, when no hold moved).</summary>
+    [Parameter]
+    public EventCallback OnConfirm { get; set; }
+
     private string Headline =>
         moves.Any(m => m.Outcome == HoldMoveOutcome.Removed) ? "A hold of this boulder moved and was taken off it."
         : moves.All(NotFound) && moves.Count > 1 ? "Holds of this boulder were not found again when the panels were updated."
@@ -84,6 +108,7 @@
     {
         moves = NeedsReview ? await BoulderService.GetBoulderMovesAsync(BoulderId, ShareToken) : [];
         lookOverPending = moves.Count > 0 && string.IsNullOrEmpty(ShareToken) && await LookOverPendingAsync();
+        loaded = true;
     }
 
     /// <summary>The wall waits for a look-over and this user may do it (never for a visitor who is not signed in).</summary>
