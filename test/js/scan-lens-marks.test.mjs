@@ -53,10 +53,20 @@ test('the nearer piece wins, and off the mesh the point keeps the spot distance'
     assert.ok(off[0] > 0 && Math.abs(off[1]) < 1e-6);
 });
 
-test('a mark mostly off the loaded mesh is left out', () => {
+test('a mark off the loaded mesh is kept, at the spot distance', () => {
     const wall = piece(-500, -500, 2000, 1000);
-    const offMesh = ring([[1500, 500], [1600, 500], [500, 500]]);
-    assert.deepEqual(marks.placeMarks([offMesh], CAMERA, [wall], [0, 0, 2000]), []);
+    const [placed] = marks.placeMarks([ring([[1500, 500], [1600, 500]])], CAMERA, [wall], [0, 0, 2000]);
+    assert.equal(placed.rings[0].length, 2);
+    placed.rings[0].forEach(p => assert.equal(Math.round(Math.hypot(...p)), 2000));
+});
+
+test('mesh points found before are reused, misses are cast again', () => {
+    const wall = piece(-500, -500, 2000, 1000), hits = new Map();
+    marks.placeMarks([ring([[500, 500], [1500, 500]])], CAMERA, [wall], [0, 0, 2000], hits);
+    assert.deepEqual([...hits.keys()], ['500.0,500.0']);
+    // Without pieces a new cast could not find the mesh: the remembered point is used.
+    const [again] = marks.placeMarks([ring([[500, 500]])], CAMERA, [], [0, 0, 1000], hits);
+    assert.deepEqual(again.rings[0][0].map(v => Math.round(v)), [0, 0, 2000]);
 });
 
 test('marks are drawn in their own colour and width, and a scaling stroke follows the photo', () => {
@@ -71,9 +81,22 @@ test('marks are drawn in their own colour and width, and a scaling stroke follow
 
     const widths = calls.filter(c => c[0] === 'set lineWidth').map(c => c[1]);
     assert.deepEqual(widths, [3.5, 5]);
+    assert.equal(calls.some(c => c[0] === 'set filter'), false);
     assert.deepEqual(calls.filter(c => c[0] === 'setLineDash').map(c => c[1]), [[], [12, 8]]);
     assert.deepEqual(calls.filter(c => c[0] === 'set strokeStyle').map(c => c[1]), ['rgb(255, 0, 0)', 'rgb(255, 0, 0)']);
     // A point that does not project breaks the outline: the next one starts a new line.
     const path = calls.filter(c => c[0] === 'moveTo' || c[0] === 'lineTo').map(c => c[0]);
     assert.deepEqual(path, ['moveTo', 'moveTo', 'moveTo']);
+});
+
+test('a blurred stroke (the glow) is drawn wider and fainter, without a canvas filter', () => {
+    const calls = [];
+    const ctx = new Proxy({}, {
+        get: (target, name) => (...args) => calls.push([name, ...args]),
+        set: (target, name, value) => { calls.push(['set ' + String(name), value]); return true; },
+    });
+    marks.drawMarks(ctx, [{ ...ring([[0, 0, 1], [1, 0, 1]]), width: 11, strokeOpacity: 0.38, blur: 2 }], p => [p[0], p[1]], 1);
+    assert.deepEqual(calls.filter(c => c[0] === 'set lineWidth').map(c => c[1]), [15]);
+    assert.equal(calls.find(c => c[0] === 'set globalAlpha')[1].toFixed(3), (0.38 * 0.7).toFixed(3));
+    assert.equal(calls.some(c => c[0] === 'set filter'), false);
 });
