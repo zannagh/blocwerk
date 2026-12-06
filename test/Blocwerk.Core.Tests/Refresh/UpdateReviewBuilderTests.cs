@@ -64,7 +64,7 @@ public class UpdateReviewBuilderTests
 
         var item = Assert.Single(items);
         Assert.Equal((ReviewGroup.Replaced, Right), (item.Group, item.PanelId));
-        Assert.Equal([ReviewAnswer.Keep, ReviewAnswer.SameHold], item.Answers);
+        Assert.Equal([ReviewAnswer.Keep], item.Answers);
     }
 
     [Theory]

@@ -24,6 +24,11 @@ public partial class WallUpdateSessionService
     public const string SameHoldRefused =
         "\"Same hold\" answers a card about another hold at an old hold's spot; this card asks something else.";
 
+    /// <summary>The refusal of "same hold" off the centre: Apply would reset the pairing there.</summary>
+    public const string OffCentreSameHoldRefused =
+        "On a panel other than the centre, \"same hold\" cannot be kept in this update: the old hold is carried where it was, "
+        + "and the look-over after Apply asks about it again.";
+
     /// <summary>The refusal of a "Remove" answer for a hold on a panel other than the centre.</summary>
     public const string OffCentreRemoveRefused =
         "A hold on a panel other than the centre cannot be removed in this update: it is carried over, and the look-over "
@@ -104,7 +109,7 @@ public partial class WallUpdateSessionService
     /// </summary>
     private static async Task EnsureRemovableHereAsync(BlocwerkDbContext db, WallUpdateException card, UpdateExceptionAnswer answer)
     {
-        if (answer != UpdateExceptionAnswer.Remove)
+        if (answer is not (UpdateExceptionAnswer.Remove or UpdateExceptionAnswer.SameHold))
         {
             return;
         }
@@ -112,7 +117,7 @@ public partial class WallUpdateSessionService
         var onCentre = await db.Holds.AnyAsync(h => h.Id == card.OldHoldId && (h.WallPanel == null || (h.WallPanel.Col == 0 && h.WallPanel.Row == 0)));
         if (!onCentre)
         {
-            throw new UserFacingException(OffCentreRemoveRefused);
+            throw new UserFacingException(answer == UpdateExceptionAnswer.Remove ? OffCentreRemoveRefused : OffCentreSameHoldRefused);
         }
     }
 
