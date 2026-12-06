@@ -97,22 +97,31 @@ export function readChunk(buffer) {
     return { positions, uvs: new Uint16Array(buffer, HEADER + vertices * 8, vertices * 2), index };
 }
 
-/** How far along the ray it first meets the piece (either side of a triangle), or null. */
+/** How far along the ray it first meets the piece (either side of a triangle), or null. Allocates nothing per triangle. */
 export function meshHit(ray, piece) {
-    const p = piece.positions, d = ray.direction, o = ray.origin;
+    const p = piece.positions, index = piece.index;
+    const [dx, dy, dz] = ray.direction, [ox, oy, oz] = ray.origin;
     let best = null;
-    for (let i = 0; i < piece.index.length; i += 3) {
-        const a = piece.index[i] * 3, b = piece.index[i + 1] * 3, c = piece.index[i + 2] * 3;
-        const e1 = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]];
-        const e2 = [p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]];
-        const h = cross(d, e2), det = dot(e1, h);
+    for (let i = 0; i < index.length; i += 3) {
+        const a = index[i] * 3, b = index[i + 1] * 3, c = index[i + 2] * 3;
+        const ax = p[a], ay = p[a + 1], az = p[a + 2];
+        const e1x = p[b] - ax, e1y = p[b + 1] - ay, e1z = p[b + 2] - az;
+        const e2x = p[c] - ax, e2y = p[c + 1] - ay, e2z = p[c + 2] - az;
+        const hx = dy * e2z - dz * e2y, hy = dz * e2x - dx * e2z, hz = dx * e2y - dy * e2x;
+        const det = e1x * hx + e1y * hy + e1z * hz;
         if (Math.abs(det) < 1e-9) {
             continue;
         }
 
-        const s = [o[0] - p[a], o[1] - p[a + 1], o[2] - p[a + 2]];
-        const u = dot(s, h) / det, q = cross(s, e1), v = dot(d, q) / det, t = dot(e2, q) / det;
-        if (u >= 0 && v >= 0 && u + v <= 1 && t > 0 && (best === null || t < best)) {
+        const sx = ox - ax, sy = oy - ay, sz = oz - az;
+        const u = (sx * hx + sy * hy + sz * hz) / det;
+        if (u < 0 || u > 1) {
+            continue;
+        }
+
+        const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
+        const v = (dx * qx + dy * qy + dz * qz) / det, t = (e2x * qx + e2y * qy + e2z * qz) / det;
+        if (v >= 0 && u + v <= 1 && t > 0 && (best === null || t < best)) {
             best = t;
         }
     }
@@ -177,12 +186,4 @@ function rotate(r, v) {
 
 function turnBack(r, v) {
     return [0, 1, 2].map(i => r[i] * v[0] + r[i + 3] * v[1] + r[i + 6] * v[2]);
-}
-
-function dot(a, b) {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-function cross(a, b) {
-    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }

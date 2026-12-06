@@ -29,13 +29,14 @@
     opacity: 1;
 }
 
-/* The 3D picture inside the round magnifier (scan-lens-hook.js), fading in over the magnified photo. */
+/* The 3D picture inside the round magnifier (scan-lens-hook.js), fading in over the magnified photo. Transparent where
+   the mesh has nothing (past its edge, a hole), so the photo magnifier shows there rather than black. */
 .bw-scan-lens {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    background: #000;
+    background: transparent;
     opacity: 0;
     transition: opacity 260ms ease-out;
     pointer-events: none;

@@ -17,13 +17,15 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
     const canvas = document.createElement('canvas');
     canvas.className = 'bw-scan-lens';
     const picture = document.createElement('canvas'), ratio = Math.min(2, window.devicePixelRatio || 1);
-    const renderer = new THREE.WebGLRenderer({ canvas: picture, alpha: true, antialias: true, preserveDrawingBuffer: true });
+    // No preserveDrawingBuffer: the picture is copied onto `canvas` in the same frame it is rendered.
+    const renderer = new THREE.WebGLRenderer({ canvas: picture, alpha: true, antialias: true });
     renderer.setPixelRatio(ratio);
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
     const group = new THREE.Group();
     scene.add(group);
     const pieces = new Map();
-    let material = null, spot = null, disposed = false, marks = [], unit = 1;
+    const hits = new Map(); // mesh points of mark outlines found so far (scan-lens-marks.js)
+    let material = null, spot = null, disposed = false, marks = [], unit = 1, frame = 0, turn = [0, 0];
 
     async function get(sha) {
         const response = await fetchFile(fileUrl(sha));
@@ -93,7 +95,20 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
         camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }
 
+    /** Tilts the picture; a finger moves faster than frames come, so it is drawn once per frame, with the last turn. */
     function tilt(aroundUp, aroundRight) {
+        turn = [aroundUp, aroundRight];
+        if (spot && !frame) {
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                if (!disposed) {
+                    draw(turn[0], turn[1]);
+                }
+            });
+        }
+    }
+
+    function draw(aroundUp, aroundRight) {
         if (!spot) {
             return;
         }
@@ -101,10 +116,10 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
         const clamp = v => Math.max(-MAX_TILT, Math.min(MAX_TILT, v)), r = panel.camera.r;
         const up = new THREE.Vector3(-r[3], -r[4], -r[5]), right = new THREE.Vector3(r[0], r[1], r[2]);
         const centre = new THREE.Vector3(...spot);
-        const turn = new THREE.Quaternion().setFromAxisAngle(right, clamp(aroundRight))
+        const rotation = new THREE.Quaternion().setFromAxisAngle(right, clamp(aroundRight))
             .multiply(new THREE.Quaternion().setFromAxisAngle(up, clamp(aroundUp)));
-        group.quaternion.copy(turn);
-        group.position.copy(centre).sub(centre.clone().applyQuaternion(turn));
+        group.quaternion.copy(rotation);
+        group.position.copy(centre).sub(centre.clone().applyQuaternion(rotation));
         renderer.render(scene, camera);
         paint();
     }
@@ -153,16 +168,19 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
                 marksNear(wanted, px, py, span * MARK_REACH),
                 panel.camera,
                 near.map((chunk, i) => ({ chunk, piece: loaded[i] })),
-                found);
+                found,
+                hits);
             unit = overlayUnit;
             renderer.setSize(size, size, false);
             canvas.width = canvas.height = Math.round(size * ratio);
             aim(px, py, span);
-            tilt(0, 0);
+            draw(0, 0);
             return true;
         },
         dispose() {
             disposed = true;
+            cancelAnimationFrame(frame);
+            hits.clear();
             empty();
             material?.map?.image?.close?.();
             material?.map?.dispose();

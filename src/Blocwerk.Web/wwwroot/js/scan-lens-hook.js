@@ -14,7 +14,7 @@
     const REST_MS = 200;       // the finger rests this long before 3D is looked up
     const RELEASE_MS = 30000;  // the 3D memory is kept this long after the last use
     const TILT_PER_PX = 0.012;
-    const SAMPLE_STEP = 0.2;   // overlay units (a hundredth of the photo) between two points of a mark's outline
+    const SAMPLE_STEP = 0.35;  // overlay units (a hundredth of the photo) between two points of a mark's outline
     const SHAPES = 'path, polygon, polyline, circle, ellipse, rect';
     const MODULE = new URL('scan-lens.js', document.currentScript ? document.currentScript.src : document.baseURI).href;
 
@@ -83,6 +83,12 @@
             if (shown && session === s && s.point === at) {
                 s.made = made;
                 s.element.appendChild(made.canvas);
+                // The 3D picture draws the marks itself; the photo's marks would show through where it has no mesh.
+                s.photoMarks = s.element.querySelector ? s.element.querySelector('svg.hold-overlay') : null;
+                if (s.photoMarks) {
+                    s.photoMarks.style.visibility = 'hidden';
+                }
+
                 requestAnimationFrame(function () { made.canvas.classList.add('shown'); });
             }
         } catch (error) {
@@ -132,7 +138,7 @@
             strokeOpacity: parseFloat(style.strokeOpacity), fillOpacity: parseFloat(style.fillOpacity),
             scales: style.vectorEffect !== 'non-scaling-stroke',
             dash: style.strokeDasharray && style.strokeDasharray !== 'none' ? style.strokeDasharray.split(/[\s,]+/).map(parseFloat) : [],
-            blur: style.filter && style.filter.indexOf('blur(') === 0 ? style.filter : null,
+            blur: /^blur\(/.test(style.filter || '') ? parseFloat(style.filter.slice(5)) || 0 : 0,
         };
     }
 
@@ -203,6 +209,10 @@
                 session.made.canvas.remove();
             }
 
+            if (session.photoMarks) {
+                session.photoMarks.style.visibility = '';
+            }
+
             session = null;
             clearTimeout(releaseTimer);
             releaseTimer = setTimeout(drop, RELEASE_MS);
@@ -210,5 +220,8 @@
 
         /** For tests. */
         useModule: function (load) { importModule = load; },
+
+        /** For tests: the marks of a boulder page's overlay, as the 3D picture gets them. */
+        marksOf: function (editor, cfg) { return overlayMarks(editor, cfg); },
     };
 })();
