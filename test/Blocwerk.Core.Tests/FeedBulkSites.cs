@@ -119,7 +119,7 @@ internal static class FeedBulkSites
         Excluded("Capture/FollowUp/CaptureFollowUpRecordStore.cs", typeof(WallCapture), 1, "capture follow-up record (unpublished capture workflow)"),
         Excluded("Capture/WallCaptureProcessor.cs", typeof(WallCapture), 1, "capture retry counter (unpublished capture workflow)"),
         Excluded("Data/CaptureTimelineMerge.cs", typeof(WallCapture), 2, "capture timeline (unpublished capture workflow)"),
-        Excluded("Runners/GpuJobQueue.Scan.cs", typeof(WallCapture), 2, "scan processing state when its job ends or its import was interrupted (unpublished capture workflow)"),
+        Excluded("Runners/GpuJobQueue.Scan.cs", typeof(WallCapture), 3, "scan processing state following its job, when it ends, or when its import was interrupted (unpublished capture workflow)"),
         Excluded("HoldLinks/HoldLinkSuggestionService.cs", typeof(HoldLinkSuggestion), 1, "pending link suggestions, an editor workflow; accepting one saves HoldLink rows"),
         Excluded("LookOver/WallLookOverService.Answers.cs", typeof(WallLookOverFinding), 3, "look-over answer claims (update-procedure workflow)"),
         Excluded("LookOver/WallLookOverService.Missing.cs", typeof(WallLookOverFinding), 2, "look-over claim and release (update-procedure workflow)"),

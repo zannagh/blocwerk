@@ -38,9 +38,15 @@ public sealed partial class GpuJobQueue
             return ownPick;
         }
 
+        // A scan of another wall only as the installation's fallback (ScanRunnerRule), never through a wall's approval.
+        if (await PickScanFallbackAsync(db, runner, served, maxBundleBytes, ct) is { } scan)
+        {
+            return scan;
+        }
+
         // Only walls whose admin approved THIS runner are candidates at all.
         var approved = await Approvals(db).Where(a => a.RunnerId == runner.Id).Select(a => a.WallId).ToListAsync(ct);
-        var candidates = await queued.Where(j => !served.Contains(j.WallId) && approved.Contains(j.WallId))
+        var candidates = await queued.Where(j => j.Kind != GpuJobKind.ProcessScan && !served.Contains(j.WallId) && approved.Contains(j.WallId))
             .OrderBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
         if (candidates.Count == 0)
         {
@@ -92,10 +98,14 @@ public sealed partial class GpuJobQueue
             .Where(rw => rw.WallId == job.WallId && rw.Runner.LastSeenAt >= online && rw.Runner.Paused != true && !failed.Contains(rw.RunnerId)
                          && !busy.Any(j => j.ClaimedByRunnerId == rw.RunnerId))
             .Select(rw => new { rw.Runner.MaxQuality, rw.Runner.Capabilities, rw.Runner.TexturesMemoryMb, rw.Runner.MemoryBudgetMb }).ToListAsync(ct);
-        var shared = await Approvals(db)
-            .Where(a => a.WallId == job.WallId && a.Runner.LastSeenAt >= online && a.Runner.Paused != true && !failed.Contains(a.RunnerId)
-                        && !busy.Any(j => j.ClaimedByRunnerId == a.RunnerId))
-            .Select(a => new { a.Runner.MaxQuality, a.Runner.Capabilities, a.Runner.TexturesMemoryMb, a.Runner.MemoryBudgetMb }).ToListAsync(ct);
+
+        // A scan is never processed through a wall's approval of a shared runner, only by the installation's (ScanRunnerRule).
+        var helpers = job.Kind == GpuJobKind.ProcessScan
+            ? InstallationRunners(db)
+            : Approvals(db).Where(a => a.WallId == job.WallId).Select(a => a.Runner);
+        var shared = await helpers
+            .Where(r => r.LastSeenAt >= online && r.Paused != true && !failed.Contains(r.Id) && !busy.Any(j => j.ClaimedByRunnerId == r.Id))
+            .Select(r => new { r.MaxQuality, r.Capabilities, r.TexturesMemoryMb, r.MemoryBudgetMb }).ToListAsync(ct);
         return own.Concat(shared).Any(r => Able(job, r.MaxQuality, r.Capabilities, r.TexturesMemoryMb, r.MemoryBudgetMb));
     }
 
@@ -113,6 +123,7 @@ public sealed partial class GpuJobQueue
         var panels = RunnerCapabilities.Allows(runner.Capabilities, GpuJobKind.RegisterPanels);
         var prepare = RunnerCapabilities.Allows(runner.Capabilities, GpuJobKind.SplatPrepare);
         var finish = RunnerCapabilities.Allows(runner.Capabilities, GpuJobKind.SplatFinish);
+        var scans = RunnerCapabilities.Allows(runner.Capabilities, GpuJobKind.ProcessScan);
         var memory = runner.TexturesMemoryMb ?? 0;
         var budget = runner.MemoryBudgetMb ?? 0;
         return queued.Where(j => (splat && j.Kind == GpuJobKind.Splat)
@@ -120,7 +131,8 @@ public sealed partial class GpuJobQueue
                                  || (holds && j.Kind == GpuJobKind.DetectHolds)
                                  || (panels && j.Kind == GpuJobKind.RegisterPanels)
                                  || (prepare && j.Kind == GpuJobKind.SplatPrepare && (j.RequiredMemoryMb ?? 0) <= budget)
-                                 || (finish && j.Kind == GpuJobKind.SplatFinish && (j.RequiredMemoryMb ?? 0) <= budget));
+                                 || (finish && j.Kind == GpuJobKind.SplatFinish && (j.RequiredMemoryMb ?? 0) <= budget)
+                                 || (scans && j.Kind == GpuJobKind.ProcessScan));
     }
 
     /// <summary>Whether a runner with these reported facts could take <paramref name="job"/> (quality, kind, memory).</summary>

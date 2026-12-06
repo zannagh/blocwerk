@@ -126,6 +126,9 @@ public sealed partial class WallScanProcessService
             CaptureId = scanId,
             GeometryModelId = model.Id,
             Kind = GpuJobKind.ProcessScan,
+
+            // Any runner's quality cap takes it; the quality means nothing to a scan.
+            Quality = SplatQuality.Draft,
             BundlePath = stored,
             BundleBytes = bytes,
             BundleSha256 = sha,

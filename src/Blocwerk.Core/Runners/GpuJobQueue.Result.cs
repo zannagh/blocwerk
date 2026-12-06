@@ -74,6 +74,7 @@ public sealed partial class GpuJobQueue
             GpuJobKind.DetectHolds => ValidateStoredHolds(stored, runner, jobId),
             GpuJobKind.RegisterPanels => ValidateStoredPanels(stored, runner, jobId),
             GpuJobKind.SplatPrepare or GpuJobKind.SplatFinish => ValidateStoredCompute(stored, runner, jobId, cap),
+            GpuJobKind.ProcessScan => ValidateStoredScan(stored, runner, jobId),
             _ => ValidateStored(stored, runner, jobId),
         };
         if (format is null)
@@ -240,6 +241,14 @@ public sealed partial class GpuJobQueue
         if (kind == GpuJobKind.DetectHolds)
         {
             // The hold search that queued it is polling for it; nothing goes back to the capture pipeline.
+            return RunnerJobOutcome.Ok;
+        }
+
+        if (kind == GpuJobKind.ProcessScan)
+        {
+            // Checked in full and imported off the request; the sweep offers it again if that is lost.
+            ScanJobFiles.Drop(captureId);
+            scanResults?.Offer(jobId);
             return RunnerJobOutcome.Ok;
         }
 

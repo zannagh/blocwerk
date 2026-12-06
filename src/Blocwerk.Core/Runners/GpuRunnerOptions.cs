@@ -164,6 +164,9 @@ public sealed class GpuRunnerOptions
     /// <summary>Longest a <c>splat-prepare</c> claim may run (<c>RUNNERS__PREPAREMAXHOURS</c>): reconstructing a big wall outlasts a training.</summary>
     public TimeSpan PrepareMaxJobDuration { get; init; } = TimeSpan.FromHours(10);
 
+    /// <summary>Longest a <c>process-scan</c> claim may run (<c>RUNNERS__SCANMAXHOURS</c>): a whole scan took up to 6 h on a home PC.</summary>
+    public TimeSpan ScanMaxJobDuration { get; init; } = TimeSpan.FromHours(14);
+
     /// <summary>How long a markerless capture's <c>splat-prepare</c> may wait for a runner (<c>RUNNERS__MARKERLESSQUEUEDDAYS</c>); the capture is blocked meanwhile.</summary>
     public TimeSpan MarkerlessQueuedLifetime { get; init; } = TimeSpan.FromDays(3);
 
@@ -174,7 +177,12 @@ public sealed class GpuRunnerOptions
     public long MaxPrepareResultBytes => MaxBundleBytes + (512L + 64) * 1024 * 1024;
 
     /// <summary>The largest result upload of a job of <paramref name="kind"/> (decoded).</summary>
-    public long MaxUploadBytes(Entities.GpuJobKind kind) => kind == Entities.GpuJobKind.SplatPrepare ? MaxPrepareResultBytes : MaxResultBytes;
+    public long MaxUploadBytes(Entities.GpuJobKind kind) => kind switch
+    {
+        Entities.GpuJobKind.SplatPrepare => MaxPrepareResultBytes,
+        Entities.GpuJobKind.ProcessScan => Capture.Scan.Processing.ScanResultNames.MaxZipBytes,
+        _ => MaxResultBytes,
+    };
 
     public static GpuRunnerOptions Bind(IConfiguration? configuration)
     {
@@ -206,6 +214,7 @@ public sealed class GpuRunnerOptions
             PrepareMemoryMb = Int(configuration, "PrepareMemoryMb", 1, 10_000_000) ?? d.PrepareMemoryMb,
             FinishMemoryMb = Int(configuration, "FinishMemoryMb", 1, 10_000_000) ?? d.FinishMemoryMb,
             PrepareMaxJobDuration = Int(configuration, "PrepareMaxHours", 1, 168) is { } prepareHours ? TimeSpan.FromHours(prepareHours) : d.PrepareMaxJobDuration,
+            ScanMaxJobDuration = Int(configuration, "ScanMaxHours", 1, 168) is { } scanHours ? TimeSpan.FromHours(scanHours) : d.ScanMaxJobDuration,
             MarkerlessQueuedLifetime = Int(configuration, "MarkerlessQueuedDays", 1, 365) is { } markerless ? TimeSpan.FromDays(markerless) : d.MarkerlessQueuedLifetime,
         };
     }

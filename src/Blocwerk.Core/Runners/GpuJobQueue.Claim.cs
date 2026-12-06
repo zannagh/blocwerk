@@ -133,6 +133,7 @@ public sealed partial class GpuJobQueue
     {
         var now = Now;
         var lease = now + options.Lease;
+        var firstStage = pick.Kind == GpuJobKind.ProcessScan ? "is downloading the scan" : "is downloading the photos";
         var claimed = await db.GpuJobs
             .Where(j => j.Id == pick.Id && j.Status == GpuJobStatus.Queued)
             .ExecuteUpdateAsync(
@@ -143,7 +144,7 @@ public sealed partial class GpuJobQueue
                     .SetProperty(j => j.ClaimToken, Clip(runner.ClaimToken, 64))
                     .SetProperty(j => j.LeaseExpiresAt, lease)
                     .SetProperty(j => j.Progress, 0)
-                    .SetProperty(j => j.Stage, "is downloading the photos")
+                    .SetProperty(j => j.Stage, firstStage)
                     .SetProperty(j => j.Error, (string?)null)
                     .SetProperty(j => j.Attempts, j => j.Attempts + 1),
                 ct);
@@ -153,6 +154,11 @@ public sealed partial class GpuJobQueue
         }
 
         PulseJob(pick.WallId, pick.Id, 0);
+        if (pick.Kind == GpuJobKind.ProcessScan)
+        {
+            await ScanFollowsJobAsync(db, pick.Id, ct);
+        }
+
         await db.GpuRunners.Where(r => r.Id == runner.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.LastJobAt, now), ct);
         logger.LogInformation(

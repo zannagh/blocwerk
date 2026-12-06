@@ -33,13 +33,14 @@ public static class RunnerCapabilities
     public const string SplatFinish = "splat-finish";
 
     /// <summary>
-    /// Processes received iPhone scans (the scan pipeline is on the runner). Not accepted from a hello yet (not in
-    /// <see cref="Known"/>), so no runner claims a scan job until the runner's scan file routes exist.
+    /// Processes received iPhone scans (the scan pipeline is on the runner). Only an owned runner may claim a scan job, and
+    /// only as the wall's own or the installation's fallback (<see cref="ScanRunnerRule"/>); the deployment's recognition
+    /// runner never accepts it.
     /// </summary>
     public const string ProcessScan = "process-scan";
 
     /// <summary>The names a hello may list: the 3D kinds and the recognition kinds (runner protocol 1.2).</summary>
-    private static readonly string[] Known = [Splat, Textures, DetectHolds, RegisterPanels, SplatPrepare, SplatFinish, .. RecognitionKinds.All];
+    private static readonly string[] Known = [Splat, Textures, DetectHolds, RegisterPanels, SplatPrepare, SplatFinish, ProcessScan, .. RecognitionKinds.All];
 
     /// <summary>
     /// The stored form of a hello's list: known names only (with <paramref name="recognitionOnly"/>, as for the instance
