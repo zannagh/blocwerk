@@ -30,7 +30,14 @@ internal static class UpdateDiagnosticsReasons
 
         if (decision.NewHoldId is { } id)
         {
-            return Linked(hold.Candidates.FirstOrDefault(c => c.NewHoldId == id), thresholds);
+            return hold.SameSpot == OldHoldDiagnostics.SameSpotLinked
+                ? $"linked by the same-spot rule: its spot still looks like the hold (score {Num(hold.SpotScore)}), and the detection there lies within its radius{Near(hold.NearestDetection)}"
+                : Linked(hold.Candidates.FirstOrDefault(c => c.NewHoldId == id), thresholds);
+        }
+
+        if (hold.SameSpot == OldHoldDiagnostics.SameSpotSeen)
+        {
+            return $"kept in place without a question by the same-spot rule: its spot still looks like the hold (score {Num(hold.SpotScore)}) and no detection lies within its radius{Near(hold.NearestDetection)}";
         }
 
         var outcome = hold.NotFoundOutcome is { } o ? $"; boulders marked for review ({o})" : string.Empty;
@@ -79,6 +86,7 @@ internal static class UpdateDiagnosticsReasons
         {
             o.Confidence is { } c ? $"matcher confidence {Num(c)}{(o.Sure == false ? " (unsure)" : string.Empty)}" : null,
             o.ColourDistance is { } colour ? $"colour distance {Num(colour)}" : null,
+            o.ChalkColourDistance is { } chalk && o.Rule == "Colour" ? $"{Num(chalk)} without the fade toward grey" : null,
             o.SpotOffsetMm is { } spot ? $"{Num(spot)} mm from the expected spot" : null,
             o.SizeRatio is { } size ? $"size ratio {Num(size)}" : null,
             o.TwinsApartMm is { } apart ? $"its twin's pick {Num(apart)} mm away" : null,

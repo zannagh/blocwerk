@@ -14,5 +14,6 @@ namespace Blocwerk.Core.ScanCarry;
 /// <param name="SpotOffsetMm">How far the pick is from where the old hold should be (above <see cref="ScanObjections.FarMm"/>).</param>
 /// <param name="SizeRatio">The larger to the smaller half size (above <see cref="ScanObjections.MaxSizeRatio"/>).</param>
 /// <param name="TwinsApartMm">For two photos of one hold: how far their two picks are apart (above <see cref="ScanObjections.MaxApartMm"/>).</param>
+/// <param name="ChalkColour">The colour distance without the fade toward grey (<see cref="ScanChalk"/>).</param>
 public sealed record ScanObjectionFacts(
-    ScanReason Rule, double? Confidence, bool? Sure, double? Colour, double? SpotOffsetMm, double? SizeRatio, double? TwinsApartMm);
+    ScanReason Rule, double? Confidence, bool? Sure, double? Colour, double? SpotOffsetMm, double? SizeRatio, double? TwinsApartMm, double? ChalkColour = null);

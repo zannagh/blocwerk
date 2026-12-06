@@ -292,6 +292,7 @@ public partial class WallBigUpdateService : IWallBigUpdateService
         var triage = await SuggestNewDiscardsAsync(db, wall, stagedGen, carryover, oldHolds, oldPanelPhotosById, oldCentrePhoto, neighbours, use3DEvidence, removals);
         RecordSwaps(triage, removals.NotFoundAgain, looks);
         var fitsAsked = await AdoptFitsAsync(db, triage, carryover, removedCandidates, newCenter, looks);
+        var sameSpot = ApplySameSpot(wall.Id, looks, carryover, removedCandidates, newCenter, triage, fitsAsked);
         var weighed = diagnostics is { Enabled: true }
             ? UpdateDiagnosticsCollector.TryCollect(
                 new UpdateDiagnosticsFacts(wall.Id, stagedGen, autoMatchStatus, unalignedCarry, oldHolds, carryover, removedCandidates, looks, triage.Discards),
@@ -313,7 +314,33 @@ public partial class WallBigUpdateService : IWallBigUpdateService
             looks.Findings,
             looks.NotFoundAgain,
             ScanProposals: fitsAsked.Count > 0 ? fitsAsked : null,
-            Diagnostics: weighed);
+            Diagnostics: weighed?.WithSameSpot(sameSpot),
+            SeenAtSpot: sameSpot.Seen);
+    }
+
+    /// <summary>
+    /// After the triage and its fits: a hold still seen at its spot takes the free detection there, or is kept without a
+    /// question when nothing lies within its radius; a detection the triage dropped or offered, or another hold took, is left
+    /// to them (<see cref="SameSpotRule"/>).
+    /// </summary>
+    private SameSpotOutcome ApplySameSpot(
+        Guid wallId,
+        LookOutcome looks,
+        List<CarryoverProposal> carryover,
+        List<Guid> removedCandidates,
+        List<Guid> newCenter,
+        NewHoldTriageOutcome triage,
+        IReadOnlyList<ScanCarry.ScanProposal> fitsAsked)
+    {
+        var settled = triage.Discards.Keys.Concat(fitsAsked.Select(f => f.NewId)).ToHashSet();
+        var sameSpot = SameSpotRule.Apply(looks, carryover, removedCandidates, newCenter, settled);
+        if (sameSpot.Linked.Count + sameSpot.Seen.Count > 0)
+        {
+            logger.LogInformation(
+                "Wall {WallId}: the same-spot rule linked {Linked} old holds and saw {Seen} at their spot", wallId, sameSpot.Linked.Count, sameSpot.Seen.Count);
+        }
+
+        return sameSpot;
     }
 
     /// <summary>
