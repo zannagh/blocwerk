@@ -143,6 +143,16 @@ internal static class RefreshDecisions
             text.Append(tag).Append(':').Append(value).Append('\n');
         }
     }
+
+    /// <summary>
+    /// The seen-at-spot set a summary made again at Apply keeps: the earlier one while the match is the same, none (unknown,
+    /// so the review hides nothing) when the matcher's result moved and verdicts were reset.
+    /// </summary>
+    /// <param name="summary">The earlier summary.</param>
+    /// <param name="resets">How many verdicts the new match reset.</param>
+    /// <returns>The set, or null when unknown.</returns>
+    public static IReadOnlyList<Guid>? SeenAtSpotAfterReconfirm(RefreshSummary? summary, int resets) =>
+        resets > 0 ? null : summary?.SeenAtSpot;
 }
 
 /// <summary>What Apply would promote, see <see cref="RefreshDecisions"/>.</summary>

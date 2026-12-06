@@ -132,5 +132,13 @@ public partial class WallUpdateSessionService
         {
             throw new InvalidOperationException("Another old hold is already carried onto that new hold.");
         }
+
+        // A person said the detection is no hold: pairing the old hold with it would carry it onto a discarded detection.
+        var notAHold = await db.WallUpdateReviewAnswers.AnyAsync(a =>
+            a.SessionId == sessionId && a.HoldId == proposal.NewHoldId && a.Answer == ReviewAnswer.NotAHold);
+        if (notAHold)
+        {
+            throw new UserFacingException("That detection was answered \"not a hold\". Undo that answer first, then say the hold moved there.");
+        }
     }
 }
