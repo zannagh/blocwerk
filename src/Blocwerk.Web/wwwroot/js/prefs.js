@@ -164,8 +164,9 @@ window.bwPrefs = (function () {
 
         // Toolbar placement: "topbar" (default) or "sidebar", the two shapes UnifiedToolbar renders.
         // Read server-side from the cookie on the prerender pass (WallPhotoEditor) so the editor's
-        // very first paint is already in the right shape; read through here on an interactive pass,
-        // where there is no HttpContext. Anything unrecognised means the default.
+        // very first paint is already in the right shape; read through here on every interactive pass
+        // (a circuit's HttpContext still carries the cookies from when the circuit started). Anything
+        // unrecognised means the default.
         getToolbarPlacement: function () {
             return readCookie(TOOLBAR_PLACEMENT_KEY) === TOOLBAR_PLACEMENT_SIDEBAR
                 ? TOOLBAR_PLACEMENT_SIDEBAR
@@ -175,8 +176,9 @@ window.bwPrefs = (function () {
         // missing-information criteria), serialised by the C# side as "n1.b0.c1.i3". Opaque here on
         // purpose: WallViewPreference owns the format, and a second parser in JS would only drift.
         // Read server-side from the cookie on the prerender pass so the overlays are already right
-        // on the first paint; read through here on an interactive pass, where there is no
-        // HttpContext. Anything unset comes back as an empty string, which means "all defaults".
+        // on the first paint; read through here on every interactive pass (a circuit's HttpContext
+        // still carries the cookies from when it started). Anything unset comes back as an empty
+        // string, which means "all defaults".
         getWallView: function () {
             return readCookie(WALL_VIEW_KEY) || '';
         },
