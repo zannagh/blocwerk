@@ -85,7 +85,7 @@ public sealed partial class WallScanService
         }
 
         var state = State(capture, manifest);
-        EnsureSpace(state.TotalBytes - state.ReceivedBytes);
+        EnsureSpace(state.TotalBytes - state.ReceivedBytes - HeldChunkBytes(scanId, manifest));
         await db.SaveChangesAsync(ct);
         ScanFileTables.Changed(scanId);
         return Begun(state);
@@ -200,7 +200,9 @@ public sealed partial class WallScanService
         var current = now.AllFiles().ToDictionary(f => f.Name!, f => f.Sha256, StringComparer.Ordinal);
         foreach (var old in previous.AllFiles().Where(f => !current.TryGetValue(f.Name!, out var sha) || sha != f.Sha256))
         {
-            // Asked first: Delete throws for a folder that does not exist (nothing of its kind has arrived yet).
+            // Asked first: Delete throws for a folder that does not exist (nothing of its kind has arrived yet). Chunks of
+            // a changed file are not touched here (a chunk may be writing them): they no longer match its hash, so they
+            // count as nothing and are written again from byte 0.
             var path = storage.FilePath(scanId, old.Name!);
             if (File.Exists(path))
             {
