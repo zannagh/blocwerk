@@ -138,8 +138,9 @@ public sealed class ChangeJournalAdminController(IChangeJournalAdminService jour
         {
             return await action();
         }
-        catch (UnauthorizedAccessException)
+        catch (UnauthorizedAccessException ex)
         {
+            logger.LogWarning("Journal admin request refused: {Message}", ex.Message);
             return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse("Only an administrator of this installation may export, replay or revert journal batches."));
         }
         catch (Exception ex) when (ex is JsonException or InvalidDataException)
