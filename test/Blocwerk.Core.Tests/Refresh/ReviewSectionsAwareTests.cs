@@ -40,6 +40,17 @@ public class ReviewSectionsAwareTests
     }
 
     [Theory]
+    [InlineData(0, true)]
+    [InlineData(2, false)]
+    public void ASummaryMadeAgainAtApply_KeepsTheSeenAtSpotSet_OnlyWhileTheMatchIsTheSame(int resets, bool kept)
+    {
+        var seen = new[] { Guid.NewGuid() };
+        var summary = new Core.Refresh.RefreshSummary(1, 1, 0, 0, 0, 0, 0, 0, 0, ["Centre panel"], SeenAtSpot: seen);
+
+        Assert.Equal(kept ? seen : null, Core.Refresh.RefreshDecisions.SeenAtSpotAfterReconfirm(summary, resets));
+    }
+
+    [Theory]
     [InlineData(RelocationProposalStatus.Pending, false)]
     [InlineData(RelocationProposalStatus.Dismissed, true)]
     public void AnOpenMayHaveMovedSuggestion_AsksAboutItsHoldsTogether_DismissedTheyAreAskedAgain(RelocationProposalStatus status, bool alone)

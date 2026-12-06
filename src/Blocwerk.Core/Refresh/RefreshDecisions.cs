@@ -143,26 +143,14 @@ internal static class RefreshDecisions
             text.Append(tag).Append(':').Append(value).Append('\n');
         }
     }
-}
 
-/// <summary>What Apply would promote, see <see cref="RefreshDecisions"/>.</summary>
-/// <param name="Scoped">
-/// The session's decisions after <see cref="CarryoverScope.Reconcile"/>, topped up by <see cref="PromotePayload"/>: what is handed
-/// to the promote, and what <paramref name="Moves"/> was planned from.
-/// </param>
-/// <param name="Folded"><paramref name="Scoped"/> with the accepted relocations folded in: what the promote ends up doing.</param>
-/// <param name="Resets">Verdicts outside the reviewable scope that Apply resets to the matcher's default.</param>
-/// <param name="PendingRelocations">"This hold may have moved" suggestions nobody decided.</param>
-/// <param name="OverlapsLeftOut">Overlap suggestions not linked.</param>
-/// <param name="Version">The fingerprint of <paramref name="Folded"/>.</param>
-/// <param name="Exceptions">The confirm screen's cards (their unanswered old holds are in <paramref name="Folded"/>).</param>
-/// <param name="Moves">The carried holds that physically moved and what that does to their boulders; part of <paramref name="Version"/>.</param>
-internal sealed record PromotableDecisions(
-    BigUpdateConfirmation Scoped,
-    BigUpdateConfirmation Folded,
-    int Resets,
-    int PendingRelocations,
-    int OverlapsLeftOut,
-    string Version,
-    IReadOnlyList<UpdateExceptionInfo> Exceptions,
-    HoldMoves.HoldMovePlan Moves);
+    /// <summary>
+    /// The seen-at-spot set a summary made again at Apply keeps: the earlier one while the match is the same, none (unknown,
+    /// so the review hides nothing) when the matcher's result moved and verdicts were reset.
+    /// </summary>
+    /// <param name="summary">The earlier summary.</param>
+    /// <param name="resets">How many verdicts the new match reset.</param>
+    /// <returns>The set, or null when unknown.</returns>
+    public static IReadOnlyList<Guid>? SeenAtSpotAfterReconfirm(RefreshSummary? summary, int resets) =>
+        resets > 0 ? null : summary?.SeenAtSpot;
+}

@@ -78,7 +78,7 @@ public sealed partial class WallRefreshProcessor
             Attempted3DModelId = summary?.Attempted3DModelId,
             DecisionsRecordedAt = summary?.DecisionsRecordedAt,
             AnsweredAt = summary?.AnsweredAt,
-            SeenAtSpot = summary?.SeenAtSpot,
+            SeenAtSpot = RefreshDecisions.SeenAtSpotAfterReconfirm(summary, promotable.Resets),
             EditedInFullReview = summary?.EditedInFullReview ?? false,
         };
     }
