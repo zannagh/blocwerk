@@ -63,7 +63,7 @@ public static class ScanObjections
             return ScanReason.PhotoUnsure;
         }
 
-        if (pair.Colour > MaxColour)
+        if (pair.Colour > MaxColour && !ScanChalk.Tolerates(pair))
         {
             return ScanReason.Colour;
         }

@@ -76,6 +76,7 @@ namespace Blocwerk.Core.Services;
 /// A scan update: the pairs something speaks against, taken apart and asked about. Null for a photo update.
 /// </param>
 /// <param name="Diagnostics">What the matching weighed, when update diagnostics are on (<see cref="Refresh.Diagnostics.UpdateDiagnosticsSettings"/>).</param>
+/// <param name="SeenAtSpot">Old holds kept in place because they were seen at their spot with no detection there (<see cref="SameSpotRule"/>).</param>
 public record BigUpdateSession(
     Guid WallId,
     Guid CenterPanelId,
@@ -100,4 +101,5 @@ public record BigUpdateSession(
     IReadOnlyDictionary<Guid, HoldMoveOutcome>? NotFoundAgain = null,
     bool FullRevision = false,
     IReadOnlyList<ScanCarry.ScanProposal>? ScanProposals = null,
-    Refresh.Diagnostics.UpdateDiagnostics? Diagnostics = null);
+    Refresh.Diagnostics.UpdateDiagnostics? Diagnostics = null,
+    IReadOnlyList<Guid>? SeenAtSpot = null);

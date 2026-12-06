@@ -36,6 +36,10 @@ namespace Blocwerk.Core.Services;
 /// The <see cref="HoldMoves.HoldMovePlan.Version"/> the user confirmed. When set, the promote refuses if the moves it
 /// derives now differ, so it only ever does what was shown. Null skips the check (wizard, tests).
 /// </param>
+/// <param name="SeenAtSpot">
+/// Old holds the matcher found no detection for but the look check still saw at their spot, with no detection there
+/// (<see cref="SameSpotRule"/>): kept in place and not marked as kept unconfirmed, so the look-over does not ask about them.
+/// </param>
 /// <param name="ScanAsked">
 /// A scan update's old holds that were not linked, with the guess (if any): they stay exactly as they were, unmarked, and
 /// the look-over asks about them. Null for a photo update.
@@ -52,4 +56,5 @@ public record BigUpdateConfirmation(
     string? ExpectedMovesVersion = null,
     IReadOnlyDictionary<Guid, Enums.HoldMoveOutcome>? NotFoundAgain = null,
     IReadOnlyDictionary<Guid, Guid?>? ScanAsked = null,
-    IReadOnlyCollection<Guid>? FoundAgainAsked = null);
+    IReadOnlyCollection<Guid>? FoundAgainAsked = null,
+    IReadOnlyCollection<Guid>? SeenAtSpot = null);

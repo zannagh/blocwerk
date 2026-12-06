@@ -79,7 +79,18 @@ public class ScanReimportTests
         var arrived = (await s.JobAsync()).CompletedAt!.Value;
         await using (var db = h.CreateContext())
         {
-            db.WallRefreshes.Add(new WallRefresh { WallId = s.Wall.WallId, CreatedByUserId = h.Owner.Id, Status = WallRefreshStatus.Discarded, CreatedAt = arrived });
+            // A panels + 3D update opened and discarded when the result arrived (its own capture: never a scan's run), and
+            // a panels-only one before it (no capture, like a scan's run, but older): neither is the scan's run.
+            var capture = new WallCapture { WallId = s.Wall.WallId, CreatedByUserId = h.Owner.Id, Status = WallCaptureStatus.Draft };
+            db.WallCaptures.Add(capture);
+            db.WallRefreshes.Add(new WallRefresh
+            {
+                WallId = s.Wall.WallId, CreatedByUserId = h.Owner.Id, Status = WallRefreshStatus.Discarded, CreatedAt = arrived, CaptureId = capture.Id,
+            });
+            db.WallRefreshes.Add(new WallRefresh
+            {
+                WallId = s.Wall.WallId, CreatedByUserId = h.Owner.Id, Status = WallRefreshStatus.Discarded, CreatedAt = arrived.AddMinutes(-1),
+            });
             await db.SaveChangesAsync();
         }
 
@@ -125,6 +136,54 @@ public class ScanReimportTests
             Assert.Equal(WallScanProcessService.AppliedRefusal, (await Assert.ThrowsAsync<ScanUploadException>(start)).Message);
             Assert.Equal(s.JobId, (await s.JobAsync()).Id);
         }
+    }
+
+    [Fact]
+    public async Task AScanWhoseUpdateFailed_IsRefused()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h);
+        var run = (await s.Service.UploadResultAsync(s.Wall.WallId, s.ScanId, s.ResultZip(), None)).RefreshId!.Value;
+        await SetRunAsync(h, run, WallRefreshStatus.Failed);
+
+        var refused = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, None));
+
+        Assert.Equal(WallScanProcessService.UnknownRunRefusal, refused.Message);
+    }
+
+    [Fact]
+    public async Task OtherPhotos_DoNotReimportTheKeptResult_TheyNeedANewRun()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h);
+        var run = (await s.Service.UploadResultAsync(s.Wall.WallId, s.ScanId, s.ResultZip(), None)).RefreshId!.Value;
+        await DiscardAsync(h, s, run);
+
+        // The photo on another panel than the job's: the kept result does not fit, so this is a new run, refused here only
+        // because the wall has no such panel (the check a new run makes).
+        var refused = await Assert.ThrowsAsync<ScanUploadException>(
+            () => s.Service.StartAsync(s.Wall.WallId, s.ScanId, [new ScanPanelPhoto(ScanImportScenario.Photo, 1, 0)], None));
+
+        Assert.StartsWith("Panel (1, 0) of photos/IMG_A.heic is not one of the wall's panels", refused.Message);
+        Assert.Single(s.Actors.Users);
+    }
+
+    [Fact]
+    public async Task AnOlderImportWhoseJobWasNeverMarkedInstalled_HasNoRunToGoBy_AndIsRefused()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h);
+        var run = (await s.Service.UploadResultAsync(s.Wall.WallId, s.ScanId, s.ResultZip(), None)).RefreshId!.Value;
+        await DiscardAsync(h, s, run);
+        File.Delete(Path.Combine(new ScanStorage(s.Files).Folder(s.ScanId), "derived", "jobs", $"{s.JobId:N}.run"));
+        await using (var db = h.CreateContext())
+        {
+            await db.GpuJobs.IgnoreQueryFilters().Where(j => j.Id == s.JobId).ExecuteUpdateAsync(x => x.SetProperty(j => j.InstalledAt, (DateTimeOffset?)null));
+        }
+
+        var refused = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, None));
+
+        Assert.Equal(WallScanProcessService.UnknownRunRefusal, refused.Message);
     }
 
     /// <summary>What "Discard this update" does: the staged update goes, the run is marked discarded.</summary>
