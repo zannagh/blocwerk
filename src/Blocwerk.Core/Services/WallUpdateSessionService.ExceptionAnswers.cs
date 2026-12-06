@@ -131,6 +131,7 @@ public partial class WallUpdateSessionService
         var row = await CarryRowAsync(db, sessionId, card.OldHoldId!.Value);
         if (answer == UpdateExceptionAnswer.SameHold)
         {
+            await EnsureDetectionUnclaimedAsync(db, sessionId, card);
             AnswerSameHold(row, card, userId, now);
             return;
         }

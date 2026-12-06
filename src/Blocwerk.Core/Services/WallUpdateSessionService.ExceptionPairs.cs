@@ -39,7 +39,7 @@ public partial class WallUpdateSessionService
         }
         else if (!wasApart && apart && card is { Kind: UpdateExceptionKind.ReplacedByOther, StagedHoldId: { } other })
         {
-            await KeepDetectionAsNewAsync(db, sessionId, other);
+            await RestoreOwnDecisionAsync(db, sessionId, other);
         }
     }
 

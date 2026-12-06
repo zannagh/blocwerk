@@ -66,7 +66,12 @@ internal static class RefreshCheckCopy
         check.CanRemove && check.Kind is not (UpdateExceptionKind.LowConfidenceMatch or UpdateExceptionKind.HandPlacedAmbiguous);
 
     /// <summary>How an answered card was answered.</summary>
-    public static string AnsweredLabel(RefreshCheck check) => check.Status == UpdateExceptionStatus.Kept ? KeepLabel(check) : RemoveLabel(check);
+    public static string AnsweredLabel(RefreshCheck check) => check.Status switch
+    {
+        UpdateExceptionStatus.Kept => KeepLabel(check),
+        UpdateExceptionStatus.SameHold => "Same hold",
+        _ => RemoveLabel(check),
+    };
 
     /// <summary>The short name of a card's kind, beside the deck's progress.</summary>
     public static string Short(RefreshCheck check) => check.Kind switch
