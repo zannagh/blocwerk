@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Components.Shared;
 
 namespace Blocwerk.Web.Components.Pages.Walls;
 
@@ -91,18 +92,21 @@ public partial class WallDetail
     private void ComputeHoldLinkCount()
     {
         _holdLinkCount = 0;
+        _doubleLinkedHoldCount = 0;
         if (_livePanels.Count < 2 || !_canEditHolds)
         {
             return;
         }
 
-        var panelGeneration = _livePanels.ToDictionary(p => p.Id, p => p.Generation);
-        var liveHoldIds = _holds
-            .Where(h => h.WallPanelId is { } panelId && panelGeneration.TryGetValue(panelId, out var generation) && h.Generation == generation)
-            .Select(h => h.Id)
-            .ToHashSet();
-        _holdLinkCount = _holdLinks.Count(l => liveHoldIds.Contains(l.HoldAId) && liveHoldIds.Contains(l.HoldBId));
+        var panelOf = PanelLinkOverview.LivePanelOf(_livePanels, _holds);
+        _holdLinkCount = _holdLinks.Count(l => panelOf.ContainsKey(l.HoldAId) && panelOf.ContainsKey(l.HoldBId));
+
+        // Links from before the one-link-per-photo rule can tie a hold to two holds of one photo: ask for a repair.
+        _doubleLinkedHoldCount = PanelLinkOverview.WallDoubles(_canEditHolds, _livePanels, _holds, _holdLinks);
     }
+
+    // Live holds linked to more than one hold of one other panel photo (the repair card).
+    private int _doubleLinkedHoldCount;
 
     // The wall's cross-panel hold links, read once per load for both the link-count card and the reconciled hold
     // counts. A failed read (or a viewer who cannot enumerate links) leaves none: cards fall back to raw counts.

@@ -109,6 +109,7 @@ public partial class WallDetail
             UsageCounts = _usageCounts,
             HoldLinks = _holdLinks,
             HoldLinkCount = _holdLinkCount,
+            DoubleLinkedHoldCount = _doubleLinkedHoldCount,
             IsAdmin = _isAdmin,
             IsModerator = _isModerator,
             IsMember = _isMember,
@@ -144,6 +145,7 @@ public partial class WallDetail
         _usageCounts = page.UsageCounts;
         _holdLinks = page.HoldLinks;
         _holdLinkCount = page.HoldLinkCount;
+        _doubleLinkedHoldCount = page.DoubleLinkedHoldCount;
         _isAdmin = page.IsAdmin;
         _isModerator = page.IsModerator;
         _isMember = page.IsMember;

@@ -3117,6 +3117,18 @@ html.bw-compact {
     z-index: 2;
 }
 
+/* A smaller badge for the marks of an overview (PanelImageView.HoldMarks), under the step badge. */
+.panel-hold-mark {
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    font-size: 0.62rem;
+    line-height: 14px;
+    color: var(--on-accent);
+    box-shadow: 0 0 0 1px var(--bg-surface);
+    z-index: 1;
+}
+
 .panel-stepper-actions {
     display: flex;
     align-items: center;

@@ -182,31 +182,20 @@ public partial class PanelLinkTool
         }
     }
 
-    // Green outline for holds that already participate in ANY link, so the user can see at a glance
-    // what's already linked (vs the default blue outline). PanelImageView only applies HoldColors when
-    // a hold isn't the current selection/preview, so those states still win.
-    private const string LinkedOutlineColor = "#2ecc71";
+    // The link state of each hold (PanelLinkOverview): colour, a mark, and a dashed outline for a double.
+    private IReadOnlyDictionary<Guid, string>? LeftHoldColors => PanelLinkOverview.Colors(_leftHolds, _links, DoubleLinkedHolds());
 
-    private IReadOnlyDictionary<Guid, string>? LeftHoldColors => BuildLinkedColors(_leftHolds);
-    private IReadOnlyDictionary<Guid, string>? RightHoldColors => BuildLinkedColors(_rightHolds);
+    private IReadOnlyDictionary<Guid, string>? RightHoldColors => PanelLinkOverview.Colors(_rightHolds, _links, DoubleLinkedHolds());
 
-    private IReadOnlyDictionary<Guid, string>? BuildLinkedColors(IReadOnlyList<PanelHold> holds)
-    {
-        var linked = new HashSet<Guid>();
-        foreach (var l in _links)
-        {
-            linked.Add(l.HoldAId);
-            linked.Add(l.HoldBId);
-        }
+    private IReadOnlyDictionary<Guid, string>? LeftHoldMarks => PanelLinkOverview.Marks(_leftHolds, _rightHolds, _links);
 
-        var map = new Dictionary<Guid, string>();
-        foreach (var h in holds.Where(h => linked.Contains(h.Id)))
-        {
-            map[h.Id] = LinkedOutlineColor;
-        }
+    private IReadOnlyDictionary<Guid, string>? RightHoldMarks => PanelLinkOverview.Marks(_rightHolds, _leftHolds, _links);
 
-        return map.Count == 0 ? null : map;
-    }
+    private HashSet<Guid> DoubleLinkedHolds() => PanelLinkOverview.Doubles(_leftHolds, _leftPanelId, _rightHolds, _rightPanelId, _links);
+
+    // A link of a red hold: one of its links to the other photo is wrong.
+    private bool IsDoubleLink(HoldLinkPair link, HashSet<Guid> doubles) =>
+        doubles.Contains(link.HoldAId) || doubles.Contains(link.HoldBId);
 
     // The wall links whose two endpoints fall one on each of the two shown panels (either order).
     private List<HoldLinkPair> ExistingLinksBetween()

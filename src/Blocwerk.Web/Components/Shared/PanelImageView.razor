@@ -54,7 +54,8 @@
                                 : custom is null && Interactive ? "rgba(120,190,255,0.15)" : "transparent";
                             // Outline widths thin out as the user magnifies (see StrokeScale) so the
                             // gaps between densely packed holds stay visible at high zoom.
-                            var sw = F3((isSelected || isHighlight ? 0.9
+                            var dashed = !isSelected && !isHighlight && DashedHoldIds?.Contains(h.Id) == true;
+                            var sw = F3((isSelected || isHighlight || dashed ? 0.9
                                 : custom is not null ? 0.6
                                 : Interactive ? 0.7 : 0.35) * StrokeScale);
                             // When Editable, the transparent drag proxies below own the pointer, so the drawn
@@ -69,6 +70,7 @@
                             <HoldShape @key="h.Id" X="g.X" Y="g.Y" Radius="g.Radius" ShapePoints="h.ShapePoints.AsDocumentRing()" ShapeHoles="h.ShapeHoles.AsDocumentRings()"
                                        Foot="isFoot" FootScale="HoldShape.FullFoot"
                                        Fill="@fill" Stroke="@stroke" StrokeWidth="@sw"
+                                       Dash="@(dashed ? $"{F3(1.2 * StrokeScale)} {F3(0.9 * StrokeScale)}" : null)"
                                        Style="@($"cursor: {(interact ? "pointer" : "inherit")}; pointer-events: {(interact ? "auto" : "none")};")"
                                        OnClick="() => HandleHoldTap(h.Id)"
                                        OnMouseOver="() => OnHoldHover.InvokeAsync(h.Id)"
@@ -156,6 +158,17 @@
                 </svg>
             }
 
+            @* Short marks on holds (HoldMarks), in the hold's own colour: a cue that does not rely on colour alone. *@
+            @if (HoldMarks is { Count: > 0 } marks && !_overlayHidden)
+            {
+                foreach (var mh in Holds.Where(x => !x.Kept && marks.ContainsKey(x.Id)))
+                {
+                    var mg = Geo(mh);
+                    var markColor = HoldColors?.GetValueOrDefault(mh.Id) ?? "var(--status-info)";
+                    <span class="panel-step-badge panel-hold-mark" style="left:@F(mg.X * 100)%;top:@F(mg.Y * 100)%;background:@markColor">@marks[mh.Id]</span>
+                }
+            }
+
             @* Number badge on the highlighted hold — HTML so it keeps a constant size. *@
             @if (BadgeHold is { } bh && !_overlayHidden)
             {
@@ -179,6 +192,15 @@
     /// overlap stepper is unaffected.
     /// </summary>
     [Parameter] public IReadOnlyDictionary<Guid, string>? HoldColors { get; set; }
+
+    /// <summary>
+    /// Optional short text per hold (hold id → mark), drawn as a small badge on the hold in its <see cref="HoldColors"/>
+    /// colour, so an overview does not rely on colour alone. Null draws none.
+    /// </summary>
+    [Parameter] public IReadOnlyDictionary<Guid, string>? HoldMarks { get; set; }
+
+    /// <summary>Optional holds drawn with a dashed, bolder outline (an overview's "needs attention"). Null draws none.</summary>
+    [Parameter] public IReadOnlySet<Guid>? DashedHoldIds { get; set; }
 
     /// <summary>The current pair's hold on this panel — drawn prominently with the number badge.</summary>
     [Parameter] public Guid? HighlightHoldId { get; set; }
