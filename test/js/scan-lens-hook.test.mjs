@@ -84,12 +84,20 @@ test('letting go removes the picture and later frees its memory', async () => {
 });
 
 test('no scan on the wall: nothing is asked for and the magnifier is as before', async () => {
-    for (const p of [page({ layer: null }), page({ overlay: true })]) {
-        p.open();
-        await p.run(200);
-        assert.equal(p.calls.fetches.length, 0);
-        assert.equal(p.lens.move(POINT), false);
-    }
+    const p = page({ layer: null });
+    p.open();
+    await p.run(200);
+    assert.equal(p.calls.fetches.length, 0);
+    assert.equal(p.lens.move(POINT), false);
+});
+
+test('a boulder page shows the 3D picture too, and hands it the marks with their stroke unit', async () => {
+    const p = page({ overlay: true });
+    p.open();
+    await p.run(200);
+    assert.equal(p.element.children.length, 1);
+    assert.equal(p.calls.shows[0].marks.length, 0);
+    assert.equal(p.calls.shows[0].unit, 140 / 280 * 4000 / 100);
 });
 
 test('a panel without a camera, a refusal and a point without mesh stay a photo', async () => {
