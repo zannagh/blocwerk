@@ -2,6 +2,8 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.Enums;
+
 namespace Blocwerk.Core.HoldLinks;
 
 /// <summary>
@@ -10,4 +12,5 @@ namespace Blocwerk.Core.HoldLinks;
 /// </summary>
 /// <param name="Kept">The link that stays, as stored (hold A, hold B).</param>
 /// <param name="DroppedHoldId">The end of the dropped link that the kept link does not share.</param>
-internal sealed record LinkClashCard((Guid A, Guid B) Kept, Guid DroppedHoldId);
+/// <param name="DroppedKind">The dropped link's kind, kept when it is linked again.</param>
+internal sealed record LinkClashCard((Guid A, Guid B) Kept, Guid DroppedHoldId, HoldLinkKind DroppedKind);

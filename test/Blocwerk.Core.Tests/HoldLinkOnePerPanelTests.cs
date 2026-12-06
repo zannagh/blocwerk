@@ -49,6 +49,7 @@ public class HoldLinkOnePerPanelTests
         Assert.Equal((stagedCentre, otherHold), (link.HoldAId, link.HoldBId));
         var card = await db.WallLookOverFindings.SingleAsync(f => f.WallId == h.WallId && f.Kind == LookOverFindingKind.UnsureLink);
         Assert.Equal((otherHold, stagedCentre, stagedTwin), (card.HoldId, card.OtherHoldId, card.DroppedLinkHoldId));
+        Assert.Equal(HoldLinkKind.Moved, card.DroppedLinkKind);
     }
 
     [Fact]
@@ -64,6 +65,7 @@ public class HoldLinkOnePerPanelTests
         await using var db = h.CreateContext();
         var link = await db.HoldLinks.SingleAsync(l => l.WallId == h.WallId);
         Assert.Equal(new HashSet<Guid> { stagedCentre, stagedTwin }, new HashSet<Guid> { link.HoldAId, link.HoldBId });
+        Assert.Equal((HoldLinkKind.Moved, h.Owner.Id), (link.Kind, link.CreatedByUserId!.Value));
     }
 
     [Fact]
@@ -114,7 +116,7 @@ public class HoldLinkOnePerPanelTests
         var oldNeighbour = await AddHoldAsync(h, oldPanel, generation: 0);
         await using (var db = h.CreateContext())
         {
-            db.HoldLinks.Add(new HoldLink { WallId = h.WallId, HoldAId = oldCentre.Id, HoldBId = oldNeighbour });
+            db.HoldLinks.Add(new HoldLink { WallId = h.WallId, HoldAId = oldCentre.Id, HoldBId = oldNeighbour, Kind = HoldLinkKind.Moved });
             await db.SaveChangesAsync();
         }
 

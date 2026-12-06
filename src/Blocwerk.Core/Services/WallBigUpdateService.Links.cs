@@ -85,7 +85,7 @@ public partial class WallBigUpdateService
         {
             var was = (link.HoldAId, link.HoldBId);
             if (RemapLink(db, wallId, link, successors, inScopeOldHoldIds, taken) is { } moved
-                && ledger.TryAdd((moved.HoldAId, moved.HoldBId), was))
+                && ledger.TryAdd((moved.HoldAId, moved.HoldBId), was, moved.Kind))
             {
                 db.HoldLinks.Add(moved);
             }

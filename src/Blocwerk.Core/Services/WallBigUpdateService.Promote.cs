@@ -322,7 +322,8 @@ public partial class WallBigUpdateService
         await ledger.LearnPanelsAsync(db, links.SelectMany(l => new[] { l.NeighborHoldId, l.NewHoldId }));
         foreach (var link in links)
         {
-            if (!ledger.TryAdd((link.NeighborHoldId, link.NewHoldId), null))
+            var kind = link.Moved ? HoldLinkKind.Moved : HoldLinkKind.Same;
+            if (!ledger.TryAdd((link.NeighborHoldId, link.NewHoldId), null, kind))
             {
                 continue;
             }
@@ -332,7 +333,7 @@ public partial class WallBigUpdateService
                 WallId = wallId,
                 HoldAId = link.NeighborHoldId,
                 HoldBId = link.NewHoldId,
-                Kind = link.Moved ? HoldLinkKind.Moved : HoldLinkKind.Same,
+                Kind = kind,
                 CreatedByUserId = userId,
             });
         }

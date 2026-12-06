@@ -55,6 +55,9 @@ public class WallLookOverFinding
     /// </summary>
     public Guid? DroppedLinkHoldId { get; set; }
 
+    /// <summary>The kind of the dropped link (<see cref="DroppedLinkHoldId"/>), so linking it again keeps it.</summary>
+    public HoldLinkKind? DroppedLinkKind { get; set; }
+
     /// <summary>The spot on that panel's photo, normalised.</summary>
     public double X { get; set; }
 

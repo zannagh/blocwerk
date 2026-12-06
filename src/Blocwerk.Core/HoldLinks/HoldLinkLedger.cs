@@ -3,6 +3,7 @@
 // </copyright>
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Enums;
 
 namespace Blocwerk.Core.HoldLinks;
 
@@ -40,8 +41,9 @@ internal sealed class HoldLinkLedger(ICollection<LinkClashCard> cards)
     /// </summary>
     /// <param name="now">The link to make, as it will be stored.</param>
     /// <param name="was">The older link it re-states; null for a link the update's own decisions make.</param>
+    /// <param name="kind">Its kind, for the card when it is left out.</param>
     /// <returns>True when the link may be made.</returns>
-    public bool TryAdd((Guid A, Guid B) now, (Guid A, Guid B)? was)
+    public bool TryAdd((Guid A, Guid B) now, (Guid A, Guid B)? was, HoldLinkKind kind = HoldLinkKind.Same)
     {
         foreach (var made in links)
         {
@@ -56,7 +58,7 @@ internal sealed class HoldLinkLedger(ICollection<LinkClashCard> cards)
             }
 
             var shared = now.A == made.Now.A || now.A == made.Now.B ? now.A : now.B;
-            cards.Add(new LinkClashCard(made.Now, shared == now.A ? now.B : now.A));
+            cards.Add(new LinkClashCard(made.Now, shared == now.A ? now.B : now.A, kind));
             return false;
         }
 
