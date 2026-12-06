@@ -15,6 +15,22 @@
     {
         <RefreshRevisionSummary Summary="Summary" Revision="revision" />
     }
+    @if (Summary.BouldersToArchive is { Count: > 0 } archived)
+    {
+        <section class="refresh-moves" aria-labelledby="refresh-archive-title" data-testid="refresh-to-archive">
+            <h3 id="refresh-archive-title">@(archived.Count == 1 ? "1 boulder goes to the archive" : $"{archived.Count} boulders go to the archive")</h3>
+            <p class="hint">
+                A hold of @(archived.Count == 1 ? "it" : "theirs") is answered as gone, so Apply keeps @(archived.Count == 1 ? "it" : "them")
+                on the old holds as history. After Apply you can review each one right away (pick another hold) or leave it in the archive.
+            </p>
+            <ul class="refresh-moves-list">
+                @foreach (var boulder in archived)
+                {
+                    <li class="is-removed">@boulder.Name</li>
+                }
+            </ul>
+        </section>
+    }
     @if (Summary.MovedHolds is { Count: > 0 } moved)
     {
         <section class="refresh-moves" aria-labelledby="refresh-moves-title">

@@ -93,6 +93,10 @@ public class WallRefreshNotFoundTests
 
         var answered = await s.CurrentAsync();
         Assert.Equal((0, 1, 0), (answered.Summary!.KeptInPlace, answered.Summary.Removed, answered.Summary.BouldersMarkedNotFound));
+
+        // Before the answer nothing goes to the archive; answered "remove", its boulder is named before Apply.
+        Assert.Null(summary.BouldersToArchive);
+        Assert.Equal(["Crimp line"], answered.Summary.BouldersToArchive!.Select(b => b.Name));
         Assert.Null(answered.Summary.NotFoundHolds);
         Assert.NotEqual(summary.DecisionsVersion, answered.Summary.DecisionsVersion);
 

@@ -1,0 +1,77 @@
+@using Blocwerk.Core.Entities
+@using Blocwerk.Core.Refresh
+@using Blocwerk.Core.Services
+@inject IBoulderService BoulderService
+@* After Apply: the boulders this update kept as history because a hold of theirs is gone. Each can be reviewed right
+   away (revised onto the current holds) or moved to the archive; the ones still waiting are listed until then. *@
+
+@if (waiting.Count > 0)
+{
+    <section class="refresh-moves" aria-labelledby="archived-by-update-title" data-testid="archived-by-update">
+        <h3 id="archived-by-update-title">@(waiting.Count == 1 ? "1 boulder lost a hold" : $"{waiting.Count} boulders lost a hold")</h3>
+        <p class="hint">A hold of theirs is gone. Review each one now and pick another hold, or move it to the archive.</p>
+        <ul class="refresh-moves-list">
+            @foreach (var boulder in waiting)
+            {
+                <li class="is-removed">
+                    <span>@boulder.Name</span>
+                    <a class="btn-secondary" href="/walls/@WallId/boulders/@boulder.Id/revise">Review now</a>
+                    <button class="btn-secondary" disabled="@busy" @onclick="() => ArchiveAsync(boulder.Id)">Move to the archive</button>
+                </li>
+            }
+        </ul>
+        @if (error is not null)
+        {
+            <p class="field-error" role="alert">@error</p>
+        }
+    </section>
+}
+
+@code {
+    private List<Boulder> waiting = [];
+    private bool busy;
+    private string? error;
+
+    [Parameter]
+    public Guid WallId { get; set; }
+
+    /// <summary>The boulders the update's summary said go to the archive.</summary>
+    [Parameter]
+    public IReadOnlyList<BoulderRef>? Boulders { get; set; }
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var found = new List<Boulder>();
+        foreach (var reference in Boulders ?? [])
+        {
+            // Still history and not yet archived: neither reviewed nor archived since Apply.
+            if (await BoulderService.GetBoulderAsync(reference.Id) is { IsHistoric: true, IsArchived: false } boulder)
+            {
+                found.Add(boulder);
+            }
+        }
+
+        waiting = found;
+    }
+
+    private async Task ArchiveAsync(Guid boulderId)
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await BoulderService.ArchiveBoulderAsync(boulderId);
+            await LoadAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
