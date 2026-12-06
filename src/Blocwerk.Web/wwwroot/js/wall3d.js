@@ -24,7 +24,8 @@ import { availableModes, createModeController, normalizeMode, PHOTO_REAL_FAILED,
 import { createTweener, presetPose, wallFrame } from './wall3d-camera.js';
 import { buildOverlay, chromeInsets } from './wall3d-ui.js';
 import { createPhotoReal } from './wall3d-splat.js';
-import { createMeshReal } from './wall3d-mesh.js';
+import { createMeshReal, gltfMesh } from './wall3d-mesh.js';
+import { scanMesh } from './wall3d-scan-mesh.js';
 import { createPhotoLoader } from './wall3d-photos.js';
 import { createFacetSides } from './wall3d-sides.js';
 import { createPicker, screenPointOf } from './wall3d-pick.js';
@@ -125,11 +126,14 @@ function build(container, renderer, view, options) {
     });
     const request = () => { if (!disposed) loop.request(); };
 
-    // Photo-real mode swaps the modelled wall for the captured splat; the hold outlines and boulder
-    // glow (wall3d-overlay.js), the selection and hold taps stay.
+    // Photo-real mode swaps the modelled wall for the captured scene; the hold outlines and boulder
+    // glow (wall3d-overlay.js), the selection and hold taps stay. The scene is the wall's scan mesh where the
+    // viewer has one (the server then sends no splat), else the splat.
     // Experimental: a version imported from the scan pipeline brings a textured mesh instead of a splat.
-    const photo = (view.meshUrl && !view.splatUrl ? createMeshReal : createPhotoReal)({
-        renderer, scene, view, clip, body: view.splatMatrix?.length === 16 ? body : null,
+    const meshLoad = view.scanMesh ? scanMesh(view, { maxTexture: renderer.capabilities.maxTextureSize })
+        : view.meshUrl && !view.splatUrl ? gltfMesh(view.meshUrl) : null;
+    const photo = (meshLoad ? createMeshReal : createPhotoReal)({
+        renderer, scene, view, clip, load: meshLoad, body: view.splatMatrix?.length === 16 ? body : null,
         facetParts: [facets.group, textures, markers, holds.lit, holds.dim, volumes.plain, ...surroundings],
         photoTextures: textures,
         onGiveUp: message => modeCtl.fail(message),

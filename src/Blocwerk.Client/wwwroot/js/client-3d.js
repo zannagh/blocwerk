@@ -14,9 +14,11 @@
  *     missing  a model is known, but no document is cached with all its textures and masks, or the 3D code is not in
  *              the client's cache (a phone stores it only once 3D was opened on a Server page, client-precache.js; the
  *              client may be up because the server is not, whatever navigator.onLine says);
- *     ready    `sha` is the newest such document; `photoReal` when at least one of its splat levels is cached too.
+ *     ready    `sha` is the newest such document; `photoReal` when its scan mesh (every piece and the texture) or at
+ *              least one of its splat levels is cached too.
  *   view(partition, wallId, sha, token, boulder) → the Wall3DView wall3d.js draws, or null when `sha` is not (or no
- *     longer) ready. Its splat ladder keeps only the cached levels, so photo-real never downloads one; the share token
+ *     longer) ready. Its splat ladder keeps only the cached levels and its scan mesh only when all of it is cached, so
+ *     photo-real never downloads; the share token
  *     goes onto every texture and splat URL (as wall3d-doc.js does); `boulder` ({ id, name, roles: { holdId → role },
  *     colorFoot: [holdId] }) highlights that boulder, a folded twin hold taking the strongest role of its copies.
  */
@@ -136,6 +138,11 @@ window.bwClient3d = (function (win) {
         return [[doc.splatMobileUrl, 180000], [doc.splatUrl, 0]].filter(([url]) => url).map(([url, splats]) => ({ url, splats, sizeBytes: 0 }));
     }
 
+    // The scan mesh's pieces and texture, read as wall3d-scan-mesh.js reads them: the mesh counts only when all are cached.
+    const meshUrls = doc => (doc.scanMesh ? doc.scanMesh.chunks.map(c => c.sha).concat(doc.scanMesh.texture) : [])
+        .map(sha => `/api/walls/${doc.wallId}/a/${sha}`);
+    const cachedMesh = async (partition, doc) => !!doc.scanMesh && (await allCached(partition, meshUrls(doc)));
+
     async function cachedLevels(partition, doc) {
         const levels = [];
         for (const level of levelsOf(doc)) {
@@ -168,8 +175,9 @@ window.bwClient3d = (function (win) {
     async function status(partition, wallId) {
         try {
             const found = await find(partition, wallId, null);
-            const photoReal = found.state === 'ready' && Array.isArray(found.doc.splatMatrix) && found.doc.splatMatrix.length === 16
-                && (await cachedLevels(partition, found.doc)).length > 0;
+            const photoReal = found.state === 'ready' && ((await cachedMesh(partition, found.doc))
+                || (Array.isArray(found.doc.splatMatrix) && found.doc.splatMatrix.length === 16
+                    && (await cachedLevels(partition, found.doc)).length > 0));
             return { state: found.state, sha: found.sha || null, photoReal };
         } catch (e) {
             return { state: 'none', sha: null, photoReal: false };
@@ -206,6 +214,7 @@ window.bwClient3d = (function (win) {
             return withBoulder(Object.assign({}, doc, {
                 textures: (doc.textures || []).map(t => Object.assign({}, t, { url: tokenized(t.url, token), maskUrl: tokenized(t.maskUrl, token) })),
                 splatLevels: levels,
+                scanMesh: (await cachedMesh(partition, doc)) ? doc.scanMesh : null,
                 splatUrl: null,
                 splatMobileUrl: null,
             }), boulder);

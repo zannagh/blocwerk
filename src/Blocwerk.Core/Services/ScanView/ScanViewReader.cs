@@ -22,6 +22,10 @@ internal static class ScanViewReader
         return panels.Count == 0 ? null : new ScanViewDocument(1, wallId, panels, mesh?.Mesh);
     }
 
+    /// <summary>The wall's live mesh with its files, or null (the 3D view's photo-real mode).</summary>
+    public static async Task<ScanViewMesh?> ReadMeshAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
+        (await MeshAsync(db, wallId, ct))?.Mesh;
+
     /// <summary>
     /// Each live panel with the zoom made for exactly the photo it shows. Matched by the photo's hash, not by the panel
     /// row: an undo shows an earlier photo again on a new row, and its tiles come back with it.

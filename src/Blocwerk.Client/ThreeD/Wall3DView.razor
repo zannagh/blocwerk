@@ -4,7 +4,7 @@
 @* The 3D view of a cached wall (PR 3.13): Web's wall3d.js mounted with the view3d document the device holds, the
    boulder highlighted on a boulder's view. Read-only, from the device alone: a wall whose 3D is not cached in full says
    so with the Server page's link, and without the "Keep 3D data offline" opt-in it shows no 3D at all. The viewer
-   starts in Schematic; photo-real (only with a cached splat level) waits for the client's first ~20 s (client-3d-stage.js). *@
+   starts in Schematic; photo-real (only with its scan mesh or a splat level cached) waits for the client's first ~20 s (client-3d-stage.js). *@
 <div class="bw-client-3d" data-bw-3d="@(session.Status?.Kind.ToString().ToLowerInvariant() ?? "loading")">
     @if (session.Status is null)
     {
