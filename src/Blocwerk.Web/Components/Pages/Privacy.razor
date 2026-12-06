@@ -67,6 +67,10 @@
             passwords or codes lock the account for a short period. This is a security measure
             (Art. 6(1)(f) GDPR).
         </li>
+        <li>
+            <strong>Sign in with Apple</strong>, if you use it: the account identifier Apple gives us for you and
+            the name of the device you linked it from (shown on your profile so you can recognise it).
+        </li>
         <li><strong>An avatar image</strong>, if you upload one.</li>
         <li>
             <strong>Preferences</strong>: your home wall, preferred grade scale, progression window
@@ -109,10 +113,10 @@
 
     <h2 id="apple-health">Apple Health (iPhone app)</h2>
     <p>
-        Off unless you switch it on. The app then reads climbing workouts from Apple Health and matches
-        them to your activities on your phone. For a matching workout it sends this server only its
-        <strong>start and end time</strong>, your <strong>effort rating</strong> of it if you gave one, and the fact
-        that both came from Apple Health. No heart rate, energy, route, device or workout identifier is
+        Off unless you switch it on. The app then reads climbing workouts from Apple Health, also those other
+        apps saved there, with their time and their effort score, and matches them to your activities on your
+        phone. For a matching workout it sends this server only its <strong>start and end time</strong>, its
+        <strong>effort score</strong> (1 to 10) if it has one, and the fact that both came from Apple Health. No heart rate, energy, route, device or workout identifier is
         sent. A climbing workout adjusts the activity's length; you can undo that on your phone, and a
         length you typed always wins.
     </p>
@@ -132,12 +136,26 @@
         saved stay in Apple Health when you switch it off; <em>Remove Blocwerk workouts from Health</em> in
         the app, or Apple Health itself, deletes them. The legal basis is the same explicit consent.
     </p>
+    <p>
+        Health data is used only to show and save your climbing sessions. It is never used for advertising
+        or marketing, never sold, never given to data brokers or other third parties, and Blocwerk never
+        stores it in iCloud.
+    </p>
 
-    <h2>Photos of walls and panels</h2>
+    <h2>Photos, scans and captures of walls</h2>
     <p>
         Wall and panel photos are uploaded by wall admins and processed on the server to detect
         holds. They are pictures of a climbing wall, but people can end up in them. If you appear in
         a wall photo and want it removed, contact the wall's admin or us at @BlocwerkContact.Email.
+    </p>
+    <p>
+        A wall scan or capture uploaded from the app stores, with its photos and point cloud, the device
+        model and the app version it was made with, so we can tell which device produced which result.
+    </p>
+    <p>
+        <strong>Wall Training</strong> (only for accounts an administrator has enabled it for): photos submitted to help
+        train the hold detector are stored with the rights and credit text given for them and whether an
+        administrator approved them. Approved photos are exported to train the detector.
     </p>
 
     <h2>Kiosk mode (the tablet at the wall)</h2>
@@ -188,10 +206,21 @@
         each key is stored, along with its name, a short display prefix, creation and expiry time,
         and a throttled "last used" timestamp. Revoke a key you no longer need.
     </p>
+    <p>
+        Linking the iPhone app to your account uses a short-lived link code and then refresh tokens; like API
+        keys, these are stored only as hashes.
+    </p>
+
+    <h2>Push notifications</h2>
+    <p>
+        If you allow notifications in a browser or the app, we store what is needed to deliver them to that
+        device: the push endpoint and its encryption keys from your browser's push service, and the browser's
+        user agent so you can tell your devices apart. Turning notifications off on that device deletes them.
+    </p>
 
     <h2>Importing from TopLogger</h2>
     <p>
-        If you connect a TopLogger account, we store your TopLogger access and refresh tokens
+        Where the operator has enabled it and you connect a TopLogger account, we store your TopLogger access and refresh tokens
         <strong>encrypted at rest</strong>, your TopLogger user id, the time of the last sync and any
         sync error. We then fetch and store your ascents from that service (climb name, gym, date,
         grade, points) so they appear alongside your Blocwerk climbs. This is optional, based on your
@@ -240,19 +269,28 @@
 
     <h2>Server logs and metrics</h2>
     <p>
-        The application exposes operational metrics (request counts and timings, and totals such as
-        the number of walls, boulders and registered users). These are aggregate figures and are not
-        labelled with your identity. Application logs may record user and wall identifiers alongside
-        errors and administrative actions, and the web server may record IP addresses and request
-        paths in the usual way. Log retention: 7 days.
+        Application and access logs record requests with the client IP address and the path (headers and
+        query strings are dropped), user and wall identifiers alongside errors and administrative actions,
+        and refused or rate-limited requests; the IP address is what rate limiting and refusals work on. Logs
+        are kept for 30 days on infrastructure in Germany and are not backed up. The application also
+        exposes metrics (request counts and timings, and totals such as the number of walls, boulders and
+        registered users): aggregate counters only, with no personal data, kept for 90 days.
     </p>
 
-    <h2>How long we keep things</h2>
-    <p>
-        Account data is kept for as long as your account exists. Content you contributed to a wall is
-        kept for as long as that wall exists (see the next section for what happens when you delete
-        your account). Backups: 30 days. Other retention periods: as required by law.
-    </p>
+    <h2>How long we keep data</h2>
+    <ul>
+        <li><strong>Your account</strong>: as long as it exists.</li>
+        <li>
+            <strong>Content you contributed to a wall</strong>: as long as that wall exists (see the next section
+            for what happens when you delete your account).
+        </li>
+        <li><strong>Logs</strong>: 30 days, not backed up. <strong>Metrics</strong>: 90 days, aggregate only.</li>
+        <li>
+            <strong>Backups</strong>: the database and uploaded files are in encrypted backups kept for up to
+            about six months, on a rolling basis. Data you or we delete disappears from the backups within that
+            window.
+        </li>
+    </ul>
 
     <h2>Deleting your account</h2>
     <p>
@@ -335,7 +373,8 @@
 
     <h2>Third parties</h2>
     <ul>
-        <li><strong>GitHub, Google, Microsoft</strong> &mdash; whichever OAuth sign-in you use</li>
+        <li><strong>GitHub, Google, Microsoft, Apple</strong> &mdash; whichever sign-in you use</li>
+        <li><strong>Your browser's push service</strong> &mdash; only if you allow notifications; it carries them, encrypted, to your device</li>
         <li><strong>IONOS SE</strong>, Elgendorfer Str. 57, 56410 Montabaur, Germany &mdash; delivery of verification and reset e-mails</li>
         <li><strong>TopLogger</strong> &mdash; only if you connect it</li>
         <li>
