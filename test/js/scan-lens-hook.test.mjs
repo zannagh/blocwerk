@@ -101,3 +101,12 @@ test('a panel without a camera, a refusal and a point without mesh stay a photo'
         assert.equal(p.lens.move(POINT), false);
     }
 });
+
+test('on a cropped photo the press point is read in the photo the scan was made for', async () => {
+    const p = page({ layer: { bwLens: '/api/walls/w/scan-view', bwLensPanel: 'p1', bwScan: '{"width":4000,"height":3000,"crop":[0.5,0.25,0.5,0.5]}' } });
+    p.open();
+    await p.run(200);
+    assert.equal(p.calls.shows[0].px, 3000);
+    assert.equal(p.calls.shows[0].py, 1125);
+    assert.equal(p.calls.shows[0].span, 140);
+});

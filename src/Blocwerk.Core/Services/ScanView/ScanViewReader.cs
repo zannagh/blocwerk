@@ -27,25 +27,21 @@ internal static class ScanViewReader
         (await MeshAsync(db, wallId, ct))?.Mesh;
 
     /// <summary>
-    /// Each live panel with the zoom made for exactly the photo it shows. Matched by the photo's hash, not by the panel
-    /// row: an undo shows an earlier photo again on a new row, and its tiles come back with it.
+    /// Each live panel with the zoom made for exactly the photo it shows, or else for the original it was cropped from
+    /// (then with the crop rectangle, so the tiles and the camera are read through it). Matched by the photo's hash, not
+    /// by the panel row: an undo shows an earlier photo again on a new row, and its tiles come back with it.
     /// </summary>
     private static async Task<List<ScanViewPanel>> PanelsAsync(BlocwerkDbContext db, Guid wallId, Guid? modelId, CancellationToken ct)
     {
-        var live = await LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct);
-        var shown = await db.WallPanels.AsNoTracking()
-            .Where(p => live.Contains(p.Id) && p.PhotoSha256 != null)
-            .OrderBy(p => p.Id)
-            .Select(p => new { p.Id, p.PhotoSha256 })
-            .ToListAsync(ct);
+        var shown = await ShownAsync(db, wallId, ct);
         var stored = await db.WallScanZooms.AsNoTracking()
-            .Where(z => z.Panel.WallId == wallId && z.Panel.PhotoSha256 == z.PhotoSha256)
+            .Where(z => z.Panel.WallId == wallId && (z.Panel.PhotoSha256 == z.PhotoSha256
+                || db.WallPanelCrops.Any(c => c.WallPanelId == z.PanelId && c.OriginalPhotoSha256 == z.PhotoSha256)))
             .ToListAsync(ct);
         var zooms = shown
-            .Select(p => (PanelId: p.Id, Zoom: stored.Where(z => ContentHash.Same(z.PhotoSha256, p.PhotoSha256))
-                .OrderByDescending(z => z.CreatedAt).ThenBy(z => ScanViewLiveMesh.IdOrder(z.Id), StringComparer.Ordinal).FirstOrDefault()))
-            .Where(p => p.Zoom is not null)
-            .Select(p => (p.PanelId, Zoom: p.Zoom!))
+            .Select(p => (Panel: p, Exact: Newest(stored, p.Sha), Original: Newest(stored, p.OriginalSha)))
+            .Where(p => p.Exact is not null || p.Original is not null)
+            .Select(p => (p.Panel.PanelId, Zoom: (p.Exact ?? p.Original)!, Crop: p.Exact is null ? p.Panel.Crop : null))
             .ToList();
         var ids = zooms.Select(z => z.Zoom.Id).ToList();
         var tiles = (await db.WallScanFiles.AsNoTracking()
@@ -53,18 +49,46 @@ internal static class ScanViewReader
                 .ToListAsync(ct))
             .ToLookup(f => f.ZoomId!.Value);
         return zooms.Where(p => tiles[p.Zoom.Id].Any())
-            .Select(p => (p.PanelId, z: p.Zoom))
             .Select(p => new ScanViewPanel(
                 p.PanelId,
-                ContentHash.ToHex(p.z.PhotoSha256)!,
-                p.z.Width,
-                p.z.Height,
-                p.z.TileSize,
-                [p.z.FadeFrom, p.z.FadeTo],
-                Levels(tiles[p.z.Id]),
-                modelId is not null && p.z.GeometryModelId == modelId ? Camera(p.z.CameraJson) : null))
+                ContentHash.ToHex(p.Zoom.PhotoSha256)!,
+                p.Zoom.Width,
+                p.Zoom.Height,
+                p.Zoom.TileSize,
+                [p.Zoom.FadeFrom, p.Zoom.FadeTo],
+                Levels(tiles[p.Zoom.Id]),
+                modelId is not null && p.Zoom.GeometryModelId == modelId ? Camera(p.Zoom.CameraJson) : null,
+                p.Crop))
             .ToList();
     }
+
+    /// <summary>The live panels with a photo, each with its crop's original and rectangle when it is cropped.</summary>
+    private static async Task<List<ScanViewShownPhoto>> ShownAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    {
+        var live = await LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct);
+        var rows = await db.WallPanels.AsNoTracking()
+            .Where(p => live.Contains(p.Id) && p.PhotoSha256 != null)
+            .OrderBy(p => p.Id)
+            .Select(p => new
+            {
+                p.Id,
+                p.PhotoSha256,
+                Crop = db.WallPanelCrops.Where(c => c.WallPanelId == p.Id)
+                    .Select(c => new { c.OriginalPhotoSha256, c.Left, c.Top, c.Width, c.Height }).FirstOrDefault(),
+            })
+            .ToListAsync(ct);
+        return rows.Select(p => new ScanViewShownPhoto(
+                p.Id,
+                p.PhotoSha256!,
+                p.Crop?.OriginalPhotoSha256,
+                p.Crop is { } c ? [c.Left, c.Top, c.Width, c.Height] : null))
+            .ToList();
+    }
+
+    private static WallScanZoom? Newest(List<WallScanZoom> stored, byte[]? sha) => sha is null
+        ? null
+        : stored.Where(z => ContentHash.Same(z.PhotoSha256, sha))
+            .OrderByDescending(z => z.CreatedAt).ThenBy(z => ScanViewLiveMesh.IdOrder(z.Id), StringComparer.Ordinal).FirstOrDefault();
 
     private static Dictionary<string, IReadOnlyDictionary<string, string>> Levels(IEnumerable<WallScanFile> tiles) =>
         tiles.GroupBy(t => t.Level).OrderBy(g => g.Key).ToDictionary(

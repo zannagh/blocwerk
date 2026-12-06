@@ -6,7 +6,10 @@
  * photo shows through. A layer describes itself in data-bw-scan (JSON):
  *   { "base": "/api/walls/{w}/a/", "width": 4032, "height": 3024, "tile": 1536, "fade": [1.5, 3],
  *     "levels": { "1": { "0_0": "<sha>", … }, "2": {…}, "4": {…} } }
- * Tile `col_row` of level L covers `tile / L` photo pixels from (col, row) * tile / L.
+ * Tile `col_row` of level L covers `tile / L` photo pixels from (col, row) * tile / L. A level lacks the tiles where it
+ * has no data; there the next coarser level that has one shows instead.
+ * A cropped panel photo adds "crop": [left, top, width, height], where it lies in the photo the tiles were made for (as
+ * shares of it). The tiles then sit in a frame of that whole photo, placed so the crop covers the layer.
  *
  * Passive like hybrid-zoom.js: it takes no pointer events and never writes the viewport transform. It reads the
  * zoom from the viewport's model and watches the content layer's --zoom, so the fade follows a pinch live.
@@ -27,11 +30,34 @@
             const cfg = JSON.parse(layer.dataset.bwScan);
             const names = {};
             Object.keys(cfg.levels).forEach(function (l) { names[l] = new Map(Object.entries(cfg.levels[l])); });
-            st = { source: layer.dataset.bwScan, cfg: cfg, names: names, boxes: {} };
+            st = { source: layer.dataset.bwScan, cfg: cfg, names: names, boxes: {}, frame: frameOf(layer, cfg.crop) };
             states.set(layer, st);
         }
 
         return st;
+    }
+
+    /** The element the level boxes go in: the layer itself, or for a crop a frame of the whole photo around it. */
+    function frameOf(layer, crop) {
+        if (!crop) {
+            return layer;
+        }
+
+        const el = document.createElement('div');
+        el.className = 'scan-zoom-frame';
+        el.style.left = (-crop[0] / crop[2] * 100) + '%';
+        el.style.top = (-crop[1] / crop[3] * 100) + '%';
+        el.style.width = (100 / crop[2]) + '%';
+        el.style.height = (100 / crop[3]) + '%';
+        layer.appendChild(el);
+        return el;
+    }
+
+    /** The whole photo's rectangle on screen, from the shown photo's (which is the crop of it, if any). */
+    function wholeRect(cfg, rect) {
+        const c = cfg.crop || [0, 0, 1, 1], width = rect.width / c[2], height = rect.height / c[3];
+        const left = rect.left - c[0] * width, top = rect.top - c[1] * height;
+        return { left: left, top: top, width: width, height: height };
     }
 
     function strengthAt(cfg, zoom) {
@@ -44,8 +70,8 @@
         return levels.find(function (l) { return devicePerPhotoPx <= l * SHARP; }) || levels[levels.length - 1];
     }
 
-    /** The visible part of the photo, padded, in photo pixels; null when off screen. */
-    function visibleArea(cfg, viewport, rect) {
+    /** The visible part of the shown photo, padded, in pixels of the whole photo; null when off screen. */
+    function visibleArea(cfg, viewport, rect, whole) {
         const v = viewport.getBoundingClientRect();
         const x0 = Math.max(v.left, rect.left, 0), y0 = Math.max(v.top, rect.top, 0);
         const x1 = Math.min(v.right, rect.right, window.innerWidth);
@@ -54,34 +80,63 @@
             return null;
         }
 
-        const k = cfg.width / rect.width, px = (x1 - x0) * PAD, py = (y1 - y0) * PAD;
+        const k = cfg.width / whole.width, px = (x1 - x0) * PAD, py = (y1 - y0) * PAD;
         return {
-            x0: (x0 - px - rect.left) * k, y0: (y0 - py - rect.top) * k,
-            x1: (x1 + px - rect.left) * k, y1: (y1 + py - rect.top) * k,
+            x0: (x0 - px - whole.left) * k, y0: (y0 - py - whole.top) * k,
+            x1: (x1 + px - whole.left) * k, y1: (y1 + py - whole.top) * k,
         };
     }
 
-    function tilesIn(st, level, area) {
+    /** Every tile place of the level over the area, whether the level has a tile there or not. */
+    function placesIn(st, level, area) {
         const span = st.cfg.tile / level, out = [];
         for (let row = Math.max(0, Math.floor(area.y0 / span)); row * span < Math.min(area.y1, st.cfg.height); row++) {
             for (let col = Math.max(0, Math.floor(area.x0 / span)); col * span < Math.min(area.x1, st.cfg.width); col++) {
-                if (st.names[level].has(col + '_' + row)) {
-                    out.push({ name: col + '_' + row, x: col * span, y: row * span,
-                        w: Math.min(span, st.cfg.width - col * span), h: Math.min(span, st.cfg.height - row * span) });
-                }
+                out.push({ name: col + '_' + row, x: col * span, y: row * span,
+                    w: Math.min(span, st.cfg.width - col * span), h: Math.min(span, st.cfg.height - row * span) });
             }
         }
 
         return out;
     }
 
+    /**
+     * The tiles to show, per level: the wanted level's over the area, and where it has none a coarser level's, down to
+     * level 1. Without this a finer level would drop the coarser data under its gaps.
+     */
+    function plan(st, level, area) {
+        const levels = Object.keys(st.names).map(Number).filter(function (l) { return l <= level; })
+            .sort(function (a, b) { return b - a; });
+        const out = new Map();
+        let gaps = [area];
+        levels.forEach(function (l) {
+            const wanted = new Map(), next = [];
+            gaps.forEach(function (gap) {
+                placesIn(st, l, gap).forEach(function (t) {
+                    if (st.names[l].has(t.name)) {
+                        wanted.set(t.name, t);
+                    } else {
+                        next.push({ x0: Math.max(gap.x0, t.x), y0: Math.max(gap.y0, t.y),
+                            x1: Math.min(gap.x1, t.x + t.w), y1: Math.min(gap.y1, t.y + t.h) });
+                    }
+                });
+            });
+            if (wanted.size) {
+                out.set(l, Array.from(wanted.values()));
+            }
+
+            gaps = next;
+        });
+        return out;
+    }
+
     /** The container of one level's images; finer levels lie above coarser ones. */
-    function boxOf(layer, st, level) {
+    function boxOf(st, level) {
         if (!st.boxes[level]) {
             const el = document.createElement('div');
             el.dataset.level = level;
-            const above = Array.from(layer.children).find(function (c) { return Number(c.dataset.level) > level; });
-            layer.insertBefore(el, above || null);
+            const above = Array.from(st.frame.children).find(function (c) { return Number(c.dataset.level) > level; });
+            st.frame.insertBefore(el, above || null);
             st.boxes[level] = { el: el, tiles: new Map() };
         }
 
@@ -108,16 +163,9 @@
         return img;
     }
 
-    /** Brings one level's images in line with the wanted tiles; true once all of them are loaded. */
-    function fill(layer, st, level, wanted) {
-        const box = boxOf(layer, st, level);
-        const keep = new Set(wanted.map(function (t) { return t.name; }));
-        box.tiles.forEach(function (img, name) {
-            if (!keep.has(name)) {
-                img.remove();
-                box.tiles.delete(name);
-            }
-        });
+    /** Adds the level's wanted images that are missing; true once all of them are loaded. */
+    function fill(st, level, wanted) {
+        const box = boxOf(st, level);
         wanted.forEach(function (t) {
             if (!box.tiles.has(t.name)) {
                 const img = tileImage(st, level, t);
@@ -125,21 +173,33 @@
                 box.el.appendChild(img);
             }
         });
-        return Array.from(box.tiles.values()).every(function (img) { return img.classList.contains('loaded') || img.classList.contains('failed'); });
-    }
-
-    /** Drops every other level once the wanted one is complete; until then they stand in. */
-    function prune(st, level) {
-        Object.keys(st.boxes).forEach(function (l) {
-            if (Number(l) !== level) {
-                st.boxes[l].el.remove();
-                delete st.boxes[l];
-            }
+        return wanted.every(function (t) {
+            const img = box.tiles.get(t.name);
+            return img.classList.contains('loaded') || img.classList.contains('failed');
         });
     }
 
-    function clear(layer, st) {
-        layer.replaceChildren();
+    /** Once the plan is complete, drops every image outside it; until then the others stand in. */
+    function prune(st, wanted) {
+        Object.keys(st.boxes).forEach(function (l) {
+            const keep = new Set((wanted.get(Number(l)) || []).map(function (t) { return t.name; }));
+            if (!keep.size) {
+                st.boxes[l].el.remove();
+                delete st.boxes[l];
+                return;
+            }
+
+            st.boxes[l].tiles.forEach(function (img, name) {
+                if (!keep.has(name)) {
+                    img.remove();
+                    st.boxes[l].tiles.delete(name);
+                }
+            });
+        });
+    }
+
+    function clear(st) {
+        st.frame.replaceChildren();
         st.boxes = {};
     }
 
@@ -155,20 +215,23 @@
         const strength = strengthAt(st.cfg, model && model.getZoom ? model.getZoom() : 1);
         layer.style.opacity = strength;
         layer.dataset.bwScanStrength = strength.toFixed(2);
-        const rect = photo.getBoundingClientRect();
-        const area = strength > 0 && rect.width > 0 ? visibleArea(st.cfg, viewport, rect) : null;
+        const rect = photo.getBoundingClientRect(), whole = wholeRect(st.cfg, rect);
+        const area = strength > 0 && rect.width > 0 ? visibleArea(st.cfg, viewport, rect, whole) : null;
         if (!area) {
             if (strength === 0) {
-                clear(layer, st);
+                clear(st);
             }
 
             return;
         }
 
-        const level = levelFor(st, rect.width * (window.devicePixelRatio || 1) / st.cfg.width);
+        const level = levelFor(st, whole.width * (window.devicePixelRatio || 1) / st.cfg.width);
         layer.dataset.bwScanLevel = level;
-        if (fill(layer, st, level, tilesIn(st, level, area))) {
-            prune(st, level);
+        const wanted = plan(st, level, area);
+        let complete = true;
+        wanted.forEach(function (tiles, l) { complete = fill(st, l, tiles) && complete; });
+        if (complete) {
+            prune(st, wanted);
         }
     }
 
