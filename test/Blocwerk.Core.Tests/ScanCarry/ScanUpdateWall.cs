@@ -19,10 +19,12 @@ namespace Blocwerk.Core.Tests.ScanCarry;
 /// </summary>
 internal sealed class ScanUpdateWall
 {
-    private ScanUpdateWall(WallTestHarness h, IHoldOverlapMatcher matcher)
+    private ScanUpdateWall(WallTestHarness h, IHoldOverlapMatcher matcher, IHoldPresenceProbe? probe)
     {
         Harness = h;
-        Service = new WallBigUpdateService(h.DbContextFactory, h.CurrentUser, h.HoldDetection, matcher, NullLogger<WallBigUpdateService>.Instance);
+        Service = new WallBigUpdateService(
+            h.DbContextFactory, h.CurrentUser, h.HoldDetection, matcher, NullLogger<WallBigUpdateService>.Instance, presenceProbe: probe);
+        Photo = probe is null ? [1, 2, 3] : CaptureScenario.TinyJpeg(5);
         Sessions = WallUpdateSessionFixture.Sessions(h);
     }
 
@@ -31,6 +33,9 @@ internal sealed class ScanUpdateWall
     public WallBigUpdateService Service { get; }
 
     public WallUpdateSessionService Sessions { get; }
+
+    /// <summary>Every photo of the wall, old and new: real (tiny) pictures when the look check runs, else placeholder bytes.</summary>
+    public byte[] Photo { get; }
 
     public Guid WallId { get; private set; }
 
@@ -44,17 +49,19 @@ internal sealed class ScanUpdateWall
 
     public static double Y(int i) => 0.1 + ((i / 4) * 0.3) + ((i % 2) * 0.02);
 
-    public static async Task<ScanUpdateWall> SeedAsync(WallTestHarness h, IHoldOverlapMatcher? matcher = null, WallUpdateMode mode = WallUpdateMode.Scan)
+    /// <summary>Seeds the wall; with <paramref name="probe"/> the look check runs on real (tiny) photos.</summary>
+    public static async Task<ScanUpdateWall> SeedAsync(
+        WallTestHarness h, IHoldOverlapMatcher? matcher = null, WallUpdateMode mode = WallUpdateMode.Scan, IHoldPresenceProbe? probe = null)
     {
-        var w = new ScanUpdateWall(h, matcher ?? new PositionHoldMatcher());
+        var w = new ScanUpdateWall(h, matcher ?? new PositionHoldMatcher(), probe);
         await using var db = h.CreateContext();
         db.Users.Add(h.Owner);
         var wall = new Wall
         {
-            Name = "Attic", OwnerId = h.Owner.Id, CurrentGeneration = 2, Photo = [1, 2, 3], PhotoContentType = "image/jpeg",
+            Name = "Attic", OwnerId = h.Owner.Id, CurrentGeneration = 2, Photo = w.Photo, PhotoContentType = "image/jpeg",
             UsesMultipleImages = true, UpdateMode = mode,
         };
-        var panel = new WallPanel { WallId = wall.Id, Photo = [1], PhotoContentType = "image/jpeg", Generation = 2 };
+        var panel = new WallPanel { WallId = wall.Id, Photo = w.Photo, PhotoContentType = "image/jpeg", Generation = 2 };
         var model = new WallGeometryModel { WallId = wall.Id, Json = "{}", SchemaVersion = 1, Source = "test", IsActive = true };
         db.AddRange(wall, panel, model, new WallMember { WallId = wall.Id, UserId = h.Owner.Id, Role = WallRole.Admin });
         (w.WallId, w.ModelId) = (wall.Id, model.Id);
@@ -68,14 +75,17 @@ internal sealed class ScanUpdateWall
         return w;
     }
 
-    public void Detections(IEnumerable<(double X, double Y)> spots)
+    public void Detections(IEnumerable<(double X, double Y)> spots) => Detections(spots.Select(s => (s.X, s.Y, 0.0075)));
+
+    /// <summary>What the detector finds on the new photo, each with its own radius.</summary>
+    public void Detections(IEnumerable<(double X, double Y, double Radius)> spots)
     {
-        var found = spots.Select(s => new DetectedHold(s.X, s.Y, 0.0075, null, 0.9)).ToList();
+        var found = spots.Select(s => new DetectedHold(s.X, s.Y, s.Radius, null, 0.9)).ToList();
         Harness.HoldDetection.DetectHoldsAsync(Arg.Any<byte[]>(), Arg.Any<HoldDetectionParameters?>()).Returns(_ => Task.FromResult(found.ToList()));
     }
 
     public Task<BigUpdateSession> StageAsync() =>
-        Service.StageScanAsync(WallId, [new BigUpdatePhoto([1, 2, 3], "image/jpeg", 0, 0, Locate)], ModelId);
+        Service.StageScanAsync(WallId, [new BigUpdatePhoto(Photo, "image/jpeg", 0, 0, Locate)], ModelId);
 
     /// <summary>Records the defaults and the cards, as the update run does.</summary>
     public async Task RecordAsync(BigUpdateSession session)
