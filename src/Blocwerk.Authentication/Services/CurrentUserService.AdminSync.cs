@@ -3,6 +3,7 @@ using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Authentication.Services;
 
@@ -19,15 +20,22 @@ public partial class CurrentUserService
     /// the Admin/User toggle is touched (Guest and other role semantics are left alone), and the branches are
     /// mutually exclusive so a single resolution never promotes and demotes.
     /// <para>
-    /// A request made with an API key (a bearer key, or a session signed in with one) never changes the role: the
-    /// key's identity is not the owner's sign-in identity, so comparing it with AdminIdentifiers flipped the owner's
-    /// role on every key request.
+    /// A request made with an API key (a bearer key, or a session signed in with one) never promotes: the identity
+    /// rebuilt from the key is not the owner's sign-in identity. It still demotes, so removing someone from
+    /// AdminIdentifiers also ends their admin through their keys, but only when none of the user's stored identities
+    /// is configured (<see cref="AnyStoredIdentityIsAdminAsync"/>): a configured admin keeps Admin on key requests.
     /// </para>
     /// </summary>
     private async Task SyncAdminRoleAsync(BlocwerkDbContext dbContext, User user, string identifier, ClaimsIdentity identity)
     {
         if (IsApiKeyRequest(identity))
         {
+            if (user.Role == IdentityRole.Admin && !await AnyStoredIdentityIsAdminAsync(dbContext, user))
+            {
+                user.Role = IdentityRole.User;
+                await dbContext.SaveChangesAsync();
+            }
+
             return;
         }
 
@@ -42,6 +50,23 @@ public partial class CurrentUserService
             user.Role = IdentityRole.User;
             await dbContext.SaveChangesAsync();
         }
+    }
+
+    /// <summary>
+    /// True when a configured admin identifier ("{name}__{subject}") is the user's stored identifier, or names the
+    /// subject of the stored identifier or of one of the user's linked sign-ins. The name part is what the provider
+    /// called the user at sign-in and may differ from the stored one, so a subject match is enough.
+    /// </summary>
+    private async Task<bool> AnyStoredIdentityIsAdminAsync(BlocwerkDbContext dbContext, User user)
+    {
+        var subjects = await dbContext.UserIdentities
+            .Where(i => i.UserId == user.Id)
+            .Select(i => i.ProviderUserId)
+            .ToListAsync();
+        subjects.Add(user.UserAuthId);
+        return _settings.AdminIdentifiers.Any(configured =>
+            string.Equals(configured, user.Identifier, StringComparison.Ordinal)
+            || subjects.Contains(configured.Split("__").LastOrDefault() ?? configured, StringComparer.Ordinal));
     }
 
     private bool IsApiKeyRequest(ClaimsIdentity identity) =>
