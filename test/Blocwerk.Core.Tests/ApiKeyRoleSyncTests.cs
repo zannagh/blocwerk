@@ -15,38 +15,56 @@ namespace Blocwerk.Core.Tests;
 
 /// <summary>
 /// The configured admin identifiers decide the app-wide admin bit when the owner signs in themselves. A request made
-/// with one of their API keys must never promote or demote them.
+/// with one of their API keys never promotes, keeps a configured admin's Admin, and still ends it once they are no
+/// longer configured.
 /// </summary>
 public class ApiKeyRoleSyncTests
 {
     private const string Identifier = "Some Climber__gh|4711";
 
+    /// <summary>
+    /// The configured entry carries the name the provider gave at sign-in; the identity rebuilt from a key carries the
+    /// stored one. A configured admin must keep Admin through their keys either way.
+    /// </summary>
     [Theory]
-    [InlineData(IdentityRole.Admin, false)]
-    [InlineData(IdentityRole.User, true)]
-    public async Task AnApiKeyRequest_NeverChangesTheOwnersRole(IdentityRole role, bool configuredAdmin)
+    [InlineData(true, Identifier)]
+    [InlineData(true, "Renamed Since__gh|4711")]
+    [InlineData(false, Identifier)]
+    [InlineData(false, "Renamed Since__gh|4711")]
+    public async Task AKeyRequest_OfAConfiguredAdmin_KeepsAdmin(bool keySession, string configured)
     {
         using var h = new WallTestHarness();
-        var owner = await SeedOwnerAsync(h, role);
+        var owner = await SeedOwnerAsync(h, IdentityRole.Admin);
 
-        await Resolve(h, configuredAdmin, Principal(ApiKeyAuthenticationHandler.SchemeName));
+        await Resolve(h, configured, KeyPrincipal(keySession));
 
-        Assert.Equal(role, await RoleOfAsync(h, owner));
+        Assert.Equal(IdentityRole.Admin, await RoleOfAsync(h, owner));
     }
 
     [Theory]
-    [InlineData(IdentityRole.Admin, false)]
-    [InlineData(IdentityRole.User, true)]
-    public async Task ASessionSignedInWithAnApiKey_NeverChangesTheOwnersRole(IdentityRole role, bool configuredAdmin)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AKeyRequest_OfAnAdminNoLongerConfigured_Demotes(bool keySession)
     {
         using var h = new WallTestHarness();
-        var owner = await SeedOwnerAsync(h, role);
+        var owner = await SeedOwnerAsync(h, IdentityRole.Admin);
 
-        await Resolve(h, configuredAdmin, Principal(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            new Claim(ApiKeySessionClaims.AuthenticationMethod, ApiKeySessionClaims.ApiKeyMethod)));
+        await Resolve(h, null, KeyPrincipal(keySession));
 
-        Assert.Equal(role, await RoleOfAsync(h, owner));
+        Assert.Equal(IdentityRole.User, await RoleOfAsync(h, owner));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AKeyRequest_NeverPromotes(bool keySession)
+    {
+        using var h = new WallTestHarness();
+        var owner = await SeedOwnerAsync(h, IdentityRole.User);
+
+        await Resolve(h, Identifier, KeyPrincipal(keySession));
+
+        Assert.Equal(IdentityRole.User, await RoleOfAsync(h, owner));
     }
 
     [Theory]
@@ -57,7 +75,7 @@ public class ApiKeyRoleSyncTests
         using var h = new WallTestHarness();
         var owner = await SeedOwnerAsync(h, role);
 
-        await Resolve(h, configuredAdmin, Principal(CookieAuthenticationDefaults.AuthenticationScheme));
+        await Resolve(h, configuredAdmin ? Identifier : null, Principal(CookieAuthenticationDefaults.AuthenticationScheme));
 
         Assert.Equal(expected, await RoleOfAsync(h, owner));
     }
@@ -78,12 +96,12 @@ public class ApiKeyRoleSyncTests
         return (await db.Users.SingleAsync(u => u.Id == userId)).Role;
     }
 
-    private static async Task Resolve(WallTestHarness h, bool configuredAdmin, ClaimsPrincipal principal)
+    private static async Task Resolve(WallTestHarness h, string? configuredAdmin, ClaimsPrincipal principal)
     {
         var settings = new BlocwerkSettings();
-        if (configuredAdmin)
+        if (configuredAdmin is not null)
         {
-            settings.AdminIdentifiers.Add(Identifier);
+            settings.AdminIdentifiers.Add(configuredAdmin);
         }
 
         // An endpoint that declared authorization, as every route that accepts a key does.
@@ -101,6 +119,11 @@ public class ApiKeyRoleSyncTests
 
         await service.GetCurrentUserAsync();
     }
+
+    /// <summary>A bearer key, or a browser session that was signed in with a key.</summary>
+    private static ClaimsPrincipal KeyPrincipal(bool keySession) => keySession
+        ? Principal(CookieAuthenticationDefaults.AuthenticationScheme, new Claim(ApiKeySessionClaims.AuthenticationMethod, ApiKeySessionClaims.ApiKeyMethod))
+        : Principal(ApiKeyAuthenticationHandler.SchemeName);
 
     private static ClaimsPrincipal Principal(string scheme, params Claim[] extra)
     {
