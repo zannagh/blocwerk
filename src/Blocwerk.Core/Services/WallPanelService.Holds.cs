@@ -2,6 +2,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
+using Blocwerk.Core.HoldLinks;
 using Blocwerk.Core.HoldStacks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -96,6 +97,9 @@ public partial class WallPanelService
         return hold.Id;
     }
 
+    /// <summary>Gets or sets what runs between the link check and the write (tests: two links made at once).</summary>
+    internal Func<Task>? AfterLinkCheck { get; set; }
+
     /// <inheritdoc/>
     public async Task CreateHoldLinkAsync(Guid wallId, Guid holdAId, Guid holdBId)
     {
@@ -108,6 +112,9 @@ public partial class WallPanelService
         await using var db = await dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = user.Id;
         await WallAdminGuard.EnsureWallEditorAsync(db, wallId, user.Id, CancellationToken.None);
+
+        // One writer of the wall's links at a time: two links made at once must not both pass the check below.
+        using var holdWrite = await WallHoldWriteLock.AcquireAsync(wallId);
 
         // Both holds must exist on this wall — and, to be a cross-panel seam link, sit on two
         // different panels. One query, then validate before touching anything.
@@ -127,15 +134,14 @@ public partial class WallPanelService
             throw new InvalidOperationException("Linked holds must sit on two different panels.");
         }
 
-        // Dedupe on the unordered pair (mirrors ConfirmPanelAsync): re-linking is a no-op.
-        var existing = await db.HoldLinks
-            .Where(l => l.WallId == wallId)
-            .Select(l => new { l.HoldAId, l.HoldBId })
-            .ToListAsync();
-        var key = Unordered(holdAId, holdBId);
-        if (existing.Any(e => Unordered(e.HoldAId, e.HoldBId) == key))
+        if (!await IsNewLinkAsync(db, wallId, holdAId, holdBId))
         {
             return;
+        }
+
+        if (AfterLinkCheck is { } afterCheck)
+        {
+            await afterCheck();
         }
 
         db.HoldLinks.Add(new HoldLink
@@ -167,6 +173,34 @@ public partial class WallPanelService
         logger.LogInformation(
             "Hold link {HoldA} <-> {HoldB} created on wall {WallId} by {UserId}",
             holdAId, holdBId, wallId, user.Id);
+    }
+
+    /// <summary>
+    /// False when the pair is linked already (re-linking is a no-op, as in ConfirmPanelAsync); refuses a link that
+    /// would give either hold a second link to the other one's panel (<see cref="HoldLinkClash"/>).
+    /// </summary>
+    private static async Task<bool> IsNewLinkAsync(BlocwerkDbContext db, Guid wallId, Guid holdAId, Guid holdBId)
+    {
+        var existing = (await db.HoldLinks
+                .Where(l => l.WallId == wallId)
+                .Select(l => new { l.HoldAId, l.HoldBId })
+                .ToListAsync())
+            .Select(e => (A: e.HoldAId, B: e.HoldBId))
+            .ToList();
+        var key = Unordered(holdAId, holdBId);
+        if (existing.Any(e => Unordered(e.A, e.B) == key))
+        {
+            return false;
+        }
+
+        var panelOf = await HoldLinkClash.PanelsAsync(db, existing.SelectMany(e => new[] { e.A, e.B }).Append(holdAId).Append(holdBId));
+        if (HoldLinkClash.Find(existing, panelOf, holdAId, holdBId) is not null)
+        {
+            throw new UserFacingException(
+                "One of these holds is already linked to another hold on the other photo. Break that link first.");
+        }
+
+        return true;
     }
 
     /// <summary>

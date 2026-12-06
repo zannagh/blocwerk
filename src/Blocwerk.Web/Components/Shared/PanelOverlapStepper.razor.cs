@@ -209,12 +209,18 @@ public partial class PanelOverlapStepper
         await Next();
     }
 
-    /// <summary>Records a decision, guarding against linking the same new hold from two steps.</summary>
+    /// <summary>Records a decision, guarding against linking the same new hold, or the same neighbour hold, from two steps.</summary>
     private bool TryRecord(ConfirmedLink link)
     {
         if (IsNewHoldTaken(link.NewHoldId, _index))
         {
             _warning = "That hold is already linked to another neighbour hold — pick a different one.";
+            return false;
+        }
+
+        if (IsNeighbourHoldTaken(link.NeighborHoldId, _index))
+        {
+            _warning = "That neighbour hold is already linked to another new hold — pick a different one.";
             return false;
         }
 
@@ -261,7 +267,7 @@ public partial class PanelOverlapStepper
                 continue;
             }
 
-            if (!IsNewHoldTaken(p.HoldBId, i))
+            if (!IsNewHoldTaken(p.HoldBId, i) && !IsNeighbourHoldTaken(p.HoldAId, i))
             {
                 _decisions[i] = new ConfirmedLink(p.HoldAId, p.HoldBId, Moved: false);
                 ClearUndecided(i);

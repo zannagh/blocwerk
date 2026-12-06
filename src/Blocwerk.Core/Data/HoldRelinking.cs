@@ -3,6 +3,7 @@
 // </copyright>
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.HoldLinks;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,7 +24,10 @@ internal static class HoldRelinking
     /// <see cref="BoulderHoldReconciler"/> expanding boulder membership to it. A link between the two
     /// merged holds would collapse into a self-link, and a link the survivor already has (unordered,
     /// as the unique index on <c>(HoldAId, HoldBId)</c> demands) would collide — both are dropped.
+    /// A merge that would leave the survivor linked to two holds on one other photo (each hold linked to a
+    /// different one there) is refused, so the person can take one of the links apart first.
     /// </summary>
+    /// <exception cref="UserFacingException">The merge would give the survivor two links to one photo.</exception>
     public static async Task RepointHoldLinksAsync(
         BlocwerkDbContext db, Guid survivorHoldId, Guid duplicateHoldId, CancellationToken ct)
     {
@@ -35,6 +39,7 @@ internal static class HoldRelinking
         var touchesDuplicate = links
             .Where(l => l.HoldAId == duplicateHoldId || l.HoldBId == duplicateHoldId)
             .ToList();
+        await EnsureNoSecondLinkAsync(db, survivorHoldId, duplicateHoldId, links.Except(touchesDuplicate).ToList(), touchesDuplicate, ct);
         var taken = links
             .Except(touchesDuplicate)
             .Select(l => UnorderedPair(l.HoldAId, l.HoldBId))
@@ -109,6 +114,32 @@ internal static class HoldRelinking
 
             link.OldHoldId = oldHoldId;
             link.NewHoldId = newHoldId;
+        }
+    }
+
+    /// <summary>
+    /// Refuses the merge when a link of the duplicate, moved onto the survivor, would sit next to a link the survivor has
+    /// to another hold on the same photo (<see cref="HoldLinkClash"/>). Links the duplicate already had to two holds of
+    /// one photo before do not count: the merge moves them, it does not make them.
+    /// </summary>
+    private static async Task EnsureNoSecondLinkAsync(
+        BlocwerkDbContext db, Guid survivorHoldId, Guid duplicateHoldId, List<HoldLink> survivorLinks, List<HoldLink> duplicateLinks, CancellationToken ct)
+    {
+        if (survivorLinks.Count == 0 || duplicateLinks.Count == 0)
+        {
+            return;
+        }
+
+        var own = survivorLinks.Select(l => (A: l.HoldAId, B: l.HoldBId)).ToList();
+        var others = duplicateLinks.Select(l => l.HoldAId == duplicateHoldId ? l.HoldBId : l.HoldAId)
+            .Where(o => o != survivorHoldId)
+            .ToList();
+        var panelOf = await HoldLinkClash.PanelsAsync(db, own.SelectMany(l => new[] { l.A, l.B }).Concat(others).Append(survivorHoldId), ct);
+        if (others.Any(o => HoldLinkClash.Find(own, panelOf, survivorHoldId, o) is not null))
+        {
+            throw new UserFacingException(
+                "Both holds are linked to different holds on another photo, so the merged hold would be linked to two holds there. "
+                + "Take one of those links apart first, then merge.");
         }
     }
 

@@ -4,6 +4,7 @@ using Blocwerk.Core.Detection.Enrichment;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
+using Blocwerk.Core.HoldLinks;
 using Blocwerk.Core.HoldMoves;
 using Blocwerk.Core.LookOver;
 using Blocwerk.Core.WallUndo;
@@ -162,13 +163,14 @@ public partial class WallBigUpdateService
         centerPanel.PhotoContentType = centerPanel.StagedPhotoContentType;
         ClearStaged(centerPanel);
 
-        await PromoteNeighboursAsync(db, wallId, stagedGen, newGen, centerPanel.Id, survivingCenterStaged, confirmation, user.Id);
+        var linkLedger = new HoldLinkLedger(lookOver.LinkClashes);
+        await PromoteNeighboursAsync(db, wallId, stagedGen, newGen, centerPanel.Id, survivingCenterStaged, confirmation, user.Id, linkLedger);
 
         // Project the wall's EXISTING cross-panel links onto the successors, after both halves have run:
         // the carry's lineage rows and the neighbours' new links are all pending by now, and the holds a
         // neighbour removal discarded have already had their links cleared. Without this a promote left
         // every link pointing at retained gen-N rows, i.e. wiped the wall's link set outright.
-        await CarryHoldLinksAsync(db, wallId, carriedScopeHoldIds);
+        await CarryHoldLinksAsync(db, wallId, carriedScopeHoldIds, linkLedger);
 
         // The optional shape step's reviewed outlines, last so they win over the carry's warped ones.
         var reshaped = await ApplyShapeDecisionsAsync(db, wallId, newGen);
@@ -252,7 +254,8 @@ public partial class WallBigUpdateService
         Guid centerPanelId,
         IReadOnlySet<Guid> survivingCenterStaged,
         BigUpdateConfirmation confirmation,
-        Guid userId)
+        Guid userId,
+        HoldLinkLedger ledger)
     {
         var panels = await db.WallPanels
             .Where(p => p.WallId == wallId && p.Generation == stagedGen
@@ -292,31 +295,47 @@ public partial class WallBigUpdateService
             }
 
             var removed = RemovableNeighbourHoldIds(db, wallId, linkSet);
-            foreach (var link in linkSet.Links)
+            await AddNeighbourLinksAsync(db, wallId, linkSet, removed, survivingCenterStaged, userId, ledger);
+            await DeleteHoldsAsync(db, wallId, removed);
+        }
+    }
+
+    /// <summary>
+    /// Adds a neighbour panel's confirmed links, the sure ones first: a link that would give a hold a second link to one
+    /// photo is left out and the look-over asks about the one made (<see cref="HoldLinkLedger"/>). No SaveChanges.
+    /// </summary>
+    private static async Task AddNeighbourLinksAsync(
+        BlocwerkDbContext db,
+        Guid wallId,
+        NeighbourLinkSet linkSet,
+        IReadOnlySet<Guid> removed,
+        IReadOnlySet<Guid> survivingCenterStaged,
+        Guid userId,
+        HoldLinkLedger ledger)
+    {
+        // link.NeighborHoldId is a staged CENTRE hold, which IS its own live row now: keep the
+        // link only if that centre hold went live; drop it if the centre hold was discarded.
+        var links = linkSet.Links
+            .Where(l => !removed.Contains(l.NewHoldId) && survivingCenterStaged.Contains(l.NeighborHoldId))
+            .OrderBy(l => l.Unsure)
+            .ToList();
+        await ledger.LearnPanelsAsync(db, links.SelectMany(l => new[] { l.NeighborHoldId, l.NewHoldId }));
+        foreach (var link in links)
+        {
+            var kind = link.Moved ? HoldLinkKind.Moved : HoldLinkKind.Same;
+            if (!ledger.TryAdd((link.NeighborHoldId, link.NewHoldId), null, kind))
             {
-                if (removed.Contains(link.NewHoldId))
-                {
-                    continue;
-                }
-
-                // link.NeighborHoldId is a staged CENTRE hold, which IS its own live row now: keep the
-                // link only if that centre hold went live; drop it if the centre hold was discarded.
-                if (!survivingCenterStaged.Contains(link.NeighborHoldId))
-                {
-                    continue;
-                }
-
-                db.HoldLinks.Add(new HoldLink
-                {
-                    WallId = wallId,
-                    HoldAId = link.NeighborHoldId,
-                    HoldBId = link.NewHoldId,
-                    Kind = link.Moved ? HoldLinkKind.Moved : HoldLinkKind.Same,
-                    CreatedByUserId = userId,
-                });
+                continue;
             }
 
-            await DeleteHoldsAsync(db, wallId, removed);
+            db.HoldLinks.Add(new HoldLink
+            {
+                WallId = wallId,
+                HoldAId = link.NeighborHoldId,
+                HoldBId = link.NewHoldId,
+                Kind = kind,
+                CreatedByUserId = userId,
+            });
         }
     }
 
