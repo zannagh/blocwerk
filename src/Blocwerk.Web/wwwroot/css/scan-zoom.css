@@ -9,6 +9,11 @@
     opacity: 0;
 }
 
+/* A cropped photo's tiles: a frame of the whole photo they were made for, placed by scan-zoom.js around the crop. */
+.scan-zoom-frame {
+    position: absolute;
+}
+
 .scan-zoom-layer img {
     position: absolute;
     display: block;

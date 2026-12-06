@@ -50,6 +50,7 @@ public partial class MultiPanelViewer
                         panel.Tile,
                         panel.Fade,
                         panel.Levels,
+                        panel.Crop,
                     },
                     ScanJson);
             }
