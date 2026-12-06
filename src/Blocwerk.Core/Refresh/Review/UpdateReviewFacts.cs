@@ -25,6 +25,7 @@ namespace Blocwerk.Core.Refresh.Review;
 /// <param name="UserNames">Display names of the people who answered.</param>
 /// <param name="Spots">Where the matcher puts an old hold on the new photo, when it is known.</param>
 /// <param name="Moves">The summary's measured moves: the suspected ones are asked about, the confirmed ones shown answered.</param>
+/// <param name="SeenAtSpot">Old holds the same-spot rule keeps without a question (seen at their spot on the new photo).</param>
 internal sealed record UpdateReviewFacts(
     IReadOnlyList<ReviewPanel> Panels,
     Guid CentrePanelId,
@@ -41,15 +42,17 @@ internal sealed record UpdateReviewFacts(
     IReadOnlyDictionary<Guid, (int Width, int Height)> PhotoSizes,
     IReadOnlyDictionary<Guid, string> UserNames,
     IReadOnlyDictionary<Guid, HoldPositionNorm>? Spots = null,
-    IReadOnlyList<MovedHoldLine>? Moves = null);
+    IReadOnlyList<MovedHoldLine>? Moves = null,
+    IReadOnlySet<Guid>? SeenAtSpot = null);
 
 /// <summary>One old hold's carry verdict.</summary>
 internal sealed record CarryFact(CarryKind Kind, Guid? PairedHoldId, bool Confirmed, Guid? ConfirmedByUserId);
 
-/// <summary>One staged detection.</summary>
+/// <summary>One staged detection; its place and size on the wall (facet plane, mm) when measured.</summary>
 internal sealed record StagedFact(
     Guid Id, Guid PanelId, double X, double Y, double Radius, double? Confidence, string? DiscardReason,
-    IReadOnlyList<ShapePoint>? ShapePoints, bool IsVirtual);
+    IReadOnlyList<ShapePoint>? ShapePoints, bool IsVirtual,
+    string? FacetId = null, double? PlaneAMm = null, double? PlaneBMm = null, double? WidthMm = null, double? HeightMm = null);
 
 /// <summary>One old hold: its name, and the staged panel at its position (null when that position was not re-shot).</summary>
 internal sealed record OldHoldFact(Guid Id, string? Name, Guid? StagedPanelId, bool OnCentre);

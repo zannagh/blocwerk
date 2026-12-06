@@ -22,9 +22,11 @@ internal static partial class UpdateReviewBuilder
     /// <returns>The items.</returns>
     public static List<ReviewItem> Build(UpdateReviewFacts facts)
     {
-        var cardOld = facts.Cards.Select(c => c.OldHoldId).OfType<Guid>().ToHashSet();
-        var cardStaged = facts.Cards.Where(c => c.Kind != UpdateExceptionKind.ScanLinkProposal).Select(c => c.StagedHoldId).OfType<Guid>().ToHashSet();
         var staged = facts.Staged.ToDictionary(h => h.Id);
+        var cardOld = facts.Cards.Select(c => c.OldHoldId).OfType<Guid>().Concat(OldAskedElsewhere(facts)).ToHashSet();
+        var cardStaged = facts.Cards.Where(c => c.Kind != UpdateExceptionKind.ScanLinkProposal).Select(c => c.StagedHoldId).OfType<Guid>()
+            .Concat(StagedAskedElsewhere(facts, staged))
+            .ToHashSet();
         var items = new List<ReviewItem>();
         items.AddRange(facts.Cards.Where(c => c.Kind != UpdateExceptionKind.ScanLinkProposal).Select(c => FromCard(facts, staged, c)));
         items.AddRange(NotFound(facts, cardOld));
@@ -100,6 +102,12 @@ internal static partial class UpdateReviewBuilder
         foreach (var (oldId, carry) in facts.Carry)
         {
             if (cardOld.Contains(oldId) || carry.PairedHoldId is not null || carry.Kind is not (CarryKind.Carried or CarryKind.Removed))
+            {
+                continue;
+            }
+
+            // The same-spot rule keeps it without a question; a person who answered it gone still sees that answer.
+            if (facts.SeenAtSpot?.Contains(oldId) == true && carry.Kind != CarryKind.Removed)
             {
                 continue;
             }
