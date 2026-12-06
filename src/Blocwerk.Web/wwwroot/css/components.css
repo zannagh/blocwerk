@@ -512,50 +512,47 @@
 .bw-toolbar { display: flex; flex-direction: column; min-width: 0; }
 .bw-toolbar-bar { border-radius: 10px 10px 0 0; }
 
-/* Fixed height is the whole point: switching tools must never move the image. Rows wider than the
-   bar scroll inside it rather than wrapping, which would change the height again.
-
-   Scrolling silently is the trap: on a phone the Add row's "Color:" select simply ran off the right
-   edge and read as clipped, because a touch scrollbar is invisible at rest. The four layered
-   gradients are the classic scroll-shadow: the two `local` ones paint the row's own background and
-   travel WITH the content, so they cover the two `scroll` shadows pinned to the edges — a shadow is
-   therefore visible exactly while there is something to scroll to in that direction, and disappears
-   at each end. No JS, no state, and nothing to keep in sync. The shadows are LIGHT, not the usual
-   dark: the row's ground is near-black, so a dark shadow on it is invisible — which is the whole
-   failure being fixed. */
+/* The row under the bar holds the picked tool's options. It wraps and never scrolls sideways: a control
+   pushed off the right edge read as cut off (a touch scrollbar is invisible at rest), and a selected
+   hold's information was taller than a fixed 56px row, so its buttons could not be clicked and its
+   selects not read. 56px is the floor, so a one-line row keeps its height and switching between
+   one-line tools still does not move the image; a row that needs more lines grows up to a cap and
+   scrolls downwards beyond it. The gradients are the classic scroll-shadow, turned to the vertical:
+   the two `local` ones travel with the content and cover the two `scroll` shadows pinned to the top
+   and bottom, so a shadow shows exactly while there is more to scroll to. LIGHT shadows, because the
+   row's ground is near-black. */
 .bw-toolbar-row {
-    height: 56px;
+    height: auto;
+    min-height: 56px;
+    max-height: min(168px, 30dvh);
     box-sizing: border-box;
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
     overscroll-behavior: contain;
     background:
-        linear-gradient(to right, #22223a 60%, rgba(34, 34, 58, 0)) left center / 24px 100% no-repeat local,
-        linear-gradient(to left, #22223a 60%, rgba(34, 34, 58, 0)) right center / 24px 100% no-repeat local,
-        radial-gradient(farthest-side at 0 50%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0)) left center / 20px 100% no-repeat scroll,
-        radial-gradient(farthest-side at 100% 50%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0)) right center / 20px 100% no-repeat scroll,
+        linear-gradient(to bottom, #22223a 60%, rgba(34, 34, 58, 0)) top center / 100% 20px no-repeat local,
+        linear-gradient(to top, #22223a 60%, rgba(34, 34, 58, 0)) bottom center / 100% 20px no-repeat local,
+        radial-gradient(farthest-side at 50% 0, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0)) top center / 100% 16px no-repeat scroll,
+        radial-gradient(farthest-side at 50% 100%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0)) bottom center / 100% 16px no-repeat scroll,
         #22223a;
 }
 
 /* A thin, always-drawn scrollbar so the row reads as a scroller on a trackpad too (macOS hides the
    overlay one at rest, which is what made the clipped row look broken rather than scrollable). */
 .bw-toolbar-row { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.28) transparent; }
-.bw-toolbar-row::-webkit-scrollbar { height: 5px; }
+.bw-toolbar-row::-webkit-scrollbar { width: 5px; }
 .bw-toolbar-row::-webkit-scrollbar-track { background: transparent; }
 .bw-toolbar-row::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.28); border-radius: 999px; }
 
 .bw-toolbar-row-inner { min-height: 100%; display: flex; align-items: stretch; }
 
-/* An open confirm (HoldActionPrompt) states its outcome in full sentences. The row keeps its height,
-   so on a narrow window the sentences scroll inside it rather than being cut off. */
-.bw-toolbar-row:has(.hold-action-confirm) { overflow-y: auto; }
-.bw-toolbar-row-inner > .option-bar { flex: 1; flex-wrap: nowrap; white-space: nowrap; align-items: center; }
+/* The options wrap onto more lines rather than running off the right edge. An open confirm
+   (HoldActionPrompt) states its outcome in full sentences, which wrap the same way. */
+.bw-toolbar-row-inner > .option-bar {
+    flex: 1; min-width: 0; flex-wrap: wrap; white-space: normal; align-items: center; align-content: center;
+    gap: 6px 8px; padding-top: 6px; padding-bottom: 6px;
+}
 .bw-toolbar-row-inner .option-hint { white-space: normal; }
-/* "Sits on: the purple hold" and "3 holds on it" are a few words each: they stay on one line. */
-.bw-toolbar-row-inner .hold-stack-controls > .option-hint { white-space: nowrap; }
-
-/* Leave the last control clear of the right-hand shadow, so a control is never half-shaded at rest. */
-.bw-toolbar-row-inner > .option-bar { padding-right: 20px; }
 
 /* ---- the three kinds ---- */
 .tb-btn {
@@ -853,16 +850,11 @@
    tools are ONE line that scrolls sideways and the row is a single short line (it already scrolls
    sideways). The rail placement has its own, more specific rules and is not affected. */
 @media (max-height: 560px) and (min-width: 721px) and (max-width: 959.98px) {
-    .bw-toolbar .bw-toolbar-bar {
-        flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain;
-        padding-top: 4px; padding-bottom: 4px; min-height: 0; scrollbar-width: none;
-    }
-    .bw-toolbar .bw-toolbar-bar::-webkit-scrollbar { display: none; }
-    .bw-toolbar .toolbar-left,
-    .bw-toolbar .toolbar-right { flex: 0 0 auto; flex-wrap: nowrap; }
+    /* Tight chrome, but nothing scrolls sideways: the tools wrap, and the row grows a little and
+       scrolls downwards beyond that. */
+    .bw-toolbar .bw-toolbar-bar { flex-wrap: wrap; overflow-x: hidden; padding-top: 4px; padding-bottom: 4px; min-height: 0; }
     .bw-toolbar .tb-btn { flex: 0 0 auto; min-width: 30px; min-height: 30px; padding: 4px; }
-    .bw-toolbar .bw-toolbar-row { height: 44px; overflow-y: auto; }
-    .bw-toolbar .bw-toolbar-row-inner .option-hint { white-space: nowrap; }
+    .bw-toolbar .bw-toolbar-row { min-height: 44px; max-height: 88px; }
 
     /* The one-screen lock above cannot hold on a window this short: what was left for the photo was
        nothing, the row and the photo hung out below the fold and the locked column could not scroll
