@@ -67,8 +67,7 @@ public partial class WallBigUpdateService
             .Where(h => h.WallId == wall.Id && (ids.Contains(h.Id) || (h.WallPanelId != null && panels.Contains(h.WallPanelId.Value))))
             .ToDictionaryAsync(h => h.Id);
         var lookObjected = (session.Looks ?? []).Select(l => l.OldHoldId).ToHashSet();
-        // A same-spot link is no matcher pick: the scan check's rules read matcher certainty, so it is not theirs to judge.
-        var pairs = await ScanPairsAsync(db, wall, session.Carryover.Where(p => !merged.Contains(p.OldHoldId) && !p.SameSpot).ToList(), holds, lookObjected);
+        var pairs = await ScanPairsAsync(db, wall, session.Carryover.Where(p => !merged.Contains(p.OldHoldId)).ToList(), holds, lookObjected);
         var comparable = await IsActiveModelAsync(db, wall.Id, modelId);
         var sizes = await LoadStagedPhotoSizesAsync(db, panels);
         var links = (await db.HoldLinks.AsNoTracking().Where(l => l.WallId == wall.Id && l.Kind == HoldLinkKind.Same)
@@ -171,7 +170,8 @@ public partial class WallBigUpdateService
             !p.Unsure,
             change is { } d ? Math.Sqrt((d.A * d.A) + (d.B * d.B)) : null,
             change is { } c && was is { } o ? ScanChalk.Distance(c, o) : null,
-            !lookObjected.Contains(p.OldHoldId));
+            !lookObjected.Contains(p.OldHoldId),
+            p.SameSpot);
 
     private static (double A, double B)? Difference((double A, double B)? before, (double A, double B)? after) =>
         before is { } x && after is { } y ? (y.A - x.A, y.B - x.B) : null;

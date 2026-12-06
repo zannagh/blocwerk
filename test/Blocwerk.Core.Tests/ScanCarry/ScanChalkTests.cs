@@ -33,6 +33,24 @@ public class ScanChalkTests
     }
 
     [Fact]
+    public void ASameSpotLink_WithAClearColourChange_IsAsked_WithoutTheChalkLift()
+    {
+        // Its 0.95 is a spot score, not matcher certainty: a fade that a sure matcher pick would be forgiven still counts.
+        var pair = new ScanPair(Guid.NewGuid(), Guid.NewGuid(), 0.95, true, Colour: 40, ChalkColour: 5, LookAgrees: true, SameSpot: true);
+
+        Assert.False(ScanChalk.Tolerates(pair));
+        Assert.Equal(ScanReason.Colour, Assert.Single(ScanObjections.Find([pair], new Dictionary<Guid, ScanSpot>(), new Dictionary<Guid, ScanSpot>(), [])).Reason);
+    }
+
+    [Fact]
+    public void ASameSpotLink_IsNeverPhotoUnsure_AndStandsWithoutAColourChange()
+    {
+        var pair = new ScanPair(Guid.NewGuid(), Guid.NewGuid(), 0.3, true, Colour: 10, ChalkColour: 10, SameSpot: true);
+
+        Assert.Empty(ScanObjections.Find([pair], new Dictionary<Guid, ScanSpot>(), new Dictionary<Guid, ScanSpot>(), []));
+    }
+
+    [Fact]
     public void AFadeAllTheWayToGrey_CostsNothing()
     {
         Assert.Equal(0, ScanChalk.Distance((-30, -60), Orange), 6);

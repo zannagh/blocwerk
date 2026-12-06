@@ -47,5 +47,5 @@ public static class ScanChalk
     /// <param name="pair">The pair.</param>
     /// <returns>Whether its colour counts as the same hold's with more (or less) chalk.</returns>
     public static bool Tolerates(ScanPair pair) =>
-        pair is { Sure: true, LookAgrees: true, Confidence: >= MinConfidence, ChalkColour: { } chalk } && chalk <= ScanObjections.MaxColour;
+        !pair.SameSpot && pair is { Sure: true, LookAgrees: true, Confidence: >= MinConfidence, ChalkColour: { } chalk } && chalk <= ScanObjections.MaxColour;
 }

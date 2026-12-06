@@ -15,7 +15,8 @@ namespace Blocwerk.Core.Services;
 /// <param name="Unsure">The matcher marked it as moved or as a last-resort pick.</param>
 /// <param name="SameSpot">
 /// Not the matcher's pick but the same-spot rule's (<see cref="SameSpotRule"/>): then <see cref="Confidence"/> is the look
-/// check's spot score, not matcher certainty, and the scan check (which reads matcher certainty) leaves the pair alone.
+/// check's spot score, not matcher certainty: the scan check skips its rules that read matcher certainty for it (photo
+/// unsure, the chalk lift) and judges colour strictly, spot and size as for any pair (<see cref="ScanCarry.ScanPair.SameSpot"/>).
 /// </param>
 public record CarryoverProposal(
     Guid OldHoldId,
