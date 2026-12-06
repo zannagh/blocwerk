@@ -145,10 +145,13 @@ public partial class WallBigUpdateService
     private async Task ArchiveBouldersForFullRevisionAsync(BlocwerkDbContext db, Guid wallId, int oldGen)
     {
         var boulders = await db.Boulders.Where(b => b.WallId == wallId && !b.IsArchived).ToListAsync();
+        var now = DateTimeOffset.UtcNow;
         foreach (var boulder in boulders)
         {
             boulder.IsHistoric = true;
             boulder.IsArchived = true;
+            boulder.ArchivedAt = now;
+            boulder.ArchivedByUpdate = true;
             boulder.NeedsReview = false;
         }
 

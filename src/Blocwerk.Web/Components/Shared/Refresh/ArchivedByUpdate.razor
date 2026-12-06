@@ -1,0 +1,62 @@
+@using Blocwerk.Core.Entities
+@using Blocwerk.Core.Refresh
+@using Blocwerk.Core.Services
+@inject IBoulderService BoulderService
+@* After Apply: the published boulders this update put in the archive because a hold of theirs is gone. Each can be
+   reviewed right away (revised onto the current holds, which brings it back); the ones still in the archive are listed. *@
+
+@if (waiting.Count > 0)
+{
+    <section class="refresh-moves" aria-labelledby="archived-by-update-title" data-testid="archived-by-update">
+        <h3 id="archived-by-update-title">@(waiting.Count == 1 ? "1 boulder went to the archive" : $"{waiting.Count} boulders went to the archive")</h3>
+        <p class="hint">A hold of theirs is gone. Review each one now and pick another hold to bring it back, or leave it in the archive.</p>
+        <ul class="refresh-moves-list">
+            @foreach (var boulder in waiting)
+            {
+                <li class="is-removed">
+                    <span>@boulder.Name</span>
+                    <a class="btn-secondary" href="/walls/@WallId/boulders/@boulder.Id/revise">Review now</a>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    private List<Boulder> waiting = [];
+
+    [Parameter]
+    public Guid WallId { get; set; }
+
+    /// <summary>The boulders the update's summary said go to the archive (published ones only).</summary>
+    [Parameter]
+    public IReadOnlyList<BoulderRef>? Boulders { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var found = new List<Boulder>();
+        foreach (var reference in Boulders ?? [])
+        {
+            // Still in the archive from this update (not reviewed back yet); a draft is never listed here.
+            if (await TryGetAsync(reference.Id) is { IsArchived: true, IsHistoric: true, IsDraft: false } boulder)
+            {
+                found.Add(boulder);
+            }
+        }
+
+        waiting = found;
+    }
+
+    /// <summary>The boulder, or null when this user may not read it (deleted, or someone else's draft).</summary>
+    private async Task<Boulder?> TryGetAsync(Guid boulderId)
+    {
+        try
+        {
+            return await BoulderService.GetBoulderAsync(boulderId);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+}

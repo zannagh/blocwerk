@@ -93,6 +93,10 @@ public class WallRefreshNotFoundTests
 
         var answered = await s.CurrentAsync();
         Assert.Equal((0, 1, 0), (answered.Summary!.KeptInPlace, answered.Summary.Removed, answered.Summary.BouldersMarkedNotFound));
+
+        // Before the answer nothing goes to the archive; answered "remove", its boulder is named before Apply.
+        Assert.Null(summary.BouldersToArchive);
+        Assert.Equal(["Crimp line"], answered.Summary.BouldersToArchive!.Select(b => b.Name));
         Assert.Null(answered.Summary.NotFoundHolds);
         Assert.NotEqual(summary.DecisionsVersion, answered.Summary.DecisionsVersion);
 
@@ -146,6 +150,59 @@ public class WallRefreshNotFoundTests
         var match = rechecked.Steps.Single(st => st.Key == RefreshTimeline.Match);
         Assert.Equal(RefreshStepState.Done, match.State);
         Assert.Equal($"{Anchors.Length} old holds found again, 1 kept where they were; 1 boulder will be marked for review", match.Detail);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AHoldAnsweredGone_PutsItsBoulderInTheArchive_NamedOnlyWhenPublished_AndAReviewBringsItBack(bool draft)
+    {
+        using var h = new WallTestHarness();
+        using var s = new RefreshScenario(h);
+        var probe = new ScriptedPresenceProbe();
+        var (_, boulder) = await ArrangeAsync(h, s, probe, targetDetected: true);
+        probe.Set(TargetX, TargetY, 0.1);
+        await using (var db = h.CreateContext())
+        {
+            (await db.Boulders.SingleAsync(b => b.Id == boulder)).IsDraft = draft;
+            await db.SaveChangesAsync();
+        }
+
+        var view = await s.PrepareAsync();
+        var check = Assert.Single(await s.Service.GetChecksAsync(view.Id));
+        await s.Service.DecideCheckAsync(view.Id, check.Id, UpdateExceptionAnswer.Remove);
+        await s.RunQueuedAsync();
+        var answered = (await s.CurrentAsync()).Summary!;
+        Assert.Equal(draft ? [] : ["Crimp line"], answered.BouldersToArchive?.Select(b => b.Name) ?? []);
+        Assert.Equal(draft ? 1 : 0, answered.DraftsToArchive);
+
+        await s.Service.ApplyAsync(view.Id);
+        await s.RunQueuedAsync();
+        var applied = await StoredAsync(h, boulder);
+        Assert.Equal((true, true, false), (applied.IsHistoric, applied.IsArchived, applied.NeedsReview));
+        Assert.NotNull(applied.ArchivedAt);
+        if (draft)
+        {
+            return;
+        }
+
+        // "Review now": a revision onto a current hold brings it back, out of the archive.
+        Guid current;
+        await using (var db = h.CreateContext())
+        {
+            var gen = (await db.Walls.SingleAsync(w => w.Id == h.WallId)).CurrentGeneration;
+            current = (await db.Holds.FirstAsync(x => x.WallId == h.WallId && x.Generation == gen && x.Name == null)).Id;
+        }
+
+        await h.BoulderService.ReviseBoulderAsync(boulder, [new Services.BoulderHoldInput(current)], name: "Crimp line");
+        var revised = await StoredAsync(h, boulder);
+        Assert.Equal((false, false, (DateTimeOffset?)null), (revised.IsHistoric, revised.IsArchived, revised.ArchivedAt));
+    }
+
+    private static async Task<Boulder> StoredAsync(WallTestHarness h, Guid id)
+    {
+        await using var db = h.CreateContext();
+        return await db.Boulders.SingleAsync(b => b.Id == id);
     }
 
     private static string? MatchLine(WallRefreshView view) => view.Steps.Single(st => st.Key == RefreshTimeline.Match).Detail;

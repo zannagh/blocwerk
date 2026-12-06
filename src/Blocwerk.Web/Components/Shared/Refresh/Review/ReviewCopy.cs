@@ -105,8 +105,8 @@ internal static class ReviewCopy
         item.Boulders.Count switch
         {
             0 => "Gone",
-            1 => "Gone (1 boulder becomes history)",
-            var n => $"Gone ({n} boulders become history)",
+            1 => "Gone (1 boulder goes to the archive)",
+            var n => $"Gone ({n} boulders go to the archive)",
         };
 
     /// <summary>A carried hold the measurement says may have moved (not a look-alike suggestion).</summary>
