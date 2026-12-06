@@ -13,9 +13,14 @@ namespace Blocwerk.Core.Services;
 /// <param name="Confidence">Matcher confidence 0..1 (informational; strength of the suggestion).</param>
 /// <param name="ResidualPx">Warp-field prediction error, in the new-centre image's pixels (informational).</param>
 /// <param name="Unsure">The matcher marked it as moved or as a last-resort pick.</param>
+/// <param name="SameSpot">
+/// Not the matcher's pick but the same-spot rule's (<see cref="SameSpotRule"/>): then <see cref="Confidence"/> is the look
+/// check's spot score, not matcher certainty, and the scan check (which reads matcher certainty) leaves the pair alone.
+/// </param>
 public record CarryoverProposal(
     Guid OldHoldId,
     Guid NewHoldId,
     double Confidence,
     double ResidualPx,
-    bool Unsure = false);
+    bool Unsure = false,
+    bool SameSpot = false);

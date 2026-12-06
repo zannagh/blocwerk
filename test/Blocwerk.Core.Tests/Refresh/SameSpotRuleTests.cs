@@ -21,6 +21,7 @@ public class SameSpotRuleTests
     private readonly List<Guid> removed = [];
     private readonly List<Guid> newCentre = [];
     private readonly HashSet<Guid> dropped = [];
+    private readonly HashSet<Guid> asked = [];
 
     [Fact]
     public void AFreeDetectionWithinTheRadius_IsTheHold()
@@ -29,9 +30,10 @@ public class SameSpotRuleTests
 
         var outcome = Apply();
 
-        Assert.Equal([new CarryoverProposal(hold, detection, 0.9, 8)], outcome.Linked);
+        // Marked as the rule's link: its 0.9 is the spot score, not matcher certainty.
+        Assert.Equal([new CarryoverProposal(hold, detection, 0.9, 8, SameSpot: true)], outcome.Linked);
         Assert.Empty(outcome.Seen);
-        Assert.Contains(new CarryoverProposal(hold, detection, 0.9, 8), carryover);
+        Assert.Contains(new CarryoverProposal(hold, detection, 0.9, 8, SameSpot: true), carryover);
         Assert.Empty(removed);
         Assert.Empty(newCentre);
     }
@@ -68,6 +70,19 @@ public class SameSpotRuleTests
     {
         dropped.Add(detection);
         Spot(hold, 0.9, detection, 5, 12);
+
+        var outcome = Apply();
+
+        Assert.Equal((0, 0), (outcome.Linked.Count, outcome.Seen.Count));
+        Assert.Equal([hold], removed);
+    }
+
+    [Fact]
+    public void AHoldTheTriageAsksAbout_IsNeverAlsoSeenOrLinked()
+    {
+        // The triage offered another detection (not the nearest) for it: one reason per hold.
+        asked.Add(hold);
+        Spot(hold, 0.95, null, 0, 12);
 
         var outcome = Apply();
 
@@ -131,5 +146,5 @@ public class SameSpotRuleTests
         }
     }
 
-    private SameSpotOutcome Apply() => SameSpotRule.Apply(looks, carryover, removed, newCentre, dropped);
+    private SameSpotOutcome Apply() => SameSpotRule.Apply(looks, carryover, removed, newCentre, dropped, asked);
 }
