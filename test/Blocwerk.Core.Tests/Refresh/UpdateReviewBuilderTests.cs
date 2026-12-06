@@ -67,6 +67,27 @@ public class UpdateReviewBuilderTests
         Assert.Equal([ReviewAnswer.Keep], item.Answers);
     }
 
+    [Theory]
+    [InlineData(true, ReviewAnswer.SameHold)]
+    [InlineData(false, ReviewAnswer.Keep)]
+    public void AReplacedHoldAnsweredSameHold_ReadsAsTheCarryRowSays(bool paired, ReviewAnswer expected)
+    {
+        var old = Guid.NewGuid();
+        var staged = Staged(Centre);
+        var card = new WallUpdateException
+        {
+            Kind = UpdateExceptionKind.ReplacedByOther, OldHoldId = old, StagedHoldId = staged.Id, Status = UpdateExceptionStatus.SameHold,
+        };
+
+        var items = UpdateReviewBuilder.Build(
+            Facts([card], new() { [old] = new(CarryKind.Carried, paired ? staged.Id : null, true, null) }, [staged], old));
+
+        var item = Assert.Single(items);
+        Assert.Equal([ReviewAnswer.Keep, ReviewAnswer.SameHold, ReviewAnswer.Remove], item.Answers);
+        Assert.Equal(expected, item.Answer);
+        Assert.False(item.IsOpen);
+    }
+
     [Fact]
     public void AKeptHold_IsOpenUntilConfirmed_AndAConfirmedOneReadsStillThere()
     {

@@ -211,7 +211,7 @@ public class WallRefreshNotFoundTests
     /// The wall of <see cref="HoldLookFixture"/> under the refresh scenario: the anchors and the target on the live panel,
     /// a boulder on the target, and a detector that finds the anchors again (and the target's spot when asked to).
     /// </summary>
-    private static async Task<(Guid TargetId, Guid BoulderId)> ArrangeAsync(
+    internal static async Task<(Guid TargetId, Guid BoulderId)> ArrangeAsync(
         WallTestHarness h, RefreshScenario s, ScriptedPresenceProbe probe, bool targetDetected, bool onBoulder = true)
     {
         await s.SeedMarkerWallWithEarlierCaptureAsync();

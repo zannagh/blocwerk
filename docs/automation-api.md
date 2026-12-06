@@ -115,7 +115,7 @@ The confirm screen's cards (the holds whose evidence needs a person's look) can 
 # The cards and how each is answered now:
 curl -fsS -H "$AUTH" "$BASE/api/walls/$WALL/refresh/$RUN/checks" | jq -c '.[] | {id, kind, status, holdName, boulders, canRemove}'
 
-# Answer one (keep | remove | undo | notSame, or 0 | 1 | 2 | 3):
+# Answer one (keep | remove | undo | notSame | sameHold, or 0 | 1 | 2 | 3 | 4):
 curl -fsS -X POST -H "$AUTH" -H 'Content-Type: application/json' \
   -d '{"answer":"keep"}' "$BASE/api/walls/$WALL/refresh/$RUN/checks/$CARD/answer"
 
@@ -128,12 +128,13 @@ curl -fsS -X POST -H "$AUTH" -H 'Content-Type: application/json' \
 | Method | Route | Body | Answers |
 |---|---|---|---|
 | GET | `…/refresh/{refreshId}/checks` | — | 200 `[{id, kind, status, hasOld, hasModel, boulders, holdName, confidence, canRemove}]` (empty unless status 4) |
-| POST | `…/refresh/{refreshId}/checks/{checkId}/answer` | `{"answer": "keep"\|"remove"\|"undo"\|"notSame"}` | 202 `{"answered": 1}` |
+| POST | `…/refresh/{refreshId}/checks/{checkId}/answer` | `{"answer": "keep"\|"remove"\|"undo"\|"notSame"\|"sameHold"}` | 202 `{"answered": 1}` |
 | POST | `…/refresh/{refreshId}/checks/answers` | `{"answers": [{"checkId", "answer"}]}` | 202 `{"answered": n}` |
 
-* `kind`: 0 possibly removed, 1 unsure match, 2 new hold with conflicting evidence, 3 matched to a hand-placed hold, 4 hand-placed hold with several detections, 5 another hold is here now. `status`: 0 open, 1 kept, 2 removed, 3 not the same hold.
+* `kind`: 0 possibly removed, 1 unsure match, 2 new hold with conflicting evidence, 3 matched to a hand-placed hold, 4 hand-placed hold with several detections, 5 another hold is here now. `status`: 0 open, 1 kept, 2 removed, 3 not the same hold, 4 same hold.
 * `keep` keeps the old hold (carried where it was), confirms the match, or keeps the detection as a new hold; `remove` removes the old hold, rejects a hand-placed merge, or leaves the detection out; `undo` puts the update's default back. Kinds 1 and 4 take no `remove`.
 * `notSame` says the detection is not the same hold, for an unsure match (kind 1) or a hand-placed merge (kind 3: the merge is undone as with `remove`, which keeps the old hold confirmed where it was): the pair is taken apart as the full review's unlink does. The old hold is carried where the matcher predicts it, unconfirmed and marked for review (an unsure match answered so goes live like an unanswered card, minus the look-over finding), and the detection becomes a new hold. This holds on every panel: unlike `remove`, a `notSame` about a hold off the centre is applied as answered. Any other kind refuses it with 409. The card then reads `status` 3; `undo` (or `keep`) puts the pair back, the detection's own decision included.
+* `sameHold` answers "another hold is here now" (kind 5) only, on the centre panel only (elsewhere 409, as `remove`): the hold on the spot IS the old hold, its chalk or colour changed. The old hold is carried onto the card's detection, confirmed: it keeps its identity and boulders, no boulder is marked and the look-over does not ask about it. Refused with 409 when another old hold is already carried onto that detection. The card then reads `status` 4; `keep`, `remove` or `undo` afterwards take the pair apart again and give the detection back its own decision (what was answered about it in the review, else the triage's: left out stays left out).
 * `canRemove` is false for a hold on a panel other than the centre (kinds 0 and 5): such a removal would be undone at the apply, so it is refused with 409; the hold is carried over and the look-over asks about it again.
 * 400 without an answer; 409 when an answer is refused (the card is no longer part of the update, the update was replaced or discarded in the full review, the 3D check is running, the run is not at status 4). Several answers (at most 500 per call, 400 above) are applied in order and the first refusal stops the rest: those before it stay answered, and the answer says where it stopped, `{"answered": n, "failedCheckId": "<id>", "error": "…"}` (202 when some were saved, 409 when none were), so a script resumes after `failedCheckId`.
 

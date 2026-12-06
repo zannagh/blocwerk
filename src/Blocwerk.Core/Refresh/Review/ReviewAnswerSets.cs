@@ -28,8 +28,10 @@ public static class ReviewAnswerSets
         UpdateExceptionKind.LowConfidenceMatch => [ReviewAnswer.Keep, ReviewAnswer.NotSame],
         UpdateExceptionKind.HandPlacedAmbiguous => [ReviewAnswer.Keep],
         UpdateExceptionKind.MatchedToHandPlaced => [ReviewAnswer.Keep, ReviewAnswer.Remove],
-        UpdateExceptionKind.ReplacedByOther or UpdateExceptionKind.PossiblyRemoved =>
-            removable ? [ReviewAnswer.Keep, ReviewAnswer.Remove] : [ReviewAnswer.Keep],
+        UpdateExceptionKind.ReplacedByOther =>
+            // Off the centre a pairing or removal would be reset at Apply (CarryoverScope), so only "keep" is offered there.
+            removable ? [ReviewAnswer.Keep, ReviewAnswer.SameHold, ReviewAnswer.Remove] : [ReviewAnswer.Keep],
+        UpdateExceptionKind.PossiblyRemoved => removable ? [ReviewAnswer.Keep, ReviewAnswer.Remove] : [ReviewAnswer.Keep],
         _ => [ReviewAnswer.Remove, ReviewAnswer.Keep],
     };
 
@@ -62,6 +64,7 @@ public static class ReviewAnswerSets
         ReviewAnswer.Keep => UpdateExceptionAnswer.Keep,
         ReviewAnswer.Remove => UpdateExceptionAnswer.Remove,
         ReviewAnswer.NotSame => UpdateExceptionAnswer.NotSame,
+        ReviewAnswer.SameHold => UpdateExceptionAnswer.SameHold,
         ReviewAnswer.Undo => UpdateExceptionAnswer.Undo,
         _ => throw new Services.UserFacingException("That answer does not fit this card."),
     };
@@ -72,6 +75,7 @@ public static class ReviewAnswerSets
         UpdateExceptionStatus.Kept => ReviewAnswer.Keep,
         UpdateExceptionStatus.Removed => ReviewAnswer.Remove,
         UpdateExceptionStatus.NotSame => ReviewAnswer.NotSame,
+        UpdateExceptionStatus.SameHold => ReviewAnswer.SameHold,
         _ => null,
     };
 

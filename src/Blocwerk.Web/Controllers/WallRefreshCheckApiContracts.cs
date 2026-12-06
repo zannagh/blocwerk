@@ -12,7 +12,9 @@ namespace Blocwerk.Web.Controllers;
 /// <c>keep</c> (keep the old hold, confirm the match, or keep the detection), <c>remove</c> (remove the old hold, or leave
 /// the detection out; not taken for every kind), <c>notSame</c> (an unsure match or a hand-placed merge is not the same
 /// hold: the pair is taken apart, the old hold is carried where it was predicted and marked for review, the detection
-/// becomes a new hold), or <c>undo</c> (the update's default back). Names or 0/1/2/3.
+/// becomes a new hold), <c>sameHold</c> (another hold here is the old hold itself, chalk or colour changed: it is carried
+/// onto the detection and no boulder is marked; only for that kind), or <c>undo</c> (the update's default back). Names or
+/// 0/1/2/3/4.
 /// </param>
 public sealed record RefreshCheckAnswerRequest(
     [property: JsonConverter(typeof(JsonStringEnumConverter<UpdateExceptionAnswer>))] UpdateExceptionAnswer? Answer);
