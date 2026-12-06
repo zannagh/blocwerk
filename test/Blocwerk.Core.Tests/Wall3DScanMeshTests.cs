@@ -15,9 +15,9 @@ using NSubstitute;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// Which photo-real geometry the 3D view gets: the wall's live scan mesh, and then no splat, for the viewers the photo
-/// magnifier shows scan imagery to (members); the splat, as before, for a share link, a guest and a kiosk tablet, and
-/// on a wall without a live scan mesh.
+/// Which photo-real geometry the 3D view gets: the wall's live scan mesh, with the splat as its fallback, for the viewers
+/// the photo magnifier shows scan imagery to (members); only the splat, as before, for a share link, a guest and a kiosk
+/// tablet, and on a wall without a live scan mesh.
 /// </summary>
 public sealed class Wall3DScanMeshTests : IDisposable
 {
@@ -36,7 +36,7 @@ public sealed class Wall3DScanMeshTests : IDisposable
     }
 
     [Fact]
-    public async Task AMember_GetsTheScanMesh_AndNoSplat()
+    public async Task AMember_GetsTheScanMesh_AndTheSplatAsItsFallback()
     {
         await SeedAsync(withMesh: true);
 
@@ -47,12 +47,11 @@ public sealed class Wall3DScanMeshTests : IDisposable
         Assert.Equal((4040, 3644), (mesh.TextureWidth, mesh.TextureHeight));
         var chunk = Assert.Single(mesh.Chunks);
         Assert.Equal(Hex(ChunkBytes), chunk.Sha);
-        Assert.Equal(new double[] { 0, -2000, -100 }, chunk.Min);
-        Assert.Equal(new double[] { 600, 0, 2300 }, chunk.Max);
-        Assert.Null(view.SplatUrl);
-        Assert.Null(view.SplatMobileUrl);
-        Assert.Empty(view.SplatLevels);
-        Assert.Null(view.SplatMatrix);
+        Assert.Equal("0,-2000,-100", string.Join(',', chunk.Min));
+        Assert.Equal("600,0,2300", string.Join(',', chunk.Max));
+        Assert.NotNull(view.SplatUrl);
+        Assert.NotEmpty(view.SplatLevels);
+        Assert.NotNull(view.SplatMatrix);
         Assert.NotEmpty(view.Textures);
     }
 

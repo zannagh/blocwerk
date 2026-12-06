@@ -39,20 +39,20 @@ export function joinPieces(pieces) {
     return { positions, uvs, index };
 }
 
-async function fetchOk(fetchFile, url) {
-    const response = await fetchFile(url);
+async function fetchOk(fetchFile, url, signal) {
+    const response = await fetchFile(url, signal);
     if (!response.ok) throw new Error(`the server answered ${response.status} for a scan mesh file`);
     return response;
 }
 
-/** Every piece, PARALLEL at a time, in the document's order; `onBytes(n)` after each. */
-async function loadPieces(view, fetchFile, onBytes) {
+/** Every piece, PARALLEL at a time, in the document's order; `onBytes(n)` after each. Stops once `signal` aborts. */
+async function loadPieces(view, fetchFile, signal, onBytes) {
     const chunks = view.scanMesh.chunks, pieces = new Array(chunks.length);
     let next = 0;
     async function worker() {
-        while (next < chunks.length) {
+        while (next < chunks.length && !signal.aborted) {
             const at = next++;
-            const buffer = await (await fetchOk(fetchFile, scanMeshUrl(view, chunks[at].sha))).arrayBuffer();
+            const buffer = await (await fetchOk(fetchFile, scanMeshUrl(view, chunks[at].sha), signal)).arrayBuffer();
             pieces[at] = readChunk(buffer);
             onBytes(buffer.byteLength);
         }
@@ -61,15 +61,25 @@ async function loadPieces(view, fetchFile, onBytes) {
     return pieces;
 }
 
-async function loadTexture(view, fetchFile, maxSide) {
+function closeMap(map) {
+    map?.image?.close?.();
+    map?.dispose();
+}
+
+/** The texture; closed again when `signal` aborted while it was decoded. */
+async function loadTexture(view, fetchFile, signal, maxSide) {
     const { texture, textureWidth, textureHeight } = view.scanMesh;
-    const blob = await (await fetchOk(fetchFile, scanMeshUrl(view, texture))).blob();
+    const blob = await (await fetchOk(fetchFile, scanMeshUrl(view, texture), signal)).blob();
     const scale = Math.min(1, maxSide / Math.max(textureWidth, textureHeight));
     const bitmap = await createImageBitmap(blob, {
         resizeWidth: Math.round(textureWidth * scale),
         resizeHeight: Math.round(textureHeight * scale),
     });
     const map = new THREE.Texture(bitmap);
+    if (signal.aborted) {
+        closeMap(map);
+        throw new Error('the scan mesh load was given up');
+    }
     map.flipY = false;
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 4;
@@ -79,23 +89,33 @@ async function loadTexture(view, fetchFile, maxSide) {
 
 /**
  * The loader createMeshReal takes for view.scanMesh. `maxTexture`: the renderer's largest texture side;
- * `fetchFile`: for tests.
+ * `fetchFile(url, signal)`: for tests. The first file that fails aborts the others and frees the texture.
  */
-export function scanMesh(view, { maxTexture = 4096, fetchFile = url => fetch(url, { credentials: 'same-origin' }) } = {}) {
+export function scanMesh(view, {
+    maxTexture = 4096,
+    fetchFile = (url, signal) => fetch(url, { credentials: 'same-origin', signal }),
+} = {}) {
     return async onProgress => {
         const total = view.scanMesh.chunks.reduce((n, c) => n + (c.bytes || 0), 0);
-        let loaded = 0;
+        const abort = new AbortController();
+        let loaded = 0, map = null;
         const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-        const [pieces, map] = await Promise.all([
-            loadPieces(view, fetchFile, n => { loaded += n; onProgress?.(total ? Math.min(1, loaded / total) : null); }),
-            loadTexture(view, fetchFile, Math.min(maxTexture, coarse ? SMALL_TEXTURE : Infinity)),
-        ]);
-        const joined = joinPieces(pieces);
-        const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute('position', new THREE.BufferAttribute(joined.positions, 3));
-        geometry.setAttribute('uv', new THREE.BufferAttribute(joined.uvs, 2, true));
-        geometry.setIndex(new THREE.BufferAttribute(joined.index, 1));
-        geometry.computeBoundingSphere();
-        return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
+        try {
+            const [pieces] = await Promise.all([
+                loadPieces(view, fetchFile, abort.signal, n => { loaded += n; onProgress?.(total ? Math.min(1, loaded / total) : null); }),
+                loadTexture(view, fetchFile, abort.signal, Math.min(maxTexture, coarse ? SMALL_TEXTURE : Infinity)).then(m => { map = m; }),
+            ]);
+            const joined = joinPieces(pieces);
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(joined.positions, 3));
+            geometry.setAttribute('uv', new THREE.BufferAttribute(joined.uvs, 2, true));
+            geometry.setIndex(new THREE.BufferAttribute(joined.index, 1));
+            geometry.computeBoundingSphere();
+            return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
+        } catch (err) {
+            abort.abort();
+            closeMap(map);
+            throw err;
+        }
     };
 }

@@ -84,8 +84,8 @@ public sealed record Wall3DView
     /// <summary>
     /// The wall's live scan mesh (<see cref="Services.ScanView.ScanViewLiveMesh"/>): pieces in this view's world (wall-model
     /// mm, z up) and one texture, each read at <c>/api/walls/{wallId}/a/{sha}</c>. Only for a viewer who may see scan
-    /// imagery (<see cref="Services.ScanView.ScanViewAccess"/>); the view's photo-real mode then shows it and the splat
-    /// fields stay empty. Null for everyone else and for a wall without one.
+    /// imagery (<see cref="Services.ScanView.ScanViewAccess"/>); the view's photo-real mode then shows it, and the splat
+    /// only when the mesh cannot be loaded. Null for everyone else and for a wall without one.
     /// </summary>
     public Services.ScanView.ScanViewMesh? ScanMesh { get; init; }
 

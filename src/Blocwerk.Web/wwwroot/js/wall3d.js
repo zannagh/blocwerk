@@ -26,6 +26,7 @@ import { buildOverlay, chromeInsets } from './wall3d-ui.js';
 import { createPhotoReal } from './wall3d-splat.js';
 import { createMeshReal, gltfMesh } from './wall3d-mesh.js';
 import { scanMesh } from './wall3d-scan-mesh.js';
+import { withFallback } from './wall3d-photo-fallback.js';
 import { createPhotoLoader } from './wall3d-photos.js';
 import { createFacetSides } from './wall3d-sides.js';
 import { createPicker, screenPointOf } from './wall3d-pick.js';
@@ -128,18 +129,24 @@ function build(container, renderer, view, options) {
 
     // Photo-real mode swaps the modelled wall for the captured scene; the hold outlines and boulder
     // glow (wall3d-overlay.js), the selection and hold taps stay. The scene is the wall's scan mesh where the
-    // viewer has one (the server then sends no splat), else the splat.
+    // viewer has one, with the splat standing in when the mesh cannot be shown (wall3d-photo-fallback.js); else the splat.
     // Experimental: a version imported from the scan pipeline brings a textured mesh instead of a splat.
     const meshLoad = view.scanMesh ? scanMesh(view, { maxTexture: renderer.capabilities.maxTextureSize })
         : view.meshUrl && !view.splatUrl ? gltfMesh(view.meshUrl) : null;
-    const photo = (meshLoad ? createMeshReal : createPhotoReal)({
-        renderer, scene, view, clip, load: meshLoad, body: view.splatMatrix?.length === 16 ? body : null,
-        facetParts: [facets.group, textures, markers, holds.lit, holds.dim, volumes.plain, ...surroundings],
+    const photoParts = [facets.group, textures, markers, holds.lit, holds.dim, volumes.plain, ...surroundings];
+    const photoCtx = {
+        renderer, scene, view, clip, body: view.splatMatrix?.length === 16 ? body : null,
+        facetParts: photoParts,
         photoTextures: textures,
         onGiveUp: message => modeCtl.fail(message),
         onProgress: f => ui.say(f == null ? 'Loading the photo-real view…' : `Loading the photo-real view… ${Math.round(f * 100)}%`),
         request: () => request(),
-    });
+    };
+    const splat = !meshLoad || view.scanMesh ? createPhotoReal(photoCtx) : null;
+    // A mesh is opaque and draws its own depth, so the plywood body behind the facets is hidden with them.
+    const mesh = meshLoad ? createMeshReal({ ...photoCtx, load: meshLoad, facetParts: [...photoParts, body.group] }) : null;
+    if (mesh && splat && !splat.available) splat.dispose();
+    const photo = mesh ? withFallback(mesh, splat?.available ? splat : null) : splat;
     const modes = availableModes(view, photo.available);
     const ui = buildOverlay(container, view, {
         preset: name => goTo(name),

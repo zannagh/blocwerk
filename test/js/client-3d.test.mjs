@@ -157,3 +157,12 @@ test('a scan mesh missing a piece or its texture is no photo-real, and the view 
         assert.equal((await three.view(USER_A, W1, DOC, null, null)).scanMesh, null);
     }
 });
+
+test('offline with the splat cached but the mesh not, photo-real is the splat: the view drops the mesh, keeps the levels', async () => {
+    const made = await device3d(USER_A, { doc: { scanMesh: MESH } });
+    await made.caches.putText(`bw-a1-${USER_A}-3d`, `${ORIGIN}/__bw/${sha('3')}`, 'mesh');
+    assert.deepEqual(plain(await made.three.status(USER_A, W1)), ready(true));
+    const view = await made.three.view(USER_A, W1, DOC, null, null);
+    assert.equal(view.scanMesh, null);
+    assert.equal(view.splatLevels.length, 2);
+});

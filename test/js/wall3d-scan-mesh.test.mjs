@@ -1,9 +1,12 @@
 // wall3d-scan-mesh.js: the 3D view's photo-real mode drawn from the wall's scan mesh. The pieces and the texture are
 // read at the content-addressed asset route and joined into one geometry. Run by `node --test test/js/`.
-import { test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const { joinPieces, scanMesh, scanMeshUrls } = await import(new URL('../../src/Blocwerk.Web/wwwroot/js/wall3d-scan-mesh.js', import.meta.url));
+
+const realBitmap = globalThis.createImageBitmap;
+afterEach(() => { globalThis.createImageBitmap = realBitmap; });
 
 const WALL = 'e0959f0a-cc71-4da1-be39-889d8bbc4822';
 const sha = c => c.repeat(64);
@@ -32,15 +35,16 @@ const VIEW = {
 };
 
 function files(missing = null) {
-    const fetched = [];
+    const fetched = [], signals = [];
     const bodies = { [sha('a')]: piece(0), [sha('b')]: piece(500) };
-    const fetchFile = async url => {
+    const fetchFile = async (url, signal) => {
         fetched.push(url);
+        signals.push(signal);
         const key = url.split('/').pop();
         if (key === missing) return { ok: false, status: 404 };
         return { ok: true, arrayBuffer: async () => bodies[key], blob: async () => new Blob(['jpeg']) };
     };
-    return { fetched, fetchFile };
+    return { fetched, signals, fetchFile };
 }
 
 test('the mesh files are the pieces and the texture, at the wall\'s asset route', () => {
@@ -71,8 +75,12 @@ test('the loader draws the whole wall as one mesh, reporting progress up to all 
     mesh.geometry.dispose();
 });
 
-test('a file the server refuses fails the load, so photo-real says it could not be loaded', async () => {
-    globalThis.createImageBitmap = async () => ({ close() {} });
-    const { fetchFile } = files(sha('b'));
+test('a file the server refuses fails the load, aborts the other downloads and frees the texture', async () => {
+    let closed = 0;
+    globalThis.createImageBitmap = async () => ({ width: 8, height: 8, close() { closed++; } });
+    const { fetchFile, signals } = files(sha('b'));
     await assert.rejects(scanMesh(VIEW, { fetchFile })(() => {}), /404/);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.ok(signals.every(s => s.aborted));
+    assert.equal(closed, 1);
 });

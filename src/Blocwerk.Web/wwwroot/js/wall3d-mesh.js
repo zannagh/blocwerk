@@ -43,7 +43,6 @@ export function createMeshReal({ scene, load: loadMesh, facetParts, onProgress, 
                 mesh.visible = false;
                 if (disposed) release();
                 else scene.add(mesh);
-                onProgress?.(null);
             })
             .catch(err => {
                 loading = null;   // the next switch tries again
