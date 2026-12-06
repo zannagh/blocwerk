@@ -2863,6 +2863,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<bool>("ShowScanViewOnKiosk")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset?>("StagedAt")
                         .HasColumnType("timestamp with time zone");
 

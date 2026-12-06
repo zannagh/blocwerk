@@ -13,14 +13,16 @@ namespace Blocwerk.Core.Services;
 /// <param name="UnderMaintenance">Update mode on or off, or null.</param>
 /// <param name="AllowAnonymousKiosk">Anonymous kiosk setting on or off, or null.</param>
 /// <param name="AllowKioskKeyboardShortcuts">Kiosk keyboard shortcuts on or off, or null.</param>
+/// <param name="ShowScanViewOnKiosk">The scan view on the wall's kiosk on or off, or null.</param>
 public sealed record WallSettingsUpdate(
     string? Name = null,
     string? Description = null,
     int? Angle = null,
     bool? UnderMaintenance = null,
     bool? AllowAnonymousKiosk = null,
-    bool? AllowKioskKeyboardShortcuts = null)
+    bool? AllowKioskKeyboardShortcuts = null,
+    bool? ShowScanViewOnKiosk = null)
 {
     /// <summary>True when the update touches a kiosk permission, which a kiosk session may never change.</summary>
-    public bool ChangesKiosk => AllowAnonymousKiosk is not null || AllowKioskKeyboardShortcuts is not null;
+    public bool ChangesKiosk => AllowAnonymousKiosk is not null || AllowKioskKeyboardShortcuts is not null || ShowScanViewOnKiosk is not null;
 }

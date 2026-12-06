@@ -11,23 +11,25 @@ namespace Blocwerk.Core.Services.ScanView;
 public sealed class ScanViewService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     ICurrentUserService currentUserService,
-    IKioskContext? kioskContext = null) : IScanViewService
+    IKioskContext? kioskContext = null,
+    IKioskKeyValidator? kioskKeys = null) : IScanViewService
 {
     /// <inheritdoc/>
     public async Task<ScanViewDocument?> GetAsync(Guid wallId, CancellationToken ct = default)
     {
-        Guid userId;
+        Guid? userId;
         try
         {
             userId = (await currentUserService.GetCurrentUserAsync()).Id;
         }
         catch (UnauthorizedAccessException)
         {
-            return null;
+            // Nobody signed in: only a kiosk tablet with nobody picked can still be allowed.
+            userId = null;
         }
 
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        return await ScanViewAccess.AllowsAsync(db, wallId, userId, kioskContext, ct)
+        return await ScanViewAccess.AllowsAsync(db, wallId, userId, kioskContext, kioskKeys, ct)
             ? await ScanViewReader.ReadAsync(db, wallId, ct)
             : null;
     }
