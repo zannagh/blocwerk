@@ -723,6 +723,13 @@ else
                         </div>
                     }
 
+                    @* Links from before the one-link-per-photo rule can tie a hold to two holds of one photo: a repair card
+                       with the way into the linking tool, which shows those holds in red. Editors only. *@
+                    @if (_canEditHolds && _doubleLinkedHoldCount > 0)
+                    {
+                        <HoldLinkRepairCard Count="_doubleLinkedHoldCount" OnOpen="OpenLinkTool" />
+                    }
+
                     @* The cross-panel link tool used to be reachable only as a bare chain-link icon
                        inside per-panel edit mode, so a wall could be updated with zero links and lose
                        twin expansion for every boulder that spans two panels — which is exactly what
