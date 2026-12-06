@@ -95,11 +95,11 @@ public class AssetKioskNoStoreTests
 
     /// <summary>The route and the manifest share one definition of the Kiosk class, so they cannot drift.</summary>
     [Fact]
-    public void TheKioskClass_LeavesOutVideoThumbnailsOnly()
+    public void TheKioskClass_LeavesOutVideoThumbnailsAndScanFilesOnly()
     {
         var left = Enum.GetValues<AssetKind>().Where(k => !ManifestAudiences.Lists(ManifestAudience.Kiosk, k));
 
-        Assert.Equal([AssetKind.VideoThumbnail], left);
+        Assert.Equal(new HashSet<AssetKind> { AssetKind.VideoThumbnail, AssetKind.ScanFile }, left.ToHashSet());
         Assert.All(Enum.GetValues<AssetKind>(), k => Assert.True(ManifestAudiences.Lists(ManifestAudience.Member, k)));
     }
 }

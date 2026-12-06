@@ -10,36 +10,42 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// The wall's kiosk settings panels (WallKioskAnonymousPanel, WallKioskShortcutPanel) read their flag from the
+/// The wall's kiosk settings panels (WallKioskAnonymousPanel, WallKioskShortcutPanel, WallKioskScanViewPanel) read their flag from the
 /// circuit's cached wall. When ANOTHER admin flips one, from another scope, this circuit's cached wall must show the
 /// new value, both ways the app learns of a write: a save in this process (the synchronous own-write path every circuit
 /// observes) and a save on another instance (only the feed delivery reaches the circuit).
 /// </summary>
 public class KioskSettingCacheFreshnessTests
 {
+    private const string Shortcuts = "shortcuts";
+    private const string Anonymous = "anonymous";
+    private const string ScanView = "scan-view";
+
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task AnotherAdminsSaveInThisProcess_IsInThisCircuitsCachedWall(bool shortcuts)
+    [InlineData(Shortcuts)]
+    [InlineData(Anonymous)]
+    [InlineData(ScanView)]
+    public async Task AnotherAdminsSaveInThisProcess_IsInThisCircuitsCachedWall(string flag)
     {
         await using var f = new OwnWriteFixture();
         await f.StartAsync();
-        Assert.False(Flag(await f.Cache.GetWallAsync(f.WallId), shortcuts));
+        Assert.False(Flag(await f.Cache.GetWallAsync(f.WallId), flag));
 
-        await AsOtherAdminAsync(f.Harness, () => Set(f.Request(), f.WallId, shortcuts));
+        await AsOtherAdminAsync(f.Harness, () => Set(f.Request(), f.WallId, flag));
 
         Assert.Contains(f.Changes, c => c.Scope == WallCacheChangeScope.Wall && c.WallId == f.WallId);
-        Assert.True(Flag(await f.Cache.GetWallAsync(f.WallId), shortcuts));
+        Assert.True(Flag(await f.Cache.GetWallAsync(f.WallId), flag));
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task AnotherAdminsSaveOnAnotherInstance_ReachesThisCircuitsCachedWallThroughTheFeed(bool shortcuts)
+    [InlineData(Shortcuts)]
+    [InlineData(Anonymous)]
+    [InlineData(ScanView)]
+    public async Task AnotherAdminsSaveOnAnotherInstance_ReachesThisCircuitsCachedWallThroughTheFeed(string flag)
     {
         await using var f = new CircuitCacheFixture();
         await f.StartAsync();
-        Assert.False(Flag(await f.Cache.GetWallAsync(f.WallId), shortcuts));
+        Assert.False(Flag(await f.Cache.GetWallAsync(f.WallId), flag));
 
         // Another instance: the production interceptor and mappers write the feed rows and wake the hub, but its own
         // commits are observed by nobody here, so only the delivery can tell this circuit.
@@ -48,22 +54,29 @@ public class KioskSettingCacheFreshnessTests
         var otherInstance = new OwnWriteServices(
             new InterceptedDbContextFactory(f.Harness.DbContextFactory.ConnectionString, [interceptor]), f.Harness);
 
-        await AsOtherAdminAsync(f.Harness, () => Set(otherInstance, f.WallId, shortcuts));
+        await AsOtherAdminAsync(f.Harness, () => Set(otherInstance, f.WallId, flag));
 
         await CircuitCacheFixture.WaitUntilAsync(() => f.Changes.Any(c => c.Scope == WallCacheChangeScope.Wall && c.WallId == f.WallId));
-        Assert.True(Flag(await f.Cache.GetWallAsync(f.WallId), shortcuts));
+        Assert.True(Flag(await f.Cache.GetWallAsync(f.WallId), flag));
     }
 
-    private static bool Flag(Wall? wall, bool shortcuts)
+    private static bool Flag(Wall? wall, string flag)
     {
         Assert.NotNull(wall);
-        return shortcuts ? wall.AllowKioskKeyboardShortcuts : wall.AllowAnonymousKioskSetting;
+        return flag switch
+        {
+            Shortcuts => wall.AllowKioskKeyboardShortcuts,
+            ScanView => wall.ShowScanViewOnKiosk,
+            _ => wall.AllowAnonymousKioskSetting,
+        };
     }
 
-    private static Task Set(OwnWriteServices services, Guid wallId, bool shortcuts) =>
-        shortcuts
-            ? services.Walls.SetKioskKeyboardShortcutsAsync(wallId, true)
-            : services.Walls.SetAnonymousKioskSettingAsync(wallId, true);
+    private static Task Set(OwnWriteServices services, Guid wallId, string flag) => flag switch
+    {
+        Shortcuts => services.Walls.SetKioskKeyboardShortcutsAsync(wallId, true),
+        ScanView => services.Walls.SetKioskScanViewAsync(wallId, true),
+        _ => services.Walls.SetAnonymousKioskSettingAsync(wallId, true),
+    };
 
     // A second admin of the wall makes the change; the circuit's own reads stay the owner's.
     private static async Task AsOtherAdminAsync(WallTestHarness harness, Func<Task> write)

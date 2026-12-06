@@ -124,19 +124,19 @@ public sealed class AssetResolver(
             ?? await AssetFileLookups.MaskAsync(db, captureFiles, wallId, hash, ct)
             ?? await AssetFileLookups.SplatAsync(db, captureFiles, wallId, hash, ct)
             ?? await AssetBlobLookups.VideoThumbnailAsync(db, wallId, hash, access, ct)
-            ?? (access == AssetAccess.Member ? await ScanFileAsync(db, wallId, hash, ct) : null);
+            ?? (access is AssetAccess.Member or AssetAccess.KioskAnonymous ? await ScanFileAsync(db, wallId, hash, access, ct) : null);
     }
 
     /// <summary>A file of the scan imagery, which fewer people may see than the wall's other assets (<see cref="ScanViewAccess"/>).</summary>
-    private async Task<ResolvedAsset?> ScanFileAsync(BlocwerkDbContext db, Guid wallId, byte[] hash, CancellationToken ct)
+    private async Task<ResolvedAsset?> ScanFileAsync(BlocwerkDbContext db, Guid wallId, byte[] hash, AssetAccess access, CancellationToken ct)
     {
         if (await AssetFileLookups.ScanFileAsync(db, captureFiles, wallId, hash, ct) is not { } file)
         {
             return null;
         }
 
-        var user = await currentUserService.GetCurrentUserAsync();
-        return await ScanViewAccess.AllowsAsync(db, wallId, user.Id, kioskContext, ct) ? file : null;
+        Guid? userId = access == AssetAccess.Member ? (await currentUserService.GetCurrentUserAsync()).Id : null;
+        return await ScanViewAccess.AllowsAsync(db, wallId, userId, kioskContext, kioskKeys, ct) ? file : null;
     }
 
     /// <summary>

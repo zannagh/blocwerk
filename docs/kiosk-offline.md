@@ -12,6 +12,14 @@ There is no setting for this. A tablet always keeps its wall and its wall's 3D m
 * **Nothing can be edited**: no ticks, comments, boulders or settings.
 * **It does not update while offline.** The tablet does not stream changes or poll for them. The copy is refreshed by the next page the tablet opens online.
 
+## The scan view on a tablet
+
+A wall admin can turn on **Show the scan view (zoom and 3D magnifier) on kiosks** in the wall's Kiosk settings. It is off by default, because the scan imagery is made from the scan's video and can show people.
+
+* When it is on, the tablet bound to that wall gets the sharp scan close-up when zooming into a panel photo and the 3D magnifier, with nobody picked or with a member picked. A guest picked at the tablet, another wall's tablet and share links never get it.
+* The tablet loads that imagery only where somebody zooms in, and never keeps it. The scan files are outside the tablet's cache class (`ManifestAudiences`): the saved copy's manifest does not list them, and the `/a/` route serves them to a kiosk session `no-store`, so the service worker stores none of them in the tablet's shared partition and the browser keeps no HTTP copy. The 3D view on the tablet keeps the splat instead of the scan mesh.
+* So nothing seen earlier outlives the setting or the person: once it is off, or a guest is picked at the tablet, every tile request goes to the server and is refused. A page that is already open stops showing the scan view after its next load.
+
 ## How long the copy is shown
 
 * **For 7 days after the tablet last loaded its wall online**, as long as a signed-in person's offline data is kept after their session ends. After that, the tablet treats the copy as gone and shows the ordinary "You're offline" page until it is online again.

@@ -35,6 +35,7 @@ public sealed class DeviceWallSettingsReader(
                 w.OwnerId,
                 w.AllowAnonymousKioskSetting,
                 w.AllowKioskKeyboardShortcuts,
+                w.ShowScanViewOnKiosk,
             })
             .FirstOrDefaultAsync(ct);
         if (wall is null)
@@ -55,6 +56,7 @@ public sealed class DeviceWallSettingsReader(
             livePanels,
             wall.AllowAnonymousKioskSetting,
             wall.AllowKioskKeyboardShortcuts,
+            wall.ShowScanViewOnKiosk,
             wall.UnderMaintenance && wall.MaintenanceByUserId == caller.UserId);
     }
 }

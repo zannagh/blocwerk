@@ -34,6 +34,7 @@ public class WallProjectionTests
         full.MaintenanceByUserId = Guid.NewGuid();
         full.AllowAnonymousKioskSetting = true;
         full.AllowKioskKeyboardShortcuts = true;
+        full.ShowScanViewOnKiosk = true;
         full.LinksFinalizedGeneration = 3;
         full.GlyphsEnabled = true;
         full.MarkerSizeMm = 42.5;

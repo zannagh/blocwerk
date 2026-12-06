@@ -120,6 +120,14 @@ public sealed class Wall3DScanMeshTests : IDisposable
     public async Task AKioskTablet_ActingAsTheOwner_KeepsTheSplat()
     {
         await SeedAsync(withMesh: true);
+
+        // The wall's kiosk scan view covers the photo viewer only: the tablet keeps its 3D on the device.
+        await using (var db = h.CreateContext())
+        {
+            (await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == h.WallId)).ShowScanViewOnKiosk = true;
+            await db.SaveChangesAsync();
+        }
+
         var kiosk = Substitute.For<IKioskContext>();
         kiosk.IsKiosk.Returns(true);
         kiosk.KioskWallId.Returns(h.WallId);
