@@ -104,5 +104,10 @@ public partial class WallService
         {
             wall.AllowKioskKeyboardShortcuts = shortcuts;
         }
+
+        if (update.ShowScanViewOnKiosk is { } scanView)
+        {
+            wall.ShowScanViewOnKiosk = scanView;
+        }
     }
 }

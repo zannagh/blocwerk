@@ -16,13 +16,15 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="UnderMaintenance">Update mode on or off, or null.</param>
 /// <param name="AllowAnonymousKiosk">Anonymous kiosk setting on or off, or null.</param>
 /// <param name="AllowKioskKeyboardShortcuts">Kiosk keyboard shortcuts on or off, or null.</param>
+/// <param name="ShowScanViewOnKiosk">The scan view on the wall's kiosk on or off, or null.</param>
 public sealed record WallSettingsPatch(
     string? Name,
     string? Description,
     int? Angle,
     bool? UnderMaintenance,
     bool? AllowAnonymousKiosk,
-    bool? AllowKioskKeyboardShortcuts)
+    bool? AllowKioskKeyboardShortcuts,
+    bool? ShowScanViewOnKiosk)
 {
     /// <summary>The longest wall name the database stores.</summary>
     public const int MaxNameLength = 256;
@@ -41,7 +43,7 @@ public sealed record WallSettingsPatch(
             return (null, "The body must be a JSON object.");
         }
 
-        var patch = new WallSettingsPatch(null, null, null, null, null, null);
+        var patch = new WallSettingsPatch(null, null, null, null, null, null, null);
         foreach (var property in body.EnumerateObject())
         {
             if (property.Value.ValueKind == JsonValueKind.Null)
@@ -67,7 +69,8 @@ public sealed record WallSettingsPatch(
     }
 
     private static bool IsKnown(string name) =>
-        name is "name" or "description" or "angle" or "underMaintenance" or "allowAnonymousKiosk" or "allowKioskKeyboardShortcuts";
+        name is "name" or "description" or "angle" or "underMaintenance" or "allowAnonymousKiosk" or "allowKioskKeyboardShortcuts"
+            or "showScanViewOnKiosk";
 
     private static (WallSettingsPatch? Patch, string? Error) Apply(WallSettingsPatch patch, JsonProperty property) =>
         property.Name switch
@@ -80,6 +83,7 @@ public sealed record WallSettingsPatch(
             "underMaintenance" => Flag(property.Value, "underMaintenance", v => patch with { UnderMaintenance = v }),
             "allowAnonymousKiosk" => Flag(property.Value, "allowAnonymousKiosk", v => patch with { AllowAnonymousKiosk = v }),
             "allowKioskKeyboardShortcuts" => Flag(property.Value, "allowKioskKeyboardShortcuts", v => patch with { AllowKioskKeyboardShortcuts = v }),
+            "showScanViewOnKiosk" => Flag(property.Value, "showScanViewOnKiosk", v => patch with { ShowScanViewOnKiosk = v }),
             _ => (null, $"Unknown field '{property.Name}'."),
         };
 
