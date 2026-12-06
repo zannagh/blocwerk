@@ -20,7 +20,6 @@ public class ContentHashGuardTests
     private static readonly Dictionary<(Type, string), string> UnhashedBlobs = new()
     {
         [(typeof(BetaVideo), nameof(BetaVideo.Data))] = "legacy in-database clip bytes; video bytes stay network-only",
-        [(typeof(WallPanelCrop), nameof(WallPanelCrop.OriginalPhoto))] = "the photo a crop was made from; crops stay network-only",
         [(typeof(JournalBlob), nameof(JournalBlob.Bytes))] = "change-journal storage, keyed by its own Sha256, never served",
         [(typeof(WallScanZoom), nameof(WallScanZoom.PhotoSha256))] = "a copy of the panel photo's hash, naming the photo the tiles fit; no bytes of its own",
     };

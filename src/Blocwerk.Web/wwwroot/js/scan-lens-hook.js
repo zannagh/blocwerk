@@ -67,9 +67,11 @@
                 return;
             }
 
-            const cfg = JSON.parse(s.layer.dataset.bwScan), at = s.point;
+            // The camera belongs to the photo the scan was made for; a cropped photo is the part `crop` of it.
+            const cfg = JSON.parse(s.layer.dataset.bwScan), at = s.point, crop = cfg.crop || [0, 0, 1, 1];
             const shown = await made.show({
-                px: at.fx * cfg.width, py: at.fy * cfg.height, span: s.size / at.photoWidth * cfg.width, size: s.size,
+                px: (crop[0] + at.fx * crop[2]) * cfg.width, py: (crop[1] + at.fy * crop[3]) * cfg.height,
+                span: s.size / at.photoWidth * crop[2] * cfg.width, size: s.size,
                 current: function () { return session === s && s.point === at; },
             });
             if (shown && session === s && s.point === at) {

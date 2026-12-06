@@ -27,7 +27,7 @@ internal sealed class ContentHashBackfillSql
         entity = entityType;
         Postgres = postgres;
         table = Quote(entityType.GetTableName()!);
-        id = Column("Id");
+        id = Column(entityType.FindPrimaryKey()!.Properties.Single().Name);
     }
 
     public bool Postgres { get; }

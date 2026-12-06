@@ -20,13 +20,14 @@ internal static class ContentHashSeed
         var reset = new WallReset { WallId = wall.Id, PreviousPhoto = bytes, ResetByUserId = h.Owner.Id };
         var boulder = new Boulder { WallId = wall.Id, Name = "Hashed", CreatedByUserId = h.Owner.Id };
         var video = new BetaVideo { BoulderId = boulder.Id, UploadedByUserId = h.Owner.Id, ContentType = "video/mp4", Thumbnail = bytes };
-        db.AddRange(user, wall, panel, reset, boulder, video);
+        var crop = new WallPanelCrop { WallPanelId = panel.Id, OriginalPhoto = bytes };
+        db.AddRange(user, wall, panel, reset, boulder, video, crop);
         await db.SaveChangesAsync();
 
         List<(Type, Guid)> rows =
         [
             (typeof(User), user.Id), (typeof(Wall), wall.Id), (typeof(WallPanel), panel.Id),
-            (typeof(WallReset), reset.Id), (typeof(BetaVideo), video.Id),
+            (typeof(WallReset), reset.Id), (typeof(BetaVideo), video.Id), (typeof(WallPanelCrop), panel.Id),
         ];
         var missing = ContentHashColumn.InDatabase.Select(c => c.Entity).Distinct().Except(rows.Select(r => r.Item1)).ToList();
         Assert.True(missing.Count == 0, $"Seed a row of {string.Join(", ", missing.Select(t => t.Name))} here.");

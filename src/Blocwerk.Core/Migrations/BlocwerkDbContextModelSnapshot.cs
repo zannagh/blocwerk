@@ -3922,6 +3922,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<byte[]>("OriginalPhotoSha256")
+                        .HasColumnType("bytea");
+
                     b.Property<double>("Top")
                         .HasColumnType("double precision");
 
