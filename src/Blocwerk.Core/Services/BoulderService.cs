@@ -188,6 +188,13 @@ public partial interface IBoulderService
 
     Task UnarchiveBoulderAsync(Guid boulderId);
 
+    /// <summary>
+    /// Signs off a boulder marked for review as still right, without editing it: clears
+    /// <see cref="Boulder.NeedsReview"/>. Same authority as a revision (creator, setter or wall admin); refused for a
+    /// historic or archived boulder, which is brought back by a revision.
+    /// </summary>
+    Task ConfirmReviewAsync(Guid boulderId);
+
     Task<GradeProposal> ProposeGradeAsync(Guid boulderId, string proposedGrade);
 
     Task<GradeProposal?> GetActiveProposalAsync(Guid boulderId);

@@ -76,7 +76,8 @@ else
                     @* The pencil opens the full editor (name, grade, holds, rules); same permission as before. *@
                     @if (CanFullRevise)
                     {
-                        <a href="/walls/@WallId/boulders/@BoulderId/revise" class="btn-icon boulder-edit-btn"
+                        @* A boulder marked for review opens as a review: saving it unchanged signs it off. *@
+                        <a href="@Blocwerk.Web.State.BoulderReviseLink.For(WallId, BoulderId, _boulder.NeedsReview)" class="btn-icon boulder-edit-btn"
                            title="Edit boulder" aria-label="Edit boulder">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true">
                                 <path d="M12 20h9" />
@@ -173,7 +174,8 @@ else
         @if (!_boulder.IsHistoric && !_boulder.IsArchived)
         {
             <BoulderMovesNotice WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" NeedsReview="_boulder.NeedsReview"
-                                CanManage="CanManageBoulder && !_isAnonymous" HasThen="CanViewHistoric" OnArchive="ArchiveBoulder" />
+                                CanManage="CanManageBoulder && !_isAnonymous" HasThen="CanViewHistoric" OnArchive="ArchiveBoulder"
+                                OnConfirm="ConfirmReview" />
         }
 
         @* Same rule again. On a Ghost boulder a creator-only accept/reject meant an open proposal
@@ -1883,6 +1885,13 @@ else
         await LoadBoulder();
         await ShowToast("Boulder archived");
     }, "Archive failed");
+
+    private Task ConfirmReview() => Guard(async () =>
+    {
+        await BoulderService.ConfirmReviewAsync(BoulderId);
+        await LoadBoulder();
+        await ShowToast("Boulder signed off");
+    }, "Could not sign off the boulder");
 
     private Task UnarchiveBoulder() => Guard(async () =>
     {
