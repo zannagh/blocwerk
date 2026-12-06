@@ -3,6 +3,7 @@
 // </copyright>
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.HoldLinks;
 using Blocwerk.Core.HoldMoves;
 using Blocwerk.Core.Services;
 
@@ -27,4 +28,10 @@ internal sealed record LookOverPromoteInputs(
     /// marked the hold is only known at that moment.
     /// </summary>
     public HashSet<Guid> CardMarked { get; } = [];
+
+    /// <summary>
+    /// Gets the links this update kept over one it left out, because together they would give a hold two links to one
+    /// photo: the look-over asks about each. Filled while the update makes and carries the links.
+    /// </summary>
+    public List<LinkClashCard> LinkClashes { get; } = [];
 }

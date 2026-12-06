@@ -729,6 +729,10 @@ public partial class WallService : IWallService
 
             var (survivor, duplicate) = await LoadDuplicateVirtualPairAsync(db, survivorHoldId, duplicateHoldId, user.Id, ct);
 
+            // It moves links: one writer of the wall's holds and links at a time, as the merge tool.
+            using var wallLock = WallHoldWriteLock.TryAcquire(
+                survivor.WallId, "Another update of this wall's holds (a clean-up, a merge or a wall update) is running. Try again in a moment.");
+
             // Deliberately NO geometry, colour, category or IsVirtual change on the survivor: this is a
             // dedupe of two placeholders for one physical hold, not a promotion to a real hold.
             await AbsorbDuplicateVirtualLinksAsync(db, survivorHoldId, duplicateHoldId, ct);

@@ -1,5 +1,6 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.HoldLinks;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -39,11 +40,18 @@ public partial class WallBigUpdateService
     /// behind, the old rows would fuse retired gen-N holds into the live components and let a historic row
     /// win a source-of-truth vote; they would also pin the retained holds under the links' Restrict FK.
     /// </para>
+    /// <para>
+    /// Every re-stated link goes through <paramref name="ledger"/>, which already holds the links this update's own
+    /// decisions made: one that would give a hold a second link to one photo (next to such a link, or next to another
+    /// carried link once two old holds merged onto one successor) is not re-stated, and the look-over asks about the
+    /// link it clashed with. Old links that already did that before the update are carried as they are.
+    /// </para>
     /// </summary>
     private static async Task CarryHoldLinksAsync(
         BlocwerkDbContext db,
         Guid wallId,
-        IReadOnlySet<Guid> inScopeOldHoldIds)
+        IReadOnlySet<Guid> inScopeOldHoldIds,
+        HoldLinkLedger ledger)
     {
         var successors = CollectSuccessors(db, wallId);
 
@@ -60,10 +68,27 @@ public partial class WallBigUpdateService
             .Where(l => db.Entry(l).State == EntityState.Added)
             .Select(l => Unordered(l.HoldAId, l.HoldBId))
             .ToHashSet();
-
-        foreach (var link in live.Where(l => db.Entry(l).State != EntityState.Added))
+        var carried = live.Where(l => db.Entry(l).State != EntityState.Added).ToList();
+        await ledger.LearnPanelsAsync(db, carried.SelectMany(l => new[]
         {
-            RemapLink(db, wallId, link, successors, inScopeOldHoldIds, taken);
+            l.HoldAId, l.HoldBId, ResolveEnd(l.HoldAId, successors, inScopeOldHoldIds), ResolveEnd(l.HoldBId, successors, inScopeOldHoldIds),
+        }).OfType<Guid>());
+
+        // The links this promote does not touch stay as they are; the re-stated ones are checked against them too.
+        foreach (var link in carried.Where(l => ResolveEnd(l.HoldAId, successors, inScopeOldHoldIds) == l.HoldAId
+                     && ResolveEnd(l.HoldBId, successors, inScopeOldHoldIds) == l.HoldBId))
+        {
+            ledger.Keep((link.HoldAId, link.HoldBId));
+        }
+
+        foreach (var link in carried)
+        {
+            var was = (link.HoldAId, link.HoldBId);
+            if (RemapLink(db, wallId, link, successors, inScopeOldHoldIds, taken) is { } moved
+                && ledger.TryAdd((moved.HoldAId, moved.HoldBId), was, moved.Kind))
+            {
+                db.HoldLinks.Add(moved);
+            }
         }
     }
 
@@ -71,9 +96,10 @@ public partial class WallBigUpdateService
     /// Re-states ONE existing link at the new generation: leaves it alone when neither end advanced,
     /// otherwise retires the row and — unless an end was removed, the two ends merged onto a single
     /// successor, or the resulting pair already exists — re-inserts it between the successors, carrying
-    /// the original kind, creator and creation time so the link keeps its provenance.
+    /// the original kind, creator and creation time so the link keeps its provenance. The new row is returned for the
+    /// caller to add; null when there is nothing to add.
     /// </summary>
-    private static void RemapLink(
+    private static HoldLink? RemapLink(
         BlocwerkDbContext db,
         Guid wallId,
         HoldLink link,
@@ -87,7 +113,7 @@ public partial class WallBigUpdateService
         {
             // Neither end advanced: a link wholly outside this promote's scope, left untouched.
             taken.Add(Unordered(link.HoldAId, link.HoldBId));
-            return;
+            return null;
         }
 
         db.HoldLinks.Remove(link);
@@ -95,15 +121,15 @@ public partial class WallBigUpdateService
         {
             // An end was removed by this promote, or both ends merged onto ONE successor — in which case
             // the two panel copies are now a single row and there is nothing left to link.
-            return;
+            return null;
         }
 
         if (!taken.Add(Unordered(newA, newB)))
         {
-            return;
+            return null;
         }
 
-        db.HoldLinks.Add(new HoldLink
+        return new HoldLink
         {
             WallId = wallId,
             HoldAId = newA,
@@ -111,7 +137,7 @@ public partial class WallBigUpdateService
             Kind = link.Kind,
             CreatedAt = link.CreatedAt,
             CreatedByUserId = link.CreatedByUserId,
-        });
+        };
     }
 
     /// <summary>

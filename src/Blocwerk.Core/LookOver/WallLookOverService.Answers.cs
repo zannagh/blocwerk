@@ -109,6 +109,8 @@ public sealed partial class WallLookOverService
         Guid userId,
         CancellationToken ct)
     {
+        // Taking a link apart may link a dropped one again: one writer of the wall's links at a time, until it is saved.
+        using var linkWrite = answer == LookOverAnswer.Unlink ? await WallHoldWriteLock.AcquireAsync(finding.WallId, ct: ct) : null;
         var mine = db.WallLookOverFindings.Where(f => f.Id == finding.Id);
         var different = answer == LookOverAnswer.DifferentHold;
         var claimed = different
@@ -190,16 +192,6 @@ public sealed partial class WallLookOverService
                 await UseNewHoldAsync(db, finding, view, onlyThese, ct);
                 return null;
         }
-    }
-
-    /// <summary>"No, two holds": the link between the two holds goes; both holds stay as they are. Saved with the answer.</summary>
-    private static async Task UnlinkAsync(BlocwerkDbContext db, WallLookOverFinding finding, CancellationToken ct)
-    {
-        var (a, b) = (finding.HoldId, finding.OtherHoldId);
-        var links = await db.HoldLinks
-            .Where(l => l.WallId == finding.WallId && ((l.HoldAId == a && l.HoldBId == b) || (l.HoldAId == b && l.HoldBId == a)))
-            .ToListAsync(ct);
-        db.HoldLinks.RemoveRange(links);
     }
 
     /// <summary>

@@ -20,8 +20,9 @@ public sealed class HoldMergeToolTests : IDisposable
         var s = await HoldDuplicateScenario.CreateAsync(harness);
         var kept = await s.AddHoldAsync(0.30, 0.30, 0.03, auto: true);
         var removed = await s.AddHoldAsync(0.33, 0.30, 0.03, auto: true);
-        var twinOfKept = await s.AddHoldAsync(0.80, 0.80, 0.02, auto: true);
-        var twinOfRemoved = await s.AddHoldAsync(0.90, 0.80, 0.02, auto: true);
+        // The twins sit on two other photos: a merge must never leave a hold linked to two holds of one photo.
+        var twinOfKept = await HoldToolSeed.OldHoldAsync(harness, 0.80, 0.80, await HoldToolSeed.PanelAsync(harness, col: 1));
+        var twinOfRemoved = await HoldToolSeed.OldHoldAsync(harness, 0.90, 0.80, await HoldToolSeed.PanelAsync(harness, col: 2));
         var oldOfKept = await HoldToolSeed.OldHoldAsync(harness, 0.30, 0.30);
         var oldOfRemoved = await HoldToolSeed.OldHoldAsync(harness, 0.33, 0.30);
         await HoldToolSeed.LineageAsync(harness, oldOfKept, kept);
