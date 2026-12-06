@@ -8,14 +8,17 @@ namespace Blocwerk.Web.State;
 public static class ArchiveOrder
 {
     /// <summary>
-    /// The latest archived first, so boulders an update just took off the wall are easy to find and revise back: by the
-    /// generation the boulder was last on (a boulder archived by the newest update was on the newest generation), the
-    /// chosen sort kept within a generation (a stable sort). The archive has no time of its own to sort by.
+    /// The latest archived first, so boulders an update just put in the archive are easy to find and revise back: by
+    /// when they were archived, newest first; boulders archived before that was recorded come after, the one last on the
+    /// newest generation first. The chosen sort is kept among equals (a stable sort).
     /// </summary>
     /// <typeparam name="T">A list row.</typeparam>
     /// <param name="rows">The rows in the chosen sort.</param>
+    /// <param name="archivedAt">When a row's boulder was archived, when recorded.</param>
     /// <param name="generation">A row's boulder generation.</param>
     /// <returns>The rows, latest archived first.</returns>
-    public static IEnumerable<T> LatestFirst<T>(IEnumerable<T> rows, Func<T, int> generation) =>
-        rows.OrderByDescending(generation);
+    public static IEnumerable<T> LatestFirst<T>(IEnumerable<T> rows, Func<T, DateTimeOffset?> archivedAt, Func<T, int> generation) =>
+        rows.OrderByDescending(r => archivedAt(r).HasValue)
+            .ThenByDescending(r => archivedAt(r))
+            .ThenByDescending(generation);
 }

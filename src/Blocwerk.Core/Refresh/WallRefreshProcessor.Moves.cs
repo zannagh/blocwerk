@@ -105,25 +105,28 @@ public sealed partial class WallRefreshProcessor
     }
 
     /// <summary>
-    /// The boulders Apply freezes as history because a hold of theirs is removed, exactly as the promote picks them
-    /// (FreezeRemovedBouldersAsync: not archived, not historic, on a removed old hold); null when there are none.
+    /// The boulders Apply puts in the archive because a hold of theirs is removed, exactly as the promote picks them
+    /// (FreezeRemovedBouldersAsync: not archived, not historic, on a removed old hold), each once: the published ones by
+    /// name (null when none), the drafts only counted.
     /// </summary>
-    private async Task<IReadOnlyList<BoulderRef>?> BouldersToArchiveAsync(QuickDecisions quick, CancellationToken ct)
+    private async Task<(IReadOnlyList<BoulderRef>? Named, int Drafts)> BouldersToArchiveAsync(QuickDecisions quick, CancellationToken ct)
     {
         var removed = quick.Carryover.Where(d => d.Kind == CarryKind.Removed).Select(d => d.OldHoldId).ToList();
         if (removed.Count == 0)
         {
-            return null;
+            return (null, 0);
         }
 
         await using var db = dbContextFactory.CreateDbContext();
         var boulders = await db.BoulderHolds.AsNoTracking()
             .Where(bh => removed.Contains(bh.HoldId) && !bh.Boulder.IsArchived && !bh.Boulder.IsHistoric)
-            .Select(bh => new { bh.BoulderId, bh.Boulder.Name })
+            .Select(bh => new { bh.BoulderId, bh.Boulder.Name, bh.Boulder.IsDraft })
             .Distinct()
             .ToListAsync(ct);
-        return boulders.Count == 0
-            ? null
-            : boulders.OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase).Select(b => new BoulderRef(b.BoulderId, b.Name)).ToList();
+        var named = boulders.Where(b => !b.IsDraft)
+            .OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(b => new BoulderRef(b.BoulderId, b.Name))
+            .ToList();
+        return (named.Count == 0 ? null : named, boulders.Count(b => b.IsDraft));
     }
 }

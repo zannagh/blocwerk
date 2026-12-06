@@ -103,9 +103,10 @@ public sealed record RefreshVideo(string StoredName, string? FileName, long Size
 /// again and marked for review. Shown as "boulders affected".
 /// </param>
 /// <param name="BouldersToArchive">
-/// The live boulders that go to the archive with Apply because a hold of theirs is removed ("gone"): Apply keeps them on
-/// the old holds as history. After Apply each can be revised back onto the wall or moved to the archive.
+/// The published boulders Apply puts in the archive because a hold of theirs is removed ("gone"), kept on the old holds
+/// as history; each distinct, by name. After Apply each can be revised back onto the wall.
 /// </param>
+/// <param name="DraftsToArchive">Drafts that go to the archive the same way; counted, never named (they are not public).</param>
 public sealed record RefreshSummary(
     int Refound,
     int KeptInPlace,
@@ -134,7 +135,8 @@ public sealed record RefreshSummary(
     IReadOnlyList<NotFoundHoldLine>? NotFoundHolds = null,
     RefreshFullRevision? FullRevision = null,
     int BouldersChanging = 0,
-    IReadOnlyList<BoulderRef>? BouldersToArchive = null);
+    IReadOnlyList<BoulderRef>? BouldersToArchive = null,
+    int DraftsToArchive = 0);
 
 /// <summary>What a full revision (the wall was fully reset) does when it is applied; the carry counts are all zero then.</summary>
 /// <param name="Panels">The holds detected on each new panel photo.</param>

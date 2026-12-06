@@ -155,6 +155,7 @@ public sealed partial class WallRefreshProcessor
             .Distinct()
             .CountAsync(ct);
         var notFound = await NotFoundLinesAsync(moves, ct);
+        var toArchive = await BouldersToArchiveAsync(quick, ct);
         return new RefreshSummary(
             quick.Carryover.Count - kept.Count,
             kept.Count,
@@ -172,7 +173,8 @@ public sealed partial class WallRefreshProcessor
             NotFoundHolds: notFound.Lines,
             FullRevision: await FullRevisionFactsAsync(wallId, quick, ct),
             BouldersChanging: await CountBouldersChangingAsync(quick, moves, ct),
-            BouldersToArchive: await BouldersToArchiveAsync(quick, ct));
+            BouldersToArchive: toArchive.Named,
+            DraftsToArchive: toArchive.Drafts);
     }
 
     private async Task<int> CountNeighbourNewAsync(

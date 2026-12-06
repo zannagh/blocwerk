@@ -1271,6 +1271,7 @@ else
             .ToList();
         _archivedCache = Blocwerk.Web.State.ArchiveOrder.LatestFirst(
             ApplySort(ApplyFilters(_items.Where(i => i.Boulder.IsArchived && FamilyRows.ContainsKey(i.Boulder.Id)))),
+            i => i.Boulder.ArchivedAt,
             i => i.Boulder.Generation).ToList();
     }
 
