@@ -1,4 +1,5 @@
 using Blocwerk.Core.Assets;
+using Blocwerk.Core.HoldLinks;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
 
@@ -182,10 +183,11 @@ public partial class PanelLinkTool
         }
     }
 
-    // Green outline for holds that already participate in ANY link, so the user can see at a glance
-    // what's already linked (vs the default blue outline). PanelImageView only applies HoldColors when
-    // a hold isn't the current selection/preview, so those states still win.
+    // The outline says each hold's link state at a glance: blue (PanelImageView's default) not linked, green linked,
+    // red linked to more than one hold of the other photo, which needs a repair (break the wrong link). PanelImageView
+    // only applies HoldColors when a hold isn't the current selection/preview, so those states still win.
     private const string LinkedOutlineColor = "#2ecc71";
+    private const string DoubleLinkedOutlineColor = "#e74c3c";
 
     private IReadOnlyDictionary<Guid, string>? LeftHoldColors => BuildLinkedColors(_leftHolds);
     private IReadOnlyDictionary<Guid, string>? RightHoldColors => BuildLinkedColors(_rightHolds);
@@ -199,14 +201,29 @@ public partial class PanelLinkTool
             linked.Add(l.HoldBId);
         }
 
+        var doubles = DoubleLinkedHolds();
         var map = new Dictionary<Guid, string>();
         foreach (var h in holds.Where(h => linked.Contains(h.Id)))
         {
-            map[h.Id] = LinkedOutlineColor;
+            map[h.Id] = doubles.Contains(h.Id) ? DoubleLinkedOutlineColor : LinkedOutlineColor;
         }
 
         return map.Count == 0 ? null : map;
     }
+
+    // The shown holds linked to more than one hold of the other shown photo.
+    private HashSet<Guid> DoubleLinkedHolds()
+    {
+        var panelOf = _leftHolds.Select(h => (h.Id, Panel: _leftPanelId))
+            .Concat(_rightHolds.Select(h => (h.Id, Panel: _rightPanelId)))
+            .GroupBy(x => x.Id)
+            .ToDictionary(g => g.Key, g => g.First().Panel);
+        return HoldLinkDoubles.Find(_links, panelOf);
+    }
+
+    // A link of a red hold: one of its links to the other photo is wrong.
+    private bool IsDoubleLink(HoldLinkPair link, HashSet<Guid> doubles) =>
+        doubles.Contains(link.HoldAId) || doubles.Contains(link.HoldBId);
 
     // The wall links whose two endpoints fall one on each of the two shown panels (either order).
     private List<HoldLinkPair> ExistingLinksBetween()

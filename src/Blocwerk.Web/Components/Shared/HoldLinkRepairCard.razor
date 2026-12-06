@@ -1,0 +1,22 @@
+@* The wall page's repair card for links from before the one-link-per-photo rule: holds linked to more than one hold of
+   one other photo. A boulder on such a hold picks up all of them, so say how many there are and open the linking tool,
+   which shows them in red. Editors only (the wall page decides). *@
+
+<div class="panel-link-callout warn" role="status">
+    <div class="panel-link-callout-text">
+        <strong>@Count hold@(Count == 1 ? " is" : "s are") linked to more than one hold on another photo</strong>
+        <span class="hint">
+            A hold is the same as only one hold on each other photo; a boulder on such a hold picks up all of them.
+            The linking tool shows them in red: break the wrong link.
+        </span>
+    </div>
+    <button type="button" class="btn-secondary" @onclick="OnOpen">Repair links</button>
+</div>
+
+@code {
+    /// <summary>Gets or sets how many live holds have more than one link to one other photo.</summary>
+    [Parameter] public int Count { get; set; }
+
+    /// <summary>Gets or sets what opens the linking tool.</summary>
+    [Parameter] public EventCallback OnOpen { get; set; }
+}
