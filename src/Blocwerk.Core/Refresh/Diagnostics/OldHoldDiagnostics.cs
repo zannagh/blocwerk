@@ -35,4 +35,13 @@ public sealed record OldHoldDiagnostics(
 
     /// <summary>Gets, for a hold the matcher proposed nothing for, the staged detection nearest to its predicted spot, or null.</summary>
     public NearestDetectionDiagnostics? NearestDetection { get; init; }
+
+    /// <summary>Gets what the same-spot rule did with the hold: <see cref="SameSpotLinked"/>, <see cref="SameSpotSeen"/>, or null.</summary>
+    public string? SameSpot { get; init; }
+
+    /// <summary>The same-spot rule carried the hold onto the detection on its spot.</summary>
+    public const string SameSpotLinked = "linked";
+
+    /// <summary>The same-spot rule saw the hold at its spot with no detection there: kept in place without a question.</summary>
+    public const string SameSpotSeen = "seen at its spot";
 }

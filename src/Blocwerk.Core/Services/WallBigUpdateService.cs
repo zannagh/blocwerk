@@ -292,6 +292,7 @@ public partial class WallBigUpdateService : IWallBigUpdateService
         var triage = await SuggestNewDiscardsAsync(db, wall, stagedGen, carryover, oldHolds, oldPanelPhotosById, oldCentrePhoto, neighbours, use3DEvidence, removals);
         RecordSwaps(triage, removals.NotFoundAgain, looks);
         var fitsAsked = await AdoptFitsAsync(db, triage, carryover, removedCandidates, newCenter, looks);
+        var sameSpot = await ApplySameSpotAsync(db, wall.Id, looks, carryover, removedCandidates, newCenter, triage, fitsAsked);
         var weighed = diagnostics is { Enabled: true }
             ? UpdateDiagnosticsCollector.TryCollect(
                 new UpdateDiagnosticsFacts(wall.Id, stagedGen, autoMatchStatus, unalignedCarry, oldHolds, carryover, removedCandidates, looks, triage.Discards),
@@ -313,7 +314,8 @@ public partial class WallBigUpdateService : IWallBigUpdateService
             looks.Findings,
             looks.NotFoundAgain,
             ScanProposals: fitsAsked.Count > 0 ? fitsAsked : null,
-            Diagnostics: weighed);
+            Diagnostics: weighed?.WithSameSpot(sameSpot),
+            SeenAtSpot: sameSpot.Seen);
     }
 
     /// <summary>

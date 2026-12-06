@@ -26,7 +26,7 @@ internal static class UpdateDiagnosticsCollector
         var judged = facts.Looks.Pairs.ToLookup(p => p.Pair.OldHoldId);
         var proposed = facts.Carryover.ToLookup(p => p.OldHoldId);
         var nearest = facts.Looks.Nearest.GroupBy(n => n.OldHoldId).ToDictionary(g => g.Key, g => g.MinBy(n => n.DistancePx)!);
-        var paired = facts.Carryover.Select(p => p.NewHoldId).ToHashSet();
+        var pairedWith = facts.Carryover.GroupBy(p => p.NewHoldId).ToDictionary(g => g.Key, g => g.Select(p => p.OldHoldId).ToHashSet());
         var holds = facts.OldHolds
             .Select(h => new OldHoldDiagnostics(
                 h.Id,
@@ -37,7 +37,7 @@ internal static class UpdateDiagnosticsCollector
                 facts.Looks.NotFoundAgain.TryGetValue(h.Id, out var outcome) ? outcome.ToString() : null,
                 noTwin.Contains(h.Id))
             {
-                NearestDetection = nearest.TryGetValue(h.Id, out var n) ? Nearest(n, facts.Discards, paired) : null,
+                NearestDetection = nearest.TryGetValue(h.Id, out var n) ? Nearest(n, facts.Discards, pairedWith) : null,
             })
             .ToList();
         var discards = facts.Discards
@@ -91,15 +91,19 @@ internal static class UpdateDiagnosticsCollector
         ["scan.maxApartMm"] = ScanCarry.ScanObjections.MaxApartMm,
     };
 
-    /// <summary>The nearest detection with what became of it: left out (and why), paired with another old hold, or not paired.</summary>
+    /// <summary>
+    /// The nearest detection with what became of it: left out (and why), the hold's own pair (the same-spot rule's link),
+    /// paired with another old hold, or not paired.
+    /// </summary>
     private static NearestDetectionDiagnostics Nearest(
-        NearestDetection n, IReadOnlyDictionary<Guid, NewHoldDiscardReason> discards, HashSet<Guid> paired) =>
+        NearestDetection n, IReadOnlyDictionary<Guid, NewHoldDiscardReason> discards, IReadOnlyDictionary<Guid, HashSet<Guid>> pairedWith) =>
         new(
             n.DetectionId,
             n.DistancePx,
             n.OldRadiusPx,
             discards.TryGetValue(n.DetectionId, out var reason) ? reason.ToString()
-            : paired.Contains(n.DetectionId) ? NearestDetectionStatus.PairedWithAnother
+            : pairedWith.GetValueOrDefault(n.DetectionId) is { } owners && owners.Any(o => o != n.OldHoldId) ? NearestDetectionStatus.PairedWithAnother
+            : pairedWith.ContainsKey(n.DetectionId) ? NearestDetectionStatus.OwnPair
             : NearestDetectionStatus.NotPaired);
 
     private static List<CandidateDiagnostics> Candidates(

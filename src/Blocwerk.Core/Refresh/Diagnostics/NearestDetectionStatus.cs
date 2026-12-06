@@ -12,4 +12,6 @@ public static class NearestDetectionStatus
     public const string PairAskedByScanCheck = "not paired (its pair with another old hold was asked by the scan check)";
 
     public const string NotPaired = "not paired";
+
+    public const string OwnPair = "the hold's own pair";
 }

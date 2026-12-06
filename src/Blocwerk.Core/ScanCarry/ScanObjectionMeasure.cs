@@ -38,7 +38,8 @@ public static class ScanObjectionMeasure
             var to = now.GetValueOrDefault(a.NewId);
             facts[a.OldId] = new ScanObjectionFacts(
                 a.Reason, pair?.Confidence ?? a.Confidence, pair?.Sure, pair?.Colour, SpotOffset(from, to, shifts), SizeRatio(from, to),
-                a.Reason == ScanReason.PhotosDisagree ? TwinsApart(a, linkList, standing, now) : null);
+                a.Reason == ScanReason.PhotosDisagree ? TwinsApart(a, linkList, standing, now) : null,
+                pair?.ChalkColour);
         }
 
         return facts;
