@@ -6,6 +6,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.HoldLinks;
 using Blocwerk.Core.HoldStacks;
 using Blocwerk.Core.Recognition.Remote;
 using Microsoft.EntityFrameworkCore;
@@ -337,7 +338,8 @@ public partial class WallPanelService : IWallPanelService
 
     /// <summary>
     /// Adds the cross-panel <see cref="HoldLink"/>s the user confirmed, skipping any that touch a hold
-    /// marked as removed and any that already exist (the unique pair is unordered). No SaveChanges —
+    /// marked as removed, any that already exist (the unique pair is unordered) and any that would give a
+    /// hold a second link to the other one's panel (<see cref="HoldLinkClash"/>). No SaveChanges —
     /// the caller commits them atomically with the removals and the panel promotion.
     /// </summary>
     private static async Task AddConfirmedLinksAsync(
@@ -347,11 +349,17 @@ public partial class WallPanelService : IWallPanelService
         HashSet<Guid> removed,
         Guid userId)
     {
-        var existing = await db.HoldLinks
-            .Where(l => l.WallId == wallId)
-            .Select(l => new { l.HoldAId, l.HoldBId })
-            .ToListAsync();
-        var seen = existing.Select(e => Unordered(e.HoldAId, e.HoldBId)).ToHashSet();
+        // Links to a removed hold go with it, so they cannot clash with a new one.
+        var existing = (await db.HoldLinks
+                .Where(l => l.WallId == wallId)
+                .Select(l => new { l.HoldAId, l.HoldBId })
+                .ToListAsync())
+            .Select(e => (A: e.HoldAId, B: e.HoldBId))
+            .Where(e => !removed.Contains(e.A) && !removed.Contains(e.B))
+            .ToList();
+        var seen = existing.Select(e => Unordered(e.A, e.B)).ToHashSet();
+        var panelOf = await HoldLinkClash.PanelsAsync(
+            db, existing.SelectMany(e => new[] { e.A, e.B }).Concat(links.SelectMany(l => new[] { l.NeighborHoldId, l.NewHoldId })));
 
         foreach (var link in links)
         {
@@ -362,11 +370,14 @@ public partial class WallPanelService : IWallPanelService
                 continue;
             }
 
-            if (!seen.Add(Unordered(link.NeighborHoldId, link.NewHoldId)))
+            if (seen.Contains(Unordered(link.NeighborHoldId, link.NewHoldId))
+                || HoldLinkClash.Find(existing, panelOf, link.NeighborHoldId, link.NewHoldId) is not null)
             {
                 continue;
             }
 
+            seen.Add(Unordered(link.NeighborHoldId, link.NewHoldId));
+            existing.Add((link.NeighborHoldId, link.NewHoldId));
             db.HoldLinks.Add(new HoldLink
             {
                 WallId = wallId,

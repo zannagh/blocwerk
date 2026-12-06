@@ -27,4 +27,10 @@ internal sealed record LookOverPromoteInputs(
     /// marked the hold is only known at that moment.
     /// </summary>
     public HashSet<Guid> CardMarked { get; } = [];
+
+    /// <summary>
+    /// Gets the links this update made that an older link clashed with (a hold linked twice to one panel): the older
+    /// link was not carried, and the look-over asks about the one kept. Filled by the link carry.
+    /// </summary>
+    public List<(Guid A, Guid B)> ClashKeptLinks { get; } = [];
 }
