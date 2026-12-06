@@ -189,6 +189,7 @@ public sealed partial class WallRefreshProcessor
             Attempted3DModelId = model,
             DecisionsRecordedAt = recordedAt,
             EditedInFullReview = recordedAt is null,
+            SeenAtSpot = matched.SeenAtSpot,
         };
     }
 }

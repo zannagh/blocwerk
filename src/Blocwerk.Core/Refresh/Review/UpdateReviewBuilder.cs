@@ -23,16 +23,15 @@ internal static partial class UpdateReviewBuilder
     public static List<ReviewItem> Build(UpdateReviewFacts facts)
     {
         var staged = facts.Staged.ToDictionary(h => h.Id);
-        var cardOld = facts.Cards.Select(c => c.OldHoldId).OfType<Guid>().Concat(OldAskedElsewhere(facts)).ToHashSet();
-        var cardStaged = facts.Cards.Where(c => c.Kind != UpdateExceptionKind.ScanLinkProposal).Select(c => c.StagedHoldId).OfType<Guid>()
-            .Concat(StagedAskedElsewhere(facts, staged))
-            .ToHashSet();
+        var cardOld = facts.Cards.Select(c => c.OldHoldId).OfType<Guid>().ToHashSet();
+        var cardStaged = facts.Cards.Where(c => c.Kind != UpdateExceptionKind.ScanLinkProposal).Select(c => c.StagedHoldId).OfType<Guid>().ToHashSet();
         var items = new List<ReviewItem>();
         items.AddRange(facts.Cards.Where(c => c.Kind != UpdateExceptionKind.ScanLinkProposal).Select(c => FromCard(facts, staged, c)));
         items.AddRange(NotFound(facts, cardOld));
         items.AddRange(Detections(facts, cardStaged));
         items.AddRange(facts.Relocations.Select(r => FromRelocation(facts, staged, r)));
         items.AddRange(SuspectedMoves(facts, staged));
+        items.RemoveAll(i => AskedElsewhere(facts, i));
         return items
             .OrderBy(i => i.Group)
             .ThenByDescending(i => i.LeavesFinding)
@@ -106,11 +105,6 @@ internal static partial class UpdateReviewBuilder
                 continue;
             }
 
-            // The same-spot rule keeps it without a question; a person who answered it gone still sees that answer.
-            if (facts.SeenAtSpot?.Contains(oldId) == true && carry.Kind != CarryKind.Removed)
-            {
-                continue;
-            }
 
             var old = facts.OldHolds.GetValueOrDefault(oldId);
 
