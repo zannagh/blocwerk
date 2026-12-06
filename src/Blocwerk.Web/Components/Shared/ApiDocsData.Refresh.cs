@@ -30,7 +30,7 @@ internal static partial class ApiDocsData
     private const string RefreshSummaryJson =
         "{\n  \"refreshId\": \"<guid>\",\n  \"status\": 4,\n  \"canApply\": true,\n  \"decisionsVersion\": \"9F2C41A07B3D5E61C8A4F0B2\",\n  "
         + "\"summary\": {\n    \"refound\": 812, \"keptInPlace\": 31, \"possiblyMoved\": 2, \"newHolds\": 14, \"droppedDetections\": 6,\n    "
-        + "\"removed\": 0, \"overlapLinks\": 40, \"overlapsLeftOut\": 3, \"bouldersOnKeptHolds\": 5,\n    \"panels\": [ \"Centre panel\" ], "
+        + "\"removed\": 0, \"overlapLinks\": 40, \"overlapsLeftOut\": 3, \"bouldersOnKeptHolds\": 5, \"bouldersChanging\": 2,\n    \"panels\": [ \"Centre panel\" ], "
         + "\"replacedHolds\": 1, \"notFoundOnBoulders\": 2, \"bouldersMarkedNotFound\": 3,\n    \"notFoundHolds\": [ { \"oldHoldId\": \"<guid>\", "
         + "\"holdName\": \"yellow\", \"outcome\": 5, \"text\": \"another hold is here now\", \"boulders\": [ \"Sloper traverse\" ] } ],\n    "
         + "\"decisionsVersion\": \"9F2C41A07B3D5E61C8A4F0B2\"\n  },\n  \"picks\": [ … ],\n  \"steps\": [ … ],\n  \"error\": null,\n  "
