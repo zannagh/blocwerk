@@ -43,6 +43,7 @@ public static class OfflineClient3DAssets
         "js/wall3d-outlines.js",
         "js/wall3d-overlay.js",
         "js/wall3d-photo-fallback.js",
+        "js/wall3d-photo-pick.js",
         "js/wall3d-photos.js",
         "js/wall3d-pick.js",
         "js/wall3d-reach.js",

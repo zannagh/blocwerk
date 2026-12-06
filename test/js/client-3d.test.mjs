@@ -158,11 +158,25 @@ test('a scan mesh missing a piece or its texture is no photo-real, and the view 
     }
 });
 
-test('offline with the splat cached but the mesh not, photo-real is the splat: the view drops the mesh, keeps the levels', async () => {
-    const made = await device3d(USER_A, { doc: { scanMesh: MESH } });
-    await made.caches.putText(`bw-a1-${USER_A}-3d`, `${ORIGIN}/__bw/${sha('3')}`, 'mesh');
-    assert.deepEqual(plain(await made.three.status(USER_A, W1)), ready(true));
-    const view = await made.three.view(USER_A, W1, DOC, null, null);
-    assert.equal(view.scanMesh, null);
-    assert.equal(view.splatLevels.length, 2);
+// A member's document carries the mesh and the splat. Offline the mesh is used only when all of it is on the device; the
+// splat then stays in the view as its fallback, and a mesh with a piece missing leaves the cached splat to photo-real.
+test('offline, a member document with the mesh and the splat: whole mesh -> both; a piece missing -> the splat alone', async () => {
+    const whole = await device3d(USER_A, { doc: { scanMesh: MESH } });
+    for (const key of [sha('3'), sha('4'), sha('5')]) {
+        await whole.caches.putText(`bw-a1-${USER_A}-3d`, `${ORIGIN}/__bw/${key}`, 'mesh');
+    }
+    const both = await whole.three.view(USER_A, W1, DOC, null, null);
+    assert.deepEqual(plain(both.scanMesh), MESH);
+    assert.equal(both.splatLevels.length, 2);
+
+    const partial = await device3d(USER_A, { doc: { scanMesh: MESH } });
+    await partial.caches.putText(`bw-a1-${USER_A}-3d`, `${ORIGIN}/__bw/${sha('3')}`, 'mesh');
+    assert.deepEqual(plain(await partial.three.status(USER_A, W1)), ready(true));
+    const splatOnly = await partial.three.view(USER_A, W1, DOC, null, null);
+    assert.equal(splatOnly.scanMesh, null);
+    assert.deepEqual(plain(splatOnly.splatLevels.map(l => l.url)), LEVELS.map(l => `/api/walls/${W1}/a/${l}`));
+
+    const neither = await device3d(USER_A, { doc: { scanMesh: MESH }, missing: LEVELS });
+    await neither.caches.putText(`bw-a1-${USER_A}-3d`, `${ORIGIN}/__bw/${sha('3')}`, 'mesh');
+    assert.deepEqual(plain(await neither.three.status(USER_A, W1)), ready(false));
 });
