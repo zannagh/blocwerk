@@ -15,6 +15,8 @@ public class LegalContactTests
         Assert.DoesNotContain("[[", page, StringComparison.Ordinal);
         Assert.DoesNotContain(BlocwerkContact.Email, page, StringComparison.Ordinal);
         Assert.Contains("@BlocwerkContact.Email", page, StringComparison.Ordinal);
+        Assert.Contains("HostingProvider.All", page, StringComparison.Ordinal);
+        Assert.Equal(new[] { "IONOS SE", "Hetzner Online GmbH" }, HostingProvider.All.Select(p => p.Name).ToArray());
     }
 
     private static string FindRepoRoot([CallerFilePath] string thisFile = "")
