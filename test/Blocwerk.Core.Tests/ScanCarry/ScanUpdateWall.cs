@@ -130,7 +130,7 @@ internal sealed class ScanUpdateWall
         var hold = new Hold
         {
             WallId = wallId, WallPanelId = panelId, X = X(i), Y = Y(i), Radius = 0.0075, Generation = 2, Name = $"hold {i}",
-            FacetId = at.FacetId, PlaneAMm = at.A, PlaneBMm = at.B, WidthMm = i == 5 ? 240 : 60, HeightMm = i == 5 ? 200 : 50, IsAutoDetected = true,
+            FacetId = at.FacetId, PlaneAMm = at.A, PlaneBMm = at.B, WidthMm = i == 5 ? 240 : 60, HeightMm = 50, IsAutoDetected = true,
         };
         var boulder = new Boulder { WallId = wallId, Name = $"boulder {i}", CreatedByUserId = Harness.Owner.Id, Generation = 2 };
         db.AddRange(hold, boulder, new BoulderHold { BoulderId = boulder.Id, HoldId = hold.Id });
