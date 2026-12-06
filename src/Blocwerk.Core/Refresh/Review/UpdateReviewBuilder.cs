@@ -105,7 +105,6 @@ internal static partial class UpdateReviewBuilder
                 continue;
             }
 
-
             var old = facts.OldHolds.GetValueOrDefault(oldId);
 
             // The carry row Apply reads is the answer; the review's own row only says who gave it.
