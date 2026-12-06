@@ -51,7 +51,7 @@ public sealed class View3DDocumentStore
             }
         }
 
-        var stored = new StoredView3DDocument(view.WallId, sha, json, Compress(json));
+        var stored = new StoredView3DDocument(view.WallId, sha, json, Compress(json), document.ScanMesh is not null);
         lock (gate)
         {
             if (!entries.ContainsKey((view.WallId, sha)))

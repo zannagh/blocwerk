@@ -23,7 +23,7 @@ namespace Blocwerk.Core.Services;
 /// and the share-token lookup stay the single source of truth. Only after that read succeeded is the
 /// wall's active geometry model loaded, with its textures (through <see cref="IWallCaptureService"/>,
 /// which applies the same view rules and carries the share token into the URLs) and its photo-real
-/// imagery: the live scan mesh for a viewer who may see scan imagery, else the splat, if any.
+/// imagery: the splat, if any, and the live scan mesh for a viewer who may see scan imagery.
 /// </summary>
 public sealed partial class Wall3DViewService(
     IWallService wallService,
@@ -122,10 +122,11 @@ public sealed partial class Wall3DViewService(
             .Select(t => new Wall3DTexture(t.FacetId, t.Url, new PlaneRectMm(t.AMin, t.AMax, t.BMin, t.BMax), t.MaskUrl))
             .ToList();
 
-        // Where the viewer has the scan mesh, it is the photo-real view and the splat is not offered.
+        // Where the viewer has the scan mesh, photo-real shows it; the splat stays as its fallback (a mesh that does
+        // not load, or is not all on the device offline).
         var scanMesh = await ScanMeshAsync(view.WallId, shareToken, ct);
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var splat = scanMesh is null ? await WallGeometrySplats.FindActiveAsync(db, view.WallId, ct) : null;
+        var splat = await WallGeometrySplats.FindActiveAsync(db, view.WallId, ct);
         var matrix = splat is null ? null : CaptureSplatDocuments.WorldMatrix(splat.FrameJson);
         return view with
         {

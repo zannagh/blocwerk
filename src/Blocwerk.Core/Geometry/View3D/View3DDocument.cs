@@ -16,7 +16,7 @@ namespace Blocwerk.Core.Geometry.View3D;
 /// boulder uses them (<see cref="Wall3DHold.BoulderOnly"/>), and the share token in the texture and splat URLs (the page
 /// appends its own). So one wall's document is the same bytes for every viewer and every boulder page, and a share link,
 /// a member and the kiosk tablet cache the one copy. The one exception is the photo-real imagery: a viewer who may see
-/// scan imagery gets the wall's scan mesh in place of the splat (<see cref="Wall3DView.ScanMesh"/>), so such a wall has
+/// scan imagery also gets the wall's scan mesh (<see cref="Wall3DView.ScanMesh"/>), so such a wall has
 /// two documents, each named by its own sha.
 /// </remarks>
 public static class View3DDocument
