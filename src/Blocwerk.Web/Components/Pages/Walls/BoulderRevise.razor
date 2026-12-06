@@ -583,9 +583,10 @@
         try
         {
             // "" clears the foot colour server-side; null there would mean "leave unchanged".
+            var replaceHolds = ReplaceHolds;
             await BoulderService.ReviseBoulderAsync(
                 BoulderId,
-                ReplaceHolds ? _selectedHolds : null,
+                replaceHolds ? _selectedHolds : null,
                 _name,
                 _grade ?? string.Empty,
                 _allKickboardOn,
@@ -596,6 +597,14 @@
                 _customRule ?? string.Empty,
                 _styles,
                 new BoulderHoldTypeChange(_holdTypes));
+
+            // Opened as a review and saved without touching the holds: the holds stay as stored (one may map to no
+            // current hold), and the review is signed off on its own.
+            if (BoulderReviseRules.ConfirmsReviewAfterSave(Review, replaceHolds))
+            {
+                await BoulderService.ConfirmReviewAsync(BoulderId);
+            }
+
             Navigation.NavigateTo($"/walls/{WallId}/boulders/{BoulderId}");
         }
         catch (Exception ex)
