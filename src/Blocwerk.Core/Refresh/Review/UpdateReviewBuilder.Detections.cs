@@ -29,7 +29,7 @@ internal static partial class UpdateReviewBuilder
         foreach (var hold in free)
         {
             var item = hold.DiscardReason is null ? NewHold(facts, hold) : LeftOut(facts, hold, areas[hold.PanelId]);
-            if (!HandledWithoutAQuestion(item))
+            if (!HandledWithoutAQuestion(facts, hold, item, areas[hold.PanelId]))
             {
                 yield return item;
             }
@@ -38,13 +38,15 @@ internal static partial class UpdateReviewBuilder
 
     /// <summary>
     /// A detection left out because the neighbouring panel's photo shows the same hold (D-2026-12-06i) is handled without
-    /// a question when it is not likely a missed hold (covered by a hold going live, or not confident): it stays left out.
-    /// On the scan 3 update all 100 such detections stayed left out, while 41 of the 60 likely-missed ones became holds, so
-    /// those are still asked. An answered one is always shown.
+    /// a question when a hold that goes live covers it on its own photo: the hold is kept there whatever happens to its
+    /// twin on the other photo, so leaving this copy out loses nothing. Uncovered, it may be the only copy left (its twin
+    /// answered "not a hold" or dropped), so it is asked. On scan 3 none of the 100 not-likely-missed ones was kept; about
+    /// 60 of them were covered on their own photo. An answered one is always shown.
     /// </summary>
-    private static bool HandledWithoutAQuestion(ReviewItem item) =>
-        item is { Group: ReviewGroup.LeftOut, Answer: null, LeavesFinding: false }
-        && item.Reason == nameof(NewHoldDiscardReason.SeenOnNeighbourPanel);
+    private static bool HandledWithoutAQuestion(UpdateReviewFacts facts, StagedFact hold, ReviewItem item, IEnumerable<HoldArea> live) =>
+        item is { Group: ReviewGroup.LeftOut, Answer: null }
+        && item.Reason == nameof(NewHoldDiscardReason.SeenOnNeighbourPanel)
+        && DiscardedDetections.Overlap(Area(facts, hold), live) >= LookOverRules.NoOverlapBelow;
 
     /// <summary>
     /// A new detection is answered "not a hold" while the session leaves it out (whoever did), and "it is a hold" only

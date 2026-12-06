@@ -10,7 +10,7 @@
         <strong>@ReviewCopy.Question(Item)</strong>
         @if (ReviewCopy.SkipLine(Item) is { } skip)
         {
-            <span class="deck-used review-skip-reason">@skip</span>
+            <span class="deck-used">@skip</span>
         }
         @if (Item.Boulders.Count > 0)
         {

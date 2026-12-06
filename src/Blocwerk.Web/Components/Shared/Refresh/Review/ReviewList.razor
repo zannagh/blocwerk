@@ -20,7 +20,7 @@
                 <p>@ReviewCopy.Question(item)</p>
                 @if (ReviewCopy.SkipLine(item) is { } skip)
                 {
-                    <small class="review-skip-reason">@skip</small>
+                    <small>@skip</small>
                 }
                 @if (item.Boulders.Count > 0)
                 {
