@@ -24,4 +24,10 @@ public enum UpdateExceptionStatus
     /// apart, the old hold goes live carried where it was predicted, unconfirmed and marked for review.
     /// </summary>
     NotSame = 3,
+
+    /// <summary>
+    /// The same hold after all (another hold here, <see cref="UpdateExceptionAnswer.SameHold"/>): the old hold is carried onto
+    /// the card's detection, confirmed, and no boulder is marked for it.
+    /// </summary>
+    SameHold = 4,
 }

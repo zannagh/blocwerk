@@ -16,8 +16,8 @@ namespace Blocwerk.Core.Services;
 /// a pair whose detection shows another hold is taken apart again (the old hold counts as not found, the detection as
 /// new), an unclear pair is reported, and every old hold without a twin gets a score at its predicted spot. One verdict
 /// per physical hold: holds linked across panels take the least drastic one. Recomputed with the session on every
-/// resume; the only thing read back is a replacement already recorded as a card, which stays one. Without a presence
-/// probe nothing is judged, and a score that cannot be measured is no verdict.
+/// resume; the only thing read back is a replacement already recorded as a card, which stays one (or stays paired,
+/// answered "same hold"). Without a presence probe nothing is judged, and a score that cannot be measured is no verdict.
 /// </summary>
 public partial class WallBigUpdateService
 {
@@ -56,7 +56,7 @@ public partial class WallBigUpdateService
             .Select(l => new { l.HoldAId, l.HoldBId })
             .ToListAsync();
         looks.Components = HoldLookCheck.Components(links.Select(l => (l.HoldAId, l.HoldBId)));
-        SettleVerdicts(looks, await RecordedReplacementsAsync(db, wall.Id));
+        SettleVerdicts(looks, await RecordedLooksAsync(db, wall.Id));
         ApplyVerdicts(looks, carryover, newCenter);
         LogLooks(looks);
         return looks;
@@ -194,8 +194,11 @@ public partial class WallBigUpdateService
         return scores;
     }
 
-    /// <summary>The pairs this open session already asked about as replaced: they stay replaced, whatever a later run measures.</summary>
-    private static async Task<HashSet<(Guid Old, Guid New)>> RecordedReplacementsAsync(BlocwerkDbContext db, Guid wallId)
+    /// <summary>
+    /// The pairs this open session already asked about as replaced, with the verdict that stands whatever a later run
+    /// measures: replaced, or the same hold where a person answered so (chalk or colour changed).
+    /// </summary>
+    private static async Task<Dictionary<(Guid Old, Guid New), HoldLook>> RecordedLooksAsync(BlocwerkDbContext db, Guid wallId)
     {
         var open = await WallUpdateSessions.FindOpenAsync(db, wallId);
         if (open is null)
@@ -205,17 +208,21 @@ public partial class WallBigUpdateService
 
         var cards = await db.WallUpdateExceptions.AsNoTracking()
             .Where(e => e.SessionId == open.Id && e.Kind == UpdateExceptionKind.ReplacedByOther && e.OldHoldId != null && e.StagedHoldId != null)
-            .Select(e => new { Old = e.OldHoldId!.Value, New = e.StagedHoldId!.Value })
+            .Select(e => new { Old = e.OldHoldId!.Value, New = e.StagedHoldId!.Value, e.Status })
             .ToListAsync();
-        return cards.Select(c => (c.Old, c.New)).ToHashSet();
+        return cards
+            .GroupBy(c => (c.Old, c.New))
+            .ToDictionary(
+                g => g.Key,
+                g => g.Any(c => c.Status == UpdateExceptionStatus.SameHold) ? HoldLook.Same : HoldLook.Replaced);
     }
 
     /// <summary>
     /// Turns the scores into verdicts: by the bands (a pair whose fingerprints are alike is never replaced, it may only
-    /// have been turned), then the least drastic verdict of each physical hold for all its panels, then the recorded
-    /// replacements. Also notes which physical holds still show somewhere.
+    /// have been turned), a pair a person answered "same hold" as the same, then the least drastic verdict of each physical
+    /// hold for all its panels, then the recorded replacements. Also notes which physical holds still show somewhere.
     /// </summary>
-    private void SettleVerdicts(LookOutcome looks, HashSet<(Guid Old, Guid New)> recorded)
+    private void SettleVerdicts(LookOutcome looks, Dictionary<(Guid Old, Guid New), HoldLook> recorded)
     {
         foreach (var pair in looks.Pairs.Where(p => p.Score is not null))
         {
@@ -223,12 +230,18 @@ public partial class WallBigUpdateService
             pair.Look = look == HoldLook.Replaced && pair.SameKind ? HoldLook.Unsure : look;
         }
 
+        bool AnsweredSame(JudgedPair p) => recorded.TryGetValue((p.Pair.OldHoldId, p.Pair.NewHoldId), out var pinned) && pinned == HoldLook.Same;
+        foreach (var pair in looks.Pairs.Where(AnsweredSame))
+        {
+            (pair.Look, pair.Mispaired) = (HoldLook.Same, false);
+        }
+
         var mildest = looks.Pairs.Where(p => p.Look is not null)
             .GroupBy(p => looks.RootOf(p.Pair.OldHoldId))
             .ToDictionary(g => g.Key, g => g.Min(p => p.Look!.Value));
         foreach (var pair in looks.Pairs)
         {
-            if (recorded.Contains((pair.Pair.OldHoldId, pair.Pair.NewHoldId)))
+            if (recorded.TryGetValue((pair.Pair.OldHoldId, pair.Pair.NewHoldId), out var pinned) && pinned == HoldLook.Replaced)
             {
                 (pair.Look, pair.Mispaired) = (HoldLook.Replaced, false);
             }

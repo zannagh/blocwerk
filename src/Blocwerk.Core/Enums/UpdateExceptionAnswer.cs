@@ -24,4 +24,11 @@ public enum UpdateExceptionAnswer
     /// hold confirmed instead).
     /// </summary>
     NotSame = 3,
+
+    /// <summary>
+    /// The detection is the old hold itself, its chalk or colour changed: the old hold is carried onto it, confirmed, so it
+    /// keeps its identity and its boulders and nothing is marked for review. Only for
+    /// <see cref="UpdateExceptionKind.ReplacedByOther"/>.
+    /// </summary>
+    SameHold = 4,
 }

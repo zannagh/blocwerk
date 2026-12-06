@@ -16,9 +16,32 @@ namespace Blocwerk.Core.Services;
 /// </summary>
 public partial class WallUpdateSessionService
 {
-    /// <summary>Whether a card's answer has taken its pair apart.</summary>
+    /// <summary>
+    /// Whether a card's pair is apart: taken apart by its answer, or, for another hold at an old hold's spot, apart unless
+    /// answered "same hold".
+    /// </summary>
     private static bool IsApart(UpdateExceptionKind kind, UpdateExceptionStatus status) =>
-        status == UpdateExceptionStatus.NotSame || (kind == UpdateExceptionKind.MatchedToHandPlaced && status == UpdateExceptionStatus.Removed);
+        status == UpdateExceptionStatus.NotSame
+        || (kind == UpdateExceptionKind.MatchedToHandPlaced && status == UpdateExceptionStatus.Removed)
+        || (kind == UpdateExceptionKind.ReplacedByOther && status != UpdateExceptionStatus.SameHold);
+
+    /// <summary>
+    /// The card's detection after an answer changed whether its pair is apart. Put back, it is the old hold's twin again, so
+    /// what took it apart for it as a new hold is undone; a replaced hold's "same hold" taken back makes it the other hold the
+    /// card is about again, a new hold.
+    /// </summary>
+    private static async Task SettleDetectionAsync(BlocwerkDbContext db, Guid sessionId, WallUpdateException card, bool wasApart)
+    {
+        var apart = IsApart(card.Kind, card.Status);
+        if (wasApart && !apart && card.StagedHoldId is { } twin)
+        {
+            await RestoreDetectionDefaultAsync(db, sessionId, twin);
+        }
+        else if (!wasApart && apart && card is { Kind: UpdateExceptionKind.ReplacedByOther, StagedHoldId: { } other })
+        {
+            await KeepDetectionAsNewAsync(db, sessionId, other);
+        }
+    }
 
     /// <summary>A detection taken apart from an old hold becomes a new hold: un-discarded on the centre, not removed on a neighbour.</summary>
     private static async Task KeepDetectionAsNewAsync(BlocwerkDbContext db, Guid sessionId, Guid holdId)

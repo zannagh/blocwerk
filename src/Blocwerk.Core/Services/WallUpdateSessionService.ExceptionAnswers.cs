@@ -20,6 +20,10 @@ public partial class WallUpdateSessionService
     public const string NotSameRefused =
         "\"Not the same hold\" answers an unsure match or a hand-placed merge; this card pairs no detection with an old hold.";
 
+    /// <summary>The refusal of "same hold" on a card that is not about another hold at an old hold's spot.</summary>
+    public const string SameHoldRefused =
+        "\"Same hold\" answers a card about another hold at an old hold's spot; this card asks something else.";
+
     /// <summary>The refusal of a "Remove" answer for a hold on a panel other than the centre.</summary>
     public const string OffCentreRemoveRefused =
         "A hold on a panel other than the centre cannot be removed in this update: it is carried over, and the look-over "
@@ -41,6 +45,11 @@ public partial class WallUpdateSessionService
         if (card.Kind == UpdateExceptionKind.ScanLinkProposal)
         {
             throw new UserFacingException("This hold is asked about after the update is applied, in the look-over.");
+        }
+
+        if (answer == UpdateExceptionAnswer.SameHold && card.Kind != UpdateExceptionKind.ReplacedByOther)
+        {
+            throw new UserFacingException(SameHoldRefused);
         }
 
         var now = DateTimeOffset.UtcNow;
@@ -76,14 +85,11 @@ public partial class WallUpdateSessionService
             UpdateExceptionAnswer.Keep => UpdateExceptionStatus.Kept,
             UpdateExceptionAnswer.Remove => UpdateExceptionStatus.Removed,
             UpdateExceptionAnswer.NotSame => UpdateExceptionStatus.NotSame,
+            UpdateExceptionAnswer.SameHold => UpdateExceptionStatus.SameHold,
             _ => UpdateExceptionStatus.Pending,
         };
 
-        // The pair is put back: the detection is the old hold's twin again, so what took it apart for it as a new hold is undone.
-        if (wasApart && !IsApart(card.Kind, card.Status) && card.StagedHoldId is { } twin)
-        {
-            await RestoreDetectionDefaultAsync(db, session.Id, twin);
-        }
+        await SettleDetectionAsync(db, session.Id, card, wasApart);
 
         card.DecidedByUserId = answer == UpdateExceptionAnswer.Undo ? null : user.Id;
         card.DecidedAt = answer == UpdateExceptionAnswer.Undo ? null : now;
@@ -110,11 +116,20 @@ public partial class WallUpdateSessionService
         }
     }
 
-    /// <summary>Keep: carried where it was, confirmed. Remove: removed, confirmed. Undo: carried in place, unconfirmed.</summary>
+    /// <summary>
+    /// Keep: carried where it was, confirmed. Remove: removed, confirmed. Undo: carried in place, unconfirmed. SameHold (a
+    /// replaced hold only): carried onto the card's detection, confirmed (<see cref="AnswerSameHold"/>).
+    /// </summary>
     private static async Task AnswerPossiblyRemovedAsync(
         BlocwerkDbContext db, Guid sessionId, WallUpdateException card, UpdateExceptionAnswer answer, Guid userId, DateTimeOffset now)
     {
         var row = await CarryRowAsync(db, sessionId, card.OldHoldId!.Value);
+        if (answer == UpdateExceptionAnswer.SameHold)
+        {
+            AnswerSameHold(row, card, userId, now);
+            return;
+        }
+
         var kind = answer == UpdateExceptionAnswer.Remove ? CarryKind.Removed : CarryKind.Carried;
         if (answer == UpdateExceptionAnswer.Undo)
         {
@@ -126,6 +141,17 @@ public partial class WallUpdateSessionService
             CarryConfirmationPolicy.Apply(row, kind, null, confirmed: true, userId, now);
         }
 
+        row.UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// Same hold (another hold here): the old hold is carried onto the card's detection, confirmed, so it keeps its identity
+    /// and its boulders; the look check keeps the pair together on every re-run (<see cref="UpdateExceptionStatus.SameHold"/>).
+    /// </summary>
+    private static void AnswerSameHold(WallUpdateHoldDecision row, WallUpdateException card, Guid userId, DateTimeOffset now)
+    {
+        var detection = card.StagedHoldId ?? throw new UserFacingException(SameHoldRefused);
+        CarryConfirmationPolicy.Apply(row, CarryKind.Carried, detection, confirmed: true, userId, now);
         row.UpdatedAt = now;
     }
 
