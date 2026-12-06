@@ -62,7 +62,10 @@ public sealed record RefreshVideo(string StoredName, string? FileName, long Size
 /// <param name="Removed">Old holds that will be removed.</param>
 /// <param name="OverlapLinks">Holds linked across neighbouring panels (matches of 90 % or more).</param>
 /// <param name="OverlapsLeftOut">Overlap suggestions below 90 %, left unlinked.</param>
-/// <param name="BouldersOnKeptHolds">Boulders using a hold that was not found again.</param>
+/// <param name="BouldersOnKeptHolds">
+/// Boulders using a hold that was not found again. Most of them stay exactly as they are (the hold is kept in place), so
+/// this is not the number of boulders the update changes: that is <paramref name="BouldersChanging"/>.
+/// </param>
 /// <param name="Panels">The panels that get a new photo, named for people ("Centre panel", "Right panel").</param>
 /// <param name="DroppedByThe3DModel">Of the left-out detections: those the 3D model shows as an existing hold or off the wall.</param>
 /// <param name="NewSeenIn3D">Of the new holds: those the 3D model of this visit also sees.</param>
@@ -95,6 +98,10 @@ public sealed record RefreshVideo(string StoredName, string? FileName, long Size
 /// <param name="BouldersMarkedNotFound">The boulders those holds mark for review.</param>
 /// <param name="NotFoundHolds">Those holds, each with why and with its boulders: the list to work through after the update.</param>
 /// <param name="FullRevision">Set when the wall is started over (it was fully reset): what that does instead of carrying holds.</param>
+/// <param name="BouldersChanging">
+/// Boulders whose holds really change: one of their holds is removed, replaced by another hold, moved, or not found
+/// again and marked for review. Shown as "boulders affected".
+/// </param>
 public sealed record RefreshSummary(
     int Refound,
     int KeptInPlace,
@@ -121,7 +128,8 @@ public sealed record RefreshSummary(
     int NotFoundOnBoulders = 0,
     int BouldersMarkedNotFound = 0,
     IReadOnlyList<NotFoundHoldLine>? NotFoundHolds = null,
-    RefreshFullRevision? FullRevision = null);
+    RefreshFullRevision? FullRevision = null,
+    int BouldersChanging = 0);
 
 /// <summary>What a full revision (the wall was fully reset) does when it is applied; the carry counts are all zero then.</summary>
 /// <param name="Panels">The holds detected on each new panel photo.</param>

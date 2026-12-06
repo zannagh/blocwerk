@@ -50,12 +50,13 @@ public class RefreshFlowTests
     [Fact]
     public void TheNumbers_AreTheFiveOfAnUpdate_OrTheThreeOfStartingOver()
     {
-        var summary = new RefreshSummary(212, 9, 0, 17, 4, 0, 3, 0, 6, ["Centre panel"], ReplacedHolds: 3);
+        // 6 boulders use a kept hold, but only 2 have a hold that really changes: "affected" counts those 2.
+        var summary = new RefreshSummary(212, 9, 0, 17, 4, 0, 3, 0, 6, ["Centre panel"], ReplacedHolds: 3, BouldersChanging: 2);
 
         Assert.Equal(
-            [(212, "found again", false), (17, "new", false), (9, "not found", true), (3, "replaced", true), (6, "boulders affected", true)],
+            [(212, "found again", false), (17, "new", false), (9, "not found", true), (3, "replaced", true), (2, "boulders affected", true)],
             RefreshFlow.Numbers(summary).Select(n => (n.Value, n.Label, n.Attention)));
-        Assert.All(RefreshFlow.Numbers(summary with { KeptInPlace = 0, ReplacedHolds = 0, BouldersOnKeptHolds = 0 }), n => Assert.False(n.Attention));
+        Assert.All(RefreshFlow.Numbers(summary with { KeptInPlace = 0, ReplacedHolds = 0, BouldersChanging = 0 }), n => Assert.False(n.Attention));
 
         var over = summary with { FullRevision = new RefreshFullRevision([new("Centre panel", 40)], 38, 51, ["Crimp line", "Warm-up"]) };
         Assert.Equal([(38, "new holds"), (51, "old holds retired"), (2, "boulders archived")], RefreshFlow.Numbers(over).Select(n => (n.Value, n.Label)));
