@@ -17,7 +17,8 @@ public sealed partial class UpdateReviewService
     /// <summary>A staged photo never changes for its panel row, so its size is read once per process.</summary>
     private static readonly ConcurrentDictionary<Guid, (int Width, int Height)> StagedSizes = new();
 
-    private async Task<UpdateReviewFacts?> ReadFactsAsync(BlocwerkDbContext db, Guid wallId, Guid sessionId, IReadOnlyList<MovedHoldLine>? moves)
+    private async Task<UpdateReviewFacts?> ReadFactsAsync(
+        BlocwerkDbContext db, Guid wallId, Guid sessionId, IReadOnlyList<MovedHoldLine>? moves, IReadOnlyList<Guid>? seenAtSpot)
     {
         var stagedGen = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.CurrentGeneration + 1).FirstAsync();
         var panels = await StagedPanelsAsync(db, wallId, stagedGen);
@@ -54,7 +55,8 @@ public sealed partial class UpdateReviewService
             await UserNamesAsync(db, users),
             matched?.CarriedWarpPositions,
             moves,
-            matched?.SeenAtSpot?.ToHashSet());
+            // The run's summary keeps the set; the match in memory only for a summary made before it was kept.
+            (seenAtSpot ?? matched?.SeenAtSpot)?.ToHashSet());
     }
 
     private static async Task<List<ReviewPanel>> StagedPanelsAsync(BlocwerkDbContext db, Guid wallId, int stagedGen)
@@ -75,15 +77,9 @@ public sealed partial class UpdateReviewService
     {
         var holds = await db.Holds.AsNoTracking()
             .Where(h => h.WallId == wallId && h.Generation == stagedGen && h.WallPanelId != null)
-            .Select(h => new
-            {
-                h.Id, PanelId = h.WallPanelId!.Value, h.X, h.Y, h.Radius, h.Confidence, h.DiscardReason, h.ShapePoints, h.IsVirtual,
-                h.FacetId, h.PlaneAMm, h.PlaneBMm, h.WidthMm, h.HeightMm,
-            })
+            .Select(h => new { h.Id, PanelId = h.WallPanelId!.Value, h.X, h.Y, h.Radius, h.Confidence, h.DiscardReason, h.ShapePoints, h.IsVirtual })
             .ToListAsync();
-        return holds.Select(h => new StagedFact(
-            h.Id, h.PanelId, h.X, h.Y, h.Radius, h.Confidence, h.DiscardReason, h.ShapePoints, h.IsVirtual,
-            h.FacetId, h.PlaneAMm, h.PlaneBMm, h.WidthMm, h.HeightMm)).ToList();
+        return holds.Select(h => new StagedFact(h.Id, h.PanelId, h.X, h.Y, h.Radius, h.Confidence, h.DiscardReason, h.ShapePoints, h.IsVirtual)).ToList();
     }
 
     /// <summary>The old holds with their names and the staged panel at their grid position (a legacy hold without one is the centre's).</summary>

@@ -43,7 +43,8 @@ public sealed partial class UpdateReviewService(
             return null;
         }
 
-        var facts = await ReadFactsAsync(db, refresh.WallId, sessionId, RefreshTimeline.Summary(refresh)?.MovedHolds);
+        var summary = RefreshTimeline.Summary(refresh);
+        var facts = await ReadFactsAsync(db, refresh.WallId, sessionId, summary?.MovedHolds, summary?.SeenAtSpot);
         if (facts is null)
         {
             return null;

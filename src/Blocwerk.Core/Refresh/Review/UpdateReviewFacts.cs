@@ -48,11 +48,10 @@ internal sealed record UpdateReviewFacts(
 /// <summary>One old hold's carry verdict.</summary>
 internal sealed record CarryFact(CarryKind Kind, Guid? PairedHoldId, bool Confirmed, Guid? ConfirmedByUserId);
 
-/// <summary>One staged detection; its place and size on the wall (facet plane, mm) when measured.</summary>
+/// <summary>One staged detection.</summary>
 internal sealed record StagedFact(
     Guid Id, Guid PanelId, double X, double Y, double Radius, double? Confidence, string? DiscardReason,
-    IReadOnlyList<ShapePoint>? ShapePoints, bool IsVirtual,
-    string? FacetId = null, double? PlaneAMm = null, double? PlaneBMm = null, double? WidthMm = null, double? HeightMm = null);
+    IReadOnlyList<ShapePoint>? ShapePoints, bool IsVirtual);
 
 /// <summary>One old hold: its name, and the staged panel at its position (null when that position was not re-shot).</summary>
 internal sealed record OldHoldFact(Guid Id, string? Name, Guid? StagedPanelId, bool OnCentre);

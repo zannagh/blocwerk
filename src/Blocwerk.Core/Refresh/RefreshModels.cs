@@ -106,6 +106,10 @@ public sealed record RefreshVideo(string StoredName, string? FileName, long Size
 /// The published boulders Apply puts in the archive because a hold of theirs is removed ("gone"), kept on the old holds
 /// as history; each distinct, by name. After Apply each can be revised back onto the wall.
 /// </param>
+/// <param name="SeenAtSpot">
+/// The old holds the same-spot rule keeps without a question, as the match found them: the review leaves them out of
+/// "not found". Kept with the summary so the review reads the same set whether or not the match is still in memory.
+/// </param>
 /// <param name="DraftsToArchive">Drafts that go to the archive the same way; counted, never named (they are not public).</param>
 public sealed record RefreshSummary(
     int Refound,
@@ -136,7 +140,8 @@ public sealed record RefreshSummary(
     RefreshFullRevision? FullRevision = null,
     int BouldersChanging = 0,
     IReadOnlyList<BoulderRef>? BouldersToArchive = null,
-    int DraftsToArchive = 0);
+    int DraftsToArchive = 0,
+    IReadOnlyList<Guid>? SeenAtSpot = null);
 
 /// <summary>What a full revision (the wall was fully reset) does when it is applied; the carry counts are all zero then.</summary>
 /// <param name="Panels">The holds detected on each new panel photo.</param>

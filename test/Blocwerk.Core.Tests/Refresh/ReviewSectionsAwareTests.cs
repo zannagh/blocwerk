@@ -11,8 +11,7 @@ namespace Blocwerk.Core.Tests.Refresh;
 
 /// <summary>
 /// The review's sections know about each other: a hold kept without a question (seen at its spot) is not asked as not
-/// found; an open "may have moved" suggestion asks about its old hold and detection together; a hand-placed card covers its
-/// hold on the other panel's photo too.
+/// found; an open "may have moved" suggestion asks about its old hold and detection together; an answered item always shows.
 /// </summary>
 public class ReviewSectionsAwareTests
 {
@@ -20,14 +19,24 @@ public class ReviewSectionsAwareTests
     private static readonly Guid Right = Guid.NewGuid();
 
     [Theory]
-    [InlineData(CarryKind.Carried, false)]
-    [InlineData(CarryKind.Removed, true)]
-    public void AHoldSeenAtItsSpot_IsNotAskedAsNotFound_UnlessSomeoneAnsweredItGone(CarryKind kind, bool listed)
+    [InlineData(CarryKind.Carried, false, false)]
+    [InlineData(CarryKind.Carried, true, true)]
+    [InlineData(CarryKind.Removed, false, true)]
+    public void AHoldSeenAtItsSpot_IsNotAskedAsNotFound_UnlessSomeoneAnsweredIt(CarryKind kind, bool confirmed, bool listed)
     {
         var old = Guid.NewGuid();
-        var facts = Facts([], new() { [old] = new(kind, null, false, null) }, [], [old]) with { SeenAtSpot = new HashSet<Guid> { old } };
+        var facts = Facts([], new() { [old] = new(kind, null, confirmed, null) }, [], [old]) with { SeenAtSpot = new HashSet<Guid> { old } };
 
         Assert.Equal(listed, UpdateReviewBuilder.Build(facts).Any(i => i.Key == $"k-{old}"));
+    }
+
+    [Fact]
+    public void WithoutTheSeenAtSpotSet_EveryNotFoundHoldIsAsked()
+    {
+        // No set known (a summary from before it was kept, and no match in memory): nothing is hidden on a guess.
+        var old = Guid.NewGuid();
+
+        Assert.Contains(UpdateReviewBuilder.Build(Facts([], new() { [old] = new(CarryKind.Carried, null, false, null) }, [], [old])), i => i.Key == $"k-{old}");
     }
 
     [Theory]
@@ -47,22 +56,30 @@ public class ReviewSectionsAwareTests
         Assert.Equal(alone, keys.Contains($"n-{detection.Id}"));
     }
 
-    [Theory]
-    [InlineData(32, 206, 175, false)]
-    [InlineData(32, 490, 100, true)]
-    [InlineData(150, 206, 175, true)]
-    public void AHandPlacedCard_CoversItsHoldOnTheOtherPhoto_ButNotASmallerHoldOnItOrOneFarOff(double apartMm, double cardMm, double otherMm, bool asked)
+    [Fact]
+    public void AnAcceptedMayHaveMovedSuggestion_PairsTheHolds_SoNeitherIsAskedOnItsOwn()
     {
         var old = Guid.NewGuid();
-        var merged = Staged(Right) with { FacetId = "0", PlaneAMm = 1754, PlaneBMm = 1525, WidthMm = cardMm, HeightMm = 113 };
-        var twin = Staged(Centre) with { FacetId = "0", PlaneAMm = 1754 + apartMm, PlaneBMm = 1525, WidthMm = otherMm, HeightMm = 110 };
-        var card = new WallUpdateException { Kind = UpdateExceptionKind.MatchedToHandPlaced, OldHoldId = old, StagedHoldId = merged.Id, PanelId = Right };
+        var detection = Staged(Centre);
+        var move = new RelocationSuggestion(Guid.NewGuid(), old, detection.Id, 0.8, 0.2, true, RelocationProposalStatus.Accepted);
+        var facts = Facts([], new() { [old] = new(CarryKind.Changed, detection.Id, true, null) }, [detection], [old]) with { Relocations = [move] };
 
-        var keys = UpdateReviewBuilder.Build(Facts([card], new() { [old] = new(CarryKind.Carried, merged.Id, false, null) }, [merged, twin], [old]))
-            .Select(i => i.Key).ToList();
+        var keys = UpdateReviewBuilder.Build(facts).Select(i => i.Key).ToList();
 
-        Assert.Contains($"c-{card.Id}", keys);
-        Assert.Equal(asked, keys.Contains($"n-{twin.Id}"));
+        Assert.Equal([$"r-{move.Id}"], keys);
+    }
+
+    [Fact]
+    public void AnItemAlreadyAnswered_IsShownEvenWhileASuggestionCoversIt()
+    {
+        // Answered "gone" before the suggestion came: the answer still applies, so it stays readable and changeable.
+        var old = Guid.NewGuid();
+        var detection = Staged(Centre);
+        var move = new RelocationSuggestion(Guid.NewGuid(), old, detection.Id, 0.8, 0.2, true, RelocationProposalStatus.Pending);
+        var facts = Facts([], new() { [old] = new(CarryKind.Removed, null, true, null) }, [detection], [old]) with { Relocations = [move] };
+
+        var gone = Assert.Single(UpdateReviewBuilder.Build(facts), i => i.Key == $"k-{old}");
+        Assert.Equal(ReviewAnswer.Gone, gone.Answer);
     }
 
     private static StagedFact Staged(Guid panel) => new(Guid.NewGuid(), panel, 0.5, 0.5, 0.02, 0.95, null, null, false);
