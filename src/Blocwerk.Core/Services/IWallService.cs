@@ -209,4 +209,14 @@ public interface IWallService
     /// device — which keeps a tablet from granting itself the capability.
     /// </remarks>
     Task SetKioskKeyboardShortcutsAsync(Guid wallId, bool allowed);
+
+    /// <summary>
+    /// Turns the scan view (scan zoom and 3D magnifier) on or off for this wall's kiosk tablet
+    /// (<c>Wall.ShowScanViewOnKiosk</c>). Requires the caller to be the wall owner or an Admin member.
+    /// </summary>
+    /// <remarks>
+    /// Off by default: the scan imagery is made from the capture video and can show people. A kiosk session cannot call
+    /// it, so a tablet cannot grant itself the imagery.
+    /// </remarks>
+    Task SetKioskScanViewAsync(Guid wallId, bool shown);
 }
