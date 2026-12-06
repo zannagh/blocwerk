@@ -16,8 +16,9 @@ namespace Blocwerk.Core.Refresh;
 /// <summary>
 /// The last matched session per wall update, so the summary after a review answer does not run the matcher again (that
 /// took ~50 s per answer on a big wall). The matcher reads only the holds, the panels, the wall's generation and the
-/// session's unaligned panels; an answer changes none of them. Every lookup fingerprints exactly those inputs, so an
-/// edit anywhere (a touch-up, the wall editor, another staging) is a miss and the matcher runs as before. Only the
+/// session's unaligned panels; an answer changes none of them, except "same hold" on a replaced hold, which the look
+/// check reads back (its pair stays paired). Every lookup fingerprints exactly those inputs, so an edit anywhere (a
+/// touch-up, the wall editor, another staging, a "same hold" answer) is a miss and the matcher runs as before. Only the
 /// preview uses it: Apply always matches afresh and compares the confirmed version. One entry per wall, per process
 /// (the app runs as one instance).
 /// </summary>
@@ -108,6 +109,13 @@ public sealed class MatchedSessionCache
         var carry = string.Join(',', (session?.UnalignedCarryPanelIds ?? []).Order());
         var overlap = string.Join(',', (session?.UnalignedOverlapPanelIds ?? []).Order());
         text.Append(CultureInfo.InvariantCulture, $"s:{session?.Id}:{session?.FullRevision}:{carry}:{overlap}\n");
+        var sameHold = session is null
+            ? []
+            : await db.WallUpdateExceptions.AsNoTracking()
+                .Where(e => e.SessionId == session.Id && e.Status == Enums.UpdateExceptionStatus.SameHold)
+                .Select(e => e.Id)
+                .ToListAsync();
+        text.Append(CultureInfo.InvariantCulture, $"same:{string.Join(',', sameHold.Order())}\n");
         text.Append(await GeometryAsync(db, wallId));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())), 0, 16);
     }
