@@ -34,11 +34,21 @@ internal static class ReviewCopy
         ReviewGroup.PossiblyRemoved => $"The new photo shows bare wall where {Hold(item)} was. Is it still there?",
         ReviewGroup.Conflicting3D => "The photo check left this detection out, but the 3D model sees a hold here. Is it a hold?",
         ReviewGroup.NotFound => $"{Capital(Hold(item))} was not found on the new photo. Is it still on the wall?",
-        ReviewGroup.LeftOut => $"Left out: {LookOverCopy.DiscardReason(item.Reason)}. Is it a hold?",
+        ReviewGroup.LeftOut => "The update left this detection out. Is it a hold?",
         ReviewGroup.NewHold => "Found on the new photo, not on the old one. Is it a hold?",
         _ when IsMeasured(item) => $"Did {Hold(item)} move? It was measured at a new spot: {item.Reason}.",
         _ => $"Did {Hold(item)} move to this spot?",
     };
+
+    /// <summary>
+    /// A left-out detection's skip reason on its own line, with the detector's confidence (D-2026-12-06i): why the update
+    /// left it out, readable at a glance in the deck and the list. Null for every other item.
+    /// </summary>
+    public static string? SkipLine(ReviewItem item) =>
+        item.Group != ReviewGroup.LeftOut ? null
+        : $"Skipped because {LookOverCopy.DiscardReason(item.Reason)}"
+          + (item.Confidence is { } c ? $" · detector confidence {c:0.00}" : string.Empty)
+          + (item.LeavesFinding ? " · may be a missed hold" : string.Empty);
 
     /// <summary>What happens when nobody answers, under the question.</summary>
     public static string WhenLeftAlone(ReviewItem item) => item.Group switch
