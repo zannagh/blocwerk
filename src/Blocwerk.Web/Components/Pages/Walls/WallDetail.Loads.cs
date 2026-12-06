@@ -4,8 +4,8 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
-using Blocwerk.Core.HoldLinks;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Components.Shared;
 
 namespace Blocwerk.Web.Components.Pages.Walls;
 
@@ -98,14 +98,11 @@ public partial class WallDetail
             return;
         }
 
-        var panelGeneration = _livePanels.ToDictionary(p => p.Id, p => p.Generation);
-        var panelOf = _holds
-            .Where(h => h.WallPanelId is { } panelId && panelGeneration.TryGetValue(panelId, out var generation) && h.Generation == generation)
-            .ToDictionary(h => h.Id, h => h.WallPanelId!.Value);
+        var panelOf = PanelLinkOverview.LivePanelOf(_livePanels, _holds);
         _holdLinkCount = _holdLinks.Count(l => panelOf.ContainsKey(l.HoldAId) && panelOf.ContainsKey(l.HoldBId));
 
         // Links from before the one-link-per-photo rule can tie a hold to two holds of one photo: ask for a repair.
-        _doubleLinkedHoldCount = HoldLinkDoubles.Find(_holdLinks, panelOf).Count;
+        _doubleLinkedHoldCount = PanelLinkOverview.WallDoubles(_canEditHolds, _livePanels, _holds, _holdLinks);
     }
 
     // Live holds linked to more than one hold of one other panel photo (the repair card).
