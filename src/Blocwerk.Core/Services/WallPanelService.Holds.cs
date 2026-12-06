@@ -110,6 +110,9 @@ public partial class WallPanelService
         db.CurrentUserId = user.Id;
         await WallAdminGuard.EnsureWallEditorAsync(db, wallId, user.Id, CancellationToken.None);
 
+        // One writer of the wall's links at a time: two links made at once must not both pass the check below.
+        using var holdWrite = await WallHoldWriteLock.AcquireAsync(wallId);
+
         // Both holds must exist on this wall — and, to be a cross-panel seam link, sit on two
         // different panels. One query, then validate before touching anything.
         var holds = await db.Holds

@@ -42,6 +42,73 @@ public class HoldLinkOnePerPanelTests
     public async Task Promote_CarriedLinkClashingWithTheUpdatesLink_BecomesALookOverCard()
     {
         using var h = new WallTestHarness();
+        var (stagedCentre, stagedTwin, otherHold) = await PromoteWithClashAsync(h);
+
+        await using var db = h.CreateContext();
+        var link = await db.HoldLinks.SingleAsync(l => l.WallId == h.WallId);
+        Assert.Equal((stagedCentre, otherHold), (link.HoldAId, link.HoldBId));
+        var card = await db.WallLookOverFindings.SingleAsync(f => f.WallId == h.WallId && f.Kind == LookOverFindingKind.UnsureLink);
+        Assert.Equal((otherHold, stagedCentre, stagedTwin), (card.HoldId, card.OtherHoldId, card.DroppedLinkHoldId));
+    }
+
+    [Fact]
+    public async Task TwoHolds_OnTheCard_TakesTheKeptLinkApart_AndRestoresTheDroppedOne()
+    {
+        using var h = new WallTestHarness();
+        var (stagedCentre, stagedTwin, _) = await PromoteWithClashAsync(h);
+        var lookOver = LookOver.LookOverFixture.Service(h);
+        var card = Assert.Single(await lookOver.ListAsync(h.WallId), f => f.Kind == LookOverFindingKind.UnsureLink);
+
+        await lookOver.AnswerAsync(h.WallId, card.Id, LookOverAnswer.Unlink, []);
+
+        await using var db = h.CreateContext();
+        var link = await db.HoldLinks.SingleAsync(l => l.WallId == h.WallId);
+        Assert.Equal(new HashSet<Guid> { stagedCentre, stagedTwin }, new HashSet<Guid> { link.HoldAId, link.HoldBId });
+    }
+
+    [Fact]
+    public async Task Promote_TheUpdatesOwnSecondLinkToOnePanel_IsLeftOut_AndAskedAbout()
+    {
+        using var h = new WallTestHarness();
+        var oldCentre = (await h.SeedWallAsync(holdCount: 1))[0];
+        var centre = await AddPanelAsync(h, col: 0, staged: true);
+        var stagedCentre = await AddHoldAsync(h, centre, generation: 1);
+        var neighbour = await AddPanelAsync(h, col: 1, staged: true);
+        var sure = await AddHoldAsync(h, neighbour, generation: 1);
+        var unsure = await AddHoldAsync(h, neighbour, generation: 1);
+
+        // The unsure pair comes first in the decisions; the sure one still wins.
+        await BigUpdate(h).PromoteAsync(h.WallId, new BigUpdateConfirmation(
+            [new CarryoverDecision(oldCentre.Id, CarryKind.Carried, stagedCentre)],
+            [],
+            [],
+            [new NeighbourLinkSet(neighbour, [new ConfirmedLink(stagedCentre, unsure, false, Unsure: true), new ConfirmedLink(stagedCentre, sure, false)], [])]));
+
+        await using var db = h.CreateContext();
+        var link = await db.HoldLinks.SingleAsync(l => l.WallId == h.WallId);
+        Assert.Equal((stagedCentre, sure), (link.HoldAId, link.HoldBId));
+        var card = await db.WallLookOverFindings.SingleAsync(f => f.WallId == h.WallId && f.Kind == LookOverFindingKind.UnsureLink);
+        Assert.Equal((sure, stagedCentre, unsure), (card.HoldId, card.OtherHoldId, card.DroppedLinkHoldId));
+    }
+
+    [Fact]
+    public async Task SavingAPanel_ThatPairsAHoldTwice_IsRefused()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var centre = Guid.NewGuid();
+        var links = new List<ConfirmedLink> { new(centre, Guid.NewGuid(), false), new(centre, Guid.NewGuid(), false) };
+
+        await Assert.ThrowsAsync<UserFacingException>(() => WallUpdateSessionFixture.Sessions(h)
+            .SaveNeighbourLinkSetAsync(h.WallId, new NeighbourLinkSet(Guid.NewGuid(), links, [])));
+    }
+
+    /// <summary>
+    /// An old centre hold linked to an old neighbour hold; the update carries both and links the centre hold to ANOTHER
+    /// hold of the neighbour photo than the old link's carried end.
+    /// </summary>
+    private static async Task<(Guid StagedCentre, Guid StagedTwin, Guid OtherHold)> PromoteWithClashAsync(WallTestHarness h)
+    {
         var oldCentre = (await h.SeedWallAsync(holdCount: 1))[0];
         var oldPanel = await AddPanelAsync(h, col: 1, staged: false);
         var oldNeighbour = await AddHoldAsync(h, oldPanel, generation: 0);
@@ -56,22 +123,16 @@ public class HoldLinkOnePerPanelTests
         var neighbour = await AddPanelAsync(h, col: 1, staged: true);
         var stagedTwin = await AddHoldAsync(h, neighbour, generation: 1);
         var otherHold = await AddHoldAsync(h, neighbour, generation: 1);
-        var service = new WallBigUpdateService(
-            h.DbContextFactory, h.CurrentUser, h.HoldDetection, Substitute.For<IHoldOverlapMatcher>(), NullLogger<WallBigUpdateService>.Instance);
-
-        // The update links the centre hold to ANOTHER hold of the neighbour photo than the old link's carried end.
-        await service.PromoteAsync(h.WallId, new BigUpdateConfirmation(
+        await BigUpdate(h).PromoteAsync(h.WallId, new BigUpdateConfirmation(
             [new CarryoverDecision(oldCentre.Id, CarryKind.Carried, stagedCentre), new CarryoverDecision(oldNeighbour, CarryKind.Carried, stagedTwin)],
             [],
             [],
             [new NeighbourLinkSet(neighbour, [new ConfirmedLink(stagedCentre, otherHold, false)], [])]));
-
-        await using var check = h.CreateContext();
-        var link = await check.HoldLinks.SingleAsync(l => l.WallId == h.WallId);
-        Assert.Equal((stagedCentre, otherHold), (link.HoldAId, link.HoldBId));
-        var card = await check.WallLookOverFindings.SingleAsync(f => f.WallId == h.WallId && f.Kind == LookOverFindingKind.UnsureLink);
-        Assert.Equal((otherHold, stagedCentre), (card.HoldId, card.OtherHoldId));
+        return (stagedCentre, stagedTwin, otherHold);
     }
+
+    private static WallBigUpdateService BigUpdate(WallTestHarness h) =>
+        new(h.DbContextFactory, h.CurrentUser, h.HoldDetection, Substitute.For<IHoldOverlapMatcher>(), NullLogger<WallBigUpdateService>.Instance);
 
     private static async Task<Guid> AddPanelAsync(WallTestHarness h, int col, bool staged, int generation = 1)
     {

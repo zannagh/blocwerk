@@ -113,7 +113,8 @@ public partial class PanelOverlapStepper
     /// <summary>
     /// Records a free-form neighbour-hold ↔ new-hold pair the matcher never proposed, then clears the
     /// two selections so the user can pair more. Reuses the same "one new hold, one link" guard as the
-    /// proposal steps and dedupes against links already marked manually.
+    /// proposal steps, refuses a neighbour hold that is already paired, and dedupes against links already
+    /// marked manually.
     /// </summary>
     private async Task MarkManualOverlap()
     {
@@ -131,6 +132,12 @@ public partial class PanelOverlapStepper
         if (_manualLinks.Any(l => l.NeighborHoldId == left && l.NewHoldId == right))
         {
             _warning = "Those two holds are already marked as overlapping.";
+            return;
+        }
+
+        if (IsNeighbourHoldTaken(left))
+        {
+            _warning = "That neighbour hold is already linked to another new hold — pick a different one.";
             return;
         }
 
@@ -153,4 +160,9 @@ public partial class PanelOverlapStepper
 
         return _manualLinks.Any(l => l.NewHoldId == newHoldId);
     }
+
+    /// <summary>A neighbour hold is the same as at most one hold of the new photo: one link per hold and photo.</summary>
+    private bool IsNeighbourHoldTaken(Guid neighbourHoldId) =>
+        _decisions.Any(d => d is { } link && link.NeighborHoldId == neighbourHoldId)
+        || _manualLinks.Any(l => l.NeighborHoldId == neighbourHoldId);
 }

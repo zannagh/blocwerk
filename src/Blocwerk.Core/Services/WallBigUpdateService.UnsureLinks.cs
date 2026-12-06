@@ -5,6 +5,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.HoldLinks;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -18,43 +19,69 @@ public partial class WallBigUpdateService
     /// <summary>
     /// One <see cref="LookOverFindingKind.UnsureLink"/> finding per unsure link the promote added (read from the change
     /// tracker before it saves): about the neighbour panel's hold, with the centre hold as the other one. A link the
-    /// carry kept over a clashing older one (<paramref name="clashKept"/>) is asked about the same way, once.
+    /// update kept over one it left out (<paramref name="clashes"/>) is asked about the same way, once, and its card
+    /// remembers the hold of the dropped link, so "two holds" links that one again.
     /// </summary>
     /// <param name="db">The promote's context.</param>
     /// <param name="wallId">The wall.</param>
     /// <param name="confirmation">The decisions the promote applied.</param>
-    /// <param name="clashKept">The links this update made that an older link clashed with, centre hold first.</param>
+    /// <param name="clashes">The links this update kept over a clashing one.</param>
     /// <returns>The findings, not added to the context yet.</returns>
     internal static List<WallLookOverFinding> UnsureLinkFindings(
-        BlocwerkDbContext db, Guid wallId, BigUpdateConfirmation confirmation, IReadOnlyCollection<(Guid A, Guid B)> clashKept)
+        BlocwerkDbContext db, Guid wallId, BigUpdateConfirmation confirmation, IReadOnlyCollection<LinkClashCard> clashes)
     {
         var added = db.HoldLinks.Local
             .Where(l => l.WallId == wallId && db.Entry(l).State == EntityState.Added)
             .Select(l => (l.HoldAId, l.HoldBId))
             .ToHashSet();
         var holds = db.Holds.Local.Where(h => h.WallId == wallId).GroupBy(h => h.Id).ToDictionary(g => g.Key, g => g.First());
-        var findings = new List<WallLookOverFinding>();
-        var asked = new HashSet<(Guid, Guid)>();
+        var asked = new Dictionary<(Guid, Guid), WallLookOverFinding>();
         foreach (var set in confirmation.Neighbours)
         {
             foreach (var link in set.Links.Where(l => l.Unsure && added.Contains((l.NeighborHoldId, l.NewHoldId))))
             {
-                if (holds.TryGetValue(link.NewHoldId, out var hold) && asked.Add((link.NeighborHoldId, link.NewHoldId)))
+                if (holds.TryGetValue(link.NewHoldId, out var hold))
                 {
-                    findings.Add(Finding(hold, link.NeighborHoldId, set.PanelId));
+                    asked.TryAdd((link.NeighborHoldId, link.NewHoldId), Finding(hold, link.NeighborHoldId, set.PanelId));
                 }
             }
         }
 
-        foreach (var (centre, neighbour) in clashKept.Where(l => added.Contains(l)))
+        foreach (var clash in clashes)
         {
-            if (holds.TryGetValue(neighbour, out var hold) && hold.WallPanelId is { } panel && asked.Add((centre, neighbour)))
+            if (asked.TryGetValue(clash.Kept, out var finding) || ClashFinding(holds, clash) is not { } made)
             {
-                findings.Add(Finding(hold, centre, panel));
+                if (finding is not null)
+                {
+                    finding.DroppedLinkHoldId ??= clash.DroppedHoldId;
+                }
+
+                continue;
             }
+
+            asked[clash.Kept] = made;
         }
 
-        return findings;
+        return asked.Values.ToList();
+    }
+
+    /// <summary>The card about a kept link: on whichever end the promote tracks (the second first), null when neither.</summary>
+    private static WallLookOverFinding? ClashFinding(Dictionary<Guid, Hold> holds, LinkClashCard clash)
+    {
+        var other = clash.Kept.A;
+        if (!holds.TryGetValue(clash.Kept.B, out var hold) && holds.TryGetValue(clash.Kept.A, out hold))
+        {
+            other = clash.Kept.B;
+        }
+
+        if (hold?.WallPanelId is not { } panel)
+        {
+            return null;
+        }
+
+        var finding = Finding(hold, other, panel);
+        finding.DroppedLinkHoldId = clash.DroppedHoldId;
+        return finding;
     }
 
     private static WallLookOverFinding Finding(Hold hold, Guid other, Guid panelId) => new()

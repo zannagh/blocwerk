@@ -1,6 +1,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.HoldLinks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -16,6 +17,13 @@ public partial class WallUpdateSessionService
     /// <inheritdoc/>
     public async Task SaveNeighbourLinkSetAsync(Guid wallId, NeighbourLinkSet linkSet, Guid? expectedSessionId = null)
     {
+        // A person's pairing; automatic defaults are left to the promote, which asks about such a pair instead.
+        if (HoldLinkClash.PairsAHoldTwice(linkSet.Links))
+        {
+            throw new UserFacingException(
+                "A hold is paired with two holds on the other photo. A hold can be the same as only one hold there: undo one of the pairs.");
+        }
+
         var user = await currentUserService.GetCurrentUserAsync();
         await using var db = await dbContextFactory.CreateDbContextAsync();
         db.CurrentUserId = user.Id;
