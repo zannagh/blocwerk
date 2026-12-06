@@ -8,6 +8,55 @@ const SOURCE = fs.readFileSync(new URL('../../src/Blocwerk.Web/wwwroot/js/scan-l
 const VIEW = { panels: [{ panelId: 'p1', camera: {} }, { panelId: 'p2', camera: null }], mesh: {} };
 const POINT = { fx: 0.5, fy: 0.25, photoWidth: 2000, x: 100, y: 100 };
 
+/** An affine matrix as SVGMatrix has it: x' = a x + c y + e, y' = b x + d y + f. */
+function matrix(a, b, c, d, e, f) {
+    return {
+        a, b, c, d, e, f,
+        multiply: m => matrix(a * m.a + c * m.b, b * m.a + d * m.b, a * m.c + c * m.d, b * m.c + d * m.d, a * m.e + c * m.f + e, b * m.e + d * m.f + f),
+        inverse: () => {
+            const det = a * d - b * c;
+            return matrix(d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det);
+        },
+    };
+}
+
+/** A drawn shape: closed rings walked like getPointAtLength walks a path; a new ring is a move, of no length. */
+function shape(rings, style, inBadge = false) {
+    const segments = rings.flatMap(r => r.map((p, i) => [p, r[(i + 1) % r.length]]));
+    const lengths = segments.map(([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]));
+    return {
+        style,
+        closest: () => (inBadge ? {} : null),
+        getScreenCTM: () => SCREEN,
+        getTotalLength: () => lengths.reduce((x, y) => x + y, 0),
+        getPointAtLength: at => {
+            for (let i = 0; i < segments.length; i++) {
+                if (at <= lengths[i] || i === segments.length - 1) {
+                    const [p, q] = segments[i], k = Math.min(1, at / lengths[i]);
+                    return { x: p[0] + (q[0] - p[0]) * k, y: p[1] + (q[1] - p[1]) * k };
+                }
+
+                at -= lengths[i];
+            }
+        },
+    };
+}
+
+// The overlay drawn 4 screen px per overlay unit, from (10, 20) on the screen.
+const SCREEN = matrix(4, 0, 0, 4, 10, 20);
+const SHINE = {
+    stroke: 'rgb(30, 120, 255)', fill: 'none', strokeWidth: '11px', strokeOpacity: '0.38', fillOpacity: '1', opacity: '1',
+    vectorEffect: 'non-scaling-stroke', strokeDasharray: 'none', filter: 'blur(2px)', display: 'inline', visibility: 'visible',
+};
+
+function overlayPage(shapes) {
+    const p = page({ overlay: true });
+    const svg = { getScreenCTM: () => SCREEN, querySelectorAll: () => shapes };
+    shapes.forEach(s => { s.parentNode = svg; });
+    const editor = { dataset: { lensOverlay: 'true' }, querySelector: selector => (selector === 'svg.hold-overlay' ? svg : null) };
+    return { p, editor };
+}
+
 function page({ layer = { bwLens: '/api/walls/w/scan-view', bwLensPanel: 'p1', bwScan: '{"width":4000,"height":3000}' }, overlay, found = true, status = 200 } = {}) {
     const timers = new Map();
     let next = 0;
@@ -15,7 +64,7 @@ function page({ layer = { bwLens: '/api/walls/w/scan-view', bwLensPanel: 'p1', b
     const canvas = { classList: { add() {}, remove() {} }, remove() { calls.removed = true; } };
     const window = {};
     vm.runInNewContext(SOURCE, {
-        window, URL, console: { warn() {} }, document: { currentScript: { src: 'https://x/js/scan-lens-hook.js' } },
+        window, URL, getComputedStyle: node => node.style || { opacity: '1' }, console: { warn() {} }, document: { currentScript: { src: 'https://x/js/scan-lens-hook.js' } },
         setTimeout: (run, ms) => { timers.set(++next, { run, ms }); return next; },
         clearTimeout: id => timers.delete(id),
         requestAnimationFrame: run => run(),
@@ -84,12 +133,27 @@ test('letting go removes the picture and later frees its memory', async () => {
 });
 
 test('no scan on the wall: nothing is asked for and the magnifier is as before', async () => {
-    for (const p of [page({ layer: null }), page({ overlay: true })]) {
-        p.open();
-        await p.run(200);
-        assert.equal(p.calls.fetches.length, 0);
-        assert.equal(p.lens.move(POINT), false);
-    }
+    const p = page({ layer: null });
+    p.open();
+    await p.run(200);
+    assert.equal(p.calls.fetches.length, 0);
+    assert.equal(p.lens.move(POINT), false);
+});
+
+test('a boulder page shows the 3D picture too, and hands it the marks with their stroke unit', async () => {
+    const p = page({ overlay: true });
+    const photoMarks = { style: { visibility: '' } };
+    p.element.querySelector = selector => (selector === 'svg.hold-overlay' ? photoMarks : null);
+    p.open();
+    await p.run(200);
+    assert.equal(photoMarks.style.visibility, 'hidden');
+    p.lens.close();
+    assert.equal(photoMarks.style.visibility, '');
+    p.open();
+    await p.run(200);
+    assert.equal(p.calls.shows.length, 2);
+    assert.equal(p.calls.shows[1].marks.length, 0);
+    assert.equal(p.calls.shows[1].unit, 140 / 280 * 4000 / 100);
 });
 
 test('a panel without a camera, a refusal and a point without mesh stay a photo', async () => {
@@ -109,4 +173,33 @@ test('on a cropped photo the press point is read in the photo the scan was made 
     assert.equal(p.calls.shows[0].px, 3000);
     assert.equal(p.calls.shows[0].py, 1125);
     assert.equal(p.calls.shows[0].span, 140);
+});
+
+test('the marks are read from the overlay into photo pixels of a cropped panel, with their stroke', () => {
+    const outer = [[10, 10], [20, 10], [20, 20], [10, 20]], hole = [[14, 14], [16, 14], [16, 16], [14, 16]];
+    const { p, editor } = overlayPage([
+        shape([outer, hole], SHINE),
+        shape([outer], { ...SHINE, filter: 'none' }, true),          // a heat badge: not a mark
+        shape([outer], { ...SHINE, stroke: 'none', filter: 'none' }), // draws nothing
+    ]);
+    const marks = p.lens.marksOf(editor, { width: 4000, height: 3000, crop: [0.5, 0.25, 0.5, 0.5] });
+
+    assert.equal(marks.length, 1);
+    const [mark] = marks;
+    assert.equal(mark.stroke, 'rgb(30, 120, 255)');
+    assert.equal(mark.width, 11);
+    assert.equal(mark.strokeOpacity, 0.38);
+    assert.equal(mark.scales, false);
+    assert.equal(mark.blur, 2);
+    // The hole is its own ring, not joined to the outline.
+    assert.equal(mark.rings.length, 2);
+    // Overlay (10, 10) on the panel's half of the photo: (0.5 + 0.1 * 0.5) * 4000, (0.25 + 0.1 * 0.5) * 3000.
+    assert.deepEqual(Array.from(mark.rings[0][0], v => Math.round(v)), [2200, 900]);
+    const xs = mark.rings[1].map(q => q[0]);
+    assert.ok(Math.min(...xs) >= 2279 && Math.max(...xs) <= 2321);
+});
+
+test('off a boulder page there are no marks', () => {
+    const p = page();
+    assert.equal(p.lens.marksOf({ dataset: {}, querySelector: () => null }, { width: 4000, height: 3000 }).length, 0);
 });
