@@ -34,7 +34,7 @@ internal static class ReviewCopy
         ReviewGroup.PossiblyRemoved => $"The new photo shows bare wall where {Hold(item)} was. Is it still there?",
         ReviewGroup.Conflicting3D => "The photo check left this detection out, but the 3D model sees a hold here. Is it a hold?",
         ReviewGroup.NotFound => $"{Capital(Hold(item))} was not found on the new photo. Is it still on the wall?",
-        ReviewGroup.LeftOut => $"Left out: {LookOverCopy.DiscardReason(item.Reason)}. Is it a hold?",
+        ReviewGroup.LeftOut => "The update left this detection out. Is it a hold?",
         ReviewGroup.NewHold => "Found on the new photo, not on the old one. Is it a hold?",
         _ when IsMeasured(item) => $"Did {Hold(item)} move? It was measured at a new spot: {item.Reason}.",
         _ => $"Did {Hold(item)} move to this spot?",
