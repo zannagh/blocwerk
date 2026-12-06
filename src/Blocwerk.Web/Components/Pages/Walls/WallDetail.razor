@@ -1269,7 +1269,7 @@ else
         _activeCache = ApplySort(ApplyFilters(VisibleItems()))
             .OrderBy(i => i.Boulder.IsHistoric)
             .ToList();
-        _archivedCache = Blocwerk.Web.State.ArchiveOrder.LatestFirst(
+        _archivedCache = Blocwerk.Core.Helpers.ArchiveOrder.LatestFirst(
             ApplySort(ApplyFilters(_items.Where(i => i.Boulder.IsArchived && FamilyRows.ContainsKey(i.Boulder.Id)))),
             i => i.Boulder.ArchivedAt,
             i => i.Boulder.Generation).ToList();

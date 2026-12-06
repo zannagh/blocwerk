@@ -301,6 +301,7 @@ public partial class WallBigUpdateService
             b.NeedsReview = false;
             b.IsArchived = true;
             b.ArchivedAt = now;
+            b.ArchivedByUpdate = true;
         }
     }
 

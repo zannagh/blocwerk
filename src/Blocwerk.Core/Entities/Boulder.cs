@@ -90,6 +90,12 @@ public class Boulder
     public DateTimeOffset? ArchivedAt { get; set; }
 
     /// <summary>
+    /// True when an update put the boulder in the archive (a hold of it was gone, or the wall was started over), not a
+    /// person: a revision onto the current holds then brings it back out. A boulder archived by hand stays archived.
+    /// </summary>
+    public bool ArchivedByUpdate { get; set; }
+
+    /// <summary>
     /// The style tags the boulder carries, any combination. Stays on the same row through revisions, so a boulder
     /// keeps its tags in every generation.
     /// </summary>

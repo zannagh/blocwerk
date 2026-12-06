@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Blocwerk.Core.Migrations
 {
     [DbContext(typeof(BlocwerkDbContext))]
-    [Migration("20261206152536_AddBoulderArchivedAt")]
+    [Migration("20261206155934_AddBoulderArchivedAt")]
     partial class AddBoulderArchivedAt
     {
         /// <inheritdoc />
@@ -386,6 +386,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<DateTimeOffset?>("ArchivedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("ArchivedByUpdate")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
