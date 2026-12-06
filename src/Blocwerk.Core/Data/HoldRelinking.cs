@@ -67,32 +67,6 @@ internal static class HoldRelinking
     }
 
     /// <summary>
-    /// Refuses the merge when a link of the duplicate, moved onto the survivor, would sit next to a link the survivor has
-    /// to another hold on the same photo (<see cref="HoldLinkClash"/>). Links the duplicate already had to two holds of
-    /// one photo before do not count: the merge moves them, it does not make them.
-    /// </summary>
-    private static async Task EnsureNoSecondLinkAsync(
-        BlocwerkDbContext db, Guid survivorHoldId, Guid duplicateHoldId, List<HoldLink> survivorLinks, List<HoldLink> duplicateLinks, CancellationToken ct)
-    {
-        if (survivorLinks.Count == 0 || duplicateLinks.Count == 0)
-        {
-            return;
-        }
-
-        var own = survivorLinks.Select(l => (A: l.HoldAId, B: l.HoldBId)).ToList();
-        var others = duplicateLinks.Select(l => l.HoldAId == duplicateHoldId ? l.HoldBId : l.HoldAId)
-            .Where(o => o != survivorHoldId)
-            .ToList();
-        var panelOf = await HoldLinkClash.PanelsAsync(db, own.SelectMany(l => new[] { l.A, l.B }).Concat(others).Append(survivorHoldId), ct);
-        if (others.Any(o => HoldLinkClash.Find(own, panelOf, survivorHoldId, o) is not null))
-        {
-            throw new UserFacingException(
-                "Both holds are linked to different holds on another photo, so the merged hold would be linked to two holds there. "
-                + "Take one of those links apart first, then merge.");
-        }
-    }
-
-    /// <summary>
     /// Re-points every <see cref="HoldGenerationLink"/> off the duplicate onto the survivor. These rows
     /// are cross-generation lineage ("this gen-N hold became that gen-N+1 hold"), the only record of
     /// where a carried-forward hold came from, so they are preserved rather than deleted: a predecessor
@@ -140,6 +114,32 @@ internal static class HoldRelinking
 
             link.OldHoldId = oldHoldId;
             link.NewHoldId = newHoldId;
+        }
+    }
+
+    /// <summary>
+    /// Refuses the merge when a link of the duplicate, moved onto the survivor, would sit next to a link the survivor has
+    /// to another hold on the same photo (<see cref="HoldLinkClash"/>). Links the duplicate already had to two holds of
+    /// one photo before do not count: the merge moves them, it does not make them.
+    /// </summary>
+    private static async Task EnsureNoSecondLinkAsync(
+        BlocwerkDbContext db, Guid survivorHoldId, Guid duplicateHoldId, List<HoldLink> survivorLinks, List<HoldLink> duplicateLinks, CancellationToken ct)
+    {
+        if (survivorLinks.Count == 0 || duplicateLinks.Count == 0)
+        {
+            return;
+        }
+
+        var own = survivorLinks.Select(l => (A: l.HoldAId, B: l.HoldBId)).ToList();
+        var others = duplicateLinks.Select(l => l.HoldAId == duplicateHoldId ? l.HoldBId : l.HoldAId)
+            .Where(o => o != survivorHoldId)
+            .ToList();
+        var panelOf = await HoldLinkClash.PanelsAsync(db, own.SelectMany(l => new[] { l.A, l.B }).Concat(others).Append(survivorHoldId), ct);
+        if (others.Any(o => HoldLinkClash.Find(own, panelOf, survivorHoldId, o) is not null))
+        {
+            throw new UserFacingException(
+                "Both holds are linked to different holds on another photo, so the merged hold would be linked to two holds there. "
+                + "Take one of those links apart first, then merge.");
         }
     }
 

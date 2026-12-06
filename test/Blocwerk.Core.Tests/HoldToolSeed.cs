@@ -21,6 +21,16 @@ internal static class HoldToolSeed
         return hold.Id;
     }
 
+    /// <summary>Adds a live panel photo at (<paramref name="col"/>, 0).</summary>
+    public static async Task<Guid> PanelAsync(WallTestHarness h, int col)
+    {
+        await using var db = h.CreateContext();
+        var panel = new WallPanel { WallId = h.WallId, Col = col, Row = 0, Generation = 1, Photo = [1, 2, 3] };
+        db.WallPanels.Add(panel);
+        await db.SaveChangesAsync();
+        return panel.Id;
+    }
+
     /// <summary>Records "<paramref name="oldId"/> became <paramref name="newId"/>".</summary>
     public static async Task LineageAsync(WallTestHarness h, Guid oldId, Guid newId)
     {
