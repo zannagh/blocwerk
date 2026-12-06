@@ -179,7 +179,7 @@ public partial class WallBigUpdateService
     private static Dictionary<Guid, ScanSpot> OldSpots(IEnumerable<Hold> holds) =>
         holds.Where(h => h is { FacetId: not null, PlaneAMm: not null, PlaneBMm: not null }).DistinctBy(h => h.Id).ToDictionary(
             h => h.Id,
-            h => new ScanSpot(h.WallPanelId, h.FacetId, h.PlaneAMm!.Value, h.PlaneBMm!.Value, h is { WidthMm: { } w, HeightMm: { } t } ? Math.Max(w, t) / 2 : null));
+            h => new ScanSpot(h.WallPanelId, h.FacetId, h.PlaneAMm!.Value, h.PlaneBMm!.Value, ScanHoldSize.Old(h.WidthMm, h.HeightMm)));
 
     private static Dictionary<Guid, ScanSpot> NewSpots(IEnumerable<Hold> holds, IReadOnlyDictionary<Guid, (int Width, int Height)> sizes)
     {
@@ -190,8 +190,9 @@ public partial class WallBigUpdateService
             var size = sizes.TryGetValue(panel.Key, out var s) ? s : (Width: 1, Height: 1);
             foreach (var h in panel)
             {
-                spots[h.Id] = new ScanSpot(
-                    panel.Key, h.FacetId, h.PlaneAMm!.Value, h.PlaneBMm!.Value, map.HalfMm(h.FacetId, h.X, h.Y, h.Radius, size.Width, size.Height));
+                // Like with like: the detection's outline as the old hold's; its circle on the photo only without an outline.
+                var half = ScanHoldSize.New(h.WidthMm, h.HeightMm, () => map.HalfMm(h.FacetId, h.X, h.Y, h.Radius, size.Width, size.Height));
+                spots[h.Id] = new ScanSpot(panel.Key, h.FacetId, h.PlaneAMm!.Value, h.PlaneBMm!.Value, half);
             }
         }
 
