@@ -35,6 +35,8 @@ internal sealed record WallPageSnapshot
 
     public required int HoldLinkCount { get; init; }
 
+    public required int DoubleLinkedHoldCount { get; init; }
+
     public required bool IsAdmin { get; init; }
 
     public required bool IsModerator { get; init; }

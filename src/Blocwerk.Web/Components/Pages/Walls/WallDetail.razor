@@ -728,6 +728,11 @@ else
                        twin expansion for every boulder that spans two panels — which is exactly what
                        happened in production. Say the state out loud on the wall page instead, with a
                        way in. Editors only; the tool re-checks the role on the server anyway. *@
+                    @if (_canEditHolds && _doubleLinkedHoldCount > 0)
+                    {
+                        <HoldLinkRepairCard Count="_doubleLinkedHoldCount" OnOpen="OpenLinkTool" />
+                    }
+
                     @if (_canEditHolds && _livePanels.Count >= 2 && !_linksFinalized)
                     {
                         <div class="panel-link-callout @(_holdLinkCount == 0 ? "warn" : "")">

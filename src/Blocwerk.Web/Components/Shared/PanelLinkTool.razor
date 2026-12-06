@@ -36,6 +36,7 @@
         else
         {
             var pairLinks = ExistingLinksBetween();
+            var doubles = DoubleLinkedHolds();
 
             @if (_livePanels.Count > 2)
             {
@@ -104,6 +105,10 @@
 
             <div class="panel-stepper-foot" style="flex-direction: column; align-items: stretch; gap: 6px;">
                 <span class="panel-stepper-legend">
+                    Outline: blue not linked, green linked, <strong>red linked to more than one hold on the other photo</strong>
+                    &mdash; a hold is the same as only one hold there, so break the wrong link.
+                </span>
+                <span class="panel-stepper-legend">
                     @pairLinks.Count existing link@(pairLinks.Count == 1 ? "" : "s") between these two panels@(pairLinks.Count == 0 ? "." : " — hover to see the pair, or break a wrong one:")
                 </span>
                 @for (var i = 0; i < pairLinks.Count; i++)
@@ -112,7 +117,7 @@
                     var n = i + 1;
                     <div class="panel-link-row" style="display: flex; align-items: center; gap: 8px;"
                          @onmouseover="() => PreviewLink(link, n)" @onmouseout="ClearPreview">
-                        <span class="panel-stepper-legend">Link @n</span>
+                        <span class="panel-stepper-legend">Link @n@(IsDoubleLink(link, doubles) ? " · two links to one photo" : "")</span>
                         <button class="btn-link" @onclick="() => PreviewLink(link, n)"
                                 title="Highlight this link's holds on both images">Show</button>
                         <button class="btn-danger-soft" @onclick="() => BreakLink(link)" disabled="@_busy"
