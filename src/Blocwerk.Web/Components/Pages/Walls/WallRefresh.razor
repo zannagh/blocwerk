@@ -103,6 +103,7 @@
                 <p class="refresh-done" role="status">
                     Done. @(view.Capture is { IsRunning: true } ? "The 3D model keeps building in the background; you can leave this page." : string.Empty)
                 </p>
+                <Blocwerk.Web.Components.Shared.Refresh.ArchivedByUpdate WallId="WallId" Boulders="view.Summary?.BouldersToArchive" />
                 @if (view.LookOver is { } lookOver)
                 {
                     <p class="refresh-3d-note" role="status">

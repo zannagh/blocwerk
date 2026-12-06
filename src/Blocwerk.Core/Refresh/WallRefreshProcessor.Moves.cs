@@ -103,4 +103,27 @@ public sealed partial class WallRefreshProcessor
         await using var db = dbContextFactory.CreateDbContext();
         return await BouldersChanging.CountAsync(db, BouldersChanging.HoldIds(quick, plan), ct);
     }
+
+    /// <summary>
+    /// The boulders Apply freezes as history because a hold of theirs is removed, exactly as the promote picks them
+    /// (FreezeRemovedBouldersAsync: not archived, not historic, on a removed old hold); null when there are none.
+    /// </summary>
+    private async Task<IReadOnlyList<BoulderRef>?> BouldersToArchiveAsync(QuickDecisions quick, CancellationToken ct)
+    {
+        var removed = quick.Carryover.Where(d => d.Kind == CarryKind.Removed).Select(d => d.OldHoldId).ToList();
+        if (removed.Count == 0)
+        {
+            return null;
+        }
+
+        await using var db = dbContextFactory.CreateDbContext();
+        var boulders = await db.BoulderHolds.AsNoTracking()
+            .Where(bh => removed.Contains(bh.HoldId) && !bh.Boulder.IsArchived && !bh.Boulder.IsHistoric)
+            .Select(bh => new { bh.BoulderId, bh.Boulder.Name })
+            .Distinct()
+            .ToListAsync(ct);
+        return boulders.Count == 0
+            ? null
+            : boulders.OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase).Select(b => new BoulderRef(b.BoulderId, b.Name)).ToList();
+    }
 }

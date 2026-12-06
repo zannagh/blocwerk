@@ -171,7 +171,8 @@ public sealed partial class WallRefreshProcessor
             BouldersMarkedNotFound: notFound.Boulders,
             NotFoundHolds: notFound.Lines,
             FullRevision: await FullRevisionFactsAsync(wallId, quick, ct),
-            BouldersChanging: await CountBouldersChangingAsync(quick, moves, ct));
+            BouldersChanging: await CountBouldersChangingAsync(quick, moves, ct),
+            BouldersToArchive: await BouldersToArchiveAsync(quick, ct));
     }
 
     private async Task<int> CountNeighbourNewAsync(
