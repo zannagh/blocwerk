@@ -62,6 +62,7 @@ internal static class ReviewCopy
         (ReviewGroup.HandPlaced, ReviewAnswer.Remove) => "Don't merge",
         (ReviewGroup.Replaced or ReviewGroup.PossiblyRemoved, ReviewAnswer.Keep) => "Old hold still there",
         (ReviewGroup.Replaced or ReviewGroup.PossiblyRemoved, ReviewAnswer.Remove) => Gone(item),
+        (ReviewGroup.Replaced, ReviewAnswer.SameHold) => "Same hold (chalk or colour changed)",
         (ReviewGroup.Conflicting3D, ReviewAnswer.Keep) => "Add as a hold",
         (ReviewGroup.Conflicting3D, ReviewAnswer.Remove) => "Not a hold",
         (_, ReviewAnswer.StillThere) => "Still there",

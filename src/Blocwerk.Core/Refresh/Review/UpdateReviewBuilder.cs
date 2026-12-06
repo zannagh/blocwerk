@@ -72,17 +72,25 @@ internal static partial class UpdateReviewBuilder
     /// <summary>
     /// A pair a card answered stands or falls by the carry row Apply reads, not by the card: a step-by-step save that
     /// paired the old hold with the detection again makes it "same hold" (no look-over question), one that took the pair
-    /// apart makes it "not the same hold".
+    /// apart makes it "not the same hold". A replaced hold answered "same hold" whose row no longer pairs it with the
+    /// detection reads as the row says: kept or gone.
     /// </summary>
     private static ReviewAnswer? AsTheRowsSay(UpdateReviewFacts facts, WallUpdateException card, ReviewAnswer? answer)
     {
-        if (answer is null || card.Kind is not (UpdateExceptionKind.LowConfidenceMatch or UpdateExceptionKind.MatchedToHandPlaced)
+        if (answer is null
+            || card.Kind is not (UpdateExceptionKind.LowConfidenceMatch or UpdateExceptionKind.MatchedToHandPlaced or UpdateExceptionKind.ReplacedByOther)
             || card.OldHoldId is not { } oldId || facts.Carry.GetValueOrDefault(oldId) is not { } row)
         {
             return answer;
         }
 
         var paired = row.Kind != CarryKind.Removed && row.PairedHoldId == card.StagedHoldId;
+        if (card.Kind == UpdateExceptionKind.ReplacedByOther)
+        {
+            var unpaired = row.Kind == CarryKind.Removed ? ReviewAnswer.Remove : ReviewAnswer.Keep;
+            return answer == ReviewAnswer.SameHold && !paired ? unpaired : answer;
+        }
+
         return (paired, answer) switch
         {
             (true, ReviewAnswer.NotSame or ReviewAnswer.Remove) => ReviewAnswer.Keep,
