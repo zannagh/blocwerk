@@ -29,7 +29,8 @@ public static class ReviewAnswerSets
         UpdateExceptionKind.HandPlacedAmbiguous => [ReviewAnswer.Keep],
         UpdateExceptionKind.MatchedToHandPlaced => [ReviewAnswer.Keep, ReviewAnswer.Remove],
         UpdateExceptionKind.ReplacedByOther =>
-            removable ? [ReviewAnswer.Keep, ReviewAnswer.SameHold, ReviewAnswer.Remove] : [ReviewAnswer.Keep, ReviewAnswer.SameHold],
+            // Off the centre a pairing or removal would be reset at Apply (CarryoverScope), so only "keep" is offered there.
+            removable ? [ReviewAnswer.Keep, ReviewAnswer.SameHold, ReviewAnswer.Remove] : [ReviewAnswer.Keep],
         UpdateExceptionKind.PossiblyRemoved => removable ? [ReviewAnswer.Keep, ReviewAnswer.Remove] : [ReviewAnswer.Keep],
         _ => [ReviewAnswer.Remove, ReviewAnswer.Keep],
     };

@@ -101,7 +101,7 @@ public class ReplacedSameHoldTests
         Assert.Equal(
             [ReviewAnswer.Keep, ReviewAnswer.SameHold, ReviewAnswer.Remove],
             ReviewAnswerSets.ForCard(UpdateExceptionKind.ReplacedByOther, removable: true));
-        Assert.Equal([ReviewAnswer.Keep, ReviewAnswer.SameHold], ReviewAnswerSets.ForCard(UpdateExceptionKind.ReplacedByOther, removable: false));
+        Assert.Equal([ReviewAnswer.Keep], ReviewAnswerSets.ForCard(UpdateExceptionKind.ReplacedByOther, removable: false));
         Assert.DoesNotContain(ReviewAnswer.SameHold, ReviewAnswerSets.ForCard(UpdateExceptionKind.PossiblyRemoved, removable: true));
         Assert.Equal(UpdateExceptionAnswer.SameHold, ReviewAnswerSets.ToCard(ReviewAnswer.SameHold));
         Assert.Equal(ReviewAnswer.SameHold, ReviewAnswerSets.FromCard(UpdateExceptionStatus.SameHold));
