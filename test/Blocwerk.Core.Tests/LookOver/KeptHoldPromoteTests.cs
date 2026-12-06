@@ -17,12 +17,15 @@ namespace Blocwerk.Core.Tests.LookOver;
 /// </summary>
 public class KeptHoldPromoteTests
 {
-    [Fact]
-    public async Task AHoldTheUpdateDidNotFind_IsKeptUnconfirmed_AndAFinding_ThoughThePhotoLooksUnchanged()
+    [Theory]
+    [InlineData(0.9, false)]
+    [InlineData(0.7, true)]
+    public async Task AHoldTheUpdateDidNotFind_IsKeptUnconfirmed_AndAFinding_ThoughThePhotoLooksUnchanged(double score, bool scanUpdate)
     {
         using var h = new WallTestHarness();
 
-        var w = await ApplyAsync(h, targetDetected: false, score: 0.9);
+        // A photo update is matched as before, however unchanged the spot looks; a scan update below the same-spot rule's 0.8.
+        var w = await ApplyAsync(h, targetDetected: false, score: score, scanUpdate: scanUpdate);
 
         var boulder = await BoulderAsync(h, w.BoulderId);
         var copy = (await HoldAsync(h, boulder.BoulderHolds.Single().HoldId))!;
@@ -34,6 +37,22 @@ public class KeptHoldPromoteTests
         // Every other hold was found again.
         await using var db = h.CreateContext();
         Assert.Equal(1, await db.Holds.CountAsync(x => x.KeptUnconfirmedGeneration != null));
+    }
+
+    [Fact]
+    public async Task InAScanUpdate_AHoldSeenAtItsSpotWithNoDetectionThere_IsKeptWithoutAQuestion()
+    {
+        using var h = new WallTestHarness();
+
+        // The same-spot rule: the spot still looks like the hold (0.9) and no detection lies within its radius.
+        var w = await ApplyAsync(h, targetDetected: false, score: 0.9, scanUpdate: true);
+
+        var boulder = await BoulderAsync(h, w.BoulderId);
+        var copy = (await HoldAsync(h, boulder.BoulderHolds.Single().HoldId))!;
+        Assert.Null(copy.KeptUnconfirmedGeneration);
+        Assert.Empty((await FindingsAsync(h, w.WallId)).Where(f => f.HoldId == copy.Id));
+        await using var db = h.CreateContext();
+        Assert.False(await db.Holds.AnyAsync(x => x.WallId == w.WallId && x.KeptUnconfirmedGeneration != null));
     }
 
     [Fact]

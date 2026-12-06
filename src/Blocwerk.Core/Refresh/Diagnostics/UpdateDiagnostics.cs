@@ -47,6 +47,23 @@ public sealed record UpdateDiagnostics(
             : this with { OldHolds = OldHolds.Select(h => With(h, objections, apart)).ToList() };
     }
 
+    /// <summary>The same diagnostics with what the same-spot rule did on the old holds it concerned.</summary>
+    /// <param name="outcome">The rule's outcome.</param>
+    /// <returns>The diagnostics.</returns>
+    public UpdateDiagnostics WithSameSpot(Services.SameSpotOutcome outcome)
+    {
+        var linked = outcome.Linked.Select(l => l.OldHoldId).ToHashSet();
+        var seen = outcome.Seen.ToHashSet();
+        return linked.Count + seen.Count == 0
+            ? this
+            : this with
+            {
+                OldHolds = OldHolds.Select(h => linked.Contains(h.OldHoldId) ? h with { SameSpot = OldHoldDiagnostics.SameSpotLinked }
+                    : seen.Contains(h.OldHoldId) ? h with { SameSpot = OldHoldDiagnostics.SameSpotSeen }
+                    : h).ToList(),
+            };
+    }
+
     private static OldHoldDiagnostics With(OldHoldDiagnostics h, IReadOnlyDictionary<Guid, ScanObjectionDiagnostics> objections, IReadOnlySet<Guid> apart)
     {
         var hold = objections.TryGetValue(h.OldHoldId, out var o) ? h with { ScanObjection = o } : h;

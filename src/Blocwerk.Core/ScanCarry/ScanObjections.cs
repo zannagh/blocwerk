@@ -58,12 +58,12 @@ public static class ScanObjections
         ScanPair pair, IReadOnlyDictionary<Guid, ScanSpot> old, IReadOnlyDictionary<Guid, ScanSpot> now,
         ILookup<(Guid? Panel, string Facet), (ScanSpot At, double Da, double Db)> shifts)
     {
-        if (!pair.Sure || pair.Confidence < MinConfidence)
+        if (!pair.SameSpot && (!pair.Sure || pair.Confidence < MinConfidence))
         {
             return ScanReason.PhotoUnsure;
         }
 
-        if (pair.Colour > MaxColour)
+        if (pair.Colour > MaxColour && (pair.SameSpot || !ScanChalk.Tolerates(pair)))
         {
             return ScanReason.Colour;
         }
@@ -120,7 +120,7 @@ public static class ScanObjections
     /// <summary>How far each sure pair moved between the two visits, per new photo and facet: the wall positions' own difference.</summary>
     internal static ILookup<(Guid? Panel, string Facet), (ScanSpot At, double Da, double Db)> Shifts(
         IReadOnlyList<ScanPair> pairs, IReadOnlyDictionary<Guid, ScanSpot> old, IReadOnlyDictionary<Guid, ScanSpot> now) =>
-        pairs.Where(p => p.Sure && p.Confidence >= MinConfidence && old.ContainsKey(p.OldId) && now.ContainsKey(p.NewId))
+        pairs.Where(p => !p.SameSpot && p.Sure && p.Confidence >= MinConfidence && old.ContainsKey(p.OldId) && now.ContainsKey(p.NewId))
             .Select(p => (Old: old[p.OldId], New: now[p.NewId]))
             .Where(p => p.Old.FacetId is not null && p.Old.FacetId == p.New.FacetId)
             .ToLookup(p => (p.New.PanelId, p.New.FacetId!), p => (p.Old, p.New.A - p.Old.A, p.New.B - p.Old.B));

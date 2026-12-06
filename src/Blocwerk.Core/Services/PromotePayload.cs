@@ -26,6 +26,7 @@ public static class PromotePayload
             NotFoundAgain = matched.NotFoundAgain,
             ScanAsked = matched.ScanProposals?.ToDictionary(p => p.OldId, p => (Guid?)p.NewId),
             FoundAgainAsked = matched.ScanProposals?.Where(p => p.Reason == ScanCarry.ScanReason.FitsKeptHold).Select(p => p.OldId).ToList(),
+            SeenAtSpot = matched.SeenAtSpot,
             ExpectedMovesVersion = null,
         };
 

@@ -66,7 +66,8 @@ public partial class WallBigUpdateService
         var holds = await db.Holds.AsNoTracking()
             .Where(h => h.WallId == wall.Id && (ids.Contains(h.Id) || (h.WallPanelId != null && panels.Contains(h.WallPanelId.Value))))
             .ToDictionaryAsync(h => h.Id);
-        var pairs = await ScanPairsAsync(db, wall, session.Carryover.Where(p => !merged.Contains(p.OldHoldId)).ToList(), holds);
+        var lookObjected = (session.Looks ?? []).Select(l => l.OldHoldId).ToHashSet();
+        var pairs = await ScanPairsAsync(db, wall, session.Carryover.Where(p => !merged.Contains(p.OldHoldId)).ToList(), holds, lookObjected);
         var comparable = await IsActiveModelAsync(db, wall.Id, modelId);
         var sizes = await LoadStagedPhotoSizesAsync(db, panels);
         var links = (await db.HoldLinks.AsNoTracking().Where(l => l.WallId == wall.Id && l.Kind == HoldLinkKind.Same)
@@ -135,9 +136,12 @@ public partial class WallBigUpdateService
         };
     }
 
-    /// <summary>The pairs with how far their colours are apart, each new photo's general difference from the old one removed.</summary>
+    /// <summary>
+    /// The pairs with how far their colours are apart, each new photo's general difference from the old one removed, also
+    /// without the fade toward grey (<see cref="ScanChalk"/>), and whether the look check raised nothing about them.
+    /// </summary>
     private static async Task<List<ScanPair>> ScanPairsAsync(
-        BlocwerkDbContext db, Wall wall, List<CarryoverProposal> proposals, IReadOnlyDictionary<Guid, Hold> holds)
+        BlocwerkDbContext db, Wall wall, List<CarryoverProposal> proposals, IReadOnlyDictionary<Guid, Hold> holds, IReadOnlySet<Guid> lookObjected)
     {
         var result = new List<ScanPair>();
         foreach (var panel in proposals.GroupBy(p => (Old: holds[p.OldHoldId].WallPanelId, New: holds[p.NewHoldId].WallPanelId)))
@@ -145,16 +149,29 @@ public partial class WallBigUpdateService
             var oldPhoto = await db.WallPanels.Where(p => p.Id == panel.Key.Old).Select(p => p.Photo).FirstOrDefaultAsync() ?? wall.Photo;
             using var before = new ScanColour(oldPhoto);
             using var after = new ScanColour(await db.WallPanels.Where(p => p.Id == panel.Key.New).Select(p => p.StagedPhoto).FirstOrDefaultAsync());
-            var rows = panel.Select(p => (Pair: p, Colour: Difference(before.At(holds[p.OldHoldId].X, holds[p.OldHoldId].Y), after.At(holds[p.NewHoldId].X, holds[p.NewHoldId].Y)))).ToList();
+            var rows = panel.Select(p =>
+            {
+                var was = before.At(holds[p.OldHoldId].X, holds[p.OldHoldId].Y);
+                return (Pair: p, Was: was, Colour: Difference(was, after.At(holds[p.NewHoldId].X, holds[p.NewHoldId].Y)));
+            }).ToList();
             var known = rows.Select(r => r.Colour).OfType<(double A, double B)>().ToList();
             var (a, b) = known.Count == 0 ? (0, 0) : (ScanColour.Median(known.Select(k => k.A)), ScanColour.Median(known.Select(k => k.B)));
-            result.AddRange(rows.Select(r => new ScanPair(
-                r.Pair.OldHoldId, r.Pair.NewHoldId, r.Pair.Confidence, !r.Pair.Unsure,
-                r.Colour is { } c ? Math.Sqrt(((c.A - a) * (c.A - a)) + ((c.B - b) * (c.B - b))) : null)));
+            result.AddRange(rows.Select(r => Pair(r.Pair, r.Colour is { } c ? (c.A - a, c.B - b) : null, r.Was, lookObjected)));
         }
 
         return result;
     }
+
+    private static ScanPair Pair(CarryoverProposal p, (double A, double B)? change, (double A, double B)? was, IReadOnlySet<Guid> lookObjected) =>
+        new(
+            p.OldHoldId,
+            p.NewHoldId,
+            p.Confidence,
+            !p.Unsure,
+            change is { } d ? Math.Sqrt((d.A * d.A) + (d.B * d.B)) : null,
+            change is { } c && was is { } o ? ScanChalk.Distance(c, o) : null,
+            !lookObjected.Contains(p.OldHoldId),
+            p.SameSpot);
 
     private static (double A, double B)? Difference((double A, double B)? before, (double A, double B)? after) =>
         before is { } x && after is { } y ? (y.A - x.A, y.B - x.B) : null;

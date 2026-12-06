@@ -111,7 +111,12 @@ public partial class WallBigUpdateService
                 confirmation.HandPlacedMergeOldIds?.Contains(decision.OldHoldId) == true);
 
             // A scan's open question changes nothing on the wall until a person answers it.
-            MarkKeptUnconfirmed(successor, oldHold, stagedTwins, newGen, decision.Confirmed || confirmation.ScanAsked?.ContainsKey(oldHold.Id) == true);
+            MarkKeptUnconfirmed(
+                successor,
+                oldHold,
+                stagedTwins,
+                newGen,
+                decision.Confirmed || confirmation.ScanAsked?.ContainsKey(oldHold.Id) == true || confirmation.SeenAtSpot?.Contains(oldHold.Id) == true);
             successors.Add((oldHold, successor));
 
             // The confirm screen asked about this hold and nobody answered: it goes live as decided, marked for a look.
@@ -250,7 +255,8 @@ public partial class WallBigUpdateService
 
     /// <summary>
     /// "Kept, not confirmed" (<see cref="Hold.KeptUnconfirmedGeneration"/>): the successor is a COPY of the old hold,
-    /// because no detection on the new photo became it, and no person confirmed in the review that it stays. A hold
+    /// because no detection on the new photo became it, and no person confirmed in the review that it stays (nor did the
+    /// same-spot rule see it at its spot, <see cref="SameSpotRule"/>). A hold
     /// carried onto a detection was found again and is never marked; a virtual hold is not on the photo to begin with.
     /// The copy inherits nothing here: whatever the old hold carried, this update decides anew.
     /// </summary>

@@ -6,7 +6,8 @@ namespace Blocwerk.Core.Services;
 
 /// <summary>
 /// The staged detection nearest to an old hold's predicted spot on the new photo, for the update diagnostics (an old hold
-/// the matcher proposed nothing for: was a detection near, and what became of it?). Measured only, never used to decide.
+/// the matcher proposed nothing for: was a detection near, and what became of it?) and the same-spot rule
+/// (<see cref="SameSpotRule"/>).
 /// </summary>
 /// <param name="OldHoldId">The old hold.</param>
 /// <param name="DetectionId">The nearest staged detection.</param>
