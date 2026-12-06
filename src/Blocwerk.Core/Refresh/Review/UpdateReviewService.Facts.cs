@@ -35,6 +35,7 @@ public sealed partial class UpdateReviewService
             .ToDictionary(r => r.HoldId, r => new CarryFact(r.CarryKind, r.PairedHoldId, r.Confirmed, r.ConfirmedByUserId));
         var oldIds = carry.Keys.Concat(cards.Select(c => c.OldHoldId).OfType<Guid>()).Concat(relocations.Select(r => r.OldHoldId))
             .Concat((moves ?? []).Select(m => m.OldHoldId)).ToHashSet();
+        var matched = matchCache is null ? null : await matchCache.PeekAsync(db, wallId);
         var users = answers.Select(a => a.ByUserId).Concat(cards.Select(c => c.DecidedByUserId)).Concat(carry.Values.Select(c => c.ConfirmedByUserId));
         return new UpdateReviewFacts(
             panels,
@@ -51,8 +52,9 @@ public sealed partial class UpdateReviewService
             relocations,
             await PhotoSizesAsync(db, panels),
             await UserNamesAsync(db, users),
-            matchCache is null ? null : (await matchCache.PeekAsync(db, wallId))?.CarriedWarpPositions,
-            moves);
+            matched?.CarriedWarpPositions,
+            moves,
+            matched?.SeenAtSpot?.ToHashSet());
     }
 
     private static async Task<List<ReviewPanel>> StagedPanelsAsync(BlocwerkDbContext db, Guid wallId, int stagedGen)
@@ -73,9 +75,15 @@ public sealed partial class UpdateReviewService
     {
         var holds = await db.Holds.AsNoTracking()
             .Where(h => h.WallId == wallId && h.Generation == stagedGen && h.WallPanelId != null)
-            .Select(h => new { h.Id, PanelId = h.WallPanelId!.Value, h.X, h.Y, h.Radius, h.Confidence, h.DiscardReason, h.ShapePoints, h.IsVirtual })
+            .Select(h => new
+            {
+                h.Id, PanelId = h.WallPanelId!.Value, h.X, h.Y, h.Radius, h.Confidence, h.DiscardReason, h.ShapePoints, h.IsVirtual,
+                h.FacetId, h.PlaneAMm, h.PlaneBMm, h.WidthMm, h.HeightMm,
+            })
             .ToListAsync();
-        return holds.Select(h => new StagedFact(h.Id, h.PanelId, h.X, h.Y, h.Radius, h.Confidence, h.DiscardReason, h.ShapePoints, h.IsVirtual)).ToList();
+        return holds.Select(h => new StagedFact(
+            h.Id, h.PanelId, h.X, h.Y, h.Radius, h.Confidence, h.DiscardReason, h.ShapePoints, h.IsVirtual,
+            h.FacetId, h.PlaneAMm, h.PlaneBMm, h.WidthMm, h.HeightMm)).ToList();
     }
 
     /// <summary>The old holds with their names and the staged panel at their grid position (a legacy hold without one is the centre's).</summary>
