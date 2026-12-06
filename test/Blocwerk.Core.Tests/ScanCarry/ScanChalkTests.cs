@@ -22,6 +22,23 @@ public class ScanChalkTests
     }
 
     [Fact]
+    public void AHueFlipThroughGrey_IsNoFade_AndStaysAnObjection()
+    {
+        // Orange (30, 60) to blue (-10, -40): the move toward grey ends at grey, the rest past it counts.
+        var distance = ScanChalk.Distance((-40, -100), Orange);
+
+        Assert.True(distance > ScanObjections.MaxColour, $"{distance}");
+        var pair = new ScanPair(Guid.NewGuid(), Guid.NewGuid(), 0.97, true, Colour: Math.Sqrt(11600), ChalkColour: distance, LookAgrees: true);
+        Assert.Equal(ScanReason.Colour, Assert.Single(ScanObjections.Find([pair], new Dictionary<Guid, ScanSpot>(), new Dictionary<Guid, ScanSpot>(), [])).Reason);
+    }
+
+    [Fact]
+    public void AFadeAllTheWayToGrey_CostsNothing()
+    {
+        Assert.Equal(0, ScanChalk.Distance((-30, -60), Orange), 6);
+    }
+
+    [Fact]
     public void AnOldColourWithoutHue_IsMeasuredPlainly()
     {
         Assert.Equal(5, ScanChalk.Distance((3, 4), (1, 1)), 6);

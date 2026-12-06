@@ -33,14 +33,22 @@ internal static class SameSpotRule
     /// <param name="removedCandidates">The old holds without a pair.</param>
     /// <param name="newCenter">The centre's detections that are new holds so far.</param>
     /// <param name="dropped">The detections the new-hold triage left out or offered for a kept hold (asked).</param>
+    /// <param name="asked">Old holds the triage already asks about (a detection fits them): one reason per hold, so left alone.</param>
     /// <returns>What the rule did.</returns>
     public static SameSpotOutcome Apply(
-        LookOutcome looks, List<CarryoverProposal> carryover, List<Guid> removedCandidates, List<Guid> newCenter, IReadOnlySet<Guid> dropped)
+        LookOutcome looks,
+        List<CarryoverProposal> carryover,
+        List<Guid> removedCandidates,
+        List<Guid> newCenter,
+        IReadOnlySet<Guid> dropped,
+        IReadOnlySet<Guid> asked)
     {
         var taken = carryover.Select(p => p.NewHoldId).Concat(dropped).ToHashSet();
-        var paired = carryover.Select(p => p.OldHoldId).ToHashSet();
+        var paired = carryover.Select(p => p.OldHoldId).Concat(asked).ToHashSet();
         var replaced = looks.Pairs.Where(p => p.Look == HoldLook.Replaced).Select(p => p.Pair.OldHoldId).ToHashSet();
-        var nearest = looks.Nearest.GroupBy(n => n.OldHoldId).ToDictionary(g => g.Key, g => g.MinBy(n => n.DistancePx)!);
+        // Each nearest detection is measured on its own panel's photo, distance and radius in that photo's pixels, and an old
+        // hold belongs to one panel; picked by distance per radius all the same, so no two pixel scales are ever compared.
+        var nearest = looks.Nearest.GroupBy(n => n.OldHoldId).ToDictionary(g => g.Key, g => g.MinBy(n => n.DistancePx / Math.Max(n.OldRadiusPx, 1e-9))!);
         var candidates = removedCandidates.ToHashSet();
         var linked = new List<CarryoverProposal>();
         var seen = new List<Guid>();
@@ -58,7 +66,7 @@ internal static class SameSpotRule
             }
             else if (taken.Add(near.DetectionId))
             {
-                linked.Add(new CarryoverProposal(id, near.DetectionId, spot.Score!.Value, near.DistancePx));
+                linked.Add(new CarryoverProposal(id, near.DetectionId, spot.Score!.Value, near.DistancePx, SameSpot: true));
             }
         }
 

@@ -150,11 +150,22 @@ internal static class LookOverFixture
         return finding.Id;
     }
 
-    /// <summary>Seeds the wall, scripts the target's spot, records the quick decisions and applies them unanswered.</summary>
-    public static async Task<LookWall> ApplyAsync(WallTestHarness h, bool targetDetected, double score, bool boulderMarkedBefore = false)
+    /// <summary>
+    /// Seeds the wall, scripts the target's spot, records the quick decisions and applies them unanswered; with
+    /// <paramref name="scanUpdate"/> as the update of a 3D scan.
+    /// </summary>
+    public static async Task<LookWall> ApplyAsync(
+        WallTestHarness h, bool targetDetected, double score, bool boulderMarkedBefore = false, bool scanUpdate = false)
     {
         var w = await SeedAsync(h, targetDetected);
         w.Probe.Set(TargetX, TargetY, score);
+        if (scanUpdate)
+        {
+            // What staging a 3D scan's photos records: the update is a scan update (matched with the scan's own rules).
+            await using var db = h.CreateContext();
+            await db.WallUpdateSessions.Where(x => x.Id == w.SessionId).ExecuteUpdateAsync(x => x.SetProperty(u => u.ScanModelId, Guid.NewGuid()));
+        }
+
         if (boulderMarkedBefore)
         {
             await using var db = h.CreateContext();

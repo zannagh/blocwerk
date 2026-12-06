@@ -18,7 +18,8 @@ public static class ScanChalk
 
     /// <summary>
     /// The colour change <paramref name="change"/> (a*, b*, the photos' own difference removed) without its part toward grey,
-    /// seen from the old colour <paramref name="old"/>: what is left is the change of hue and any gain in colour.
+    /// seen from the old colour <paramref name="old"/>, down to grey and no further: what is left is the change of hue, any
+    /// gain in colour, and any move past grey (another hue altogether).
     /// </summary>
     /// <param name="change">New minus old colour, each photo's general difference removed.</param>
     /// <param name="old">The old hold's colour (a*, b*).</param>
@@ -35,7 +36,11 @@ public static class ScanChalk
         var (ua, ub) = (old.A / chroma, old.B / chroma);
         var radial = (change.A * ua) + (change.B * ub);
         var (ta, tb) = (change.A - (radial * ua), change.B - (radial * ub));
-        return Math.Sqrt((ta * ta) + (tb * tb) + (Math.Max(0, radial) * Math.Max(0, radial)));
+
+        // Chalk fades at most to grey: a move past grey (toward the opposite hue) counts in full, as does any gain.
+        var gain = Math.Max(0, radial);
+        var pastGrey = Math.Max(0, -radial - chroma);
+        return Math.Sqrt((ta * ta) + (tb * tb) + (gain * gain) + (pastGrey * pastGrey));
     }
 
     /// <summary>Whether the pair's colour objection is lifted: matcher sure, look check agreeing, chalk-tolerant distance in bounds.</summary>
