@@ -6,7 +6,7 @@ namespace Blocwerk.Client.ThreeD;
 /// <summary>A wall's 3D on this device, as client-3d.js read it from the ledger and the caches (never the network).</summary>
 /// <param name="State">"none", "off", "missing" or "ready" (<see cref="Client3DState"/>).</param>
 /// <param name="Sha">The cached view3d document a ready state mounts, else null.</param>
-/// <param name="PhotoReal">True when one of that model's splat levels is cached too, so photo-real is offered.</param>
+/// <param name="PhotoReal">True when that model's scan mesh or one of its splat levels is cached too, so photo-real is offered.</param>
 public sealed record Client3DStatus(string? State, string? Sha, bool PhotoReal)
 {
     /// <summary>Gets the status of a wall without 3D (and of every failure to read it).</summary>

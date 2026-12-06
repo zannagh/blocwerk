@@ -23,7 +23,7 @@ namespace Blocwerk.Core.Services;
 /// and the share-token lookup stay the single source of truth. Only after that read succeeded is the
 /// wall's active geometry model loaded, with its textures (through <see cref="IWallCaptureService"/>,
 /// which applies the same view rules and carries the share token into the URLs) and its photo-real
-/// splat, if any.
+/// imagery: the live scan mesh for a viewer who may see scan imagery, else the splat, if any.
 /// </summary>
 public sealed partial class Wall3DViewService(
     IWallService wallService,
@@ -115,15 +115,17 @@ public sealed partial class Wall3DViewService(
         }
     }
 
-    /// <summary>The active model's facet textures and photo-real splat, both authorized for this viewer.</summary>
+    /// <summary>The active model's facet textures and photo-real splat or scan mesh, all authorized for this viewer.</summary>
     private async Task<Wall3DView> WithImageryAsync(Wall3DView view, string? shareToken, CancellationToken ct)
     {
         var textures = (await captures.GetActiveTexturesAsync(view.WallId, shareToken))
             .Select(t => new Wall3DTexture(t.FacetId, t.Url, new PlaneRectMm(t.AMin, t.AMax, t.BMin, t.BMax), t.MaskUrl))
             .ToList();
 
+        // Where the viewer has the scan mesh, it is the photo-real view and the splat is not offered.
+        var scanMesh = await ScanMeshAsync(view.WallId, shareToken, ct);
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var splat = await WallGeometrySplats.FindActiveAsync(db, view.WallId, ct);
+        var splat = scanMesh is null ? await WallGeometrySplats.FindActiveAsync(db, view.WallId, ct) : null;
         var matrix = splat is null ? null : CaptureSplatDocuments.WorldMatrix(splat.FrameJson);
         return view with
         {
@@ -134,7 +136,8 @@ public sealed partial class Wall3DViewService(
                 : WallGeometrySplats.Url(view.WallId, splat, shareToken, mobile: true),
             SplatLevels = matrix is null ? [] : SplatLevels(view.WallId, splat!, shareToken),
             SplatMatrix = matrix,
-            MeshUrl = await ScanMeshUrlAsync(db, view.WallId, ct),
+            MeshUrl = scanMesh is null ? await ScanMeshUrlAsync(db, view.WallId, ct) : null,
+            ScanMesh = scanMesh,
         };
     }
 
