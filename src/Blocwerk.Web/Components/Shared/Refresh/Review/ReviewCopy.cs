@@ -40,6 +40,16 @@ internal static class ReviewCopy
         _ => $"Did {Hold(item)} move to this spot?",
     };
 
+    /// <summary>
+    /// A left-out detection's skip reason on its own line, with the detector's confidence (D-2026-12-06i): why the update
+    /// left it out, readable at a glance in the deck and the list. Null for every other item.
+    /// </summary>
+    public static string? SkipLine(ReviewItem item) =>
+        item.Group != ReviewGroup.LeftOut ? null
+        : $"Skipped because {LookOverCopy.DiscardReason(item.Reason)}"
+          + (item.Confidence is { } c ? $" · detector confidence {c:0.00}" : string.Empty)
+          + (item.LeavesFinding ? " · may be a missed hold" : string.Empty);
+
     /// <summary>What happens when nobody answers, under the question.</summary>
     public static string WhenLeftAlone(ReviewItem item) => item.Group switch
     {
