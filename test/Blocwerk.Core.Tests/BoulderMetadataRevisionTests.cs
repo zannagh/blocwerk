@@ -112,13 +112,19 @@ public class BoulderMetadataRevisionTests
         Assert.Equal(expected, BoulderReviseRules.OfferGenerationToggle(hasThen, needsReview, isHistoric, showingThen));
 
     [Theory]
-    [InlineData(false, false, false, false, false)]
-    [InlineData(true, false, false, false, true)]
-    [InlineData(false, true, false, false, true)]
-    [InlineData(false, false, true, false, true)]
-    [InlineData(false, false, false, true, true)]
-    public void AnEditorSaveReplacesHoldsOnlyWhenTheyWereEditedOrTheReviewConfirmed(bool draft, bool historic, bool review, bool edited, bool expected) =>
-        Assert.Equal(expected, BoulderReviseRules.ReplacesHolds(draft, historic, review, edited));
+    [InlineData(false, false, false, false)]
+    [InlineData(true, false, false, true)]
+    [InlineData(false, true, false, true)]
+    [InlineData(false, false, true, true)]
+    public void AnEditorSaveReplacesHoldsOnlyWhenTheyWereEdited_ReviewOrNot(bool draft, bool historic, bool edited, bool expected) =>
+        Assert.Equal(expected, BoulderReviseRules.ReplacesHolds(draft, historic, edited));
+
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    public void AReviewSavedWithoutReplacingHolds_IsSignedOffAfterTheSave(bool review, bool replaces, bool expected) =>
+        Assert.Equal(expected, BoulderReviseRules.ConfirmsReviewAfterSave(review, replaces));
 
     private static async Task<Boulder> StoredAsync(WallTestHarness h, Guid id)
     {

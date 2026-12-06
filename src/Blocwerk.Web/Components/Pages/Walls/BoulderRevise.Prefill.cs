@@ -39,14 +39,13 @@ public partial class BoulderRevise
 
     /// <summary>
     /// Whether this save replaces the boulder's holds (and so signs off a review). A draft or historic boulder
-    /// always does; a live one only when the holds were edited or the review was confirmed from its notice. Fixing
-    /// a name or a grade must leave the stored holds, unmapped ones included, and the review flag alone.
+    /// always does; a live one only when the holds were edited. Fixing a name or a grade must leave the stored holds,
+    /// unmapped ones included; opened as a review, such a save signs the boulder off afterwards instead.
     /// </summary>
     private bool ReplaceHolds =>
         BoulderReviseRules.ReplacesHolds(
             _isDraft,
             _boulder is not { IsHistoric: false },
-            Review,
             HoldsKey() != _initialHoldsKey || _guessedEntries.Count != _initialGuessedCount);
 
     private IReadOnlySet<Guid> GuessedHoldIds => _guessedEntries.Keys.ToHashSet();
