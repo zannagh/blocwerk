@@ -64,26 +64,31 @@ public sealed class View3DDocumentService(
         return document is null ? null : new ServedView3DDocument(document, noStore);
     }
 
-    /// <summary>Whether the caller may see the wall's scan imagery (<see cref="ScanViewAccess"/>); never a share link.</summary>
+    /// <summary>
+    /// Whether the caller may see the wall's scan imagery (<see cref="ScanViewAccess"/>) in the 3D view; never a share
+    /// link, and never a kiosk tablet: the tablet keeps its wall's 3D on the device, and the scan mesh is not to be
+    /// kept there. A wall's kiosk opt-in covers the photo viewer's scan view, which loads only what is looked at.
+    /// </summary>
     private async Task<bool> SeesScanImageryAsync(Guid wallId, string? shareToken, CancellationToken ct)
     {
-        if (!string.IsNullOrEmpty(shareToken))
+        if (!string.IsNullOrEmpty(shareToken) || kioskContext is { IsKiosk: true })
         {
             return false;
         }
 
-        Guid userId;
+        Guid? userId;
         try
         {
             userId = (await currentUserService.GetCurrentUserAsync()).Id;
         }
         catch (UnauthorizedAccessException)
         {
-            return false;
+            // Nobody signed in: only a kiosk tablet with nobody picked can still be allowed.
+            userId = null;
         }
 
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        return await ScanViewAccess.AllowsAsync(db, wallId, userId, kioskContext, ct);
+        return await ScanViewAccess.AllowsAsync(db, wallId, userId, kioskContext, kioskKeys, ct);
     }
 
     private async Task<AssetAccess> AccessAsync(Guid wallId, string? shareToken, CancellationToken ct)

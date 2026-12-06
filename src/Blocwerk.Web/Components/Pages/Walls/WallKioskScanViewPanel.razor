@@ -1,0 +1,95 @@
+@* Whether this wall's tablet shows the scan view: the zoomed-in scan imagery and the 3D magnifier. Off by default and
+   off for every existing wall, because that imagery comes from the capture video and can show people.
+
+   Admin-only, and never rendered on a kiosk session. That hiding is cosmetic; WallService.SetKioskScanViewAsync refuses
+   a kiosk caller and re-checks wall admin against the database, so a tablet cannot grant itself the imagery. *@
+@inject IWallService WallService
+@inject Blocwerk.Web.State.WallCacheState Cache
+@inject ILogger<WallKioskScanViewPanel> Logger
+
+<div class="settings-panel wall-kiosk-scan-view-panel">
+    <p class="apikey-blurb">
+        The scan view is the sharp close-up you get when you zoom into a panel photo, and the 3D magnifier when you
+        press and hold. Both are made from the scan's video, so they <strong>can show people</strong> who were at the
+        wall while it was scanned, more sharply than the panel photos do.
+    </p>
+
+    <p class="apikey-blurb">
+        @if (shown)
+        {
+            <text>It is on for this wall's tablet: anyone at the tablet can zoom into the scan imagery.</text>
+        }
+        else
+        {
+            <text>It is off for this wall's tablet. Members still see it on their own devices.</text>
+        }
+        Share links and guests never get the scan view. The tablet loads the imagery only where somebody zooms in
+        and never downloads the whole scan ahead of time.
+    </p>
+
+    @if (message is not null)
+    {
+        <div class="wall-kiosk-pair-ok" role="status">@message</div>
+    }
+
+    <label class="checkbox-label">
+        <input type="checkbox" checked="@shown" disabled="@busy"
+               @onchange="e => ToggleAsync(e.Value is true)" />
+        Show the scan view (zoom and 3D magnifier) on kiosks
+    </label>
+</div>
+
+@code {
+    /// <summary>The wall being administered. The ONLY wall this card can ever change.</summary>
+    [Parameter]
+    public Guid WallId { get; set; }
+
+    private bool shown;
+    private bool busy;
+    private string? message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // A failure here (a wall the caller cannot read) leaves it unticked, which is the safe way to be wrong.
+        try
+        {
+            var wall = await Cache.GetWallAsync(WallId);
+            shown = wall?.ShowScanViewOnKiosk ?? false;
+        }
+        catch (Exception)
+        {
+            shown = false;
+        }
+    }
+
+    private async Task ToggleAsync(bool show)
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        busy = true;
+        message = null;
+
+        try
+        {
+            await WallService.SetKioskScanViewAsync(WallId, show);
+            shown = show;
+            message = show
+                ? "Saved: on. The tablet shows the scan view after its next page load."
+                : "Saved: off. The tablet stops showing the scan view after its next page load; reload it to stop it now.";
+        }
+        catch (Exception ex)
+        {
+            // Leave the box showing the state that actually holds, not the change that failed.
+            shown = !show;
+            Logger.LogError(ex, "Could not change the kiosk scan view setting for wall {WallId}.", WallId);
+            message = "Could not change this setting. Nothing was saved. Please try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

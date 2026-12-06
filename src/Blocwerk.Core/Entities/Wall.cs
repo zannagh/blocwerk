@@ -116,6 +116,14 @@ public class Wall
     public bool AllowKioskKeyboardShortcuts { get; set; }
 
     /// <summary>
+    /// When true, the kiosk tablet bound to THIS wall gets the scan view (the zoomed-in scan tiles and the 3D
+    /// magnifier) like a member does. <b>Default false, and opt-in per wall</b>: the imagery is made from the capture
+    /// video and can show people. Only a wall admin, from their own device, can change it. Share links and guests never
+    /// get the scan view, whatever this says. See <c>ScanViewAccess</c>.
+    /// </summary>
+    public bool ShowScanViewOnKiosk { get; set; }
+
+    /// <summary>
     /// The <see cref="CurrentGeneration"/> at which an editor declared cross-panel hold linking done,
     /// which hides the "link holds across panels" callout on the wall page. Null means never declared.
     /// </summary>

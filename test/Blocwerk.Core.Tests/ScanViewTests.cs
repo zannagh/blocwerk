@@ -1,7 +1,6 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Blocwerk.Core.Assets;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services.ScanView;
@@ -13,11 +12,9 @@ namespace Blocwerk.Core.Tests;
 /// <summary>The scan imagery behind the photo viewer: what is listed, what still counts, and who may see it.</summary>
 public sealed class ScanViewTests : IDisposable
 {
-    private static readonly byte[] TileBytes = [31, 31, 31];
-    private static readonly byte[] ChunkBytes = [32, 32];
-    private static readonly byte[] TextureBytes = [33];
-
-    private const string GoodFace = """[{"id":"0","errorPx":1.4,"outline":[[0,0],[2600,0],[2600,1300]]}]""";
+    private static readonly byte[] TileBytes = ScanViewSeed.TileBytes;
+    private static readonly byte[] ChunkBytes = ScanViewSeed.ChunkBytes;
+    private static readonly byte[] TextureBytes = ScanViewSeed.TextureBytes;
 
     private readonly AssetRouteFixture f = new();
 
@@ -152,8 +149,7 @@ public sealed class ScanViewTests : IDisposable
         Assert.NotEmpty(panel.Levels);
     }
 
-    private static string CameraWith(string faces) =>
-        $$"""{"f":1594.5,"cx":1300,"cy":650,"k1":0,"k2":0,"r":[1,0,0,0,1,0,0,0,1],"t":[0,0,3000],"faces":{{faces}}}""";
+    private static string CameraWith(string faces) => ScanViewSeed.CameraWith(faces);
 
     private Task SetCameraAsync(string json) =>
         ChangeAsync(async db => (await db.WallScanZooms.SingleAsync()).CameraJson = json);
@@ -172,50 +168,9 @@ public sealed class ScanViewTests : IDisposable
         }
     }
 
-    private async Task<User> AddMemberAsync(WallRole role)
-    {
-        var user = new User { Identifier = $"{role}@test", DisplayName = role.ToString() };
-        await ChangeAsync(db =>
-        {
-            db.Users.Add(user);
-            db.WallMembers.Add(new WallMember { WallId = f.Harness.WallId, UserId = user.Id, Role = role });
-            return Task.CompletedTask;
-        });
-        return user;
-    }
+    private Task<User> AddMemberAsync(WallRole role) => ScanViewSeed.AddMemberAsync(f, role);
 
-    private async Task ChangeAsync(Func<Data.BlocwerkDbContext, Task> change)
-    {
-        await using var db = f.Harness.CreateContext();
-        await change(db);
-        await db.SaveChangesAsync();
-    }
+    private Task ChangeAsync(Func<Data.BlocwerkDbContext, Task> change) => ScanViewSeed.ChangeAsync(f, change);
 
-    private async Task SeedAsync()
-    {
-        await f.SeedAsync();
-        await ChangeAsync(async db =>
-        {
-            var model = await db.WallGeometryModels.SingleAsync(m => m.WallId == f.Harness.WallId);
-            model.IsActive = true;
-            var zoom = new WallScanZoom
-            {
-                PanelId = f.Seeded.PanelId, PhotoSha256 = ContentHash.Of(f.PanelBytes), GeometryModelId = model.Id,
-                Width = 2600, Height = 1300, TileSize = 1536, FadeFrom = 1.5, FadeTo = 3,
-                CameraJson = CameraWith(GoodFace),
-            };
-            var mesh = new WallScanMesh { GeometryModelId = model.Id, TextureWidth = 8, TextureHeight = 8 };
-            db.AddRange(zoom, mesh);
-            db.WallScanFiles.Add(await FileAsync(WallScanFileKind.Tile, TileBytes, "image/webp", zoom.Id, null, level: 2, col: 1));
-            db.WallScanFiles.Add(await FileAsync(WallScanFileKind.MeshChunk, ChunkBytes, "application/octet-stream", null, mesh.Id, box: "[0,0,-50,500,500,120]"));
-            db.WallScanFiles.Add(await FileAsync(WallScanFileKind.MeshTexture, TextureBytes, "image/jpeg", null, mesh.Id));
-        });
-    }
-
-    private async Task<WallScanFile> FileAsync(
-        WallScanFileKind kind, byte[] bytes, string type, Guid? zoomId, Guid? meshId, int level = 0, int col = 0, string? box = null) => new()
-    {
-        Kind = kind, ZoomId = zoomId, MeshId = meshId, Level = level, Col = col, BoxJson = box, ContentType = type,
-        StoredPath = await f.CaptureFiles.SaveAsync(bytes, ".bin", default), SizeBytes = bytes.Length, Sha256 = ContentHash.Of(bytes),
-    };
+    private Task SeedAsync() => ScanViewSeed.SeedAsync(f);
 }

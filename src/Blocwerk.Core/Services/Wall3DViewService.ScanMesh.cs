@@ -9,12 +9,13 @@ namespace Blocwerk.Core.Services;
 public sealed partial class Wall3DViewService
 {
     /// <summary>
-    /// The live scan mesh, or null: for a share link, a kiosk tablet, a guest or anyone else <see cref="ScanViewAccess"/>
-    /// refuses (they keep the splat), and for a wall without one.
+    /// The live scan mesh, or null: for a share link, a kiosk tablet (even with the wall's kiosk scan view on, which
+    /// covers the photo viewer only), a guest or anyone else <see cref="ScanViewAccess"/> refuses (they keep the splat),
+    /// and for a wall without one.
     /// </summary>
     private async Task<ScanViewMesh?> ScanMeshAsync(Guid wallId, string? shareToken, CancellationToken ct)
     {
-        if (!string.IsNullOrEmpty(shareToken))
+        if (!string.IsNullOrEmpty(shareToken) || kioskContext is { IsKiosk: true })
         {
             return null;
         }
@@ -26,7 +27,7 @@ public sealed partial class Wall3DViewService
         }
 
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        return await ScanViewAccess.AllowsAsync(db, wallId, userId, kioskContext, ct)
+        return await ScanViewAccess.AllowsAsync(db, wallId, userId, kioskContext, null, ct)
             ? await ScanViewReader.ReadMeshAsync(db, wallId, ct)
             : null;
     }
