@@ -6,7 +6,7 @@
 <div class="legal-page">
     <h1>Privacy Policy</h1>
 
-    <p>Last updated: 3 December 2026</p>
+    <p>Last updated: 6 December 2026</p>
 
     <p>
         This policy describes what Blocwerk stores about you, why, and what you can do about it. It
@@ -20,16 +20,17 @@
     </p>
     <ul>
         <li>Patrick W.</li>
-        <li>E-mail: info@blocwerk.app</li>
+        <li>E-mail: @BlocwerkContact.Email</li>
     </ul>
     <p>
-        Data protection contact: the adress above.
+        Data protection contact: the address above.
     </p>
 
     <h2>Where the data lives</h2>
     <p>
         Blocwerk is self-hosted. Your data is stored in a PostgreSQL database and in file storage on
-        servers operated by ionos. Wall photos, panel photos and beta
+        servers in Germany operated by @(Hosts), depending on availability; both act as processors
+        under a data processing agreement. Your data does not leave Germany or the EU. Wall photos, panel photos and beta
         video clips are held as files on that server's disk (older wall photos and clips may still
         sit inside the database itself); avatars are stored in the database.
     </p>
@@ -136,7 +137,7 @@
     <p>
         Wall and panel photos are uploaded by wall admins and processed on the server to detect
         holds. They are pictures of a climbing wall, but people can end up in them. If you appear in
-        a wall photo and want it removed, contact the wall's admin or us at [[CONTACT EMAIL]].
+        a wall photo and want it removed, contact the wall's admin or us at @BlocwerkContact.Email.
     </p>
 
     <h2>Kiosk mode (the tablet at the wall)</h2>
@@ -202,7 +203,7 @@
     <h2>Sending e-mail</h2>
     <p>
         Verification, sign-up and password-reset codes are sent through an SMTP server configured by
-        the operator: info@blocwerk.app via ionos. Your address and the message are processed by that
+        the operator: @BlocwerkContact.Email via ionos. Your address and the message are processed by that
         provider in the course of delivery.
     </p>
 
@@ -300,7 +301,7 @@
         your boulders, the text of your comments, your grade proposals. If any of it names you or
         describes you, it is still there after the deletion, credited to Ghost. We cannot review it
         for you &mdash; so if you want a specific boulder, comment or photo removed as well, ask us
-        at info@blocwerk.app before you delete your account.
+        at @BlocwerkContact.Email before you delete your account.
     </p>
     <p>
         If you are the <strong>only owner of a wall</strong> and no other admin can take it over,
@@ -324,16 +325,23 @@
         <li><strong>Restriction</strong> (Art. 18) and <strong>objection</strong> (Art. 21) to processing based on legitimate interests</li>
         <li><strong>Data portability</strong> (Art. 20) &mdash; your own records in a machine-readable form; your personal API keys already give you programmatic access to your climbing data</li>
         <li><strong>Withdraw consent</strong> (Art. 7(3)) at any time, e.g. kiosk consent, Apple Health or the TopLogger connection, without affecting past processing</li>
-        <li><strong>Complain to a supervisory authority</strong> (Art. 77): [[SUPERVISORY AUTHORITY]]</li>
+        <li>
+            <strong>Complain to a supervisory authority</strong> (Art. 77): Der Landesbeauftragte f&uuml;r den Datenschutz
+            und die Informationsfreiheit Baden-W&uuml;rttemberg (LfDI BW), Lautenschlagerstra&szlig;e 20, 70173 Stuttgart,
+            <a href="https://www.baden-wuerttemberg.datenschutz.de" rel="noopener">www.baden-wuerttemberg.datenschutz.de</a>
+        </li>
     </ul>
-    <p>To exercise any of these, write to info@blocwerk.app.</p>
+    <p>To exercise any of these, write to @BlocwerkContact.Email.</p>
 
     <h2>Third parties</h2>
     <ul>
         <li><strong>GitHub, Google, Microsoft</strong> &mdash; whichever OAuth sign-in you use</li>
-        <li><strong>[[E-MAIL / SMTP PROVIDER]]</strong> &mdash; delivery of verification and reset e-mails</li>
+        <li><strong>IONOS SE</strong>, Elgendorfer Str. 57, 56410 Montabaur, Germany &mdash; delivery of verification and reset e-mails</li>
         <li><strong>TopLogger</strong> &mdash; only if you connect it</li>
-        <li><strong>[[HOSTING PROVIDER]]</strong> &mdash; the servers this installation runs on</li>
+        <li>
+            <strong>Hosting</strong> &mdash; Blocwerk runs on servers in Germany operated by @(Hosts), depending on
+            availability; both act as processors under a data processing agreement. Your data does not leave Germany or the EU.
+        </li>
     </ul>
     <p>
         No data is sold, and none is shared with advertisers or analytics services.
@@ -346,5 +354,10 @@
     </p>
 
     <h2>Contact</h2>
-    <p>Patrick W., info@blocwerk.app</p>
+    <p>Patrick W., @BlocwerkContact.Email</p>
 </div>
+
+@code {
+    /// <summary>The hosting providers as the page names them: "Name (address) or Name (address)".</summary>
+    private static string Hosts => string.Join(" or ", HostingProvider.All.Select(p => $"{p.Name} ({p.Address})"));
+}
