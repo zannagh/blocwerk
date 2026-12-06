@@ -35,7 +35,13 @@ public static class ScanViewAccess
     {
         if (kiosk is { IsKiosk: true })
         {
-            return await KioskAllowsAsync(db, wallId, userId, kiosk, kioskKeys, ct);
+            return await KioskAllowsAsync(
+                db,
+                wallId,
+                userId,
+                kiosk,
+                kioskKeys,
+                ct);
         }
 
         if (userId is not { } id || id == Guid.Empty)
@@ -52,7 +58,12 @@ public static class ScanViewAccess
     /// tablet still gets nothing.
     /// </summary>
     private static async Task<bool> KioskAllowsAsync(
-        BlocwerkDbContext db, Guid wallId, Guid? userId, IKioskContext kiosk, IKioskKeyValidator? kioskKeys, CancellationToken ct)
+        BlocwerkDbContext db,
+        Guid wallId,
+        Guid? userId,
+        IKioskContext kiosk,
+        IKioskKeyValidator? kioskKeys,
+        CancellationToken ct)
     {
         if (KioskViewing.ViewableWallId(kiosk) != wallId || !await KioskCacheRules.KeyIsLiveAsync(kiosk, wallId, kioskKeys, ct))
         {

@@ -43,10 +43,11 @@ public sealed class DeviceWallSettingsControllerTests
         await Controller(h).PatchSettings(h.WallId, Json("""{ "description": "Board", "angle": 40 }"""), default);
 
         var after = Settings(await Controller(h).PatchSettings(h.WallId, Json("""
-            { "name": "Attic", "underMaintenance": true, "allowAnonymousKiosk": true, "allowKioskKeyboardShortcuts": true, "description": null }
+            { "name": "Attic", "underMaintenance": true, "allowAnonymousKiosk": true, "allowKioskKeyboardShortcuts": true, "showScanViewOnKiosk": true, "description": null }
             """), default));
 
         Assert.Equal(("Attic", "Board", 40, true, true, true), (after.Name, after.Description, after.Angle, after.UnderMaintenance, after.AllowAnonymousKiosk, after.AllowKioskKeyboardShortcuts));
+        Assert.True(after.ShowScanViewOnKiosk);
         var cleared = Settings(await Controller(h).PatchSettings(h.WallId, Json("""{ "description": "" }"""), default));
         Assert.Null(cleared.Description);
         Assert.Equal(("Attic", 40), (cleared.Name, cleared.Angle));

@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.ScanView;
+using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -36,6 +37,31 @@ public sealed class ScanViewKioskTests : IDisposable
         PickNobody();
 
         await AssertAllowedAsync();
+    }
+
+    [Fact]
+    public async Task OnAKiosk_TheScanFiles_AreNeverStored()
+    {
+        await ScanViewSeed.SeedAsync(f);
+        await ShowOnKioskAsync(true);
+        PickNobody();
+
+        foreach (var bytes in new[] { ScanViewSeed.TileBytes, ScanViewSeed.ChunkBytes, ScanViewSeed.TextureBytes })
+        {
+            var http = await GetFileAsync(bytes);
+            Assert.Equal(StatusCodes.Status200OK, http.Response.StatusCode);
+            Assert.Equal(AssetResponse.NoStoreCacheControl, http.Response.Headers.CacheControl.ToString());
+        }
+    }
+
+    [Fact]
+    public async Task OffTheTablet_AMember_GetsTheScanFiles_Cacheable()
+    {
+        await ScanViewSeed.SeedAsync(f);
+
+        var http = await GetFileAsync(ScanViewSeed.TileBytes);
+
+        Assert.NotEqual(AssetResponse.NoStoreCacheControl, http.Response.Headers.CacheControl.ToString());
     }
 
     [Fact]
