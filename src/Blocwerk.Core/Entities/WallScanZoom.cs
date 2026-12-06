@@ -9,7 +9,8 @@ namespace Blocwerk.Core.Entities;
 /// <summary>
 /// The scan imagery of one panel photo: tiles rendered from that photo's own camera (<see cref="WallScanFile"/>), shown
 /// over it when the viewer zooms in. Counts only while the panel still shows the photo it was made for
-/// (<see cref="PhotoSha256"/>), so a cropped or replaced photo falls back to the plain viewer by itself.
+/// (<see cref="PhotoSha256"/>) or a crop of it (<see cref="WallPanelCrop.OriginalPhotoSha256"/>, shown through the crop
+/// rectangle), so a replaced photo falls back to the plain viewer by itself.
 /// </summary>
 public class WallScanZoom
 {

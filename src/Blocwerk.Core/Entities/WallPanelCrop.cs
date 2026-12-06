@@ -26,6 +26,12 @@ public class WallPanelCrop
     [Required]
     public byte[] OriginalPhoto { get; set; } = [];
 
+    /// <summary>
+    /// SHA-256 of <see cref="OriginalPhoto"/>, kept by <c>ContentHashStamp</c> on every save: a scan zoom made for the
+    /// original stays valid for the crop (<see cref="WallScanZoom"/>).
+    /// </summary>
+    public byte[]? OriginalPhotoSha256 { get; set; }
+
     [MaxLength(64)]
     public string? OriginalPhotoContentType { get; set; }
 

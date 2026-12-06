@@ -31,12 +31,12 @@ class FakeNode {
 }
 
 /** A page with one layer over a photo drawn `photoWidth` px wide in a 400x300 viewport at its left top. */
-function page(zoom, photoWidth) {
+function page(zoom, photoWidth, config = CONFIG) {
     const rect = (w, h) => ({ left: 0, top: 0, right: w, bottom: h, width: w, height: h });
     const viewport = { getBoundingClientRect: () => rect(400, 300), _bwModel: { getZoom: () => zoom } };
     const photo = { getBoundingClientRect: () => rect(photoWidth, photoWidth * 0.75) };
     const layer = new FakeNode('div');
-    layer.dataset.bwScan = JSON.stringify(CONFIG);
+    layer.dataset.bwScan = JSON.stringify(config);
     layer.closest = () => viewport;
     layer.parentElement = { querySelector: () => photo };
     const queue = [];
@@ -52,10 +52,11 @@ function page(zoom, photoWidth) {
         setTimeout: run => queue.push(run),
     });
     const settle = () => { while (queue.length) queue.shift()(); };
-    const images = () => layer.children.flatMap(box => box.children);
+    const frame = () => (config.crop ? layer.children[0] : layer);
+    const images = () => frame().children.flatMap(box => box.children);
     window.bwScanZoom.refresh();
     settle();
-    return { layer, images, settle, api: window.bwScanZoom };
+    return { layer, frame, images, settle, api: window.bwScanZoom };
 }
 
 test('scan-zoom: nothing is loaded or shown before the fade starts', () => {
@@ -91,4 +92,30 @@ test('scan-zoom: switched off, the photo stays alone', () => {
     p.settle();
     assert.equal(p.layer.style.opacity, 0);
     assert.equal(p.images().length, 0);
+});
+
+test('scan-zoom: where the finer level has no tile, the coarser one shows', () => {
+    const levels = { 1: { '0_0': 'one' }, 4: { '0_0': 'fine' } };
+    const p = page(8, 5000, { ...CONFIG, levels });
+    assert.deepEqual(p.images().map(i => i.src), ['/api/walls/w/a/one', '/api/walls/w/a/fine']);
+    p.images().forEach(i => i.onload());
+    p.settle();
+    assert.deepEqual(p.images().map(i => i.src), ['/api/walls/w/a/one', '/api/walls/w/a/fine']);
+});
+
+test('scan-zoom: a gap of the finer level is filled only where it is', () => {
+    const levels = { 1: { '0_0': 'one' }, 4: { '1_0': 'fine' } };
+    const p = page(8, 16000, { ...CONFIG, levels });
+    assert.deepEqual(p.images().map(i => i.src), ['/api/walls/w/a/one']);
+});
+
+test('scan-zoom: a cropped photo shows the tiles of its part, in a frame of the whole photo', () => {
+    const levels = { 1: { '0_0': 'left', '2_0': 'right' } };
+    const p = page(2.25, 400, { ...CONFIG, levels, crop: [0.5, 0, 0.5, 1] });
+    assert.deepEqual(p.images().map(i => i.src), ['/api/walls/w/a/right']);
+    assert.equal(p.frame().style.left, '-100%');
+    assert.equal(p.frame().style.width, '200%');
+    assert.equal(p.frame().style.top, '0%');
+    assert.equal(p.frame().style.height, '100%');
+    assert.equal(p.images()[0].style.left, '50%');
 });

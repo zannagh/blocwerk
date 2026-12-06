@@ -12,6 +12,10 @@ namespace Blocwerk.Core.Services.ScanView;
 /// <param name="Fade">Zoom at which the tiles start to show and at which they show fully.</param>
 /// <param name="Levels">Per level, each tile (<c>col_row</c>) and its file, read through <c>/a/{sha}</c>.</param>
 /// <param name="Camera">The photo's camera; null when the mesh it belongs to is not the one shown.</param>
+/// <param name="Crop">
+/// Where the panel's photo lies in the photo the tiles belong to, as shares <c>[left, top, width, height]</c>, when the
+/// panel shows a crop of it; null when it shows that photo itself.
+/// </param>
 public sealed record ScanViewPanel(
     Guid PanelId,
     string PhotoSha,
@@ -20,4 +24,5 @@ public sealed record ScanViewPanel(
     int Tile,
     double[] Fade,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Levels,
-    ScanViewCamera? Camera);
+    ScanViewCamera? Camera,
+    double[]? Crop = null);
