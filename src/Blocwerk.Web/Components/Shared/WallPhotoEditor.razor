@@ -1458,25 +1458,26 @@
 
     // Toolbar placement, resolved before the first render so the toolbar is never drawn in the wrong
     // shape. Two passes, two sources — both of which are the SAME cookie:
-    //   * static/prerender pass: HttpContext is live, so the cookie comes off the request and the
-    //     first paint is already correct (this is why the pref is a cookie and not localStorage);
+    //   * static/prerender pass: the cookie comes off the request, so the first paint is already
+    //     correct (this is why the pref is a cookie and not localStorage);
     //   * interactive pass (circuit activation, or the editor being switched on later by the pencil
-    //     FAB, where there is no HttpContext at all): read it through bwPrefs.
+    //     FAB): read it through bwPrefs. Never from HttpContext here: inside a circuit the accessor can
+    //     still return the request that started the circuit, whose cookies are as old as the circuit,
+    //     so a placement changed on the profile page after that was ignored until a full reload.
     // Awaiting the interop here rather than in OnAfterRenderAsync is the point — a render that has
     // already happened cannot be un-flashed. A failed read simply keeps the top bar.
     protected override async Task OnInitializedAsync()
     {
-        if (HttpContextAccessor.HttpContext is { } context)
-        {
-            placement = ToolbarPlacementPreference.Parse(
-                context.Request.Cookies[ToolbarPlacementPreference.CookieName]);
-            ApplyViewPreference(WallViewPreference.Parse(
-                context.Request.Cookies[WallViewPreference.CookieName]));
-            return;
-        }
-
         if (!RendererInfo.IsInteractive)
         {
+            if (HttpContextAccessor.HttpContext is { } context)
+            {
+                placement = ToolbarPlacementPreference.Parse(
+                    context.Request.Cookies[ToolbarPlacementPreference.CookieName]);
+                ApplyViewPreference(WallViewPreference.Parse(
+                    context.Request.Cookies[WallViewPreference.CookieName]));
+            }
+
             return;
         }
 
