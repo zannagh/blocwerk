@@ -29,7 +29,8 @@
     <h2>Where the data lives</h2>
     <p>
         Blocwerk is self-hosted. Your data is stored in a PostgreSQL database and in file storage on
-        servers operated by ionos. Wall photos, panel photos and beta
+        servers in Germany operated by @(Hosts), depending on availability; both act as processors
+        under a data processing agreement. Your data does not leave Germany or the EU. Wall photos, panel photos and beta
         video clips are held as files on that server's disk (older wall photos and clips may still
         sit inside the database itself); avatars are stored in the database.
     </p>
@@ -337,7 +338,10 @@
         <li><strong>GitHub, Google, Microsoft</strong> &mdash; whichever OAuth sign-in you use</li>
         <li><strong>IONOS SE</strong>, Elgendorfer Str. 57, 56410 Montabaur, Germany &mdash; delivery of verification and reset e-mails</li>
         <li><strong>TopLogger</strong> &mdash; only if you connect it</li>
-        <li><strong>IONOS SE</strong>, Elgendorfer Str. 57, 56410 Montabaur, Germany &mdash; the servers this installation runs on</li>
+        <li>
+            <strong>Hosting</strong> &mdash; Blocwerk runs on servers in Germany operated by @(Hosts), depending on
+            availability; both act as processors under a data processing agreement. Your data does not leave Germany or the EU.
+        </li>
     </ul>
     <p>
         No data is sold, and none is shared with advertisers or analytics services.
@@ -352,3 +356,8 @@
     <h2>Contact</h2>
     <p>Patrick W., @BlocwerkContact.Email</p>
 </div>
+
+@code {
+    /// <summary>The hosting providers as the page names them: "Name (address) or Name (address)".</summary>
+    private static string Hosts => string.Join(" or ", HostingProvider.All.Select(p => $"{p.Name} ({p.Address})"));
+}
