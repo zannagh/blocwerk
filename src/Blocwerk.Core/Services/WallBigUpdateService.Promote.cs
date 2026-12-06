@@ -168,7 +168,7 @@ public partial class WallBigUpdateService
         // the carry's lineage rows and the neighbours' new links are all pending by now, and the holds a
         // neighbour removal discarded have already had their links cleared. Without this a promote left
         // every link pointing at retained gen-N rows, i.e. wiped the wall's link set outright.
-        await CarryHoldLinksAsync(db, wallId, carriedScopeHoldIds);
+        await CarryHoldLinksAsync(db, wallId, carriedScopeHoldIds, lookOver.ClashKeptLinks);
 
         // The optional shape step's reviewed outlines, last so they win over the carry's warped ones.
         var reshaped = await ApplyShapeDecisionsAsync(db, wallId, newGen);
