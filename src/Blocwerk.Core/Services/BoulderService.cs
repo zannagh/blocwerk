@@ -1266,12 +1266,18 @@ public partial class BoulderService : IBoulderService
             // Remapping onto the current hold model resolves both staleness flags (only when holds were supplied).
             if (updatedHolds is not null)
             {
+                // Only a boulder an update froze and archived (a hold of it was gone) comes back out of the archive with
+                // its revision; one archived by hand stays there. Read before the flags change, so a queued offline
+                // revise replayed later decides the same way.
+                var backFromUpdate = boulder.IsHistoric && boulder.IsArchived && boulder.ArchivedByUpdate;
                 boulder.IsHistoric = false;
                 boulder.NeedsReview = false;
-
-                // A boulder an update put in the archive (a hold of it was gone) comes back with its revision.
-                boulder.IsArchived = false;
-                boulder.ArchivedAt = null;
+                if (backFromUpdate)
+                {
+                    boulder.IsArchived = false;
+                    boulder.ArchivedAt = null;
+                    boulder.ArchivedByUpdate = false;
+                }
 
                 var wallGeneration = await db.Walls
                     .Where(w => w.Id == boulder.WallId)
@@ -1741,6 +1747,7 @@ public partial class BoulderService : IBoulderService
 
         boulder.IsArchived = archived;
         boulder.ArchivedAt = archived ? DateTimeOffset.UtcNow : null;
+        boulder.ArchivedByUpdate = false;
         await db.SaveChangesAsync();
         if (wallVersion is not null)
         {

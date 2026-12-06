@@ -2,10 +2,16 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Client.Store;
+using Blocwerk.Client.Views;
+using Blocwerk.Core.Assets.DataDocs;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Refresh.Review;
+using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Shared.Refresh.Review;
-using Blocwerk.Web.State;
+using Microsoft.EntityFrameworkCore;
+using static Blocwerk.Core.Tests.OfflineClientViews.ViewWorld;
 
 namespace Blocwerk.Core.Tests.Refresh;
 
@@ -45,7 +51,7 @@ public class GoneArchivesTests
     {
         using var h = new WallTestHarness();
         var holds = await h.SeedWallAsync(holdCount: 1);
-        var boulder = await h.BoulderService.CreateBoulderAsync(h.WallId, "Old one", null, [new Services.BoulderHoldInput(holds[0].Id)]);
+        var boulder = await h.BoulderService.CreateBoulderAsync(h.WallId, "Old one", null, [new BoulderHoldInput(holds[0].Id)]);
         await using (var db = h.CreateContext())
         {
             (await db.Boulders.FindAsync(boulder.Id))!.IsHistoric = true;
@@ -58,9 +64,68 @@ public class GoneArchivesTests
         Assert.Null((await StoredAsync(h, boulder.Id)).ArchivedAt);
     }
 
+    [Fact]
+    public async Task ABoulderArchivedByHand_StaysInTheArchive_WhenItsHoldsAreRevised()
+    {
+        // Only a boulder an update put in the archive comes back with a revision; a person's archive stays.
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync(holdCount: 2);
+        var boulder = await h.BoulderService.CreateBoulderAsync(h.WallId, "Old one", null, [new BoulderHoldInput(holds[0].Id)]);
+        await using (var db = h.CreateContext())
+        {
+            (await db.Boulders.FindAsync(boulder.Id))!.IsHistoric = true;
+            await db.SaveChangesAsync();
+        }
+
+        await h.BoulderService.ArchiveBoulderAsync(boulder.Id);
+        var archivedAt = (await StoredAsync(h, boulder.Id)).ArchivedAt;
+        await h.BoulderService.ReviseBoulderAsync(boulder.Id, [new BoulderHoldInput(holds[1].Id)], name: "Old one");
+
+        var revised = await StoredAsync(h, boulder.Id);
+        Assert.Equal((false, true, archivedAt, false), (revised.IsHistoric, revised.IsArchived, revised.ArchivedAt, revised.ArchivedByUpdate));
+    }
+
+    [Fact]
+    public async Task TheBouldersDocument_CarriesWhenAnArchivedBoulderWasArchived_AndNothingForALiveOne()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync(holdCount: 1);
+        var archived = await h.BoulderService.CreateBoulderAsync(h.WallId, "Archived", null, [new BoulderHoldInput(holds[0].Id)]);
+        await h.BoulderService.CreateBoulderAsync(h.WallId, "Live", null, [new BoulderHoldInput(holds[0].Id)]);
+        await using (var db = h.CreateContext())
+        {
+            (await db.Boulders.FindAsync(archived.Id))!.IsHistoric = true;
+            await db.SaveChangesAsync();
+        }
+
+        await h.BoulderService.ArchiveBoulderAsync(archived.Id);
+
+        await using var read = h.CreateContext();
+        var built = await BouldersDocumentBuilder.BuildAsync(read, h.WallId, DocumentAudience.Members, default);
+        var byName = built!.Value.Document.Boulders.ToDictionary(b => b.Name);
+        Assert.NotNull(byName["Archived"].ArchivedAt);
+        Assert.Null(byName["Live"].ArchivedAt);
+    }
+
+    [Fact]
+    public void TheOfflineArchive_ListsTheLatestArchivedFirst_AsTheServersPage()
+    {
+        var now = DateTimeOffset.UtcNow;
+        IReadOnlyList<Contracts.Documents.BouldersDocumentBoulder> boulders =
+        [
+            CrimpLine() with { Id = Guid.NewGuid(), Name = "Unrecorded", IsHistoric = true, IsArchived = true, ArchivedAt = null },
+            CrimpLine() with { Id = Guid.NewGuid(), Name = "Earlier", IsHistoric = true, IsArchived = true, ArchivedAt = now.AddDays(-2) },
+            CrimpLine() with { Id = Guid.NewGuid(), Name = "Latest", IsHistoric = true, IsArchived = true, ArchivedAt = now },
+        ];
+
+        var (_, archive) = BoulderList.Apply(boulders, MineMarks.None, new BoulderFilter());
+
+        Assert.Equal(["Latest", "Earlier", "Unrecorded"], archive.Select(b => b.Name));
+    }
+
     private static async Task<Entities.Boulder> StoredAsync(WallTestHarness h, Guid id)
     {
         await using var db = h.CreateContext();
-        return await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.Boulders, b => b.Id == id);
+        return await db.Boulders.SingleAsync(b => b.Id == id);
     }
 }

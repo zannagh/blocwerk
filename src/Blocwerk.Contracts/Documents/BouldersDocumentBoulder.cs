@@ -28,6 +28,8 @@ namespace Blocwerk.Contracts.Documents;
 /// (<c>Crimp</c>...); left out when the boulder has no grip set. A client that reads <paramref name="HoldTypes"/> ignores it.</param>
 /// <param name="HoldTypes">The hold types set on the boulder, by name (<c>Crimp</c>, <c>Heel hook</c>...); left out when none is set
 /// and its holds decide. Appended last and optional, like <paramref name="Styles"/>.</param>
+/// <param name="ArchivedAt">When an archived boulder went to the archive, if recorded; left out otherwise. Appended last and
+/// optional, so an older client reads the document unchanged; the archive lists the latest first.</param>
 public sealed record BouldersDocumentBoulder(
     Guid Id,
     string Name,
@@ -49,4 +51,5 @@ public sealed record BouldersDocumentBoulder(
     IReadOnlyList<string>? Styles = null,
     Guid? ParentBoulderId = null,
     string? HoldType = null,
-    IReadOnlyList<string>? HoldTypes = null);
+    IReadOnlyList<string>? HoldTypes = null,
+    DateTimeOffset? ArchivedAt = null);

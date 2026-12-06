@@ -1,10 +1,9 @@
-// <copyright file="ArchiveOrder.cs" company="Blocwerk">
-// Copyright (c) Blocwerk. All rights reserved.
-// </copyright>
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
 
-namespace Blocwerk.Web.State;
+namespace Blocwerk.Core.Helpers;
 
-/// <summary>The order of the wall's archive list.</summary>
+/// <summary>The order of the wall's archive list, on the Server's page and in the offline client alike.</summary>
 public static class ArchiveOrder
 {
     /// <summary>

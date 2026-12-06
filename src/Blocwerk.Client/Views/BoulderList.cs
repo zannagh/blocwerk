@@ -27,7 +27,12 @@ public static class BoulderList
         var active = Sort(Filter(Visible(boulders), mine, filter, families), mine, filter.Sort, families)
             .OrderBy(b => b.IsHistoric)
             .ToList();
-        var archived = Sort(Filter(boulders.Where(b => b.IsArchived && families.ContainsKey(b.Id)), mine, filter, families), mine, filter.Sort, families).ToList();
+        // The archive: latest archived first (as the Server's page), the chosen sort kept among equals.
+        var archived = ArchiveOrder.LatestFirst(
+                Sort(Filter(boulders.Where(b => b.IsArchived && families.ContainsKey(b.Id)), mine, filter, families), mine, filter.Sort, families),
+                b => b.ArchivedAt,
+                b => b.Generation)
+            .ToList();
         return (active, archived);
     }
 

@@ -16,6 +16,13 @@ namespace Blocwerk.Core.Migrations
                 table: "Boulders",
                 type: "timestamp with time zone",
                 nullable: true);
+
+            migrationBuilder.AddColumn<bool>(
+                name: "ArchivedByUpdate",
+                table: "Boulders",
+                type: "boolean",
+                nullable: false,
+                defaultValue: false);
         }
 
         /// <inheritdoc />
@@ -23,6 +30,10 @@ namespace Blocwerk.Core.Migrations
         {
             migrationBuilder.DropColumn(
                 name: "ArchivedAt",
+                table: "Boulders");
+
+            migrationBuilder.DropColumn(
+                name: "ArchivedByUpdate",
                 table: "Boulders");
         }
     }

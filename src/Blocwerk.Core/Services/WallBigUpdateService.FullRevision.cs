@@ -151,6 +151,7 @@ public partial class WallBigUpdateService
             boulder.IsHistoric = true;
             boulder.IsArchived = true;
             boulder.ArchivedAt = now;
+            boulder.ArchivedByUpdate = true;
             boulder.NeedsReview = false;
         }
 
