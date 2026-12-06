@@ -8,6 +8,10 @@
 <div class="deck-body review-card">
     <div class="deck-about">
         <strong>@ReviewCopy.Question(Item)</strong>
+        @if (ReviewCopy.SkipLine(Item) is { } skip)
+        {
+            <span class="deck-used">@skip</span>
+        }
         @if (Item.Boulders.Count > 0)
         {
             <span class="deck-used">Used by @string.Join(", ", Item.Boulders.Take(4))@(Item.Boulders.Count > 4 ? $" and {Item.Boulders.Count - 4} more" : null)</span>

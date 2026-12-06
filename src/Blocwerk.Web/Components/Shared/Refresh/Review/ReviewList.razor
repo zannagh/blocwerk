@@ -18,6 +18,10 @@
             </div>
             <div class="review-row-text">
                 <p>@ReviewCopy.Question(item)</p>
+                @if (ReviewCopy.SkipLine(item) is { } skip)
+                {
+                    <small>@skip</small>
+                }
                 @if (item.Boulders.Count > 0)
                 {
                     <small>Used by @string.Join(", ", item.Boulders.Take(3))@(item.Boulders.Count > 3 ? $" +{item.Boulders.Count - 3}" : null)</small>
