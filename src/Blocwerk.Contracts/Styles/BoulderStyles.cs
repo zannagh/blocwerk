@@ -32,6 +32,8 @@ public static class BoulderStyles
             "Long moves that need a long wingspan"),
         new(BoulderStyle.Flexy, "Flexy", "<circle cx=\"12\" cy=\"5\" r=\"2\"/><path d=\"M12 7v6\"/><path d=\"M12 9L8 5M12 9l4-4\"/><path d=\"M2 19l10-6 10 6\"/>",
             "High steps and wide positions that need good flexibility"),
+        new(BoulderStyle.Fingery, "Fingery", "<path d=\"M6 22v-9a2 2 0 0 1 4 0V6a2 2 0 0 1 4 0v5a2 2 0 0 1 4 0v11\"/><path d=\"M3 4h18\"/>",
+            "Small holds where finger strength decides"),
     ];
 
     /// <summary>Gets the styles in the order the cards and pickers show them.</summary>
@@ -39,6 +41,20 @@ public static class BoulderStyles
 
     /// <summary>Gets every style at once, the mask that drops unknown bits.</summary>
     public static BoulderStyle Mask { get; } = All.Aggregate(BoulderStyle.None, (acc, s) => acc | s);
+
+    /// <summary>The nine styles the first companion app releases know; it sends no <c>knownStyles</c>.</summary>
+    public const BoulderStyle AppBaseline = (BoulderStyle)511;
+
+    /// <summary>
+    /// The value to store when a client replaces a boulder's styles: what it sent, plus every stored style it does not know.
+    /// A client builds its value from the names it knows, so without this a save would drop a newer style.
+    /// </summary>
+    /// <param name="sent">The client's new value.</param>
+    /// <param name="known">Every style the client can show and switch off; null for <see cref="AppBaseline"/>.</param>
+    /// <param name="stored">The boulder's value now.</param>
+    /// <returns>The combination to store.</returns>
+    public static BoulderStyle KeepUnknown(BoulderStyle sent, BoulderStyle? known, BoulderStyle stored) =>
+        sent | (stored & ~((known ?? AppBaseline) | sent));
 
     /// <summary>The display label of one style.</summary>
     /// <param name="style">A single style.</param>

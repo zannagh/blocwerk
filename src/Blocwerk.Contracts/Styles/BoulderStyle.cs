@@ -39,4 +39,7 @@ public enum BoulderStyle
 
     /// <summary>Flexy: high steps and wide positions that need good flexibility.</summary>
     Flexy = 256,
+
+    /// <summary>Fingery: small holds where finger strength decides.</summary>
+    Fingery = 512,
 }

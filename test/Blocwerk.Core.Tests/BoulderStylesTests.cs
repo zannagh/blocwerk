@@ -10,9 +10,9 @@ namespace Blocwerk.Core.Tests;
 public sealed class BoulderStylesTests
 {
     [Fact]
-    public void TheSetIsTheNineStyles_InCardOrder() =>
+    public void TheSetIsTheTenStyles_InCardOrder() =>
         Assert.Equal(
-            ["Warmup", "Tension", "Dynamic", "Funky", "Endurance", "Power", "Technical", "Reachy", "Flexy"],
+            ["Warmup", "Tension", "Dynamic", "Funky", "Endurance", "Power", "Technical", "Reachy", "Flexy", "Fingery"],
             BoulderStyles.All.Select(BoulderStyles.Label));
 
     [Fact]
@@ -24,6 +24,23 @@ public sealed class BoulderStylesTests
         Assert.Contains("wingspan", BoulderStyles.Description(BoulderStyle.Reachy), StringComparison.Ordinal);
         Assert.Contains("flexibility", BoulderStyles.Description(BoulderStyle.Flexy), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Fingery_TakesTheNextFreeBit()
+    {
+        Assert.Equal(512, (int)BoulderStyle.Fingery);
+        Assert.Equal(BoulderStyle.Fingery, BoulderStyles.FromNames(["Fingery"]));
+        Assert.Equal(BoulderStyle.Fingery, BoulderStyles.Normalize(BoulderStyle.Fingery));
+    }
+
+    [Theory]
+    [InlineData(1, null, 512 | 2, 1 | 512)]
+    [InlineData(0, null, 512 | 2, 512)]
+    [InlineData(0, 1023, 512 | 2, 0)]
+    [InlineData(512, null, 2, 512)]
+    [InlineData(1, 1023, 2, 1)]
+    public void KeepUnknown_KeepsOnlyTheStylesTheClientCannotSwitchOff(int sent, int? known, int stored, int expected) =>
+        Assert.Equal(expected, (int)BoulderStyles.KeepUnknown((BoulderStyle)sent, (BoulderStyle?)known, (BoulderStyle)stored));
 
     [Fact]
     public void Warmup_TakesTheNextFreeBit_SoStoredValuesKeepTheirMeaning()

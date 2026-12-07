@@ -7,6 +7,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.DeviceWrites;
 using Microsoft.AspNetCore.Authorization;
@@ -119,7 +120,9 @@ public sealed class DeviceBouldersController : ControllerBase
             request.NoMatch ?? current.NoMatch,
             request.Setters,
             request.CustomRule,
-            request.Styles is { } styles ? (BoulderStyle)styles : null,
+            request.Styles is { } styles
+                ? BoulderStyles.KeepUnknown((BoulderStyle)styles, (BoulderStyle?)request.KnownStyles, current.Styles)
+                : null,
             BoulderHoldTypeChange.FromNames(request.HoldTypes)));
     }
 
