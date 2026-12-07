@@ -80,6 +80,35 @@ public class ApiKeyRoleSyncTests
         Assert.Equal(expected, await RoleOfAsync(h, owner));
     }
 
+    /// <summary>
+    /// The configured entry may name a sign-in linked later. Entries carry no provider, so once another account holds the
+    /// same subject (from another provider) it no longer says whose it is.
+    /// </summary>
+    [Theory]
+    [InlineData(false, IdentityRole.Admin)]
+    [InlineData(true, IdentityRole.User)]
+    public async Task AKeyRequest_MatchesALinkedSignIn_UnlessAnotherAccountCarriesTheSubject(bool shared, IdentityRole expected)
+    {
+        using var h = new WallTestHarness();
+        var owner = await SeedOwnerAsync(h, IdentityRole.Admin);
+        await using (var db = h.CreateContext())
+        {
+            db.UserIdentities.Add(new UserIdentity { UserId = owner, Provider = "google", ProviderUserId = "g-99" });
+            if (shared)
+            {
+                var other = new User { Identifier = "Someone Else__x", DisplayName = "Someone Else" };
+                db.Users.Add(other);
+                db.UserIdentities.Add(new UserIdentity { UserId = other.Id, Provider = "microsoft", ProviderUserId = "g-99" });
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        await Resolve(h, "Some Climber__g-99", KeyPrincipal(keySession: false));
+
+        Assert.Equal(expected, await RoleOfAsync(h, owner));
+    }
+
     private static async Task<Guid> SeedOwnerAsync(WallTestHarness h, IdentityRole role)
     {
         await h.SeedWallAsync(holdCount: 0);
