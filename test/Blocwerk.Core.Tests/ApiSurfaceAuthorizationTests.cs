@@ -2,6 +2,7 @@ using Blocwerk.Authentication.Authorization;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Services;
+using Blocwerk.Web;
 using Blocwerk.Web.Controllers;
 using Blocwerk.Web.Endpoints;
 using Blocwerk.Web.Endpoints.Feed;
@@ -355,6 +356,20 @@ public class ApiSurfaceAuthorizationTests
     }
 
     /// <summary>
+    /// The OpenAPI document describes routes, it changes nothing: open to anyone (the repository is public), a GET only,
+    /// and outside the API-key prefixes, so a key authenticates nobody there.
+    /// </summary>
+    [Fact]
+    public void TheOpenApiDocument_IsAnonymous_ReadOnly_AndOutsideTheApiKeySurface()
+    {
+        var document = Assert.Single(AllEndpoints().Where(e => e.RoutePattern.RawText == OpenApiDescription.Route));
+
+        Assert.NotNull(document.Metadata.GetMetadata<IAllowAnonymous>());
+        Assert.Equal(["GET"], document.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods);
+        Assert.False(ApiKeySurface.Covers(ToPath(document.RoutePattern.RawText)));
+    }
+
+    /// <summary>
     /// The route table, built once: every build is a <see cref="WebApplication"/> whose configuration watches its files,
     /// and one per call (every row of the route posture theories) used up the CI runner's inotify instances, failing
     /// unrelated host-based tests later in the run.
@@ -390,6 +405,7 @@ public class ApiSurfaceAuthorizationTests
             .AddControllers()
             .AddApplicationPart(typeof(WallTemperatureController).Assembly);
         builder.Services.AddAuthorization();
+        builder.Services.AddBlocwerkOpenApi();
 
         // Minimal APIs infer "service vs body" from what the container knows about, so the
         // services their handlers take have to be registered for the routes to materialise. They
@@ -457,6 +473,9 @@ public class ApiSurfaceAuthorizationTests
         // The liveness beacon: mapped here so the anonymity assertion below sees the real route
         // rather than a copy of it.
         app.MapAlive();
+
+        // The OpenAPI document: anonymous, outside the API-key prefixes.
+        app.MapBlocwerkOpenApi();
         return app;
     }
 
