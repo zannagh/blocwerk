@@ -146,6 +146,9 @@ test('a boulder page shows the 3D picture too, and hands it the marks with their
     p.element.querySelector = selector => (selector === 'svg.hold-overlay' ? photoMarks : null);
     p.open();
     await p.run(200);
+    // The canvas is fading in: the photo's marks stay until the fade is over.
+    assert.equal(photoMarks.style.visibility, '');
+    await p.run(260);
     assert.equal(photoMarks.style.visibility, 'hidden');
     p.lens.close();
     assert.equal(photoMarks.style.visibility, '');
@@ -154,6 +157,23 @@ test('a boulder page shows the 3D picture too, and hands it the marks with their
     assert.equal(p.calls.shows.length, 2);
     assert.equal(p.calls.shows[1].marks.length, 0);
     assert.equal(p.calls.shows[1].unit, 140 / 280 * 4000 / 100);
+});
+
+test('the photo marks stay when the 3D picture does not show, and when the press ends during the fade', async () => {
+    const failed = page({ overlay: true, found: false }), marks = { style: { visibility: '' } };
+    failed.element.querySelector = () => marks;
+    failed.open();
+    await failed.run(200);
+    await failed.run(260);
+    assert.equal(marks.style.visibility, '');
+
+    const early = page({ overlay: true }), shown = { style: { visibility: '' } };
+    early.element.querySelector = () => shown;
+    early.open();
+    await early.run(200);
+    early.lens.close();
+    await early.run(260);
+    assert.equal(shown.style.visibility, '');
 });
 
 test('a panel without a camera, a refusal and a point without mesh stay a photo', async () => {

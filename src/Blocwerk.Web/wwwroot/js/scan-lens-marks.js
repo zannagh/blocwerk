@@ -15,9 +15,11 @@ export function marksNear(marks, px, py, reach) {
  * The marks with every outline point moved into the wall's world (mm): where its photo ray first meets the loaded
  * pieces, or, off them, as far along the ray as `spot` is from the camera. No mark is ever left out: the photo
  * magnifier showed it, so the 3D one does too. `pieces`: [{ chunk, piece }], already loaded. `hits` (a Map kept by the
- * lens) remembers the mesh points found before, so a later press near the same holds casts only what is new.
+ * lens) remembers the mesh points found before, so a later press near the same holds casts only what is new; `misses`
+ * (a Set) remembers the points that met no mesh, for the same set of pieces only: other pieces may be hit there.
  */
-export function placeMarks(marks, camera, pieces, spot, hits = new Map()) {
+export function placeMarks(marks, camera, pieces, spot, hits = new Map(), misses = new Set()) {
+    const set = pieces.map(p => p.chunk.sha ?? [...p.chunk.min, ...p.chunk.max].join()).sort().join(';') + '|';
     const pieceOf = new Map(pieces.map(p => [p.chunk, p.piece]));
     const chunks = pieces.map(p => p.chunk);
     const eye = photoRay(camera, camera.cx, camera.cy).origin;
@@ -27,6 +29,10 @@ export function placeMarks(marks, camera, pieces, spot, hits = new Map()) {
     function cast(x, y) {
         const ray = photoRay(camera, x, y);
         let best = null;
+        if (misses.has(set + key(x, y))) {
+            return ray.origin.map((v, i) => v + ray.direction[i] * depth);
+        }
+
         for (const { chunk, distance } of chunksAlong(ray, chunks)) {
             if (best !== null && distance > best) {
                 break;
@@ -41,6 +47,8 @@ export function placeMarks(marks, camera, pieces, spot, hits = new Map()) {
         const point = ray.origin.map((v, i) => v + ray.direction[i] * (best ?? depth));
         if (best !== null) {
             hits.set(key(x, y), point);
+        } else {
+            misses.add(set + key(x, y));
         }
 
         return point;
