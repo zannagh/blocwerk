@@ -47,8 +47,17 @@ public sealed partial class WallScanProcessService
         }
 
         logger.LogInformation("Scan {ScanId} on wall {WallId}: result for job {JobId} uploaded by hand ({Bytes} bytes)", scanId, wallId, job.Id, bytes);
-        return await Importer().ImportAsync(job.Id, CancellationToken.None, uploader);
+        return await ImportResultAsync(job.Id, uploader);
     }
+
+    /// <summary>
+    /// The import takes minutes, longer than a proxy keeps a quiet request: it is handed to <see cref="ScanResultImportWorker"/>
+    /// and the caller is answered at once. A host without the worker imports here.
+    /// </summary>
+    private Task<ScanImportOutcome> ImportResultAsync(Guid jobId, Guid actingUserId) =>
+        resultHandoff is null
+            ? Importer().ImportAsync(jobId, CancellationToken.None, actingUserId)
+            : Importer().HandOffAsync(jobId, actingUserId, resultHandoff);
 
     /// <summary>The scan's current job and its <c>job.json</c>, when a result may be uploaded for it.</summary>
     private async Task<(GpuJob Job, ScanJobDocument Document, Guid Uploader)> JobForUploadAsync(Guid wallId, Guid scanId, CancellationToken ct)

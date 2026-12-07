@@ -85,12 +85,15 @@
         }
     }
 
-    /// <summary>The job was queued: the panel closes and the list shows the new state.</summary>
+    /// <summary>The job was queued, or its kept result is being imported: the panel closes and the list shows the new state.</summary>
     private async Task StartedAsync()
     {
+        var started = _processing;
         _processing = null;
         _scans = await Scans.ListAsync(WallId, CancellationToken.None);
-        _message = "Processing queued. The wall's 3D runner takes it when it is online.";
+        _message = _scans.Any(s => s.ScanId == started && s.Status == Blocwerk.Core.Entities.WallCaptureStatus.Importing)
+            ? "Preparing the update from the kept result. This takes some minutes; reload the page to see it."
+            : "Processing queued. The wall's 3D runner takes it when it is online.";
     }
 
     /// <summary>Site admins only (the service re-checks): removes a received scan to make room under the limits.</summary>

@@ -88,6 +88,8 @@ public static class CaptureServices
         services.AddScoped<Scan.IWallScanService, Scan.WallScanService>();
         services.AddScoped<Scan.Processing.IWallScanProcessService, Scan.Processing.WallScanProcessService>();
         services.AddScoped<Scan.Processing.ScanResultImporter>();
+        services.AddSingleton<Scan.Processing.ScanResultHandoff>();
+        services.AddHostedService<Scan.Processing.ScanResultImportWorker>();
         services.AddSingleton(sp => Scan.ScanUploadOptions.Bind(sp.GetService<IConfiguration>()));
         services.AddScoped<Scan.IWallUpdateModeService, Scan.WallUpdateModeService>();
 

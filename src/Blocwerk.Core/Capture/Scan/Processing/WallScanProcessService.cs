@@ -26,7 +26,8 @@ public sealed partial class WallScanProcessService(
     ILogger<WallScanProcessService> logger,
     IKioskContext? kioskContext = null,
     ScanUploadOptions? uploadOptions = null,
-    ScanResultImporter? resultImporter = null) : IWallScanProcessService
+    ScanResultImporter? resultImporter = null,
+    ScanResultHandoff? resultHandoff = null) : IWallScanProcessService
 {
     /// <summary>The scan's stage while its job waits.</summary>
     public const string QueuedStage = "Waiting for the wall's 3D runner to process it";
