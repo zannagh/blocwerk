@@ -152,7 +152,7 @@ public sealed partial class WallRefreshService
 
         if (WallRefreshProcessor.IsRechecking(refresh, DateTimeOffset.UtcNow))
         {
-            throw new UserFacingException("The update is being checked against the new 3D model. Try again in a moment.");
+            throw new UserFacingException(BeingChecked);
         }
     }
 

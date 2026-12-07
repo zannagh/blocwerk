@@ -15,7 +15,7 @@ namespace Blocwerk.Web.Controllers;
 /// </param>
 /// <param name="KeepModel">
 /// Panels only: no 3D capture is started and the wall's active 3D model stays as it is, like the page's panels-only
-/// start. Defaults to false (the full update with a new 3D model).
+/// start. Defaults to true; send false for the full update with a new 3D model.
 /// </param>
 /// <param name="FullRevision">
 /// The wall was fully reset: nothing is matched or carried over, every detection becomes a new hold and every boulder
@@ -25,7 +25,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Quality">The photo-real view's quality for the 3D capture (draft, high, max, ultra); omitted is High.</param>
 public sealed record RefreshStartRequest(
     IReadOnlyList<PanelChoice>? Choices = null,
-    bool KeepModel = false,
+    bool KeepModel = true,
     bool FullRevision = false,
     [property: JsonConverter(typeof(JsonStringEnumConverter<SplatQuality>))] SplatQuality Quality = SplatQuality.High);
 

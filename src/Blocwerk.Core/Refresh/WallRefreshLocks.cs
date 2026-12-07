@@ -28,13 +28,13 @@ public sealed class WallRefreshLocks(TimeSpan? applyWait = null)
         return new WallRefreshLockRelease(gate);
     }
 
-    /// <summary>The wall's lock for the user's Apply: refused with the "being checked" message when a step holds it too long.</summary>
+    /// <summary>The wall's lock for the user's Apply: refused when a step holds it too long.</summary>
     public async Task<IDisposable> AcquireForApplyAsync(Guid wallId)
     {
         var gate = Gate(wallId);
         if (!await gate.WaitAsync(applyWait ?? DefaultApplyWait))
         {
-            throw new UserFacingException(WallRefreshService.BeingChecked);
+            throw new UserFacingException(WallRefreshService.StillBusy);
         }
 
         return new WallRefreshLockRelease(gate);

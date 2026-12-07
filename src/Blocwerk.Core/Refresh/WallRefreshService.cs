@@ -31,6 +31,9 @@ public sealed partial class WallRefreshService(
     /// <summary>Apply's refusal while the update is checked against this visit's new 3D model.</summary>
     public const string BeingChecked = "The update is being checked against the new 3D model. Try again in a moment.";
 
+    /// <summary>Apply's refusal while another step of the run holds the wall's lock, whatever it is doing.</summary>
+    public const string StillBusy = "Another step of this update is still running. Try again in a moment.";
+
     private const string AdminAction = "Updating panels and 3D";
     private readonly WallRefreshLocks locks = wallLocks ?? new WallRefreshLocks();
     private static readonly TimeSpan ShownAfterFinish = TimeSpan.FromDays(1);

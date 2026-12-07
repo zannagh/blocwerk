@@ -116,10 +116,14 @@
                 </div>
             }
             <div class="refresh-actions">
-                <button class="btn-primary" @onclick="StartAsync">@(View.CaptureAvailable ? "Start (panels + 3D)" : "Start")</button>
                 @if (View.CaptureAvailable)
                 {
-                    <button class="btn-secondary" @onclick="StartPanelsOnlyAsync">@(View.HasActiveModel ? "Update panels only (keep the 3D model)" : "Update panels only (skip the 3D capture)")</button>
+                    <button class="btn-primary" @onclick="StartPanelsOnlyAsync">@(View.HasActiveModel ? "Update panels only (keep the 3D model)" : "Update panels only (skip the 3D capture)")</button>
+                    <button class="btn-secondary" @onclick="StartAsync">Start (panels + 3D)</button>
+                }
+                else
+                {
+                    <button class="btn-primary" @onclick="StartAsync">Start</button>
                 }
             </div>
             @if (View.CaptureAvailable)
