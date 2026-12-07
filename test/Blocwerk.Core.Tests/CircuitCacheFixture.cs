@@ -131,6 +131,13 @@ internal sealed class CircuitCacheFixture : IAsyncDisposable
         await WaitUntilAsync(() => Deliveries.Count > before);
     }
 
+    /// <summary>
+    /// Delivers a row no cache holds and waits for it. A wall subscribed before the hub's loop first ran is read whenever
+    /// that loop gets a thread; after this the hub reads the wall again only on a wake (or its 30 s safety poll), so a row
+    /// committed without a wake reaches the circuit when the test wakes the hub, not in the middle of a reload.
+    /// </summary>
+    public Task SettleAsync() => DeliverAsync(Row(FeedKinds.CommentAdded, audience: FeedAudience.Members));
+
     public static async Task WaitUntilAsync(Func<bool> condition, double seconds = 10)
     {
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
