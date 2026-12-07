@@ -1,7 +1,9 @@
 // The wall editor's toolbar sits where the profile says, also when the setting was changed in the same session: a
 // circuit's HttpContext still carries the cookies from when the circuit started, so the editor must read the
 // preference through the page on an interactive pass, not from the request.
-import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+
+test.afterEach(({ page }) => leaveEditors(page));
 
 test('a toolbar placement chosen on the profile is used by the editor without a reload', async ({ page, world }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
