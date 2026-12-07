@@ -1208,8 +1208,8 @@
             "type": "boolean"
           },
           "keepModel": {
-            "default": false,
-            "description": "Panels only: no 3D capture is started and the wall's active 3D model stays as it is, like the page's panels-only\nstart. Defaults to false (the full update with a new 3D model).",
+            "default": true,
+            "description": "Panels only: no 3D capture is started and the wall's active 3D model stays as it is, like the page's panels-only\nstart. Defaults to true; send false for the full update with a new 3D model.",
             "type": "boolean"
           },
           "quality": {
@@ -5574,7 +5574,7 @@
             "description": "OK"
           }
         },
-        "summary": "Changes any of name, description, angle, update mode and the two kiosk switches; admins only.",
+        "summary": "Changes any of name, description, angle, update mode and the three kiosk switches; admins only.",
         "tags": [
           "DeviceWallSettings"
         ]

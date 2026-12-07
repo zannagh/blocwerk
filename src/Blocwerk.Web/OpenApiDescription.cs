@@ -19,13 +19,14 @@ public static class OpenApiDescription
     public const string DocumentName = "v1";
 
     /// <summary>Where the running app serves the document.</summary>
-    public const string Route = "/openapi/{documentName}.json";
+    public const string Route = "/openapi/" + DocumentName + ".json";
 
     public static IServiceCollection AddBlocwerkOpenApi(this IServiceCollection services)
     {
         // Controllers without [ApiController] are invisible to the API explorer by default; the covered ones are not.
         services.Configure<MvcOptions>(options => options.Conventions.Add(new OpenApiVisibleRoutes()));
 
+        services.AddSingleton<OpenApiDocumentCache>();
         services.AddOpenApi(DocumentName, options =>
         {
             options.ShouldInclude = IsDescribed;
@@ -44,7 +45,10 @@ public static class OpenApiDescription
 
     public static IEndpointRouteBuilder MapBlocwerkOpenApi(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapOpenApi(Route).AllowAnonymous();
+        endpoints.MapGet(Route, async (OpenApiDocumentCache cache, CancellationToken ct) =>
+                Results.Text(await cache.GetAsync(ct), "application/json; charset=utf-8"))
+            .AllowAnonymous()
+            .ExcludeFromDescription();
         return endpoints;
     }
 
