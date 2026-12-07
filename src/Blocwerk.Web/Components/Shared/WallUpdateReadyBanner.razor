@@ -1,0 +1,50 @@
+@using Blocwerk.Core.Entities
+@using Blocwerk.Core.Refresh
+@* The wall page's line about a prepared wall update that waits for its review, with the way in. Wall admins only (the
+   service refuses everybody else, and kiosk tablets). Nothing renders while no update is waiting. *@
+
+@if (ready)
+{
+    <div class="panel-link-callout update-ready-banner" role="status">
+        <div class="panel-link-callout-text">
+            <strong>An update is ready for review</strong>
+            <span class="hint">Check the new photos and holds, then apply. The wall stays as it is until you do.</span>
+        </div>
+        <a class="btn-primary" href="/walls/@WallId/update">Review the update</a>
+    </div>
+}
+
+@code {
+    private bool ready;
+    private Guid loadedWallId;
+
+    [Parameter]
+    public Guid WallId { get; set; }
+
+    [Inject]
+    private IWallRefreshService Refreshes { get; set; } = default!;
+
+    [Inject]
+    private ILogger<WallUpdateReadyBanner> Logger { get; set; } = default!;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedWallId == WallId)
+        {
+            return;
+        }
+
+        loadedWallId = WallId;
+        ready = false;
+        try
+        {
+            // Peek: looking at the wall must not queue the run's 3D check or discard anything.
+            ready = (await Refreshes.PeekCurrentAsync(WallId))?.Status == WallRefreshStatus.ReadyToApply;
+        }
+        catch (Exception ex)
+        {
+            // A notice only: whatever goes wrong here, the wall page must still render.
+            Logger.LogWarning(ex, "Could not read the update state of wall {WallId}", WallId);
+        }
+    }
+}

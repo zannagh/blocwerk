@@ -17,14 +17,18 @@
             {
                 <div class="field-hint wall-scan-row">
                     Scan of @scan.CreatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm") · @(scan.DeviceModel ?? "iPhone")
-                    · @(scan.TotalBytes / (1024 * 1024)) MB: <strong>@(scan.Stage ?? ScanStates.Label(scan.Status))</strong>
+                    · @(scan.TotalBytes / (1024 * 1024)) MB:
+                    @if (scan.Status == Blocwerk.Core.Entities.WallCaptureStatus.Imported)
+                    {
+                        <a class="wall-scan-review" href="/walls/@WallId/update"><strong>@(scan.Stage ?? ScanStates.Label(scan.Status))</strong></a>
+                    }
+                    else
+                    {
+                        <strong>@(scan.Stage ?? ScanStates.Label(scan.Status))</strong>
+                    }
                     @if (scan.Synthetic)
                     {
                         <span class="chip">synthetic</span>
-                    }
-                    @if (scan.Status == Blocwerk.Core.Entities.WallCaptureStatus.Imported)
-                    {
-                        <a href="/walls/@WallId/update">Review the update</a>
                     }
                     @if (_mayProcess && (ScanStates.MayStart(scan.Status) || scan.Status == Blocwerk.Core.Entities.WallCaptureStatus.Imported) && _processing != scan.ScanId)
                     {

@@ -28,6 +28,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>members</b>: Rhea's wall with Max, Nia and Ola as members, for removing and leaving (<see cref="SeedMembers"/>).</item>
 /// <item><b>model</b> and <b>modelTwo</b>: Theo's walls with a 3D model that renders, for the app's 3D view (<see cref="SeedView3D"/>).</item>
 /// <item><b>visit</b>: Vic's wall with Mia as a member and an expired visitor link, for one-time visitor links (<see cref="SeedVisit"/>).</item>
+/// <item><b>updateReady</b>: Quinn's wall with a prepared update to review (<see cref="SeedUpdateReady"/>).</item>
 /// <item><b>undo</b>: Uma's wall after an update that can be undone (<see cref="SeedUndo"/>).</item>
 /// <item><b>look</b>: Lou's wall with a look-over open (<see cref="SeedLookOver"/>).</item>
 /// </list>
@@ -119,6 +120,10 @@ internal sealed class SeedWalls
         SeedLookOver.Add(db, look.Wall, db.WallPanels.Local.Single(p => p.WallId == look.Wall.Id), lou.Id);
         var (tara, tess) = SeedWallTraining();
         await SeedTraining.AddAsync(db, settings, tess.Id);
+        var quinn = AddUser("quinn@browser.test", "Quinn");
+        var remy = AddUser("remy@browser.test", "Remy");
+        var updateReady = AddWall("Update ready", quinn, panels: 1, seed: 145);
+        SeedUpdateReady.Add(db, updateReady.Wall, quinn.Id, remy.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -147,6 +152,8 @@ internal sealed class SeedWalls
                 ["theo"] = new(theo.Id, theo.DisplayName),
                 ["uma"] = new(uma.Id, uma.DisplayName),
                 ["lou"] = new(lou.Id, lou.DisplayName),
+                ["quinn"] = new(quinn.Id, quinn.DisplayName),
+                ["remy"] = new(remy.Id, remy.DisplayName),
             },
             new Dictionary<string, SeededWall>
             {
@@ -165,6 +172,7 @@ internal sealed class SeedWalls
                 ["modelTwo"] = new(modelTwo.Wall.Id, modelTwo.Shas, null, null, null, null),
                 ["undo"] = new(undo.Wall.Id, undo.Shas, null, null, null, null),
                 ["look"] = new(look.Wall.Id, look.Shas, null, null, null, null),
+                ["updateReady"] = new(updateReady.Wall.Id, updateReady.Shas, null, null, null, null),
             },
             kioskToken,
             alpha.Wall.ShareToken,
