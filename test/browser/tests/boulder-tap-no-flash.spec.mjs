@@ -46,6 +46,6 @@ test('a boulder tapped in the list opens with no frame of another wall page in b
 
 test('an activity tapped in the list opens with no frame of the activity graph in between', async ({ page, world, server }) => {
     await tapRow(page, server, world.users.alice, {
-        list: '/activity?view=list', listPage: 1, row: 'a.activity-row', arrived: 'a.back-link'
+        list: '/activity?view=list', listPage: 1, row: 'a.activity-row', arrived: '.activity-detail'
     });
 });
