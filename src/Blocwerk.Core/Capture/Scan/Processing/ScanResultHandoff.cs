@@ -6,8 +6,8 @@ using System.Threading.Channels;
 namespace Blocwerk.Core.Capture.Scan.Processing;
 
 /// <summary>
-/// Scan jobs whose result a runner delivered, waiting to be imported (<see cref="ScanResultImportWorker"/>). In memory: a
-/// restart loses nothing, the runner sweep offers a delivered, unimported result again.
+/// Scan jobs whose result was delivered, waiting to be imported (<see cref="ScanResultImportWorker"/>). In memory: a restart
+/// loses the offers; the sweep then marks such a scan failed, its result kept, and Retry imports it.
 /// </summary>
 public sealed class ScanResultHandoff
 {

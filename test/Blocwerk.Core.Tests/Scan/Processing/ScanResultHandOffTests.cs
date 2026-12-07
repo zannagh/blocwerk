@@ -5,6 +5,7 @@ using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Entities;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests.Scan.Processing;
@@ -64,6 +65,34 @@ public class ScanResultHandOffTests
 
         Assert.Equal(StatusCodes.Status202Accepted, Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode);
         ScanImportsWaiting.Remove(s.ScanId);
+    }
+
+    [Fact]
+    public async Task ACancellationThatIsNoShutdown_LeavesTheWorkerRunning()
+    {
+        var attempts = 0;
+        await using var services = new ServiceCollection()
+            .AddScoped<ScanResultImporter>(_ =>
+            {
+                Interlocked.Increment(ref attempts);
+                throw new TaskCanceledException("a timeout");
+            })
+            .BuildServiceProvider();
+        var handoff = new ScanResultHandoff();
+        using var worker = new ScanResultImportWorker(
+            handoff, services.GetRequiredService<IServiceScopeFactory>(), NullLogger<ScanResultImportWorker>.Instance);
+        await worker.StartAsync(None);
+
+        handoff.Offer(Guid.NewGuid());
+        handoff.Offer(Guid.NewGuid());
+        for (var i = 0; i < 500 && Volatile.Read(ref attempts) < 2 && !worker.ExecuteTask!.IsCompleted; i++)
+        {
+            await Task.Delay(20);
+        }
+
+        Assert.Equal(2, Volatile.Read(ref attempts));
+        Assert.False(worker.ExecuteTask!.IsCompleted);
+        await worker.StopAsync(None);
     }
 
     private static WallScanProcessService WithHandOff(ScanImportScenario s, ScanResultHandoff handoff) => new(
