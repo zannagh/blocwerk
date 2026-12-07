@@ -39,7 +39,14 @@ Sign in with GitHub, Google, Microsoft or Apple only. Password hashes are cleare
 there is no reset: reset mails would go to `@staging.invalid`. An account with neither a provider identity nor an Apple
 link (password-only on production) cannot be signed in to on staging. OAuth users sign in with their provider as on
 production (next section) and land on their own account. API keys, kiosk registrations, device link codes, visitor and 3D
-view links, TOTP, TopLogger links, share links and runner keys are gone and must be created again.
+view links, TOTP, TopLogger links, share links and runner keys are gone and must be created again. Wall Training starts
+empty (who has it switched on is kept), and Apple Health times, Health effort ratings and the Health opt-in are cleared.
+
+## A new table or column
+
+`StagingColumnCoverageTests` walks the EF model: every table must be emptied by `anonymise.sql` or have a line in
+`kept-columns.txt`, and every text or binary column (all columns of `Users` and `Activities`) must be set by the script
+or named on that line. Personal data and anything granting access goes into the script; list the rest as kept.
 
 ## OAuth sign-in on staging
 
