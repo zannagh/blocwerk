@@ -36,8 +36,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # build-reuse/restore looks up the PR run's verdict artifact.
-      actions: read
+      # build-reuse/restore looks up the PR run's verdict artifact and the PR it came from, and deletes the artifact
+      # once reused. Without these it only warns and falls back to the full run.
+      actions: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -359,6 +361,10 @@ jobs:
     needs: [build, postgres-tests]
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # build-reuse/save deletes this PR's older verdicts.
+      actions: write
     steps:
       - uses: actions/checkout@v4
 
