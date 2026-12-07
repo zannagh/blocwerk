@@ -136,8 +136,11 @@ test('confirm freezes a version that waits for an administrator, and withdrawing
 
     await signIn(page, world.users.tess, projectPage);
     await expect(versions.first()).toContainText('approved for training');
-    await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
-    await page.getByRole('button', { name: 'Yes, withdraw' }).click();
+    const confirmWithdraw = page.getByRole('button', { name: 'Yes, withdraw' });
+    await clickUntil(page.getByRole('button', { name: 'Withdraw', exact: true }), async () => {
+        await expect(confirmWithdraw).toBeVisible({ timeout: 1000 });
+    });
+    await confirmWithdraw.click();
     await expect(page.getByText('Withdrawn. The photo and its versions are gone')).toBeVisible();
     await expect(versions.first()).toContainText('withdrawn');
 });
