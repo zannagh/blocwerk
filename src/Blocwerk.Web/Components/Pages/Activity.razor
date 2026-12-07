@@ -382,6 +382,10 @@
         string.Equals(View, "list", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
     private int _boulderGradeSpan = 5;
 
+    // Opening an activity empties ?view= while this page is still on screen; it must not flip back to the graph.
+    protected override bool ShouldRender() =>
+        new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/').Equals("/activity", StringComparison.OrdinalIgnoreCase);
+
     private record MonthLabel(string Name, double OffsetPercent);
 
     protected override async Task OnInitializedAsync()

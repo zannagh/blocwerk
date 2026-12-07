@@ -29,6 +29,15 @@ public partial class WallDetail
         }
     }
 
+    // A navigation to another page (a boulder tapped in the list) empties the query parameters while this page is still
+    // on screen. Rendering that would show the overview for a moment, so the page stays as it was until it is gone.
+    protected override bool ShouldRender()
+    {
+        var parts = new Uri(Navigation.Uri).AbsolutePath.Trim('/').Split('/');
+        return parts.Length is 2 or 4 && parts[0] == "walls" && Guid.TryParse(parts[1], out var id) && id == WallId
+               && (parts.Length == 2 || parts[2] == "shared");
+    }
+
     // The prerender pass reads no wall data, but a signed-out visitor still gets the server's redirect to sign in (a
     // 302 on a full load) instead of a page that connects first and then leaves. The same rule LoadWall applies: a
     // share link and a kiosk resting on its own wall view without a user.
