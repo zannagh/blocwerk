@@ -269,6 +269,21 @@ jobs:
           BLOCWERK_TEST_PG: Host=localhost;Port=${{ job.services.postgres.ports['5432'] }};Username=blocwerk;Password=blocwerk
         run: dotnet test test/Blocwerk.Core.Tests --filter "Db=Postgres"
 
+      # docs/openapi/blocwerk-v1.json describes the API-key surface for the API clients. Regenerated here from the running
+      # app (it migrates on startup, hence this job's Postgres); a difference means the code changed and the file did not.
+      - name: OpenAPI description matches the code
+        env:
+          BLOCWERK_OPENAPI_PG_HOST: localhost
+          BLOCWERK_OPENAPI_PG_PORT: ${{ job.services.postgres.ports['5432'] }}
+          BLOCWERK_OPENAPI_PG_USER: blocwerk
+          BLOCWERK_OPENAPI_PG_PASSWORD: blocwerk
+        run: |
+          build/update-openapi.sh
+          if ! git diff --exit-code -- docs/openapi; then
+            echo "::error::docs/openapi/blocwerk-v1.json is out of date: run build/update-openapi.sh and commit the result"
+            exit 1
+          fi
+
   # Real-browser tests of the service worker and the page-side asset cache (test/browser). Non-blocking: it reports, it
   # never fails the workflow. It runs in Playwright's own image, whose browsers and their system packages are baked in:
   # `playwright install --with-deps` pulled those from apt, and stalled or failing mirrors kept the tests from running.
