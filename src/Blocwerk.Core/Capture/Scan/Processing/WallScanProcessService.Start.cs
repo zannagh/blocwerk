@@ -30,7 +30,7 @@ public sealed partial class WallScanProcessService
 
         if (started.Reimport)
         {
-            await Importer().ImportAsync(started.JobId, CancellationToken.None, actingUserId);
+            await ImportResultAsync(started.JobId, actingUserId);
         }
 
         return started.JobId;

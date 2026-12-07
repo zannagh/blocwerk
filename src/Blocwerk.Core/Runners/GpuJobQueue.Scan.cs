@@ -94,14 +94,14 @@ public sealed partial class GpuJobQueue
     /// <summary>
     /// Scans left Importing with no import running (the server stopped mid-import, or an import was cancelled): failed with
     /// that reason, their result kept for Retry. Runs with every sweep, the first at startup; a running import holds the
-    /// scan's lock and is left alone.
+    /// scan's lock, a handed-off one waits in <c>ScanImportsWaiting</c>; both are left alone.
     /// </summary>
     internal async Task ResetStuckScanImportsAsync(BlocwerkDbContext db, CancellationToken ct)
     {
         var importing = await db.WallCaptures.IgnoreQueryFilters().AsNoTracking()
             .Where(c => c.GeometryMode == WallCaptureGeometryMode.Device && c.Status == WallCaptureStatus.Importing)
             .Select(c => c.Id).ToListAsync(ct);
-        foreach (var scanId in importing.Where(id => !Capture.Replay.CaptureImportLocks.Has(id)))
+        foreach (var scanId in importing.Where(id => !Capture.Replay.CaptureImportLocks.Has(id) && !Capture.Scan.Processing.ScanImportsWaiting.Has(id)))
         {
             var reset = await db.WallCaptures.IgnoreQueryFilters()
                 .Where(c => c.Id == scanId && c.Status == WallCaptureStatus.Importing)

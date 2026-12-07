@@ -5,6 +5,7 @@ using System.Text.Json;
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Capture.Scan.Processing;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Http.Features;
 
@@ -51,9 +52,11 @@ public static class WallScanProcessEndpoints
             size.MaxRequestBodySize = ScanResultNames.MaxZipBytes + 1;
         }
 
-        return RunAsync(() => http.Request.ContentType?.Split(';')[0].Trim() is "application/zip" or "application/octet-stream"
-            ? processing.UploadResultAsync(wallId, scanId, http.Request.Body, ct)
-            : throw new ScanUploadException(StatusCodes.Status415UnsupportedMediaType, "Send the result zip with Content-Type: application/zip."));
+        return RunAsync(
+            () => http.Request.ContentType?.Split(';')[0].Trim() is "application/zip" or "application/octet-stream"
+                ? processing.UploadResultAsync(wallId, scanId, http.Request.Body, ct)
+                : throw new ScanUploadException(StatusCodes.Status415UnsupportedMediaType, "Send the result zip with Content-Type: application/zip."),
+            outcome => outcome.Status == WallCaptureStatus.Importing ? Results.Accepted(value: outcome) : Results.Ok(outcome));
     }
 
     internal static Task<IResult> StartAsync(
@@ -71,11 +74,12 @@ public static class WallScanProcessEndpoints
             return new { jobId = await processing.StartAsync(wallId, scanId, body?.Photos, ct) };
         });
 
-    internal static async Task<IResult> RunAsync<T>(Func<Task<T>> action)
+    internal static async Task<IResult> RunAsync<T>(Func<Task<T>> action, Func<T, IResult>? answer = null)
     {
         try
         {
-            return Results.Ok(await action());
+            var value = await action();
+            return answer is null ? Results.Ok(value) : answer(value);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
         {
