@@ -25,6 +25,7 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
     scene.add(group);
     const pieces = new Map();
     const hits = new Map(); // mesh points of mark outlines found so far (scan-lens-marks.js)
+    const misses = new Set(); // and the ones that met no mesh, per set of pieces
     let material = null, spot = null, disposed = false, marks = [], unit = 1, frame = 0, turn = [0, 0];
 
     async function get(sha) {
@@ -169,7 +170,8 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
                 panel.camera,
                 near.map((chunk, i) => ({ chunk, piece: loaded[i] })),
                 found,
-                hits);
+                hits,
+                misses);
             unit = overlayUnit;
             renderer.setSize(size, size, false);
             canvas.width = canvas.height = Math.round(size * ratio);
@@ -181,6 +183,7 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
             disposed = true;
             cancelAnimationFrame(frame);
             hits.clear();
+            misses.clear();
             empty();
             material?.map?.image?.close?.();
             material?.map?.dispose();

@@ -178,5 +178,16 @@ for (const [name, crop] of [['the whole photo', null], ['a cropped panel photo',
         expect(samples.filter(s => s.overlayOff > 0.5)).toEqual([]);
         expect(samples.filter(s => s.tileOff > 1)).toEqual([]);
         expect(samples.filter(s => s.animating.length).map(s => `zoom ${s.zoom.toFixed(2)}: ${s.animating.join(', ')}`)).toEqual([]);
+        // Loaded tiles re-evaluate at once (no timer), and pruning still ran: once the finer level is complete, no coarser
+        // tile that it covers is left.
+        await browserPage.evaluate(() => window.bwViewport.zoomBy(document.getElementById('vp'), 6));
+        await browserPage.waitForFunction(() => {
+            const imgs = [...document.querySelectorAll('.scan-zoom-layer img')];
+            return imgs.length > 0 && imgs.every(i => i.classList.contains('loaded') || i.classList.contains('failed'));
+        });
+        await browserPage.waitForTimeout(100);
+        const levels = await browserPage.evaluate(() => [...document.querySelectorAll('.scan-zoom-layer [data-level]')]
+            .filter(box => box.children.length).map(box => box.dataset.level));
+        expect(levels).toEqual(['2']);
     });
 }

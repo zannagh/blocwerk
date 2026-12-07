@@ -69,6 +69,22 @@ test('mesh points found before are reused, misses are cast again', () => {
     assert.deepEqual(again.rings[0][0].map(v => Math.round(v)), [0, 0, 2000]);
 });
 
+test('points off the mesh are remembered per set of pieces, and cast again when the pieces change', () => {
+    const wall = piece(-500, -500, 2000, 1000), side = piece(1000, -500, 2000, 1000), hits = new Map(), misses = new Set();
+    const off = ring([[1500, 500]]);
+    const first = marks.placeMarks([off], CAMERA, [wall], [0, 0, 2000], hits, misses);
+    assert.equal(misses.size, 1);
+    // Remembered as a miss: it is placed at the new spot's distance without a cast.
+    const again = marks.placeMarks([off], CAMERA, [wall], [0, 0, 3000], hits, misses);
+    assert.equal(Math.round(Math.hypot(...first[0].rings[0][0])), 2000);
+    assert.equal(Math.round(Math.hypot(...again[0].rings[0][0])), 3000);
+    assert.equal(misses.size, 1);
+    // Another set of pieces: the point is cast again and now meets the mesh.
+    const [found] = marks.placeMarks([off], CAMERA, [wall, side], [0, 0, 2000], hits, misses);
+    assert.equal(Math.round(found.rings[0][0][2]), 2000);
+    assert.ok(hits.has('1500.0,500.0'));
+});
+
 test('marks are drawn in their own colour and width, and a scaling stroke follows the photo', () => {
     const calls = [];
     const ctx = new Proxy({}, {
