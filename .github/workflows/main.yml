@@ -30,7 +30,14 @@ jobs:
       should_push_image: ${{ github.event_name != 'pull_request' && (github.event_name == 'release' || github.event_name == 'workflow_dispatch' || steps.check_changes.outputs.has_code_changes == 'true') }}
       should_create_prerelease: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.check_changes.outputs.has_code_changes == 'true' }}
       is_release: ${{ github.event_name == 'release' }}
+      # True only on a push to main whose exact tree a green PR run of this workflow already built and tested (see the
+      # save-test-verdict job): the build job then skips its build and test steps, and the test jobs are skipped.
+      tests_passed_in_pr: ${{ steps.reuse.outputs.hit == 'true' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # build-reuse/restore looks up the PR run's verdict artifact.
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,6 +66,19 @@ jobs:
           done <<< "$(git diff --name-only HEAD~1 HEAD)"
 
           echo "has_code_changes=$HAS_CODE" >> "$GITHUB_OUTPUT"
+
+      # Verdict only: matches on the tree alone, records no version. The image and prerelease below still get this
+      # run's own GitVersion semVer. A miss (or any lookup error) leaves hit false and the full run happens.
+      - name: Reuse the PR run's test verdict
+        id: reuse
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: zannagh/versionizer/build-reuse/restore@v3
+        with:
+          workflow: .github/workflows/main.yml
+
+      - name: Report reuse
+        if: steps.reuse.outputs.hit == 'true'
+        run: echo "::notice title=build-reuse::Build and tests skipped, passed in PR run ${{ steps.reuse.outputs.run-id }} on the same tree (${{ steps.reuse.outputs.key }})"
 
   build:
     name: Build & Package
@@ -102,20 +122,25 @@ jobs:
         id: extract_tag
         run: echo "tag=${GITHUB_REF#refs/*/}" >> "$GITHUB_OUTPUT"
 
+      # The steps up to the image are skipped when a green PR run already built and tested this exact tree.
       - name: Build
+        if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true'
         run: dotnet build -c Release
 
       - name: Test
+        if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true'
         run: dotnet test -c Release --no-build
 
       # The offline client's bundle budget (Phase 3, PR 3.8): the Brotli bytes a cold /v/ boot loads, from a Release
       # publish of the client alone, must stay within the gate's 2560 KiB. Deterministic, so it blocks.
       - name: Setup Node
+        if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
       - name: Offline client bundle budget
+        if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true'
         run: |
           dotnet publish src/Blocwerk.Client -c Release -o "$RUNNER_TEMP/blocwerk-client" --nologo
           node build/check-client-bundle.mjs "$RUNNER_TEMP/blocwerk-client/wwwroot" 2560
@@ -124,6 +149,7 @@ jobs:
       # with blazor.web.js must already be in that restore (0.5.0 shipped without it), which the image build only
       # notices after merge: restore the same way here and check the assets file on every PR.
       - name: Blazor framework assets in a csproj-only restore
+        if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true'
         run: |
           dir="$RUNNER_TEMP/csproj-only"
           mkdir -p "$dir"
@@ -197,6 +223,8 @@ jobs:
   # writes, raw SQL), which the SQLite-backed suite in the build job cannot cover. Runs in parallel with it.
   postgres-tests:
     name: Postgres Tests
+    needs: [determine-jobs]
+    if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true'
     runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').postgres-tests || 'ubuntu-latest' }}
     services:
       postgres:
@@ -245,6 +273,8 @@ jobs:
   # The image tag must match @playwright/test in test/browser/package.json, or the preinstalled browsers do not fit.
   browser-tests:
     name: Browser Tests (non-blocking)
+    needs: [determine-jobs]
+    if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true'
     runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').browser-tests || 'ubuntu-latest' }}
     continue-on-error: true
     # A hang must never stall the run.
@@ -320,6 +350,21 @@ jobs:
             test/browser/test-results
             test/browser/.out/app.log
           retention-days: 7
+
+  # A green PR run records that this merge tree built and passed the blocking tests. After a squash merge with main
+  # unchanged, main's tree is the same and its push run skips them (see determine-jobs). Verdict only: no binaries and
+  # no version are saved, so whatever main publishes is built there with its own version.
+  save-test-verdict:
+    name: Save Test Verdict
+    needs: [build, postgres-tests]
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: zannagh/versionizer/build-reuse/save@v3
+        with:
+          needs: ${{ toJSON(needs) }}
 
   upload-to-release:
     name: Upload to GitHub Release
