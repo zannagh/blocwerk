@@ -84,7 +84,8 @@ public class TopLoggerSyncStatusTests
             harness.DbContextFactory,
             apiClient,
             Substitute.For<ITopLoggerTokenStore>(),
-            NullLogger<TopLoggerImportService>.Instance);
+            NullLogger<TopLoggerImportService>.Instance,
+            new TopLoggerSettings { Mode = TopLoggerMode.On });
 
     private static async Task SeedConnectionAsync(WallTestHarness harness, DateTimeOffset? lastSyncAt)
     {

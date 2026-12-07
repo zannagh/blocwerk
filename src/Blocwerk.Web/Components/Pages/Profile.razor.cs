@@ -12,8 +12,8 @@ using Microsoft.AspNetCore.Components;
 namespace Blocwerk.Web.Components.Pages;
 
 /// <summary>
-/// The profile page: a persistent identity column beside one of three screens — App, Account and
-/// TopLogger — for your own profile (your progression is on the Activity tab), and a reduced
+/// The profile page: a persistent identity column beside one screen — App, Account and, where this instance
+/// allows it, TopLogger — for your own profile (your progression is on the Activity tab), and a reduced
 /// identity-and-progression view for anybody else's. The open screen is carried in the URL so it can be linked and survives a reload.
 /// </summary>
 public partial class Profile
@@ -46,10 +46,12 @@ public partial class Profile
     [Inject]
     private Blocwerk.Core.Abstractions.IKioskContext KioskContext { get; set; } = default!;
 
+    [Inject]
+    private Blocwerk.Core.Services.TopLogger.TopLoggerSettings TopLogger { get; set; } = default!;
+
     private const ProfileTab DefaultTab = ProfileTab.App;
 
-    private static readonly ProfileTab[] Tabs =
-        [ProfileTab.App, ProfileTab.Account, ProfileTab.TopLogger];
+    private IReadOnlyList<ProfileTab> _tabs = ProfileTabs.For(topLogger: false);
 
     private ProfileTab _tab = DefaultTab;
 
@@ -88,11 +90,6 @@ public partial class Profile
         _ => "App",
     };
 
-    private static ProfileTab? ParseTab(string? value) =>
-        Enum.TryParse<ProfileTab>(value, ignoreCase: true, out var tab) && Tabs.Contains(tab)
-            ? tab
-            : null;
-
     /// <summary>
     /// Reads the open screen off the URL. An OAuth link round trip lands on <c>/profile?link=…</c> and
     /// the only thing worth looking at then is the linked-accounts list, so it still outranks any
@@ -103,7 +100,7 @@ public partial class Profile
     {
         _tab = LinkResultMessage(LinkResult) != null
             ? ProfileTab.Account
-            : ParseTab(TabQuery) ?? DefaultTab;
+            : ProfileTabs.Parse(TabQuery, _tabs) ?? DefaultTab;
     }
 
     /// <summary>
@@ -149,6 +146,7 @@ public partial class Profile
         {
             _isSelf = true;
             _target = _viewer;
+            _tabs = ProfileTabs.For(TopLogger.Allows(_viewer.Id));
             _myWalls = await WallService.GetMyWallsAsync();
             _linkedProviders = await CurrentUserService.GetLinkedProvidersAsync();
             _allProviders = EnabledProviders();

@@ -49,6 +49,7 @@ public sealed class DeviceLinkEndpointTests
         Assert.Equal("Climber", me.GetProperty("displayName").GetString());
         Assert.Equal("iPhone: Test iPhone", me.GetProperty("keyName").GetString());
         Assert.Equal(JsonValueKind.Null, me.GetProperty("avatarUrl").ValueKind);
+        Assert.False(me.GetProperty("topLoggerImport").GetBoolean()); // off unless the instance switches it on
         Assert.Equal(HttpStatusCode.NotFound, (await host.WithKeyAsync(HttpMethod.Get, "/api/v1/me/avatar", token)).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, (await host.WithKeyAsync(HttpMethod.Delete, "/api/v1/me/api-key", token)).StatusCode);
