@@ -21,15 +21,14 @@ test('Link Apple ID posts the link form and goes to Apple for a fresh round trip
     await page.goto('/profile?tab=account');
     const card = page.locator('#apple-section');
     const link = card.getByRole('button', { name: 'Link Apple ID' });
-    // The prerendered page turns interactive under the click, which can close the section again: open it until it stays.
+    // The prerendered page turns interactive under the click, which can close the section again: open it and click until the click lands.
     await expect(async () => {
         if (!(await link.isVisible())) {
             await card.locator('summary').click();
         }
 
-        await expect(link).toBeVisible({ timeout: 2000 });
+        await link.click({ timeout: 2000 });
     }).toPass({ timeout: 30000 });
-    await link.click();
     await expect(page).toHaveTitle('Left for Apple');
 
     expect(seen.method).toBe('POST');

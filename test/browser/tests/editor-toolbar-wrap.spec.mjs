@@ -1,6 +1,8 @@
 // The wall editor's toolbar never scrolls sideways: whatever tool is picked, its bar and the options row under it wrap
 // inside their width (a control pushed off the right edge read as cut off). Phone and laptop width.
-import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
+
+test.afterEach(({ page }) => leaveEditors(page));
 
 const overflow = locator => locator.evaluate(el => el.scrollWidth - el.clientWidth);
 
