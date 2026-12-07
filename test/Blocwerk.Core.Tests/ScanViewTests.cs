@@ -59,6 +59,29 @@ public sealed class ScanViewTests : IDisposable
     }
 
     [Fact]
+    public async Task ANewPhotoOfThePanel_DropsTheOldRowsTiles_AndTheirFiles()
+    {
+        await SeedAsync();
+        await AddPanelRowAsync(generation: 2, photo: [99, 99]);
+
+        Assert.Null(await Service().GetAsync(f.Harness.WallId));
+        Assert.Equal(StatusCodes.Status404NotFound, (await GetFileAsync(TileBytes)).Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AnUndoCopy_OfTheEarlierPhoto_KeepsTheTiles()
+    {
+        await SeedAsync();
+        await AddPanelRowAsync(generation: 2, photo: [99, 99]);
+        var copy = await AddPanelRowAsync(generation: 3, photo: f.PanelBytes);
+
+        var document = await Service().GetAsync(f.Harness.WallId);
+
+        Assert.Equal(copy, Assert.Single(document!.Panels).PanelId);
+        Assert.Equal(TileBytes, AssetRouteFixture.Body(await GetFileAsync(TileBytes)));
+    }
+
+    [Fact]
     public async Task AnInactiveModel_KeepsTheTiles_ButNoMeshAndNoCamera()
     {
         await SeedAsync();
@@ -173,4 +196,16 @@ public sealed class ScanViewTests : IDisposable
     private Task ChangeAsync(Func<Data.BlocwerkDbContext, Task> change) => ScanViewSeed.ChangeAsync(f, change);
 
     private Task SeedAsync() => ScanViewSeed.SeedAsync(f);
+
+    /// <summary>Another row on the seeded panel's grid cell, as a wall update or its undo makes one.</summary>
+    private async Task<Guid> AddPanelRowAsync(int generation, byte[] photo)
+    {
+        var row = new WallPanel { WallId = f.Harness.WallId, Generation = generation, Photo = photo, PhotoContentType = "image/jpeg" };
+        await ChangeAsync(db =>
+        {
+            db.WallPanels.Add(row);
+            return Task.CompletedTask;
+        });
+        return row.Id;
+    }
 }

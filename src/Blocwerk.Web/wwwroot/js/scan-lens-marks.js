@@ -4,6 +4,8 @@
 import { chunksAlong, meshHit, photoRay } from './scan-lens-math.js';
 
 const GLOW_FADE = 0.7; // a blurred stroke drawn wider is this much fainter, about as bright as the blur looks
+export const MAX_HITS = 20000;  // mesh points remembered; the oldest go first
+export const MAX_MISSES = 5000; // fewer: each key also names its set of pieces
 
 /** The marks with a point within `reach` photo pixels of (px, py): the ones the magnifier can show. */
 export function marksNear(marks, px, py, reach) {
@@ -47,8 +49,10 @@ export function placeMarks(marks, camera, pieces, spot, hits = new Map(), misses
         const point = ray.origin.map((v, i) => v + ray.direction[i] * (best ?? depth));
         if (best !== null) {
             hits.set(key(x, y), point);
+            trim(hits, MAX_HITS);
         } else {
             misses.add(set + key(x, y));
+            trim(misses, MAX_MISSES);
         }
 
         return point;
@@ -65,6 +69,13 @@ export function placeMarks(marks, camera, pieces, spot, hits = new Map(), misses
     }
 
     return marks.map(mark => ({ ...mark, rings: mark.rings.map(ring => ring.map(place)) }));
+}
+
+/** Drops the oldest entry of a Map or Set grown past `max`. */
+function trim(cache, max) {
+    if (cache.size > max) {
+        cache.delete(cache.keys().next().value);
+    }
 }
 
 function key(x, y) {

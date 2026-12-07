@@ -83,17 +83,20 @@ internal static class AssetFileLookups
     }
 
     /// <summary>
-    /// A file of the wall's scan imagery, of a panel's current photo (or the original it was cropped from) or the active
-    /// model's mesh only. The caller has checked <see cref="Services.ScanView.ScanViewAccess"/>.
+    /// A file of the wall's scan imagery: of a photo a live panel shows (or the original it was cropped from), or of the
+    /// active model's mesh. The caller has checked <see cref="Services.ScanView.ScanViewAccess"/>.
     /// </summary>
     public static async Task<ResolvedAsset?> ScanFileAsync(
         BlocwerkDbContext db, ICaptureFileStore files, Guid wallId, byte[] sha, CancellationToken ct)
     {
         var mesh = await Services.ScanView.ScanViewLiveMesh.IdAsync(db, wallId, ct);
+        var live = await Services.LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct);
         var row = await db.WallScanFiles.AsNoTracking()
             .Where(f => f.Sha256 == sha
                 && ((f.Zoom != null && f.Zoom.Panel.WallId == wallId && (f.Zoom.Panel.PhotoSha256 == f.Zoom.PhotoSha256
-                        || db.WallPanelCrops.Any(c => c.WallPanelId == f.Zoom.PanelId && c.OriginalPhotoSha256 == f.Zoom.PhotoSha256)))
+                        || db.WallPanelCrops.Any(c => c.WallPanelId == f.Zoom.PanelId && c.OriginalPhotoSha256 == f.Zoom.PhotoSha256))
+                        && db.WallPanels.Any(p => live.Contains(p.Id) && (p.PhotoSha256 == f.Zoom.PhotoSha256
+                            || db.WallPanelCrops.Any(x => x.WallPanelId == p.Id && x.OriginalPhotoSha256 == f.Zoom.PhotoSha256))))
                     || (mesh != null && f.MeshId == mesh)))
             .Select(f => new { f.Id, f.StoredPath, f.ContentType, f.SizeBytes })
             .FirstOrDefaultAsync(ct);
