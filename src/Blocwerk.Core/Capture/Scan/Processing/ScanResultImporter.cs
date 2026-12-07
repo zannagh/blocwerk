@@ -45,7 +45,14 @@ public sealed partial class ScanResultImporter(
                 ?? throw new ScanUploadException(ScanUploadException.NotFound, "There is no such scan job.");
         }
 
-        return await CaptureImportLocks.RunAsync(scanId, () => ImportLockedAsync(jobId, actingUserId, ct), ct);
+        try
+        {
+            return await CaptureImportLocks.RunAsync(scanId, () => ImportLockedAsync(jobId, actingUserId, ct), ct);
+        }
+        finally
+        {
+            ScanImportsWaiting.Remove(scanId);
+        }
     }
 
     private async Task<ScanImportOutcome> ImportLockedAsync(Guid jobId, Guid? actingUserId, CancellationToken ct)
