@@ -201,10 +201,17 @@ public sealed class ChangeJournalInterceptor : SaveChangesInterceptor
         }
     }
 
+    /// <summary>
+    /// The user stamped on the context, else the session's user: most hand edits (the wall editor's) stamp none.
+    /// </summary>
     private static string? ActorOf(DbContext context)
     {
-        return context is BlocwerkDbContext bwk && bwk.CurrentUserId != Guid.Empty
-            ? bwk.CurrentUserId.ToString()
-            : null;
+        if (context is not BlocwerkDbContext bwk)
+        {
+            return null;
+        }
+
+        var actor = bwk.CurrentUserId != Guid.Empty ? bwk.CurrentUserId : bwk.ActingUserId;
+        return actor != Guid.Empty ? actor.ToString() : null;
     }
 }

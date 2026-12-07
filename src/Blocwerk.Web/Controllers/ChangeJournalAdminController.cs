@@ -145,14 +145,17 @@ public sealed class ChangeJournalAdminController(IChangeJournalAdminService jour
         }
         catch (Exception ex) when (ex is JsonException or InvalidDataException)
         {
+            logger.LogWarning("Journal admin package not readable: {Message}", ex.Message);
             return BadRequest(new ApiErrorResponse($"The package is not readable (gzip or plain JSON expected): {ex.Message}"));
         }
         catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
         {
+            logger.LogWarning("Journal admin package too large: {Message}", ex.Message);
             return StatusCode(StatusCodes.Status413PayloadTooLarge, new ApiErrorResponse($"The package is larger than {MaxPackageBytes / (1024 * 1024)} MB."));
         }
-        catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
+        catch (OperationCanceledException ex) when (HttpContext.RequestAborted.IsCancellationRequested)
         {
+            logger.LogWarning("Journal admin request cancelled by the client: {Message}", ex.Message);
             // The client went away; a replay's transaction rolled back with it. 499, as nginx and Caddy log it.
             return StatusCode(ClientClosedRequest, new ApiErrorResponse("The request was cancelled; nothing was committed."));
         }
@@ -160,7 +163,7 @@ public sealed class ChangeJournalAdminController(IChangeJournalAdminService jour
         {
             // The database refused a write while applying (a constraint the package's rows break here). The
             // transaction rolled back, so nothing changed; the inner message names the constraint.
-            logger.LogWarning(ex, "Journal admin request hit a database refusal");
+            logger.LogWarning(ex, "Journal admin request hit a database refusal: {Message}", ex.InnerException?.Message ?? ex.Message);
             return Problem(
                 statusCode: StatusCodes.Status409Conflict,
                 title: "The database refused a write; nothing was committed.",
@@ -168,7 +171,7 @@ public sealed class ChangeJournalAdminController(IChangeJournalAdminService jour
         }
         catch (InvalidOperationException ex)
         {
-            logger.LogWarning(ex, "Journal admin request failed unexpectedly");
+            logger.LogWarning(ex, "Journal admin request failed unexpectedly: {Message}", ex.Message);
             return Conflict(new ApiErrorResponse(UserFacingException.GenericMessage));
         }
     }
