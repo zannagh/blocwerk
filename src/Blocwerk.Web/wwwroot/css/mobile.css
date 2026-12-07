@@ -55,6 +55,8 @@
     .leaderboard-table { min-width: 0; }
     .leaderboard-table th, .leaderboard-table td { padding: 8px 6px; }
     .leaderboard-table .sort-btn { padding: 8px 6px; min-height: 44px; }
+    /* A header like "Hardest send" breaks between its words, never inside one. */
+    .leaderboard-table th.sortable { white-space: normal; }
     .segment-settings > summary { min-height: 44px; }
     :is(.capture-history, .glyph-history, .capture-photos) .btn-link { min-height: 44px; }
     .role-select { min-height: 40px; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text); }
@@ -88,6 +90,20 @@
     .capture-photos > tbody > tr > td.num { color: var(--text-secondary); }
     .capture-photos .glyph-history-action { margin-left: auto; }
     .capture-panel-use .capture-photos > tbody > tr > td.num::before { content: "markers "; }
+
+    /* The administration overview: one small card per wall, each figure labelled by its column (data-label). */
+    .leaderboard-table.is-stacked > thead { display: none; }
+    .leaderboard-table.is-stacked > tbody > tr {
+        display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 10px 0; border-bottom: 1px solid var(--border-light);
+    }
+    .leaderboard-table.is-stacked > tbody > tr:last-child { border-bottom: none; }
+    .leaderboard-table.is-stacked > tbody > tr > td { display: block; padding: 0; border: 0; text-align: left; }
+    .leaderboard-table.is-stacked > tbody > tr > td:first-child { flex: 1 1 100%; font-weight: 600; }
+    .leaderboard-table.is-stacked > tbody > tr > td[data-label]::before { content: attr(data-label) " "; color: var(--text-secondary); }
+
+    /* Release-note tables share the width; their cells break where they must. */
+    .whatsnew-notes table { table-layout: fixed; }
+    .whatsnew-notes :is(th, td) { overflow-wrap: anywhere; }
     .capture-panel-use .capture-photos > tbody > tr > td:last-child { flex: 1 1 100%; }
 
     /* The measured-geometry table (six columns): the facet and its segment on one line, the four
