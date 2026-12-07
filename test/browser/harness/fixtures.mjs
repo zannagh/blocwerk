@@ -99,8 +99,10 @@ export async function signOutByNavigation(page) {
 
 /**
  * Leaves the page in its circuit (an in-app navigation), which disposes the editor and releases its edit lease at once.
- * A full page load (`page.goto`) does not: the browser's disconnect only parks the circuit for a reconnect, and its lease
- * keeps the deploy gate busy until the circuit's retention runs out (about 13 minutes).
+ * A full page load (`page.goto`) releases it too, as long as the page fires pagehide: Blazor's disconnect beacon then
+ * terminates the circuit (edit-leave.spec.mjs). A page whose disconnect never reaches the server (killed, crashed,
+ * offline) leaves its lease until the circuit's retention runs out (about 13 minutes); leaving in the circuit does not
+ * depend on that beacon.
  * The evaluate may fail on a page with no Blazor or one already closing; that is not a leak, and `leaveEditors` is the
  * loud check: it fails unless the gate is idle afterwards.
  */
