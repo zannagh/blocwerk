@@ -9,11 +9,8 @@
  * the zoom anchor would visibly jump. Instead the content element's width comes from
  * CSS (`width: calc(var(--zoom, 1) * 100%)`) and JS owns the `--zoom` custom property.
  *
- * Two transform models share one gesture recogniser (viewport-gestures.js):
- *   - scroll model    : content grows via width%, position via scrollLeft/scrollTop
- *                       (wall photo / schematic / hold picker surfaces)
- *   - transform model : `translate(px,py) scale(z)` on a world layer
- *                       (the image stitcher, whose layers live in world space)
+ * The model behind the gesture recogniser (viewport-gestures.js) is the scroll model: content grows via
+ * width%, position via scrollLeft/scrollTop (wall photo / schematic / hold picker surfaces).
  */
 window.bwViewport = (function () {
     'use strict';
@@ -34,8 +31,6 @@ window.bwViewport = (function () {
     // editor's drag handles stop shrinking past the old cap.
     const SCROLL_ZOOM_MAX = 12.0;
     const DOUBLE_TAP_ZOOM = 2.5;
-    const TRANSFORM_ZOOM_MIN = 0.02;
-    const TRANSFORM_ZOOM_MAX = 20.0;
 
     /**
      * Scroll model. `viewport` scrolls; its content element is widened by the
@@ -164,58 +159,6 @@ window.bwViewport = (function () {
                 viewport.scrollLeft = clamp(xNorm * sw - viewport.clientWidth / 2, 0, sw);
                 viewport.scrollTop = clamp(yNorm * sh - viewport.clientHeight / 2, 0, sh);
                 notify();
-            },
-        };
-    }
-
-    /** Transform model: pan/zoom a world layer via a CSS transform. */
-    function transformModel(viewport, world, dotnet) {
-        let zoom = 1;
-        let panX = 0;
-        let panY = 0;
-        const notify = makeNotifier(dotnet, 'SetTransformFromJs', function () { return [panX, panY, zoom]; });
-
-        function apply() {
-            world.style.transform = 'translate(' + panX + 'px, ' + panY + 'px) scale(' + zoom + ')';
-        }
-
-        return {
-            getState: function () { return { panX: panX, panY: panY, zoom: zoom }; },
-            setState: function (px, py, z) {
-                panX = px;
-                panY = py;
-                zoom = clamp(z, TRANSFORM_ZOOM_MIN, TRANSFORM_ZOOM_MAX);
-                apply();
-                notify();
-            },
-            getZoom: function () { return zoom; },
-            // The stitcher is a dedicated full-surface tool: it always owns the gesture.
-            capturesPan: function () { return true; },
-            canPanFrom: function (target) {
-                // Layers and gizmo handles are dragged by Blazor; everything else pans.
-                return !(target && target.closest &&
-                    target.closest('.stitcher-layer, .stitcher-overlay circle, .stitcher-zoom, button, input, select'));
-            },
-            panBy: function (dx, dy) {
-                panX += dx;
-                panY += dy;
-                apply();
-                notify();
-            },
-            zoomBy: function (factor, cx, cy, panDx, panDy) {
-                const rect = viewport.getBoundingClientRect();
-                const sx = cx == null ? rect.width / 2 : cx - rect.left;
-                const sy = cy == null ? rect.height / 2 : cy - rect.top;
-                const worldX = (sx - panX) / zoom;
-                const worldY = (sy - panY) / zoom;
-                zoom = clamp(zoom * factor, TRANSFORM_ZOOM_MIN, TRANSFORM_ZOOM_MAX);
-                panX = sx + (panDx || 0) - (worldX * zoom);
-                panY = sy + (panDy || 0) - (worldY * zoom);
-                apply();
-                notify();
-            },
-            toggleDoubleTapZoom: function (cx, cy) {
-                this.zoomBy(2, cx, cy, 0, 0);
             },
         };
     }
@@ -402,18 +345,6 @@ window.bwViewport = (function () {
             }
         },
 
-        /** Attaches the transform model over a world layer. */
-        setupTransform: function (viewport, world, dotnetHelper) {
-            // See setupScroll: guard against a stale ElementReference that is not a live element.
-            if (!viewport || !viewport.style || !world || viewport._bwModel) {
-                return;
-            }
-
-            const model = transformModel(viewport, world, dotnetHelper);
-            viewport._bwModel = model;
-            bindGestures(viewport, model);
-        },
-
         // ---- C#-callable entry points. Buttons must go through these so every
         // zoom path is anchored the same way (viewport centre) instead of the
         // top-left corner you get from mutating a C# field.
@@ -444,17 +375,6 @@ window.bwViewport = (function () {
 
             m.centerOn(xNorm, yNorm, zoom);
         },
-        transformGet: function (viewport) {
-            const m = modelOf(viewport);
-            return m && m.getState ? m.getState() : { panX: 0, panY: 0, zoom: 1 };
-        },
-        transformSet: function (viewport, panX, panY, zoom) {
-            const m = modelOf(viewport);
-            if (m && m.setState) {
-                m.setState(panX, panY, zoom);
-            }
-        },
-
         // ---- Big-wall overlap stepper: suppress the browser's own scrolling on the
         // navigation keys the Blazor @onkeydown handler already drives (←/→ step, etc.)
         // WITHOUT swallowing Cmd/Ctrl/Alt shortcuts or character keys. Two listeners live

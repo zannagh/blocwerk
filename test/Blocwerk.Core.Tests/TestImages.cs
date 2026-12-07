@@ -32,7 +32,7 @@ public static class TestImages
     }
 
     /// <summary>
-    /// A half-transparent PNG, standing in for what the image stitcher uploads: it composes onto a
+    /// A half-transparent PNG, standing in for a photo composed onto a
     /// canvas that is never background-filled, so its uploads carry real alpha.
     /// </summary>
     public static byte[] TransparentPng(int width, int height)

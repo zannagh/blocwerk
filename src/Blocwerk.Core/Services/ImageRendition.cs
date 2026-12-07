@@ -17,7 +17,7 @@ namespace Blocwerk.Core.Services;
 /// <c>naturalWidth</c>/<c>naturalHeight</c> the browser reports for the original.
 /// </item>
 /// <item>
-/// Transparency. The stitcher uploads PNGs from a canvas that is never background-filled, and JPEG
+/// Transparency. A photo composed on a canvas that was never background-filled is a PNG with alpha, and JPEG
 /// has no alpha channel — encoding one as JPEG flattens every transparent pixel to black. A source
 /// that declares alpha is encoded as WebP instead, which keeps it.
 /// </item>
@@ -135,7 +135,7 @@ public static class ImageRendition
     /// <summary>
     /// Whether the source declares an alpha channel. Read off the codec rather than by scanning
     /// pixels: a PNG that happens to be fully opaque only costs a slightly larger WebP, whereas
-    /// missing a genuinely transparent one turns the stitcher's uploads black.
+    /// missing a genuinely transparent one turns a composed upload black.
     /// </summary>
     private static bool HasAlpha(byte[] original)
     {

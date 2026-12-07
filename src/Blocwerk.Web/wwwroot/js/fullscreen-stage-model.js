@@ -21,10 +21,8 @@ window.bwStageModel = (function () {
     }
 
     /**
-     * Pan/zoom over the world layer, in STAGE-LOCAL pixels. Deliberately a local model rather than
-     * bwViewport.setupTransform: that helper binds the gestures itself, with the raw model, and there
-     * is no seam to slip the rotation adapter into without either editing viewport.js or binding the
-     * recogniser twice. The maths is the same `translate(pan) scale(zoom)` transform.
+     * Pan/zoom over the world layer, in STAGE-LOCAL pixels: a `translate(pan) scale(zoom)` transform. A
+     * local model, so the rotation adapter slips in before the gestures are bound.
      */
     function stageModel(world, noPanSelector) {
         let zoom = 1;
