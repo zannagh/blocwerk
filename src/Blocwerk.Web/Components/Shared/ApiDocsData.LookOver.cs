@@ -40,5 +40,6 @@ internal static partial class ApiDocsData
             null, "[\n  { \"id\": \"<guid>\", \"x\": 0.41, \"y\": 0.62, \"radius\": 0.012, \"color\": \"purple\", \"kept\": false }\n]",
             "kept: a hold the update could not find (never a target). 403 when the key's owner may not look over the wall."),
         .. LookOverAnswerEndpoints(),
+        .. LookOverBulkEndpoints(),
     ];
 }
