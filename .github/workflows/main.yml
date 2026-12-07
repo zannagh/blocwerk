@@ -274,8 +274,13 @@ jobs:
   # `playwright install --with-deps` pulled those from apt, and stalled or failing mirrors kept the tests from running.
   # The image tag must match @playwright/test in test/browser/package.json, or the preinstalled browsers do not fit.
   browser-tests:
-    name: Browser Tests (non-blocking)
+    name: Browser Tests (non-blocking, ${{ matrix.project }})
     needs: [determine-jobs]
+    # One job per engine, in parallel: both engines in one job outgrew its 40 min.
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, webkit]
     if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true'
     runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').browser-tests || 'ubuntu-latest' }}
     continue-on-error: true
@@ -325,16 +330,16 @@ jobs:
         timeout-minutes: 5
         run: npm ci
 
-      # Both engines in one run, plus CI's retries. 12 min cut the WebKit half off at 171 tests; with about 300 tests,
-      # 22 min cut it off again around test 285, so 40 leaves headroom for the suite to grow.
+      # One engine per job, plus CI's retries. Both engines in one job took about 40 min by December 2026, so 30 leaves
+      # headroom for one engine.
       - name: Browser tests
         working-directory: test/browser
-        timeout-minutes: 40
+        timeout-minutes: 30
         env:
           CI: "true"
           BW_BROWSER_PG: postgres://postgres:blocwerk@postgres:5432/bw_browser_ci
           BW_BROWSER_PG_SERVICE: postgres
-        run: npm test
+        run: npm test -- --project=${{ matrix.project }}
 
       # Retries hide a flaky test from the result (playwright.config.mjs: one retry in CI); name each one here instead.
       - name: Annotate flaky tests
@@ -346,7 +351,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-tests-report
+          name: browser-tests-report-${{ matrix.project }}
           path: |
             test/browser/playwright-report
             test/browser/test-results
