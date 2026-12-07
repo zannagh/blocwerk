@@ -54,7 +54,6 @@ public static class WallPulseRows
     {
         WallCapture c => new WallPulse(c.WallId, PulseTopics.Capture, c.Id, Progress: c.Progress),
         GpuJob j => new WallPulse(j.WallId, PulseTopics.GpuJob, j.Id, Progress: j.Progress, Ended: IsOver(j.Status)),
-        WallEnhancementRun r => new WallPulse(r.WallId, PulseTopics.Enhancement, r.Id),
         WallRefresh r => new WallPulse(r.WallId, PulseTopics.Refresh, r.Id),
         WallUpdateSession s => new WallPulse(s.WallId, PulseTopics.Update, s.Id, Progress: ShapeProgress(s)),
         _ => null,

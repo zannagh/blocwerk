@@ -5,7 +5,6 @@ using System.Text.Json;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture.Corrections;
 using Blocwerk.Core.Data;
-using Blocwerk.Core.Enhancement;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
@@ -51,7 +50,6 @@ public sealed class WallUndoService(
     {
         await using var db = await OpenAsync(wallId, ct);
         using var holdWrite = await WallHoldWriteLock.AcquireAsync(wallId, ct: ct);
-        await WallEnhancementGuard.EnsureNotRunningAsync(db, wallId, ct);
         await WallUndoGuard.EnsureQuietAsync(db, wallId, ct);
         var record = await WallUndoGuard.FindAsync(db, wallId, ct);
         if (record is null || record.Id != recordId)

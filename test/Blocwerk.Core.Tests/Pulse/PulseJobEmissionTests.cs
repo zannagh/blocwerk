@@ -2,14 +2,12 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
-using Blocwerk.Core.Enhancement;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Jobs;
 using Blocwerk.Core.Pulse;
 using Blocwerk.Core.Runners;
 using Blocwerk.Core.Services;
-using Blocwerk.Core.Tests.Enhancement;
 
 namespace Blocwerk.Core.Tests.Pulse;
 
@@ -84,21 +82,4 @@ public sealed class PulseJobEmissionTests
         Assert.Equal(JobStates.Failed, jobs.Get(wallId)!.State);
     }
 
-    [Fact]
-    public async Task AnEnhancementStepsProgress_PulsesTheRun_PhotoByPhoto()
-    {
-        using var f = await WallEnhancementFixture.CreateAsync();
-        var step = new FakeEnhancementStep("new-holds", 700, WallEnhancementItemKind.NewHold, (ctx, _) =>
-        {
-            ctx.Progress!.Report(new WallEnhancementProgress(1, 4));
-            ctx.Progress.Report(new WallEnhancementProgress(3, 4));
-            return Task.FromResult(WallEnhancementStepOutcome.Done("searched"));
-        });
-
-        var view = await f.StartAndWaitAsync(f.Service(step));
-
-        var steps = f.Pulses.Of(PulseTopics.Enhancement);
-        Assert.Equal([0.25, 0.75], steps.Select(p => p.Progress ?? -1));
-        Assert.All(steps, p => Assert.Equal((f.WallId, view.RunId!.Value, FeedAudience.Setters), (p.WallId, p.JobId, p.Audience)));
-    }
 }

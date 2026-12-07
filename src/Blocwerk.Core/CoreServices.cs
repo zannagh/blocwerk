@@ -10,7 +10,6 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Detection.Enrichment;
 using Blocwerk.Core.Detection.Gating;
 using Blocwerk.Core.DeviceLinks;
-using Blocwerk.Core.Enhancement;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.HoldMoves;
 using Blocwerk.Core.HoldStacks;
@@ -304,9 +303,6 @@ public static class CoreServices
         builder.Services.AddSingleton<WallShapeRecognitionRunner>();
         builder.Services.AddScoped<IWallUpdateShapeService, WallUpdateShapeService>();
         builder.Services.AddHostedService<WallShapeRecognitionResumer>();
-
-        // "Enhance this wall": every enhancing step once per wall generation, then a review (see WallEnhancementJob).
-        builder.Services.AddWallEnhancement();
 
         ConfigureTopLogger(builder);
 

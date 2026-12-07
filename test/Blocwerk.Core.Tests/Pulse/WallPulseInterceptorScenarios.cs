@@ -68,18 +68,16 @@ internal static class WallPulseInterceptorScenarios
         var before = pulses.Published.Count;
 
         var job = new GpuJob { WallId = h.WallId, CaptureId = capture.Id, BundlePath = "b", BundleSha256 = "s", PreparedPath = "p", Status = GpuJobStatus.Succeeded, Progress = 1 };
-        var run = new WallEnhancementRun { WallId = h.WallId, Generation = 0, CreatedByUserId = h.Owner.Id };
         var refresh = new WallRefresh { WallId = h.WallId, CreatedByUserId = h.Owner.Id, Status = WallRefreshStatus.Running };
         var session = new WallUpdateSession { WallId = h.WallId, StagedGeneration = 1, ShapeTotal = 4, ShapeDone = 1 };
-        db.AddRange(job, run, refresh, session);
+        db.AddRange(job, refresh, session);
         await db.SaveChangesAsync();
 
         var added = pulses.Published.Skip(before).ToDictionary(p => p.Topic);
         Assert.Equal((job.Id, 1.0, true), (added[PulseTopics.GpuJob].JobId, added[PulseTopics.GpuJob].Progress, added[PulseTopics.GpuJob].Ended));
-        Assert.Equal(run.Id, added[PulseTopics.Enhancement].JobId);
         Assert.Equal(refresh.Id, added[PulseTopics.Refresh].JobId);
         Assert.Equal((session.Id, 0.25), (added[PulseTopics.Update].JobId, added[PulseTopics.Update].Progress));
-        Assert.Equal(4, added.Count);
+        Assert.Equal(3, added.Count);
 
         var count = pulses.Published.Count;
         var hold = await db.Holds.FirstAsync();
