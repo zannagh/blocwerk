@@ -11,11 +11,11 @@
 }
 
 .hybrid-closeup {
+    /* No opacity transition: like the tile fades (scan-zoom.css), it put the hold overlay on a layer that lagged. */
     position: absolute;
     display: block;
     max-width: none;
     opacity: 0;
-    transition: opacity 300ms ease-out, filter 120ms linear;
     pointer-events: none;
     user-select: none;
     -webkit-user-drag: none;
@@ -63,12 +63,6 @@
 .hybrid-volume-chip:focus-visible {
     outline: 2px solid var(--accent, #4c9aff);
     outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .hybrid-closeup {
-        transition: none;
-    }
 }
 
 /* The volume inset (VolumeInset3D.razor): a small 3D view of the volume, above the chip. The 3D view's own

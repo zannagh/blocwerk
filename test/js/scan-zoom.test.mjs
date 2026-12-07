@@ -39,7 +39,7 @@ function page(zoom, photoWidth, config = CONFIG) {
     layer.dataset.bwScan = JSON.stringify(config);
     layer.closest = () => viewport;
     layer.parentElement = { querySelector: () => photo };
-    const queue = [];
+    const queue = [], delays = [];
     const window = { innerWidth: 400, innerHeight: 300, devicePixelRatio: 1, addEventListener() {} };
     vm.runInNewContext(SOURCE, {
         window,
@@ -49,14 +49,14 @@ function page(zoom, photoWidth, config = CONFIG) {
         },
         MutationObserver: class { observe() {} },
         requestAnimationFrame: run => queue.push(run),
-        setTimeout: run => queue.push(run),
+        setTimeout: (run, ms) => { delays.push(ms); queue.push(run); },
     });
     const settle = () => { while (queue.length) queue.shift()(); };
     const frame = () => (config.crop ? layer.children[0] : layer);
     const images = () => frame().children.flatMap(box => box.children);
     window.bwScanZoom.refresh();
     settle();
-    return { layer, frame, images, settle, api: window.bwScanZoom };
+    return { layer, frame, images, settle, timers: () => delays, api: window.bwScanZoom };
 }
 
 test('scan-zoom: nothing is loaded or shown before the fade starts', () => {
@@ -118,4 +118,15 @@ test('scan-zoom: a cropped photo shows the tiles of its part, in a frame of the 
     assert.equal(p.frame().style.top, '0%');
     assert.equal(p.frame().style.height, '100%');
     assert.equal(p.images()[0].style.left, '50%');
+});
+
+test('scan-zoom: a loaded tile re-evaluates at once, and the coarser tiles are pruned', () => {
+    const levels = { 1: { '0_0': 'one' }, 4: { '0_0': 'fine' } };
+    const p = page(8, 16000, { ...CONFIG, levels });
+    assert.equal(p.images().length, 1);
+    p.images()[0].onload();
+    const timers = p.timers();
+    assert.deepEqual(timers.filter(ms => ms > 0), []);
+    p.settle();
+    assert.deepEqual(p.images().map(i => i.src), ['/api/walls/w/a/fine']);
 });
