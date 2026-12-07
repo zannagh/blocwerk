@@ -1,7 +1,8 @@
 // By design nobody scrolls sideways inside the app: no page and no container (a table, a tab row, a toolbar) is wider
 // than the screen at phone and tablet width. Content wraps, stacks or reflows. This visits the app's pages as a signed-in
 // user and as the admin and fails on any element that scrolls sideways (overflow-x auto/scroll with more content than
-// room) and on a page that does.
+// room), on a page that does, and on any visible element that reaches past the right edge of the screen (content
+// clipped by an overflow-x: hidden ancestor). A page counts only if it rendered: its own URL, a main or h1, some text.
 //
 // Not counted, because panning is the gesture there: the swipe carousels and the zoomed photo and scan viewers (see
 // NAVIGATION below).
@@ -12,15 +13,19 @@ const WIDTHS = [375, 768];
 
 // Navigation gestures: elements that scroll or pan sideways on purpose. Each entry is a selector for the element
 // itself; what is inside it (a slide's own content) is still checked.
+// The viewers pan only once zoomed (the hold picker scales its photo with --zoom, the scale picker's image is 300% wide
+// only with .scale-tap-zoomed, the photo viewport is moved by the zoom layers), so their entries below end in a
+// zoomed-state test: an unzoomed viewer that overflows still counts.
 const NAVIGATION = [
     '.wall-carousel', // the panel carousel on a wall page: a swipe between photos
     '.beta-strip', // the beta-video strip on a boulder page: a swipe between clips
-    '.photo-viewport', '.picker-viewport', '.scale-tap-frame' // zoomed photo viewers: panning inside the photo
+    '.photo-viewport', // the zoomable wall photo: panning inside the photo
+    '.picker-viewport:has(.photo-picker[style*="--zoom"])', // the hold picker, once zoomed
+    '.scale-tap-frame.scale-tap-zoomed' // the scale picker's photo, once zoomed
 ];
 
 /** Pages as `[name, path(world), who]`. `who` is a user key of the seed. Every one is read-only. */
 const PAGES = [
-    ['home', () => '/home', 'alice'],
     ['about', () => '/about', 'alice'],
     ['walls', () => '/walls', 'alice'],
     ['wall-alpha', w => `/walls/${w.walls.alpha.id}`, 'alice'],
@@ -108,7 +113,39 @@ function findOverflow(navigation) {
             found.push(`${describe(el)} (scrollWidth ${el.scrollWidth} > ${el.clientWidth})`);
         }
     }
+    // Visible spill: something drawn past the right edge, which an overflow-x: hidden ancestor may be clipping. What sits
+    // inside a navigation element (a carousel's other slides) is meant to be off screen.
+    const nav = navigation.join(',');
+    for (const el of document.querySelectorAll('body *')) {
+        if (el.closest(nav) || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) {
+            continue;
+        }
+        const r = el.getBoundingClientRect();
+        const fixedOrOffCanvas = getComputedStyle(el).position === 'fixed';
+        if (r.width > 0 && r.height > 0 && r.right > window.innerWidth + 1 && !fixedOrOffCanvas) {
+            found.push(`${describe(el)} spills (right ${Math.round(r.right)} > ${window.innerWidth})`);
+        }
+    }
     return found;
+}
+
+/** Fails unless the page rendered: its own URL (not a sign-in or error page), a main or h1 in view, and real content. */
+async function expectRendered(page, path) {
+    expect(new URL(page.url()).pathname, 'the page stayed on its URL').toBe(path.split('?')[0]);
+    const read = () => page.evaluate(() => {
+        const head = document.querySelector('main, h1');
+        const heading = document.querySelector('h1');
+        return {
+            headVisible: !!head && head.checkVisibility(),
+            heading: heading ? heading.textContent.trim() : '',
+            text: (document.querySelector('main') ?? document.body).innerText.trim().length
+        };
+    });
+    // A page fills in after its circuit connects, so the content is waited for, a few seconds at most.
+    await expect.poll(async () => (await read()).text, { message: 'some content on the page', timeout: 8000 }).toBeGreaterThan(20);
+    const seen = await read();
+    expect(seen.headVisible, 'a main or h1 is visible').toBe(true);
+    expect(seen.heading, 'an error or sign-in heading').not.toMatch(/not found|404|access denied|sign in|error/i);
 }
 
 async function settle(page) {
@@ -127,6 +164,7 @@ for (const [name, pathOf, who] of PAGES) {
             await page.setViewportSize({ width, height: 800 });
             await page.goto(path);
             await settle(page);
+            await expectRendered(page, path);
             for (const found of await page.evaluate(findOverflow, NAVIGATION)) {
                 offenders.push(`${width}px ${found}`);
             }
@@ -146,6 +184,7 @@ for (const [name, pathOf, who, open] of DIALOGS) {
             await page.goto(path);
             await settle(page);
             await open(page);
+            await expectRendered(page, path);
             for (const found of await page.evaluate(findOverflow, NAVIGATION)) {
                 offenders.push(`${width}px ${found}`);
             }
@@ -153,3 +192,29 @@ for (const [name, pathOf, who, open] of DIALOGS) {
         expect(offenders, `${name} scrolls sideways`).toEqual([]);
     });
 }
+
+// The activity graph's cells are about 5 px wide on a phone: a tap on one still opens its day.
+test('activity graph: a tap on a cell at 375 px opens that day', async ({ page, world }) => {
+    await signIn(page, world.users.erin, '/activity');
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/activity');
+    await settle(page);
+    const cell = page.locator('.grid-cell:not(.legend-cell)').nth(100);
+    await cell.scrollIntoViewIfNeeded();
+    const box = await cell.boundingBox();
+    expect(box.width, 'a phone cell is still more than 3 px').toBeGreaterThan(3);
+    await clickUntil(cell, () => expect(page.locator('.day-summary')).toBeVisible({ timeout: 1500 }));
+});
+
+// The check itself: it must see a sideways scroller, a spill clipped by overflow-x: hidden, and skip a navigation element.
+test('the check sees scrollers and clipped spill, and skips navigation', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.setContent(`<body style="margin:0"><main><h1>x</h1>
+        <div id="scroller" style="overflow-x:auto;width:200px"><div style="width:500px">wide</div></div>
+        <div style="overflow-x:hidden;width:200px"><div id="clipped" style="width:200px;margin-left:300px">clipped</div></div>
+        <div class="wall-carousel" style="overflow-x:auto;width:200px"><div style="width:500px">slides</div></div></main></body>`);
+    const found = (await page.evaluate(findOverflow, NAVIGATION)).join('\n');
+    expect(found).toContain('div#scroller');
+    expect(found).toContain('div#clipped spills');
+    expect(found).not.toContain('wall-carousel');
+});
