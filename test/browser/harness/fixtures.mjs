@@ -98,8 +98,11 @@ export async function signOutByNavigation(page) {
 }
 
 /**
- * Leaves the page in its circuit (an in-app navigation), which releases the edit lease an open editor holds. A full page
- * load (`page.goto`) abandons the circuit instead, and its lease then holds the deploy gate for minutes.
+ * Leaves the page in its circuit (an in-app navigation), which disposes the editor and releases its edit lease at once.
+ * A full page load (`page.goto`) does not: the browser's disconnect only parks the circuit for a reconnect, and its lease
+ * keeps the deploy gate busy until the circuit's retention runs out (about 13 minutes).
+ * The evaluate may fail on a page with no Blazor or one already closing; that is not a leak, and `leaveEditors` is the
+ * loud check: it fails unless the gate is idle afterwards.
  */
 export async function leaveCircuit(page) {
     await page.evaluate(() => window.Blazor && window.Blazor.navigateTo('/walls')).catch(() => undefined);
