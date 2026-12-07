@@ -1163,13 +1163,14 @@ a.wall3d-link {
 
 /* Wall member leaderboard (WallLeaderboardCard) */
 .leaderboard-table {
-    width: 100%; border-collapse: collapse; font-size: 0.9rem; overflow-wrap: anywhere;
+    width: 100%; border-collapse: collapse; font-size: 0.9rem;
 }
 .leaderboard-table th, .leaderboard-table td {
     padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border-light);
 }
 .leaderboard-table tbody tr:last-child td { border-bottom: none; }
-.leaderboard-table th.sortable { padding: 0; }
+.leaderboard-table th.sortable { padding: 0; white-space: nowrap; }
+.leaderboard-table td:first-child { overflow-wrap: break-word; }
 .sort-btn {
     display: inline-flex; align-items: center;
     width: 100%; padding: 8px 10px; border: none; background: none;
@@ -2350,16 +2351,10 @@ html.bw-compact {
 
 /* ========== Administration ========== */
 
-/* The dashboard is the one page container without a gutter of its own, so on the desktop tier the
- * heading and the wall table sit flush against the window edge. Give it the same 16px side gutter
- * every other page container uses (.wall-list, .activity-page, .profile-page, …).
- *
- * Desktop-only, and through the --tier style switch rather than a fresh media query, so the phone
- * tier keeps the edge-to-edge rows it has today. --tier inherits from <html>, so the parent of
- * .admin-dashboard is a valid query container for it, exactly as <body> is for the block above. */
-@container style(--tier: desktop) {
-    .admin-dashboard { padding-inline: 16px; }
-}
+/* The dashboard gets the same 16px side gutter every other page container uses (.wall-list,
+ * .activity-page, .profile-page, …), on every tier: without it the heading and the wall rows sit flush
+ * against the window edge. */
+.admin-dashboard { padding-inline: 16px; }
 
 /* The sub-pages (background jobs, 3D runners) are phone-first lists: unlike the dashboard's
  * edge-to-edge wall rows they need the 16px gutter on every tier, or the heading, the cards and
@@ -4296,7 +4291,7 @@ a.wall-update-link {
 .whatsnew-notes code { font-size: 0.85em; padding: 1px 4px; border-radius: 4px; background: var(--bg-surface-alt); }
 .whatsnew-notes pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px; border-radius: var(--r-sm); background: var(--bg-surface-alt); }
 .whatsnew-notes img { max-width: 100%; height: auto; }
-.whatsnew-notes table { width: 100%; table-layout: fixed; overflow-wrap: anywhere; border-collapse: collapse; }
+.whatsnew-notes table { width: 100%; border-collapse: collapse; }
 .whatsnew-notes th, .whatsnew-notes td { padding: 4px 8px; border: 1px solid var(--border); }
 .whatsnew-empty { color: var(--text-secondary); font-size: 0.9rem; margin: 0; }
 .whatsnew-footer { margin-top: 20px; }
