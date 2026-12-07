@@ -138,6 +138,9 @@ services:
       BLOCWERK__AUTH__APIKEYLOGIN__ALLOWEDUSERIDS__0: ${APIKEYLOGIN_USER_ID:-}
       # Accounts no other user sees: comma-separated user ids (docs/hidden-accounts.md). Empty = nobody.
       BLOCWERK__HIDDENUSERIDS: ${HIDDEN_USER_IDS:-}
+      # TopLogger import: off | on | listed (only the comma-separated user ids in TOPLOGGER_USERS). docs/toplogger.md.
+      TOPLOGGER__MODE: ${TOPLOGGER_MODE:-off}
+      TOPLOGGER__USERS: ${TOPLOGGER_USERS:-}
       # Re-detect in the wall editor (proposals to accept or keep). OFF unless .env says otherwise.
       HOLDDETECTION__REDETECT__ENABLED: ${REDETECT_ENABLED:-false}
       # Hold recognition: queue (here the default: the recognition service below serves it) | queue+fallback (the app

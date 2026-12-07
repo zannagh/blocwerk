@@ -78,6 +78,10 @@ web:
     # Accounts no other user sees (an app store review account, say): comma-separated user ids. Wall admins still see
     # them in the members list, to remove them. "" = nobody; anything but ids stops the start. docs/hidden-accounts.md.
     BLOCWERK__HIDDENUSERIDS: ""
+    # TopLogger import (unofficial API; TopLogger could block accounts): off | on | listed (only the comma-separated
+    # user ids in TOPLOGGER__USERS). docs/toplogger.md.
+    TOPLOGGER__MODE: "off"
+    TOPLOGGER__USERS: ""
     # API-key browser login for automation: enable only temporarily.
     BLOCWERK__AUTH__APIKEYLOGIN__ENABLED: "false"
     BLOCWERK__AUTH__APIKEYLOGIN__ALLOWEDUSERIDS__0: ""
