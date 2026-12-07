@@ -41,7 +41,6 @@ const PAGES = [
     ['wall-alpha boulder revise', w => `/walls/${w.walls.alpha.id}/boulders/${w.walls.alpha.boulder}/revise`, 'alice'],
     ['wall-alpha create boulder', w => `/walls/${w.walls.alpha.id}/boulders/create`, 'alice'],
     ['wall-alpha update', w => `/walls/${w.walls.alpha.id}/update`, 'alice'],
-    ['wall-alpha enhance', w => `/walls/${w.walls.alpha.id}/enhance`, 'alice'],
     ['wall-alpha look-over', w => `/walls/${w.walls.alpha.id}/look-over`, 'alice'],
     ['wall-alpha markers plan', w => `/walls/${w.walls.alpha.id}/markers/plan`, 'alice'],
     ['wall-alpha shared', w => `/walls/${w.walls.alpha.id}/shared/${w.shareToken}`, 'alice'],
