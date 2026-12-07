@@ -32,6 +32,7 @@ public sealed class PostgresWallCacheFeedTests
         await using var f = new CircuitCacheFixture(PostgresTestDatabase.Create());
         await f.StartAsync();
         await f.WarmAsync();
+        await f.SettleAsync(); // else the hub's first read may deliver the row while the reload below is in flight
         var row = f.Row(FeedKinds.HoldChanged, f.Holds[0].Id, new HoldPayload(0, null));
         await f.CommitAsync(false, row);
         f.Store.Walls.Evict(f.WallId);
@@ -42,7 +43,7 @@ public sealed class PostgresWallCacheFeedTests
         await f.WarmAsync();
 
         f.Signal.Wake(new Core.Feed.FeedWake(f.WallId, row.TxId));
-        await CircuitCacheFixture.WaitUntilAsync(() => f.Deliveries.Count == 1, seconds: 20);
+        await CircuitCacheFixture.WaitUntilAsync(() => f.Deliveries.Count == 2, seconds: 20);
 
         Assert.True(f.Store.Walls.TryPeek(f.WallId, out _));
         Assert.Equal(2, f.Store.HoldSets.Keys.Count());
