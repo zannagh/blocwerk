@@ -1784,9 +1784,9 @@ body:has(.panel-crop-modal) .bw-toolbar { display: none; }
    kiosk picker further down, so only the scroll container is new here. */
 .kiosk-pick-list { display: flex; flex-direction: column; gap: 8px; }
 
-/* GitHub-style contribution graph: fixed-metric cells that can be wider than the viewport, with the
-   grid area scrolling horizontally (swipe / trackpad / overflow) so the page body never scrolls sideways.
-   A vertical year selector sits to its left; it is omitted entirely when only one year has data. */
+/* GitHub-style contribution graph: the columns share the width the grid has (up to 11px a cell), so the
+   year never scrolls sideways. A vertical year selector sits to its left, a row above the grid on a phone;
+   it is omitted entirely when only one year has data. */
 .contribution-section { display: flex; align-items: flex-start; gap: 10px; }
 .year-selector { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
 .year-btn {
@@ -1796,11 +1796,15 @@ body:has(.panel-crop-modal) .bw-toolbar { display: none; }
 }
 .year-btn:hover { border-color: var(--accent); }
 .year-btn.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.contribution-scroll { flex: 1; min-width: 0; overflow-x: auto; }
-.contribution-inner { display: inline-block; }
+.contribution-scroll { flex: 1; min-width: 0; }
 .contribution-grid { display: flex; gap: 3px; }
-.grid-column { display: flex; flex-direction: column; gap: 3px; }
-.grid-cell { width: 11px; height: 11px; border-radius: 2px; cursor: pointer; }
+.grid-column { display: flex; flex-direction: column; gap: 3px; flex: 1 1 0; min-width: 0; max-width: 11px; }
+.grid-cell { width: 100%; aspect-ratio: 1; border-radius: 2px; cursor: pointer; }
+@media (max-width: 600px) {
+    .contribution-section { flex-direction: column; align-items: stretch; }
+    .year-selector { flex-direction: row; flex-wrap: wrap; }
+    .contribution-grid, .grid-column { gap: 1px; }
+}
 /* The empty day keeps a quiet fill but gets an edge that stands out 3:1 from the surface in both themes. */
 .grid-cell.intensity-0 { background: var(--grid-empty-bg); box-shadow: inset 0 0 0 1px var(--grid-empty-edge); }
 .grid-cell.intensity-1 { background: #9be9a8; }
@@ -1815,7 +1819,7 @@ body:has(.panel-crop-modal) .bw-toolbar { display: none; }
 
 .grid-legend { display: flex; align-items: center; gap: 3px; margin-top: 2px; justify-content: flex-end; }
 .legend-text { font-size: 0.7rem; color: var(--text-secondary); }
-.legend-cell { width: 10px; height: 10px; cursor: default; }
+.legend-cell { width: 10px; flex: none; cursor: default; }
 
 .day-summary {
     padding: 16px; background: var(--bg-surface); border-radius: 12px;
