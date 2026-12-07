@@ -1,0 +1,78 @@
+# What the staging copy keeps unchanged: one line per table that anonymise.sql does not empty, "Table: columns".
+# Only text, binary and JSON columns are named (all columns of Users and Activities). Checked by StagingColumnCoverageTests.
+# Personal data and anything granting access does not belong here: handle it in anonymise.sql.
+
+Activities: Id DurationMinutes ExternalGymId LastEventAt Revision SessionRating StartedAt TimeSource TimedEnd TimedStart UserId WallId
+ActivityLog: Details
+AppleLinks: Subject
+Attempts: Notes
+BetaVideos: ContentType Data EncodingError FileName StoragePath Thumbnail ThumbnailSha256
+BoulderComments: Text
+BoulderFavorites:
+BoulderHoldMoves:
+BoulderHolds:
+BoulderProjects:
+BoulderRatings:
+BoulderSetters:
+Boulders: CustomRule FootColorOnly Grade Name
+CaptureDetectionRecords: StoredPath Detector DetectionsJson
+ChangeJournalBatches: Actor Label SourceInstanceId
+ChangeJournalEntries: EntityType KeyJson
+ClimbingSessions:
+DeviceWriteReceipts: Kind
+ExternalAscents: ClimbId ClimbName ExternalId MappedGrade RawGrade
+ExternalGyms: ExternalId Name Slug
+FeedEpochs:
+GpuJobs: BundlePath BundleSha256 Error FailedRunnerIdsJson FinishJobId InstalledPreviewPath PreparedPath PreviewFinishJobId PreviewFormat PreviewPath RefinishStateJson ResultFormat ResultPath ResultStatsJson Stage
+GradeProposals: ProposedGrade
+GymGradePoints: Grade
+HangboardSessions: Notes
+HoldDuplicateDismissals:
+HoldGenerationLinks:
+HoldLinkSuggestions:
+HoldLinks:
+HoldOutlineUpgradeRuns: HoldIdsJson
+HoldPlacementRuns: HoldsJson PanelsJson TextureSetKey Trigger
+HoldProposals: BestPhoto FacetId
+Holds: Color DiscardReason FacetId FingerprintJson FootprintMm MetricSource Name ProposedColor ProtrusionMm ShapeControlPoints ShapeHoles ShapePoints VolumePlacementJson
+JournalBlobs: Sha256 Bytes
+PullupSessions: Notes
+RecognitionJobs: CallerKey Error FailedRunnerIdsJson InputPath InputSha256 Kind ResultJson Stage
+TrainingAccesses:
+UserGradeMappings: FontGrade RawGradeKey
+UserIdentities: Provider ProviderUserId
+Users: Id CreatedAt DeletedAt DisabledNotifications EmailVerified HomeWallId PreferFontGrades ProgressionGroupBy ProgressionWindowDays Role
+WallCapturePhotos: CameraGroup ContentHash ContentType MarkersJson OriginalFileName StoredPath
+WallCaptures: CoverageJson DeclarationsJson Error FollowUpJson Notes PlacementCheckJson PlanJson ScaleReferenceJson SfmJobId SolveJobId SparsePointsStoredPath SplatJobId Stage TexturesJobId TimelineJson VideoFileName VideoFramesJson VideoStoredPath
+WallChanges: DataJson Kind
+WallEnhancementItems: Detail Note PriorState
+WallEnhancementRuns: CurrentStep Error OutcomeJson PanelGenerationsJson StepsJson
+WallFormerGuests:
+WallGeometryModels: Json Notes Source
+WallGeometrySplats: FrameJson LodLevelsJson MobileSha256 MobileStoredPath Sha256 StoredPath UncleanedStoredPath
+WallGeometryTextures: ContentType FacetId MaskSha256 MaskStoredPath Sha256 SourceMapStoredPath StoredPath
+WallImages: Caption ContentType Sha256 StoragePath
+WallLookOverFindings: DiscardReason FacetId ShapeHoles ShapePoints ClearedBoulderIds MarkedBoulderIds
+WallMarkerObservations: CornersJson
+WallMarkerPlans: Json
+WallMembers:
+WallPanelCrops: OriginalPhoto OriginalPhotoContentType OriginalPhotoSha256
+WallPanels: Photo PhotoContentType PhotoSha256 StagedPhoto StagedPhotoContentType StagedPhotoSha256
+WallRefreshes: ConfirmedDecisionsVersion Error PanelPicksJson StepsJson SummaryJson VideosJson
+WallResets: PreviousPhoto PreviousPhotoContentType PreviousPhotoSha256
+WallScanFiles: BoxJson ContentType Sha256 StoredPath
+WallScanMeshes:
+WallScanZooms: CameraJson PhotoSha256
+WallScans: AppVersion DeviceModel ManifestJson PointCloudPath SchemaVersion
+WallSegments: Name Points
+WallTemperatureReadings:
+WallUpdateExceptions: FacetId
+WallUpdateHoldDecisions:
+WallUpdateNeighbourDecisions:
+WallUpdateRecords: AfterJson BeforeJson UndoSummaryJson
+WallUpdateRelocationProposals:
+WallUpdateReviewAnswers:
+WallUpdateSessions: ShapeError UnalignedCarryPanelIds UnalignedOverlapPanelIds
+WallUpdateShapeProposals: AdjustedShapeJson HolesJson PreviousShapeJson ShapeJson
+WallVolumes: FacetId FootprintJson HeightFieldJson Source SurfaceJson
+Walls: BorderPoints Description Name Photo PhotoContentType PhotoSha256 StagedPhoto StagedPhotoContentType StagedPhotoSha256

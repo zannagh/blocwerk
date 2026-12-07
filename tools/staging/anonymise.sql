@@ -33,10 +33,17 @@
 --   WallMembers        kiosk PIN hash and length cleared (a 4-8 digit hash is trivially brute-forced).
 --   GpuRunners         deleted (cascades to GpuRunnerWalls, GpuRunnerApprovals = pending approvals, GpuRunnerFailures);
 --                      the app re-registers the instance runner from RECOGNITION__INSTANCEKEY on start.
--- KEPT: OAuth identities, Apple links, walls, panels, photos (bytea), holds, boulders, projects, ticks/attempts, ratings,
--- comments, users, memberships, roles, iPhone scan rows (WallScans) and device write receipts (DeviceWriteReceipts: replay
+--   TrainingProjects, TrainingBundles, TrainingExports, TrainingSplits   deleted: Wall Training photos are private to their
+--                      owner (title, rights statement, licence text, author credit, labels, photo hashes), and the photo and
+--                      bundle files live outside the database, so the rows would point at nothing here. TrainingAccesses
+--                      stays (user ids and a date): testers keep the feature switched on.
+--   Activities         Apple Health data: HealthStart, HealthEnd -> NULL; an Effort taken from Health (and its source) -> NULL.
+--   Users              HealthSyncSince -> NULL too (the Health opt-in; the phone asks again).
+-- KEPT: OAuth identities, Apple links, walls, panels, photos (bytea), holds, boulders, projects, ticks/attempts, ratings
+-- (effort and session ratings the user chose in Blocwerk included), comments, users, memberships, roles, iPhone scan rows (WallScans) and device write receipts (DeviceWriteReceipts: replay
 -- ids and row ids only). The schema has no outbound webhook or notification target tables, nor recovery codes, security
--- stamps or stored account-link intents (those are cookies); if a later migration adds a credential, add it here.
+-- stamps or stored account-link intents (those are cookies). A new table or text/binary column must be handled here or
+-- listed in kept-columns.txt (StagingColumnCoverageTests fails otherwise).
 
 BEGIN;
 
@@ -55,7 +62,8 @@ SET "Email"           = CASE WHEN "Email" IS NULL THEN NULL ELSE 'user-' || "Id"
     "TotpEnabled"         = FALSE,
     "TotpLastUsedStep"    = NULL,
     "FailedAuthCount"     = 0,
-    "LockoutUntil"        = NULL
+    "LockoutUntil"        = NULL,
+    "HealthSyncSince"     = NULL
 WHERE "Identifier" NOT LIKE 'system:%';
 
 UPDATE "Walls" SET "ShareToken" = NULL, "JoinToken" = NULL WHERE "ShareToken" IS NOT NULL OR "JoinToken" IS NOT NULL;
@@ -66,6 +74,14 @@ SET "BeforeJson" = regexp_replace("BeforeJson", '"(ShareToken|JoinToken)"\s*:\s*
 WHERE "BeforeJson" ILIKE '%ShareToken%' OR "AfterJson" ILIKE '%ShareToken%'
    OR "BeforeJson" ILIKE '%JoinToken%' OR "AfterJson" ILIKE '%JoinToken%';
 
+-- ActivityEffortSource.Health = 1.
+UPDATE "Activities"
+SET "HealthStart"  = NULL,
+    "HealthEnd"    = NULL,
+    "Effort"       = CASE WHEN "EffortSource" = 1 THEN NULL ELSE "Effort" END,
+    "EffortSource" = CASE WHEN "EffortSource" = 1 THEN NULL ELSE "EffortSource" END
+WHERE "HealthStart" IS NOT NULL OR "HealthEnd" IS NOT NULL OR "EffortSource" = 1;
+
 UPDATE "WallMembers"
 SET "KioskPinHash" = NULL, "KioskPinLength" = 0
 WHERE "KioskPinHash" IS NOT NULL OR "KioskPinLength" <> 0;
@@ -74,6 +90,10 @@ UPDATE "AppleLinks" SET "LinkedFrom" = NULL WHERE "LinkedFrom" IS NOT NULL;
 UPDATE "GpuJobs" SET "ClaimToken" = NULL WHERE "ClaimToken" IS NOT NULL;
 UPDATE "RecognitionJobs" SET "ClaimToken" = NULL WHERE "ClaimToken" IS NOT NULL;
 
+DELETE FROM "TrainingBundles";
+DELETE FROM "TrainingProjects";
+DELETE FROM "TrainingExports";
+DELETE FROM "TrainingSplits";
 DELETE FROM "DeviceLinkCodes";
 DELETE FROM "WallVisitLinks";
 DELETE FROM "AppleSignInNonces";
@@ -102,6 +122,12 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'DeviceLinkCodes', count(*) FROM "DeviceLinkCodes"
     UNION ALL SELECT 'WallVisitLinks', count(*) FROM "WallVisitLinks"
     UNION ALL SELECT 'AppleSignInNonces', count(*) FROM "AppleSignInNonces"
+    UNION ALL SELECT 'TrainingProjects', count(*) FROM "TrainingProjects"
+    UNION ALL SELECT 'TrainingBundles', count(*) FROM "TrainingBundles"
+    UNION ALL SELECT 'TrainingExports', count(*) FROM "TrainingExports"
+    UNION ALL SELECT 'TrainingSplits', count(*) FROM "TrainingSplits"
+    UNION ALL SELECT 'Activities with Health data', count(*) FROM "Activities" WHERE "HealthStart" IS NOT NULL OR "HealthEnd" IS NOT NULL OR "EffortSource" = 1
+    UNION ALL SELECT 'Users with Health sync', count(*) FROM "Users" WHERE "HealthSyncSince" IS NOT NULL
     UNION ALL SELECT 'AppleLinks with a device name', count(*) FROM "AppleLinks" WHERE "LinkedFrom" IS NOT NULL
     UNION ALL SELECT 'GpuJobs with a claim token', count(*) FROM "GpuJobs" WHERE "ClaimToken" IS NOT NULL
     UNION ALL SELECT 'RecognitionJobs with a claim token', count(*) FROM "RecognitionJobs" WHERE "ClaimToken" IS NOT NULL
