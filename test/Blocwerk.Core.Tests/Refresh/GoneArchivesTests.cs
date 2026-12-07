@@ -86,6 +86,26 @@ public class GoneArchivesTests
     }
 
     [Fact]
+    public async Task ABoulderAnUpdateArchived_ComesOutOfTheArchive_WhenItsHoldsAreRevised()
+    {
+        // A "gone" hold froze and archived it (ArchivedByUpdate): the revision onto the current holds brings it back live.
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync(holdCount: 2);
+        var boulder = await h.BoulderService.CreateBoulderAsync(h.WallId, "Old one", null, [new BoulderHoldInput(holds[0].Id)]);
+        await using (var db = h.CreateContext())
+        {
+            var row = (await db.Boulders.FindAsync(boulder.Id))!;
+            (row.IsHistoric, row.IsArchived, row.ArchivedAt, row.ArchivedByUpdate) = (true, true, DateTimeOffset.UtcNow, true);
+            await db.SaveChangesAsync();
+        }
+
+        await h.BoulderService.ReviseBoulderAsync(boulder.Id, [new BoulderHoldInput(holds[1].Id)], name: "Old one");
+
+        var revised = await StoredAsync(h, boulder.Id);
+        Assert.Equal((false, false, (DateTimeOffset?)null, false), (revised.IsHistoric, revised.IsArchived, revised.ArchivedAt, revised.ArchivedByUpdate));
+    }
+
+    [Fact]
     public async Task TheBouldersDocument_CarriesWhenAnArchivedBoulderWasArchived_AndNothingForALiveOne()
     {
         using var h = new WallTestHarness();

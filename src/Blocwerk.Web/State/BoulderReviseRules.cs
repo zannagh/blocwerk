@@ -33,11 +33,15 @@ public static class BoulderReviseRules
     /// <summary>
     /// Whether a save from the editor opened as a review signs the boulder off on its own: when the holds are not
     /// replaced (a hold save already clears the mark), the save keeps the holds and the review is confirmed after it.
+    /// Never for an archived boulder: a confirm refuses it (it comes back through a revision), so the metadata save
+    /// stands on its own and the mark stays.
     /// </summary>
     /// <param name="reviewConfirmed">The editor was opened as a review.</param>
     /// <param name="replacesHolds">The save replaces the holds (<see cref="ReplacesHolds"/>).</param>
+    /// <param name="isArchived">The boulder is archived.</param>
     /// <returns>Whether to confirm the review after a metadata-only save.</returns>
-    public static bool ConfirmsReviewAfterSave(bool reviewConfirmed, bool replacesHolds) => reviewConfirmed && !replacesHolds;
+    public static bool ConfirmsReviewAfterSave(bool reviewConfirmed, bool replacesHolds, bool isArchived) =>
+        reviewConfirmed && !replacesHolds && !isArchived;
 
     /// <summary>
     /// Whether the boulder page shows the plain "marked for review" notice: marked, but no hold of the boulder moved in

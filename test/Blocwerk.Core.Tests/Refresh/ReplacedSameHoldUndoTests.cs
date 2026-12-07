@@ -53,6 +53,38 @@ public class ReplacedSameHoldUndoTests
     }
 
     [Fact]
+    public async Task AfterSameHold_TheRestoredDecision_IsStampedWhenItWasWritten()
+    {
+        using var h = new WallTestHarness();
+        using var s = new RefreshScenario(h);
+        var (view, card, detection) = await ReplacedCardAsync(h, s);
+        await s.Service.DecideCheckAsync(view.Id, card, UpdateExceptionAnswer.SameHold);
+        var old = DateTimeOffset.UtcNow.AddDays(-1);
+        await using (var db = h.CreateContext())
+        {
+            // A decision row for the detection that already exists, written a day ago: the restore updates it in place.
+            var sessionId = (await db.WallUpdateExceptions.SingleAsync(e => e.Id == card)).SessionId;
+            var row = await db.WallUpdateHoldDecisions.SingleOrDefaultAsync(d =>
+                d.SessionId == sessionId && d.Kind == WallUpdateHoldDecisionKind.NewCentreHold && d.HoldId == detection);
+            if (row is null)
+            {
+                row = new Core.Entities.WallUpdateHoldDecision { SessionId = sessionId, Kind = WallUpdateHoldDecisionKind.NewCentreHold, HoldId = detection };
+                db.WallUpdateHoldDecisions.Add(row);
+            }
+
+            (row.Discarded, row.UpdatedAt) = (true, old);
+            await db.SaveChangesAsync();
+        }
+
+        await s.Service.DecideCheckAsync(view.Id, card, UpdateExceptionAnswer.Undo);
+
+        await using var check = h.CreateContext();
+        var own = await check.WallUpdateHoldDecisions.SingleAsync(d => d.Kind == WallUpdateHoldDecisionKind.NewCentreHold && d.HoldId == detection);
+        Assert.False(own.Discarded);
+        Assert.True(own.UpdatedAt > old.AddHours(1));
+    }
+
+    [Fact]
     public async Task SameHold_OntoADetectionAnotherOldHoldIsCarriedOnto_IsRefused()
     {
         using var h = new WallTestHarness();

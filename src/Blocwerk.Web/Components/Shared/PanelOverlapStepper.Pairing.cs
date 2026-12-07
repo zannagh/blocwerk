@@ -177,4 +177,44 @@ public partial class PanelOverlapStepper
 
         return _manualLinks.Any(l => l.NeighborHoldId == neighbourHoldId);
     }
+
+    private async Task ConfirmAllHighConfidence()
+    {
+        var skipped = new List<int>();
+        for (var i = _index; i < _steps.Count; i++)
+        {
+            var p = _steps[i];
+            if (p.Confidence < HighConfidence || _decisions[i] is not null || _removed.Contains(p.HoldAId))
+            {
+                continue;
+            }
+
+            if (!IsNewHoldTaken(p.HoldBId, i) && !IsNeighbourHoldTaken(p.HoldAId, i))
+            {
+                _decisions[i] = new ConfirmedLink(p.HoldAId, p.HoldBId, Moved: false);
+                ClearUndecided(i);
+            }
+            else
+            {
+                skipped.Add(i);
+            }
+        }
+
+        // Say once which matches were left out because one of their holds is already linked, and show the first;
+        // pressing it again finishes and leaves them unlinked.
+        if (skipped.Count > 0 && !_takenSkipShown)
+        {
+            _takenSkipShown = true;
+            _index = skipped[0];
+            _refocus = true;
+            _warning = ConfirmAllSkippedText(skipped.Count);
+            return;
+        }
+
+        await Finish();
+    }
+
+    private static string ConfirmAllSkippedText(int count) =>
+        $"{count} match{(count == 1 ? " was" : "es were")} not confirmed: one of {(count == 1 ? "its" : "their")} holds is " +
+        "already linked to another hold — here is the first. Decide it, or press confirm all again to leave them unlinked.";
 }
