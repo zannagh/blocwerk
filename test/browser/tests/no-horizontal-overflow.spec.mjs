@@ -6,8 +6,12 @@
 //
 // Not counted, because panning is the gesture there: the swipe carousels and the zoomed photo and scan viewers (see
 // NAVIGATION below).
-import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { test, expect, signIn, clickUntil, leaveCircuit, leaveEditors } from '../harness/fixtures.mjs';
 import { setTimeout as sleep } from 'node:timers/promises';
+
+// The create, revise and update pages hold an edit lease. Each is left in its circuit before the next full page load,
+// which would abandon the circuit with its lease held, and the gate is idle again before the next spec.
+test.afterEach(({ page }) => leaveEditors(page));
 
 const WIDTHS = [375, 768];
 
@@ -158,7 +162,7 @@ for (const [name, pathOf, who] of PAGES) {
     test(`no sideways scrolling: ${name}`, async ({ page, world }) => {
         test.fixme(name in KNOWN, KNOWN[name]);
         const path = pathOf(world);
-        await signIn(page, world.users[who], path);
+        await signIn(page, world.users[who]);
         const offenders = [];
         for (const width of WIDTHS) {
             await page.setViewportSize({ width, height: 800 });
@@ -168,6 +172,7 @@ for (const [name, pathOf, who] of PAGES) {
             for (const found of await page.evaluate(findOverflow, NAVIGATION)) {
                 offenders.push(`${width}px ${found}`);
             }
+            await leaveCircuit(page);
         }
         expect(offenders, `${path} scrolls sideways`).toEqual([]);
     });
@@ -177,7 +182,7 @@ for (const [name, pathOf, who, open] of DIALOGS) {
     test(`no sideways scrolling: dialog ${name}`, async ({ page, world }) => {
         test.fixme(`dialog ${name}` in KNOWN, KNOWN[`dialog ${name}`]);
         const path = pathOf(world);
-        await signIn(page, world.users[who], path);
+        await signIn(page, world.users[who]);
         const offenders = [];
         for (const width of WIDTHS) {
             await page.setViewportSize({ width, height: 800 });
@@ -188,6 +193,7 @@ for (const [name, pathOf, who, open] of DIALOGS) {
             for (const found of await page.evaluate(findOverflow, NAVIGATION)) {
                 offenders.push(`${width}px ${found}`);
             }
+            await leaveCircuit(page);
         }
         expect(offenders, `${name} scrolls sideways`).toEqual([]);
     });

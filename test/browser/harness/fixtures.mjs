@@ -97,6 +97,27 @@ export async function signOutByNavigation(page) {
     }
 }
 
+/**
+ * Leaves the page in its circuit (an in-app navigation), which releases the edit lease an open editor holds. A full page
+ * load (`page.goto`) abandons the circuit instead, and its lease then holds the deploy gate for minutes.
+ */
+export async function leaveCircuit(page) {
+    await page.evaluate(() => window.Blazor && window.Blazor.navigateTo('/walls')).catch(() => undefined);
+}
+
+/**
+ * For a spec that opens an editor (the wall editor, a boulder's create or revise page): leaves it and waits until the
+ * deploy gate reports idle, so a lease left behind does not fail the next spec that waits for an idle gate. Use as
+ * `test.afterEach(({ page }) => leaveEditors(page))`.
+ */
+export async function leaveEditors(page) {
+    await leaveCircuit(page);
+    await expect.poll(async () => {
+        const ready = await page.request.get('/health/ready-to-deploy');
+        return `${ready.status()} ${(await ready.text()).trim()}`;
+    }, { timeout: 15000 }).toBe('200 idle');
+}
+
 export async function signIn(page, user, returnUrl = '/') {
     await page.goto(`/dev/login?userId=${user.id}&returnUrl=${encodeURIComponent(returnUrl)}`);
     if (!returnUrl.startsWith('/__pw/')) {
