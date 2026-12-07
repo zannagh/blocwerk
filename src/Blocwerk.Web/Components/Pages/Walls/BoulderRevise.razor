@@ -20,14 +20,14 @@
 
 <div class="boulder-create">
     <div class="page-header">
-        <a href="/walls/@WallId/boulders/@BoulderId" class="back-link">&larr; Back</a>
+        <a href="/walls/@WallId/boulders/@BoulderId" class="back-link back-link-keep">&larr; Back</a>
         <h1>@(_isDraft ? "Edit Draft" : "Revise Boulder")</h1>
     </div>
 
     @if (_notFound)
     {
         <p class="error-msg">This boulder no longer exists.</p>
-        <a href="/walls/@WallId" class="back-link">&larr; Back to wall</a>
+        <a href="/walls/@WallId" class="back-link back-link-keep">&larr; Back to wall</a>
     }
     else if (_boulder == null || _wall == null)
     {
