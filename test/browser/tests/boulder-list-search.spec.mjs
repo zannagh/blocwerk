@@ -150,6 +150,9 @@ test('the page a swipe lands on scrolls and takes taps before the carousel settl
     await expect(page.locator('.wall-carousel:not(.carousel-pending)')).toBeVisible();
     await expect.poll(() => listPage(page).evaluate(p => p.inert)).toBe(true);
     await expect(cards(page)).toHaveCount(40);
+    // The circuit seeds the carousel in two calls, observe and then markPage, and markPage re-marks every page but the
+    // current one inert. Patching between them lets markPage undo the release below; `reported` is what markPage sets.
+    await expect.poll(() => page.locator('.wall-carousel').evaluate(el => el._bwCarousel?.reported >= 0)).toBe(true);
 
     await page.locator('.wall-carousel').evaluate(el => {
         const state = el._bwCarousel;
