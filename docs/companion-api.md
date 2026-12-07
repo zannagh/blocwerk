@@ -255,8 +255,9 @@ The creator, a setter of the boulder, or a wall admin. The body has its own shap
   | `customRule` | unchanged | `""` |
   | `grade`, `footColorOnly` | unchanged | `""` |
   | `holdTypes` | unchanged | `[]` |
-  | `styles` | unchanged | `0` |
+  | `styles` | unchanged | `0` (but see below) |
   | `name`, `kickboardFootholdsOn`, `handsFollowFeet`, `noMatch` | unchanged | (a value only) |
+- **Newer styles are kept.** `knownStyles` is every style flag your client can show and switch off. A stored style outside it survives the save, so a client that does not know a newer style cannot drop it. Left out, it means the first nine styles (flags 1 to 256). A client that offers Fingery (512) sends `"knownStyles": 1023`. Style names a client does not know (in the boulders document) can be ignored.
 - **Holds:** `holds` replaces the holds and is never empty. Left out, a published boulder keeps its holds and its review state, and a draft keeps its own. A historic boulder (from an earlier wall generation) must be sent with holds; without them it is a 400, as on the web.
 
 ### Revise pre-selection
