@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
@@ -72,6 +73,23 @@ public class WallUndoModelTests
         using var s = await UndoScenario.UpdatedAsync();
         await AddModelAsync(s, daysAgo: 0.5, active: true);
         Assert.Equal(WallUndoModelKind.Hidden, (await s.PreviewAsync()).Model);
+    }
+
+    [Fact]
+    public async Task TheModelAScanUpdateWasProcessedWith_Stays_HoweverRecentItIs()
+    {
+        using var s = await UndoScenario.UpdatedAsync();
+        await AddModelAsync(s, daysAgo: 30, active: false, retired: true);
+        var scanned = await AddModelAsync(s, daysAgo: 0.5, active: true);
+        await s.EditAsync(async db =>
+        {
+            var session = new WallUpdateSession { WallId = s.WallId, CreatedByUserId = s.H.Owner.Id, ScanModelId = scanned, Status = WallUpdateSessionStatus.Promoted };
+            db.WallUpdateSessions.Add(session);
+            (await db.WallUpdateRecords.SingleAsync()).SessionId = session.Id;
+        });
+
+        Assert.Equal(WallUndoModelKind.Unchanged, (await s.UndoAsync()).Model);
+        Assert.Equal(scanned, await ActiveAsync(s));
     }
 
     [Fact]

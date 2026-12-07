@@ -350,7 +350,8 @@ these routes take it when it may write. For the wall's owner, admins and moderat
 | `GET /api/walls/{w}/scans/{scanId}` | none | the state |
 
 Refusals here are `{ message, problems[] }`. Every wall takes scans; there is no switch to turn on first. A
-package is at most 14 GiB (files and raw files together).
+package is at most 14 GiB by default (files and raw files together; the instance setting
+`SCAN__MAXPACKAGEGB`).
 
 ## Wall activity, leaderboard, temperature and look-over
 
