@@ -43,20 +43,30 @@ public sealed class WallEnhancementRunFixTests
     {
         using var f = await WallEnhancementFixture.CreateAsync();
         var hold = await f.AddHoldAsync(0.3, 0.3);
-        var asked = 0;
+        // StartAsync's own view asks the presence too, so a call count cannot tell the job's wait apart. The editor stays
+        // until the test has seen the job wait and moved the generation itself; only then does the job get past the wait.
+        var editing = true;
+        var started = false;
+        var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         f.Presence = Substitute.For<IWallEditPresence>();
         f.Presence.IsBeingEdited(f.WallId).Returns(_ =>
         {
-            if (++asked == 2)
+            if (Volatile.Read(ref started))
             {
-                f.BumpGenerationAsync().GetAwaiter().GetResult();
+                waiting.TrySetResult();
             }
 
-            return asked < 3;
+            return Volatile.Read(ref editing);
         });
         var step = FakeEnhancementStep.Writing(f, "outlines", 100, WallEnhancementItemKind.Shape, [hold], h => h.Radius = 0.05);
+        var service = f.Service(step);
 
-        await f.StartAndWaitAsync(f.Service(step));
+        var run = await service.StartAsync(f.WallId);
+        Volatile.Write(ref started, true);
+        await Eventually.SignalAsync(waiting.Task, "the job to wait for the editor");
+        await f.BumpGenerationAsync();
+        Volatile.Write(ref editing, false);
+        await f.Runner!.WhenIdleAsync(run.RunId!.Value);
 
         Assert.Equal(0, step.Runs);
         Assert.Equal(0.03, (await f.GetHoldAsync(hold)).Radius);

@@ -58,17 +58,31 @@ public class AssetReleaseHardeningTests
 
         var running = 0;
         var peak = 0;
+        // The renders hold until the limit is full, so the peak does not depend on how fast the thread pool starts them.
         var release = new TaskCompletionSource();
+        var full = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var renders = Enumerable.Range(0, 6).Select(_ => Task.Run(() => flights.RenderAsync(() =>
         {
             var now = Interlocked.Increment(ref running);
             InterlockedMax(ref peak, now);
-            release.Task.Wait(TimeSpan.FromMilliseconds(100));
+            if (now == RenditionFlights.RenderConcurrency)
+            {
+                full.TrySetResult();
+            }
+
+            release.Task.Wait();
             Interlocked.Decrement(ref running);
             return 0;
         }, CancellationToken.None))).ToList();
-        await Task.Delay(50);
-        release.SetResult();
+        try
+        {
+            await full.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        }
+        finally
+        {
+            release.SetResult();
+        }
+
         await Task.WhenAll(renders);
 
         Assert.Equal(1, loads);
