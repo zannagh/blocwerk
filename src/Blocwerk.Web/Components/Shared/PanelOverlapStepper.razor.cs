@@ -52,6 +52,9 @@ public partial class PanelOverlapStepper
     private readonly HashSet<Guid> _removed = [];
     private string? _warning;
 
+    /// <summary>Confirm all already said which matches it left out because a hold was taken.</summary>
+    private bool _takenSkipShown;
+
     private bool _movedMode;
     private bool _addMode;
     private Guid? _movedSelectedHoldId;
@@ -255,26 +258,6 @@ public partial class PanelOverlapStepper
         {
             _index--;
         }
-    }
-
-    private async Task ConfirmAllHighConfidence()
-    {
-        for (var i = _index; i < _steps.Count; i++)
-        {
-            var p = _steps[i];
-            if (p.Confidence < HighConfidence || _decisions[i] is not null || _removed.Contains(p.HoldAId))
-            {
-                continue;
-            }
-
-            if (!IsNewHoldTaken(p.HoldBId, i) && !IsNeighbourHoldTaken(p.HoldAId, i))
-            {
-                _decisions[i] = new ConfirmedLink(p.HoldAId, p.HoldBId, Moved: false);
-                ClearUndecided(i);
-            }
-        }
-
-        await Finish();
     }
 
     /// <summary>

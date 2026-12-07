@@ -65,7 +65,7 @@ public class BoulderConfirmReviewTests
 
         Assert.False(BoulderReviseRules.ReplacesHolds(isDraft: false, isHistoric: false, holdsEdited: false));
         await h.BoulderService.ReviseBoulderAsync(boulder.Id, null, name: "Marked", grade: "6B");
-        Assert.True(BoulderReviseRules.ConfirmsReviewAfterSave(reviewConfirmed: true, replacesHolds: false));
+        Assert.True(BoulderReviseRules.ConfirmsReviewAfterSave(reviewConfirmed: true, replacesHolds: false, isArchived: false));
         await h.BoulderService.ConfirmReviewAsync(boulder.Id);
 
         await using var check = h.CreateContext();
@@ -112,6 +112,28 @@ public class BoulderConfirmReviewTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => h.BoulderService.ConfirmReviewAsync(boulder.Id));
         await using var check = h.CreateContext();
         Assert.True((await check.Boulders.FirstAsync(b => b.Id == boulder.Id)).NeedsReview);
+    }
+
+    [Fact]
+    public async Task AReviewSaveOfAnArchivedBoulder_StoresTheGrade_AndDoesNotSignItOff()
+    {
+        // Archived but not historic, still marked: the editor opened as a review saves the metadata and skips the
+        // confirm, which would refuse an archived boulder after the save had gone through.
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync(holdCount: 1);
+        var boulder = await MarkedAsync(h, holds[0].Id);
+        await using (var db = h.CreateContext())
+        {
+            (await db.Boulders.FirstAsync(b => b.Id == boulder.Id)).IsArchived = true;
+            await db.SaveChangesAsync();
+        }
+
+        await h.BoulderService.ReviseBoulderAsync(boulder.Id, null, name: "Marked", grade: "6B");
+
+        Assert.False(BoulderReviseRules.ConfirmsReviewAfterSave(reviewConfirmed: true, replacesHolds: false, isArchived: true));
+        await using var check = h.CreateContext();
+        var saved = await check.Boulders.FirstAsync(b => b.Id == boulder.Id);
+        Assert.Equal(("6B", true), (saved.Grade, saved.NeedsReview));
     }
 
     [Theory]

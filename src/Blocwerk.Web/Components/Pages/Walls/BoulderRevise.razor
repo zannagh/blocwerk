@@ -600,7 +600,7 @@
 
             // Opened as a review and saved without touching the holds: the holds stay as stored (one may map to no
             // current hold), and the review is signed off on its own.
-            if (BoulderReviseRules.ConfirmsReviewAfterSave(Review, replaceHolds))
+            if (BoulderReviseRules.ConfirmsReviewAfterSave(Review, replaceHolds, _boulder?.IsArchived == true))
             {
                 await BoulderService.ConfirmReviewAsync(BoulderId);
             }
