@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -11,7 +12,8 @@ namespace Blocwerk.Core.Tests;
 /// <summary>
 /// <c>tools/staging/anonymise.sql</c> against the real schema: a seeded user, API key and push subscription come out
 /// anonymised or cleared (password hashes included), what staging keeps survives (the OAuth identity and Apple link with
-/// their subjects, so a sign-in still resolves), and a second run changes nothing.
+/// their subjects, so a sign-in still resolves), Wall Training content and Apple Health data are gone, and a second run
+/// changes nothing.
 /// </summary>
 [Trait("Db", "Postgres")]
 public class StagingAnonymiseTests
@@ -32,6 +34,7 @@ public class StagingAnonymiseTests
         Assert.Equal("staging__12345", user.Identifier);
         Assert.Null(user.PasswordHash);
         await AssertNewCredentialsClearedAsync(db);
+        await AssertTrainingAndHealthClearedAsync(db, user);
         Assert.Null(user.TotpSecretProtected);
         Assert.False(user.TotpEnabled);
         Assert.Equal("Climber", user.DisplayName);
@@ -73,6 +76,38 @@ public class StagingAnonymiseTests
         db.AppleLinks.Add(new AppleLink { UserId = userId, Subject = "apple-subject", LinkedFrom = "iPhone: Real Name" });
     }
 
+    private static async Task AssertTrainingAndHealthClearedAsync(BlocwerkDbContext db, User user)
+    {
+        Assert.Empty(await db.TrainingProjects.ToListAsync());
+        Assert.Empty(await db.TrainingBundles.ToListAsync());
+        Assert.Empty(await db.TrainingExports.ToListAsync());
+        Assert.Empty(await db.TrainingSplits.ToListAsync());
+        Assert.Single(await db.TrainingAccesses.ToListAsync());
+        Assert.Null(user.HealthSyncSince);
+        var activities = await db.Activities.IgnoreQueryFilters().ToListAsync();
+        Assert.All(activities, a => Assert.True(a.HealthStart is null && a.HealthEnd is null));
+        var own = Assert.Single(activities, a => a.Effort is not null);
+        Assert.Equal((7, ActivityEffortSource.User), (own.Effort, own.EffortSource));
+        Assert.Null(Assert.Single(activities, a => a.Effort is null).EffortSource);
+    }
+
+    private static void SeedTrainingAndHealth(BlocwerkDbContext db, User user)
+    {
+        var now = DateTimeOffset.UtcNow;
+        user.HealthSyncSince = now;
+        db.Activities.Add(new Activity
+        {
+            UserId = user.Id, HealthStart = now, HealthEnd = now, Effort = 5, EffortSource = ActivityEffortSource.Health,
+        });
+        db.Activities.Add(new Activity { UserId = user.Id, Effort = 7, EffortSource = ActivityEffortSource.User });
+        var project = new TrainingProject { OwnerUserId = user.Id, Title = "Real Name's garage", RightsDetail = "A friend" };
+        db.TrainingAccesses.Add(new TrainingAccess { UserId = user.Id, EnabledByUserId = user.Id, EnabledAt = now });
+        db.TrainingProjects.Add(project);
+        db.TrainingBundles.Add(new TrainingBundle { ProjectId = project.Id, Version = 1, AuthorCredit = "Real Name" });
+        db.TrainingExports.Add(new TrainingExport { AdminUserId = user.Id, At = now, Until = now });
+        db.TrainingSplits.Add(new TrainingSplit { ProjectId = project.Id, Split = "train" });
+    }
+
     private static async Task<(Guid UserId, Guid WallId)> SeedAsync(PostgresTestDatabase database)
     {
         await using var db = database.CreateContext();
@@ -93,6 +128,7 @@ public class StagingAnonymiseTests
         db.ApiKeys.Add(new ApiKey { Name = "mine", UserId = user.Id, KeyHash = "h", Prefix = "bwk_abcd" });
         db.PushSubscriptions.Add(new PushSubscription { UserId = user.Id, Endpoint = "https://push.example/1", P256dh = "p", Auth = "a" });
         SeedNewCredentials(db, user.Id, wall.Id);
+        SeedTrainingAndHealth(db, user);
         await db.SaveChangesAsync();
         return (user.Id, wall.Id);
     }
@@ -101,18 +137,7 @@ public class StagingAnonymiseTests
     {
         await using var connection = new NpgsqlConnection(database.ConnectionString);
         await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(await File.ReadAllTextAsync(ScriptPath()), connection);
+        await using var command = new NpgsqlCommand(await File.ReadAllTextAsync(StagingFiles.Path("anonymise.sql")), connection);
         await command.ExecuteNonQueryAsync();
-    }
-
-    private static string ScriptPath()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "tools", "staging", "anonymise.sql")))
-        {
-            dir = dir.Parent;
-        }
-
-        return Path.Combine(dir?.FullName ?? throw new FileNotFoundException("tools/staging/anonymise.sql"), "tools", "staging", "anonymise.sql");
     }
 }
