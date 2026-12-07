@@ -31,6 +31,12 @@ public sealed record WallUndoModel(WallUndoModelKind Kind, Guid? ShownModelId)
             ? await db.WallRefreshes.AsNoTracking().Where(r => r.UpdateSessionId == session).Select(r => r.CaptureId).FirstOrDefaultAsync(ct)
             : null;
         var parents = models.ToDictionary(m => m.Id, m => m.DerivedFromModelId);
+
+        // A scan update was processed with a model the wall already had: that one and its corrections are never the
+        // update's, however recent they are.
+        var scanned = await db.WallUpdateSessions.AsNoTracking()
+            .Where(s => s.Id == record.SessionId).Select(s => s.ScanModelId).FirstOrDefaultAsync(ct);
+        Guid? before = scanned is { } scan && parents.ContainsKey(scan) ? ModelFamily.Root(parents, scan) : null;
         var dates = models.ToDictionary(m => m.Id, m => m.CreatedAt);
         var captures = (await db.WallCaptures.AsNoTracking().Where(c => c.WallId == record.WallId && c.GeometryModelId != null)
                 .Select(c => new { c.Id, c.CreatedAt, Model = c.GeometryModelId!.Value }).ToListAsync(ct))
@@ -39,6 +45,11 @@ public sealed record WallUndoModel(WallUndoModelKind Kind, Guid? ShownModelId)
         bool OfUndone(Guid id)
         {
             var root = ModelFamily.Root(parents, id);
+            if (root == before)
+            {
+                return false;
+            }
+
             var made = captures[root].ToList();
             if (own is not null && made.Any(c => c.Id == own))
             {

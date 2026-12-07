@@ -79,7 +79,7 @@ public class WallRefreshApplyRaceTests
         using (await s.Locks.AcquireAsync(h.WallId, CancellationToken.None))
         {
             var refused = await Assert.ThrowsAsync<UserFacingException>(() => s.Service.ApplyAsync(view.Id, view.Summary!.DecisionsVersion));
-            Assert.Equal(WallRefreshService.BeingChecked, refused.Message);
+            Assert.Equal(WallRefreshService.StillBusy, refused.Message);
             Assert.Equal(WallRefreshStatus.ReadyToApply, (await RowAsync(h, view.Id)).Status);
         }
 
