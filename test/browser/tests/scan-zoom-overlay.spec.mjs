@@ -43,7 +43,11 @@ function scanConfig(crop) {
     return { base: '/tiles/', width: W, height: H, tile: TILE, fade: [1.2, 1.8], levels, ...(crop ? { crop } : {}) };
 }
 
-function page(cfg) {
+// The two views that draw a scan zoom layer: the panel viewer, and the boulder editor's hold picker.
+const VIEWER = { outer: 'panel-viewer', viewport: 'photo-viewport photo-section', content: 'photo-editor' };
+const PICKER = { outer: 'bw-stage-anchor', viewport: 'picker-viewport', content: 'photo-picker' };
+
+function page(cfg, view) {
     const shine = HOLDS.map(([x, y, r]) => `<g class="hold-shine" style="--hold-c: #00f">` +
         ['glow', 'case', 'main', 'light'].map(k => `<g class="hold-shine-${k}"><circle cx="${x * 100}" cy="${y * 100}" r="${r * 100}"/></g>`).join('') +
         '</g>').join('');
@@ -51,8 +55,8 @@ function page(cfg) {
     // and would still be running when the zoom starts.
     return `<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="/css/components.css"><link rel="stylesheet" href="/css/scan-zoom.css"><link rel="stylesheet" href="/css/hold-tap.css">
-<style>body { margin: 0 } .panel-viewer { width: 600px } .hold-shine-light > * { animation: none }</style></head><body>
-<div class="panel-viewer"><div class="photo-viewport photo-section" id="vp"><div class="photo-editor">
+<style>body { margin: 0 } .${view.outer} { width: 600px } .hold-shine-light > * { animation: none }</style></head><body>
+<div class="${view.outer}"><div class="${view.viewport}" id="vp"><div class="${view.content}">
 <img class="wall-photo" src="/photo.svg" alt="">
 <div class="scan-zoom-layer" aria-hidden="true" data-bw-scan='${JSON.stringify(cfg)}'></div>
 <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">${shine}</svg>
@@ -61,12 +65,12 @@ ${Object.keys(FILES).filter(f => f.endsWith('.js')).map(f => `<script src="${f}"
 </body></html>`;
 }
 
-async function serve(browserPage, cfg) {
+async function serve(browserPage, cfg, view) {
     const crop = cfg.crop || [0, 0, 1, 1];
     await browserPage.route('http://bw.test/**', async route => {
         const p = new URL(route.request().url()).pathname;
         if (p === '/') {
-            return route.fulfill({ body: page(cfg), contentType: 'text/html' });
+            return route.fulfill({ body: page(cfg, view), contentType: 'text/html' });
         }
 
         if (p === '/photo.svg') {
@@ -89,7 +93,7 @@ async function serve(browserPage, cfg) {
 
 /** Samples every frame: the photo's, the overlay's and each shown tile's rectangle, and what animates in the content. */
 function startSampling(cfg) {
-    const vp = document.getElementById('vp'), editor = vp.querySelector('.photo-editor');
+    const vp = document.getElementById('vp'), editor = vp.firstElementChild;
     const photo = editor.querySelector('img.wall-photo'), overlay = editor.querySelector('svg.hold-overlay');
     const layer = editor.querySelector('.scan-zoom-layer'), crop = cfg.crop || [0, 0, 1, 1];
     const samples = [];
@@ -152,17 +156,24 @@ async function zoomEveryWay(browserPage) {
     await browserPage.waitForTimeout(400);
 }
 
-for (const [name, crop] of [['the whole photo', null], ['a cropped panel photo', [0.1, 0.05, 0.8, 0.9]]]) {
+for (const [name, crop, view] of [
+    ['the whole photo', null, VIEWER],
+    ['a cropped panel photo', [0.1, 0.05, 0.8, 0.9], VIEWER],
+    ['the boulder editor\'s photo', null, PICKER],
+]) {
     test(`scan zoom: the hold overlay stays on ${name} and its tiles in every frame of a zoom`, async ({ page: browserPage }) => {
         const cfg = scanConfig(crop);
         await browserPage.setViewportSize({ width: 700, height: 600 });
-        await serve(browserPage, cfg);
+        await serve(browserPage, cfg, view);
         await browserPage.goto('http://bw.test/');
         await browserPage.waitForFunction(() => document.querySelector('img.wall-photo').complete);
         await browserPage.evaluate(() => {
             const vp = document.getElementById('vp');
             window.bwViewport.setupScroll(vp, null);
-            window.bwViewport.fitBox(vp);
+            // The picker's box takes its height from the photo; the viewer's is pinned to it by fitBox.
+            if (vp.classList.contains('photo-viewport')) {
+                window.bwViewport.fitBox(vp);
+            }
         });
         await browserPage.evaluate(startSampling, cfg);
 

@@ -204,7 +204,7 @@
     }
 
     function evaluate(layer) {
-        const viewport = layer.closest('.photo-viewport');
+        const viewport = layer.closest('.photo-viewport, .picker-viewport');
         const photo = layer.parentElement && layer.parentElement.querySelector('img.wall-photo');
         if (!viewport || !photo || !layer.dataset.bwScan) {
             return;
@@ -254,7 +254,7 @@
     new MutationObserver(function (records) {
         const ours = records.some(function (r) {
             const list = r.target.classList;
-            return list && (list.contains('photo-editor') ||
+            return list && (list.contains('photo-editor') || list.contains('photo-picker') ||
                 (list.contains('scan-zoom-layer') && r.attributeName === 'data-bw-scan'));
         });
         if (ours) {
