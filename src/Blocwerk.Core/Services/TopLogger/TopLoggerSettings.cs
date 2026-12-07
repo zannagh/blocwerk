@@ -8,6 +8,41 @@ namespace Blocwerk.Core.Services.TopLogger;
 /// </summary>
 public sealed class TopLoggerSettings
 {
+    private HashSet<Guid>? listedUsers;
+    private string users = string.Empty;
+
+    /// <summary>
+    /// Who may use the import (<c>TopLogger:Mode</c>, env <c>TOPLOGGER__MODE</c>). Off by default: the import uses an
+    /// unofficial API, and TopLogger could block accounts for it (docs/toplogger.md).
+    /// </summary>
+    public TopLoggerMode Mode { get; set; } = TopLoggerMode.Off;
+
+    /// <summary>
+    /// Comma-separated user ids for <see cref="TopLoggerMode.Listed"/> (<c>TopLogger:Users</c>, env
+    /// <c>TOPLOGGER__USERS</c>).
+    /// </summary>
+    public string Users
+    {
+        get => users;
+        set
+        {
+            users = value ?? string.Empty;
+            listedUsers = null;
+        }
+    }
+
+    /// <summary>The ids in <see cref="Users"/>. Throws on an entry that is not a user id.</summary>
+    public IReadOnlySet<Guid> ListedUsers => listedUsers ??= users
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Select(entry => Guid.TryParse(entry, out var id)
+            ? id
+            : throw new InvalidOperationException($"TOPLOGGER__USERS: '{entry}' is not a user id."))
+        .ToHashSet();
+
+    /// <summary>Whether this account sees and may use the import.</summary>
+    public bool Allows(Guid userId) =>
+        Mode == TopLoggerMode.On || (Mode == TopLoggerMode.Listed && ListedUsers.Contains(userId));
+
     /// <summary>
     /// The GraphQL endpoint the client posts operations to.
     /// </summary>

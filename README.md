@@ -35,7 +35,7 @@ Blocwerk is built around the thing that makes home walls annoying to track: the 
 * **Training log.** Hangboard and pull-up sets, counted into the same progression.
 * **Installable as a PWA.** Attempts, ratings, favourites and comments are queued offline and replayed when the wifi comes back.
 * **A public REST API.** Personal and wall-scoped API keys. I use a wall key for a Raspberry Pi that posts the attic temperature and uploads a photo of the wall.
-* **TopLogger import.** Pull your gym ascents in and map the gym's grades onto your own.
+* **TopLogger import.** Pull your gym ascents in and map the gym's grades onto your own. Off unless the instance switches it on ([`docs/toplogger.md`](docs/toplogger.md)).
 * **Optional extras.** Web Push notifications, SMTP for signup and password recovery, an admin dashboard, and a Prometheus endpoint.
 
 #### Finding a boulder

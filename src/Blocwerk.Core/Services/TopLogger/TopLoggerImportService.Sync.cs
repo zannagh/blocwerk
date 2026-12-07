@@ -16,6 +16,11 @@ public sealed partial class TopLoggerImportService
     /// <inheritdoc />
     public async Task<TopLoggerSyncResult> SyncAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        if (!settings.Allows(userId))
+        {
+            return TopLoggerSyncResult.Failed(NotEnabled);
+        }
+
         await using BlocwerkDbContext db = await dbContextFactory.CreateDbContextAsync(cancellationToken)
             .ConfigureAwait(false);
         db.CurrentUserId = userId;
