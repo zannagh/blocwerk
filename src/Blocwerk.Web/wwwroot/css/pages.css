@@ -1162,15 +1162,14 @@ a.wall3d-link {
 .role-toggle.member { color: var(--text-secondary); }
 
 /* Wall member leaderboard (WallLeaderboardCard) */
-.leaderboard-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .leaderboard-table {
-    width: 100%; min-width: 340px; border-collapse: collapse; font-size: 0.9rem;
+    width: 100%; border-collapse: collapse; font-size: 0.9rem; overflow-wrap: anywhere;
 }
 .leaderboard-table th, .leaderboard-table td {
     padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border-light);
 }
 .leaderboard-table tbody tr:last-child td { border-bottom: none; }
-.leaderboard-table th.sortable { padding: 0; white-space: nowrap; }
+.leaderboard-table th.sortable { padding: 0; }
 .sort-btn {
     display: inline-flex; align-items: center;
     width: 100%; padding: 8px 10px; border: none; background: none;
@@ -2061,12 +2060,8 @@ img.avatar { object-fit: cover; }
 .profile-shell .profile-side .section:last-child { margin-bottom: 0; }
 .profile-main { min-width: 0; }
 
-/* Tab rail. Horizontal, scrollable on a phone rather than wrapping into two rows. */
-.profile-tabs {
-    display: flex; gap: 6px; margin-bottom: 14px; padding-bottom: 2px;
-    overflow-x: auto; scrollbar-width: none;
-}
-.profile-tabs::-webkit-scrollbar { display: none; }
+/* Tab rail. Wraps onto a second row on a narrow screen rather than scrolling sideways. */
+.profile-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .profile-tab {
     flex: 0 0 auto; padding: 9px 16px; border-radius: 999px; cursor: pointer;
     background: var(--bg-surface); color: var(--text-secondary);
@@ -2578,8 +2573,8 @@ html.bw-compact {
     border-radius: 8px;
     padding: 10px 12px;
     margin: 0;
-    overflow-x: auto;
-    white-space: pre;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 .apidocs-note { font-size: 0.74rem; color: var(--text-secondary); line-height: 1.5; margin: 8px 0 0; font-style: italic; }
 
@@ -4299,9 +4294,9 @@ a.wall-update-link {
 .whatsnew-notes ul, .whatsnew-notes ol { padding-left: 20px; }
 .whatsnew-notes a { color: var(--accent); }
 .whatsnew-notes code { font-size: 0.85em; padding: 1px 4px; border-radius: 4px; background: var(--bg-surface-alt); }
-.whatsnew-notes pre { overflow-x: auto; padding: 8px; border-radius: var(--r-sm); background: var(--bg-surface-alt); }
+.whatsnew-notes pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px; border-radius: var(--r-sm); background: var(--bg-surface-alt); }
 .whatsnew-notes img { max-width: 100%; height: auto; }
-.whatsnew-notes table { display: block; overflow-x: auto; border-collapse: collapse; }
+.whatsnew-notes table { width: 100%; table-layout: fixed; overflow-wrap: anywhere; border-collapse: collapse; }
 .whatsnew-notes th, .whatsnew-notes td { padding: 4px 8px; border: 1px solid var(--border); }
 .whatsnew-empty { color: var(--text-secondary); font-size: 0.9rem; margin: 0; }
 .whatsnew-footer { margin-top: 20px; }
