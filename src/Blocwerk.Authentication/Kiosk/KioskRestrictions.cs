@@ -273,7 +273,6 @@ public static class KioskRestrictions
         // nothing, and re-pairing a tablet in the gym is exactly the kind of thing somebody standing
         // at the tablet should be able to do, since physical access already unregisters it.
         "Blocwerk.Web.Components.Pages.Kiosk.KioskPair",
-        "Blocwerk.Web.Components.Pages.Tools.ImageStitcher",
         "Blocwerk.Web.Components.Pages.Training.Hangboard",
         "Blocwerk.Web.Components.Pages.Training.Pullups",
         "Blocwerk.Web.Components.Pages.Walls.WallList",

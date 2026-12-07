@@ -62,7 +62,6 @@ const PAGES = [
     ['guide volumes', () => '/guides/homewalls/volumes', 'alice'],
     ['keyboard help', () => '/help/keyboard', 'alice'],
     ['tools', () => '/tools', 'alice'],
-    ['image stitcher', () => '/tools/image-stitcher', 'alice'],
     ['hangboard', () => '/training/hangboard', 'alice'],
     ['pull-ups', () => '/training/pullups', 'alice'],
     ['whats new', () => '/whats-new', 'alice'],
