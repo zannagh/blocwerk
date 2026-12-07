@@ -1,10 +1,12 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Authentication;
 using Blocwerk.Authentication.Kiosk;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Visits;
 using Blocwerk.Web.Endpoints.Feed;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -22,19 +24,20 @@ namespace Blocwerk.Web.Controllers;
 /// guests), and a kiosk tablet never does. A read never uses the link, because link previews fetch it. The token is
 /// 256 random bits; both routes are limited per address like the feed. <c>[Authorize]</c> with <c>[AllowAnonymous]</c>:
 /// the route declares its authorization (so a device key resolves its owner, to tell a member apart) and admits
-/// everybody, since a guest has no credential yet.
+/// everybody, since a guest has no credential yet. Starting checks the antiforgery token <c>GET</c> handed out, as the
+/// landing page's form does.
 /// </remarks>
 [ApiController]
 [Route("api/v1/visit/{token}")]
 [Authorize]
 [AllowAnonymous]
 [EnableRateLimiting(FeedEndpoints.RateLimitPolicy)]
-[IgnoreAntiforgeryToken]
 [Produces("application/json")]
 public sealed class VisitApiController(
     IWallVisitService visits,
     VisitGrantCookie visitCookie,
-    IKioskContext kioskContext) : ControllerBase
+    IKioskContext kioskContext,
+    IAntiforgery antiforgery) : ControllerBase
 {
     /// <summary>What the link is for this caller: Invalid, Expired, Used, Open, GoToWall or SignedIn.</summary>
     [HttpGet]
@@ -42,7 +45,16 @@ public sealed class VisitApiController(
     public async Task<ActionResult<VisitLinkResponse>> Get(string token, CancellationToken ct)
     {
         var (link, state) = await DecideAsync(token, ct);
-        return Ok(VisitLinkResponse.From(link, state));
+        var answer = VisitLinkResponse.From(link, state);
+        if (state is VisitLandingState.Open or VisitLandingState.Used)
+        {
+            // The landing page's form carries an antiforgery token; the app gets the same pair here (the cookie on the
+            // response, the request token in the answer) and sends the token back as a header when it starts the visit.
+            Response.Headers.CacheControl = "no-store";
+            answer = answer with { Antiforgery = new VisitAntiforgery(AuthenticationServices.AntiforgeryHeaderName, antiforgery.GetAndStoreTokens(HttpContext).RequestToken) };
+        }
+
+        return Ok(answer);
     }
 
     /// <summary>
@@ -51,6 +63,7 @@ public sealed class VisitApiController(
     /// caller who is signed in, is 409 with the state as <c>GET</c> answers it.
     /// </summary>
     [HttpPost("start")]
+    [ValidateAntiForgeryToken]
     [ProducesResponseType<VisitLinkResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
