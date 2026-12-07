@@ -55,19 +55,35 @@ public partial class CurrentUserService
     /// <summary>
     /// True when a configured admin identifier ("{name}__{subject}") is the user's stored identifier, or names the
     /// subject of the stored identifier or of one of the user's linked sign-ins. The name part is what the provider
-    /// called the user at sign-in and may differ from the stored one, so a subject match is enough.
+    /// called the user at sign-in and may differ from the stored one, so a subject match is enough. An entry names no
+    /// provider, though: a subject another account carries too (issued by a different provider) does not count.
     /// </summary>
     private async Task<bool> AnyStoredIdentityIsAdminAsync(BlocwerkDbContext dbContext, User user)
     {
+        if (_settings.AdminIdentifiers.Contains(user.Identifier, StringComparer.Ordinal))
+        {
+            return true;
+        }
+
         var subjects = await dbContext.UserIdentities
             .Where(i => i.UserId == user.Id)
             .Select(i => i.ProviderUserId)
             .ToListAsync();
         subjects.Add(user.UserAuthId);
-        return _settings.AdminIdentifiers.Any(configured =>
-            string.Equals(configured, user.Identifier, StringComparison.Ordinal)
-            || subjects.Contains(configured.Split("__").LastOrDefault() ?? configured, StringComparer.Ordinal));
+        foreach (var subject in _settings.AdminIdentifiers.Select(c => c.Split("__").Last()))
+        {
+            if (subjects.Contains(subject, StringComparer.Ordinal) && !await AnotherAccountCarriesAsync(dbContext, user.Id, subject))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
+
+    private static async Task<bool> AnotherAccountCarriesAsync(BlocwerkDbContext dbContext, Guid userId, string subject) =>
+        await dbContext.UserIdentities.IgnoreQueryFilters().AnyAsync(i => i.UserId != userId && i.ProviderUserId == subject)
+        || await dbContext.Users.IgnoreQueryFilters().AnyAsync(u => u.Id != userId && u.Identifier.EndsWith("__" + subject));
 
     private bool IsApiKeyRequest(ClaimsIdentity identity) =>
         string.Equals(identity.AuthenticationType, ApiKeyAuthenticationHandler.SchemeName, StringComparison.Ordinal)
