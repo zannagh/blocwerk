@@ -153,7 +153,7 @@
         img.style.height = (t.h / st.cfg.height * 100) + '%';
         img.onload = function () {
             img.classList.add('loaded');
-            setTimeout(refresh, 260);
+            refresh();
         };
         img.onerror = function () {
             img.classList.add('failed');

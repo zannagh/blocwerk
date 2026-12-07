@@ -15,7 +15,7 @@
 
     const PAD = 0.3;            // grow the request by this share of the visible size on each side
     const SETTLE_MS = 220;      // a gesture is over after this long without events
-    const FADE_MS = 300;        // matches the CSS transition of .hybrid-closeup
+    const FADE_MS = 300;        // a replaced close-up stays this long under the new one
     const MAX_PX = 2048;
     const GRID = 256;           // the server snaps to this grid too, so equal requests share a render
     const REZOOM = 1.6;         // a close-up fetched at zoom z is re-fetched sharper past z * REZOOM

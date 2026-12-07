@@ -13,8 +13,9 @@
 
     const REST_MS = 200;       // the finger rests this long before 3D is looked up
     const RELEASE_MS = 30000;  // the 3D memory is kept this long after the last use
+    const FADE_MS = 260;       // the 3D canvas fades in over this long (scan-zoom.css, .bw-scan-lens)
     const TILT_PER_PX = 0.012;
-    const SAMPLE_STEP = 0.35;  // overlay units (a hundredth of the photo) between two points of a mark's outline
+    const SAMPLE_STEP = 0.2;   // overlay units (a hundredth of the photo) between two points of a mark's outline
     const SHAPES = 'path, polygon, polyline, circle, ellipse, rect';
     const MODULE = new URL('scan-lens.js', document.currentScript ? document.currentScript.src : document.baseURI).href;
 
@@ -83,13 +84,19 @@
             if (shown && session === s && s.point === at) {
                 s.made = made;
                 s.element.appendChild(made.canvas);
-                // The 3D picture draws the marks itself; the photo's marks would show through where it has no mesh.
+                // The 3D picture draws the marks itself; the photo's marks would show through where it has no mesh. They
+                // go once the canvas has faded in, so they do not blink out before it is there.
                 s.photoMarks = s.element.querySelector ? s.element.querySelector('svg.hold-overlay') : null;
-                if (s.photoMarks) {
-                    s.photoMarks.style.visibility = 'hidden';
-                }
-
-                requestAnimationFrame(function () { made.canvas.classList.add('shown'); });
+                requestAnimationFrame(function () {
+                    made.canvas.classList.add('shown');
+                    if (s.photoMarks) {
+                        setTimeout(function () {
+                            if (session === s && s.photoMarks) {
+                                s.photoMarks.style.visibility = 'hidden';
+                            }
+                        }, FADE_MS);
+                    }
+                });
             }
         } catch (error) {
             console.warn('The 3D magnifier is not available:', error);
