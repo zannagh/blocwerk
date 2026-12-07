@@ -62,7 +62,7 @@ public sealed class DeviceWallSettingsController : ControllerBase
         return await reader.ReadAsync(wallId, caller, ct) is { } settings ? Ok(settings) : NotFound();
     }
 
-    /// <summary>Changes any of name, description, angle, update mode and the two kiosk switches; admins only.</summary>
+    /// <summary>Changes any of name, description, angle, update mode and the three kiosk switches; admins only.</summary>
     [HttpPatch("settings")]
     [DeviceKeyWriteRateLimit]
     public async Task<IActionResult> PatchSettings(Guid wallId, [FromBody] JsonElement body, CancellationToken ct)

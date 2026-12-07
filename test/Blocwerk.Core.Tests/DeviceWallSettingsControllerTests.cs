@@ -133,6 +133,18 @@ public sealed class DeviceWallSettingsControllerTests
     }
 
     [Fact]
+    public async Task AMember_PatchingTheKioskScanView_Gets403_AndNothingChanges()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        h.ActingUser = await h.AddMemberAsync("member@test", WallRole.Member);
+
+        Refused(await Controller(h).PatchSettings(h.WallId, Json("""{ "showScanViewOnKiosk": true }"""), default), 403);
+
+        Assert.False(Settings(await Controller(h).GetSettings(h.WallId, default)).ShowScanViewOnKiosk);
+    }
+
+    [Fact]
     public async Task AnAdmin_SetsAMembersRole_NeverTheOwners()
     {
         using var h = new WallTestHarness();
