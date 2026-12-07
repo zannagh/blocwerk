@@ -41,7 +41,7 @@
         else
         {
             <div class="leaderboard-scroll">
-                <table class="leaderboard-table">
+                <table class="leaderboard-table is-stacked">
                     <thead>
                         <tr>
                             <th>Wall</th>
@@ -57,11 +57,11 @@
                         {
                             <tr>
                                 <td>@wall.WallName</td>
-                                <td class="num">@wall.MemberCount</td>
-                                <td class="num">@wall.BoulderCount</td>
-                                <td class="num">@wall.RecentActivityCount</td>
-                                <td class="num">@wall.ActiveSessionCount</td>
-                                <td>@FormatLastActivity(wall.LastActivityAt)</td>
+                                <td class="num" data-label="Members">@wall.MemberCount</td>
+                                <td class="num" data-label="Boulders">@wall.BoulderCount</td>
+                                <td class="num" data-label="Activity (30d)">@wall.RecentActivityCount</td>
+                                <td class="num" data-label="Live">@wall.ActiveSessionCount</td>
+                                <td data-label="Last activity">@FormatLastActivity(wall.LastActivityAt)</td>
                             </tr>
                         }
                     </tbody>
