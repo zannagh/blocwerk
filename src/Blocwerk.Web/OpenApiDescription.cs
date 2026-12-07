@@ -1,0 +1,60 @@
+using Blocwerk.Authentication.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
+
+namespace Blocwerk.Web;
+
+/// <summary>
+/// The OpenAPI description of the API-key surface: every route an API key may call (the companion app's device key,
+/// a personal key, a wall key). Served at <see cref="Route"/> and checked in as <c>docs/openapi/blocwerk-v1.json</c>.
+/// </summary>
+/// <remarks>
+/// A route is described when it sits under an <see cref="ApiKeySurface"/> prefix and does not reject API-key
+/// callers (<see cref="DeniesApiKeyPrincipals"/>, unless it lets device keys through); the browser's routes stay out.
+/// <c>build/update-openapi.sh</c> regenerates the checked-in file from a running app, and CI fails when they differ.
+/// </remarks>
+public static class OpenApiDescription
+{
+    /// <summary>The document name.</summary>
+    public const string DocumentName = "v1";
+
+    /// <summary>Where the running app serves the document.</summary>
+    public const string Route = "/openapi/{documentName}.json";
+
+    public static IServiceCollection AddBlocwerkOpenApi(this IServiceCollection services)
+    {
+        // Controllers without [ApiController] are invisible to the API explorer by default; the covered ones are not.
+        services.Configure<MvcOptions>(options => options.Conventions.Add(new OpenApiVisibleRoutes()));
+
+        services.AddOpenApi(DocumentName, options =>
+        {
+            options.ShouldInclude = IsDescribed;
+            options.AddDocumentTransformer((document, _, _) =>
+            {
+                document.Info.Title = "Blocwerk API";
+                document.Info.Version = DocumentName;
+
+                // The request's own host would otherwise land here, and the checked-in file would differ per machine.
+                document.Servers?.Clear();
+                return Task.CompletedTask;
+            });
+        });
+        return services;
+    }
+
+    public static IEndpointRouteBuilder MapBlocwerkOpenApi(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapOpenApi(Route).AllowAnonymous();
+        return endpoints;
+    }
+
+    /// <summary>Whether a route template (without its leading slash) lies on the API-key surface.</summary>
+    internal static bool IsCovered(string? relativePath) =>
+        relativePath is not null && ApiKeySurface.Covers(new PathString("/" + relativePath.TrimStart('/')));
+
+    private static bool IsDescribed(ApiDescription description)
+    {
+        var denies = description.ActionDescriptor.EndpointMetadata.OfType<DeniesApiKeyPrincipals>().FirstOrDefault();
+        return IsCovered(description.RelativePath) && (denies is null || denies.ExceptDeviceKeys);
+    }
+}

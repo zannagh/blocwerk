@@ -19,6 +19,8 @@
     <!-- Renders the kiosk pairing QR code. Already in the solution for the TOTP enrolment code
          (Blocwerk.Authentication); this project walks its module matrix into inline SVG. -->
     <PackageReference Include="QRCoder" />
+    <!-- Generates the OpenAPI description of /api/v1 (OpenApiDescription, docs/openapi). -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <!-- Hold recognition (in-process mode), from zannagh/blocwerk-recognition. -->
     <PackageReference Include="Blocwerk.HoldDetection" />
     <!-- YoloDotNet (inside Blocwerk.HoldDetection) pulls in the GPU ONNX runtime, which has no arm64 build and
