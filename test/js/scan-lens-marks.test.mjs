@@ -85,6 +85,18 @@ test('points off the mesh are remembered per set of pieces, and cast again when 
     assert.ok(hits.has('1500.0,500.0'));
 });
 
+test('both caches stay within their caps, dropping the oldest', () => {
+    const wall = piece(-500, -500, 2000, 1000);
+    const hits = new Map(Array.from({ length: marks.MAX_HITS }, (_, i) => ['h' + i, [0, 0, 0]]));
+    const misses = new Set(Array.from({ length: marks.MAX_MISSES }, (_, i) => 'm' + i));
+    marks.placeMarks([ring([[500, 500], [1500, 500]])], CAMERA, [wall], [0, 0, 2000], hits, misses);
+    assert.equal(hits.size, marks.MAX_HITS);
+    assert.equal(hits.has('h0'), false);
+    assert.ok(hits.has('500.0,500.0'));
+    assert.equal(misses.size, marks.MAX_MISSES);
+    assert.equal(misses.has('m0'), false);
+});
+
 test('marks are drawn in their own colour and width, and a scaling stroke follows the photo', () => {
     const calls = [];
     const ctx = new Proxy({}, {

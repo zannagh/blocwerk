@@ -88,6 +88,10 @@
                 // go once the canvas has faded in, so they do not blink out before it is there.
                 s.photoMarks = s.element.querySelector ? s.element.querySelector('svg.hold-overlay') : null;
                 requestAnimationFrame(function () {
+                    if (session !== s) {
+                        return; // closed within this frame: the canvas is off the page and must not stay 'shown'
+                    }
+
                     made.canvas.classList.add('shown');
                     if (s.photoMarks) {
                         setTimeout(function () {

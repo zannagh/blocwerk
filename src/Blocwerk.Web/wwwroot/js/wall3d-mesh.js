@@ -24,32 +24,62 @@ export function gltfMesh(url) {
 
 /**
  * @param ctx.scene      the view's scene
- * @param ctx.load       (onProgress) → a promise of the mesh (an Object3D in the view's world)
+ * @param ctx.load       (onProgress, signal) → a promise of the mesh (an Object3D in the view's world)
+ * @param ctx.cancelled  makes the error a cancelled switch throws
  * @param ctx.facetParts objects hidden while the mesh shows (facets, textures, markers, …)
  * @param ctx.onProgress (fraction 0..1 or null) while the mesh downloads
  * @param ctx.request    asks the render loop for a frame
  */
-export function createMeshReal({ scene, load: loadMesh, facetParts, onProgress, request = () => {} }) {
+export function createMeshReal({
+    scene, load: loadMesh, facetParts, onProgress, request = () => {}, cancelled = () => new Error('cancelled'),
+}) {
     let mesh = null;
-    let loading = null;
+    let loading = null;       // { done, abort } of the load running or finished
+    let stopWaiting = null;   // settles the setActive waiting for it
     let active = false;
     let broken = false;
     let disposed = false;
 
     function load() {
-        loading ??= loadMesh(onProgress)
+        if (loading) return loading.done;
+        const mine = { abort: new AbortController() };
+        const { signal } = mine.abort;
+        loading = mine;
+        mine.done = loadMesh(f => { if (!signal.aborted) onProgress?.(f); }, signal)
             .then(made => {
+                if (signal.aborted) {
+                    free(made);   // given up while it loaded (a glTF cannot be aborted)
+                    return;
+                }
                 mesh = made;
                 mesh.visible = false;
-                if (disposed) release();
-                else scene.add(mesh);
+                scene.add(mesh);
             })
             .catch(err => {
-                loading = null;   // the next switch tries again
-                onProgress?.(null);
+                if (loading === mine) {
+                    loading = null;   // the next switch tries again
+                    onProgress?.(null);
+                }
                 throw err;
             });
-        return loading;
+        return mine.done;
+    }
+
+    /** Waits for the load; `giveUp` ends the wait early. */
+    function awaitLoad() {
+        return new Promise((resolve, reject) => {
+            stopWaiting = err => (err ? reject(err) : resolve());
+            load().then(resolve, reject);
+        }).finally(() => { stopWaiting = null; });
+    }
+
+    /** Aborts a load still running; a waiting setActive throws `err`, or returns without one. */
+    function giveUp(err) {
+        if (mesh || !loading) return;
+        loading.abort.abort();
+        loading = null;
+        onProgress?.(null);
+        stopWaiting?.(err);
     }
 
     function apply() {
@@ -61,13 +91,17 @@ export function createMeshReal({ scene, load: loadMesh, facetParts, onProgress, 
     function release() {
         if (!mesh) return;
         scene.remove(mesh);
-        mesh.traverse(o => {
+        free(mesh);
+        mesh = null;
+    }
+
+    function free(made) {
+        made.traverse(o => {
             o.geometry?.dispose();
             o.material?.map?.image?.close?.();
             o.material?.map?.dispose();
             o.material?.dispose();
         });
-        mesh = null;
     }
 
     return {
@@ -80,13 +114,15 @@ export function createMeshReal({ scene, load: loadMesh, facetParts, onProgress, 
             if (disposed || on === active) return;
             if (on) {
                 if (broken) throw new Error('The mesh view failed on this device.');
-                await load();
+                await awaitLoad();
                 if (disposed) return;
             }
             active = on;
             apply();
         },
-        cancel() {},
+        cancel() {
+            if (!active && stopWaiting) giveUp(cancelled());
+        },
         frame() {},
         get wantsFrames() { return false; },
         get capped() { return false; },
@@ -108,6 +144,7 @@ export function createMeshReal({ scene, load: loadMesh, facetParts, onProgress, 
             if (disposed) return;
             disposed = true;
             active = false;
+            giveUp();
             apply();
             release();
         },

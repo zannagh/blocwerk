@@ -84,3 +84,62 @@ test('a file the server refuses fails the load, aborts the other downloads and f
     assert.ok(signals.every(s => s.aborted));
     assert.equal(closed, 1);
 });
+
+const { createMeshReal } = await import(new URL('../../src/Blocwerk.Web/wwwroot/js/wall3d-mesh.js', import.meta.url));
+
+/** A controller whose loads are finished by hand; `made` counts what was added and freed. */
+function controller() {
+    const loads = [], added = [], freed = [];
+    const object = () => {
+        const geometry = { dispose() { freed.push(geometry); } };
+        return { visible: true, traverse: fn => fn({ geometry }) };
+    };
+    class Cancelled extends Error {}
+    const real = createMeshReal({
+        scene: { add: m => added.push(m), remove() {} },
+        facetParts: [],
+        cancelled: () => new Cancelled(),
+        load: (onProgress, signal) => new Promise(resolve => loads.push({ signal, finish: () => resolve(object()) })),
+    });
+    return { real, loads, added, freed, Cancelled };
+}
+
+test('cancel ends the switch at once, aborts the load, and a late mesh is freed instead of shown', async () => {
+    const c = controller();
+    const switching = c.real.setActive(true);
+    c.real.cancel();
+    await assert.rejects(switching, c.Cancelled);
+    assert.equal(c.loads[0].signal.aborted, true);
+    c.loads[0].finish();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(c.added.length, 0);
+    assert.equal(c.freed.length, 1);
+    assert.equal(c.real.active, false);
+
+    const again = c.real.setActive(true);
+    c.loads[1].finish();
+    await again;
+    assert.equal(c.added.length, 1);
+    assert.equal(c.real.active, true);
+});
+
+test('dispose during a load ends the switch without an error', async () => {
+    const c = controller();
+    const switching = c.real.setActive(true);
+    c.real.dispose();
+    await switching;
+    assert.equal(c.loads[0].signal.aborted, true);
+    assert.equal(c.real.active, false);
+});
+
+test('an aborted scan mesh load rejects and frees its texture', async () => {
+    let closed = 0;
+    globalThis.createImageBitmap = async () => ({ close() { closed++; } });
+    const f = files(), abort = new AbortController();
+    const loading = scanMesh(VIEW, { fetchFile: f.fetchFile })(null, abort.signal);
+    abort.abort();
+    await assert.rejects(loading);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(closed, 1);
+    assert.ok(f.signals.every(s => s.aborted));
+});

@@ -65,8 +65,9 @@ export function createModeController({ modes, parts, photo, ui, request, onMode 
         if (!photo.loaded) ui.say('Loading the photo-real view…');
         photoLoading = true;
         try {
-            await photo.setActive(true);
-            ui.hideHint();
+            const instead = await photo.setActive(true);
+            if (instead) ui.say(instead);
+            else ui.hideHint();
             return true;
         } catch (err) {
             if (err instanceof PhotoRealCancelledError) {

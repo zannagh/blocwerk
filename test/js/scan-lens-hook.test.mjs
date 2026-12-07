@@ -57,17 +57,18 @@ function overlayPage(shapes) {
     return { p, editor };
 }
 
-function page({ layer = { bwLens: '/api/walls/w/scan-view', bwLensPanel: 'p1', bwScan: '{"width":4000,"height":3000}' }, overlay, found = true, status = 200 } = {}) {
+function page({ layer = { bwLens: '/api/walls/w/scan-view', bwLensPanel: 'p1', bwScan: '{"width":4000,"height":3000}' }, overlay, found = true, status = 200, frames = null } = {}) {
     const timers = new Map();
     let next = 0;
     const calls = { fetches: [], shows: [], tilts: [], disposed: 0 };
-    const canvas = { classList: { add() {}, remove() {} }, remove() { calls.removed = true; } };
+    const classes = new Set();
+    const canvas = { classList: { add: c => classes.add(c), remove: c => classes.delete(c) }, remove() { calls.removed = true; } };
     const window = {};
     vm.runInNewContext(SOURCE, {
         window, URL, getComputedStyle: node => node.style || { opacity: '1' }, console: { warn() {} }, document: { currentScript: { src: 'https://x/js/scan-lens-hook.js' } },
         setTimeout: (run, ms) => { timers.set(++next, { run, ms }); return next; },
         clearTimeout: id => timers.delete(id),
-        requestAnimationFrame: run => run(),
+        requestAnimationFrame: run => (frames ? frames.push(run) : run()),
         fetch: async url => { calls.fetches.push(url); return { ok: status === 200, json: async () => VIEW }; },
     });
     window.bwScanLens.useModule(async () => ({
@@ -88,7 +89,7 @@ function page({ layer = { bwLens: '/api/walls/w/scan-view', bwLensPanel: 'p1', b
             await Promise.resolve();
         }
     };
-    return { lens: window.bwScanLens, open: () => window.bwScanLens.open(element, photo, 140, POINT), element, calls, run };
+    return { classes, lens: window.bwScanLens, open: () => window.bwScanLens.open(element, photo, 140, POINT), element, calls, run };
 }
 
 test('a resting press shows the 3D picture of that photo point', async () => {
@@ -130,6 +131,16 @@ test('letting go removes the picture and later frees its memory', async () => {
     assert.equal(p.calls.removed, true);
     await p.run(30000);
     assert.equal(p.calls.disposed, 1);
+});
+
+test('letting go before the next frame does not leave the picture marked as shown', async () => {
+    const frames = [], p = page({ frames });
+    p.open();
+    await p.run(200);
+    assert.equal(frames.length, 1);
+    p.lens.close();
+    frames.forEach(run => run());
+    assert.equal(p.classes.has('shown'), false);
 });
 
 test('no scan on the wall: nothing is asked for and the magnifier is as before', async () => {
