@@ -5273,6 +5273,16 @@
             },
             "description": "No Content"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -5284,7 +5294,7 @@
             "description": "Not Found"
           }
         },
-        "summary": "Deletes an activity with everything logged in it. Cannot be undone. 404 when the caller has no such activity,\nwhether or not someone else does.",
+        "summary": "Deletes an activity with everything logged in it. Cannot be undone. 404 when the caller has no such activity,\nwhether or not someone else does; 403 when it holds climbs on a wall where the caller is a read-only guest.",
         "tags": [
           "MeActivityDeletion"
         ]

@@ -97,6 +97,8 @@ public sealed class ActivityDeletionTests
         }
 
         await Assert.ThrowsAsync<GuestReadOnlyException>(() => Service(h, guest).DeleteAsync(activity));
+        var answer = await new MeActivityDeletionController(Service(h, guest)).Delete(activity, default);
+        Assert.Equal(StatusCodes.Status403Forbidden, Assert.IsType<ObjectResult>(answer).StatusCode);
         Assert.Equal(OneOfEach, await RowsOfAsync(h, guest.Id));
     }
 
