@@ -60,7 +60,7 @@ public sealed partial class WallScanService
             return ScanFileProgress.Of(scanId, name, done.Bytes, done.Bytes);
         }
 
-        await EnsureWallAsync(db, wallId, ct);
+        // No wall query: the capture row found on this wall already proves it (one query less per file).
         var (version, expected) = await FileOfAsync(db, scanId, name, ct);
         var held = Progress(scanId, expected);
         if (held.Status == ScanFileProgress.Partial && held.ReceivedBytes == expected.Bytes)

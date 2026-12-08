@@ -89,6 +89,28 @@ public class WallScanHttpTests
     }
 
     [Fact]
+    public async Task SmallFiles_GoUpInOnePack_ThroughTheRoute()
+    {
+        using var h = new WallTestHarness();
+        using var s = new ScanScenario(h);
+        await s.SeedScanWallAsync();
+        await using var app = await StartAsync(s);
+        using var client = Client(app, "personal-write-key");
+        var (manifest, files) = ScanPackageBuilder.Build(h.WallId);
+        var scans = $"/api/walls/{h.WallId}/scans";
+        var begun = await BeginAsync(client, scans, manifest);
+        var small = begun.Missing.Where(n => !n.StartsWith("video/", StringComparison.Ordinal) && !n.StartsWith("mesh/", StringComparison.Ordinal)).ToList();
+
+        var pack = await client.PutAsync($"{scans}/{begun.ScanId}/packs", new ByteArrayContent(ScanPackBytes.Build(small, files)));
+
+        Assert.Equal(HttpStatusCode.OK, pack.StatusCode);
+        Assert.Equal(small, (await pack.Content.ReadFromJsonAsync<ScanPackResult>(CapturePackageFiles.Json))!.Received);
+        var after = await BeginAsync(client, scans, manifest);
+        Assert.Equal(["mesh/arkit.ply", "video/seg0-000.mov"], after.Missing.OrderBy(n => n, StringComparer.Ordinal));
+        Assert.Equal(ScanPackageLimits.MaxPackBytes, after.MaxPackBytes);
+    }
+
+    [Fact]
     public async Task ABadHash_Is422()
     {
         using var h = new WallTestHarness();
