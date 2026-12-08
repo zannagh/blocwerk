@@ -476,8 +476,22 @@ The compose file maps `docker/.env` values onto these: `GEOMETRYSERVICE_URL` →
 
 ### iPhone scans
 
-The `SCAN__…` settings (size limits, the free-disk margin `SCAN__MINFREEDISKGB`, 60 GiB by default, and how long
-received scans are kept) are in [scan-package.md](scan-package.md#instance-settings).
+The `SCAN__…` settings (size limits and how long received scans are kept) are in
+[scan-package.md](scan-package.md#instance-settings).
+
+### Free disk space
+
+Two margins keep uploads from filling the data volume. They are separate settings with different units:
+
+| Uploads | Environment | Default |
+|---|---|---|
+| iPhone scans | `SCAN__MINFREEDISKGB` (GiB) | 10 |
+| 3D runner results and previews | `RUNNERS__MINFREEDISKMB` (MiB) | 5120 (5 GiB) |
+
+The defaults suit a small volume. Where the host acts on a full disk, set both above that point: a Kubernetes node
+evicts pods under disk pressure. Our node does so below about 47 GB free, so our production sets 60 GiB for both
+(`SCAN__MINFREEDISKGB=60`, `RUNNERS__MINFREEDISKMB=61440`). A margin larger than the free space refuses every such
+upload.
 
 ### Capture
 
