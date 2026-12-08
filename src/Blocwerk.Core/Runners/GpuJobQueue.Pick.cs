@@ -24,7 +24,10 @@ public sealed partial class GpuJobQueue
         BlocwerkDbContext db, GpuRunner runner, SplatQuality cap, long? maxBundleBytes, CancellationToken ct)
     {
         var served = await Assignments(db).Where(rw => rw.RunnerId == runner.Id).Select(rw => rw.WallId).ToListAsync(ct);
-        var queued = db.GpuJobs.AsNoTracking().Where(j => j.Status == GpuJobStatus.Queued && j.Quality <= cap);
+
+        // A scan job's quality means nothing (one queued before runners processed scans may still say High): any cap takes it.
+        var queued = db.GpuJobs.AsNoTracking()
+            .Where(j => j.Status == GpuJobStatus.Queued && (j.Quality <= cap || j.Kind == GpuJobKind.ProcessScan));
         queued = OfferedKinds(queued, runner);
         if (maxBundleBytes is { } max)
         {

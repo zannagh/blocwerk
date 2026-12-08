@@ -39,14 +39,19 @@ public sealed partial class GpuJobQueue
                 await Assignments(db).AnyAsync(rw => rw.RunnerId == runnerId && rw.WallId == wallId, ct), facts.SharedWithOtherWalls, facts.OwnerIsSiteAdmin);
     }
 
-    /// <summary>Whether an own runner of the wall (but <paramref name="exceptRunnerId"/>) that processes scans is online, not paused and idle.</summary>
-    internal async Task<bool> OwnScanRunnerAvailableAsync(BlocwerkDbContext db, Guid wallId, Guid? exceptRunnerId, CancellationToken ct)
+    /// <summary>
+    /// Whether an own runner of the job's wall (but <paramref name="exceptRunnerId"/>) that processes scans is online, not
+    /// paused and idle, and did not fail this job: one that failed it leaves it to the installation's runner
+    /// (<see cref="FirstNotLeftToOthersAsync"/>), so it must not hold that runner back in turn.
+    /// </summary>
+    internal async Task<bool> OwnScanRunnerAvailableAsync(BlocwerkDbContext db, GpuJob job, Guid? exceptRunnerId, CancellationToken ct)
     {
         var online = Now - options.OnlineWindow;
+        var failed = GpuJobFailedRunners.Parse(job.FailedRunnerIdsJson);
         var busy = db.GpuJobs.Where(j => j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running);
         var capabilities = await Assignments(db)
-            .Where(rw => rw.WallId == wallId && rw.RunnerId != exceptRunnerId && rw.Runner.LastSeenAt >= online && rw.Runner.Paused != true
-                         && !busy.Any(j => j.ClaimedByRunnerId == rw.RunnerId))
+            .Where(rw => rw.WallId == job.WallId && rw.RunnerId != exceptRunnerId && !failed.Contains(rw.RunnerId)
+                         && rw.Runner.LastSeenAt >= online && rw.Runner.Paused != true && !busy.Any(j => j.ClaimedByRunnerId == rw.RunnerId))
             .Select(rw => rw.Runner.Capabilities).ToListAsync(ct);
         return capabilities.Any(c => RunnerCapabilities.Allows(c, GpuJobKind.ProcessScan));
     }
@@ -71,7 +76,7 @@ public sealed partial class GpuJobQueue
         var mayTake = new List<GpuJob>();
         foreach (var job in jobs)
         {
-            if (ScanRunnerRule.MayClaim(ScanRunnerRole.Fallback, await OwnScanRunnerAvailableAsync(db, job.WallId, runner.Id, ct)))
+            if (ScanRunnerRule.MayClaim(ScanRunnerRole.Fallback, await OwnScanRunnerAvailableAsync(db, job, runner.Id, ct)))
             {
                 mayTake.Add(job);
             }
