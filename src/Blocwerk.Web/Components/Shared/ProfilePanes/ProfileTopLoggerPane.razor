@@ -192,4 +192,11 @@
             <p class="field-error">@tlError</p>
         }
     }
+
+    @* A connection that is not usable right now (new tokens needed, or no password) can still be removed. *@
+    @if (tlStored && !(HasPassword && tlStatus is { Connected: true, NeedsReauth: false }))
+    {
+        <ProfileTopLoggerDisconnect ViewerId="Viewer.Id" Busy="tlBusyPhase is not null"
+                                    OnDisconnected="AfterDisconnectAsync" />
+    }
 </div>

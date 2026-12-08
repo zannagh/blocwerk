@@ -32,6 +32,7 @@ public partial class ProfileTopLoggerPane
     public EventCallback OnGoToAccount { get; set; }
 
     private TopLoggerStatus? tlStatus;
+    private bool tlStored;
     private string tlAccessToken = string.Empty;
     private string tlRefreshToken = string.Empty;
 
@@ -43,10 +44,7 @@ public partial class ProfileTopLoggerPane
     private bool tlConfirmingDisconnect;
 
     /// <inheritdoc />
-    protected override async Task OnInitializedAsync()
-    {
-        tlStatus = await TopLogger.GetStatusAsync(Viewer.Id);
-    }
+    protected override Task OnInitializedAsync() => ReloadTopLoggerStatusAsync();
 
     // Text for the busy indicator and busy buttons, derived from the current phase.
     private string TlBusyLabel => tlBusyPhase == "Syncing" ? "Syncing…" : "Connecting…";
@@ -158,8 +156,7 @@ public partial class ProfileTopLoggerPane
             await TopLogger.DisconnectAsync(Viewer.Id, tlDeleteAscents, CancellationToken.None);
             tlConfirmingDisconnect = false;
             tlDeleteAscents = false;
-            await ReloadTopLoggerStatusAsync();
-            await OnToast.InvokeAsync("TopLogger disconnected.");
+            await AfterDisconnectAsync();
         }
         catch (Exception)
         {
@@ -169,6 +166,13 @@ public partial class ProfileTopLoggerPane
         {
             tlBusyPhase = null;
         }
+    }
+
+    private async Task AfterDisconnectAsync()
+    {
+        tlError = null;
+        await ReloadTopLoggerStatusAsync();
+        await OnToast.InvokeAsync("TopLogger disconnected.");
     }
 
     // The grade-resolution and calibration disclosures are their own components; they raise their
@@ -182,5 +186,6 @@ public partial class ProfileTopLoggerPane
     private async Task ReloadTopLoggerStatusAsync()
     {
         tlStatus = await TopLogger.GetStatusAsync(Viewer.Id, CancellationToken.None);
+        tlStored = await TopLogger.HasConnectionAsync(Viewer.Id, CancellationToken.None);
     }
 }
