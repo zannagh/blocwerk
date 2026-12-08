@@ -77,6 +77,15 @@ public sealed partial class WallScanService
         return Convert.ToHexStringLower(hash.GetHashAndReset());
     }
 
+    /// <summary>Places one packed file; a chunked upload of it that was given up (its <c>.part</c>) is no longer needed.</summary>
+    private Task PlacePackedFile(Guid scanId, Guid packId, string name)
+    {
+        File.Move(storage.FilePath(scanId, name) + PackSuffix(packId), storage.FilePath(scanId, name), overwrite: true);
+        DeleteIfThere(storage.PartPath(scanId, name));
+        DeleteIfThere(storage.PartShaPath(scanId, name));
+        return Task.CompletedTask;
+    }
+
     /// <summary>Whether a begin that changed the manifest still lists the file as it was checked (a dropped file is not).</summary>
     private static async Task<bool> StillListedAsync(BlocwerkDbContext db, Guid scanId, ScanFileEntry file, CancellationToken ct)
     {
@@ -92,7 +101,10 @@ public sealed partial class WallScanService
 
     /// <summary>
     /// Moves the pack's checked files into place, under the scan's lock, after one look that the scan still takes files.
-    /// A file whose entry a begin changed while the pack streamed is left out (it shows as missing again).
+    /// A file whose entry a begin changed while the pack streamed is left out (it shows as missing again), and so is one
+    /// that another request of the same file holds right now (a chunked or one-request upload): that one places it, so a
+    /// pack never touches a <c>.part</c> a chunk is writing. Its lock is only tried, never waited for: a chunk takes its
+    /// file's lock before the scan's, which this holds.
     /// </summary>
     private async Task<bool> PlacePackAsync(
         BlocwerkDbContext db, Guid scanId, Guid packId, long version, List<ScanFileEntry> taken, CancellationToken ct)
@@ -112,11 +124,10 @@ public sealed partial class WallScanService
                 continue;
             }
 
-            File.Move(storage.FilePath(scanId, file.Name!) + PackSuffix(packId), storage.FilePath(scanId, file.Name!), overwrite: true);
-
-            // A chunked upload of the same file that was given up is no longer needed.
-            DeleteIfThere(storage.PartPath(scanId, file.Name!));
-            DeleteIfThere(storage.PartShaPath(scanId, file.Name!));
+            if (!await FileLocks.TryRunAsync((scanId, file.Name!), () => PlacePackedFile(scanId, packId, file.Name!)))
+            {
+                taken.Remove(file);
+            }
         }
 
         return true;

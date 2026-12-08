@@ -26,6 +26,46 @@ internal sealed class KeyedAsyncLocks<TKey>
         }
     }
 
+    /// <summary>
+    /// Runs <paramref name="action"/> while holding <paramref name="key"/>'s lock, only when nobody holds or waits for it;
+    /// never waits. For a caller that holds another lock and must not wait on this one (the order could deadlock).
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <param name="action">The work.</param>
+    /// <returns>False, without running <paramref name="action"/>, when the key was busy.</returns>
+    public async Task<bool> TryRunAsync(TKey key, Func<Task> action)
+    {
+        CaptureImportLockEntry entry;
+        lock (sync)
+        {
+            if (locks.ContainsKey(key))
+            {
+                return false;
+            }
+
+            entry = new CaptureImportLockEntry { Users = 1 };
+            locks[key] = entry;
+        }
+
+        try
+        {
+            await entry.Gate.WaitAsync();
+            try
+            {
+                await action();
+                return true;
+            }
+            finally
+            {
+                entry.Gate.Release();
+            }
+        }
+        finally
+        {
+            Leave(key, entry);
+        }
+    }
+
     /// <summary>Runs <paramref name="action"/> while holding <paramref name="key"/>'s lock.</summary>
     /// <typeparam name="T">The result.</typeparam>
     /// <param name="key">The key.</param>
@@ -60,13 +100,18 @@ internal sealed class KeyedAsyncLocks<TKey>
         }
         finally
         {
-            lock (sync)
+            Leave(key, entry);
+        }
+    }
+
+    private void Leave(TKey key, CaptureImportLockEntry entry)
+    {
+        lock (sync)
+        {
+            if (--entry.Users == 0)
             {
-                if (--entry.Users == 0)
-                {
-                    locks.Remove(key);
-                    entry.Gate.Dispose();
-                }
+                locks.Remove(key);
+                entry.Gate.Dispose();
             }
         }
     }
