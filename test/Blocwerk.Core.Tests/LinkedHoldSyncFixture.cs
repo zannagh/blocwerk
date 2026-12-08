@@ -110,6 +110,16 @@ public sealed class LinkedHoldSyncFixture : IDisposable
     public WallService EditService() =>
         new(factory, harness.CurrentUser, harness.HoldDetection, harness.ActivityLog, NullLogger<WallService>.Instance, changeJournal: journal);
 
+    public LinkedHoldWinnerService WinnerService(IKioskContext? kiosk = null) =>
+        new(factory, harness.CurrentUser, NullLogger<LinkedHoldWinnerService>.Instance, kiosk);
+
+    /// <summary>Adds a user with the given role and makes them the acting one.</summary>
+    public async Task ActAsAsync(WallRole role) =>
+        harness.ActingUser = await harness.AddMemberAsync($"{role}-{Guid.NewGuid():N}", role);
+
+    /// <summary>Makes someone who is not on the wall the acting user.</summary>
+    public void ActAsStranger() => harness.ActingUser = new User { Identifier = "stranger", DisplayName = "stranger" };
+
     public WallPanelService PanelService() =>
         new(factory, harness.CurrentUser, harness.HoldDetection, Substitute.For<IHoldOverlapMatcher>(), NullLogger<WallPanelService>.Instance);
 

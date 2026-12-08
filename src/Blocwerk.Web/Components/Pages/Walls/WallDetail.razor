@@ -265,6 +265,13 @@ else
                     </LazySettingsCard>
                 }
 
+                @if (_isAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+                {
+                    <LazySettingsCard Title="Linked holds">
+                        <WallLinkedHoldWinner WallId="WallId" />
+                    </LazySettingsCard>
+                }
+
                 @if (_currentUserId != Guid.Empty)
                 {
                     @* KioskGuardedApiKeyService refuses every key mint from a tablet, so this card
