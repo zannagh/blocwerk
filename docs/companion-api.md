@@ -160,7 +160,7 @@ Activities (`/api/v1/me/activities` and `/activities/{id}`) carry `effort` (1-10
 
 Session answers (`GET /sessions/active`, the start and `finish`) carry `project` (`{ boulderId, wallId, name, grade }` or null, null too once the boulder is archived or deleted) and `closesAt` (when inactivity would close the live session: 4 hours after the last sign of climbing; null once ended). `keep` moves the 4 hours. Activities carry `sessionRating` (1-5 or null), always sent.
 
-The first attempt, send or flash of a UTC day starts a session on that wall (`GET /sessions/active` then returns it), unless one is live or one was already started that day, the climb is more than 15 minutes old, or it was logged on a kiosk. The wall's members are not notified of it.
+The first attempt, send or flash of a UTC day starts a session on that wall (`GET /sessions/active` then returns it), unless one is live, one was ended on purpose that day (a forgotten one does not count, so the next climb starts a new session), the climb is more than 15 minutes old, or it was logged on a kiosk. The wall's members are not notified of it.
 
 Added to existing routes (any personal key, as before): `wallName` on `/api/v1/me/sessions` answers, `gymName` (the TopLogger gym) on `/api/v1/me/activities` and `/activities/{id}`, and an optional `clientRequestId` on `POST /api/v1/me/training/hangboard`, `/training/pullups` and `/sessions`. The same key from the same user returns the row already saved; a replayed session start ends nothing; another user's key is their own new row; the empty id is a 400. Ending a session is idempotent already and takes no key.
 
