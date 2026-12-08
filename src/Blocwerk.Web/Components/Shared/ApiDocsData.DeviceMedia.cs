@@ -17,6 +17,15 @@ internal static partial class ApiDocsData
 
     private static ApiEndpointDoc[] DeviceMediaEndpoints =>
     [
+        new("GET", "/api/v1/walls/{wallId}/gallery", "The web gallery's tiles, newest first: snapshots, the current photo and earlier photos.",
+            [WallParam, new("skip", "query", "Tiles to skip (default 0)."), new("take", "query", "1 to 50 (default 24).")],
+            null,
+            "[\n  {\n    \"id\": \"<guid>\",\n    \"source\": \"WallPhoto\",\n    \"label\": \"Current photo\",\n    \"contentType\": \"image/jpeg\","
+                + "\n    \"sizeBytes\": 812345,\n    \"caption\": \"Current wall photo\",\n    \"capturedAt\": \"…\",\n    \"sha\": \"<sha>\","
+                + "\n    \"url\": \"/api/walls/<wallId>/a/<sha>\"\n  }\n]",
+            "Device key only; counted in the sync bucket. Members (guests included); 404 otherwise. source is Uploaded "
+                + "(\"Snapshot\"), WallPhoto (\"Current photo\") or ResetPhoto (\"Earlier photo\"); the gallery document lists only the "
+                + "uploads. Read the bytes at url (append /640 … /2560 for a rendition); url is null while the photo has no hash yet."),
         new("POST", "/api/v1/walls/{wallId}/gallery", "Add a photo to the wall's gallery, as the wall camera does. Wall admins only.",
             [WallParam, ClientRequestIdParam],
             "// multipart/form-data with a 'file' part (+ optional caption/capturedAt fields),\n// or the raw image/jpeg, image/png or image/webp body",

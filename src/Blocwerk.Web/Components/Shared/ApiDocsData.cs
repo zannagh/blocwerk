@@ -169,6 +169,20 @@ internal static partial class ApiDocsData
                 new[] { new ApiParamDoc("weeks", "query", "Weeks back to include (default 20, max 260).") },
                 null,
                 "[\n  { \"date\": \"2026-08-29\", \"intensity\": 3 }\n]"),
+            new ApiEndpointDoc(
+                "GET",
+                "/api/v1/me/activity-years",
+                "The years you logged anything in, oldest first (the current year when there is none), for the Activity page's year selector.",
+                [],
+                null,
+                "[2019, 2024, 2025, 2026]"),
+            new ApiEndpointDoc(
+                "GET",
+                "/api/v1/me/activity-grid/{year}",
+                "One calendar year's per-day intensity, padded to whole Sunday-started weeks like the web's grid.",
+                new[] { new ApiParamDoc("year", "path", "1900 to next year; 400 otherwise.") },
+                null,
+                "[\n  { \"date\": \"2018-12-30\", \"intensity\": 0 }\n]"),
         });
 
     private static ApiSurfaceDoc WallSurface => new(

@@ -46,6 +46,7 @@ public sealed class DeviceApiRoutePostureTests
         ("POST", "api/v1/walls/{wallId:guid}/visit-links"),
         ("POST", "api/v1/join/{token}"),
         ("GET", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/attempts"),
+        ("GET", "api/v1/walls/{wallId:guid}/gallery"),
         ("POST", "api/v1/walls/{wallId:guid}/gallery"),
         ("DELETE", "api/v1/walls/{wallId:guid}/gallery/{imageId:guid}"),
         ("GET", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/beta-videos"),
