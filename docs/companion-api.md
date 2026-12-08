@@ -258,7 +258,7 @@ The creator, a setter of the boulder, or a wall admin. The body has its own shap
   | `styles` | unchanged | `0` (but see below) |
   | `name`, `kickboardFootholdsOn`, `handsFollowFeet`, `noMatch` | unchanged | (a value only) |
 - **Newer styles are kept.** `knownStyles` is every style flag your client can show and switch off. A stored style outside it survives the save, so a client that does not know a newer style cannot drop it. Left out, it means the first nine styles (flags 1 to 256). A client that offers Fingery (512) sends `"knownStyles": 1023`. Style names a client does not know (in the boulders document) can be ignored.
-- **A wall's own styles.** Wall admins can add styles on the web. The boulders document then lists them in `wallStyles` (`{ name, flag, hidden }`, flags from 65536) and names them in each boulder's `styles`. Create and revise accept those flags on that wall (an unknown one is a 400). Hidden ones are not offered for tagging.
+- **A wall's own styles.** A wall can have styles of its own. The boulders document then lists them in `wallStyles` (`{ name, flag, hidden }`, flags from 65536) and names them in each boulder's `styles`. Create and revise accept those flags on that wall (an unknown one is a 400). A hidden one cannot be newly added (400); a boulder that already has it keeps it, and a variant takes it over.
 - **Holds:** `holds` replaces the holds and is never empty. Left out, a published boulder keeps its holds and its review state, and a draft keeps its own. A historic boulder (from an earlier wall generation) must be sent with holds; without them it is a 400, as on the web.
 
 ### Revise pre-selection

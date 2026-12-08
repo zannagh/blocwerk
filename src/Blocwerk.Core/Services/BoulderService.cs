@@ -409,10 +409,9 @@ public partial class BoulderService : IBoulderService
                 PublishedAt = isDraft ? null : DateTimeOffset.UtcNow,
             };
 
-            await WallStyleQueries.EnsureOnWallAsync(db, wallId, boulder.Styles);
-
             // A variant starts from its original's holds, so those count as already used.
             var originHolds = await AttachToOriginAsync(db, boulder, variantOfBoulderId);
+            await EnsureStylesCanBeAddedAsync(db, boulder, variantOfBoulderId);
             await EnsureHoldsOnWallAsync(db, wallId, holds);
             await EnsureCurrentOrKeepAsync(db, boulder, holds.Select(h => h.HoldId).ToList(), keepOnOldWall);
             await EnsureNoUnconfirmedHoldAddedAsync(db, holds, originHolds);
@@ -1231,7 +1230,7 @@ public partial class BoulderService : IBoulderService
             if (styles.HasValue)
             {
                 var next = BoulderStyles.Normalize(styles.Value);
-                await WallStyleQueries.EnsureOnWallAsync(db, boulder.WallId, next);
+                await WallStyleQueries.EnsureCanAddAsync(db, boulder.WallId, next, boulder.Styles);
                 boulder.Styles = next;
             }
 

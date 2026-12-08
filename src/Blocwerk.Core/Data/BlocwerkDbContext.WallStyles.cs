@@ -19,6 +19,7 @@ public partial class BlocwerkDbContext
 
             // One bit per style and wall: two admins adding at once cannot end up sharing one.
             entity.HasIndex(s => new { s.WallId, s.Flag }).IsUnique();
+            entity.HasIndex(s => new { s.WallId, s.NormalizedName }).IsUnique();
         });
     }
 }

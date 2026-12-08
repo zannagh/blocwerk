@@ -18,13 +18,53 @@ public sealed class WallStyleService(
     IKioskContext kioskContext,
     ILogger<WallStyleService> logger) : IWallStyleService
 {
+    private const string ChangedMeanwhileMessage = "Somebody else changed the styles at the same time. Try again.";
+
     public async Task<BoulderStyleCatalog> GetCatalogAsync(Guid wallId)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync();
         return await WallStyleQueries.CatalogAsync(db, wallId);
     }
 
-    public Task<WallStyleDefinition> AddAsync(Guid wallId, string name) => ChangeAsync(wallId, (db, own) =>
+    public async Task<WallStyleDefinition> AddAsync(Guid wallId, string name)
+    {
+        try
+        {
+            return await TryAddAsync(wallId, name);
+        }
+        catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex))
+        {
+            // Another admin took the bit or the name. Read again: a free bit is picked, a taken name is refused.
+            return await SavedAsync(() => TryAddAsync(wallId, name));
+        }
+    }
+
+    public Task RenameAsync(Guid wallId, BoulderStyle flag, string name) => SavedAsync(() => ChangeAsync(wallId, (_, own) =>
+    {
+        var style = Own(own, flag);
+        style.Name = CheckedName(name, own, flag);
+        return true;
+    }));
+
+    public Task SetHiddenAsync(Guid wallId, BoulderStyle flag, bool hidden) => ChangeAsync(wallId, (_, own) =>
+    {
+        Own(own, flag).IsHidden = hidden;
+        return true;
+    });
+
+    private static async Task<T> SavedAsync<T>(Func<Task<T>> change)
+    {
+        try
+        {
+            return await change();
+        }
+        catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex))
+        {
+            throw new UserFacingException(ChangedMeanwhileMessage);
+        }
+    }
+
+    private Task<WallStyleDefinition> TryAddAsync(Guid wallId, string name) => ChangeAsync(wallId, (db, own) =>
     {
         if (own.Count >= BoulderStyles.MaxCustom)
         {
@@ -38,19 +78,6 @@ public sealed class WallStyleService(
         var style = new WallStyle { WallId = wallId, Flag = flag, Name = CheckedName(name, own, flag) };
         db.WallStyles.Add(style);
         return new WallStyleDefinition(flag, style.Name, false);
-    });
-
-    public Task RenameAsync(Guid wallId, BoulderStyle flag, string name) => ChangeAsync(wallId, (_, own) =>
-    {
-        var style = Own(own, flag);
-        style.Name = CheckedName(name, own, flag);
-        return true;
-    });
-
-    public Task SetHiddenAsync(Guid wallId, BoulderStyle flag, bool hidden) => ChangeAsync(wallId, (_, own) =>
-    {
-        Own(own, flag).IsHidden = hidden;
-        return true;
     });
 
     private static WallStyle Own(List<WallStyle> own, BoulderStyle flag) =>

@@ -4295,12 +4295,20 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(24)
                         .HasColumnType("character varying(24)");
 
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
                     b.Property<Guid>("WallId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
                     b.HasIndex("WallId", "Flag")
+                        .IsUnique();
+
+                    b.HasIndex("WallId", "NormalizedName")
                         .IsUnique();
 
                     b.ToTable("WallStyles");

@@ -65,7 +65,7 @@ WallScanMeshes:
 WallScanZooms: CameraJson PhotoSha256
 WallScans: AppVersion DeviceModel ManifestJson PointCloudPath SchemaVersion
 WallSegments: Name Points
-WallStyles: Name
+WallStyles: Name NormalizedName
 WallTemperatureReadings:
 WallUpdateExceptions: FacetId
 WallUpdateHoldDecisions:

@@ -3,6 +3,8 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Assets.DataDocs;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
@@ -15,11 +17,84 @@ namespace Blocwerk.Core.Tests;
 /// <summary>A wall's own styles: who may change them, the names allowed, and what a boulder keeps.</summary>
 public sealed class WallStyleServiceTests
 {
-    private static WallStyleService Service(WallTestHarness h, bool kiosk = false)
+    private static WallStyleService Service(
+        WallTestHarness h, bool kiosk = false, IDbContextFactory<BlocwerkDbContext>? factory = null)
     {
         var context = Substitute.For<IKioskContext>();
         context.IsKiosk.Returns(kiosk);
-        return new WallStyleService(h.DbContextFactory, h.CurrentUser, context, NullLogger<WallStyleService>.Instance);
+        return new WallStyleService(factory ?? h.DbContextFactory, h.CurrentUser, context, NullLogger<WallStyleService>.Instance);
+    }
+
+    private static IDbContextFactory<BlocwerkDbContext> Racing(WallTestHarness h, int bit, string name) =>
+        new RacingDbContextFactory(h.DbContextFactory, db => db.WallStyles.Add(
+            new WallStyle { WallId = h.WallId, Flag = (BoulderStyle)(1 << bit), Name = name }));
+
+    [Fact]
+    public async Task TwoAdminsAddingAtOnce_GetTwoBits_AndTheSameNameIsRefused()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 1);
+
+        var mine = await Service(h, factory: Racing(h, 16, "Theirs")).AddAsync(h.WallId, "Mine");
+        Assert.Equal((BoulderStyle)(1 << 17), mine.Flag);
+
+        await Assert.ThrowsAsync<UserFacingException>(
+            () => Service(h, factory: Racing(h, 18, "SLAB")).AddAsync(h.WallId, "Slab"));
+        await Assert.ThrowsAsync<UserFacingException>(
+            () => Service(h, factory: Racing(h, 19, "Roof")).RenameAsync(h.WallId, mine.Flag, "roof"));
+    }
+
+    [Fact]
+    public async Task RenamingOntoATakenName_IsRefused()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 1);
+        await Service(h).AddAsync(h.WallId, "Slab");
+        var other = await Service(h).AddAsync(h.WallId, "Morpho");
+
+        await Assert.ThrowsAsync<UserFacingException>(() => Service(h).RenameAsync(h.WallId, other.Flag, "slab"));
+        await Assert.ThrowsAsync<UserFacingException>(() => Service(h).RenameAsync(h.WallId, other.Flag, "Power"));
+        await Service(h).RenameAsync(h.WallId, other.Flag, "MORPHO");
+
+        Assert.Equal(["Slab", "MORPHO"], (await Service(h).GetCatalogAsync(h.WallId)).Own.Select(s => s.Name));
+    }
+
+    [Fact]
+    public async Task AHiddenStyle_CannotBeNewlyAdded()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync(holdCount: 1);
+        var slab = await Service(h).AddAsync(h.WallId, "Slab");
+        var plain = await h.BoulderService.CreateBoulderAsync(h.WallId, "Plain", null, [new BoulderHoldInput(holds[0].Id)]);
+        await Service(h).SetHiddenAsync(h.WallId, slab.Flag, hidden: true);
+
+        await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.CreateBoulderAsync(
+            h.WallId, "New", null, [new BoulderHoldInput(holds[0].Id)], styles: slab.Flag));
+        await Assert.ThrowsAsync<UserFacingException>(
+            () => h.BoulderService.SetBoulderStyleAsync(plain.Id, slab.Flag, on: true));
+        await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.ReviseBoulderAsync(
+            plain.Id, null, null, null, null, null, null, false, styles: slab.Flag));
+    }
+
+    [Fact]
+    public async Task ABoulderThatHasAStyle_KeepsItAfterItIsHidden()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync(holdCount: 1);
+        var slab = await Service(h).AddAsync(h.WallId, "Slab");
+        var boulder = await h.BoulderService.CreateBoulderAsync(
+            h.WallId, "B", null, [new BoulderHoldInput(holds[0].Id)], styles: slab.Flag);
+        await Service(h).SetHiddenAsync(h.WallId, slab.Flag, hidden: true);
+
+        await h.BoulderService.ReviseBoulderAsync(
+            boulder.Id, null, null, null, null, null, null, false, styles: slab.Flag | BoulderStyle.Power);
+        await h.BoulderService.SetBoulderStyleAsync(boulder.Id, slab.Flag, on: true);
+        var variant = await h.BoulderService.CreateBoulderAsync(
+            h.WallId, "V", null, [new BoulderHoldInput(holds[0].Id)], styles: slab.Flag, variantOfBoulderId: boulder.Id);
+
+        await using var db = h.CreateContext();
+        Assert.Equal(slab.Flag | BoulderStyle.Power, (await db.Boulders.SingleAsync(b => b.Id == boulder.Id)).Styles);
+        Assert.Equal(slab.Flag, (await db.Boulders.SingleAsync(b => b.Id == variant.Id)).Styles);
     }
 
     [Fact]
@@ -81,7 +156,7 @@ public sealed class WallStyleServiceTests
         await h.SeedWallAsync(holdCount: 1);
         var member = await h.AddMemberAsync("member@test", WallRole.Member);
 
-        await Assert.ThrowsAnyAsync<Exception>(() => Service(h, kiosk: true).AddAsync(h.WallId, "Slab"));
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => Service(h, kiosk: true).AddAsync(h.WallId, "Slab"));
         h.ActingUser = member;
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Service(h).AddAsync(h.WallId, "Slab"));
 
