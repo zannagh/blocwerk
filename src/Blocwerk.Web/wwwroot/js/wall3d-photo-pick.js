@@ -20,7 +20,8 @@ export function createPhoto(ctx, body) {
         : view.meshUrl && !view.splatUrl ? gltfMesh(view.meshUrl) : null;
     const splat = !meshLoad || view.scanMesh ? createPhotoReal(ctx) : null;
     if (!meshLoad) return splat;
-    const mesh = createMeshReal({ ...ctx, load: meshLoad, facetParts: [...ctx.facetParts, body.group] });
+    const cancelled = () => new PhotoRealCancelledError();
+    const mesh = createMeshReal({ ...ctx, load: meshLoad, facetParts: [...ctx.facetParts, body.group], cancelled });
     if (splat && !splat.available) splat.dispose();
-    return withFallback(mesh, splat?.available ? splat : null, { cancelled: () => new PhotoRealCancelledError() });
+    return withFallback(mesh, splat?.available ? splat : null, { cancelled });
 }

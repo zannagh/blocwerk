@@ -3,8 +3,8 @@
 
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Assets.Resolution;
-using Blocwerk.Core.Entities;
 using Blocwerk.Core.Capture;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services.PanelCrop;
 using Blocwerk.Core.Services.ScanView;
 using Microsoft.EntityFrameworkCore;
