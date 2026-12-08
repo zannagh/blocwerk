@@ -35,6 +35,7 @@ internal static partial class ApiDocsData
                 + "an earlier send still saves an added hold, or 500 for an unexpected failure) with { message, saved: { savedIds, "
                 + "updated, markedChanged, deleted, alreadyGone, retired } }, what stays saved. Resending the same batch is safe even "
                 + "when no answer came: every added hold needs a clientId, and a clientId already saved gets its saved id back "
-                + "instead of a second hold; a deleted id that is no live hold of the panel counts as done."),
+                + "instead of a second hold; a deleted id that no hold has any more counts as done, one that is still another panel's or "
+                + "wall's hold is 400 with nothing written."),
     ];
 }
