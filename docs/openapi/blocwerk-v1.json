@@ -10538,86 +10538,6 @@
         ]
       }
     },
-    "/api/walls/{wallId}/duplicate-holds/{holdId}/{otherId}/crop": {
-      "get": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "wallId",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "holdId",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "otherId",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "tags": [
-          "WallDuplicateHoldCropEndpoint"
-        ]
-      }
-    },
-    "/api/walls/{wallId}/enhancement/items/{itemId}/crop": {
-      "get": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "wallId",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "itemId",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "side",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        },
-        "tags": [
-          "WallEnhancementCropEndpoint"
-        ]
-      }
-    },
     "/api/walls/{wallId}/feed/stream": {
       "get": {
         "parameters": [
@@ -14901,12 +14821,6 @@
     },
     {
       "name": "WallRefreshReviewCropEndpoint"
-    },
-    {
-      "name": "WallDuplicateHoldCropEndpoint"
-    },
-    {
-      "name": "WallEnhancementCropEndpoint"
     },
     {
       "name": "WallLookOverCropEndpoint"
