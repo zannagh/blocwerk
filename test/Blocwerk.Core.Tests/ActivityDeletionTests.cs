@@ -20,6 +20,8 @@ namespace Blocwerk.Core.Tests;
 /// <summary>Deleting a whole activity: its owner only, everything logged in it, and nothing else.</summary>
 public sealed class ActivityDeletionTests
 {
+    private static readonly int[] OneOfEach = [1, 1, 1, 1, 1, 1, 1];
+
     [Fact]
     public async Task TheOwner_DeletesEverythingLoggedInIt_AndNothingElse()
     {
@@ -32,8 +34,8 @@ public sealed class ActivityDeletionTests
 
         Assert.True(await Service(h, h.Owner).DeleteAsync(doomed));
 
-        Assert.Equal([1, 1, 1, 1, 1, 1, 1], await RowsOfAsync(h, h.Owner.Id));
-        Assert.Equal([1, 1, 1, 1, 1, 1, 1], await RowsOfAsync(h, other.Id));
+        Assert.Equal(OneOfEach, await RowsOfAsync(h, h.Owner.Id));
+        Assert.Equal(OneOfEach, await RowsOfAsync(h, other.Id));
         await using var db = h.CreateContext();
         Assert.Equal(kept, (await db.Activities.SingleAsync(a => a.UserId == h.Owner.Id)).Id);
 
@@ -78,7 +80,7 @@ public sealed class ActivityDeletionTests
         // The wall's owner is no exception.
         Assert.False(await Service(h, h.Owner).DeleteAsync(theirs));
         Assert.False(await Service(h, h.Owner).DeleteAsync(Guid.NewGuid()));
-        Assert.Equal([1, 1, 1, 1, 1, 1, 1], await RowsOfAsync(h, other.Id));
+        Assert.Equal(OneOfEach, await RowsOfAsync(h, other.Id));
     }
 
     [Fact]
@@ -95,7 +97,7 @@ public sealed class ActivityDeletionTests
         }
 
         await Assert.ThrowsAsync<GuestReadOnlyException>(() => Service(h, guest).DeleteAsync(activity));
-        Assert.Equal([1, 1, 1, 1, 1, 1, 1], await RowsOfAsync(h, guest.Id));
+        Assert.Equal(OneOfEach, await RowsOfAsync(h, guest.Id));
     }
 
     [Fact]
@@ -109,7 +111,7 @@ public sealed class ActivityDeletionTests
             h.DbContextFactory, MeProfileControllerTests.RealCurrentUser(h, h.Owner), NullLogger<ActivityDeletionService>.Instance, kiosk);
 
         Assert.False(await service.DeleteAsync(doomed));
-        Assert.Equal([1, 1, 1, 1, 1, 1, 1], await RowsOfAsync(h, h.Owner.Id));
+        Assert.Equal(OneOfEach, await RowsOfAsync(h, h.Owner.Id));
     }
 
     [Fact]
