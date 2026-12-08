@@ -93,7 +93,7 @@
                     ? BoulderHoldColors.FillFor(selection!.Type, selection.Usage)
                     : isColorFoot ? BoulderHoldColors.ColorRuleFill(0.45) : "rgba(255,255,255,0.15)";
                 var strokeColor = isSelected
-                    ? BoulderHoldColors.Stroke(selection!.Type)
+                    ? BoulderHoldColors.Outline(selection!.Type, selection.Usage)
                     : isColorFoot ? BoulderHoldColors.Foot : "rgba(255,255,255,0.4)";
                 var sw = isSelected || isColorFoot ? "0.4" : "0.2";
                 var dash = hold.IsVirtual ? "0.6 0.4" : string.Empty;
@@ -358,7 +358,7 @@
     {
         if (SelectedEntryFor(hold.Id) is { } selection)
         {
-            return BoulderHoldColors.Stroke(selection.Type);
+            return BoulderHoldColors.Outline(selection.Type, selection.Usage);
         }
 
         return string.IsNullOrEmpty(hold.Color) ? "var(--accent)" : HoldPalette.Hex(hold.Color);
