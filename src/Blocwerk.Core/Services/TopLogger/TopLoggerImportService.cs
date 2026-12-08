@@ -101,6 +101,12 @@ public sealed partial class TopLoggerImportService : ITopLoggerImportService
                     logger,
                     cancellationToken)
                 .ConfigureAwait(false);
+
+            // Everything imported goes, so what was deleted one by one is forgotten too.
+            await db.DeletedExternalAscents
+                .Where(a => a.UserId == userId && a.Source == ExternalSource.TopLogger)
+                .ExecuteDeleteAsync(cancellationToken)
+                .ConfigureAwait(false);
         }
 
         await db.TopLoggerConnections

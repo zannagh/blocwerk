@@ -119,6 +119,8 @@ public partial class BlocwerkDbContext : DbContext
 
     public DbSet<ExternalAscent> ExternalAscents => Set<ExternalAscent>();
 
+    public DbSet<DeletedExternalAscent> DeletedExternalAscents => Set<DeletedExternalAscent>();
+
     public DbSet<UserGradeMapping> UserGradeMappings => Set<UserGradeMapping>();
 
     public DbSet<GymGradePoint> GymGradePoints => Set<GymGradePoint>();
@@ -297,6 +299,15 @@ public partial class BlocwerkDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(a => a.ActivityId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<DeletedExternalAscent>(entity =>
+        {
+            entity.HasKey(a => new { a.UserId, a.Source, a.ExternalId });
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(a => a.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<UserGradeMapping>(entity =>

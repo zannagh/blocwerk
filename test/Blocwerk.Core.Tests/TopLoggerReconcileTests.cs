@@ -105,6 +105,30 @@ public class TopLoggerReconcileTests
         Assert.Equal(10, await CountAscentsAsync(harness));
     }
 
+    [Fact]
+    public async Task Sync_DoesNotBringBack_AnActivityTheUserDeleted()
+    {
+        using var harness = new WallTestHarness();
+        await harness.SeedWallAsync();
+        var day = new DateTimeOffset(2026, 9, 5, 12, 0, 0, TimeSpan.Zero);
+        await SeedConnectionAsync(harness, lastSyncAt: day);
+        var service = CreateService(harness, FakeClientForSession(day, ticksInSession: 3));
+        await service.SyncAsync(harness.Owner.Id);
+        Guid activityId;
+        await using (var db = harness.CreateContext())
+        {
+            activityId = (await db.Activities.SingleAsync()).Id;
+        }
+
+        Assert.True(await ActivityDeletionScenario.Service(harness, harness.Owner).DeleteAsync(activityId));
+        var again = await service.SyncAsync(harness.Owner.Id);
+
+        Assert.Equal((0, 3), (again.Imported, again.Skipped));
+        Assert.Equal(0, await CountAscentsAsync(harness));
+        await using var after = harness.CreateContext();
+        Assert.False(await after.Activities.AnyAsync());
+    }
+
     private static ITopLoggerApiClient FakeClientForSession(DateTimeOffset day, int ticksInSession)
     {
         var apiClient = Substitute.For<ITopLoggerApiClient>();
