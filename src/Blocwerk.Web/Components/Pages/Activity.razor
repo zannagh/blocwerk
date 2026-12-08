@@ -7,6 +7,7 @@
 @inject SessionState SessionState
 @inject NavigationManager Navigation
 @inject IActivityDeletionService ActivityDeletion
+@inject ILogger<Blocwerk.Web.Components.Pages.Activity> Logger
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 @using Blocwerk.Core.Access
 @using Blocwerk.Core.Services.Activities
@@ -489,6 +490,14 @@
         catch (GuestReadOnlyException)
         {
             _deleteNotice = "Not deleted: it holds climbs on a wall where you are a guest, which is read-only.";
+            return;
+        }
+        catch (Exception ex)
+        {
+            // Nothing was removed from the list, so the row stays. No reload: whatever failed may fail it too.
+            Logger.LogError(ex, "Deleting activity {ActivityId} from the activity page failed", id);
+            _deleteNotice = "The activity could not be deleted. Please try again.";
+            return;
         }
 
         await ReloadAsync();

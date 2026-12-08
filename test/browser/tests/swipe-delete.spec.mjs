@@ -89,6 +89,24 @@ test('the keyboard reaches the bin, which opens the row while focused', async ({
     await confirmAndExpectGone(page, href);
 });
 
+// The recent rows sit on the first page of a carousel, which a finger moving left would otherwise turn.
+test('inside a horizontal scroller a leftward drag is the row\'s, and the scroller stays', async ({ page, world, browserName }) => {
+    test.skip(browserName !== 'chromium', 'real touch input needs the Chromium protocol');
+    await logPullups(page, world.users.carol);
+    await page.goto('/activity');
+    await page.waitForFunction(() => !!document.querySelector('.wall-carousel:not(.carousel-pending)')?._bwCarousel);
+    const row = page.locator('.wall-carousel > .wall-page').first().locator('.swipe-delete').first();
+    await row.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    const scrollLeft = () => page.locator('.wall-carousel').evaluate(el => el.scrollLeft);
+    expect(await scrollLeft()).toBe(0);
+
+    await dragLeft(page, row);
+
+    expect(await scrollLeft()).toBe(0);
+    await expect(row).toHaveAttribute('data-open', '');
+});
+
 test('a tap on a closed row still opens the activity', async ({ page, world }) => {
     await logPullups(page, world.users.carol);
     const row = await openList(page);

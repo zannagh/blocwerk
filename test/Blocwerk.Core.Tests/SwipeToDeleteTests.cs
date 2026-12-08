@@ -28,11 +28,13 @@ public sealed class SwipeToDeleteTests
     }
 
     [Fact]
-    public async Task Disabled_ShowsTheRowAlone()
+    public async Task Disabled_KeepsTheRowsElements_WithoutTheButton()
     {
         var html = await RenderAsync(disabled: true);
 
-        Assert.Equal("<span>the row</span>", html.Trim());
+        Assert.Contains("is-disabled", html);
+        Assert.Contains("<span>the row</span>", html);
+        Assert.DoesNotContain("<button", html);
     }
 
     private static async Task<string> RenderAsync(bool disabled)

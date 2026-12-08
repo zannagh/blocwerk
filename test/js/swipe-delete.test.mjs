@@ -2,6 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+// The edge of the screen is edge-swipe.js's, loaded here as the page loads it.
+const window = {};
+vm.runInNewContext(readFileSync(new URL('../../src/Blocwerk.Web/wwwroot/js/edge-swipe.js', import.meta.url), 'utf8'), { window });
+globalThis.bwEdgeSwipe = window.bwEdgeSwipe;
 
 const source = readFileSync(new URL('../../src/Blocwerk.Web/wwwroot/js/swipe-delete.js', import.meta.url), 'utf8');
 const { BIN_PX, axisOf, offsetFor, settlesOpen, attach } =
@@ -104,9 +110,10 @@ test('scrolling, a drag right on a closed row and a touch at the screen edge are
     assert.equal(r.open(), false);
 });
 
-test('a long press or right click opens it, the Delete key presses the bin, a touch elsewhere closes it', () => {
+test('a long press opens it, the Delete key presses the bin, a touch elsewhere closes it', () => {
     const r = row();
-    assert.equal(r.send('contextmenu').prevented, true);
+    r.send('pointerdown', { clientX: 200 });
+    assert.equal(r.send('contextmenu', { pointerType: undefined }).prevented, true);
     assert.deepEqual([r.open(), r.bin.focused], [true, true]);
     r.doc.listeners.pointerdown({ target: r.bin });
     assert.equal(r.open(), true);
@@ -116,8 +123,31 @@ test('a long press or right click opens it, the Delete key presses the bin, a to
     assert.equal(r.bin.clicks, 1);
 });
 
-test('dispose takes every listener off', () => {
+test('a right click and the menu key keep the browser\'s own menu', () => {
     const r = row();
+    r.send('pointerdown', { clientX: 200, button: 2, pointerType: 'mouse' });
+    assert.equal(r.send('contextmenu', { pointerType: 'mouse' }).prevented, false);
+    assert.equal(r.send('contextmenu', { pointerType: undefined }).prevented, false);
+    r.send('pointerdown', { clientX: 200 });
+    r.send('keydown', { key: 'ContextMenu' });
+    assert.equal(r.send('contextmenu', { pointerType: '' }).prevented, false);
+    assert.equal(r.open(), false);
+});
+
+test('an open row closes when anything scrolls and when dragged up or down', () => {
+    const r = row();
+    r.drag(300, 200);
+    r.doc.listeners.scroll({ target: r.doc });
+    assert.equal(r.open(), false);
+    r.drag(300, 200);
+    r.send('pointerdown', { clientX: 200 });
+    r.send('pointermove', { clientX: 202, clientY: 160 });
+    assert.equal(r.open(), false);
+});
+
+test('dispose takes every listener off and closes the row', () => {
+    const r = row();
+    r.drag(300, 200);
     r.gesture.dispose();
-    assert.deepEqual([Object.keys(r.content.listeners), Object.keys(r.doc.listeners)], [[], []]);
+    assert.deepEqual([Object.keys(r.content.listeners), Object.keys(r.doc.listeners), r.open()], [[], [], false]);
 });

@@ -164,6 +164,7 @@
         }
     }
 
+    // edgeOf is also what list rows use (swipe-delete.js) to leave these touches alone.
     window.bwEdgeSwipe = { browserSwipes, edgeOf, commits };
 
     if (typeof document !== 'undefined') {

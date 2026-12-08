@@ -3,17 +3,17 @@
 /* The row's own spacing would leave a red strip under it. */
 .swipe-delete-content > ::deep * { margin-bottom: 0; -webkit-user-drag: none; }
 
-/* Vertical scrolling stays with the browser. Where directions are understood (not Safari), so does a finger moving
-   right over a closed row, which a carousel around the list then pages with. */
+/* Vertical scrolling stays with the browser; every sideways drag is the row's, also inside a horizontal scroller such as
+   a carousel, which the browser would otherwise pan before the row could claim the drag. */
 .swipe-delete-content {
     position: relative; z-index: 1; background: var(--bg-surface); border-radius: var(--r-md);
     touch-action: pan-y;
-    touch-action: pan-y pan-left;
     -webkit-touch-callout: none;
     transition: transform 180ms ease-out;
 }
 
-.swipe-delete[data-open] .swipe-delete-content { touch-action: pan-y; transform: translateX(-72px); }
+.swipe-delete[data-open] .swipe-delete-content { transform: translateX(-72px); }
+.swipe-delete.is-disabled .swipe-delete-content { touch-action: auto; -webkit-touch-callout: default; }
 .swipe-delete:has(.swipe-delete-bin:focus-visible) .swipe-delete-content { transform: translateX(-72px); }
 .swipe-delete[data-dragging] .swipe-delete-content { transition: none; user-select: none; -webkit-user-select: none; }
 
