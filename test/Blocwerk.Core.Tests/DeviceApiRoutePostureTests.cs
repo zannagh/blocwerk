@@ -87,7 +87,6 @@ public sealed class DeviceApiRoutePostureTests
         ("DELETE", "api/v1/walls/{wallId:guid}/scans/{scanId:guid}"),
         ("DELETE", "api/v1/walls/{wallId:guid}"),
         ("GET", "api/v1/walls/{wallId:guid}/runners"),
-        ("POST", "api/v1/walls/{wallId:guid}/runners"),
         ("PUT", "api/v1/walls/{wallId:guid}/runners/{runnerId:guid}/approval"),
         ("DELETE", "api/v1/runners/{runnerId:guid}"),
         ("PUT", "api/v1/runners/{runnerId:guid}/shared"),

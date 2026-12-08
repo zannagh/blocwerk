@@ -4,7 +4,6 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
-using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Runners;
 using Microsoft.AspNetCore.Authorization;
@@ -15,9 +14,10 @@ namespace Blocwerk.Web.Controllers;
 
 /// <summary>
 /// The wall page's "3D runners" card for the companion app, through the card's own calls on <see cref="IGpuRunnerService"/>:
-/// the runners that can serve the wall with their state and job, the wall's GPU jobs, creating a runner (its key and run
-/// commands are in that answer only), and approving or withdrawing another admin's shared runner for the wall.
-/// The runner's own settings (revoke, sharing, the walls it serves) are <see cref="DeviceRunnersController"/>.
+/// the runners that can serve the wall with their state and job, the wall's GPU jobs, and approving or withdrawing another
+/// admin's shared runner for the wall. The runner's own settings (revoke, sharing, the walls it serves) are
+/// <see cref="DeviceRunnersController"/>. Creating a runner is not here on purpose: it mints a runner key that would outlive
+/// revoking the phone's device key, so runners are created on the web only.
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. Members only: anyone else (and an unknown wall) gets a bare 404, a member who
@@ -32,8 +32,7 @@ namespace Blocwerk.Web.Controllers;
 public sealed class DeviceWallRunnersController(
     IGpuRunnerService runners,
     IDbContextFactory<BlocwerkDbContext> contexts,
-    ICurrentUserService currentUser,
-    BlocwerkSettings settings) : ControllerBase
+    ICurrentUserService currentUser) : ControllerBase
 {
     /// <summary>The card: whether runners are on, the runners that can serve the wall, and the wall's GPU jobs.</summary>
     [HttpGet]
@@ -48,29 +47,6 @@ public sealed class DeviceWallRunnersController(
                 runners.CanChangeRunners,
                 await runners.ListForWallAsync(wallId),
                 await runners.ListJobsForWallAsync(wallId)));
-
-    /// <summary>Creates a runner serving this wall and the caller's other walls. The key is shown in this answer only.</summary>
-    [HttpPost]
-    [DeviceKeyWriteRateLimit]
-    [ProducesResponseType<DeviceRunnerCreatedResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
-    public Task<ActionResult<DeviceRunnerCreatedResponse>> Create(Guid wallId, [FromBody] DeviceRunnerCreateRequest? body, CancellationToken ct)
-    {
-        if (body?.Name is not { } name || string.IsNullOrWhiteSpace(name))
-        {
-            return Task.FromResult<ActionResult<DeviceRunnerCreatedResponse>>(
-                BadRequest(new ApiErrorResponse("Send the runner's name.")));
-        }
-
-        return ForMemberAsync<DeviceRunnerCreatedResponse>(wallId, ct, async () =>
-        {
-            var created = await runners.CreateAsync(wallId, name);
-            return DeviceRunnerCreatedResponse.From(created, PublicBaseUrl.Of(settings, Request));
-        });
-    }
 
     /// <summary>Approves (or withdraws) another admin's shared runner for this wall; the wall's photos then go to it.</summary>
     [HttpPut("{runnerId:guid}/approval")]

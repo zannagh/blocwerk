@@ -1,13 +1,15 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Blocwerk.Core.Configuration;
+using Blocwerk.Authentication.Authorization;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Runners;
 using Blocwerk.Web.Controllers;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -15,13 +17,13 @@ namespace Blocwerk.Core.Tests;
 
 /// <summary>
 /// The wall page's "3D runners" card for the companion app (<c>/api/v1/walls/{w}/runners</c>) and a runner's own settings
-/// (<c>/api/v1/runners/{id}</c>): wall admins list, create and approve; members and guests get 403, other accounts 404;
+/// (<c>/api/v1/runners/{id}</c>): wall admins list and approve (creating is web only); members and guests get 403, other accounts 404;
 /// the runner's owner revokes it and picks its walls; sharing is for installation administrators.
 /// </summary>
 public sealed class DeviceRunnersControllerTests
 {
     [Fact]
-    public async Task TheOwner_ListsTheCard_AndCreatesARunner_WithItsKeyAndCommandsOnce()
+    public async Task TheOwner_ListsTheCard()
     {
         using var h = new WallTestHarness();
         using var f = await RunnerFixture.CreateAsync(h);
@@ -31,13 +33,36 @@ public sealed class DeviceRunnersControllerTests
         Assert.True(card.Enabled);
         Assert.True(card.CanChangeRunners);
         Assert.Equal(["gpu"], card.Runners.Select(r => r.Name));
+    }
 
-        var created = Ok(await Wall(f).Create(h.WallId, new DeviceRunnerCreateRequest { Name = "pc" }, default));
-        Assert.Equal("pc", created.Runner.Name);
-        Assert.StartsWith(GpuRunner.TokenPrefix, created.Key);
-        Assert.Equal($"BWR_KEY={created.Key}", created.EnvLine);
-        Assert.Contains("--server https://blocwerk.test", created.CudaCommand);
-        Assert.Equal(["gpu", "pc"], Ok(await Wall(f).List(h.WallId, default)).Runners.Select(r => r.Name).Order());
+    /// <summary>
+    /// A runner key outlives the device key that would mint it, so a stolen phone must not be able to make one: no route of
+    /// the device API creates a runner, and no device-key route answers with a runner key.
+    /// </summary>
+    [Fact]
+    public void NoDeviceKeyRoute_CreatesARunner()
+    {
+        var deviceRunnerRoutes = ApiSurfaceAuthorizationTests.AllEndpoints()
+            .Where(e => e.Metadata.GetMetadata<IAuthorizeData>()?.Policy == BlocwerkPolicies.DeviceApiKey)
+            .Where(e => e.RoutePattern.RawText!.Contains("runners", StringComparison.Ordinal))
+            .Select(e => $"{string.Join(",", e.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods)} {e.RoutePattern.RawText}")
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.Equal(
+            new[]
+            {
+                "DELETE api/v1/runners/{runnerId:guid}",
+                "GET api/v1/runners/{runnerId:guid}/walls",
+                "GET api/v1/walls/{wallId:guid}/runners",
+                "PUT api/v1/runners/{runnerId:guid}/shared",
+                "PUT api/v1/runners/{runnerId:guid}/walls/{wallId:guid}",
+                "PUT api/v1/walls/{wallId:guid}/runners/{runnerId:guid}/approval",
+            },
+            deviceRunnerRoutes);
+        Assert.DoesNotContain(
+            typeof(DeviceWallRunnersController).Assembly.GetTypes().Where(t => t.Namespace == typeof(DeviceWallRunnersController).Namespace),
+            t => t.GetProperties().Any(p => p.PropertyType == typeof(GpuRunnerCreated)));
     }
 
     [Fact]
@@ -62,7 +87,6 @@ public sealed class DeviceRunnersControllerTests
         h.ActingUser = await h.AddMemberAsync($"{role}@test", role);
 
         Refused((await Wall(f).List(h.WallId, default)).Result, 403);
-        Refused((await Wall(f).Create(h.WallId, new DeviceRunnerCreateRequest { Name = "pc" }, default)).Result, 403);
         Refused(await Wall(f).SetApproval(h.WallId, runner.Id, new DeviceRunnerFlagRequest { Value = true }, default), 403);
         Refused(await Runner(f).Revoke(runner.Id), 403);
     }
@@ -77,7 +101,6 @@ public sealed class DeviceRunnersControllerTests
 
         Assert.IsType<NotFoundResult>(unknown.Result);
         Assert.IsType<NotFoundResult>((await Wall(f).List(h.WallId, default)).Result);
-        Assert.IsType<NotFoundResult>((await Wall(f).Create(h.WallId, new DeviceRunnerCreateRequest { Name = "pc" }, default)).Result);
         Assert.IsType<NotFoundResult>(await Wall(f).SetApproval(h.WallId, Guid.NewGuid(), new DeviceRunnerFlagRequest { Value = true }, default));
     }
 
@@ -87,7 +110,6 @@ public sealed class DeviceRunnersControllerTests
         using var h = new WallTestHarness();
         using var f = await RunnerFixture.CreateAsync(h);
 
-        Refused((await Wall(f).Create(h.WallId, new DeviceRunnerCreateRequest { Name = " " }, default)).Result, 400);
         Refused(await Wall(f).SetApproval(h.WallId, Guid.NewGuid(), new DeviceRunnerFlagRequest(), default), 400);
         Refused(await Runner(f).SetShared(Guid.NewGuid(), null), 400);
         Refused((await Runner(f).SetServesWall(Guid.NewGuid(), h.WallId, new DeviceRunnerFlagRequest())).Result, 400);
@@ -179,7 +201,7 @@ public sealed class DeviceRunnersControllerTests
         new(f.Harness.DbContextFactory, f.Harness.CurrentUser, f.Queue, NullLogger<GpuRunnerService>.Instance, null);
 
     private static DeviceWallRunnersController Wall(RunnerFixture f) =>
-        new(Service(f), f.Harness.DbContextFactory, f.Harness.CurrentUser, new BlocwerkSettings()) { ControllerContext = DeviceContext() };
+        new(Service(f), f.Harness.DbContextFactory, f.Harness.CurrentUser) { ControllerContext = DeviceContext() };
 
     private static DeviceRunnersController Runner(RunnerFixture f) => new(Service(f)) { ControllerContext = DeviceContext() };
 

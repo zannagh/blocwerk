@@ -20,13 +20,8 @@ internal static partial class ApiDocsData
             null,
             "{\n  \"enabled\": true,\n  \"canChangeRunners\": true,\n  \"runners\": [ { \"id\": \"<guid>\", \"name\": \"Gaming PC\", \"isOnline\": true, … } ],"
                 + "\n  \"jobs\": [ { \"id\": \"<guid>\", \"status\": \"Queued\", \"progress\": 0, … } ]\n}",
-            "Device key only. Wall admins; members 403, anyone else 404."),
-        new("POST", "/api/v1/walls/{wallId}/runners", "Create a runner serving this wall and your other walls. Its key is shown once.",
-            [WallParam],
-            "{\n  \"name\": \"Gaming PC\"\n}",
-            "{\n  \"runner\": { … },\n  \"key\": \"bwr_…\",\n  \"envLine\": \"BWR_KEY=bwr_…\",\n  \"cudaCommand\": \"…\","
-                + "\n  \"vulkanCommand\": \"…\",\n  \"nativeCommand\": \"…\"\n}",
-            "Device key only; per-key write limit. Wall admins; members 403, anyone else 404. 400 for an empty name or when runners are off."),
+            "Device key only. Wall admins; members 403, anyone else 404. Runners are created on the web only (a runner key "
+                + "must not be minted by a device key it would outlive)."),
         new("PUT", "/api/v1/walls/{wallId}/runners/{runnerId}/approval", "Approve another admin's shared runner for this wall, or withdraw it.",
             [WallParam, RunnerParam],
             "{\n  \"value\": true\n}",
