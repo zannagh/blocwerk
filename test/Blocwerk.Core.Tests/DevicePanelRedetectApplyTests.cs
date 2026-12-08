@@ -84,4 +84,22 @@ public sealed class DevicePanelRedetectApplyTests
             Refused(await Controller(f, store, runner).Apply(f.Harness.WallId, f.PanelId, planId, None, default), 409, PanelRedetectService.Busy);
         }
     }
+
+    /// <summary>Through the production planner: a plan whose panel lost its photo since is refused with why, not applied as nothing.</summary>
+    [Fact]
+    public async Task APanelWhosePhotoWasRemovedSinceThePlan_Is409_WithWhy()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        RedetectRun.Detects(f.Harness, new DetectedHold(0.2, 0.2, 0.02, "blue", 0.95));
+        var (store, runner) = Real(f);
+        var planId = Value<DeviceRedetectStateResponse>(await Controller(f, store, runner).Start(f.Harness.WallId, f.PanelId, default), 202).PlanId;
+        await store.Find(planId, f.Harness.Owner.Id, f.Harness.WallId, f.PanelId)!.Done;
+        await using (var db = f.Harness.CreateContext())
+        {
+            await db.WallPanels.Where(p => p.Id == f.PanelId).ExecuteUpdateAsync(u => u.SetProperty(p => p.Photo, (byte[]?)null));
+        }
+
+        Refused(await Controller(f, store, runner).Apply(f.Harness.WallId, f.PanelId, planId, None, default), 409, PanelRedetectService.PanelNotLive);
+    }
 }

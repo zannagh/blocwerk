@@ -1,6 +1,11 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Text.Json.Serialization.Metadata;
 using Blocwerk.Authentication.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
+using Microsoft.OpenApi;
 
 namespace Blocwerk.Web;
 
@@ -30,6 +35,11 @@ public static class OpenApiDescription
         services.AddOpenApi(DocumentName, options =>
         {
             options.ShouldInclude = IsDescribed;
+            options.AddSchemaTransformer((schema, context, _) =>
+            {
+                MarkRequired(schema, context.JsonTypeInfo);
+                return Task.CompletedTask;
+            });
             options.AddDocumentTransformer((document, _, _) =>
             {
                 document.Info.Title = "Blocwerk API";
@@ -60,5 +70,19 @@ public static class OpenApiDescription
     {
         var denies = description.ActionDescriptor.EndpointMetadata.OfType<DeniesApiKeyPrincipals>().FirstOrDefault();
         return IsCovered(description.RelativePath) && (denies is null || denies.ExceptDeviceKeys);
+    }
+
+    /// <summary>Lists the <see cref="OpenApiRequiredAttribute"/> properties as required and drops null from their type.</summary>
+    private static void MarkRequired(OpenApiSchema schema, JsonTypeInfo type)
+    {
+        foreach (var property in type.Properties.Where(p => p.AttributeProvider?.IsDefined(typeof(OpenApiRequiredAttribute), true) == true))
+        {
+            schema.Required ??= new HashSet<string>();
+            schema.Required.Add(property.Name);
+            if (schema.Properties?.TryGetValue(property.Name, out var value) == true && value is OpenApiSchema inline)
+            {
+                inline.Type &= ~JsonSchemaType.Null;
+            }
+        }
     }
 }

@@ -113,7 +113,7 @@ public sealed class DevicePanelRedetectController(
     /// <summary>
     /// Applies the accepted proposals of a ready plan (their keys, required: 400 without them) and forgets the plan.
     /// Answers what was done; a proposal whose holds changed since is skipped and named in <c>stale</c>. 404 when the panel
-    /// is gone, 409 while another update holds the wall's holds.
+    /// is gone, 409 while another update holds the wall's holds or when the panel's photo was removed or replaced since.
     /// </summary>
     [HttpPost("{planId:guid}/apply")]
     [DeviceKeyWriteRateLimit]
@@ -153,7 +153,7 @@ public sealed class DevicePanelRedetectController(
             plans.Remove(planId, user.Id);
             return Ok(done);
         }
-        catch (UserFacingException ex) when (ex.Message == PanelRedetectService.Busy)
+        catch (UserFacingException ex) when (ex.Message is PanelRedetectService.Busy or PanelRedetectService.PanelNotLive)
         {
             return Conflict(new ApiErrorResponse(ex.Message));
         }
