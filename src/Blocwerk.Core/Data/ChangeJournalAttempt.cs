@@ -44,16 +44,19 @@ internal sealed class ChangeJournalAttempt
         }
 
         Last.Remove(context);
+        var batchRowDropped = false;
         foreach (var row in attempt.added)
         {
             var entry = context.Entry(row);
             if (entry.State == EntityState.Added)
             {
                 entry.State = EntityState.Detached;
+                batchRowDropped |= ReferenceEquals(row, attempt.batchRow);
             }
         }
 
-        if (attempt.batchRow is not null && attempt.scope is not null && context.Entry(attempt.batchRow).State == EntityState.Detached)
+        // Only a batch row this discard took away is made again; one that was saved (or never tracked here) stays as it is.
+        if (batchRowDropped && attempt.scope is not null)
         {
             attempt.scope.BatchRowCreated = false;
         }

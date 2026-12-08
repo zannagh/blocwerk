@@ -148,8 +148,10 @@ public sealed class DevicePanelHoldUpdateConcurrencyTests
         Assert.Equal(("blue", "Crimp", HoldMaterial.PE), (hold.Color, hold.Name, hold.Material)); // the other edit's columns stay
     }
 
-    [Fact]
-    public async Task AHoldDeletedWhileItsSaveIsOnItsWay_IsGone_Not409()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AHoldDeletedWhileItsSaveIsOnItsWay_IsGone_Not409(bool withRevision)
     {
         using var f = new PanelCropFixture();
         await f.SeedAsync();
@@ -161,7 +163,8 @@ public sealed class DevicePanelHoldUpdateConcurrencyTests
             await db.SaveChangesAsync();
         });
 
-        var gone = Value<DevicePanelHoldBatchFailed>(await api.Save(f.Harness.WallId, f.PanelId, Batch(Recolour(f, revision, "blue")), default), 404);
+        var body = withRevision ? Recolour(f, revision, "blue") : $$"""{ "id": "{{f.Centre.Id}}", "keepAbsent": true, "color": "blue" }""";
+        var gone = Value<DevicePanelHoldBatchFailed>(await api.Save(f.Harness.WallId, f.PanelId, Batch(body), default), 404);
 
         Assert.Equal(DevicePanelHoldsController.HoldGone, gone.Message);
         Assert.Empty(gone.Saved.Stale);
