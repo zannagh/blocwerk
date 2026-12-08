@@ -14,6 +14,16 @@ internal static class HealthDataRemoval
     public static Task RemoveAllAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct = default) =>
         RemoveAsync(db.Activities.Where(a => a.UserId == userId), ct);
 
+    /// <summary>
+    /// Before a merge: the source's Health times that overlap one of the target's would count one workout twice in the
+    /// merged account, so the target's stay and the source's go, with their Health rating.
+    /// </summary>
+    public static Task RemoveOverlapsAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId, CancellationToken ct = default) =>
+        RemoveAsync(
+            db.Activities.Where(a => a.UserId == sourceUserId && a.HealthStart != null
+                && db.Activities.Any(t => t.UserId == targetUserId && t.HealthStart < a.HealthEnd && t.HealthEnd > a.HealthStart)),
+            ct);
+
     public static async Task RemoveAsync(IQueryable<Activity> activities, CancellationToken ct = default)
     {
         await activities.Where(a => a.HealthStart != null)

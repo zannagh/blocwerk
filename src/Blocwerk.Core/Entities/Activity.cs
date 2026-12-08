@@ -71,8 +71,15 @@ public class Activity
     /// <summary>How hard it felt, 1 to 10 (see <see cref="Helpers.EffortScale"/>). Null when not rated.</summary>
     public int? Effort { get; set; }
 
-    /// <summary>Where <see cref="Effort"/> came from; null exactly when it is.</summary>
+    /// <summary>
+    /// Where <see cref="Effort"/> came from; null when it never had one. A rating cleared in Blocwerk keeps
+    /// <see cref="ActivityEffortSource.User"/>, so a phone's Health effort does not bring it back. Shown only beside an
+    /// effort (see <see cref="ShownEffortSource"/>).
+    /// </summary>
     public ActivityEffortSource? EffortSource { get; set; }
+
+    /// <summary><see cref="EffortSource"/> as clients see it: null whenever there is no effort.</summary>
+    public static ActivityEffortSource? ShownEffortSource(int? effort, ActivityEffortSource? source) => effort is null ? null : source;
 
     /// <summary>How good it was, 1 to 5 (see <see cref="Helpers.SessionRatingScale"/>). Null when not rated.</summary>
     public int? SessionRating { get; set; }
