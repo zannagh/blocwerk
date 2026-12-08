@@ -18,6 +18,20 @@ public sealed class DevicePanelHoldBatchRequest
     /// <summary>Holds removed; boulders that lose a hold are retired.</summary>
     public IReadOnlyList<Guid>? Deleted { get; set; }
 
+    /// <summary>What repeats in the batch (an id twice in one list, or a clientId twice); null when nothing does.</summary>
+    public string? DuplicateProblem()
+    {
+        var lists = new (string Name, IEnumerable<Guid> Ids)[]
+        {
+            ("added clientId", (Added ?? []).Select(h => h.ClientId)),
+            ("updated", (Updated ?? []).Select(h => h.Id)),
+            ("markedChanged", MarkedChanged ?? []),
+            ("deleted", Deleted ?? []),
+        };
+        var repeated = lists.FirstOrDefault(l => l.Ids.GroupBy(id => id).Any(g => g.Count() > 1));
+        return repeated.Name is null ? null : $"Each id may appear once in {repeated.Name}.";
+    }
+
     /// <summary>Every existing hold the batch names.</summary>
     public IEnumerable<Guid> NamedHoldIds() =>
         (Updated ?? []).Select(h => h.Id).Concat(MarkedChanged ?? []).Concat(Deleted ?? []);

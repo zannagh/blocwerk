@@ -35,10 +35,15 @@ public sealed class DevicePanelHoldsController(
     IWallPanelService panels,
     IWallService walls,
     IDbContextFactory<BlocwerkDbContext> contexts,
-    ICurrentUserService currentUser) : ControllerBase
+    ICurrentUserService currentUser,
+    ApiWriteAudit audit,
+    ILogger<DevicePanelHoldsController> logger) : ControllerBase
 {
     /// <summary>The refusal for a member who may not edit holds.</summary>
     public const string EditorsOnly = "Only the wall's admins and moderators can edit holds.";
+
+    /// <summary>The change journal action a batch is audited as (<c>api:panel-holds.batch key:…</c>).</summary>
+    public const string BatchAction = "panel-holds.batch";
 
     /// <summary>The refusal for a batch that names a hold the panel does not have.</summary>
     public const string UnknownHold = "Every id in updated, markedChanged and deleted must be a live hold of this panel.";
@@ -61,17 +66,20 @@ public sealed class DevicePanelHoldsController(
     }
 
     /// <summary>
-    /// Saves the editor's changes. Answers the new ids of the added holds (by the caller's <c>clientId</c>), the boulders
-    /// the deletions retired, and the panel's holds after the save.
+    /// Saves the editor's changes as one audited journal batch. Answers the new ids of the added holds (by the caller's
+    /// <c>clientId</c>), the boulders the deletions retired, and the panel's holds after the save. The steps are the web's
+    /// separate service calls, not one transaction: when one fails, the answer carries the refusal's status (500 for an
+    /// unexpected failure) with what was saved before it, so a retry sends only the rest and adds nothing twice.
     /// </summary>
     [HttpPost("batch")]
     [DeviceKeyWriteRateLimit]
     [ProducesResponseType<DevicePanelHoldBatchResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<DevicePanelHoldBatchFailed>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<DevicePanelHoldBatchResponse>> Save(
-        Guid wallId, Guid panelId, [FromBody] DevicePanelHoldBatchRequest? body, CancellationToken ct)
+    [ProducesResponseType<DevicePanelHoldBatchFailed>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<DevicePanelHoldBatchFailed>(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Save(Guid wallId, Guid panelId, [FromBody] DevicePanelHoldBatchRequest? body, CancellationToken ct)
     {
         if (body is null)
         {
@@ -83,51 +91,79 @@ public sealed class DevicePanelHoldsController(
             return refused;
         }
 
+        if (body.DuplicateProblem() is { } duplicate)
+        {
+            return BadRequest(new ApiErrorResponse(duplicate));
+        }
+
         var live = (await panels.GetPanelHoldEntitiesAsync(wallId, panelId)).Select(h => h.Id).ToHashSet();
         if (!body.NamedHoldIds().All(live.Contains))
         {
             return BadRequest(new ApiErrorResponse(UnknownHold));
         }
 
-        try
-        {
-            var (saved, retired) = await SaveAsync(wallId, panelId, body);
-            var after = await panels.GetPanelHoldEntitiesAsync(wallId, panelId);
-            return Ok(new DevicePanelHoldBatchResponse(saved, retired, after.Select(DevicePanelHold.From).ToList()));
-        }
-        catch (Exception ex) when (DeviceWallRefusal.FromService(ex) is { } answer)
-        {
-            return (ActionResult)answer;
-        }
+        return await audit.RunAsync(User, wallId, BatchAction, () => SaveAsync(wallId, panelId, body));
     }
 
-    private async Task<(Dictionary<Guid, Guid> Saved, List<RetiredBoulder> Retired)> SaveAsync(
-        Guid wallId, Guid panelId, DevicePanelHoldBatchRequest body)
+    private async Task<IActionResult> SaveAsync(Guid wallId, Guid panelId, DevicePanelHoldBatchRequest body)
     {
-        var saved = new Dictionary<Guid, Guid>();
+        var done = new DevicePanelHoldBatchProgress();
+        try
+        {
+            await ApplyAsync(wallId, panelId, body, done);
+        }
+        catch (Exception ex)
+        {
+            return Failed(ex, wallId, done);
+        }
+
+        var after = await panels.GetPanelHoldEntitiesAsync(wallId, panelId);
+        return Ok(new DevicePanelHoldBatchResponse(done.SavedIds, done.Retired, after.Select(DevicePanelHold.From).ToList()));
+    }
+
+    /// <summary>The web's calls in the web's order, recording each step in <paramref name="done"/> as it lands.</summary>
+    private async Task ApplyAsync(Guid wallId, Guid panelId, DevicePanelHoldBatchRequest body, DevicePanelHoldBatchProgress done)
+    {
         foreach (var hold in body.Added ?? [])
         {
-            saved[hold.ClientId] = await panels.AddPanelHoldAsync(
+            done.SavedIds[hold.ClientId] = await panels.AddPanelHoldAsync(
                 wallId, panelId, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, hold.Material, hold.HandType);
         }
 
         foreach (var hold in body.Updated ?? [])
         {
-            await walls.UpdateHoldAsync(hold.Id, hold.ToEdit(saved));
+            await walls.UpdateHoldAsync(hold.Id, hold.ToEdit(done.SavedIds));
+            done.Updated.Add(hold.Id);
         }
 
         foreach (var holdId in body.MarkedChanged ?? [])
         {
             await walls.MarkHoldModifiedAsync(holdId);
+            done.MarkedChanged.Add(holdId);
         }
 
-        var retired = new List<RetiredBoulder>();
         foreach (var holdId in body.Deleted ?? [])
         {
-            retired.AddRange(await walls.DeleteHoldRetiringAsync(holdId));
+            done.Retired.AddRange(await walls.DeleteHoldRetiringAsync(holdId));
+            done.Deleted.Add(holdId);
+        }
+    }
+
+    /// <summary>A step failed: its refusal (or a 500 for anything unexpected, logged and not echoed) with what was saved.</summary>
+    private ObjectResult Failed(Exception ex, Guid wallId, DevicePanelHoldBatchProgress done)
+    {
+        var (status, message) = DeviceWallRefusal.FromService(ex) switch
+        {
+            ObjectResult { StatusCode: { } code, Value: ApiErrorResponse error } => (code, error.Message),
+            NotFoundResult => (StatusCodes.Status404NotFound, "Not found."),
+            _ => (StatusCodes.Status500InternalServerError, UserFacingException.GenericMessage),
+        };
+        if (status == StatusCodes.Status500InternalServerError)
+        {
+            logger.LogError(ex, "Panel hold batch on wall {WallId} failed after {Saved} additions", wallId, done.SavedIds.Count);
         }
 
-        return (saved, retired);
+        return StatusCode(status, new DevicePanelHoldBatchFailed(message, done));
     }
 
     /// <summary>404 for anyone who is not a member, 403 for a member who may not edit holds; null for an editor.</summary>
