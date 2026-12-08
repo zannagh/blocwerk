@@ -15037,6 +15037,45 @@
       }
     },
     "/api/walls/{wallId}/scans/{scanId}/files/{name}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "scanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "How many bytes of one file the server holds, so a broken upload goes on from there: `{scanId, name, bytes,\nreceivedBytes, status}`, status `missing`, `partial` or `received`. Never changes a file.",
+        "tags": [
+          "WallScanEndpoints"
+        ]
+      },
       "put": {
         "parameters": [
           {
@@ -15071,6 +15110,7 @@
             "description": "OK"
           }
         },
+        "summary": "One file in one request, or with `Content-Range: bytes start-end/total` one chunk of it, which then needs\n`X-Chunk-SHA256`, the chunk's own hash. A range that cannot be read is 400.",
         "tags": [
           "WallScanEndpoints"
         ]
