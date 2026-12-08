@@ -19,6 +19,8 @@ Modes:
 
 The list is a comma-separated string of **user ids** (the last part of a profile address, `/profile/{id}`). An entry that is not a user id **stops the app from starting**, and so does an unknown mode. A change takes effect after a restart.
 
+A stored connection can always be removed from the profile tab, also while it needs new tokens.
+
 ## What a refused account gets
 
 - No TopLogger tab on the profile; `/profile?tab=toplogger` opens the default screen. Except with a stored connection: then the tab says the import is off on this instance and offers only **Disconnect**, with the option to delete the imported ascents.
