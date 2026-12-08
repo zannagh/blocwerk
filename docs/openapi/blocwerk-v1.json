@@ -5169,7 +5169,7 @@
             "description": "OK"
           }
         },
-        "summary": "The key's owner: id, name, e-mail, avatar link (null without one) and the key's own name.",
+        "summary": "The key's owner: id, name, e-mail, avatar link (null without one), the key's own name and whether the TopLogger import is theirs to use.",
         "tags": [
           "MeAccount"
         ]
