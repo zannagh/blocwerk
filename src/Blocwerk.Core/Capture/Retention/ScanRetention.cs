@@ -118,7 +118,11 @@ public sealed partial class ScanRetention(
         return new(1, item.RawBytes);
     }
 
-    /// <summary>Sent first, marked after: a warning that failed to go out is sent again, and nothing is deleted before one did.</summary>
+    /// <summary>
+    /// Sent first, marked after: a send that throws is tried again by the next sweep and starts no countdown. The real push
+    /// service swallows its own errors, so a push lost there still counts; the date in the wall's scan list is the other half
+    /// of the warning.
+    /// </summary>
     private async Task WarnAsync(ScanRetentionItem item, DateTimeOffset now)
     {
         if (notifications is not null)
