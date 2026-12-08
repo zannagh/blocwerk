@@ -97,6 +97,12 @@ public sealed partial class GpuJobQueue
         if (retry)
         {
             signal.Pulse();
+            if (job.Kind == GpuJobKind.ProcessScan)
+            {
+                ScanJobFiles.Drop(job.CaptureId);
+                await ScanFollowsJobAsync(db, job.Id, ct);
+            }
+
             return true;
         }
 
