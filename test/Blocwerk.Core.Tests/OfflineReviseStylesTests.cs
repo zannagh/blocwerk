@@ -3,6 +3,7 @@
 
 using Blocwerk.Client.Views;
 using Blocwerk.Contracts.Documents;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Controllers;
@@ -26,6 +27,29 @@ public sealed class OfflineReviseStylesTests
         Assert.Equal(BoulderStyle.Dynamic | BoulderStyle.Fingery, await StoredAsync(h, boulder.Id));
 
         await controller.Revise(boulder.Id, Queued(BoulderStyle.Dynamic, known: 1023));
+        Assert.Equal(BoulderStyle.Dynamic, await StoredAsync(h, boulder.Id));
+    }
+
+    [Fact]
+    public async Task AWallsOwnStyle_SurvivesAFormWithoutIt_AndAFormThatKnowsItCanSwitchItOff()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync(holdCount: 1);
+        const int slab = 1 << 16;
+        await using (var db = h.CreateContext())
+        {
+            db.WallStyles.Add(new WallStyle { WallId = h.WallId, Flag = (BoulderStyle)slab, Name = "Slab" });
+            await db.SaveChangesAsync();
+        }
+
+        var boulder = await h.BoulderService.CreateBoulderAsync(
+            h.WallId, "B", null, [new BoulderHoldInput(holds[0].Id)], styles: (BoulderStyle)slab);
+        var controller = new OfflineBouldersController(h.BoulderService, h.CurrentUser);
+
+        await controller.Revise(boulder.Id, Queued(BoulderStyle.Dynamic, known: 1023));
+        Assert.Equal(BoulderStyle.Dynamic | (BoulderStyle)slab, await StoredAsync(h, boulder.Id));
+
+        await controller.Revise(boulder.Id, Queued(BoulderStyle.Dynamic, known: 1023 | slab));
         Assert.Equal(BoulderStyle.Dynamic, await StoredAsync(h, boulder.Id));
     }
 

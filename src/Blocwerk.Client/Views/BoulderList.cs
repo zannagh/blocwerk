@@ -19,8 +19,8 @@ public static class BoulderList
     /// <param name="mine">The viewer's marks.</param>
     /// <param name="filter">The filter.</param>
     /// <param name="holds">The holds document, for the boulders' hold types; null when the device does not hold it.</param>
-    /// <returns>Both lists.</returns>
     /// <param name="styles">The wall's styles (<see cref="DocumentStyles"/>); null for the built-in ones.</param>
+    /// <returns>Both lists.</returns>
     public static (IReadOnlyList<BouldersDocumentBoulder> Active, IReadOnlyList<BouldersDocumentBoulder> Archived) Apply(
         IReadOnlyList<BouldersDocumentBoulder> boulders, MineMarks mine, BoulderFilter filter, HoldsDocument? holds = null, BoulderStyleCatalog? styles = null)
     {
