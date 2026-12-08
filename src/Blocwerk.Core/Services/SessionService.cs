@@ -17,7 +17,7 @@ public interface ISessionService
     Task<ClimbingSession> StartSessionAsync(Guid wallId, Guid? clientRequestId = null);
 
     /// <summary>
-    /// The user's live session, or null when none is open. A session whose day has passed and that has gone quiet is
+    /// The user's live session, or null when none is open. A session that has gone quiet is
     /// closed here rather than kept alive, so a forgotten session never lingers.
     /// </summary>
     Task<ClimbingSession?> GetActiveSessionAsync();

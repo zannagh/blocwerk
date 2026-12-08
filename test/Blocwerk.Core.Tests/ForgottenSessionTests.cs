@@ -103,6 +103,24 @@ public sealed class ForgottenSessionTests
     }
 
     [Fact]
+    public async Task ReadTheSameDay_AQuietSession_IsClosed()
+    {
+        using var w = await SessionHistoryWorld.CreateAsync();
+        w.Clock.Advance(Hours(-10));
+        var session = await w.StartAsync();
+        var last = w.After(Minutes(30));
+        await w.LogAsync(last);
+        w.Clock.Advance(Hours(4));
+        Assert.NotNull(await w.Sessions.GetActiveSessionAsync());
+        w.Clock.Advance(Minutes(1));
+
+        Assert.Null(await w.Sessions.GetActiveSessionAsync());
+
+        var closed = await w.SessionAsync(session.Id);
+        Assert.Equal((last, true), (closed.EndedAt, closed.AutoClosed));
+    }
+
+    [Fact]
     public async Task ReadPastMidnight_AQuietSession_IsClosed()
     {
         using var w = await SessionHistoryWorld.CreateAsync();
