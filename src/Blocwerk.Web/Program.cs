@@ -274,12 +274,8 @@ public static class Program
         // Core's long-running work (capture video upload + frame extraction) holds the same gate.
         builder.Services.AddSingleton<IDeployBusyGate, EditActivityDeployBusyGate>();
 
-        // Background hold writers (the wall enhancement) wait while someone has the wall's hold editor open.
-        builder.Services.AddSingleton<IWallEditPresence, EditActivityWallEditPresence>();
-
         // Long background work says when it expects to be done (/health/busy-eta), so autodeploy can wait for it.
         builder.Services.AddSingleton<DeployBusyEtaBoard>();
-        builder.Services.AddSingleton<IDeployBusyEta>(sp => sp.GetRequiredService<DeployBusyEtaBoard>());
 
         // Heartbeats this circuit's leases while its connection is UP, so a lease whose client has
         // gone silent (a sleeping tablet behind a NAT) expires on its TTL instead of holding
