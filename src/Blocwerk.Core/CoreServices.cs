@@ -503,6 +503,7 @@ public static class CoreServices
         // the auth stack (Blocwerk.Authentication) so this project keeps no DataProtection dependency.
         var topLoggerSettings = builder.Configuration.GetSection("TopLogger").Get<TopLoggerSettings>()
             ?? new TopLoggerSettings();
+        _ = topLoggerSettings.ListedUsers; // A mistyped id stops the start instead of hiding the tab unnoticed.
         builder.Services.AddSingleton(topLoggerSettings);
 
         // Paces + stamps a browser User-Agent on the typed GraphQL client's requests.

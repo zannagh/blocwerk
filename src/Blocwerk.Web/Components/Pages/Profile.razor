@@ -40,7 +40,7 @@
     else
     {
         @* Everything on this page is content WE author, so it is a staged composition rather than one
-           long scroll: the identity card stays put in a side column, and the three settings screens —
+           long scroll: the identity card stays put in a side column, and the settings screens —
            each holding one job somebody comes here to do — swap in beside it. *@
         <div class="profile-columns">
             <div class="profile-side">
@@ -49,7 +49,7 @@
 
             <div class="profile-main">
                 <nav class="profile-tabs" aria-label="Profile sections">
-                    @foreach (var tab in Tabs)
+                    @foreach (var tab in _tabs)
                     {
                         <button type="button" class="profile-tab @(_tab == tab ? "is-active" : null)"
                                 aria-current="@(_tab == tab ? "page" : null)"
@@ -85,9 +85,17 @@
                         break;
 
                     case ProfileTab.TopLogger:
-                        <ProfileTopLoggerPane Viewer="_target" HasPassword="_target.HasPassword"
-                                              OnToast="ShowToast"
-                                              OnGoToAccount="() => SelectTab(ProfileTab.Account)" />
+                        @if (TopLogger.Allows(_target.Id))
+                        {
+                            <ProfileTopLoggerPane Viewer="_target" HasPassword="_target.HasPassword"
+                                                  OnToast="ShowToast"
+                                                  OnGoToAccount="() => SelectTab(ProfileTab.Account)" />
+                        }
+                        else
+                        {
+                            <ProfileTopLoggerOff ViewerId="_target.Id" OnDisconnected="LeaveTopLoggerAsync" />
+                        }
+
                         break;
 
                     default:

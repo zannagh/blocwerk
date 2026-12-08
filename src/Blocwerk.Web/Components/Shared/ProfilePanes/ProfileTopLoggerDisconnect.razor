@@ -1,0 +1,69 @@
+@* Disconnect with its confirmation and the option to delete the imported ascents, for a stored connection
+   that cannot be used: the import is off, or it needs new tokens. *@
+@inject Blocwerk.Core.Services.TopLogger.ITopLoggerImportService TopLogger
+
+@if (!confirming)
+{
+    <div class="tl-actions">
+        <button class="btn-secondary" @onclick="() => confirming = true" disabled="@Busy">Disconnect</button>
+    </div>
+}
+else
+{
+    <div class="tl-confirm">
+        <label class="tl-check">
+            <input type="checkbox" @bind="deleteAscents" disabled="@(busy || Busy)" />
+            Also delete imported ascents
+        </label>
+        <div class="tl-actions">
+            <button class="btn-secondary" @onclick="DisconnectAsync" disabled="@(busy || Busy)">Confirm disconnect</button>
+            <button class="btn-secondary" @onclick="() => confirming = false" disabled="@(busy || Busy)">Cancel</button>
+        </div>
+    </div>
+}
+
+@if (error != null)
+{
+    <p class="field-error">@error</p>
+}
+
+@code {
+    private bool confirming;
+    private bool deleteAscents;
+    private bool busy;
+    private string? error;
+
+    /// <summary>The signed-in viewer whose connection this is.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid ViewerId { get; set; }
+
+    /// <summary>Set while the surrounding pane is connecting or syncing.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Raised once the connection is gone.</summary>
+    [Parameter]
+    public EventCallback OnDisconnected { get; set; }
+
+    private async Task DisconnectAsync()
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await TopLogger.DisconnectAsync(ViewerId, deleteAscents, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            error = "Couldn't disconnect. Please try again.";
+            busy = false;
+            return;
+        }
+
+        confirming = false;
+        deleteAscents = false;
+        busy = false;
+        await OnDisconnected.InvokeAsync();
+    }
+}

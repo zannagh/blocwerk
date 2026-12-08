@@ -1,0 +1,21 @@
+@* The TopLogger screen where the import is off for this account but a connection is still stored: nothing
+   connects or syncs, but the member can withdraw it. Disconnecting only touches data held here. *@
+<div class="section tl-card profile-section-card">
+    <h2>TopLogger import</h2>
+    <p class="member-since">
+        The TopLogger import is off on this instance. Your stored connection is not used; you can remove it here.
+    </p>
+
+    <ProfileTopLoggerDisconnect ViewerId="ViewerId" OnDisconnected="OnDisconnected" />
+</div>
+
+@code {
+    /// <summary>The signed-in viewer whose connection this is.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid ViewerId { get; set; }
+
+    /// <summary>Raised once the connection is gone.</summary>
+    [Parameter]
+    public EventCallback OnDisconnected { get; set; }
+}
