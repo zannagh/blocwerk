@@ -1,6 +1,9 @@
 // Back and forward by swiping from a screen edge (edge-swipe.js), while swipes further in stay with the carousels, and
 // the back arrows that go on a touch screen. The swipes are real touch input, which only Chromium's protocol offers.
-import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
+
+// The arrow test opens the boulder editor, whose lease would otherwise keep later specs' deploy gate busy.
+test.afterEach(({ page }) => leaveEditors(page));
 
 const carouselPage = page => page.evaluate(() => {
     const el = document.querySelector('.wall-carousel:not(.carousel-pending)');
