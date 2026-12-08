@@ -6,6 +6,7 @@ using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Redetect;
+using Blocwerk.Core.Services;
 using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -48,24 +49,36 @@ public sealed class DevicePanelRedetectController(
     /// <summary>The answer while the server runs as many re-detects as it takes.</summary>
     public const string Busy = "The server is running as many re-detects as it can. Try again in a minute.";
 
+    /// <summary>The answer for a panel that is not one of the wall's.</summary>
+    public const string PanelGone = "That panel is not one of this wall's.";
+
+    /// <summary>The answer for an apply without its accepted keys.</summary>
+    public const string AcceptedRequired = "Name the accepted proposals in 'accepted' (an empty list applies nothing).";
+
     /// <summary>The answer for an apply before the plan is ready.</summary>
     public const string NotReady = "That re-detect plan is not ready (still running, or it failed). Poll it first.";
 
     /// <summary>
     /// Starts a plan in the background and answers 202 with its id at once; poll <c>GET …/redetect/{planId}</c>. A plan the
-    /// caller started for this panel before is cancelled. 429 while the server's re-detects are all taken.
+    /// caller started for this panel before is cancelled and this one takes its place. 404 for a panel that is not the
+    /// wall's; 429 while the server's re-detects, or the caller's (one running, one waiting), are all taken.
     /// </summary>
     [HttpPost]
     [DeviceKeyWriteRateLimit]
     [ProducesResponseType<DeviceRedetectStateResponse>(StatusCodes.Status202Accepted)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Start(Guid wallId, Guid panelId, CancellationToken ct)
     {
         if (await RefusalAsync(wallId, ct) is { } refused)
         {
             return refused;
+        }
+
+        if (!await IsPanelOfAsync(wallId, panelId, ct))
+        {
+            return NotFound(new ApiErrorResponse(PanelGone));
         }
 
         if (runner.Start(await currentUser.GetCurrentUserAsync(), wallId, panelId) is not { } started)
@@ -98,8 +111,9 @@ public sealed class DevicePanelRedetectController(
     }
 
     /// <summary>
-    /// Applies the accepted proposals of a ready plan (their keys; left out, what the service applies unasked) and forgets
-    /// the plan. Answers what was done; a proposal whose holds changed since is skipped and named in <c>stale</c>.
+    /// Applies the accepted proposals of a ready plan (their keys, required: 400 without them) and forgets the plan.
+    /// Answers what was done; a proposal whose holds changed since is skipped and named in <c>stale</c>. 404 when the panel
+    /// is gone, 409 while another update holds the wall's holds.
     /// </summary>
     [HttpPost("{planId:guid}/apply")]
     [DeviceKeyWriteRateLimit]
@@ -116,6 +130,11 @@ public sealed class DevicePanelRedetectController(
             return refused;
         }
 
+        if (body?.Accepted is not { } keys)
+        {
+            return BadRequest(new ApiErrorResponse(AcceptedRequired));
+        }
+
         var user = await currentUser.GetCurrentUserAsync();
         if (plans.Find(planId, user.Id, wallId, panelId) is not { } entry)
         {
@@ -129,10 +148,14 @@ public sealed class DevicePanelRedetectController(
 
         try
         {
-            var accepted = body?.Accepted is { } keys ? new HashSet<string>(keys, StringComparer.Ordinal) : null;
-            var done = await redetect.ApplyAsync(plan, accepted, ct);
+            // The accepted keys are always passed, so the service always drops what changed since the plan (stale).
+            var done = await redetect.ApplyAsync(plan, new HashSet<string>(keys, StringComparer.Ordinal), ct);
             plans.Remove(planId, user.Id);
             return Ok(done);
+        }
+        catch (UserFacingException ex) when (ex.Message == PanelRedetectService.Busy)
+        {
+            return Conflict(new ApiErrorResponse(ex.Message));
         }
         catch (Exception ex) when (DeviceWallRefusal.FromService(ex) is { } answer)
         {
@@ -155,6 +178,12 @@ public sealed class DevicePanelRedetectController(
 
         plans.Remove(planId, (await currentUser.GetCurrentUserAsync()).Id);
         return NoContent();
+    }
+
+    private async Task<bool> IsPanelOfAsync(Guid wallId, Guid panelId, CancellationToken ct)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        return await db.WallPanels.AnyAsync(p => p.Id == panelId && p.WallId == wallId, ct);
     }
 
     /// <summary>404 for anyone who is not a member, 403 for a member who may not edit holds; null for an editor.</summary>

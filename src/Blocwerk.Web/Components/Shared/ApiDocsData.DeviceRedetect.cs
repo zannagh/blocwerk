@@ -21,8 +21,9 @@ internal static partial class ApiDocsData
             null,
             "{\n  \"planId\": \"<guid>\",\n  \"state\": \"Running\",\n  \"expiresAt\": \"…\",\n  \"plan\": null,\n  \"message\": null\n}",
             RedetectNotes + " 202 at once, with a Location to poll; the detector runs in the background (a minute or two). A plan "
-                + "you started for this panel before is cancelled. The server runs two re-detects at a time and queues four more; "
-                + "beyond that 429 with Retry-After."),
+                + "you started for this panel before is cancelled and this one takes its place. The server runs two re-detects at a "
+                + "time and queues four more, and one user has one running and one waiting; beyond either 429 with Retry-After. "
+                + "404 { message } for a panel that is not the wall's."),
         new("GET", "/api/v1/walls/{wallId}/panels/{panelId}/redetect/{planId}", "The plan's state: Running, Ready with its proposals, or Failed.",
             [WallParam, RedetectPanelParam, PlanParam],
             null,
@@ -38,10 +39,10 @@ internal static partial class ApiDocsData
             [WallParam, RedetectPanelParam, PlanParam],
             "{\n  \"accepted\": [\"new:7\"]\n}",
             "{\n  \"newHolds\": 1,\n  \"betterShapes\": 0,\n  …,\n  \"stale\": []\n}",
-            RedetectNotes + " accepted left out applies what the web applies unasked (shapes, new holds, merges, removals; never "
-                + "splits, stacks or hand-made shape offers). The decisions are worked out again against the holds as they are now: "
-                + "a proposal whose holds changed since is skipped and named in stale. 409 while the plan is not ready; the plan is "
-                + "used once; 404 { message } for a plan that is gone."),
+            RedetectNotes + " accepted is required (400 without it; an empty list applies nothing). The decisions are worked out "
+                + "again against the holds as they are now: a proposal whose holds changed since is skipped and named in stale. 409 "
+                + "while the plan is not ready or another update holds the wall's holds; the plan is used once; 404 { message } for "
+                + "a plan or a panel that is gone."),
         new("DELETE", "/api/v1/walls/{wallId}/panels/{panelId}/redetect/{planId}", "Cancel a running plan, or throw a plan away.",
             [WallParam, RedetectPanelParam, PlanParam],
             null,
