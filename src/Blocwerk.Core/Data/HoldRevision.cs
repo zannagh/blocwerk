@@ -10,7 +10,9 @@ namespace Blocwerk.Core.Data;
 
 /// <summary>
 /// Counts <see cref="Hold.Revision"/> up for every saved change to what the hold editors show. Measurements, fingerprints
-/// and other background columns do not count, so a job refreshing them never makes an editor's copy stale.
+/// and other background columns do not count, so a job refreshing them never makes an editor's copy stale. The revision
+/// is the hold's concurrency token: a lost save is rebased and tried again (<see cref="ActivityRevision"/>), unless its
+/// edit named the revision it was made on.
 /// </summary>
 internal static class HoldRevision
 {
@@ -34,6 +36,27 @@ internal static class HoldRevision
         nameof(Hold.WallPanelId),
     ];
 
+    /// <summary>
+    /// Saves the edit of <paramref name="holdId"/>; when it lost to a newer revision and the edit named the one it was made
+    /// on, that is a <see cref="HoldRevisionConflictException"/>.
+    /// </summary>
+    public static async Task SaveEditAsync(BlocwerkDbContext db, Guid holdId, HoldEdit edit)
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException) when (edit.ExpectedRevision is { } expected)
+        {
+            var current = await db.Holds.AsNoTracking().Where(h => h.Id == holdId).Select(h => h.Revision).FirstOrDefaultAsync();
+            throw new HoldRevisionConflictException(holdId, expected, current);
+        }
+    }
+
+    /// <summary>True for a conflicting hold whose save may be rebased and tried again (its edit named no revision).</summary>
+    public static bool Rebasable(EntityEntry entry) =>
+        entry.Entity is Hold hold && !(entry.Context is BlocwerkDbContext db && db.HoldsEditedOnRevision.Contains(hold.Id));
+
     /// <summary>True for <see cref="Hold.Revision"/>, which the change journal leaves out of its updates.</summary>
     public static bool IsCounter(Type entity, string property) =>
         entity == typeof(Hold) && property == nameof(Hold.Revision);
@@ -54,7 +77,13 @@ internal static class HoldRevision
     /// </summary>
     public static void EnsureCurrent(BlocwerkDbContext db, Hold hold, HoldEdit edit)
     {
-        if (edit.ExpectedRevision is not { } expected || expected == hold.Revision)
+        if (edit.ExpectedRevision is not { } expected)
+        {
+            return;
+        }
+
+        db.HoldsEditedOnRevision.Add(hold.Id);
+        if (expected == hold.Revision)
         {
             return;
         }

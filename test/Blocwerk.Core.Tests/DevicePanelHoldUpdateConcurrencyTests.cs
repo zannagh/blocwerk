@@ -3,7 +3,10 @@
 
 using System.Text.Json;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Blocwerk.Web.Controllers;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
 using static Blocwerk.Core.Tests.DevicePanelHoldsControllerTests;
 
 namespace Blocwerk.Core.Tests;
@@ -11,7 +14,8 @@ namespace Blocwerk.Core.Tests;
 /// <summary>
 /// The device hold batch's updates against concurrent edits: <c>keepAbsent</c> writes only the fields sent (left out
 /// keeps, null clears), <c>expectedRevision</c> refuses to overwrite a hold changed since (409 with its current state,
-/// the rest saved), a resend of an update that landed is done, and older builds (neither field) behave as before.
+/// the rest saved, also when two saves race), a resend of an update that landed is done, a save without a revision that
+/// loses a race is tried again on top, and older builds (neither field) behave as before.
 /// Bodies are read from JSON, as the app sends them, because "left out" only exists there.
 /// </summary>
 public sealed class DevicePanelHoldUpdateConcurrencyTests
@@ -104,11 +108,55 @@ public sealed class DevicePanelHoldUpdateConcurrencyTests
         await f.SeedAsync();
 
         var body = Batch($$"""{ "id": "{{f.Centre.Id}}", "keepAbsent": true, "x": 0.7 }""");
-        var refused = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(await Controller(f).Save(f.Harness.WallId, f.PanelId, body, default));
+        var refused = Assert.IsType<BadRequestObjectResult>(await Controller(f).Save(f.Harness.WallId, f.PanelId, body, default));
 
         Assert.Equal(DevicePanelHoldBatchRequest.SplitGeometry, Assert.IsType<ApiErrorResponse>(refused.Value).Message);
         Assert.Equal(0.5, (await f.LoadHoldAsync(f.Centre.Id)).X);
     }
+
+    [Fact]
+    public async Task TwoSavesOnTheSameRevision_Racing_OneIsSaved_TheOtherIs409()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var revision = Ok(await Controller(f).List(f.Harness.WallId, f.PanelId, default)).Single(h => h.Id == f.Centre.Id).Revision;
+        IActionResult? first = null;
+        var api = Racing(f, async () =>
+            first = await Controller(f).Save(f.Harness.WallId, f.PanelId, Batch(Recolour(f, revision, "red")), default));
+
+        var second = await api.Save(f.Harness.WallId, f.PanelId, Batch(Recolour(f, revision, "blue")), default);
+
+        Value<DevicePanelHoldBatchResponse>(first!, 200);
+        var stale = Value<DevicePanelHoldBatchFailed>(second, 409);
+        Assert.Equal([f.Centre.Id], stale.Saved.Stale);
+        Assert.Equal(("red", revision + 1), (stale.Current!.Single().Color, stale.Current!.Single().Revision));
+        Assert.Equal("red", (await f.LoadHoldAsync(f.Centre.Id)).Color);
+    }
+
+    [Fact]
+    public async Task ASaveWithoutARevision_ThatLosesARace_IsTriedAgainOnTopOfTheOtherEdit()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var api = Racing(f, () => WebEditAsync(f, "green", "Crimp"));
+
+        var body = Batch($$"""{ "id": "{{f.Centre.Id}}", "keepAbsent": true, "color": "blue" }""");
+        Value<DevicePanelHoldBatchResponse>(await api.Save(f.Harness.WallId, f.PanelId, body, default), 200);
+
+        var hold = await f.LoadHoldAsync(f.Centre.Id);
+        Assert.Equal(("blue", "Crimp", HoldMaterial.PE), (hold.Color, hold.Name, hold.Material)); // the other edit's columns stay
+    }
+
+    /// <summary>The batch API whose hold saves lose a race to <paramref name="race"/>, run while the first one saves.</summary>
+    private static DevicePanelHoldsController Racing(PanelCropFixture f, Func<Task> race)
+    {
+        var h = f.Harness;
+        var factory = new HoldRaceContextFactory(h.DbContextFactory, race);
+        return Controller(f, walls: _ => new WallService(factory, h.CurrentUser, h.HoldDetection, h.ActivityLog, NullLogger<WallService>.Instance));
+    }
+
+    private static string Recolour(PanelCropFixture f, int revision, string color) =>
+        $$"""{ "id": "{{f.Centre.Id}}", "keepAbsent": true, "expectedRevision": {{revision}}, "color": "{{color}}" }""";
 
     private static DevicePanelHoldBatchRequest Batch(string updated, string added = "[]") =>
         JsonSerializer.Deserialize<DevicePanelHoldBatchRequest>($$"""{ "added": {{added}}, "updated": [{{updated}}] }""", Web)!;
