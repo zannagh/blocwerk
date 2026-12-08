@@ -879,17 +879,18 @@
     }
 
     /* With the tools above the photo their height varies (the bar wraps, the row grows), so no fixed
-       figure fits: tools plus photo are one screen tall and the photo takes what the tools leave. The
-       margin keeps the save bar, which overflows the stage, reachable by scrolling. */
+       figure fits: tools plus photo are one screen tall and the photo takes what the tools leave, but
+       never less than 200px; with tall tools (a selected hold) the slide scrolls instead. The margin
+       keeps the save bar, which overflows the stage, reachable by scrolling. */
     .wall-carousel-root.editing .editor-shell:not(.with-sidebar) {
-        height: calc(var(--bw-app-h, 100dvh) - var(--topbar-h));
+        min-height: calc(var(--bw-app-h, 100dvh) - var(--topbar-h));
         margin-bottom: 60px;
     }
     .wall-carousel-root.editing .editor-shell:not(.with-sidebar) > .editor-stage {
-        flex: 1 1 0;
-        min-height: 0;
+        flex: 1 0 200px;
         container-type: size;
     }
-    .wall-carousel-root.editing .editor-shell:not(.with-sidebar) .photo-viewport { --avail-h: 100cqh; }
+    /* flex-shrink 0: the save bar shares the stage and would otherwise squeeze the photo. */
+    .wall-carousel-root.editing .editor-shell:not(.with-sidebar) .photo-viewport { --avail-h: 100cqh; flex-shrink: 0; }
 }
 

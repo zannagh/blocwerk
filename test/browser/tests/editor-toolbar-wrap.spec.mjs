@@ -36,7 +36,9 @@ const openEditor = async (page, world, size) => {
 const height = locator => locator.evaluate(el => el.getBoundingClientRect().height);
 const middle = locator => locator.evaluate(el => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2);
 
-// A phone on its side: the bar wraps to a height no fixed figure fits, and the photo takes what the tools leave.
+// A phone on its side: the bar wraps to a height no fixed figure fits, and the photo takes what the tools leave, down to
+// a floor below which the page scrolls instead.
+const PHOTO_FLOOR = 200;
 for (const size of [{ width: 874, height: 402 }, { width: 932, height: 430 }]) {
     test(`landscape phone: tools and photo share one screen (${size.width}x${size.height})`, async ({ page, world }) => {
         await openEditor(page, world, size);
@@ -47,8 +49,9 @@ for (const size of [{ width: 874, height: 402 }, { width: 932, height: 430 }]) {
             await expect(tools.nth(i)).toHaveClass(/is-active/);
             const toolbar = await height(page.locator('.bw-toolbar'));
             const photo = await height(page.locator('.editing .photo-viewport'));
-            expect(photo, `photo, tool ${i}`).toBeGreaterThan(120);
-            expect(toolbar + photo, `toolbar and photo, tool ${i}`).toBeLessThanOrEqual(size.height - topbar + 1);
+            expect(photo, `photo, tool ${i}`).toBeGreaterThanOrEqual(PHOTO_FLOOR - 1);
+            expect(toolbar + photo, `toolbar and photo, tool ${i}`)
+                .toBeLessThanOrEqual(Math.max(size.height - topbar, toolbar + PHOTO_FLOOR) + 1);
         }
     });
 }
@@ -84,6 +87,10 @@ for (const size of [{ width: 402, height: 874 }, { width: 874, height: 402 }]) {
         const label = await middle(pair.locator('label'));
         expect(Math.abs(label - await middle(pair.locator('.hold-stack-base')))).toBeLessThan(8);
         expect(await overflow(page.locator('.bw-toolbar-row'))).toBeLessThanOrEqual(1);
+        // With a hold selected the tools are at their tallest: on its side the photo still keeps its floor.
+        if (size.width > size.height) {
+            expect(await height(photo)).toBeGreaterThanOrEqual(PHOTO_FLOOR - 1);
+        }
         await page.locator('.batch-discard').click();
     });
 }
