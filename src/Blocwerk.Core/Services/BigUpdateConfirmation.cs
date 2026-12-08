@@ -44,6 +44,7 @@ namespace Blocwerk.Core.Services;
 /// A scan update's old holds that were not linked, with the guess (if any): they stay exactly as they were, unmarked, and
 /// the look-over asks about them. Null for a photo update.
 /// </param>
+/// <param name="ScanRules">For each of <paramref name="ScanAsked"/>: the scan rule that asked about it.</param>
 public record BigUpdateConfirmation(
     List<CarryoverDecision> Carryover,
     List<Guid> AcceptedNewCenterHoldIds,
@@ -56,5 +57,5 @@ public record BigUpdateConfirmation(
     string? ExpectedMovesVersion = null,
     IReadOnlyDictionary<Guid, Enums.HoldMoveOutcome>? NotFoundAgain = null,
     IReadOnlyDictionary<Guid, Guid?>? ScanAsked = null,
-    IReadOnlyCollection<Guid>? FoundAgainAsked = null,
+    IReadOnlyDictionary<Guid, ScanCarry.ScanReason>? ScanRules = null,
     IReadOnlyCollection<Guid>? SeenAtSpot = null);
