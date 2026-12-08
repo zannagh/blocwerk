@@ -63,6 +63,9 @@ public partial class UpdateReviewScreen : IAsyncDisposable
 
     private ReviewItem? Current => Queue.FirstOrDefault(i => i.Key == currentKey) ?? Queue.FirstOrDefault();
 
+    /// <summary>The (up to) three cards after the current one, whose pictures are loaded ahead.</summary>
+    private IEnumerable<ReviewItem> Upcoming => Queue.Skip(Index + 1).Take(3);
+
     private ReviewItem? LastAnswered => lastKey is { } key ? Items.FirstOrDefault(i => i.Key == key && i.IsAnswered) : null;
 
     private string EmptyText => Groups.All(g => g.ToCheck == 0)

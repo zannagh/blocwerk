@@ -24,11 +24,16 @@ internal static class RefreshFlow
 
     /// <summary>
     /// The one status line while something is being worked on: the step that is running, with its detail, else the 3D
-    /// capture's stage; null when nothing is running.
+    /// capture's stage; null when nothing is running. On the review (<paramref name="onReview"/>) the summary being worked
+    /// out again after an answer is not a line here: it comes and goes with every answer and would move the deck down and
+    /// up each time. The Apply panel says it there, and Apply waits.
     /// </summary>
-    public static string? StatusLine(WallRefreshView view)
+    /// <param name="view">The run.</param>
+    /// <param name="onReview">The review of the update is shown below the line.</param>
+    /// <returns>The line, or null.</returns>
+    public static string? StatusLine(WallRefreshView view, bool onReview = false)
     {
-        if (view.SummaryUpdating)
+        if (view.SummaryUpdating && !onReview)
         {
             return "Working out what Apply changes. You can keep answering.";
         }

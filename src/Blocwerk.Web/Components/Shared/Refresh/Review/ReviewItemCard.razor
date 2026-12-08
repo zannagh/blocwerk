@@ -74,24 +74,32 @@
     [Parameter]
     public EventCallback<ReviewAnswer> OnAnswer { get; set; }
 
+    private bool SpotUnknown => SpotUnknownOf(Item);
+
+    private IEnumerable<(CheckCropView View, string Caption)> Pictures => PicturesOf(Item);
+
+    /// <summary>The picture addresses a card shows, so the deck can load the next cards' pictures ahead.</summary>
+    /// <param name="refreshId">The update.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>The addresses.</returns>
+    public static IEnumerable<string> CropUrls(Guid refreshId, ReviewItem item) =>
+        PicturesOf(item).Where(p => p.View != CheckCropView.New || !SpotUnknownOf(item)).Select(p => WallRefreshReviewCropEndpoint.Url(refreshId, item.Key, p.View));
+
     /// <summary>An old hold whose spot on the new photo the matcher has not given (yet): no "new" picture.</summary>
-    private bool SpotUnknown => Item.Key.StartsWith("k-", StringComparison.Ordinal) && Item.X is null;
+    private static bool SpotUnknownOf(ReviewItem item) => item.Key.StartsWith("k-", StringComparison.Ordinal) && item.X is null;
 
     /// <summary>A detection has no old picture (an old photo at the same coordinates could show another place).</summary>
-    private IEnumerable<(CheckCropView View, string Caption)> Pictures
+    private static IEnumerable<(CheckCropView View, string Caption)> PicturesOf(ReviewItem item)
     {
-        get
+        if (item.OldHoldId is not null)
         {
-            if (Item.OldHoldId is not null)
-            {
-                yield return (CheckCropView.Old, "Old photo");
-            }
+            yield return (CheckCropView.Old, "Old photo");
+        }
 
-            yield return (CheckCropView.New, "New photo");
-            if (Item.Key.StartsWith("c-", StringComparison.Ordinal) && Item.Group is Blocwerk.Core.Enums.ReviewGroup.PossiblyRemoved or Blocwerk.Core.Enums.ReviewGroup.Conflicting3D)
-            {
-                yield return (CheckCropView.Model, "3D texture");
-            }
+        yield return (CheckCropView.New, "New photo");
+        if (item.Key.StartsWith("c-", StringComparison.Ordinal) && item.Group is Blocwerk.Core.Enums.ReviewGroup.PossiblyRemoved or Blocwerk.Core.Enums.ReviewGroup.Conflicting3D)
+        {
+            yield return (CheckCropView.Model, "3D texture");
         }
     }
 
