@@ -1,0 +1,68 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Entities;
+
+namespace Blocwerk.Web.Controllers;
+
+/// <summary>One live hold of a panel photo, with what the hold editor shows and edits.</summary>
+/// <param name="Id">The hold.</param>
+/// <param name="X">Centre across the panel photo, 0..1.</param>
+/// <param name="Y">Centre down the panel photo, 0..1.</param>
+/// <param name="Radius">Radius in photo widths.</param>
+/// <param name="ShapePoints">The outline (offsets from the centre), or null for a circle.</param>
+/// <param name="ShapeControlPoints">For a smooth outline, the points the user placed; null otherwise.</param>
+/// <param name="Name">The hold's name, if any.</param>
+/// <param name="Color">The hold's colour, if any.</param>
+/// <param name="HasProposedColor">True while the colour is still the detection's proposal.</param>
+/// <param name="Category">Hand or Foot.</param>
+/// <param name="Material">The hold's material, if known.</param>
+/// <param name="HandType">The hold's hand type, if known.</param>
+/// <param name="IsOnKickboard">True for a hold on the kickboard.</param>
+/// <param name="IsAutoDetected">True when the detector found it.</param>
+/// <param name="Confidence">The detector's confidence.</param>
+/// <param name="NeedsReview">True when the hold is marked for review.</param>
+/// <param name="IsVirtual">True for a placeholder without an outline.</param>
+/// <param name="StackedOnHoldId">The hold this one is screwed onto, if any.</param>
+public sealed record DevicePanelHold(
+    Guid Id,
+    double X,
+    double Y,
+    double Radius,
+    List<ShapePoint>? ShapePoints,
+    List<ShapePoint>? ShapeControlPoints,
+    string? Name,
+    string? Color,
+    bool HasProposedColor,
+    string Category,
+    string? Material,
+    string? HandType,
+    bool IsOnKickboard,
+    bool IsAutoDetected,
+    double Confidence,
+    bool NeedsReview,
+    bool IsVirtual,
+    Guid? StackedOnHoldId)
+{
+    /// <summary>The view of <paramref name="hold"/>.</summary>
+    public static DevicePanelHold From(Hold hold) =>
+        new(
+            hold.Id,
+            hold.X,
+            hold.Y,
+            hold.Radius,
+            hold.ShapePoints,
+            hold.ShapeControlPoints,
+            hold.Name,
+            hold.Color,
+            hold.HasProposedColor,
+            hold.Category.ToString(),
+            hold.Material?.ToString(),
+            hold.HandType?.ToString(),
+            hold.IsOnKickboard,
+            hold.IsAutoDetected,
+            hold.Confidence,
+            hold.NeedsReview,
+            hold.IsVirtual,
+            hold.StackedOnHoldId);
+}
