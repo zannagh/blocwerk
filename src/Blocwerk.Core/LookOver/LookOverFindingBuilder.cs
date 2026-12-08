@@ -4,6 +4,7 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.ScanCarry;
 using Blocwerk.Core.Services;
 
 namespace Blocwerk.Core.LookOver;
@@ -116,17 +117,20 @@ internal static class LookOverFindingBuilder
             }
 
             var finding = About(facts, At(LookOverFindingKind.ScanUnsure, live), oldId, live);
+            ScanReason? rule = facts.ScanRules is { } rules && rules.TryGetValue(oldId, out var r) ? r : null;
             if (guess is { } id && !successors.Contains(id) && facts.LiveHolds.TryGetValue(id, out var other) && other.WallPanelId == live.WallPanelId)
             {
                 finding.OtherHoldId = id;
 
                 // The guess is a detection the triage had dropped as inside this kept hold: the hold found again at its spot.
-                if (facts.FoundAgainAsked?.Contains(oldId) == true)
+                if (rule == ScanReason.FitsKeptHold)
                 {
                     finding.DiscardReason = nameof(NewHoldDiscardReason.InsideCarriedHold);
                 }
             }
 
+            // Otherwise the card says which scan rule asked (a ScanReason name in the same column).
+            finding.DiscardReason ??= rule?.ToString();
             findings.Add(finding);
         }
     }

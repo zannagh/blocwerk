@@ -4,6 +4,7 @@
 
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.LookOver;
+using Blocwerk.Core.ScanCarry;
 
 namespace Blocwerk.Web.Components.Shared.LookOver;
 
@@ -47,6 +48,17 @@ internal static partial class LookOverCopy
         : !hasGuess ? ScanNoGuessQuestion
         : FoundAgain(f) ? FoundAgainQuestion
         : ScanGuessQuestion;
+
+    /// <summary>Which scan rule asked about a hold the scan did not link, said on its card; null for any other card.</summary>
+    public static string? ScanRule(LookOverFindingView f) => f.Kind != LookOverFindingKind.ScanUnsure ? null : f.DiscardReason switch
+    {
+        nameof(ScanReason.PhotoUnsure) => "Why the scan asked: the photo matcher was not sure which hold it is.",
+        nameof(ScanReason.Colour) => "Why the scan asked: the colour of the hold it picked does not fit.",
+        nameof(ScanReason.SpotDiffers) => "Why the scan asked: the hold it picked is far from where this hold should be, and another hold is there.",
+        nameof(ScanReason.Size) => "Why the scan asked: the hold it picked is a very different size.",
+        nameof(ScanReason.PhotosDisagree) => "Why the scan asked: the two photos that show this hold put it at spots far apart.",
+        _ => null,
+    };
 
     /// <summary>Whether the card offers the hold found again at its spot (its guess was dropped as inside the kept hold).</summary>
     public static bool FoundAgain(LookOverFindingView f) =>
