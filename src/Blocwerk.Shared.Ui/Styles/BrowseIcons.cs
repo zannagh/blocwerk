@@ -33,13 +33,14 @@ public static class BrowseIcons
 
     /// <summary>The name and icon of a screen or list, for the bar above it.</summary>
     /// <param name="browse">The level.</param>
+    /// <param name="styles">The wall's styles; null for the built-in ones.</param>
     /// <returns>Its name and icon.</returns>
-    public static (string Label, string Icon) Describe(BoulderBrowse browse) => browse switch
+    public static (string Label, string Icon) Describe(BoulderBrowse browse, BoulderStyleCatalog? styles = null) => browse switch
     {
         { Level: BoulderBrowseLevel.HoldTypes } => ("By Hold Type", HoldTypes),
         { Level: BoulderBrowseLevel.Styles } => ("By Style", Styles),
         { HoldType: { } hold } => (BoulderHoldTypes.Label(hold), BoulderHoldTypes.Icon(hold)),
-        { Style: { } style } => (BoulderStyles.Label(style), BoulderStyles.Icon(style)),
+        { Style: { } style } => (styles ?? BoulderStyleCatalog.BuiltIn).Find(style) is { } found ? (found.Label, found.Icon) : ("Style", Styles),
         { Mine: BoulderMine.Favorites } => ("Favorites", Favorites),
         { Mine: BoulderMine.Projects } => ("My projects", Projects),
         _ => ("All", All),

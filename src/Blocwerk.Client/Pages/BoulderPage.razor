@@ -138,7 +138,7 @@ else
         <div class="boulder-wide-col">
             <CommentList Comments="comments" Saved="@Wall.Shas.ContainsKey(DataDocumentKinds.Comments)" OffsetOf="OffsetOf" />
             <VariantsCard Boulder="boulder" Boulders="ClassBoulders.Of(Wall)" WallId="WallId" ShareToken="@ShareToken" />
-            <BoulderStyleBadges Styles="BoulderStyles.FromNames(boulder.Styles)" />
+            <BoulderStyleBadges Styles="DocumentStyles.Of(Wall.Boulders).FromNames(boulder.Styles)" Catalog="DocumentStyles.Of(Wall.Boulders)" />
             <HoldTypeBadge Value="holdType" />
         </div>
     </div>
