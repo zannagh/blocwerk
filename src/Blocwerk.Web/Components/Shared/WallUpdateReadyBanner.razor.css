@@ -1,0 +1,3 @@
+/* The box and text come from the shared .panel-link-callout; the way in is a link, which must not look underlined. */
+.update-ready-banner { margin: 0 0 12px; }
+.update-ready-banner a.btn-primary { width: auto; margin: 0; text-decoration: none; }
