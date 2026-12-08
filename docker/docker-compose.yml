@@ -110,7 +110,7 @@ services:
       # video frames), request size and timeouts included: raise it here only.
       CAPTURE__MAXPHOTOS: ${CAPTURE__MAXPHOTOS:-}
       # Retention of old models' 3D files, runner results, abandoned imports: empty/true = log only,
-      # false = delete (docs/marker-walls.md, section 4 "Retention").
+      # false = delete (docs/3d-capture.md "Retention").
       CAPTURE__RETENTIONDRYRUN: ${CAPTURE__RETENTIONDRYRUN:-}
       # Texture options sent to wall-geometry (docker/wall-geometry/README.md); empty = not sent, the
       # service's defaults apply (2 mm/px, 4096 px, JPEG 90). MMPERPX 0.25-50, MAXSIDEPX 256-8192,
@@ -321,7 +321,7 @@ services:
               capabilities: [gpu]
     restart: unless-stopped
 
-  # The splat worker's CPU half for 3D runners (docs/marker-walls.md "3D runners"): splat-prepare (COLMAP,
+  # The splat worker's CPU half for 3D runners (docs/3d-capture.md "3D runners"): splat-prepare (COLMAP,
   # the training bundle) and splat-finish (alignment, the crop box or the opt-in wall-zone cut, clean-up,
   # export), no GPU and no trainer (SPLAT_WORKER_MODE=cpu refuses the all-in-one `splat` kind). The training
   # runs on the runners: set RUNNERS_MODE=always and SPLATSERVICE_URL=http://splat-cpu:8100. Profile
