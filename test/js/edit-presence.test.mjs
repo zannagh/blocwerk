@@ -116,3 +116,89 @@ test('a send that throws synchronously is rolled back too', async () => {
     assert.equal(r.visibility(false), true, 'the failed hidden report is sent again');
     assert.deepEqual(sent, [['OnVisibility', false]]);
 });
+
+// A reporter with a test clock and timers, for the trailing edge and the window during an update notice.
+function timedHarness() {
+    const sent = [];
+    const state = { now: 0, active: true, every: presence.INPUT_EVERY_MS, timers: new Map(), next: 1 };
+    const reporter = presence.createReporter({
+        now: () => state.now,
+        active: () => state.active,
+        send: (...args) => sent.push(args),
+        every: () => state.every,
+        setTimer: (fn, ms) => { const id = state.next++; state.timers.set(id, { fn, at: state.now + ms }); return id; },
+        clearTimer: (id) => state.timers.delete(id),
+    });
+    const advance = (ms) => {
+        state.now += ms;
+        for (const [id, t] of [...state.timers]) {
+            if (t.at <= state.now) {
+                state.timers.delete(id);
+                t.fn();
+            }
+        }
+    };
+    return { sent, state, reporter, advance };
+}
+
+const key = { type: 'keydown', isTrusted: true };
+
+test('input inside the window is not dropped: the last of it is reported when the window ends', () => {
+    const { sent, reporter, advance } = timedHarness();
+    reporter.input(key);
+    advance(1000);
+    reporter.input(key);
+    reporter.input(key);
+    assert.equal(sent.length, 1, 'still inside the window');
+
+    advance(presence.INPUT_EVERY_MS - 1000);
+    assert.deepEqual(sent, [['OnUserInput'], ['OnUserInput']], 'one trailing report at the end of the window');
+
+    advance(presence.INPUT_EVERY_MS);
+    assert.equal(sent.length, 2, 'no input since, nothing more to report');
+});
+
+test('while an update notice is live, input is reported at least every few seconds', () => {
+    const { sent, state, reporter, advance } = timedHarness();
+    state.every = presence.NOTICE_EVERY_MS;
+    for (let t = 0; t < 10000; t += 500) {
+        reporter.input(key);
+        advance(500);
+    }
+    assert.ok(presence.NOTICE_EVERY_MS <= 5000);
+    assert.ok(sent.length >= Math.floor(10000 / presence.NOTICE_EVERY_MS), `${sent.length} reports in 10 s`);
+});
+
+test('a trailing report is not sent once the editor has closed', () => {
+    const { sent, state, reporter, advance } = timedHarness();
+    reporter.input(key);
+    reporter.input(key);
+    state.active = false;
+    advance(presence.INPUT_EVERY_MS);
+    assert.equal(sent.length, 1);
+});
+
+test('when the notice goes live, a trailing report waiting on the long window comes forward to the short one', () => {
+    const { sent, state, reporter, advance } = timedHarness();
+    reporter.input(key);
+    advance(1000);
+    reporter.input(key);
+
+    state.every = presence.NOTICE_EVERY_MS;
+    reporter.rewindow();
+    advance(presence.NOTICE_EVERY_MS - 1000);
+
+    assert.equal(sent.length, 2, 'sent at the end of the 3 s window, not after 15 s');
+});
+
+test('rewindow does nothing without a waiting report or when the window did not shrink', () => {
+    const { sent, reporter, advance } = timedHarness();
+    reporter.rewindow();
+    reporter.input(key);
+    reporter.input(key);
+    reporter.rewindow();
+    advance(presence.INPUT_EVERY_MS - 1);
+    assert.equal(sent.length, 1);
+    advance(1);
+    assert.equal(sent.length, 2);
+});

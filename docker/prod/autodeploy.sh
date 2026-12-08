@@ -293,6 +293,21 @@ ready=$(docker run --rm --network edge curlimages/curl:latest -s --max-time 5 \
           http://blocwerk:5050/health/ready-to-deploy 2>/dev/null || echo unreachable)
 deferrals=$(cat "$STATE" 2>/dev/null || echo 0)
 
+# While the gate holds the deploy, tell the app an update is waiting: clients show "Blocwerk is updating soon, save
+# your work", save open edits three minutes after the first notice, and from then on open editors stop holding the gate.
+# Re-posted on every busy poll to keep the notice alive; the app keeps the first one's save time. Best effort.
+update_soon() {
+  local key
+  key=$(grep -m1 '^BLOCWERK_DEPLOY_API_KEY=' .env | cut -d= -f2- || true)
+  [ -n "$key" ] || return 0
+  docker run --rm --network edge curlimages/curl:latest -s -f --max-time 5 -X POST \
+    -H "Authorization: Bearer $key" \
+    http://blocwerk:5050/api/v1/maintenance/update-soon >/dev/null 2>&1 \
+    || echo "update-soon notice failed (older app, or unreachable); waiting anyway"
+}
+
+[ "$ready" = "busy" ] && update_soon
+
 if [ "$ready" = "busy" ] && [ "$deferrals" -lt "$MAX_DEFER" ]; then
   echo $((deferrals + 1)) > "$STATE"
   echo "app busy, deferring ($((deferrals + 1))/$MAX_DEFER)"

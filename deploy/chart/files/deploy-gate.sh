@@ -48,6 +48,11 @@ while :; do
     continue
   fi
   [ "$state" = "busy" ] || break
+  # An update is waiting: clients say so and save open edits three minutes after the first notice (best effort).
+  if [ -n "${BLOCWERK_DEPLOY_API_KEY:-}" ]; then
+    curl -s -f --max-time 5 -X POST -H "Authorization: Bearer $BLOCWERK_DEPLOY_API_KEY" \
+      "$URL/api/v1/maintenance/update-soon" >/dev/null || echo "update-soon notice failed; waiting anyway"
+  fi
   if [ "$n" -ge "$ETA_MAX_DEFER" ]; then
     echo "still busy after $n polls; deploying anyway (cap)"
     break

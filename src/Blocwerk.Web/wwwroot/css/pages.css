@@ -2883,6 +2883,18 @@ html.bw-compact {
 .maintenance-notice h2 { margin: 0; color: var(--text-primary); }
 .maintenance-notice p { margin: 0; }
 .maintenance-icon { font-size: 2.4rem; line-height: 1; }
+/* update-soon.js: covers a page whose circuit is gone while Blocwerk is updating. */
+.bw-updating-page {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 16px;
+    background: var(--bg, #0b0f14);
+    overflow: auto;
+}
 
 /* Prev/next selector shown above the per-panel hold editor on a big wall. */
 .panel-selector {

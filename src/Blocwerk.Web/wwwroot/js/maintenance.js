@@ -258,9 +258,18 @@
             }
             return response.json();
         }).then(function (body) {
-            return body && typeof body.instanceId === 'string' && body.instanceId.length > 0
-                ? body
-                : null;
+            if (!body || typeof body.instanceId !== 'string' || body.instanceId.length === 0) {
+                return null;
+            }
+            // The "updating soon" notice rides on the same beacon (update-soon.js).
+            if (window.bwUpdateSoon) {
+                try {
+                    window.bwUpdateSoon.fromAlive(body);
+                } catch (e) {
+                    // The notice is an extra; it must never cost the reload.
+                }
+            }
+            return body;
         }).catch(function () {
             return null;
         });

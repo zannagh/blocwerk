@@ -1,7 +1,11 @@
 @rendermode InteractiveServer
 @implements IDisposable
+@using Blocwerk.Web.Maintenance
+@using Blocwerk.Web.State
 @inject IMaintenanceAnnouncer Announcer
 @inject IJSRuntime JS
+@inject UpdateSoonNotice UpdateSoon
+@inject CircuitEditFlush EditFlush
 
 @*
     The push half of the "server is updating" notice.
@@ -23,6 +27,7 @@
     // pushed — and nothing is even subscribed — until the interactive instance has rendered once.
     private bool _interactive;
     private bool _subscribed;
+    private DotNetObjectReference<MaintenanceWatcher>? _self;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -41,6 +46,51 @@
         if (current is not null)
         {
             await PushAsync(current);
+        }
+
+        // The "updating soon" half (wwwroot/js/update-soon.js): it saves this circuit's open editors through SaveNow
+        // at the notice's save time, so it gets a handle first, then the live notice if there is one.
+        _self = DotNetObjectReference.Create(this);
+        UpdateSoon.Raised += OnUpdateSoon;
+        await CallAsync("bwUpdateSoon.attach", _self);
+        if (UpdateSoon.SaveInSeconds() is { } saveIn)
+        {
+            await CallAsync("bwUpdateSoon.note", saveIn);
+        }
+    }
+
+    /// <summary>
+    /// Saves this circuit's open editors (the same handlers the pre-deploy flush runs). Each editor whose state was kept
+    /// stops holding the deploy gate once the save time has come; one that could not save keeps holding it.
+    /// </summary>
+    /// <returns>What was saved, kept on the device, and not saved, for the page to say so.</returns>
+    [JSInvokable]
+    public async Task<UpdateSoonSaveReport> SaveNow()
+    {
+        var outcomes = await EditFlush.RunAsync(UpdateSoon.Current?.NoticedAt);
+        return new UpdateSoonSaveReport(
+            outcomes.Count(o => o == EditFlushOutcome.SavedOnServer),
+            outcomes.Count(o => o == EditFlushOutcome.KeptOnDevice),
+            outcomes.Count(o => o == EditFlushOutcome.NotSaved));
+    }
+
+    private void OnUpdateSoon(UpdateSoon soon)
+    {
+        if (UpdateSoon.SaveInSeconds() is { } saveIn)
+        {
+            _ = InvokeAsync(() => CallAsync("bwUpdateSoon.note", saveIn));
+        }
+    }
+
+    private async Task CallAsync(string identifier, object arg)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(identifier, arg);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or InvalidOperationException or OperationCanceledException or JSException)
+        {
+            // Same fallback as PushAsync: the page reads the notice from /alive on its own.
         }
     }
 
@@ -82,7 +132,10 @@
         if (_subscribed)
         {
             Announcer.Announced -= OnAnnounced;
+            UpdateSoon.Raised -= OnUpdateSoon;
             _subscribed = false;
         }
+
+        _self?.Dispose();
     }
 }
