@@ -205,7 +205,7 @@ public class LinkedHoldSyncTests
         Assert.False((await f.GetAsync(a)).IsOnKickboard);
     }
 
-    // ---- Reconciliation (admin action) ------------------------------------------------------
+    // ---- Reconciliation of a whole wall ---------------------------------------------------------
 
     [Fact]
     public async Task Sync_FillsPanel2FromTheMainPanel_AndPanel1FromTheMainPanel()
@@ -217,9 +217,9 @@ public class LinkedHoldSyncTests
         await f.LinkAsync(main, panel1);
         await f.LinkAsync(panel1, panel2);
 
-        var result = await f.SyncService().SyncAsync(f.WallId);
+        var report = await f.SyncAsync();
 
-        Assert.Equal(2, result.Report.UpdatedByProperty["Kickboard"]);
+        Assert.Equal(2, report.UpdatedByProperty["Kickboard"]);
         foreach (var id in new[] { panel1, panel2 })
         {
             var hold = await f.GetAsync(id);
@@ -236,42 +236,33 @@ public class LinkedHoldSyncTests
         var other = await f.AddHoldAsync(await f.AddPanelAsync(1, 0), h => h.Color = "blue");
         await f.LinkAsync(centre, other);
 
-        var first = await f.SyncService().SyncAsync(f.WallId);
+        var first = await f.SyncAsync();
 
         Assert.Equal("red", (await f.GetAsync(other)).Color);
-        var conflict = Assert.Single(first.Report.Conflicts);
+        var conflict = Assert.Single(first.Conflicts);
         Assert.Equal(centre, conflict.KeptHoldId);
 
-        await f.SyncService().SetWinnerPanelAsync(f.WallId, (1, 0));
+        await f.SetWinnerPanelAsync(1, 0);
         await f.SetAsync(centre, h => h.Color = "red");
         await f.SetAsync(other, h => h.Color = "blue");
 
-        var second = await f.SyncService().SyncAsync(f.WallId);
+        var second = await f.SyncAsync();
 
         Assert.Equal("blue", (await f.GetAsync(centre)).Color);
-        Assert.Equal(other, Assert.Single(second.Report.Conflicts).KeptHoldId);
+        Assert.Equal(other, Assert.Single(second.Conflicts).KeptHoldId);
     }
 
     [Fact]
-    public async Task Sync_IsIdempotent_AndItsBatchUndoesExactly()
+    public async Task Sync_IsIdempotent()
     {
         using var f = await LinkedHoldSyncFixture.CreateAsync();
         var a = await f.AddHoldAsync(await f.AddPanelAsync(0, 0), h => h.IsOnKickboard = true);
         var b = await f.AddHoldAsync(await f.AddPanelAsync(1, 0));
         await f.LinkAsync(a, b);
 
-        var first = await f.SyncService().SyncAsync(f.WallId);
-        var second = await f.SyncService().SyncAsync(f.WallId);
-
-        Assert.NotNull(first.BatchId);
-        Assert.False(second.Report.Any);
-        Assert.Null(second.BatchId);
-        Assert.Equal(first.BatchId, (await f.SyncService().GetStatusAsync(f.WallId)).RevertableBatchId);
-
-        var reverted = await f.SyncService().RevertAsync(f.WallId, first.BatchId!.Value);
-
-        Assert.True(reverted.Reverted, reverted.Error);
-        Assert.False((await f.GetAsync(b)).IsOnKickboard);
+        Assert.True((await f.SyncAsync()).Any);
+        Assert.False((await f.SyncAsync()).Any);
+        Assert.True((await f.GetAsync(b)).IsOnKickboard);
     }
 
     // ---- Startup ----------------------------------------------------------------------------

@@ -78,7 +78,7 @@ public sealed partial class WallCaptureService
             if (!await db.Walls.Where(w => w.Id == capture.WallId).Select(w => w.GlyphsEnabled).FirstOrDefaultAsync()
                 && !await IsMarkerlessAvailableAsync())
             {
-                throw new UserFacingException("Switch on printed markers for this wall first.");
+                throw new UserFacingException(ServicesUnavailableMessage);
             }
 
             if (!IsSplatConfigured)
