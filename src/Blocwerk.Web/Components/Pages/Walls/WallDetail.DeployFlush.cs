@@ -52,9 +52,10 @@ public partial class WallDetail
 
     private async Task<EditFlushOutcome> FlushForDeployAsync()
     {
+        // In edit mode without its editor (not rendered yet, or torn down) nothing can confirm the edits are safe.
         if (_panelEditor is null)
         {
-            return EditFlushOutcome.NothingToSave;
+            return EditFlushOutcome.NotSaved;
         }
 
         Shared.WallFlushResult result;

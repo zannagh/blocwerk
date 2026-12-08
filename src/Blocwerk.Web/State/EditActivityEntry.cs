@@ -30,10 +30,11 @@ namespace Blocwerk.Web.State;
 /// one whose page has no working presence reporter, and it would look idle to the deploy gate however busy its user
 /// is; <see cref="EditActivityCircuitHandler"/> logs a warning for it.
 /// </param>
-/// <param name="SavedForUpdate">
-/// True when the editor's last "updating soon" save reported its state saved (on the server, on the device, or nothing
-/// to save). Only then, once the notice's save time has come, does the lease stop holding the deploy gate
-/// (<see cref="Maintenance.UpdateSoonNotice"/>). A failed save, no save handler, or no answer leave it false.
+/// <param name="SavedForNotice">
+/// The "updating soon" notice (its <see cref="Maintenance.UpdateSoon.NoticedAt"/>) for which the editor's last save
+/// reported its state kept (on the server, on the device, or nothing to save). Only while that same notice is live and
+/// due does the lease stop holding the deploy gate (<see cref="Maintenance.UpdateSoonNotice.Released"/>). Null after a
+/// failed save, without a save handler, after any input since the save, and after a deploy's pre-deploy flush.
 /// </param>
 public sealed record EditActivityEntry(
     EditKind EditKind,
@@ -44,4 +45,4 @@ public sealed record EditActivityEntry(
     DateTimeOffset LastActivityUtc,
     DateTimeOffset? HiddenSinceUtc = null,
     bool PresenceReported = false,
-    bool SavedForUpdate = false);
+    DateTimeOffset? SavedForNotice = null);

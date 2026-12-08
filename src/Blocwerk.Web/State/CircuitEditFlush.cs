@@ -55,7 +55,7 @@ public sealed class CircuitEditFlush(
     /// <param name="describe">Which editor, wall and user this is, read when a failure is logged.</param>
     /// <param name="lease">
     /// The editor's edit lease (read at flush time), so a run that saved its state can let that lease stop holding the
-    /// deploy gate once an "updating soon" save is due (<see cref="EditActivityEntry.SavedForUpdate"/>). A lease no
+    /// deploy gate once an "updating soon" save is due (<see cref="EditActivityEntry.SavedForNotice"/>). A lease no
     /// handler names is never released early.
     /// </param>
     public IDisposable Register(
@@ -101,7 +101,11 @@ public sealed class CircuitEditFlush(
     }
 
     /// <summary>Runs every handler in turn; one that throws or cannot save is logged with its editor, wall and user.</summary>
-    internal async Task<IReadOnlyList<EditFlushOutcome>> RunAsync()
+    /// <param name="savedFor">
+    /// The live "updating soon" notice this save is for (its NoticedAt); each editor whose state was kept is marked with
+    /// it. Null for the deploy's pre-deploy flush, which clears every mark.
+    /// </param>
+    internal async Task<IReadOnlyList<EditFlushOutcome>> RunAsync(DateTimeOffset? savedFor = null)
     {
         List<(Func<Task<EditFlushOutcome>> Run, Func<EditFlushTarget> Describe, Func<IDisposable?>? Lease)> current;
         lock (gate)
@@ -135,7 +139,7 @@ public sealed class CircuitEditFlush(
 
             if (registry is not null && lease?.Invoke() is CircuitEditLease held)
             {
-                held.MarkSavedForUpdate(registry, outcome != EditFlushOutcome.NotSaved);
+                held.MarkSavedForNotice(registry, outcome == EditFlushOutcome.NotSaved ? null : savedFor);
             }
 
             outcomes.Add(outcome);

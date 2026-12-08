@@ -53,11 +53,18 @@ public sealed class UpdateSoonNotice(TimeProvider timeProvider)
     public bool SaveDue => Current is { } soon && timeProvider.GetUtcNow() >= soon.SaveAt;
 
     /// <summary>
-    /// Whether <paramref name="entry"/> no longer holds the deploy gate because of an update notice: only an editor (not
-    /// background work) whose save reported its state kept, and only once the save time has come.
+    /// Whether <paramref name="entry"/> no longer holds the deploy gate because of this notice: only an editor (not
+    /// background work) whose save reported its state kept for the live notice, with no input since, once its save time
+    /// has come. A mark from an earlier notice never counts.
     /// </summary>
-    public static bool Released(EditActivityEntry entry, bool saveDue) =>
-        saveDue && entry.SavedForUpdate && !EditActivityPolicy.IsBackgroundWork(entry.EditKind);
+    public bool Released(EditActivityEntry entry)
+    {
+        var soon = Current;
+        return soon is not null
+            && timeProvider.GetUtcNow() >= soon.SaveAt
+            && entry.SavedForNotice == soon.NoticedAt
+            && !EditActivityPolicy.IsBackgroundWork(entry.EditKind);
+    }
 
     /// <summary>Seconds until the live notice's save time (0 once due), or null when there is no notice.</summary>
     public int? SaveInSeconds() => Current?.SaveInSeconds(timeProvider.GetUtcNow());

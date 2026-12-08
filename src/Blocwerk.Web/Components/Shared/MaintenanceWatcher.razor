@@ -67,7 +67,7 @@
     [JSInvokable]
     public async Task<UpdateSoonSaveReport> SaveNow()
     {
-        var outcomes = await EditFlush.RunAsync();
+        var outcomes = await EditFlush.RunAsync(UpdateSoon.Current?.NoticedAt);
         return new UpdateSoonSaveReport(
             outcomes.Count(o => o == EditFlushOutcome.SavedOnServer),
             outcomes.Count(o => o == EditFlushOutcome.KeptOnDevice),
