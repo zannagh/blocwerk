@@ -110,7 +110,6 @@ internal static class FeedBulkSites
     // Health times and ratings are read by their owner only (the wall leaderboard leaves Health times out), and no feed row carries them.
     private static IEnumerable<FeedBulkSite> Health() =>
     [
-        Excluded("Services/Activities/ActivityDeletionService.cs", typeof(Activity), 1, "a no-op row lock (Revision = Revision) before the activity is deleted"),
         Excluded("Services/Health/HealthDataRemoval.cs", typeof(Activity), 2, "Health times, the Health rating and Revision of a user-private activity (FeedCoverage: excluded)"),
         Excluded("Services/Health/HealthTimeService.Write.cs", typeof(Activity), 2, "Health times, the Health rating and Revision of a user-private activity (FeedCoverage: excluded)"),
         Excluded("Services/Health/HealthTimeService.cs", typeof(User), 3, "User.HealthSyncSince only (opt-in, opt-out and a no-op row lock): the owner's own setting, not among UserProfileFeedMapper's columns"),

@@ -38,11 +38,8 @@ public sealed class ActivityDeletionService(
             db.CurrentUserId = user.Id;
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
-            // Takes the row first, so nothing changes the activity while what is in it is collected.
-            var locked = await db.Activities
-                .Where(a => a.Id == activityId && a.UserId == user.Id)
-                .ExecuteUpdateAsync(s => s.SetProperty(a => a.Revision, a => a.Revision), ct);
-            if (locked == 0)
+            // Takes the row first, so what is in the activity cannot change while it is collected.
+            if (await LockOwnAsync(db, activityId, user.Id, ct) is not { } activity)
             {
                 return false;
             }
@@ -50,7 +47,7 @@ public sealed class ActivityDeletionService(
             await RemoveAttemptsAsync(db, activityId, user.Id, ct);
             await RemoveTrainingAsync(db, activityId, user.Id, ct);
             await RemoveImportedAsync(db, activityId, user.Id, ct);
-            db.Activities.Remove(await db.Activities.SingleAsync(a => a.Id == activityId, ct));
+            db.Activities.Remove(activity);
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
 
@@ -64,6 +61,19 @@ public sealed class ActivityDeletionService(
         }
     }
 
+    // FOR UPDATE, not a plain update's lock: only it makes a row that is being logged into this activity (which locks it
+    // FOR KEY SHARE through the foreign key) either finish first, and be deleted here, or wait and then fail. Without it
+    // such a row would be left detached. SQLite (tests) has one writer at a time and no such clause.
+    private static async Task<Activity?> LockOwnAsync(BlocwerkDbContext db, Guid activityId, Guid userId, CancellationToken ct)
+    {
+        var own = db.Database.IsNpgsql()
+            ? db.Activities.FromSqlInterpolated(
+                $"SELECT * FROM \"Activities\" WHERE \"Id\" = {activityId} AND \"UserId\" = {userId} FOR UPDATE")
+            : db.Activities.Where(a => a.Id == activityId && a.UserId == userId);
+        return (await own.ToListAsync(ct)).SingleOrDefault();
+    }
+
+    // By owner alone, also on walls the user can no longer see (left, removed): their log is theirs to delete.
     private static async Task RemoveAttemptsAsync(BlocwerkDbContext db, Guid activityId, Guid userId, CancellationToken ct)
     {
         var attempts = await db.Attempts.Where(a => a.ActivityId == activityId && a.UserId == userId).ToListAsync(ct);
