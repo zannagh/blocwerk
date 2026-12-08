@@ -97,6 +97,21 @@ test('both caches stay within their caps, dropping the oldest', () => {
     assert.equal(misses.has('m0'), false);
 });
 
+test('a point used again is trimmed after the ones left unused', () => {
+    const wall = piece(-500, -500, 2000, 1000), hits = new Map(), misses = new Set();
+    const place = points => marks.placeMarks([ring(points)], CAMERA, [wall], [0, 0, 2000], hits, misses);
+    place([[500, 500], [1500, 500]]);
+    const miss = [...misses][0];
+    for (let i = hits.size; i < marks.MAX_HITS; i++) hits.set('h' + i, [0, 0, 0]);
+    for (let i = misses.size; i < marks.MAX_MISSES; i++) misses.add('m' + i);
+    place([[500, 500], [1500, 500]]);           // both reused: now the newest
+    place([[510, 500], [1510, 500]]);           // one new hit and one new miss: one of each goes
+    assert.ok(hits.has('500.0,500.0'));
+    assert.ok(misses.has(miss));
+    assert.equal(hits.has('h1'), false);
+    assert.equal(misses.has('m1'), false);
+});
+
 test('marks are drawn in their own colour and width, and a scaling stroke follows the photo', () => {
     const calls = [];
     const ctx = new Proxy({}, {
