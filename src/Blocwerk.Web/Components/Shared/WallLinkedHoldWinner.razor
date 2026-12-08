@@ -16,7 +16,7 @@
                 <option value="">@DefaultLabel</option>
                 @foreach (var panel in setting.Panels)
                 {
-                    <option value="@Value((panel.Col, panel.Row))">@Label(panel)</option>
+                    <option value="@Value((panel.Col, panel.Row))">@Label(panel.Number)</option>
                 }
             </select>
             <p class="field-hint">
@@ -28,6 +28,11 @@
     else if (setting is not null)
     {
         <p class="hint">This wall has fewer than two panels, so there is nothing to choose.</p>
+        @if (setting.IsStored)
+        {
+            <p class="hint">A choice from before is still stored.</p>
+            <button type="button" class="btn-secondary" disabled="@busy" @onclick="ClearAsync">Use the default</button>
+        }
     }
 
     @if (failure is not null)
