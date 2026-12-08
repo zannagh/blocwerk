@@ -911,6 +911,15 @@
               "string"
             ]
           },
+          "revision": {
+            "description": "The hold's revision: send it back as an update's `expectedRevision`.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
           "shapeControlPoints": {
             "description": "For a smooth outline, the points the user placed; null otherwise.",
             "items": {
@@ -976,7 +985,8 @@
           "confidence",
           "needsReview",
           "isVirtual",
-          "stackedOnHoldId"
+          "stackedOnHoldId",
+          "revision"
         ],
         "type": "object"
       },
@@ -1071,6 +1081,16 @@
       "DevicePanelHoldBatchFailed": {
         "description": "A hold batch that stopped at a failed step.",
         "properties": {
+          "current": {
+            "description": "On a 409 for stale holds (`saved.stale`): their current state, with the revision to\nedit on. Null otherwise.",
+            "items": {
+              "$ref": "#/components/schemas/DevicePanelHold"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "message": {
             "description": "Why it stopped (the refusal, or a generic message for an unexpected failure).",
             "type": "string"
@@ -1143,6 +1163,17 @@
               "object"
             ]
           },
+          "stale": {
+            "description": "Updated holds not written: they changed since their `expectedRevision` and the update would change them. The rest\nof the batch went on; the answer is 409 with their current state.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "updated": {
             "description": "The holds whose new state was written.",
             "items": {
@@ -1193,7 +1224,7 @@
             ]
           },
           "updated": {
-            "description": "Changed holds, with their whole new state.",
+            "description": "Changed holds: their whole new state, or only the fields sent (bool DevicePanelHoldUpdate.KeepAbsent).",
             "items": {
               "$ref": "#/components/schemas/DevicePanelHoldUpdate"
             },
@@ -1239,7 +1270,7 @@
         "type": "object"
       },
       "DevicePanelHoldUpdate": {
-        "description": "A hold the editor changed: its whole new state, as the web editor sends it (HoldEdit HoldEdit.FromEditorState(double x, double y, double radius, string? color, HoldCategory category, bool isOnKickboard, List&lt;ShapePoint&gt;? shapePoints, string? name, HoldMaterial? material, HoldHandType? handType, bool flagBouldersOnMove = true, bool colorStillProposed = false, bool resetToCircle = false, List&lt;ShapePoint&gt;? shapeControlPoints = null, FieldUpdate&lt;Guid?&gt; stackedOn = default(FieldUpdate&lt;Guid?&gt;))).\nColour, category, kickboard, material and hand type are written as sent (null clears); the outline and the name are\nkept when left out.",
+        "description": "A hold the editor changed. Without bool DevicePanelHoldUpdate.KeepAbsent it is the hold's whole new state, as the web editor sends\nit (HoldEdit HoldEdit.FromEditorState(double x, double y, double radius, string? color, HoldCategory category, bool isOnKickboard, List&lt;ShapePoint&gt;? shapePoints, string? name, HoldMaterial? material, HoldHandType? handType, bool flagBouldersOnMove = true, bool colorStillProposed = false, bool resetToCircle = false, List&lt;ShapePoint&gt;? shapeControlPoints = null, FieldUpdate&lt;Guid?&gt; stackedOn = default(FieldUpdate&lt;Guid?&gt;))): colour, category, kickboard, material and hand type are written as sent\n(left out or null clears), the position always, and the outline, name and base are kept when left out. With\nbool DevicePanelHoldUpdate.KeepAbsent only the fields sent are written: left out keeps, an explicit null clears.",
         "properties": {
           "category": {
             "$ref": "#/components/schemas/HoldCategory",
@@ -1255,6 +1286,16 @@
           "colorStillProposed": {
             "description": "True when the colour is only sent back unchanged and is still the detection's proposal.",
             "type": "boolean"
+          },
+          "expectedRevision": {
+            "description": "The hold's `revision` as the app read it, or null to write whatever the hold is now. A hold that changed since\nis not written when this update would change it: the batch answers 409, after saving the rest, with its id in\n`saved.stale` and its current state in `current`.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
           },
           "handType": {
             "oneOf": [
@@ -1274,6 +1315,10 @@
           },
           "isOnKickboard": {
             "description": "True for a hold on the kickboard.",
+            "type": "boolean"
+          },
+          "keepAbsent": {
+            "description": "True to write only the fields sent: one left out is kept, an explicit null clears it. X, y and radius then go\ntogether (all or none). False (and left out, as older builds send it) is the whole-state reading above.",
             "type": "boolean"
           },
           "material": {
@@ -9662,7 +9707,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Saves the editor's changes as one audited journal batch. Answers the new ids of the added holds (by the caller's\n`clientId`), the boulders the deletions retired, and the panel's holds after the save. The steps are the web's\nseparate service calls, not one transaction: when one fails, the answer carries the refusal's status (500 for an\nunexpected failure) with what was saved before it. The same batch sent again (its answer lost to a timeout or a dropped\nconnection) is safe as it is: an added hold whose clientId was saved gets its saved id back instead of a second hold,\nupdates and marks write the same state again, and deleted ids that no hold has any more count as done.",
+        "summary": "Saves the editor's changes as one audited journal batch. Answers the new ids of the added holds (by the caller's\n`clientId`), the boulders the deletions retired, and the panel's holds after the save. The steps are the web's\nseparate service calls, not one transaction: when one fails, the answer carries the refusal's status (500 for an\nunexpected failure) with what was saved before it. The same batch sent again (its answer lost to a timeout or a dropped\nconnection) is safe as it is: an added hold whose clientId was saved gets its saved id back instead of a second hold,\nupdates and marks write the same state again, and deleted ids that no hold has any more count as done. An update\nwith an `expectedRevision` the hold has moved past is not written when it would change the hold: the rest of\nthe batch is saved and the answer is 409 with those holds in `saved.stale` and their state in `current`\n(a resend of an update that landed changes nothing, so it is done, not stale).",
         "tags": [
           "DevicePanelHolds"
         ]

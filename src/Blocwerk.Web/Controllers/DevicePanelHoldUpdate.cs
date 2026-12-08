@@ -9,39 +9,66 @@ using Blocwerk.Core.Services;
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>
-/// A hold the editor changed: its whole new state, as the web editor sends it (<see cref="HoldEdit.FromEditorState"/>).
-/// Colour, category, kickboard, material and hand type are written as sent (null clears); the outline and the name are
-/// kept when left out.
+/// A hold the editor changed. Without <see cref="KeepAbsent"/> it is the hold's whole new state, as the web editor sends
+/// it (<see cref="HoldEdit.FromEditorState"/>): colour, category, kickboard, material and hand type are written as sent
+/// (left out or null clears), the position always, and the outline, name and base are kept when left out. With
+/// <see cref="KeepAbsent"/> only the fields sent are written: left out keeps, an explicit null clears.
 /// </summary>
 public sealed class DevicePanelHoldUpdate
 {
+    private readonly HashSet<string> sent = [];
+    private double x;
+    private double y;
+    private double radius;
+    private string? color;
+    private HoldCategory category;
+    private bool isOnKickboard;
+    private List<ShapePoint>? shapePoints;
+    private string? name;
+    private HoldMaterial? material;
+    private HoldHandType? handType;
+    private Guid? stackedOnHoldId;
+
     /// <summary>The hold.</summary>
     public Guid Id { get; set; }
 
+    /// <summary>
+    /// True to write only the fields sent: one left out is kept, an explicit null clears it. X, y and radius then go
+    /// together (all or none). False (and left out, as older builds send it) is the whole-state reading above.
+    /// </summary>
+    public bool KeepAbsent { get; set; }
+
+    /// <summary>
+    /// The hold's <c>revision</c> as the app read it, or null to write whatever the hold is now. A hold that changed since
+    /// is not written when this update would change it: the batch answers 409, after saving the rest, with its id in
+    /// <c>saved.stale</c> and its current state in <c>current</c>.
+    /// </summary>
+    public int? ExpectedRevision { get; set; }
+
     /// <summary>Centre across the panel photo, 0..1.</summary>
-    public double X { get; set; }
+    public double X { get => x; set => Mark(nameof(X), out x, value); }
 
     /// <summary>Centre down the panel photo, 0..1.</summary>
-    public double Y { get; set; }
+    public double Y { get => y; set => Mark(nameof(Y), out y, value); }
 
     /// <summary>Radius in photo widths.</summary>
-    public double Radius { get; set; }
+    public double Radius { get => radius; set => Mark(nameof(Radius), out radius, value); }
 
     /// <summary>The colour; null clears it.</summary>
-    public string? Color { get; set; }
+    public string? Color { get => color; set => Mark(nameof(Color), out color, value); }
 
     /// <summary>True when the colour is only sent back unchanged and is still the detection's proposal.</summary>
     public bool ColorStillProposed { get; set; }
 
     /// <summary>Hand or Foot.</summary>
     [JsonConverter(typeof(JsonStringEnumConverter<HoldCategory>))]
-    public HoldCategory Category { get; set; }
+    public HoldCategory Category { get => category; set => Mark(nameof(Category), out category, value); }
 
     /// <summary>True for a hold on the kickboard.</summary>
-    public bool IsOnKickboard { get; set; }
+    public bool IsOnKickboard { get => isOnKickboard; set => Mark(nameof(IsOnKickboard), out isOnKickboard, value); }
 
     /// <summary>The outline (offsets from the centre); left out, it is kept (see <see cref="ResetToCircle"/>).</summary>
-    public List<ShapePoint>? ShapePoints { get; set; }
+    public List<ShapePoint>? ShapePoints { get => shapePoints; set => Mark(nameof(ShapePoints), out shapePoints, value); }
 
     /// <summary>For a smooth outline, the points the user placed.</summary>
     public List<ShapePoint>? ShapeControlPoints { get; set; }
@@ -50,31 +77,72 @@ public sealed class DevicePanelHoldUpdate
     public bool ResetToCircle { get; set; }
 
     /// <summary>The name; left out, it is kept.</summary>
-    public string? Name { get; set; }
+    public string? Name { get => name; set => Mark(nameof(Name), out name, value); }
 
     /// <summary>The material; null clears it.</summary>
     [JsonConverter(typeof(JsonStringEnumConverter<HoldMaterial>))]
-    public HoldMaterial? Material { get; set; }
+    public HoldMaterial? Material { get => material; set => Mark(nameof(Material), out material, value); }
 
     /// <summary>The hand type; null clears it.</summary>
     [JsonConverter(typeof(JsonStringEnumConverter<HoldHandType>))]
-    public HoldHandType? HandType { get; set; }
+    public HoldHandType? HandType { get => handType; set => Mark(nameof(HandType), out handType, value); }
 
     /// <summary>The hold this one is screwed onto (a saved id, or an added hold's clientId); left out, it is kept.</summary>
-    public Guid? StackedOnHoldId { get; set; }
+    public Guid? StackedOnHoldId { get => stackedOnHoldId; set => Mark(nameof(StackedOnHoldId), out stackedOnHoldId, value); }
 
     /// <summary>True to take the hold off the one it is stacked on.</summary>
     public bool Unstack { get; set; }
 
-    /// <summary>The service's edit for this state; <paramref name="saved"/> maps added holds' client ids to their saved ids.</summary>
+    /// <summary>True when <see cref="KeepAbsent"/> is on and only some of x, y and radius were sent.</summary>
+    public bool SplitsGeometry() =>
+        KeepAbsent && new[] { nameof(X), nameof(Y), nameof(Radius) }.Count(sent.Contains) is 1 or 2;
+
+    /// <summary>The service's edit for this update; <paramref name="saved"/> maps added holds' client ids to their saved ids.</summary>
     public HoldEdit ToEdit(IReadOnlyDictionary<Guid, Guid> saved) =>
+        (KeepAbsent ? SentFields() : WholeState()) with { StackedOn = Base(saved), ExpectedRevision = ExpectedRevision };
+
+    private HoldEdit WholeState() =>
         HoldEdit.FromEditorState(
             X, Y, Radius, Color, Category, IsOnKickboard, ShapePoints, Name, Material, HandType,
             flagBouldersOnMove: false,
             colorStillProposed: ColorStillProposed,
             resetToCircle: ResetToCircle,
-            shapeControlPoints: ShapeControlPoints,
-            stackedOn: Unstack ? FieldUpdate<Guid?>.Set(null)
-                : StackedOnHoldId is { } on ? FieldUpdate<Guid?>.Set(saved.TryGetValue(on, out var id) ? id : on)
-                : FieldUpdate<Guid?>.Keep);
+            shapeControlPoints: ShapeControlPoints);
+
+    private HoldEdit SentFields() => new()
+    {
+        X = X,
+        Y = Y,
+        Radius = Radius,
+        KeepGeometry = !sent.Contains(nameof(X)),
+        Color = Field(nameof(Color), Color),
+        ColorStillProposed = ColorStillProposed,
+        Category = Field(nameof(Category), Category),
+        IsOnKickboard = Field(nameof(IsOnKickboard), IsOnKickboard),
+        ShapePoints = ResetToCircle ? FieldUpdate<List<ShapePoint>?>.Set(null) : Field(nameof(ShapePoints), ShapePoints),
+        ShapeControlPoints = ShapePoints is null ? null : ShapeControlPoints,
+        Name = Field(nameof(Name), Name),
+        Material = Field(nameof(Material), Material),
+        HandType = Field(nameof(HandType), HandType),
+        FlagBouldersOnMove = false,
+    };
+
+    /// <summary>
+    /// Unstack, or a sent base (mapped from an added hold's clientId); otherwise kept. With <see cref="KeepAbsent"/> an
+    /// explicit null base also unstacks.
+    /// </summary>
+    private FieldUpdate<Guid?> Base(IReadOnlyDictionary<Guid, Guid> saved) =>
+        Unstack ? FieldUpdate<Guid?>.Set(null)
+        : StackedOnHoldId is { } on ? FieldUpdate<Guid?>.Set(saved.TryGetValue(on, out var id) ? id : on)
+        : KeepAbsent ? Field(nameof(StackedOnHoldId), (Guid?)null)
+        : FieldUpdate<Guid?>.Keep;
+
+    private FieldUpdate<T> Field<T>(string field, T value) =>
+        sent.Contains(field) ? FieldUpdate<T>.Set(value) : FieldUpdate<T>.Keep;
+
+    private void Mark<T>(string field, out T target, T value)
+    {
+        sent.Add(field);
+        target = value;
+    }
 }

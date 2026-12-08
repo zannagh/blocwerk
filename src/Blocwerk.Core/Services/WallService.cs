@@ -1507,8 +1507,6 @@ public partial class WallService : IWallService
 
     public async Task<Hold> UpdateHoldAsync(Guid holdId, HoldEdit edit)
     {
-        var (x, y, radius) = (edit.X, edit.Y, edit.Radius);
-
         using var op = BlocwerkMetrics.TimeOperation("Wall.UpdateHold");
         try
         {
@@ -1528,6 +1526,7 @@ public partial class WallService : IWallService
             var wallStagedAt = await db.Walls.Where(w => w.Id == hold.WallId).Select(w => w.StagedAt).FirstOrDefaultAsync();
             bool isStaging = wallStagedAt != null;
 
+            var (x, y, radius) = edit.KeepGeometry ? (hold.X, hold.Y, hold.Radius) : (edit.X, edit.Y, edit.Radius);
             var before = hold.Clone();
             bool positionChanged = Math.Abs(hold.X - x) > 0.0001 || Math.Abs(hold.Y - y) > 0.0001;
 
@@ -1569,6 +1568,7 @@ public partial class WallService : IWallService
             }
 
             hold.Name = edit.Name.Or(hold.Name);
+            HoldRevision.EnsureCurrent(db, hold, edit);
             if (edit.StackedOn.HasValue && edit.StackedOn.Value != hold.StackedOnHoldId)
             {
                 await HoldStacker.SetBaseAsync(db, hold, edit.StackedOn.Value);
