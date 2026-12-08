@@ -132,6 +132,18 @@
         ],
         "type": "object"
       },
+      "ApiErrorResponse": {
+        "description": "Uniform error body of the machine API, so a device only has to parse one shape.",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "type": "object"
+      },
       "AppleLinkRequest": {
         "description": "Body of `POST /api/v1/me/apple`.",
         "properties": {
@@ -324,6 +336,78 @@
         },
         "type": "object"
       },
+      "ChangeJournalConflict": {
+        "description": "One row whose current database state did not match what the journal expected, so it blocked a\nrevert (or a non-forced replay). Purely diagnostic: it names the row and why it diverged.",
+        "properties": {
+          "entityType": {
+            "type": "string"
+          },
+          "keyJson": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "seq": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "entityType",
+          "keyJson",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ChangeJournalRevertResult": {
+        "description": "The outcome of Task&lt;ChangeJournalRevertResult&gt; ChangeJournalReverter.RevertBatchAsync(Guid batchId, bool force = false, CancellationToken cancellationToken = default(CancellationToken)). When bool ChangeJournalRevertResult.Reverted\nis false the transaction was rolled back and nothing changed; IReadOnlyList&lt;ChangeJournalConflict&gt; ChangeJournalRevertResult.Conflicts (or\nstring? ChangeJournalRevertResult.Error) says why. On success, Guid? ChangeJournalRevertResult.RevertBatchId is the NEW batch the\ninterceptor recorded for the revert's own inverse writes, so a revert is itself replayable.\nbool ChangeJournalRevertResult.DryRun marks a Task&lt;ChangeJournalRevertResult&gt; ChangeJournalReverter.DryRunRevertAsync(Guid batchId, CancellationToken cancellationToken = default(CancellationToken)) report: checked, never written.",
+        "properties": {
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeJournalConflict"
+            },
+            "type": "array"
+          },
+          "dryRun": {
+            "default": false,
+            "type": "boolean"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "originalBatchId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "revertBatchId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reverted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reverted",
+          "originalBatchId",
+          "revertBatchId",
+          "conflicts",
+          "error"
+        ],
+        "type": "object"
+      },
       "CreateBoulderRequest": {
         "description": "Full form snapshot the client captures at boulder-create submit time. Guid CreateBoulderRequest.Id is\nminted on the client so create is an idempotent upsert on it; Guid? CreateBoulderRequest.ClientRequestId\nis carried for parity with the other offline actions and to line the entry up with its queue\nrow. Replaying the same snapshot never creates a second boulder.",
         "properties": {
@@ -415,6 +499,27 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "DayActivityResponse": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "intensity": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "intensity"
+        ],
         "type": "object"
       },
       "DeleteWallRequest": {
@@ -515,6 +620,731 @@
         },
         "type": "object"
       },
+      "DeviceGalleryItem": {
+        "description": "One gallery tile as the web shows it.",
+        "properties": {
+          "caption": {
+            "description": "The upload's caption, or the generated label of a wall or reset photo.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "capturedAt": {
+            "description": "When the photo was taken; the gallery's sort key.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "contentType": {
+            "description": "The stored image's MIME type.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The uploaded image's id, the wall's id (current photo) or the reset's id (earlier photo).",
+            "format": "uuid",
+            "type": "string"
+          },
+          "label": {
+            "description": "The web's tile label for the source.",
+            "type": "string"
+          },
+          "sha": {
+            "description": "The content hash; null until the bytes are hashed.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sizeBytes": {
+            "description": "The stored image's size.",
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "source": {
+            "description": "`Uploaded` (\"Snapshot\"), `WallPhoto` (\"Current photo\") or `ResetPhoto` (\"Earlier photo\").",
+            "type": "string"
+          },
+          "url": {
+            "description": "The asset route for the bytes (append `/{width}` for a rendition); null without a hash.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "label",
+          "contentType",
+          "sizeBytes",
+          "caption",
+          "capturedAt",
+          "sha",
+          "url"
+        ],
+        "type": "object"
+      },
+      "DeviceHoldPairRequest": {
+        "description": "The body of the merge preview and the merge: two holds of the wall.",
+        "properties": {
+          "firstId": {
+            "description": "The first hold; for the merge, the one that stays.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "secondId": {
+            "description": "The second hold; for the merge, the one merged into the first.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DeviceHoldSplitRequest": {
+        "description": "The body of the split preview and the split.",
+        "properties": {
+          "bouldersOnSmallerPart": {
+            "description": "For the split: the boulders that move to the new, smaller part.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "panelLinksToSmaller": {
+            "description": "For the split: true to move the panel links to the smaller part; left out, with the part most boulders use.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "stroke": {
+            "description": "The cut, as points on the hold's photo (0..1).",
+            "items": {
+              "$ref": "#/components/schemas/NormalizedPoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DeviceKioskPairingRequest": {
+        "description": "The body of `POST /api/v1/walls/{w}/kiosk/pairings`.",
+        "properties": {
+          "code": {
+            "description": "The six-digit code the tablet shows (or carries in its QR code).",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DevicePanelCropRequest": {
+        "description": "The body of the crop preview and the crop: a rectangle relative to the photo as shown now.",
+        "properties": {
+          "confirmRemovals": {
+            "description": "For the crop: the caller confirmed removing the holds it cuts off.",
+            "type": "boolean"
+          },
+          "height": {
+            "description": "The crop's height.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "left": {
+            "description": "The crop's left edge.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "photoRevision": {
+            "description": "For the crop: the panel's photo revision (`GET …/crop`) the rectangle was drawn on.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "top": {
+            "description": "The crop's top edge.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "width": {
+            "description": "The crop's width.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DevicePanelHold": {
+        "description": "One live hold of a panel photo, with what the hold editor shows and edits.",
+        "properties": {
+          "category": {
+            "description": "Hand or Foot.",
+            "type": "string"
+          },
+          "color": {
+            "description": "The hold's colour, if any.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "confidence": {
+            "description": "The detector's confidence.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "handType": {
+            "description": "The hold's hand type, if known.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasProposedColor": {
+            "description": "True while the colour is still the detection's proposal.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The hold.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isAutoDetected": {
+            "description": "True when the detector found it.",
+            "type": "boolean"
+          },
+          "isOnKickboard": {
+            "description": "True for a hold on the kickboard.",
+            "type": "boolean"
+          },
+          "isVirtual": {
+            "description": "True for a placeholder without an outline.",
+            "type": "boolean"
+          },
+          "material": {
+            "description": "The hold's material, if known.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "The hold's name, if any.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "needsReview": {
+            "description": "True when the hold is marked for review.",
+            "type": "boolean"
+          },
+          "radius": {
+            "description": "Radius in photo widths.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "shapeControlPoints": {
+            "description": "For a smooth outline, the points the user placed; null otherwise.",
+            "items": {
+              "$ref": "#/components/schemas/ShapePoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "shapePoints": {
+            "description": "The outline (offsets from the centre), or null for a circle.",
+            "items": {
+              "$ref": "#/components/schemas/ShapePoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "stackedOnHoldId": {
+            "description": "The hold this one is screwed onto, if any.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "x": {
+            "description": "Centre across the panel photo, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "description": "Centre down the panel photo, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "x",
+          "y",
+          "radius",
+          "shapePoints",
+          "shapeControlPoints",
+          "name",
+          "color",
+          "hasProposedColor",
+          "category",
+          "material",
+          "handType",
+          "isOnKickboard",
+          "isAutoDetected",
+          "confidence",
+          "needsReview",
+          "isVirtual",
+          "stackedOnHoldId"
+        ],
+        "type": "object"
+      },
+      "DevicePanelHoldAdd": {
+        "description": "A hold the editor added, on the panel photo.",
+        "properties": {
+          "category": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HoldCategory",
+                "description": "Hand or Foot; left out, the service's default."
+              }
+            ]
+          },
+          "clientId": {
+            "description": "The caller's own id for the hold: the answer maps it to the saved id, and an update may name it as stackedOn.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "color": {
+            "description": "The colour, if any.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "handType": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HoldHandType",
+                "description": "The hand type, if known."
+              }
+            ]
+          },
+          "material": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HoldMaterial",
+                "description": "The material, if known."
+              }
+            ]
+          },
+          "radius": {
+            "description": "Radius in photo widths.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "shapePoints": {
+            "description": "The outline (offsets from the centre), or null for a circle.",
+            "items": {
+              "$ref": "#/components/schemas/ShapePoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "x": {
+            "description": "Centre across the panel photo, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "description": "Centre down the panel photo, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DevicePanelHoldBatchFailed": {
+        "description": "A hold batch that stopped at a failed step.",
+        "properties": {
+          "message": {
+            "description": "Why it stopped (the refusal, or a generic message for an unexpected failure).",
+            "type": "string"
+          },
+          "saved": {
+            "$ref": "#/components/schemas/DevicePanelHoldBatchProgress",
+            "description": "What was saved before it stopped; it stays saved."
+          }
+        },
+        "required": [
+          "message",
+          "saved"
+        ],
+        "type": "object"
+      },
+      "DevicePanelHoldBatchProgress": {
+        "description": "What a hold batch saved so far, step by step: after a failure, a retry sends only what is not in here.",
+        "properties": {
+          "alreadyGone": {
+            "description": "Deleted ids that no hold had any more when the batch came: deleted already (a resend), so done.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "deleted": {
+            "description": "The holds deleted (no longer live holds of the panel).",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "markedChanged": {
+            "description": "The holds marked changed.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "retired": {
+            "description": "The boulders the deletions retired.",
+            "items": {
+              "$ref": "#/components/schemas/RetiredBoulder"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "savedIds": {
+            "additionalProperties": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "description": "Each added hold's saved id, by its clientId: rewrite the local ids and never add these again.",
+            "type": [
+              "null",
+              "object"
+            ]
+          },
+          "updated": {
+            "description": "The holds whose new state was written.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DevicePanelHoldBatchRequest": {
+        "description": "The hold editor's changes to one panel, saved in this order: added, updated, marked changed, deleted.",
+        "properties": {
+          "added": {
+            "description": "New holds, each with the app's clientId: a resend of the same clientId adds no second hold.",
+            "items": {
+              "$ref": "#/components/schemas/DevicePanelHoldAdd"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "deleted": {
+            "description": "Holds removed; boulders that lose a hold are retired. An id no hold has any more is done already; another panel's or wall's hold is refused.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "markedChanged": {
+            "description": "Holds marked \"changed\" (their boulders are flagged for review).",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "updated": {
+            "description": "Changed holds, with their whole new state.",
+            "items": {
+              "$ref": "#/components/schemas/DevicePanelHoldUpdate"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DevicePanelHoldBatchResponse": {
+        "description": "A saved batch.",
+        "properties": {
+          "holds": {
+            "description": "The panel's live holds after the save.",
+            "items": {
+              "$ref": "#/components/schemas/DevicePanelHold"
+            },
+            "type": "array"
+          },
+          "retired": {
+            "description": "The boulders the deletions retired.",
+            "items": {
+              "$ref": "#/components/schemas/RetiredBoulder"
+            },
+            "type": "array"
+          },
+          "savedIds": {
+            "additionalProperties": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "description": "Each added hold's saved id, by its clientId.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "savedIds",
+          "retired",
+          "holds"
+        ],
+        "type": "object"
+      },
+      "DevicePanelHoldUpdate": {
+        "description": "A hold the editor changed: its whole new state, as the web editor sends it (HoldEdit HoldEdit.FromEditorState(double x, double y, double radius, string? color, HoldCategory category, bool isOnKickboard, List&lt;ShapePoint&gt;? shapePoints, string? name, HoldMaterial? material, HoldHandType? handType, bool flagBouldersOnMove = true, bool colorStillProposed = false, bool resetToCircle = false, List&lt;ShapePoint&gt;? shapeControlPoints = null, FieldUpdate&lt;Guid?&gt; stackedOn = default(FieldUpdate&lt;Guid?&gt;))).\nColour, category, kickboard, material and hand type are written as sent (null clears); the outline and the name are\nkept when left out.",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/HoldCategory",
+            "description": "Hand or Foot."
+          },
+          "color": {
+            "description": "The colour; null clears it.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "colorStillProposed": {
+            "description": "True when the colour is only sent back unchanged and is still the detection's proposal.",
+            "type": "boolean"
+          },
+          "handType": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HoldHandType",
+                "description": "The hand type; null clears it."
+              }
+            ]
+          },
+          "id": {
+            "description": "The hold.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isOnKickboard": {
+            "description": "True for a hold on the kickboard.",
+            "type": "boolean"
+          },
+          "material": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HoldMaterial",
+                "description": "The material; null clears it."
+              }
+            ]
+          },
+          "name": {
+            "description": "The name; left out, it is kept.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "radius": {
+            "description": "Radius in photo widths.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "resetToCircle": {
+            "description": "True to drop the outline and make the hold a circle again.",
+            "type": "boolean"
+          },
+          "shapeControlPoints": {
+            "description": "For a smooth outline, the points the user placed.",
+            "items": {
+              "$ref": "#/components/schemas/ShapePoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "shapePoints": {
+            "description": "The outline (offsets from the centre); left out, it is kept (see bool DevicePanelHoldUpdate.ResetToCircle).",
+            "items": {
+              "$ref": "#/components/schemas/ShapePoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "stackedOnHoldId": {
+            "description": "The hold this one is screwed onto (a saved id, or an added hold's clientId); left out, it is kept.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unstack": {
+            "description": "True to take the hold off the one it is stacked on.",
+            "type": "boolean"
+          },
+          "x": {
+            "description": "Centre across the panel photo, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "description": "Centre down the panel photo, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "DeviceReviseBoulderRequest": {
         "description": "The companion app's revise body (`PUT /api/v1/walls/{w}/boulders/{b}`). Unlike the offline queue's full form\nsnapshot (ReviseBoulderRequest), every field is optional and a field left out (or null) keeps the\nboulder's current value, so a partial save never erases setters, rule flags, the foot colour or a draft's holds.\nClearing is explicit: `\"\"` clears the grade, foot colour or custom rule, `[]` clears the setters or hold types.",
         "properties": {
@@ -579,6 +1409,16 @@
               "boolean"
             ]
           },
+          "knownStyles": {
+            "description": "Every style flag the sender can show and switch off. A stored style outside it is kept whatever int? DeviceReviseBoulderRequest.Styles\nsays; left out, it means the first nine (flags 1 to 256).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
           "name": {
             "type": [
               "null",
@@ -613,6 +1453,53 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "DeviceRunnerFlagRequest": {
+        "description": "The body of the runner switches: approval for a wall, shared, serves a wall.",
+        "properties": {
+          "value": {
+            "description": "The switch's new state; required.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DeviceRunnersResponse": {
+        "description": "The wall's \"3D runners\" card.",
+        "properties": {
+          "canChangeRunners": {
+            "description": "False when this session may not create, revoke, share or approve runners.",
+            "type": "boolean"
+          },
+          "enabled": {
+            "description": "False when runners are off on this server; the web then hides creating one.",
+            "type": "boolean"
+          },
+          "jobs": {
+            "description": "The wall's GPU jobs that are waiting, running, or delivered and not installed yet.",
+            "items": {
+              "$ref": "#/components/schemas/GpuJobInfo"
+            },
+            "type": "array"
+          },
+          "runners": {
+            "description": "The runners that can serve the wall: its own, and other admins' shared ones.",
+            "items": {
+              "$ref": "#/components/schemas/GpuRunnerInfo"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "canChangeRunners",
+          "runners",
+          "jobs"
+        ],
         "type": "object"
       },
       "EditFlushReport": {
@@ -708,6 +1595,313 @@
         ],
         "type": "object"
       },
+      "GpuJobInfo": {
+        "description": "A waiting or running GPU job of a wall, for the wall panel.",
+        "properties": {
+          "attempts": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "captureId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "default": "splat",
+            "type": "string"
+          },
+          "progress": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "quality": {
+            "type": "string"
+          },
+          "runnerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "captureId",
+          "quality",
+          "status",
+          "progress",
+          "stage",
+          "attempts",
+          "createdAt",
+          "runnerName"
+        ],
+        "type": "object"
+      },
+      "GpuRunnerCapabilities": {
+        "description": "What the runner reported about itself in `hello`.",
+        "properties": {
+          "capabilities": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gpuName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxQuality": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "memoryBudgetMb": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "platform": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "runnerVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "texturesMemoryMb": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "vramMb": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "gpuName",
+          "vramMb",
+          "maxQuality",
+          "memoryBudgetMb",
+          "runnerVersion",
+          "platform"
+        ],
+        "type": "object"
+      },
+      "GpuRunnerCurrentJob": {
+        "description": "The job a runner holds right now. `OtherWall`: it belongs to a wall the viewer does not administer, so only the\nfact that the runner is busy is shown (no job id, wall, progress or stage).",
+        "properties": {
+          "jobId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "otherWall": {
+            "default": false,
+            "type": "boolean"
+          },
+          "progress": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "stage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "wallId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "wallName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "jobId",
+          "wallId",
+          "wallName",
+          "progress",
+          "stage"
+        ],
+        "type": "object"
+      },
+      "GpuRunnerInfo": {
+        "description": "A runner as the wall panel and the site-admin list show it. Never carries the key. `IsPaused`: online and paused\nby its owner (its last hello said so); an offline runner is never \"paused\", offline wins.",
+        "properties": {
+          "approvedForThisWall": {
+            "default": false,
+            "type": "boolean"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/GpuRunnerCapabilities"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currentJob": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GpuRunnerCurrentJob"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isMine": {
+            "type": "boolean"
+          },
+          "isOnline": {
+            "type": "boolean"
+          },
+          "isPaused": {
+            "default": false,
+            "type": "boolean"
+          },
+          "isRevoked": {
+            "type": "boolean"
+          },
+          "keyPrefix": {
+            "type": "string"
+          },
+          "lastJobAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastSeenAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "ownerUserId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "servesThisWall": {
+            "type": "boolean"
+          },
+          "sharedWithOtherWalls": {
+            "type": "boolean"
+          },
+          "wallCount": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "ownerUserId",
+          "ownerName",
+          "isMine",
+          "sharedWithOtherWalls",
+          "servesThisWall",
+          "isOnline",
+          "isRevoked",
+          "keyPrefix",
+          "createdAt",
+          "lastSeenAt",
+          "lastJobAt",
+          "capabilities",
+          "currentJob",
+          "wallCount"
+        ],
+        "type": "object"
+      },
+      "GpuRunnerWallChoice": {
+        "description": "One of the owner's walls, and whether the runner serves it.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "serves": {
+            "type": "boolean"
+          },
+          "wallId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "wallId",
+          "name",
+          "serves"
+        ],
+        "type": "object"
+      },
       "HealthOptInRequest": {
         "description": "Body of `PUT /api/v1/me/health`.",
         "properties": {
@@ -757,6 +1951,79 @@
         ],
         "type": "object"
       },
+      "HoldCategory": {
+        "enum": [
+          "Hand",
+          "Foot",
+          null
+        ]
+      },
+      "HoldHandType": {
+        "enum": [
+          "Jug",
+          "Pinch",
+          "Crimp",
+          "Pocket",
+          "Sloper",
+          null
+        ]
+      },
+      "HoldMaterial": {
+        "enum": [
+          "PU",
+          "PE",
+          "DualTex",
+          "Wood",
+          null
+        ]
+      },
+      "HoldMergePreview": {
+        "description": "What merging two holds would do, before anything is written.",
+        "properties": {
+          "boulders": {
+            "additionalProperties": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "description": "Active boulders on each of the two holds (keyed by hold id).",
+            "type": "object"
+          },
+          "bouldersOnBoth": {
+            "description": "Active boulders that use both holds (flagged for review by the merge).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "bridged": {
+            "description": "True when the two outlines did not touch and a bridge joins them.",
+            "type": "boolean"
+          },
+          "outline": {
+            "$ref": "#/components/schemas/HoldToolOutline",
+            "description": "The merged outline."
+          },
+          "suggestedKeptId": {
+            "description": "The hold that should stay: more boulders, then a longer lineage, then more panel links.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "suggestedKeptId",
+          "outline",
+          "bridged",
+          "boulders",
+          "bouldersOnBoth"
+        ],
+        "type": "object"
+      },
       "HoldProposalAcceptRequest": {
         "description": "Body of an accept: the new hold's colour key and category (both optional).",
         "properties": {
@@ -790,6 +2057,88 @@
           "Retired"
         ]
       },
+      "HoldSplitBoulder": {
+        "description": "A boulder on a hold being split.",
+        "properties": {
+          "id": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isHistoric": {
+            "description": "True for an archived or historic boulder (a frozen record, moved like the others).",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isHistoric"
+        ],
+        "type": "object"
+      },
+      "HoldSplitPreview": {
+        "description": "What a cut would do, before anything is written.",
+        "properties": {
+          "boulders": {
+            "description": "The boulders on the hold, each of which picks a part (default: the larger one).",
+            "items": {
+              "$ref": "#/components/schemas/HoldSplitBoulder"
+            },
+            "type": "array"
+          },
+          "larger": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HoldToolOutline",
+                "description": "The larger part (keeps the hold's identity); null when refused."
+              }
+            ]
+          },
+          "panelLinks": {
+            "default": 0,
+            "description": "How many panel links (the same hold on a neighbouring photo) the hold has; one part takes them.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "refusal": {
+            "description": "Why the cut is refused, in words for the person who drew it; null when it works.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "smaller": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HoldToolOutline",
+                "description": "The smaller part (becomes a new hold); null when refused."
+              }
+            ]
+          }
+        },
+        "required": [
+          "refusal",
+          "larger",
+          "smaller",
+          "boulders"
+        ],
+        "type": "object"
+      },
       "HoldStackRequest": {
         "description": "Body of `POST /api/walls/{wallId}/holds/stacks`.",
         "properties": {
@@ -805,6 +2154,79 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "HoldToolOutline": {
+        "description": "An outline for a preview on the photo: absolute normalized rings.",
+        "properties": {
+          "holes": {
+            "description": "The interior rings.",
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/NormalizedPoint"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "outer": {
+            "description": "The outer ring.",
+            "items": {
+              "$ref": "#/components/schemas/NormalizedPoint"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "outer",
+          "holes"
+        ],
+        "type": "object"
+      },
+      "HoldToolResult": {
+        "description": "A merge or split that was written.",
+        "properties": {
+          "batchId": {
+            "description": "The journal batch: undo reverts exactly this.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "flaggedForReview": {
+            "description": "Boulders flagged for review (a merge where a boulder used both holds).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "keptHoldId": {
+            "description": "The hold that kept its identity.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "movedBoulders": {
+            "description": "Boulders whose membership moved.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "otherHoldId": {
+            "description": "The merged-away hold (merge) or the new part (split).",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "batchId",
+          "keptHoldId",
+          "otherHoldId",
+          "movedBoulders",
+          "flaggedForReview"
+        ],
         "type": "object"
       },
       "HoldType": {
@@ -934,6 +2356,108 @@
         ],
         "type": "object"
       },
+      "LookOverBulkAnswered": {
+        "description": "A group action's answer: how many of the listed findings it settled (of how many asked), and the state after.",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/LookOverBulkResult"
+          },
+          "state": {
+            "$ref": "#/components/schemas/WallLookOverState"
+          }
+        },
+        "required": [
+          "result",
+          "state"
+        ],
+        "type": "object"
+      },
+      "LookOverBulkRequest": {
+        "description": "The body of the look-over's group actions.",
+        "properties": {
+          "findingIds": {
+            "description": "The findings the caller showed and confirmed; only those that still qualify are acted on.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LookOverFindingKind",
+                "description": "For `settle`: UnsureMatch, SameSpot or DiscardedDetection."
+              }
+            ]
+          },
+          "onlyCovered": {
+            "default": false,
+            "description": "For `remove-unused`: only the holds that lie under a new hold.",
+            "type": "boolean"
+          },
+          "onlyWithoutBoulders": {
+            "default": false,
+            "description": "For `settle`: only the findings whose hold no current boulder uses.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "findingIds"
+        ],
+        "type": "object"
+      },
+      "LookOverBulkResult": {
+        "description": "What a bulk answer did with the findings the user confirmed.",
+        "properties": {
+          "asked": {
+            "description": "How many were confirmed; the rest were answered meanwhile (or a boulder uses the hold by now).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "settled": {
+            "description": "How many of them were settled now.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "settled",
+          "asked"
+        ],
+        "type": "object"
+      },
+      "LookOverFindingKind": {
+        "enum": [
+          "PossiblyRemoved",
+          "UnsureMatch",
+          "ConflictingNew",
+          "MatchedToHandPlaced",
+          "HandPlacedAmbiguous",
+          "ReplacedByOther",
+          "NotFound",
+          "SameSpot",
+          "DiscardedDetection",
+          "UnsureLink",
+          "SuspectedMove",
+          "ScanUnsure",
+          null
+        ]
+      },
       "LookOverFinishRequest": {
         "description": "Body of `POST …/look-over/finish`.",
         "properties": {
@@ -943,6 +2467,32 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "LookOverPanelSize": {
+        "description": "A panel photo's size in pixels.",
+        "properties": {
+          "height": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "width": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "width",
+          "height"
+        ],
         "type": "object"
       },
       "LookOverSpotRequest": {
@@ -1036,6 +2586,27 @@
         },
         "type": "object"
       },
+      "NormalizedPoint": {
+        "properties": {
+          "x": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "OutlineUpgradeRequest": {
         "description": "Scope of an outline upgrade request.",
         "properties": {
@@ -1079,6 +2650,269 @@
           "row",
           "photoId"
         ],
+        "type": "object"
+      },
+      "PanelCropAffectedBoulder": {
+        "description": "A boulder that uses a hold a crop would remove.",
+        "properties": {
+          "grade": {
+            "description": "Its grade, if any.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The boulder.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "isActive": {
+            "description": "False when it is already archived or historic (it loses the hold but changes state no further).",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "grade",
+          "isActive"
+        ],
+        "type": "object"
+      },
+      "PanelCropPreview": {
+        "description": "What a crop would do to the panel's live holds.",
+        "properties": {
+          "boulders": {
+            "description": "The boulders that use a removed hold.",
+            "items": {
+              "$ref": "#/components/schemas/PanelCropAffectedBoulder"
+            },
+            "type": "array"
+          },
+          "keptHoldCount": {
+            "description": "The live holds that stay and are re-mapped.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "needsConfirmation": {
+            "description": "Whether saving needs the \"are you sure?\" confirmation.",
+            "type": "boolean"
+          },
+          "removedHoldIds": {
+            "description": "The holds the crop cuts off (its whole shape lies outside the new frame).",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "removedHoldIds",
+          "keptHoldCount",
+          "boulders"
+        ],
+        "type": "object"
+      },
+      "PanelCropRect": {
+        "properties": {
+          "bottom": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "height": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "isFull": {
+            "type": "boolean"
+          },
+          "left": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "right": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "top": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "width": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PanelCropResult": {
+        "description": "The outcome of a crop or an undo.",
+        "properties": {
+          "applied": {
+            "description": "False when the crop was not applied because it removes holds and was not confirmed.",
+            "type": "boolean"
+          },
+          "historicBoulderCount": {
+            "description": "How many active boulders the removed holds made historic.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "holdsNotRestored": {
+            "description": "For an undo: how many holds the crop removed that stay removed (photo-only undo).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "photoRevision": {
+            "description": "The panel's photo revision afterwards (cache-bust token for the photo URL).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "preview": {
+            "$ref": "#/components/schemas/PanelCropPreview",
+            "description": "What the crop does (or would do) to the holds; empty for an undo."
+          },
+          "revertedFromJournal": {
+            "description": "For an undo: the crop was reverted through the change journal, so the holds it removed and their boulders' states\ncame back too. False for a crop, and for an undo that could only restore the photo.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "applied",
+          "preview",
+          "photoRevision",
+          "historicBoulderCount",
+          "revertedFromJournal",
+          "holdsNotRestored"
+        ],
+        "type": "object"
+      },
+      "PanelCropState": {
+        "description": "A live panel's crop state, for the editor.",
+        "properties": {
+          "crop": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PanelCropRect",
+                "description": "The current crop relative to the original, when cropped."
+              }
+            ]
+          },
+          "isCropped": {
+            "description": "Whether the photo is cropped (an original is kept and \"Undo crop\" is available).",
+            "type": "boolean"
+          },
+          "photoRevision": {
+            "description": "The panel's photo revision.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "removedHoldCount": {
+            "default": 0,
+            "description": "How many holds the current crop removed. \"Undo crop\" tries to bring them back (journal revert); when the wall has\nchanged since, only the photo is restored and they stay removed, which the editor warns about first.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "isCropped",
+          "crop",
+          "photoRevision"
+        ],
+        "type": "object"
+      },
+      "ProblemDetails": {
+        "properties": {
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
         "type": "object"
       },
       "ProgressionGroupBy": {
@@ -1217,6 +3051,23 @@
             "description": "The photo-real view's quality for the 3D capture (draft, high, max, ultra); omitted is High."
           }
         },
+        "type": "object"
+      },
+      "RetiredBoulder": {
+        "description": "A boulder a hold delete made historic (see Task&lt;IReadOnlyList&lt;RetiredBoulder&gt;&gt; IWallService.DeleteHoldRetiringAsync(Guid holdId)).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
         "type": "object"
       },
       "ReviewAcceptRequest": {
@@ -1625,6 +3476,27 @@
         ],
         "type": "object"
       },
+      "ShapePoint": {
+        "properties": {
+          "dx": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "dy": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "ShapePointDto": {
         "description": "A point of an outline, relative to the hold centre, as fractions of the photo width/height.",
         "properties": {
@@ -1746,6 +3618,194 @@
         },
         "required": [
           "boulderId"
+        ],
+        "type": "object"
+      },
+      "VisitAntiforgery": {
+        "description": "The antiforgery pair a visitor link's start needs: send Token in the header Header.",
+        "properties": {
+          "header": {
+            "type": "string"
+          },
+          "token": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "header",
+          "token"
+        ],
+        "type": "object"
+      },
+      "VisitLinkResponse": {
+        "description": "A visitor link as its landing page shows it.",
+        "properties": {
+          "antiforgery": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VisitAntiforgery",
+                "description": "While the link can be used: the header and token to send with `start`."
+              }
+            ]
+          },
+          "expiresAt": {
+            "description": "When the link (or, once started, the visit) ends; null when the page does not say.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "description": "Invalid, Expired, Used, Open, GoToWall or SignedIn (VisitLandingState).",
+            "type": "string"
+          },
+          "wallId": {
+            "description": "The wall, once the caller may go there (GoToWall); null otherwise, an open link's too.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "wallName": {
+            "description": "The wall's name, as the landing page names it (\"You're invited to visit …\"); null otherwise.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "wallId",
+          "wallName",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "VisitStartRequest": {
+        "description": "The body of `POST /api/v1/visit/{token}/start`.",
+        "properties": {
+          "claim": {
+            "description": "A random id the device keeps for this link: a retry with the same claim gets the same visit.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "WallLookOverState": {
+        "description": "The wall's look-over flag, as the wall page and scripts read it.",
+        "properties": {
+          "bouldersMarked": {
+            "default": 0,
+            "description": "Current boulders of the wall that are marked for review (0 while the wall is not flagged).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "canLookOver": {
+            "description": "The user may open the look-over (owner, wall admin, moderator, installation admin).",
+            "type": "boolean"
+          },
+          "completedAt": {
+            "description": "When the last look-over was finished.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "completedBy": {
+            "description": "Who finished it.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "generation": {
+            "description": "The wall generation of the latest update that left a finding.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "missingHolds": {
+            "default": 0,
+            "description": "Of the open findings: holds the update could not find and nobody has confirmed (they are not drawn on the wall).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "moreBoulders": {
+            "default": 0,
+            "description": "Current boulders that are NOT marked but use a hold an open finding is about.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "openFindings": {
+            "description": "Findings nobody answered yet.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "pending": {
+            "description": "The wall waits for a look-over.",
+            "type": "boolean"
+          },
+          "pendingSince": {
+            "description": "Since when (the first update that left a finding after the last finished look-over).",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "totalFindings": {
+            "description": "The open findings plus those answered since the wall was flagged.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "pending",
+          "pendingSince",
+          "generation",
+          "openFindings",
+          "totalFindings",
+          "completedAt",
+          "completedBy",
+          "canLookOver"
         ],
         "type": "object"
       },
@@ -2953,6 +5013,79 @@
         ]
       }
     },
+    "/api/v1/me/activity-grid/{year}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DayActivityResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "summary": "One calendar year's per-day intensity, padded to whole Sunday-started weeks like the web's grid (so the first and\nlast columns may hold days of the neighbouring years).",
+        "tags": [
+          "MeActivityYears"
+        ]
+      }
+    },
+    "/api/v1/me/activity-years": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "format": "int32",
+                    "pattern": "^-?(?:0|[1-9]\\d*)$",
+                    "type": [
+                      "integer",
+                      "string"
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The years with any of the caller's activity, oldest first; the current year when there is none.",
+        "tags": [
+          "MeActivityYears"
+        ]
+      }
+    },
     "/api/v1/me/api-key": {
       "delete": {
         "responses": {
@@ -3990,6 +6123,317 @@
         ]
       }
     },
+    "/api/v1/runners/{runnerId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "runnerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Revokes the runner: its key stops working at once and its job is queued again. 204.",
+        "tags": [
+          "DeviceRunners"
+        ]
+      }
+    },
+    "/api/v1/runners/{runnerId}/shared": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "runnerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceRunnerFlagRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceRunnerFlagRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceRunnerFlagRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "\"Other walls can use this runner\" (installation administrators; off drops the walls' approvals). 204.",
+        "tags": [
+          "DeviceRunners"
+        ]
+      }
+    },
+    "/api/v1/runners/{runnerId}/walls": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "runnerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GpuRunnerWallChoice"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The walls the runner's owner administers, and which of them it serves.",
+        "tags": [
+          "DeviceRunners"
+        ]
+      }
+    },
+    "/api/v1/runners/{runnerId}/walls/{wallId}": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "runnerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceRunnerFlagRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceRunnerFlagRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceRunnerFlagRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GpuRunnerWallChoice"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Adds or removes one of the owner's walls; answers the walls as `GET …/walls`.",
+        "tags": [
+          "DeviceRunners"
+        ]
+      }
+    },
     "/api/v1/users/{userId}": {
       "get": {
         "parameters": [
@@ -4035,6 +6479,137 @@
         "summary": "The member's public profile, with their progression over windowDays (7 to 365).",
         "tags": [
           "Users"
+        ]
+      }
+    },
+    "/api/v1/visit/{token}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitLinkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What the link is for this caller: Invalid, Expired, Used, Open, GoToWall or SignedIn.",
+        "tags": [
+          "VisitApi"
+        ]
+      }
+    },
+    "/api/v1/visit/{token}/start": {
+      "post": {
+        "description": "The antiforgery check is the landing page form's, made in the action rather than by\n`[ValidateAntiForgeryToken]`: the filter would answer every signed-in caller 400 before the action could\ntell it the link is not for it.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/VisitStartRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/VisitStartRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/VisitStartRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitLinkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitLinkResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Uses the link and starts the visit: 200 with the wall and the visit's end, and the visit cookie. The same\n`claim` again (a retry) gets the same visit. A link that is unknown, expired or used by another device, or a\ncaller who is signed in, is 409 with the state as `GET` answers it; those are decided first, so a signed-in app\nis told SignedIn (or GoToWall) and not that it lacks the guest's antiforgery token. Then a missing claim or\nantiforgery token is 400.",
+        "tags": [
+          "VisitApi"
         ]
       }
     },
@@ -4990,6 +7565,74 @@
       }
     },
     "/api/v1/walls/{wallId}/gallery": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "skip",
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "take",
+            "schema": {
+              "default": 24,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceGalleryItem"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The gallery, newest capture first, paged like the web's \"Load more\".",
+        "tags": [
+          "DeviceWallGalleryReads"
+        ]
+      },
       "post": {
         "parameters": [
           {
@@ -5095,6 +7738,498 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/holds/merge": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldPairRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldPairRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldPairRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldToolResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Merges `secondId` into `firstId` (the one that stays: the preview's suggestion, or the caller's pick).",
+        "tags": [
+          "DeviceHoldTools"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/holds/merge/preview": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldPairRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldPairRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldPairRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldMergePreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "What merging the two holds would look like, and which one should stay. Changes nothing.",
+        "tags": [
+          "DeviceHoldTools"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/holds/tools/{batchId}/undo": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "batchId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeJournalRevertResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Undoes a merge or split of this wall, by the `batchId` it answered.",
+        "tags": [
+          "DeviceHoldTools"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/holds/{holdId}/split": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "holdId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldSplitRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldSplitRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldSplitRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldToolResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Cuts the hold in two; `bouldersOnSmallerPart` move to the new, smaller part, and the panel links go with the\nsmaller part when `panelLinksToSmaller` says so (left out: with the part most boulders use).",
+        "tags": [
+          "DeviceHoldTools"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/holds/{holdId}/split/preview": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "holdId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldSplitRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldSplitRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldSplitRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldSplitPreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "What cutting the hold along the stroke would do; a cut that does not work says why in `refusal`.",
+        "tags": [
+          "DeviceHoldTools"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/invite-link": {
       "post": {
         "parameters": [
@@ -5146,6 +8281,113 @@
         "summary": "A new invite link in place of the old one, which stops working (the web's Generate Share Link). Admins.",
         "tags": [
           "WallLinks"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/kiosk/pairings": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceKioskPairingRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceKioskPairingRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceKioskPairingRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Approves the tablet showing `code` for this wall. 204; the tablet then sets itself up.",
+        "tags": [
+          "DeviceKioskPairing"
         ]
       }
     },
@@ -5357,6 +8599,565 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/panels/{panelId}/crop": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "panelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelCropResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Restores the original photo and maps the panel's holds back onto it.",
+        "tags": [
+          "DevicePanelCrop"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "panelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelCropState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Whether the panel photo is cropped, to what, and its photo revision.",
+        "tags": [
+          "DevicePanelCrop"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "panelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DevicePanelCropRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DevicePanelCropRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DevicePanelCropRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelCropResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Crops the panel photo. When the crop cuts off holds and `confirmRemovals` is not true, nothing is written and\nthe answer is `applied: false` with the preview to confirm.",
+        "tags": [
+          "DevicePanelCrop"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/panels/{panelId}/crop/preview": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "panelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DevicePanelCropRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DevicePanelCropRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DevicePanelCropRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelCropPreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "What cropping to the rectangle would remove (holds and the boulders on them). Changes nothing.",
+        "tags": [
+          "DevicePanelCrop"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/panels/{panelId}/holds": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "panelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DevicePanelHold"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The panel's live holds, as the editor loads them.",
+        "tags": [
+          "DevicePanelHolds"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/panels/{panelId}/holds/batch": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "panelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DevicePanelHoldBatchRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DevicePanelHoldBatchRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DevicePanelHoldBatchRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicePanelHoldBatchResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicePanelHoldBatchFailed"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicePanelHoldBatchFailed"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicePanelHoldBatchFailed"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Saves the editor's changes as one audited journal batch. Answers the new ids of the added holds (by the caller's\n`clientId`), the boulders the deletions retired, and the panel's holds after the save. The steps are the web's\nseparate service calls, not one transaction: when one fails, the answer carries the refusal's status (500 for an\nunexpected failure) with what was saved before it. The same batch sent again (its answer lost to a timeout or a dropped\nconnection) is safe as it is: an added hold whose clientId was saved gets its saved id back instead of a second hold,\nupdates and marks write the same state again, and deleted ids that no hold has any more count as done.",
+        "tags": [
+          "DevicePanelHolds"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/photo": {
       "put": {
         "parameters": [
@@ -5397,6 +9198,173 @@
         "summary": "Uploads the photo as the raw body (image/jpeg, image/png or image/heic).",
         "tags": [
           "DeviceWallPhoto"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/runners": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceRunnersResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The card: whether runners are on, the runners that can serve the wall, and the wall's GPU jobs.",
+        "tags": [
+          "DeviceWallRunners"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/runners/{runnerId}/approval": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runnerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceRunnerFlagRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceRunnerFlagRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceRunnerFlagRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Approves (or withdraws) another admin's shared runner for this wall; the wall's photos then go to it.",
+        "tags": [
+          "DeviceWallRunners"
         ]
       }
     },
@@ -8303,6 +12271,107 @@
         ]
       }
     },
+    "/api/walls/{wallId}/look-over/add-detections": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LookOverBulkRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LookOverBulkRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LookOverBulkRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookOverBulkAnswered"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Adds the listed discarded detections the detector was sure of as holds, as one revertable step.",
+        "tags": [
+          "WallLookOverBulkApi"
+        ]
+      }
+    },
     "/api/walls/{wallId}/look-over/findings": {
       "get": {
         "parameters": [
@@ -8590,6 +12659,368 @@
         "summary": "The live holds of one panel photo, as the look-over page draws them: `kept` marks a hold the update could not\nfind (never a target); every other hold can be named as `targetHoldId` of \"It is this hold\" or of \"Different hold\".",
         "tags": [
           "WallLookOverApi"
+        ]
+      }
+    },
+    "/api/walls/{wallId}/look-over/keep-unchanged": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LookOverBulkRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LookOverBulkRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LookOverBulkRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookOverBulkAnswered"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "\"Still there\" for the listed holds the update could not find that look unchanged and no boulder uses.",
+        "tags": [
+          "WallLookOverBulkApi"
+        ]
+      }
+    },
+    "/api/walls/{wallId}/look-over/panel-size": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "panelId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookOverPanelSize"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The pixel size of a panel's photo (404 when it does not decode), for judging a tap as the page does.",
+        "tags": [
+          "WallLookOverBulkApi"
+        ]
+      }
+    },
+    "/api/walls/{wallId}/look-over/remove-unused": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LookOverBulkRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LookOverBulkRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LookOverBulkRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookOverBulkAnswered"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Removes, as one revertable step, the listed holds the update could not find that no boulder uses\n(`onlyCovered`: only those under a new hold).",
+        "tags": [
+          "WallLookOverBulkApi"
+        ]
+      }
+    },
+    "/api/walls/{wallId}/look-over/settle": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LookOverBulkRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LookOverBulkRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LookOverBulkRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookOverBulkAnswered"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Settles the listed open findings of `kind` as fine as they are (unsure match: same hold; same spot: both are\nthere; discarded detection: not a hold). `onlyWithoutBoulders` keeps those a boulder uses open.",
+        "tags": [
+          "WallLookOverBulkApi"
         ]
       }
     },
@@ -10514,7 +14945,22 @@
       "name": "DeviceBoulders"
     },
     {
+      "name": "DeviceHoldTools"
+    },
+    {
+      "name": "DeviceKioskPairing"
+    },
+    {
+      "name": "DevicePanelCrop"
+    },
+    {
+      "name": "DevicePanelHolds"
+    },
+    {
       "name": "DeviceRevisePrefill"
+    },
+    {
+      "name": "DeviceRunners"
     },
     {
       "name": "DeviceView3D"
@@ -10526,10 +14972,16 @@
       "name": "DeviceWallGallery"
     },
     {
+      "name": "DeviceWallGalleryReads"
+    },
+    {
       "name": "DeviceWallPhoto"
     },
     {
       "name": "DeviceWallReads"
+    },
+    {
+      "name": "DeviceWallRunners"
     },
     {
       "name": "DeviceWalls"
@@ -10560,6 +15012,9 @@
     },
     {
       "name": "MeProgression"
+    },
+    {
+      "name": "MeActivityYears"
     },
     {
       "name": "MeApple"
@@ -10601,6 +15056,9 @@
       "name": "Users"
     },
     {
+      "name": "VisitApi"
+    },
+    {
       "name": "WallBoulderAttempts"
     },
     {
@@ -10632,6 +15090,9 @@
     },
     {
       "name": "WallLookOverApi"
+    },
+    {
+      "name": "WallLookOverBulkApi"
     },
     {
       "name": "WallMaintenance"
