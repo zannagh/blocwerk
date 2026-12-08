@@ -2,7 +2,6 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
-using Blocwerk.Core.Enums;
 using Blocwerk.Core.Runners;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
@@ -28,7 +27,7 @@ public class ScanRunnerClaimTests
     {
         using var h = new WallTestHarness();
         using var f = await RunnerFixture.CreateAsync(h);
-        var runners = await RunnersAsync(f, own);
+        var runners = await ScanRunnerSet.CreateAsync(f, own);
         var job = await ScanJobSeed.AddAsync(f, h.WallId);
 
         Assert.Null(await f.Queue.TryClaimAsync(runners["friend"], null, None));
@@ -47,7 +46,7 @@ public class ScanRunnerClaimTests
     {
         using var h = new WallTestHarness();
         using var f = await RunnerFixture.CreateAsync(h);
-        var runners = await RunnersAsync(f, "online");
+        var runners = await ScanRunnerSet.CreateAsync(f, "online");
         var job = await ScanJobSeed.AddAsync(f, h.WallId);
         Assert.Equal(job.Id, (await f.Queue.TryClaimAsync(runners["own"], null, None))?.Id);
 
@@ -67,7 +66,7 @@ public class ScanRunnerClaimTests
     {
         using var h = new WallTestHarness();
         using var f = await RunnerFixture.CreateAsync(h);
-        var runners = await RunnersAsync(f, "none");
+        var runners = await ScanRunnerSet.CreateAsync(f, "none");
         var job = await ScanJobSeed.AddAsync(f, h.WallId);
 
         Assert.Null(await f.Queue.TryClaimRequestAsync(runners["installation"], new RunnerClaimRequest(null, MaxBundleBytes: 2), None));
@@ -79,7 +78,7 @@ public class ScanRunnerClaimTests
     {
         using var h = new WallTestHarness();
         using var f = await RunnerFixture.CreateAsync(h);
-        var runners = await RunnersAsync(f, "online");
+        var runners = await ScanRunnerSet.CreateAsync(f, "online");
         var job = await ScanJobSeed.AddAsync(f, h.WallId);
         await f.Queue.TryClaimAsync(runners["own"], null, None);
         await f.Queue.ScanFileForRunnerAsync(runners["own"], job.Id, ScanJobSeed.Video, None);
@@ -99,7 +98,7 @@ public class ScanRunnerClaimTests
         using var f = await RunnerFixture.CreateAsync(h);
         if (runnerOnline)
         {
-            await RunnersAsync(f, "online");
+            await ScanRunnerSet.CreateAsync(f, "online");
         }
 
         await ScanJobSeed.AddAsync(f, h.WallId);
@@ -121,64 +120,5 @@ public class ScanRunnerClaimTests
 
         await f.Push.Received(1).NotifyScanWaitingAsync(h.WallId, Arg.Any<Guid>(), runnerOnline, (int)GpuJobQueue.ScanRunnerWaitNotice.TotalMinutes);
         await f.Push.DidNotReceive().NotifyNoRunnerAsync(Arg.Any<Guid>(), Arg.Any<Guid>());
-    }
-
-    /// <summary>
-    /// The runners of a case: the wall's own (in <paramref name="own"/>'s state, or none), the installation's, a runner a
-    /// non-admin shared and the wall approved, and another user's private runner of their own wall. All may process scans.
-    /// </summary>
-    private static async Task<Dictionary<string, GpuRunner>> RunnersAsync(RunnerFixture f, string own)
-    {
-        var h = f.Harness;
-        var admin = await UserAsync(h, "site-admin", IdentityRole.Admin);
-        var friend = await UserAsync(h, "friend", IdentityRole.User);
-        var runners = new Dictionary<string, GpuRunner>
-        {
-            ["installation"] = (await f.AddRunnerAsync("pc", shared: true, ownerId: admin.Id)).Runner,
-            ["friend"] = (await f.AddRunnerAsync("friend", shared: true, ownerId: friend.Id)).Runner,
-            ["private"] = (await f.AddRunnerAsync("private", ownerId: friend.Id, walls: await WallOfAsync(h, friend))).Runner,
-        };
-        await f.ApproveAsync(h.WallId, runners["friend"]);
-        if (own != "none")
-        {
-            runners["own"] = (await f.AddRunnerAsync("own", online: own != "offline", walls: h.WallId)).Runner;
-        }
-
-        foreach (var runner in runners.Values)
-        {
-            await ScanJobSeed.CanProcessScansAsync(h, runner);
-        }
-
-        if (own == "paused")
-        {
-            await using var db = h.CreateContext();
-            await db.GpuRunners.Where(r => r.Id == runners["own"].Id).ExecuteUpdateAsync(s => s.SetProperty(r => r.Paused, true));
-        }
-
-        if (own == "busy")
-        {
-            var splat = await f.AddJobAsync(h.WallId);
-            Assert.Equal(splat.Id, (await f.Queue.TryClaimAsync(runners["own"], null, None))?.Id);
-        }
-
-        return runners;
-    }
-
-    private static async Task<Guid> WallOfAsync(WallTestHarness h, User owner)
-    {
-        await using var db = h.CreateContext();
-        var wall = new Wall { Name = $"{owner.DisplayName}'s wall", OwnerId = owner.Id };
-        db.Walls.Add(wall);
-        await db.SaveChangesAsync();
-        return wall.Id;
-    }
-
-    private static async Task<User> UserAsync(WallTestHarness h, string name, IdentityRole role)
-    {
-        await using var db = h.CreateContext();
-        var user = new User { Identifier = $"{name}-{Guid.NewGuid():N}", DisplayName = name, Role = role };
-        db.Users.Add(user);
-        await db.SaveChangesAsync();
-        return user;
     }
 }
