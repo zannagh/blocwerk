@@ -24,10 +24,11 @@ namespace Blocwerk.Web.State;
 public sealed class CircuitEditFlush(
     EditFlushHub hub,
     IHostApplicationLifetime? lifetime = null,
-    ILogger<CircuitEditFlush>? logger = null) : IDisposable
+    ILogger<CircuitEditFlush>? logger = null,
+    EditActivityRegistry? registry = null) : IDisposable
 {
     private readonly object gate = new();
-    private readonly List<(Func<Task<EditFlushOutcome>> Run, Func<EditFlushTarget> Describe)> handlers = new();
+    private readonly List<(Func<Task<EditFlushOutcome>> Run, Func<EditFlushTarget> Describe, Func<IDisposable?>? Lease)> handlers = new();
     private bool disposed;
 
     /// <summary>
@@ -52,7 +53,16 @@ public sealed class CircuitEditFlush(
     /// <param name="dispatch">The component's <c>InvokeAsync</c>, so the flush runs on the circuit's sync context.</param>
     /// <param name="flush">Persists the editor's unsaved state and says how.</param>
     /// <param name="describe">Which editor, wall and user this is, read when a failure is logged.</param>
-    public IDisposable Register(Func<Func<Task>, Task> dispatch, Func<Task<EditFlushOutcome>> flush, Func<EditFlushTarget> describe)
+    /// <param name="lease">
+    /// The editor's edit lease (read at flush time), so a run that saved its state can let that lease stop holding the
+    /// deploy gate once an "updating soon" save is due (<see cref="EditActivityEntry.SavedForNotice"/>). A lease no
+    /// handler names is never released early.
+    /// </param>
+    public IDisposable Register(
+        Func<Func<Task>, Task> dispatch,
+        Func<Task<EditFlushOutcome>> flush,
+        Func<EditFlushTarget> describe,
+        Func<IDisposable?>? lease = null)
     {
         Func<Task<EditFlushOutcome>> onCircuit = async () =>
         {
@@ -61,7 +71,7 @@ public sealed class CircuitEditFlush(
             return outcome;
         };
 
-        var entry = (onCircuit, describe);
+        var entry = (onCircuit, describe, lease);
         lock (gate)
         {
             if (disposed)
@@ -91,17 +101,24 @@ public sealed class CircuitEditFlush(
     }
 
     /// <summary>Runs every handler in turn; one that throws or cannot save is logged with its editor, wall and user.</summary>
-    internal async Task<IReadOnlyList<EditFlushOutcome>> RunAsync()
+    /// <param name="savedFor">
+    /// The live "updating soon" notice this save is for (its NoticedAt); each editor whose state was kept is marked with
+    /// it. Null for the deploy's pre-deploy flush, which clears every mark.
+    /// </param>
+    internal async Task<IReadOnlyList<EditFlushOutcome>> RunAsync(DateTimeOffset? savedFor = null)
     {
-        List<(Func<Task<EditFlushOutcome>> Run, Func<EditFlushTarget> Describe)> current;
+        List<(Func<Task<EditFlushOutcome>> Run, Func<EditFlushTarget> Describe, Func<IDisposable?>? Lease)> current;
         lock (gate)
         {
             current = new(handlers);
         }
 
         var outcomes = new List<EditFlushOutcome>(current.Count);
-        foreach (var (run, describe) in current)
+        foreach (var (run, describe, lease) in current)
         {
+            // The input count before the save: an edit made while it runs must keep the lease holding.
+            var held = lease?.Invoke() as CircuitEditLease;
+            var inputsBefore = registry is null ? null : held?.InputsSeen(registry);
             EditFlushOutcome outcome;
             Exception? failure = null;
             try
@@ -123,13 +140,18 @@ public sealed class CircuitEditFlush(
                     target.Editor, target.WallId, target.UserId);
             }
 
+            if (registry is not null && held is not null)
+            {
+                held.MarkSavedForNotice(registry, outcome == EditFlushOutcome.NotSaved ? null : savedFor, inputsBefore);
+            }
+
             outcomes.Add(outcome);
         }
 
         return outcomes;
     }
 
-    private void Remove((Func<Task<EditFlushOutcome>> Run, Func<EditFlushTarget> Describe) entry)
+    private void Remove((Func<Task<EditFlushOutcome>> Run, Func<EditFlushTarget> Describe, Func<IDisposable?>? Lease) entry)
     {
         lock (gate)
         {

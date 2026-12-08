@@ -39,7 +39,8 @@ public partial class WallDetail
             _flushRegistration ??= EditFlush.Register(
                 InvokeAsync,
                 FlushForDeployAsync,
-                () => new EditFlushTarget("wall edit", WallId, _currentUserId == Guid.Empty ? null : _currentUserId));
+                () => new EditFlushTarget("wall edit", WallId, _currentUserId == Guid.Empty ? null : _currentUserId),
+                () => _editLease);
         }
         else
         {
@@ -51,9 +52,10 @@ public partial class WallDetail
 
     private async Task<EditFlushOutcome> FlushForDeployAsync()
     {
+        // In edit mode without its editor (not rendered yet, or torn down) nothing can confirm the edits are safe.
         if (_panelEditor is null)
         {
-            return EditFlushOutcome.NothingToSave;
+            return EditFlushOutcome.NotSaved;
         }
 
         Shared.WallFlushResult result;

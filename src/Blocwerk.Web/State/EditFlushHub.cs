@@ -32,7 +32,7 @@ public sealed class EditFlushHub(ILogger<EditFlushHub> logger)
             return EditFlushReport.Empty;
         }
 
-        var runs = sessions.Select(s => Task.Run(s.RunAsync, CancellationToken.None)).ToList();
+        var runs = sessions.Select(s => Task.Run(() => s.RunAsync(), CancellationToken.None)).ToList();
         try
         {
             await Task.WhenAny(Task.WhenAll(runs), Task.Delay(timeout, ct));

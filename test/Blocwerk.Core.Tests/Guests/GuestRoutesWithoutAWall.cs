@@ -70,6 +70,7 @@ internal static class GuestRoutesWithoutAWall
         ["POST kiosk/unregister"] = Tablet,
         ["POST api/v1/maintenance/announce"] = Operator,
         ["POST api/v1/maintenance/flush-edits"] = Operator,
+        ["POST api/v1/maintenance/update-soon"] = Operator,
         ["POST api/v1/admin/capture-imports"] = Operator,
         ["PUT api/v1/admin/capture-imports/{importId:guid}/files/{name}"] = Operator,
         ["POST api/v1/admin/capture-imports/{importId:guid}/commit"] = Operator,

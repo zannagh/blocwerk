@@ -55,6 +55,9 @@ jobs:
       - name: Chart tests (lint, template, kubeconform, render rules)
         run: deploy/chart/tests/chart-test.sh
 
+      - name: Deploy gate dry run (busy waits, update-soon notice, announce and flush)
+        run: bash deploy/chart/tests/deploy-gate-test.sh
+
       - name: Chart vs docker/docker-compose.prod.yml
         run: deploy/chart/tests/compare-compose.sh
 

@@ -329,6 +329,7 @@ public class ApiSurfaceAuthorizationTests
     [Theory]
     [InlineData("api/v1/maintenance/announce")]
     [InlineData("api/v1/maintenance/flush-edits")]
+    [InlineData("api/v1/maintenance/update-soon")]
     public void TheMaintenanceRoutes_AreCovered_AndInstallationScoped(string route)
     {
         var announce = Assert.Single(AllEndpoints().Where(e => e.RoutePattern.RawText == route));

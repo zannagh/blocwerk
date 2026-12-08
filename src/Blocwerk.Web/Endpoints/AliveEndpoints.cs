@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Blocwerk.Client;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Maintenance;
 using Blocwerk.Web.State;
 
 namespace Blocwerk.Web.Endpoints;
@@ -43,7 +44,7 @@ public static class AliveEndpoints
 
     public static void MapAlive(this WebApplication app)
     {
-        app.MapGet("/alive", (HttpContext http, IMaintenanceAnnouncer announcer) =>
+        app.MapGet("/alive", (HttpContext http, IMaintenanceAnnouncer announcer, [Microsoft.AspNetCore.Mvc.FromServices] UpdateSoonNotice updateSoon) =>
         {
             // The one header that must never be wrong. `cache: 'no-store'` in maintenance.js binds
             // the REQUEST only; it says nothing to a CDN or a caching reverse proxy sitting in
@@ -57,6 +58,7 @@ public static class AliveEndpoints
 
             // Read once: Current expires on read, so asking twice could answer differently.
             var announcement = announcer.Current;
+            var saveIn = updateSoon.SaveInSeconds();
 
             return Results.Json(
                 new AliveResponse(
@@ -65,7 +67,9 @@ public static class AliveEndpoints
                     announcement is not null,
                     announcement?.Message,
                     announcement?.ExpiresAt,
-                    ClientSchema.Minimum),
+                    ClientSchema.Minimum,
+                    saveIn is not null,
+                    saveIn),
                 WireFormat);
         })
         .AllowAnonymous()
