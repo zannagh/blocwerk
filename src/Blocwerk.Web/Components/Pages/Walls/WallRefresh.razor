@@ -74,7 +74,7 @@
             <p class="field-error" role="alert">@failure</p>
         }
 
-        @if (view is not null && RefreshFlow.StatusLine(view) is { } status)
+        @if (view is not null && RefreshFlow.StatusLine(view, onReview: view.Status == WallRefreshStatus.ReadyToApply && !StartsOver) is { } status)
         {
             <p class="refresh-status" role="status"><span class="refresh-status-mark" aria-hidden="true"></span>@status</p>
         }

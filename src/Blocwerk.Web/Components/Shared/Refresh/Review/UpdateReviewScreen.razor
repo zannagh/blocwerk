@@ -61,6 +61,13 @@
                             @if (Current is { } item)
                             {
                                 <ReviewItemCard @key="item.Key" @ref="card" RefreshId="View.Id" Item="item" OnAnswer="a => AnswerAsync(item, a)" />
+                                @* The next cards' pictures, loaded ahead (hidden images still load) so turning on shows them at once. *@
+                                <div hidden aria-hidden="true">
+                                    @foreach (var url in Upcoming.SelectMany(next => ReviewItemCard.CropUrls(View.Id, next)))
+                                    {
+                                        <img src="@url" alt="" />
+                                    }
+                                </div>
                             }
                         </ChildContent>
                         <Empty>
