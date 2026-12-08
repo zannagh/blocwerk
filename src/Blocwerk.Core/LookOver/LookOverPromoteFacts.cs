@@ -31,6 +31,7 @@ namespace Blocwerk.Core.LookOver;
 /// given no other reason by the same promote.
 /// </param>
 /// <param name="ScanAsked">A scan update's unlinked old holds and the guess which new hold each is.</param>
+/// <param name="ScanRules">For each of <paramref name="ScanAsked"/>: the scan rule that asked about it.</param>
 internal sealed record LookOverPromoteFacts(
     IReadOnlyList<WallUpdateException> Cards,
     IReadOnlyDictionary<Guid, CarryoverDecision> Carry,
@@ -45,4 +46,4 @@ internal sealed record LookOverPromoteFacts(
     IReadOnlyDictionary<Guid, List<Guid>> NewlyMarked,
     IReadOnlyDictionary<Guid, List<Guid>>? NewlyReplaced = null,
     IReadOnlyDictionary<Guid, Guid?>? ScanAsked = null,
-    IReadOnlyCollection<Guid>? FoundAgainAsked = null);
+    IReadOnlyDictionary<Guid, ScanCarry.ScanReason>? ScanRules = null);

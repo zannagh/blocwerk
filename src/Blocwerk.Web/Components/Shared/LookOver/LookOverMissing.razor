@@ -17,6 +17,10 @@
             <strong>@LookOverCopy.HoldLabel(Finding)@(Finding.Covered ? ", under a new hold" : null)</strong>
             <LookOverBoulders WallId="WallId" Boulders="Finding.Boulders" />
             <p class="deck-detail">@LookOverCopy.Question(Finding, Guess is not null)</p>
+            @if (LookOverCopy.ScanRule(Finding) is { } why)
+            {
+                <p class="deck-detail deck-why">@why</p>
+            }
         </div>
     </div>
     @if (CanMove(Finding))
