@@ -67,6 +67,11 @@
     private RenderFragment PhotoLayers => @<text>
         <img src="@ResponsiveImage.Initial(PhotoUrl ?? $"/api/walls/{WallId}/photo")" data-bw-res
              alt="Wall" class="wall-photo" />
+        @if (PanelId is { } shownPanel && scan.Zoom(shownPanel) is { } scanZoom)
+        {
+            @* Scan zoom (scan-zoom.js), under the holds as in MultiPanelViewer; no 3D magnifier here. *@
+            <div class="scan-zoom-layer" aria-hidden="true" data-bw-scan="@scanZoom"></div>
+        }
         <svg class="hold-overlay" viewBox="0 0 100 100" preserveAspectRatio="none"
              @onclick="OnSvgClick"
              style="cursor: @(_placingVirtual ? "crosshair" : "default");">

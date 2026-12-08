@@ -37,7 +37,8 @@ function page(zoom, photoWidth, config = CONFIG) {
     const photo = { getBoundingClientRect: () => rect(photoWidth, photoWidth * 0.75) };
     const layer = new FakeNode('div');
     layer.dataset.bwScan = JSON.stringify(config);
-    layer.closest = () => viewport;
+    let closestAsked = '';
+    layer.closest = selector => { closestAsked = selector; return viewport; };
     layer.parentElement = { querySelector: () => photo };
     const queue = [], delays = [];
     const window = { innerWidth: 400, innerHeight: 300, devicePixelRatio: 1, addEventListener() {} };
@@ -56,8 +57,12 @@ function page(zoom, photoWidth, config = CONFIG) {
     const images = () => frame().children.flatMap(box => box.children);
     window.bwScanZoom.refresh();
     settle();
-    return { layer, frame, images, settle, timers: () => delays, api: window.bwScanZoom };
+    return { closestAsked, layer, frame, images, settle, timers: () => delays, api: window.bwScanZoom };
 }
+
+test('scan-zoom: it works in the boulder editor\'s picker as in the viewer', () => {
+    assert.match(page(2.25, 900).closestAsked, /\.picker-viewport/);
+});
 
 test('scan-zoom: nothing is loaded or shown before the fade starts', () => {
     const p = page(1.4, 400);
