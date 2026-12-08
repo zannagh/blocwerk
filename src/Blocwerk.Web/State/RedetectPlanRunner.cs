@@ -1,7 +1,6 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using System.Collections.Concurrent;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 
@@ -38,13 +37,22 @@ public sealed class RedetectPlanRunner(
     public const int MaxPerUser = 2;
 
     private readonly SemaphoreSlim slots = new(maxConcurrent, maxConcurrent);
-    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> userRuns = new();
+    private readonly Dictionary<Guid, (SemaphoreSlim Gate, int Holders)> userRuns = [];
     private readonly Dictionary<Guid, int> perUser = [];
     private readonly Lock gate = new();
     private int pending;
 
     /// <summary>Users with a run gate (tests: idle users' gates are dropped).</summary>
-    internal int GatedUsers => userRuns.Count;
+    internal int GatedUsers
+    {
+        get
+        {
+            lock (gate)
+            {
+                return userRuns.Count;
+            }
+        }
+    }
 
     /// <summary>
     /// Starts a plan for <paramref name="user"/> and answers its id at once, or null when the server's or the user's
@@ -94,28 +102,45 @@ public sealed class RedetectPlanRunner(
             if (--perUser[entry.UserId] == 0)
             {
                 perUser.Remove(entry.UserId);
-                DropIdleGate(entry.UserId);
             }
         }
     }
 
     /// <summary>
-    /// Forgets the user's run gate once they have no plan left, so the map does not grow with every user who ever
-    /// re-detected. Kept while a run still holds it: a plan taken over by a newer one may still be detecting (the
-    /// detector takes no token), and a fresh gate would let the user's next plan run beside it.
+    /// The user's run gate, counted as held by one more run until <see cref="ReturnGate"/>: taking and returning it under
+    /// the lock means a gate is only forgotten when no run waits on it or holds it, so a user never gets a second one.
     /// </summary>
-    private void DropIdleGate(Guid userId)
+    private SemaphoreSlim TakeGate(Guid userId)
     {
-        if (userRuns.TryGetValue(userId, out var own) && own.CurrentCount == 1)
+        lock (gate)
         {
-            userRuns.TryRemove(new KeyValuePair<Guid, SemaphoreSlim>(userId, own));
+            var (own, holders) = userRuns.TryGetValue(userId, out var taken) ? taken : (new SemaphoreSlim(1, 1), 0);
+            userRuns[userId] = (own, holders + 1);
+            return own;
+        }
+    }
+
+    /// <summary>One run is done with the user's gate; the last one forgets it, so the map does not grow with every user.</summary>
+    private void ReturnGate(Guid userId)
+    {
+        lock (gate)
+        {
+            var (own, holders) = userRuns[userId];
+            if (holders > 1)
+            {
+                userRuns[userId] = (own, holders - 1);
+                return;
+            }
+
+            userRuns.Remove(userId);
+            own.Dispose();
         }
     }
 
     private async Task RunAsync(User user, RedetectPlanEntry entry)
     {
         var ct = entry.Cancellation.Token;
-        var own = userRuns.GetOrAdd(user.Id, _ => new SemaphoreSlim(1, 1));
+        var own = TakeGate(user.Id);
         try
         {
             await own.WaitAsync(ct);
@@ -144,6 +169,7 @@ public sealed class RedetectPlanRunner(
         }
         finally
         {
+            ReturnGate(user.Id);
             Release(entry);
         }
     }
