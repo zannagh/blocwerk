@@ -99,11 +99,13 @@ public class LookOverMissingTests
         var service = Service(h);
         h.ActingUser = await AddMemberAsync(h, k.Wall.WallId, WallRole.Moderator);
         var view = (await service.ListAsync(k.Wall.WallId)).Single(v => v.HoldId == k.UsedId);
+        var revision = (await HoldAsync(h, k.UsedId))!.Revision;
 
         await service.MoveAsync(k.Wall.WallId, view.Id, 0.7, 0.35);
 
         var hold = (await HoldAsync(h, k.UsedId))!;
         Assert.Equal((0.7, 0.35, 0.03, true, null), (hold.X, hold.Y, hold.Radius, hold.NeedsReview, hold.KeptUnconfirmedGeneration));
+        Assert.Equal(revision + 2, hold.Revision); // the move, then the bulk "needs review" flag: each counts the revision up
         var boulder = await BoulderAsync(h, k.Wall.BoulderId);
         Assert.Equal((k.UsedId, false), (boulder.BoulderHolds.Single().HoldId, boulder.IsHistoric));
         var finding = (await FindingsAsync(h, k.Wall.WallId)).Single(f => f.Id == view.Id);

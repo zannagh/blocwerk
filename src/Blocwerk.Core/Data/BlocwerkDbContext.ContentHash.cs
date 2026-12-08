@@ -8,7 +8,7 @@ namespace Blocwerk.Core.Data;
 
 /// <summary>
 /// What every save does first: stamps the blobs' content hashes (see <see cref="ContentHashStamp"/>) and counts up changed
-/// activities (see <see cref="ActivityRevision"/>), saving again over an activity that changed in between.
+/// holds (see <see cref="HoldRevision"/>) and activities (see <see cref="ActivityRevision"/>), saving again over an activity or hold that changed in between.
 /// </summary>
 public partial class BlocwerkDbContext
 {
@@ -23,6 +23,7 @@ public partial class BlocwerkDbContext
             BoulderVariantPromotion.Apply(this);
             for (var attempt = 1; ; attempt++)
             {
+                HoldRevision.Apply(ChangeTracker);
                 ActivityRevision.Apply(ChangeTracker);
                 try
                 {
@@ -48,6 +49,7 @@ public partial class BlocwerkDbContext
             await BoulderVariantPromotion.ApplyAsync(this, cancellationToken);
             for (var attempt = 1; ; attempt++)
             {
+                HoldRevision.Apply(ChangeTracker);
                 ActivityRevision.Apply(ChangeTracker);
                 try
                 {

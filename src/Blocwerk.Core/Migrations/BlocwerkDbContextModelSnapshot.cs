@@ -1630,6 +1630,10 @@ namespace Blocwerk.Core.Migrations
                     b.Property<double>("Radius")
                         .HasColumnType("double precision");
 
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
                     b.Property<string>("ShapeControlPoints")
                         .HasColumnType("text");
 

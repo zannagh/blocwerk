@@ -24,6 +24,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="NeedsReview">True when the hold is marked for review.</param>
 /// <param name="IsVirtual">True for a placeholder without an outline.</param>
 /// <param name="StackedOnHoldId">The hold this one is screwed onto, if any.</param>
+/// <param name="Revision">The hold's revision: send it back as an update's <c>expectedRevision</c>.</param>
 public sealed record DevicePanelHold(
     Guid Id,
     double X,
@@ -42,7 +43,8 @@ public sealed record DevicePanelHold(
     double Confidence,
     bool NeedsReview,
     bool IsVirtual,
-    Guid? StackedOnHoldId)
+    Guid? StackedOnHoldId,
+    int Revision)
 {
     /// <summary>The view of <paramref name="hold"/>.</summary>
     public static DevicePanelHold From(Hold hold) =>
@@ -64,5 +66,6 @@ public sealed record DevicePanelHold(
             hold.Confidence,
             hold.NeedsReview,
             hold.IsVirtual,
-            hold.StackedOnHoldId);
+            hold.StackedOnHoldId,
+            hold.Revision);
 }

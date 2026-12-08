@@ -26,6 +26,12 @@ namespace Blocwerk.Web.Controllers;
 /// is not a member (and an unknown wall) gets a bare 404, a member without the role 403 <c>{ message }</c>. Every hold
 /// the batch updates or marks must be a live hold of this panel, checked before anything is written (400 otherwise); a
 /// deleted id that no hold has any more is done already; one that is still another panel's or wall's hold is 400.
+/// <para>
+/// An update may carry the hold's <c>expectedRevision</c> (<see cref="DevicePanelHold.Revision"/>): a hold changed since is
+/// not overwritten (409, see <see cref="StaleHolds"/>). The web editor's edit lease (<c>EditActivityRegistry</c>) is not
+/// consulted: it is an in-memory "someone is editing" signal for the deploy gate, not a lock, and no device write reads
+/// it. The revision is what keeps a device save from overwriting a web edit, whether or not the web editor is still open.
+/// </para>
 /// </remarks>
 [ApiController]
 [Route("api/v1/walls/{wallId:guid}/panels/{panelId:guid}/holds")]
@@ -33,7 +39,7 @@ namespace Blocwerk.Web.Controllers;
 [DeviceKeyOnly]
 [IgnoreAntiforgeryToken]
 [Produces("application/json")]
-public sealed class DevicePanelHoldsController(
+public sealed partial class DevicePanelHoldsController(
     IWallPanelService panels,
     IWallService walls,
     IDbContextFactory<BlocwerkDbContext> contexts,
@@ -57,6 +63,16 @@ public sealed class DevicePanelHoldsController(
     /// <summary>The refusal for a deleted id that is a hold, but no live hold of this panel.</summary>
     public const string NotThisPanels =
         "Every id in deleted must be a live hold of this panel, or one deleted already; this one is another panel's or wall's hold.";
+
+    /// <summary>The answer when updates were not written because their holds changed since the app read them.</summary>
+    public const string StaleHolds =
+        "Some holds changed since the app read them and were not updated (saved.stale; their current state is in current). The rest of the batch was saved.";
+
+    /// <summary>The answer when a hold in updated was deleted while the batch was saved (what was saved before it stays).</summary>
+    public const string HoldGone = "A hold in updated was deleted while the batch was saved. Load the panel's holds again.";
+
+    /// <summary>The service's refusal for a hold that is not there (any more).</summary>
+    private const string HoldGoneMessage = "Hold not found";
 
     /// <summary>How often a saved hold's receipt is written before the save goes on without it.</summary>
     public const int CompleteAttempts = 3;
@@ -93,7 +109,10 @@ public sealed class DevicePanelHoldsController(
     /// separate service calls, not one transaction: when one fails, the answer carries the refusal's status (500 for an
     /// unexpected failure) with what was saved before it. The same batch sent again (its answer lost to a timeout or a dropped
     /// connection) is safe as it is: an added hold whose clientId was saved gets its saved id back instead of a second hold,
-    /// updates and marks write the same state again, and deleted ids that no hold has any more count as done.
+    /// updates and marks write the same state again, and deleted ids that no hold has any more count as done. An update
+    /// with an <c>expectedRevision</c> the hold has moved past is not written when it would change the hold: the rest of
+    /// the batch is saved and the answer is 409 with those holds in <c>saved.stale</c> and their state in <c>current</c>
+    /// (a resend of an update that landed changes nothing, so it is done, not stale).
     /// </summary>
     [HttpPost("batch")]
     [DeviceKeyWriteRateLimit]
@@ -118,6 +137,11 @@ public sealed class DevicePanelHoldsController(
         if (body.DuplicateProblem() is { } duplicate)
         {
             return BadRequest(new ApiErrorResponse(duplicate));
+        }
+
+        if (body.FieldProblem() is { } fields)
+        {
+            return BadRequest(new ApiErrorResponse(fields));
         }
 
         if ((body.Added ?? []).Any(h => h.ClientId == Guid.Empty))
@@ -155,36 +179,10 @@ public sealed class DevicePanelHoldsController(
             return Failed(ex, wallId, done);
         }
 
-        var after = await panels.GetPanelHoldEntitiesAsync(wallId, panelId);
-        return Ok(new DevicePanelHoldBatchResponse(done.SavedIds, done.Retired, after.Select(DevicePanelHold.From).ToList()));
-    }
-
-    /// <summary>The web's calls in the web's order, recording each step in <paramref name="done"/> as it lands.</summary>
-    private async Task ApplyAsync(
-        Guid wallId, Guid panelId, Guid userId, DevicePanelHoldBatchRequest body, IReadOnlyList<Guid> deleted, DevicePanelHoldBatchProgress done)
-    {
-        foreach (var hold in body.Added ?? [])
-        {
-            done.SavedIds[hold.ClientId] = await AddOnceAsync(wallId, panelId, userId, hold);
-        }
-
-        foreach (var hold in body.Updated ?? [])
-        {
-            await walls.UpdateHoldAsync(hold.Id, hold.ToEdit(done.SavedIds));
-            done.Updated.Add(hold.Id);
-        }
-
-        foreach (var holdId in body.MarkedChanged ?? [])
-        {
-            await walls.MarkHoldModifiedAsync(holdId);
-            done.MarkedChanged.Add(holdId);
-        }
-
-        foreach (var holdId in deleted)
-        {
-            done.Retired.AddRange(await walls.DeleteHoldRetiringAsync(holdId));
-            done.Deleted.Add(holdId);
-        }
+        var after = (await panels.GetPanelHoldEntitiesAsync(wallId, panelId)).Select(DevicePanelHold.From).ToList();
+        return done.Stale.Count == 0
+            ? Ok(new DevicePanelHoldBatchResponse(done.SavedIds, done.Retired, after))
+            : StatusCode(StatusCodes.Status409Conflict, new DevicePanelHoldBatchFailed(StaleHolds, done, [.. after.Where(h => done.Stale.Contains(h.Id))]));
     }
 
     /// <summary>
@@ -267,6 +265,7 @@ public sealed class DevicePanelHoldsController(
         {
             (InvalidOperationException { Message: StillSaving }, _) => (StatusCodes.Status409Conflict, StillSaving),
             (InvalidOperationException { Message: ClientIdTaken }, _) => (StatusCodes.Status400BadRequest, ClientIdTaken),
+            (InvalidOperationException { Message: HoldGoneMessage }, _) => (StatusCodes.Status404NotFound, HoldGone),
             (_, ObjectResult { StatusCode: { } code, Value: ApiErrorResponse error }) => (code, error.Message),
             (_, NotFoundResult) => (StatusCodes.Status404NotFound, "Not found."),
             _ => (StatusCodes.Status500InternalServerError, UserFacingException.GenericMessage),

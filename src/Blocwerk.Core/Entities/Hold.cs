@@ -270,6 +270,7 @@ public partial class Hold
     public Hold Clone() => new()
     {
         Id = Id,
+        Revision = Revision,
         WallId = WallId,
         WallPanelId = WallPanelId,
         X = X,

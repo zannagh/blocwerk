@@ -68,14 +68,14 @@ public sealed class ChangeJournalInterceptor : SaveChangesInterceptor
             return;
         }
 
-        var (entries, pendingBlobs) = Prepare(context);
+        ChangeJournalAttempt.DiscardUnsaved(context);
+        var (entries, pendingBlobs, batchRow) = Prepare(context);
         if (entries is null || pendingBlobs is null)
         {
             return;
         }
 
-        context.AddRange(ChangeJournalValueWriter.FilterNewBlobs(context, pendingBlobs));
-        context.AddRange(entries);
+        Add(context, ChangeJournalValueWriter.FilterNewBlobs(context, pendingBlobs), entries, batchRow);
     }
 
     private async Task CaptureAsync(DbContext? context, CancellationToken cancellationToken)
@@ -85,7 +85,8 @@ public sealed class ChangeJournalInterceptor : SaveChangesInterceptor
             return;
         }
 
-        var (entries, pendingBlobs) = Prepare(context);
+        ChangeJournalAttempt.DiscardUnsaved(context);
+        var (entries, pendingBlobs, batchRow) = Prepare(context);
         if (entries is null || pendingBlobs is null)
         {
             return;
@@ -93,8 +94,22 @@ public sealed class ChangeJournalInterceptor : SaveChangesInterceptor
 
         // Async existence check for blob dedup, so the async save path never blocks on a sync query.
         var newBlobs = await ChangeJournalValueWriter.FilterNewBlobsAsync(context, pendingBlobs, cancellationToken);
-        context.AddRange(newBlobs);
+        Add(context, newBlobs, entries, batchRow);
+    }
+
+    /// <summary>Adds the attempt's rows (the batch row was added already) and remembers them, in case the save fails.</summary>
+    private void Add(DbContext context, IEnumerable<JournalBlob> blobs, List<ChangeJournalEntry> entries, ChangeJournalBatch? batchRow)
+    {
+        var blobList = blobs.ToList();
+        context.AddRange(blobList);
         context.AddRange(entries);
+        List<object> added = [.. blobList, .. entries];
+        if (batchRow is not null)
+        {
+            added.Add(batchRow);
+        }
+
+        ChangeJournalAttempt.Record(context, added, batchRow, changeJournal.Current);
     }
 
     /// <summary>
@@ -102,7 +117,7 @@ public sealed class ChangeJournalInterceptor : SaveChangesInterceptor
     /// touching the store, so the sync/async callers only differ in how they run the blob-existence
     /// filter. Returns null (as null members) when nothing is journalled.
     /// </summary>
-    private (List<ChangeJournalEntry>? Entries, List<JournalBlob>? PendingBlobs) Prepare(DbContext context)
+    private (List<ChangeJournalEntry>? Entries, List<JournalBlob>? PendingBlobs, ChangeJournalBatch? BatchRow) Prepare(DbContext context)
     {
         // Snapshot the allow-listed changes BEFORE adding any journal rows, so the pass never sees
         // its own inserts and original values are still intact.
@@ -113,7 +128,7 @@ public sealed class ChangeJournalInterceptor : SaveChangesInterceptor
 
         if (tracked.Count == 0)
         {
-            return (null, null);
+            return (null, null, null);
         }
 
         var scope = changeJournal.Current;
@@ -128,9 +143,9 @@ public sealed class ChangeJournalInterceptor : SaveChangesInterceptor
             entries.Add(BuildEntry(entry, batchId, seq++, now, pendingBlobs));
         }
 
-        EnsureBatchRow(context, scope, batchId, now, ActorOf(context));
+        var batchRow = EnsureBatchRow(context, scope, batchId, now, ActorOf(context));
 
-        return (entries, pendingBlobs);
+        return (entries, pendingBlobs, batchRow);
     }
 
     private static ChangeJournalEntry BuildEntry(
@@ -145,7 +160,12 @@ public sealed class ChangeJournalInterceptor : SaveChangesInterceptor
 
         // Content hashes are derived from the bytes beside them, and a revert or replay that writes the bytes gets
         // them again from the save-time stamp; journalled, each would also be a "photo" blob to the privacy scan.
-        var properties = entry.Properties.Where(p => !ContentHashColumn.IsHash(entry.Metadata.ClrType, p.Metadata.Name)).ToList();
+        // A hold's revision is a save counter, not content: a revert writes the columns back and that save counts it up
+        // again (HoldRevision), so journalled it would read as "edited since" to the next revert.
+        var properties = entry.Properties
+            .Where(p => !ContentHashColumn.IsHash(entry.Metadata.ClrType, p.Metadata.Name)
+                && !HoldRevision.IsCounter(entry.Metadata.ClrType, p.Metadata.Name))
+            .ToList();
         string? before = null;
         string? after = null;
         switch (op)
@@ -176,15 +196,15 @@ public sealed class ChangeJournalInterceptor : SaveChangesInterceptor
         };
     }
 
-    private static void EnsureBatchRow(
+    private static ChangeJournalBatch? EnsureBatchRow(
         DbContext context, ChangeJournalBatchScope? scope, Guid batchId, DateTimeOffset now, string? actor)
     {
         if (scope is { BatchRowCreated: true })
         {
-            return;
+            return null;
         }
 
-        context.Add(new ChangeJournalBatch
+        var row = new ChangeJournalBatch
         {
             Id = batchId,
             Label = scope?.Label ?? "adhoc",
@@ -193,12 +213,15 @@ public sealed class ChangeJournalInterceptor : SaveChangesInterceptor
             Actor = actor,
             CreatedAt = now,
             Status = ChangeJournalStatus.Recorded,
-        });
+        };
+        context.Add(row);
 
         if (scope is not null)
         {
             scope.BatchRowCreated = true;
         }
+
+        return row;
     }
 
     /// <summary>
