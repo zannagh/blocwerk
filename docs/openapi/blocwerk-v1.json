@@ -15071,8 +15071,9 @@
             "description": "OK"
           }
         },
+        "summary": "How many bytes of one file the server holds, so a broken upload goes on from there: `{scanId, name, bytes,\nreceivedBytes, status}`, status `missing`, `partial` or `received`. Never changes a file.",
         "tags": [
-          "Blocwerk.Web"
+          "WallScanEndpoints"
         ]
       },
       "put": {
