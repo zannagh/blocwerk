@@ -112,7 +112,7 @@ public class MarkerlessCaptureTests
         await h.SeedWallAsync(holdCount: 0);
 
         var refused = await Assert.ThrowsAsync<UserFacingException>(() => s.Service.CreateDraftAsync(h.WallId));
-        Assert.Contains("Switch on printed markers", refused.Message);
+        Assert.Equal(WallCaptureService.ServicesUnavailableMessage, refused.Message);
 
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
         var draft = await s.Service.CreateDraftAsync(h.WallId);

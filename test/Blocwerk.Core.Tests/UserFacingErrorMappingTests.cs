@@ -68,9 +68,9 @@ public class UserFacingErrorMappingTests
     [Fact]
     public async Task VideoUpload_UserFacingException_KeepsItsMessage()
     {
-        var result = await UploadThrowing(new UserFacingException("Switch on printed markers for this wall first."));
+        var result = await UploadThrowing(new UserFacingException(WallCaptureService.ServicesUnavailableMessage));
 
-        Assert.Equal("Switch on printed markers for this wall first.", Assert.IsType<BadRequest<string>>(result).Value);
+        Assert.Equal(WallCaptureService.ServicesUnavailableMessage, Assert.IsType<BadRequest<string>>(result).Value);
     }
 
     private static async Task<IActionResult> ShapesStatusThrowing(Exception ex, Guid? wall = null)

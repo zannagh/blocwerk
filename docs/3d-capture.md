@@ -534,9 +534,9 @@ Open **Capture history**; the error is shown with the capture. A capture is trie
 
 A model that was computed but **not activated** is kept, and the message says why. Hold positions stay as they are.
 
-*"Switch on printed markers for this wall first"* when starting a capture means the server can't measure a wall
-without markers right now: both `GEOMETRYSERVICE__URL` and `SPLATSERVICE__URL` must be set, and both services must
-be up and recent enough. There is no marker switch to turn on.
+*"3D capture is not available right now"* when starting a capture or adding a video means the server can't measure
+this wall without markers: both `GEOMETRYSERVICE__URL` and `SPLATSERVICE__URL` must be set, and both services must be
+up and recent enough.
 
 ### "No focal length in the photo's EXIF"
 

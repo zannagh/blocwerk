@@ -213,7 +213,6 @@ public static class CoreServices
         builder.Services.AddScoped<IHoldMergeSplitService, HoldMergeSplitService>();
         builder.Services.AddScoped<IPanelRedetectService, PanelRedetectService>();
         builder.Services.AddScoped<IWallLookOverService, WallLookOverService>();
-        builder.Services.AddScoped<ILinkedHoldSyncService, LinkedHoldSyncService>();
         builder.Services.AddSingleton<IHoldColorProposer, HoldColorProposer>();
         builder.Services.AddScoped<IHoldColorProposalService, HoldColorProposalService>();
         builder.Services.AddScoped<IHoldFootprintService, HoldFootprintService>();
@@ -437,7 +436,7 @@ public static class CoreServices
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Linked-hold startup sync failed; the wall page offers Sync linked holds.");
+            logger.LogError(ex, "Linked-hold startup sync failed; it runs again on the next start.");
         }
 
         // One-time: a wall whose current generation was applied before holds the update could not find were marked
