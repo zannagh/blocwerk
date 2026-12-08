@@ -8,30 +8,24 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests;
 
-/// <summary>The linked-hold sync on PostgreSQL: the migration's columns, the batch, its undo and the startup marker.</summary>
+/// <summary>The linked-hold sync on PostgreSQL: the migration's columns, the startup batch, its undo and marker.</summary>
 [Trait("Db", "Postgres")]
 public class PostgresLinkedHoldSyncTests
 {
     [PostgresFact]
-    public async Task SyncFillsTheKickboardOnPanel2_AndItsUndoRestoresIt()
+    public async Task SyncFillsTheKickboardOnPanel2()
     {
         using var f = await LinkedHoldSyncFixture.CreateAsync(PostgresTestDatabase.Create());
         var main = await f.AddHoldAsync(await f.AddPanelAsync(0, 0), h => h.IsOnKickboard = true);
         var panel2 = await f.AddHoldAsync(await f.AddPanelAsync(1, 0), h => h.Color = "red");
         await f.LinkAsync(main, panel2);
-        await f.SyncService().SetWinnerPanelAsync(f.WallId, (0, 0));
+        await f.SetWinnerPanelAsync(0, 0);
 
-        var result = await f.SyncService().SyncAsync(f.WallId);
+        await f.SyncAsync();
 
         Assert.True((await f.GetAsync(panel2)).IsOnKickboard);
         Assert.Equal("red", (await f.GetAsync(main)).Color);
-        Assert.False((await f.SyncService().SyncAsync(f.WallId)).Report.Any);
-
-        var reverted = await f.SyncService().RevertAsync(f.WallId, result.BatchId!.Value);
-
-        Assert.True(reverted.Reverted, reverted.Error);
-        Assert.False((await f.GetAsync(panel2)).IsOnKickboard);
-        Assert.Null((await f.GetAsync(main)).Color);
+        Assert.False((await f.SyncAsync()).Any);
     }
 
     [PostgresFact]

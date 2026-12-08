@@ -39,6 +39,10 @@ public sealed partial class WallCaptureService(
     BlocwerkSettings? settings = null,
     Runners.GpuJobQueue? gpuJobs = null) : IWallCaptureService
 {
+    /// <summary>Why a wall without markers cannot be captured: the services that measure it are not there.</summary>
+    public const string ServicesUnavailableMessage =
+        "3D capture is not available right now: the server's geometry and splat services are not configured or not reachable.";
+
     private const string AdminAction = "Capturing wall photos";
 
     public bool IsComputeConfigured => computeClients.Get(ComputeServiceKind.Geometry).IsConfigured;
@@ -69,7 +73,7 @@ public sealed partial class WallCaptureService(
             var glyphs = await db.Walls.Where(w => w.Id == wallId).Select(w => w.GlyphsEnabled).FirstOrDefaultAsync();
             if (!glyphs && !await IsMarkerlessAvailableAsync())
             {
-                throw new UserFacingException("Switch on printed markers for this wall first.");
+                throw new UserFacingException(ServicesUnavailableMessage);
             }
 
             var draft = await db.WallCaptures

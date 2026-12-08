@@ -219,7 +219,7 @@ public partial class WallBigUpdateService
     /// <summary>
     /// The carried links are all in place and the new generation is current: apply rule 2 to them (defaults fill from the
     /// twin, explicit disagreements go to the wall's winner panel). Runs inside the still-open wall-update batch. The
-    /// promote is already committed, so a failure here only logs; the wall page's "Sync linked holds" does the same.
+    /// promote is already committed, so a failure here only logs.
     /// </summary>
     private async Task SyncLinkedHoldsAfterPromoteAsync(BlocwerkDbContext db, Guid wallId)
     {
@@ -234,7 +234,7 @@ public partial class WallBigUpdateService
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Linked-hold sync after the promote of wall {WallId} failed; run Sync linked holds.", wallId);
+            logger.LogWarning(ex, "Linked-hold sync after the promote of wall {WallId} failed.", wallId);
         }
     }
 

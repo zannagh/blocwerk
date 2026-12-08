@@ -141,7 +141,8 @@ public class Wall
 
     /// <summary>
     /// Column of the panel cell whose values win when linked holds disagree (the "Panel that wins for linked holds"
-    /// setting). A cell rather than a panel id, because a wall update replaces the panel rows but not the grid.
+    /// setting; stored values are honoured, nothing writes new
+    /// ones). A cell rather than a panel id, because a wall update replaces the panel rows but not the grid.
     /// Null (with <see cref="LinkedHoldWinnerRow"/>) means the wall's centre panel.
     /// </summary>
     public int? LinkedHoldWinnerCol { get; set; }

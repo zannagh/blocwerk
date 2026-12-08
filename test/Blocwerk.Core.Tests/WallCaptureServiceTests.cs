@@ -51,7 +51,7 @@ public class WallCaptureServiceTests
         await h.SeedWallAsync(holdCount: 0);
 
         var ex = await Assert.ThrowsAnyAsync<InvalidOperationException>(() => s.Service.CreateDraftAsync(h.WallId));
-        Assert.Contains("markers", ex.Message);
+        Assert.Equal(WallCaptureService.ServicesUnavailableMessage, ex.Message);
     }
 
     [Theory]
