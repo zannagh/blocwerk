@@ -32,7 +32,7 @@
                     }
                     @if (scan.RawRemovedAt is { } removed)
                     {
-                        <span>· raw files deleted on @removed.ToLocalTime().ToString("d MMM yyyy")</span>
+                        <span> · raw files deleted on @removed.ToLocalTime().ToString("d MMM yyyy")</span>
                     }
                     else if (scan.DeletesAt is { } deletes)
                     {
@@ -41,7 +41,8 @@
                             @(scan.Status == Blocwerk.Core.Entities.WallCaptureStatus.Imported ? "" : "unless processed")
                         </span>
                     }
-                    @if (_mayProcess && (ScanStates.MayStart(scan.Status) || scan.Status == Blocwerk.Core.Entities.WallCaptureStatus.Imported) && _processing != scan.ScanId)
+                    @if (_mayProcess && ((ScanStates.MayStart(scan.Status) && scan.RawRemovedAt is null) || scan.Status == Blocwerk.Core.Entities.WallCaptureStatus.Imported)
+                        && _processing != scan.ScanId)
                     {
                         @* An imported scan may be processed again only when its update was discarded; the panel says why not. *@
                         <button type="button" class="btn btn-link btn-sm" disabled="@_busy" @onclick="() => _processing = scan.ScanId">
