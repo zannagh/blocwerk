@@ -79,6 +79,7 @@ public sealed class DeviceApiRoutePostureTests
         ("PUT", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}"),
         ("GET", "api/v1/walls/{wallId:guid}/settings"),
         ("PATCH", "api/v1/walls/{wallId:guid}/settings"),
+        ("POST", "api/v1/walls/{wallId:guid}/kiosk/pairings"),
         ("PUT", "api/v1/walls/{wallId:guid}/photo"),
         ("PUT", "api/v1/walls/{wallId:guid}/members/{userId:guid}/role"),
         ("GET", "api/v1/walls/{wallId:guid}/scan-mode"),
