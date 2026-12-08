@@ -179,6 +179,27 @@ public sealed class DevicePanelRedetectControllerTests
     }
 
     [Fact]
+    public async Task AUsersRunGate_IsDropped_OnceTheirLastPlanEnded()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var planner = new ControlledRedetectPlanner();
+        var (store, runner) = Fake(planner);
+        Value<DeviceRedetectStateResponse>(await Controller(f, store, runner).Start(f.Harness.WallId, f.PanelId, default), 202);
+        await planner.WaitForRunsAsync();
+        Assert.Equal(1, runner.GatedUsers);
+
+        planner.Runs[0].Run.SetResult(ControlledRedetectPlanner.Empty(f.Harness.WallId, f.PanelId));
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (runner.GatedUsers > 0 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+        }
+
+        Assert.Equal(0, runner.GatedUsers);
+    }
+
+    [Fact]
     public async Task APanelThatIsNotTheWalls_Gets404_AndNothingRuns()
     {
         using var f = new PanelCropFixture();
