@@ -15149,6 +15149,39 @@
         ]
       }
     },
+    "/api/walls/{wallId}/scans/{scanId}/packs": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "scanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "summary": "A pack of small files: the index's length (8 bytes, big-endian), the JSON index, then the files' bytes.",
+        "tags": [
+          "WallScanEndpoints"
+        ]
+      }
+    },
     "/api/walls/{wallId}/scans/{scanId}/process": {
       "post": {
         "parameters": [
