@@ -64,6 +64,7 @@
         let lastInput = -Infinity;
         let hidden = null;
         let trailing = null;
+        let trailingAt = 0;
 
         function windowMs() {
             return opts.every ? opts.every() : INPUT_EVERY_MS;
@@ -74,12 +75,25 @@
             if (!opts.setTimer || trailing !== null) {
                 return;
             }
+            trailingAt = lastInput + windowMs();
             trailing = opts.setTimer(function () {
                 trailing = null;
                 if (opts.active()) {
                     report(opts.now());
                 }
-            }, Math.max(0, lastInput + windowMs() - opts.now()));
+            }, Math.max(0, trailingAt - opts.now()));
+        }
+
+        // The window shrank (an update notice went live): a trailing report waiting on the old window comes forward.
+        function rewindow() {
+            if (trailing === null || trailingAt <= lastInput + windowMs()) {
+                return;
+            }
+            if (opts.clearTimer) {
+                opts.clearTimer(trailing);
+            }
+            trailing = null;
+            later();
         }
 
         function deliver(method, args, rollback) {
@@ -147,7 +161,7 @@
             return visibility(visible);
         }
 
-        return { input: input, visibility: visibility, resync: resync };
+        return { input: input, visibility: visibility, resync: resync, rewindow: rewindow };
     }
 
     function install(win, api) {
@@ -181,6 +195,9 @@
         });
         win.addEventListener('pagehide', function () { reporter.visibility(false); });
         doc.addEventListener('freeze', function () { reporter.visibility(false); });
+
+        // update-soon.js calls this when its notice changes, so a pending report follows the shorter window at once.
+        api.rewindow = function () { reporter.rewindow(); };
 
         // An editor opened (edit-guard.js calls this with its handle) or the circuit came back: say where we are.
         api.resync = function () { reporter.resync(visibleNow()); };
