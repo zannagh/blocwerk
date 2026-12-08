@@ -20,6 +20,7 @@ ChangeJournalBatches: Actor Label SourceInstanceId
 ChangeJournalEntries: EntityType KeyJson
 ClimbingSessions:
 DeviceWriteReceipts: Kind
+DeletedExternalAscents: ExternalId
 ExternalAscents: ClimbId ClimbName ExternalId MappedGrade RawGrade
 ExternalGyms: ExternalId Name Slug
 FeedEpochs:
