@@ -8,21 +8,22 @@ const carouselPage = page => page.evaluate(() => {
         ? Math.round(el.scrollLeft / el.clientWidth) : null;
 });
 
-// At rest on `index`, with the circuit connected and no scroll of the last gesture still running.
+// At rest on `index` and live: `_bwCarousel` is attached by the circuit's first render. Before that the prerendered
+// carousel already shows the right page, but a swipe on it is lost when the interactive render takes over.
 async function settledOn(page, index) {
-    await page.waitForLoadState('networkidle');
+    await page.waitForFunction(() => !!document.querySelector('.wall-carousel')?._bwCarousel);
     await expect.poll(() => carouselPage(page)).toBe(index);
     await page.waitForTimeout(800);
 }
 
-// A finger from (fromX, y) to (toX, y); `held` runs before it lifts.
-async function swipe(page, fromX, toX, held, y = 420) {
+// A finger from (fromX, y) to (toX, y); `held` runs before it lifts, `rest` ms are spent still halfway there.
+async function swipe(page, fromX, toX, { held, rest = 0, y = 420 } = {}) {
     const cdp = await page.context().newCDPSession(page);
     const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === null ? [] : [{ x, y }] });
     await touch('touchStart', fromX);
     for (let step = 1; step <= 12; step++) {
         await touch('touchMove', fromX + (toX - fromX) * step / 12);
-        await page.waitForTimeout(16);
+        await page.waitForTimeout(step === 6 ? 16 + rest : 16);
     }
     await held?.();
     await touch('touchEnd', null);
@@ -47,10 +48,10 @@ test.describe('on a touch phone', () => {
         test.skip(browserName !== 'chromium', 'real touch input needs the Chromium protocol');
         await openBoulderFromList(page, world);
 
-        await swipe(page, 5, 260, async () => {
+        await swipe(page, 5, 260, { held: async () => {
             const left = await page.locator('main.content').evaluate(el => parseFloat(el.style.left));
             expect(left, 'the page follows the finger').toBeGreaterThan(200);
-        });
+        } });
         await expect(page).toHaveURL(/\?view=boulders&style=all$/);
         await expect.poll(() => carouselPage(page)).toBe(3);
         await expect(page.locator('main.content.bw-swiping')).toHaveCount(0);
@@ -64,13 +65,15 @@ test.describe('on a touch phone', () => {
 
     test('a swipe from the middle moves the wall carousel and leaves the history alone', async ({ page, world, browserName }) => {
         test.skip(browserName !== 'chromium', 'real touch input needs the Chromium protocol');
+        test.slow(); // two page loads and two swipes
         await signIn(page, world.users.alice, '/walls');
         // Both from the boulder list: the overview's photo and the details' chart take swipes of their own.
-        for (const [from, to, landsOn] of [[300, 60, 4], [60, 300, 2]]) {
+        // The first finger rests halfway: the track once took that for a lift and scrolled back under it.
+        for (const [from, to, landsOn, rest] of [[300, 60, 4, 900], [60, 300, 2, 0]]) {
             await page.goto(`/walls/${world.walls.alpha.id}?view=boulders`);
             await settledOn(page, 3);
             const length = await page.evaluate(() => history.length);
-            await swipe(page, from, to);
+            await swipe(page, from, to, { rest });
             await settledOn(page, landsOn);
             expect(await page.evaluate(() => history.length)).toBe(length);
             await expect(page).toHaveURL(new RegExp(`/walls/${world.walls.alpha.id}`));
