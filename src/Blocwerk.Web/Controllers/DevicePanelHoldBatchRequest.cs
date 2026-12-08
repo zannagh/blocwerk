@@ -15,7 +15,7 @@ public sealed class DevicePanelHoldBatchRequest
     /// <summary>Holds marked "changed" (their boulders are flagged for review).</summary>
     public IReadOnlyList<Guid>? MarkedChanged { get; set; }
 
-    /// <summary>Holds removed; boulders that lose a hold are retired. An id that is no live hold of the panel is done already.</summary>
+    /// <summary>Holds removed; boulders that lose a hold are retired. An id no hold has any more is done already; another panel's or wall's hold is refused.</summary>
     public IReadOnlyList<Guid>? Deleted { get; set; }
 
     /// <summary>What repeats in the batch (an id twice in one list, or a clientId twice); null when nothing does.</summary>
