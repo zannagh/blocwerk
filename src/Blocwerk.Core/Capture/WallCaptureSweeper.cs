@@ -21,7 +21,8 @@ namespace Blocwerk.Core.Capture;
 /// <item>retired models' textures and photo-real views beyond the few kept for a revert (<see cref="SupersededModelRetention"/>);</item>
 /// <item>3D runners' trained results once the view is long installed (<see cref="Runners.GpuJobQueue.DropAgedResultsAsync"/>);</item>
 /// <item>abandoned capture imports (<see cref="ImportStagingRetention"/>) and iPhone scan uploads (<see cref="ScanUploadRetention"/>,
-/// which also owns the scan drafts: the draft rule above skips them).</item>
+/// which also owns the scan drafts: the draft rule above skips them);</item>
+/// <item>received scans and their raw files (<see cref="ScanRetention"/>).</item>
 /// </list>
 /// Retired models, runner results and capture imports, and the <c>.spz</c> orphans, only log what they would free while
 /// <see cref="WallCapturePipelineOptions.RetentionDryRun"/> is set; abandoned scan uploads are the server's own staging
@@ -36,7 +37,8 @@ public sealed class WallCaptureSweeper(
     RootDbContextFactory dbContextFactory,
     ICaptureFileStore files,
     WallCapturePipelineOptions options,
-    ILogger<WallCaptureSweeper> logger)
+    ILogger<WallCaptureSweeper> logger,
+    ScanRetention? scanRetention = null)
 {
     // .json: the textures' source-view maps (nothing else in the capture store is JSON); .spz: photo-real scenes;
     // .webp and .bwm: the zoom tiles and mesh pieces of the scan imagery
@@ -57,6 +59,19 @@ public sealed class WallCaptureSweeper(
         var results = await Runners.GpuJobQueue.DropAgedResultsAsync(dbContextFactory, files, options, now, logger, ct);
         var imports = await ImportStagingRetention.RunAsync(files, options, now, logger, ct);
         var scans = await ScanUploadRetention.RunAsync(dbContextFactory, files, options, now, logger, ct);
+        // Received scans have their own rules and dry-run switch, and log what they do themselves.
+        if (scanRetention is not null)
+        {
+            try
+            {
+                await scanRetention.RunAsync(ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(ex, "Scan retention failed; the rest of the sweep goes on");
+            }
+        }
+
         var scanMeshes = await Retention.ScanViewRetention.RunAsync(dbContextFactory, ct);
         if (scanMeshes > 0)
         {

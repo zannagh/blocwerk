@@ -58,6 +58,12 @@ public interface IPushNotificationService
     Task NotifyNoRunnerAsync(Guid wallId, Guid userId);
 
     /// <summary>
+    /// Warns the wall's owner and admins that a scan nobody processed is deleted in <paramref name="deletesIn"/>. Sent
+    /// whatever notices they opted out of: it is about their data being deleted.
+    /// </summary>
+    Task NotifyScanExpiringAsync(Guid wallId, TimeSpan deletesIn) => Task.CompletedTask;
+
+    /// <summary>
     /// Broadcasts an "app back online" notice to every subscribed user who has not opted out of
     /// <see cref="NotificationType.AppOnline"/>. For use ONLY after a real downtime window.
     /// </summary>

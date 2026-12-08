@@ -1,0 +1,49 @@
+@* Copyright (c) 2026, zannagh. All rights reserved.
+   See License in the project root for license information. *@
+@using Blocwerk.Core.Capture.Retention
+@inject ScanRetention Retention
+@inject TimeProvider Clock
+
+@*
+    Which iPhone scans retention will delete, and when. Read only. Authorization is the page's: only ever rendered inside
+    Dashboard.razor, which requires the AppAdmin policy (like MaintenancePanel).
+*@
+
+<div class="maintenance scan-retention">
+    <h2>Scan retention</h2>
+    <p>
+        @Rule(Retention.Options.RawAfterUpdate, "Raw files are deleted {0} days after a scan's update is applied or discarded.", "Raw files of applied or discarded scans are kept.")
+        @Rule(Retention.Options.Unprocessed, "Scans nobody processed are deleted after {0} days; the wall's admins are warned first.", "Unprocessed scans are kept.")
+    </p>
+    @if (Retention.Options.DryRun)
+    {
+        <p><strong>Dry run: nothing is deleted.</strong> Set <code>SCAN__RETENTIONDRYRUN=false</code> to turn deleting on.</p>
+    }
+
+    @if (_items is { Count: 0 })
+    {
+        <p>No scan is scheduled for deletion.</p>
+    }
+    else if (_items is not null)
+    {
+        <ul>
+            @foreach (var item in _items)
+            {
+                <li>
+                    <a href="/walls/@item.WallId">@item.WallName</a>, scan received @(item.ReceivedAt?.ToString("d MMM yyyy") ?? "?"):
+                    @(item.RemovesScan ? "the whole scan" : "raw files") (@RetentionFiles.Format(item.RawBytes))
+                    <strong>@(item.DeletesAt <= Clock.GetUtcNow() ? "due now" : $"on {item.DeletesAt:d MMM yyyy}")</strong>
+                    @(item.Unprocessed ? item.WarnedAt is { } warned ? $"· not processed, admins warned {warned:d MMM}" : "· not processed" : "")
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<ScanRetentionItem>? _items;
+
+    protected override async Task OnInitializedAsync() => _items = await Retention.PlanAsync(CancellationToken.None);
+
+    private static string Rule(TimeSpan? after, string on, string off) => after is { } a ? string.Format(on, a.TotalDays) : off;
+}
