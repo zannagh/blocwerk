@@ -12,7 +12,7 @@ namespace Blocwerk.Core.Abstractions;
 public interface IDeployBusyEta
 {
     /// <summary>Records (or, with null, clears) when the work under <paramref name="key"/> expects to finish.</summary>
-    /// <param name="key">The work (e.g. an enhancement run).</param>
+    /// <param name="key">The work (e.g. a long background run).</param>
     /// <param name="until">The expected end, or null when it is done.</param>
     void Set(Guid key, DateTimeOffset? until);
 }

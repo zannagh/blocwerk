@@ -106,7 +106,7 @@ public sealed class PulseWakeTests : IAsyncLifetime
     {
         var refreshes = 0;
         var loop = PulseLoop.Start(
-            f.Cache, hub, f.WallId, [PulseTopics.Enhancement], () => false, work => work(),
+            f.Cache, hub, f.WallId, [PulseTopics.HoldSearch], () => false, work => work(),
             () =>
             {
                 Interlocked.Increment(ref refreshes);
@@ -115,13 +115,13 @@ public sealed class PulseWakeTests : IAsyncLifetime
             Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
         await CircuitCacheFixture.WaitUntilAsync(() => loop.Wake is not null);
 
-        hub.Publish(Pulse(PulseTopics.Enhancement));
+        hub.Publish(Pulse(PulseTopics.HoldSearch));
         await CircuitCacheFixture.WaitUntilAsync(() => Volatile.Read(ref refreshes) == 1);
         loop.Nudge();
         await CircuitCacheFixture.WaitUntilAsync(() => Volatile.Read(ref refreshes) == 2);
 
         loop.Dispose();
-        hub.Publish(Pulse(PulseTopics.Enhancement));
+        hub.Publish(Pulse(PulseTopics.HoldSearch));
         await Task.Delay(TimeSpan.FromSeconds(1.5));
         Assert.Equal(2, Volatile.Read(ref refreshes));
     }
