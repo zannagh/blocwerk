@@ -42,7 +42,9 @@ ingresses for the dashboard, backups, and every Secret (referenced by name in `s
   a request may take. ingress-nginx: `nginx.ingress.kubernetes.io/proxy-body-size: "2g"` (its default is 1m), `proxy-request-buffering: "off"`, `proxy-read-timeout` and `proxy-send-timeout: "600"`. Traefik: no body limit
   by default, but raise the entry point's `transport.respondingTimeouts.readTimeout` (60 s by default). Size
   `web.persistence.data.size` (20Gi by default) for the scans: about 12 GB each, up to 3 waiting per wall. The limits
-  are `web.env` entries (`SCAN__MAXPACKAGEGB`, …).
+  are `web.env` entries (`SCAN__MAXPACKAGEGB`, …). A scan must also leave `SCAN__MINFREEDISKGB` (10 GiB by default)
+  free on that volume; where the node evicts pods under disk pressure, set it and `RUNNERS__MINFREEDISKMB` above that
+  threshold ([docs/3d-capture.md](../../docs/3d-capture.md#free-disk-space)).
 - **Publishing:** a GitHub release `vX.Y.Z` (not a prerelease) of a commit that contains `.github/workflows/chart.yml`
   pushes chart `X.Y.Z`. The package `charts/blocwerk` is private on its first push; make it public once in its
   settings (no API exists for that); until then the job's last step (anonymous pull) warns but does not fail. The

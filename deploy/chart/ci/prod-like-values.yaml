@@ -12,6 +12,9 @@ web:
     SMTP__PORT: "587"
     SMTP__SECURITY: StartTls
     RUNNERS__MODE: always
+    # Free space uploads leave on the data volume, 60 GiB each: the node evicts pods below about 47 GB free.
+    SCAN__MINFREEDISKGB: "60"
+    RUNNERS__MINFREEDISKMB: "61440"
     CAPTURE__RETENTIONDRYRUN: "false"
     BLOCWERK__SERVER__TRUSTEDPROXIES__0: 10.42.0.0/16
   ingress:
