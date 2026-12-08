@@ -36,9 +36,13 @@ internal static class HoldRevision
         nameof(Hold.WallPanelId),
     ];
 
+    /// <summary>The message <c>UpdateHoldAsync</c> refuses a hold with that is not there (any more).</summary>
+    public const string HoldGone = "Hold not found";
+
     /// <summary>
-    /// Saves the edit of <paramref name="holdId"/>; when it lost to a newer revision and the edit named the one it was made
-    /// on, that is a <see cref="HoldRevisionConflictException"/>.
+    /// Saves the edit of <paramref name="holdId"/>. When the edit named the revision it was made on and lost to a newer
+    /// one of that hold, that is a <see cref="HoldRevisionConflictException"/>; when the hold was deleted meanwhile, the
+    /// <see cref="HoldGone"/> refusal. Any other conflict (a linked twin's, say) is rethrown as it is.
     /// </summary>
     public static async Task SaveEditAsync(BlocwerkDbContext db, Guid holdId, HoldEdit edit)
     {
@@ -46,12 +50,25 @@ internal static class HoldRevision
         {
             await db.SaveChangesAsync();
         }
-        catch (DbUpdateConcurrencyException) when (edit.ExpectedRevision is { } expected)
+        catch (DbUpdateConcurrencyException conflict) when (edit.ExpectedRevision is { } expected && IsThisHolds(conflict, holdId))
         {
-            var current = await db.Holds.AsNoTracking().Where(h => h.Id == holdId).Select(h => h.Revision).FirstOrDefaultAsync();
-            throw new HoldRevisionConflictException(holdId, expected, current);
+            var stored = await db.Holds.AsNoTracking().Where(h => h.Id == holdId).Select(h => (int?)h.Revision).FirstOrDefaultAsync();
+            if (stored is null)
+            {
+                throw new InvalidOperationException(HoldGone, conflict);
+            }
+
+            if (stored == expected)
+            {
+                throw;
+            }
+
+            throw new HoldRevisionConflictException(holdId, expected, stored.Value);
         }
     }
+
+    private static bool IsThisHolds(DbUpdateConcurrencyException conflict, Guid holdId) =>
+        conflict.Entries.Any(e => e.Entity is Hold hold && hold.Id == holdId);
 
     /// <summary>True for a conflicting hold whose save may be rebased and tried again (its edit named no revision).</summary>
     public static bool Rebasable(EntityEntry entry) =>
