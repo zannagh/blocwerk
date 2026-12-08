@@ -1,6 +1,9 @@
-# 3D capture: retention, services, settings and privacy
+# 3D capture: retention, services, settings, troubleshooting and privacy
 
 Operator reference for the server's 3D capture, its compute services and 3D runners.
+
+The app no longer offers printed markers: a wall is measured from its photos. A wall that already has markers
+switched on keeps using them, so some of what follows still names them.
 
 ## Retention
 
@@ -429,7 +432,7 @@ unless you need callbacks for another client.
 
 | Situation | What happens |
 |---|---|
-| `GEOMETRYSERVICE__URL` not set | The capture section says the service isn't configured. Importing `wall-geometry.json` still works. Everything else is unaffected. |
+| `GEOMETRYSERVICE__URL` not set | The capture section says the service isn't configured. Everything else is unaffected. |
 | `wall-geometry` unreachable during a capture | The app tolerates a run of errors while polling, then fails that attempt. A capture is tried up to 3 times, then marked **Failed** with the reason. |
 | Service restarted mid-job | Services keep jobs in memory only, so the job is lost. The app resubmits it (it counts as an attempt). |
 | Splat worker down or failing | The capture ends as **Model ready (no photo-real view)**. The model and textures stay live. |
@@ -447,7 +450,7 @@ environment variable seems to be ignored.
 | appsettings (`Blocwerk:…`) | Environment | Default | Effect |
 |---|---|---|---|
 | `HoldDetection:Outlines:Enabled` | `HOLDDETECTION__OUTLINES__ENABLED` | `true` | Outline + fingerprint tracing at photo upload, on every wall. Also disables the outline upgrade. Only an explicit `false` turns it off. |
-| `HoldDetection:Markers:Enabled` | `HOLDDETECTION__MARKERS__ENABLED` | `true` | Marker detection, marker observations and millimetre hold data at photo upload. Even when on, it only runs for walls that have declared markers. |
+| `HoldDetection:Markers:Enabled` | `HOLDDETECTION__MARKERS__ENABLED` | `true` | Marker detection, marker observations and millimetre hold data at photo upload. Even when on, it only runs for walls that already have markers switched on; the app no longer offers to switch them on. |
 
 There's no per-wall setting for outlines; they're server-wide.
 
@@ -514,6 +517,42 @@ storage path (`WALLIMAGE__STORAGEPATH`), in `captures/`.
 The service READMEs (`docker/wall-geometry/README.md`, `docker/splat-worker/README.md`) list the
 rest.
 
+## Troubleshooting
+
+Captures are started under **Wall settings → Wall Shape → 3D model → Compute from photos**, and their results are
+listed under **Capture history** there.
+
+### The capture failed
+
+Open **Capture history**; the error is shown with the capture. A capture is tried up to 3 times before it is marked
+**Failed**. Common causes:
+
+- A compute service is unreachable. See [When a service is down](#when-a-service-is-down).
+- The photos don't overlap enough, e.g. *"sfm-mapping: only 3/14 images registered … shoot more overlap"*.
+- *"this photo couldn't be read"* at upload: re-export the photo as JPEG.
+- On a wall with markers: no photo shows them, or *"None of the declared segments appears in the photos"*.
+
+A model that was computed but **not activated** is kept, and the message says why. Hold positions stay as they are.
+
+*"Switch on printed markers for this wall first"* when starting a capture means the server can't measure a wall
+without markers right now: both `GEOMETRYSERVICE__URL` and `SPLATSERVICE__URL` must be set, and both services must
+be up and recent enough. There is no marker switch to turn on.
+
+### "No focal length in the photo's EXIF"
+
+Upload the original from the camera roll, not a screenshot, a messenger copy or an edited export.
+
+### The splat worker slows the whole machine down
+
+See "Memory budget" under [splat-worker](#splat-worker-optional). The worker sizes itself to the memory that's free
+when a job starts, so other work started later can still squeeze it. Set `SPLAT_MAX_MEMORY_MB` to cap the budget below
+what the machine offers, lower `COLMAP_THREADS` (default 4), or run the worker on a machine with more memory.
+
+### Photos with GPS locations
+
+New photos, capture and panel photos alike, are stripped of their location data when they're uploaded. Photos stored
+before that can be cleaned under **Wall settings → Wall Shape → Photo location data**; see [Privacy](#privacy).
+
 ## Privacy
 
 Phone photos usually contain the GPS location where they were taken, and often more (camera serial
@@ -523,15 +562,15 @@ data, depth maps, embedded "live photo" videos).
 size and focal length), then **removes all metadata before storing it**: EXIF including GPS and
 orientation, XMP, ICC profiles, comments, and **everything appended after the image itself**
 (iPhone gain and depth maps with their own GPS data, Motion Photo videos, vendor trailers). The image
-pixels aren't re-encoded, so marker positions stay exact.
+pixels aren't re-encoded, so pixel positions stay exact.
 
 **What's sent to the services:**
 
 | Service | Receives |
 |---|---|
-| `wall-geometry`, solve | Marker ids, corner pixel coordinates, image sizes, focal lengths, your declarations. **No photos.** |
+| `wall-geometry`, solve | The splat worker's sparse reconstruction (3D points, camera poses, pixel coordinates), image sizes, the phone's gravity direction, hold centres, the wall's declared angles, a measured distance if you gave one, and the current model to line up with. On a wall with markers instead: marker ids, corner pixel coordinates, image sizes, focal lengths and your declarations. **No photos** in either case. |
 | `wall-geometry`, textures | The solved model and the capture photos, already stripped. The service strips metadata again on arrival and never writes the uploaded bytes to disk. |
-| `splat-worker` | The capture photos (stripped) and the solved model. The worker decodes, re-encodes and strips each photo while it's still uploading, so the original bytes never reach its disk (COLMAP would otherwise read GPS as a position hint). |
+| `splat-worker` | The capture photos (stripped) and, once there is one, the solved model. The worker decodes, re-encodes and strips each photo while it's still uploading, so the original bytes never reach its disk (COLMAP would otherwise read GPS as a position hint). |
 
 Nothing is forwarded anywhere else. The services keep job results only until `RESULT_TTL_S`
 (1 hour by default) and lose everything on restart. When the splat worker runs on someone else's
