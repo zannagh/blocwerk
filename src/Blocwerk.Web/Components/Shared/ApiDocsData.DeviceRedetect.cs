@@ -7,7 +7,7 @@ namespace Blocwerk.Web.Components.Shared;
 internal static partial class ApiDocsData
 {
     private const string RedetectNotes =
-        "Device key only; per-key write limit. The hold editors (owner, admins, moderators); members 403, anyone else 404. The "
+        "Device key only; per-key write limit unless noted. The hold editors (owner, admins, moderators); members 403, anyone else 404. The "
         + "service refuses the rest with its message (re-detect turned off for the installation, merges for a non-admin).";
 
     private static ApiParamDoc RedetectPanelParam => new("panelId", "path", "A live panel photo of the wall.");
@@ -16,29 +16,36 @@ internal static partial class ApiDocsData
 
     private static ApiEndpointDoc[] DeviceRedetectEndpoints =>
     [
-        new("POST", "/api/v1/walls/{wallId}/panels/{panelId}/redetect", "Run the detector on the panel photo and get its proposals.",
+        new("POST", "/api/v1/walls/{wallId}/panels/{panelId}/redetect", "Start re-detecting the panel photo; poll the plan it answers.",
             [WallParam, RedetectPanelParam],
             null,
-            "{\n  \"planId\": \"<guid>\",\n  \"expiresAt\": \"…\",\n  \"summary\": { \"detected\": 41, \"newHolds\": 3, … },"
-                + "\n  \"proposals\": [ { \"key\": \"new:7\", \"kind\": \"NewHold\", \"holdId\": null, \"otherHoldIds\": [], \"detections\": [7],"
+            "{\n  \"planId\": \"<guid>\",\n  \"state\": \"Running\",\n  \"expiresAt\": \"…\",\n  \"plan\": null,\n  \"message\": null\n}",
+            RedetectNotes + " 202 at once, with a Location to poll; the detector runs in the background (a minute or two). A plan "
+                + "you started for this panel before is cancelled. The server runs two re-detects at a time and queues four more; "
+                + "beyond that 429 with Retry-After."),
+        new("GET", "/api/v1/walls/{wallId}/panels/{panelId}/redetect/{planId}", "The plan's state: Running, Ready with its proposals, or Failed.",
+            [WallParam, RedetectPanelParam, PlanParam],
+            null,
+            "{\n  \"planId\": \"<guid>\",\n  \"state\": \"Ready\",\n  \"expiresAt\": \"…\",\n  \"plan\": {\n    \"summary\": { \"detected\": 41, \"newHolds\": 3, … },"
+                + "\n    \"proposals\": [ { \"key\": \"new:7\", \"kind\": \"NewHold\", \"holdId\": null, \"otherHoldIds\": [], \"detections\": [7],"
                 + " \"safe\": true, \"score\": 0.93, \"doubt\": \"None\", \"earlier\": null } ],"
-                + "\n  \"detections\": [ { \"index\": 7, \"x\": 0.2, \"y\": 0.2, \"radius\": 0.02, \"shapePoints\": [ … ], \"color\": \"blue\" } ],"
-                + "\n  \"photoAspect\": 1.33,\n  \"turnedDown\": 2,\n  \"untraced\": 0\n}",
-            RedetectNotes + " The request waits while the detector runs, a minute or two as on the web; a dropped request cancels it. "
-                + "A plan with proposals is kept on the server for 30 minutes, for you and this panel only (a newer one replaces "
-                + "it; a restart forgets it); without proposals planId is null."),
-        new("POST", "/api/v1/walls/{wallId}/panels/{panelId}/redetect/{planId}/apply", "Apply the accepted proposals of a plan.",
+                + "\n    \"detections\": [ { \"index\": 7, \"x\": 0.2, \"y\": 0.2, \"radius\": 0.02, \"shapePoints\": [ … ], \"color\": \"blue\" } ],"
+                + "\n    \"photoAspect\": 1.33,\n    \"turnedDown\": 2,\n    \"untraced\": 0\n  },\n  \"message\": null\n}",
+            RedetectNotes + " Sync rate limit. A Failed plan says why in message (re-detect turned off, a refusal, or cancelled). "
+                + "A plan is kept 30 minutes from when it is ready, for you and this panel only; a restart forgets it. 404 { message } "
+                + "for a plan that is gone."),
+        new("POST", "/api/v1/walls/{wallId}/panels/{panelId}/redetect/{planId}/apply", "Apply the accepted proposals of a ready plan.",
             [WallParam, RedetectPanelParam, PlanParam],
             "{\n  \"accepted\": [\"new:7\"]\n}",
             "{\n  \"newHolds\": 1,\n  \"betterShapes\": 0,\n  …,\n  \"stale\": []\n}",
             RedetectNotes + " accepted left out applies what the web applies unasked (shapes, new holds, merges, removals; never "
                 + "splits, stacks or hand-made shape offers). The decisions are worked out again against the holds as they are now: "
-                + "a proposal whose holds changed since is skipped and named in stale. The plan is used once; 404 { message } for a "
-                + "plan that is gone (applied, discarded, expired, another user's or panel's)."),
-        new("DELETE", "/api/v1/walls/{wallId}/panels/{panelId}/redetect/{planId}", "Throw a plan away.",
+                + "a proposal whose holds changed since is skipped and named in stale. 409 while the plan is not ready; the plan is "
+                + "used once; 404 { message } for a plan that is gone."),
+        new("DELETE", "/api/v1/walls/{wallId}/panels/{panelId}/redetect/{planId}", "Cancel a running plan, or throw a plan away.",
             [WallParam, RedetectPanelParam, PlanParam],
             null,
             null,
-            RedetectNotes + " 204, also when it is gone already."),
+            RedetectNotes + " 204, also when it is gone already. A detection under way finishes on the server, then is dropped."),
     ];
 }

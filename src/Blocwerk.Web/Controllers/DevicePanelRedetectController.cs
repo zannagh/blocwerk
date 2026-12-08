@@ -14,27 +14,27 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>
-/// The hold editor's "Re-detect" for the companion app, through the editor's own calls on
-/// <see cref="IPanelRedetectService"/>: run the detector on a panel photo and get its proposals, then apply the accepted
-/// ones (the service works the decisions out again against the holds as they are then, and names the stale ones), or
-/// throw the plan away. The plan waits on the server between the two (<see cref="RedetectPlanStore"/>), as the web keeps it
-/// in the page.
+/// The hold editor's "Re-detect" for the companion app. Starting a plan answers 202 with its id at once and runs the
+/// detector in the background (<see cref="RedetectPlanRunner"/>); the app polls the plan until it is ready (with its
+/// proposals) or failed, then applies the accepted proposals through <see cref="IPanelRedetectService.ApplyAsync"/> (the
+/// decisions are worked out again against the holds as they are then; stale ones are named), or discards it. No request
+/// waits for the detector.
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached, per-key write limit. The hold editors (owner, admins, moderators), as on the
 /// web: anyone who is not a member (and an unknown wall) gets a bare 404, a member without the role 403 <c>{ message }</c>;
-/// the service refuses the rest (re-detect turned off for the installation, merges for a non-admin) with its message.
-/// Planning runs while the request waits, a minute or two as on the web; a dropped request cancels it.
+/// the service's own refusals (re-detect turned off, merges for a non-admin) come back as the failed state's message or
+/// the apply's 400. A plan is only its starter's, for its panel.
 /// </remarks>
 [ApiController]
 [Route("api/v1/walls/{wallId:guid}/panels/{panelId:guid}/redetect")]
 [Authorize(Policy = BlocwerkPolicies.DeviceApiKey, AuthenticationSchemes = ApiKeyAuthenticationHandler.SchemeName)]
 [DeviceKeyOnly]
-[DeviceKeyWriteRateLimit]
 [IgnoreAntiforgeryToken]
 [Produces("application/json")]
 public sealed class DevicePanelRedetectController(
     IPanelRedetectService redetect,
+    RedetectPlanRunner runner,
     RedetectPlanStore plans,
     IDbContextFactory<BlocwerkDbContext> contexts,
     ICurrentUserService currentUser) : ControllerBase
@@ -45,64 +45,120 @@ public sealed class DevicePanelRedetectController(
     /// <summary>The answer for a plan that is not (or no longer) kept.</summary>
     public const string PlanGone = "That re-detect plan is gone (applied, discarded, expired or the server restarted). Re-detect again.";
 
+    /// <summary>The answer while the server runs as many re-detects as it takes.</summary>
+    public const string Busy = "The server is running as many re-detects as it can. Try again in a minute.";
+
+    /// <summary>The answer for an apply before the plan is ready.</summary>
+    public const string NotReady = "That re-detect plan is not ready (still running, or it failed). Poll it first.";
+
     /// <summary>
-    /// Runs the detector on the panel's live photo and answers the proposals with the detections they come from. A plan
-    /// with proposals is kept for <see cref="RedetectPlanStore.Lifetime"/> under <c>planId</c>; one without has none.
+    /// Starts a plan in the background and answers 202 with its id at once; poll <c>GET …/redetect/{planId}</c>. A plan the
+    /// caller started for this panel before is cancelled. 429 while the server's re-detects are all taken.
     /// </summary>
     [HttpPost]
-    [ProducesResponseType<DeviceRedetectPlanResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DeviceRedetectStateResponse>(StatusCodes.Status202Accepted)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public Task<ActionResult<DeviceRedetectPlanResponse>> Plan(Guid wallId, Guid panelId, CancellationToken ct) =>
-        ForEditorAsync<DeviceRedetectPlanResponse>(wallId, ct, async userId =>
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> Start(Guid wallId, Guid panelId, CancellationToken ct)
+    {
+        if (await RefusalAsync(wallId, ct) is { } refused)
         {
-            var plan = await redetect.PlanAsync(wallId, panelId, ct);
-            if (plan.Proposals.Count == 0)
-            {
-                return DeviceRedetectPlanResponse.From(plan, null, null);
-            }
+            return refused;
+        }
 
-            var (planId, expiresAt) = plans.Add(userId, plan);
-            return DeviceRedetectPlanResponse.From(plan, planId, expiresAt);
-        });
+        if (runner.Start(await currentUser.GetCurrentUserAsync(), wallId, panelId) is not { } started)
+        {
+            Response.Headers.RetryAfter = "60";
+            return StatusCode(StatusCodes.Status429TooManyRequests, new ApiErrorResponse(Busy));
+        }
+
+        var (planId, entry) = started;
+        return AcceptedAtAction(nameof(Get), new { wallId, panelId, planId }, DeviceRedetectStateResponse.From(planId, entry));
+    }
+
+    /// <summary>The plan's state: Running, Ready (with its proposals and detections) or Failed (with why).</summary>
+    [HttpGet("{planId:guid}")]
+    [DeviceKeySyncRateLimit]
+    [ProducesResponseType<DeviceRedetectStateResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Get(Guid wallId, Guid panelId, Guid planId, CancellationToken ct)
+    {
+        if (await RefusalAsync(wallId, ct) is { } refused)
+        {
+            return refused;
+        }
+
+        var user = await currentUser.GetCurrentUserAsync();
+        return plans.Find(planId, user.Id, wallId, panelId) is { } entry
+            ? Ok(DeviceRedetectStateResponse.From(planId, entry))
+            : NotFound(new ApiErrorResponse(PlanGone));
+    }
 
     /// <summary>
-    /// Applies the accepted proposals (their keys; left out, what the service applies unasked) and forgets the plan.
-    /// Answers what was done; a proposal whose holds changed since is skipped and named in <c>stale</c>.
+    /// Applies the accepted proposals of a ready plan (their keys; left out, what the service applies unasked) and forgets
+    /// the plan. Answers what was done; a proposal whose holds changed since is skipped and named in <c>stale</c>.
     /// </summary>
     [HttpPost("{planId:guid}/apply")]
+    [DeviceKeyWriteRateLimit]
     [ProducesResponseType<PanelRedetectSummary>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
-    public Task<ActionResult<PanelRedetectSummary>> Apply(
-        Guid wallId, Guid panelId, Guid planId, [FromBody] DeviceRedetectApplyRequest? body, CancellationToken ct) =>
-        ForEditorAsync<PanelRedetectSummary>(wallId, ct, async userId =>
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Apply(
+        Guid wallId, Guid panelId, Guid planId, [FromBody] DeviceRedetectApplyRequest? body, CancellationToken ct)
+    {
+        if (await RefusalAsync(wallId, ct) is { } refused)
         {
-            var plan = plans.Find(planId, userId, wallId, panelId) ?? throw new KeyNotFoundException(PlanGone);
+            return refused;
+        }
+
+        var user = await currentUser.GetCurrentUserAsync();
+        if (plans.Find(planId, user.Id, wallId, panelId) is not { } entry)
+        {
+            return NotFound(new ApiErrorResponse(PlanGone));
+        }
+
+        if (entry.Plan is not { } plan)
+        {
+            return Conflict(new ApiErrorResponse(NotReady));
+        }
+
+        try
+        {
             var accepted = body?.Accepted is { } keys ? new HashSet<string>(keys, StringComparer.Ordinal) : null;
             var done = await redetect.ApplyAsync(plan, accepted, ct);
-            plans.Remove(planId, userId);
-            return done;
-        });
+            plans.Remove(planId, user.Id);
+            return Ok(done);
+        }
+        catch (Exception ex) when (DeviceWallRefusal.FromService(ex) is { } answer)
+        {
+            return answer;
+        }
+    }
 
-    /// <summary>Throws the plan away. 204, also when it is gone already.</summary>
+    /// <summary>Cancels the plan if it still runs and throws it away. 204, also when it is gone already.</summary>
     [HttpDelete("{planId:guid}")]
+    [DeviceKeyWriteRateLimit]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Discard(Guid wallId, Guid panelId, Guid planId, CancellationToken ct)
     {
-        var result = await ForEditorAsync<bool>(wallId, ct, userId =>
+        if (await RefusalAsync(wallId, ct) is { } refused)
         {
-            plans.Remove(planId, userId);
-            return Task.FromResult(true);
-        });
-        return result.Result is OkObjectResult ? NoContent() : result.Result!;
+            return refused;
+        }
+
+        plans.Remove(planId, (await currentUser.GetCurrentUserAsync()).Id);
+        return NoContent();
     }
 
-    private async Task<ActionResult<T>> ForEditorAsync<T>(Guid wallId, CancellationToken ct, Func<Guid, Task<T>> call)
+    /// <summary>404 for anyone who is not a member, 403 for a member who may not edit holds; null for an editor.</summary>
+    private async Task<IActionResult?> RefusalAsync(Guid wallId, CancellationToken ct)
     {
         var caller = await WallCaller.ReadAsync(contexts, currentUser, wallId, ct);
         if (caller is not { IsMember: true })
@@ -110,22 +166,6 @@ public sealed class DevicePanelRedetectController(
             return NotFound();
         }
 
-        if (!caller.CanEditHolds)
-        {
-            return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse(EditorsOnly));
-        }
-
-        try
-        {
-            return Ok(await call(caller.UserId));
-        }
-        catch (KeyNotFoundException)
-        {
-            return NotFound(new ApiErrorResponse(PlanGone));
-        }
-        catch (Exception ex) when (DeviceWallRefusal.FromService(ex) is { } answer)
-        {
-            return (ActionResult)answer;
-        }
+        return caller.CanEditHolds ? null : StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse(EditorsOnly));
     }
 }
