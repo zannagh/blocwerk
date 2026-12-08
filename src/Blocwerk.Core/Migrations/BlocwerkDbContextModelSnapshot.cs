@@ -820,6 +820,23 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("ClimbingSessions");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.DeletedExternalAscent", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.HasKey("UserId", "Source", "ExternalId");
+
+                    b.ToTable("DeletedExternalAscents");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.DeviceLinkCode", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5276,6 +5293,15 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("User");
 
                     b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.DeletedExternalAscent", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.DeviceLinkCode", b =>
