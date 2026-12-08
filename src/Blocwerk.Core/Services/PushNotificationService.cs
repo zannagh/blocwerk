@@ -168,9 +168,9 @@ public sealed partial class PushNotificationService : IPushNotificationService
     /// The single fan-out seam: resolves the send targets for the (already actor-excluded) recipients
     /// and enqueues one send each.
     /// </summary>
-    private async Task SendToUsersAsync(IEnumerable<Guid> userIds, PushPayload payload, NotificationType type)
+    private async Task SendToUsersAsync(IEnumerable<Guid> userIds, PushPayload payload, NotificationType? type)
     {
-        if (IsSuppressed(type.ToString()))
+        if (IsSuppressed(type?.ToString() ?? "essential notice"))
         {
             return;
         }
@@ -191,7 +191,7 @@ public sealed partial class PushNotificationService : IPushNotificationService
 
     /// <summary>
     /// Resolves the actual send targets for a set of candidate recipients: drops empty and duplicate
-    /// ids, removes deleted users and anyone who opted out of <paramref name="type"/> (the mask is
+    /// ids, removes deleted users and anyone who opted out of <paramref name="type"/> (null: nobody; the mask is
     /// opt-OUT, so "enabled" means the bit is NOT set), then expands to their stored subscriptions —
     /// so a candidate with no subscription contributes nothing. The caller has already excluded the
     /// actor. Pure over its <paramref name="db"/> argument, which is what makes it unit-testable.
@@ -199,7 +199,7 @@ public sealed partial class PushNotificationService : IPushNotificationService
     internal static async Task<List<PushSendTarget>> ResolveSendTargetsAsync(
         BlocwerkDbContext db,
         IEnumerable<Guid> userIds,
-        NotificationType type)
+        NotificationType? type)
     {
         var ids = userIds.Where(id => id != Guid.Empty).Distinct().ToList();
         if (ids.Count == 0)
@@ -207,7 +207,8 @@ public sealed partial class PushNotificationService : IPushNotificationService
             return [];
         }
 
-        var typeValue = (int)type;
+        // No type: a notice nobody can opt out of (an empty mask filters nobody).
+        var typeValue = (int)(type ?? default);
         var enabledUserIds = await db.Users
             .Where(u => ids.Contains(u.Id) && u.DeletedAt == null && ((int)u.DisabledNotifications & typeValue) == 0)
             .Select(u => u.Id)

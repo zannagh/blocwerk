@@ -62,7 +62,14 @@ public sealed class WallCaptureSweeper(
         // Received scans have their own rules and dry-run switch, and log what they do themselves.
         if (scanRetention is not null)
         {
-            await scanRetention.RunAsync(ct);
+            try
+            {
+                await scanRetention.RunAsync(ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(ex, "Scan retention failed; the rest of the sweep goes on");
+            }
         }
 
         var scanMeshes = await Retention.ScanViewRetention.RunAsync(dbContextFactory, ct);

@@ -6,6 +6,7 @@ using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Capture.Retention;
 
@@ -31,16 +32,38 @@ public sealed partial class ScanRetention
             .ToListAsync(ct);
 
         var items = new List<ScanRetentionItem>();
-        foreach (var row in rows.Where(r => ScanRawFiles.RemovedAt(storage, r.ScanId) is null))
+        foreach (var row in rows)
         {
-            var item = row.Status == WallCaptureStatus.Imported ? await AfterUpdateAsync(db, row, ct) : Unprocessed(row);
-            if (item is not null)
+            // One scan that cannot be read (its folder, its job record) must not take the others with it.
+            try
             {
-                items.Add(item);
+                if (await ItemAsync(db, row, ct) is { } item)
+                {
+                    items.Add(item);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(ex, "Scan retention could not read scan {ScanId}; skipped until the next sweep", row.ScanId);
             }
         }
 
         return items.OrderBy(i => i.DeletesAt).ToList();
+    }
+
+    private async Task<ScanRetentionItem?> ItemAsync(BlocwerkDbContext db, ScanRow row, CancellationToken ct)
+    {
+        if (ScanRawFiles.RemovedAt(storage, row.ScanId) is not null)
+        {
+            return null;
+        }
+
+        if (ScanRawFiles.RemovingSince(storage, row.ScanId) is { } since)
+        {
+            return Item(row, unprocessed: false, removesScan: false, since, null, null) with { Resumes = true };
+        }
+
+        return row.Status == WallCaptureStatus.Imported ? await AfterUpdateAsync(db, row, ct) : Unprocessed(row);
     }
 
     /// <summary>An imported scan: dated only once its update was applied or discarded.</summary>
@@ -74,5 +97,5 @@ public sealed partial class ScanRetention
     private ScanRetentionItem Item(
         ScanRow row, bool unprocessed, bool removesScan, DateTimeOffset due, DateTimeOffset? warnFrom, DateTimeOffset? warned) =>
         new(row.ScanId, row.WallId, row.WallName, row.ReceivedAt, unprocessed, removesScan, due, warnFrom, warned,
-            ScanRawFiles.Size(storage, row.ScanId));
+            RawSize(storage, row.ScanId));
 }

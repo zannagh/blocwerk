@@ -22,7 +22,7 @@ public sealed partial class WallScanService
             // A dry run deletes nothing, so the wall's admins are given no date.
             var planned = retention is null || retention.Options.DryRun
                 ? new Dictionary<Guid, Retention.ScanRetentionItem>()
-                : (await retention.PlanAsync(ct, wallId)).ToDictionary(i => i.ScanId);
+                : (await retention.PlanAsync(ct, wallId)).Where(i => !i.Resumes).ToDictionary(i => i.ScanId);
 
             // Ordered in memory: SQLite (the tests) cannot order by DateTimeOffset.
             return rows.OrderByDescending(r => r.CreatedAt)

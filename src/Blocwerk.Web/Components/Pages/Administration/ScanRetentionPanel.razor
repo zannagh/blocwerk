@@ -1,5 +1,8 @@
+@* Copyright (c) 2026, zannagh. All rights reserved.
+   See License in the project root for license information. *@
 @using Blocwerk.Core.Capture.Retention
 @inject ScanRetention Retention
+@inject TimeProvider Clock
 
 @*
     Which iPhone scans retention will delete, and when. Read only. Authorization is the page's: only ever rendered inside
@@ -29,7 +32,7 @@
                 <li>
                     <a href="/walls/@item.WallId">@item.WallName</a>, scan received @(item.ReceivedAt?.ToString("d MMM yyyy") ?? "?"):
                     @(item.RemovesScan ? "the whole scan" : "raw files") (@RetentionFiles.Format(item.RawBytes))
-                    <strong>@(item.DeletesAt <= DateTimeOffset.UtcNow ? "due now" : $"on {item.DeletesAt:d MMM yyyy}")</strong>
+                    <strong>@(item.DeletesAt <= Clock.GetUtcNow() ? "due now" : $"on {item.DeletesAt:d MMM yyyy}")</strong>
                     @(item.Unprocessed ? item.WarnedAt is { } warned ? $"· not processed, admins warned {warned:d MMM}" : "· not processed" : "")
                 </li>
             }

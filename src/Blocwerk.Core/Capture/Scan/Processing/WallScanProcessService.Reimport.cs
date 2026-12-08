@@ -66,7 +66,7 @@ public sealed partial class WallScanProcessService
     private bool RawGone(Guid scanId)
     {
         var storage = new ScanStorage(files);
-        return storage.HasFolder && ScanRawFiles.RemovedAt(storage, scanId) is not null;
+        return storage.HasFolder && ScanRawFiles.IsGone(storage, scanId);
     }
 
     /// <summary>The kept result is imported anew: its job counts as not installed, the scan as waiting for the import.</summary>
