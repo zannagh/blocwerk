@@ -12,8 +12,9 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Services.Sessions;
 
 /// <summary>
-/// Starts a session with the first climb somebody logs on a (UTC) day, on that climb's wall. Never a second one that day,
-/// so a session ended on purpose stays ended; never for a climb logged afterwards, and never on a kiosk tablet. Quiet: the
+/// Starts a session with the first climb somebody logs on a (UTC) day, on that climb's wall, and again after one that day
+/// was forgotten (closed as quiet): an evening visit after an unended morning one gets its own. Never after one ended on
+/// purpose that day, so that one stays ended; never for a climb logged afterwards, and never on a kiosk tablet. Quiet: the
 /// wall's members are only told about sessions somebody started.
 /// </summary>
 public sealed class SessionAutoStart(
@@ -49,7 +50,7 @@ public sealed class SessionAutoStart(
         }
     }
 
-    private async Task StartAsync(Guid userId, Guid wallId, DateTimeOffset start, DateTimeOffset now)
+    private async Task StartAsync(Guid userId, Guid wallId, DateTimeOffset from, DateTimeOffset now)
     {
         await using var db = await contexts.CreateDbContextAsync();
         db.CurrentUserId = userId;
@@ -64,31 +65,38 @@ public sealed class SessionAutoStart(
         }
 
         var dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
-        var alreadyToday = await db.ClimbingSessions.AnyAsync(s => s.UserId == userId && s.StartedAt >= dayStart);
-        if (!alreadyToday)
+        var forgotten = open.Select(s => s.Id).ToList();
+        var today = await db.ClimbingSessions
+            .Where(s => s.UserId == userId && s.StartedAt >= dayStart)
+            .Select(s => new { s.Id, s.AutoClosed })
+            .ToListAsync();
+        var start = !today.Any(s => !s.AutoClosed && !forgotten.Contains(s.Id));
+        if (start)
         {
             db.ClimbingSessions.Add(new ClimbingSession
             {
                 UserId = userId,
                 WallId = wallId,
-                StartedAt = start < dayStart ? dayStart : start,
-                ClientRequestId = DayKey(userId, dayStart),
+                StartedAt = from < dayStart ? dayStart : from,
+                ClientRequestId = DayKey(userId, dayStart, today.Count),
             });
         }
 
         await db.SaveChangesAsync();
-        if (!alreadyToday)
+        if (start)
         {
             BlocwerkMetrics.RecordSessionStarted(wallId);
         }
     }
 
-    // One replay key per user and day: the unique index then holds between two devices too.
-    private static Guid DayKey(Guid userId, DateTimeOffset dayStart)
+    // One replay key per user, day and number of sessions already started that day: the unique index then holds between
+    // two devices too. The day's first keeps the key it always had.
+    private static Guid DayKey(Guid userId, DateTimeOffset dayStart, int startedBefore)
     {
-        Span<byte> source = stackalloc byte[24];
+        Span<byte> source = stackalloc byte[28];
         userId.TryWriteBytes(source);
         BitConverter.TryWriteBytes(source[16..], dayStart.UtcTicks);
-        return new Guid(SHA256.HashData(source).AsSpan(0, 16));
+        BitConverter.TryWriteBytes(source[24..], startedBefore);
+        return new Guid(SHA256.HashData(startedBefore == 0 ? source[..24] : source).AsSpan(0, 16));
     }
 }

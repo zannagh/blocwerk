@@ -40,16 +40,12 @@ internal static class SessionClosing
     }
 
     /// <summary>
-    /// Closes, as forgotten, a session a read finds open on a later (UTC) day than it began, once it is quiet too: one
-    /// still being climbed across midnight stays live. False when it stays open. The caller saves.
+    /// Closes, as forgotten, a session a read finds quiet, on its own day or a later one: a morning session nobody ended
+    /// does not stay open into the evening. One still being climbed, across midnight too, stays live. False when it stays
+    /// open. The caller saves.
     /// </summary>
     public static async Task<bool> CloseIfExpiredAsync(BlocwerkDbContext db, ClimbingSession session, DateTimeOffset now, CancellationToken ct = default)
     {
-        if (session.StartedAt.UtcDateTime.Date == now.UtcDateTime.Date)
-        {
-            return false;
-        }
-
         var lastSign = await LastSignAsync(db, session, now, ct);
         if (!IsQuiet(lastSign, now))
         {
@@ -67,13 +63,9 @@ internal static class SessionClosing
     public static async Task CloseForLostWallAsync(BlocwerkDbContext db, ClimbingSession session, DateTimeOffset now, CancellationToken ct = default) =>
         Forget(session, await LastSignAsync(db, session, now, ct));
 
-    /// <summary>When <see cref="CloseIfExpiredAsync"/> would close it if nothing more happened: the later of the day's end and the quiet limit.</summary>
-    public static async Task<DateTimeOffset> ClosesAtAsync(BlocwerkDbContext db, ClimbingSession session, DateTimeOffset now, CancellationToken ct = default)
-    {
-        var nextDay = new DateTimeOffset(session.StartedAt.UtcDateTime.Date, TimeSpan.Zero).AddDays(1);
-        var quiet = await LastSignAsync(db, session, now, ct) + ActivityGrouping.Gap;
-        return quiet > nextDay ? quiet : nextDay;
-    }
+    /// <summary>When <see cref="CloseIfExpiredAsync"/> would close it if nothing more happened: once it is quiet.</summary>
+    public static async Task<DateTimeOffset> ClosesAtAsync(BlocwerkDbContext db, ClimbingSession session, DateTimeOffset now, CancellationToken ct = default) =>
+        await LastSignAsync(db, session, now, ct) + ActivityGrouping.Gap;
 
     private static bool IsQuiet(DateTimeOffset lastSign, DateTimeOffset now) => now - lastSign > ActivityGrouping.Gap;
 
