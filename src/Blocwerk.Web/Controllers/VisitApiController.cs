@@ -39,6 +39,10 @@ public sealed class VisitApiController(
     IKioskContext kioskContext,
     IAntiforgery antiforgery) : ControllerBase
 {
+    /// <summary>The refusal of a start without the antiforgery token (and its cookie) that <c>GET</c> handed out.</summary>
+    public const string MissingAntiforgery =
+        "Send the antiforgery token from GET /api/v1/visit/{token} in its header, with the cookie that answer set.";
+
     /// <summary>What the link is for this caller: Invalid, Expired, Used, Open, GoToWall or SignedIn.</summary>
     [HttpGet]
     [ProducesResponseType<VisitLinkResponse>(StatusCodes.Status200OK)]
@@ -60,21 +64,22 @@ public sealed class VisitApiController(
     /// <summary>
     /// Uses the link and starts the visit: 200 with the wall and the visit's end, and the visit cookie. The same
     /// <c>claim</c> again (a retry) gets the same visit. A link that is unknown, expired or used by another device, or a
-    /// caller who is signed in, is 409 with the state as <c>GET</c> answers it.
+    /// caller who is signed in, is 409 with the state as <c>GET</c> answers it; those are decided first, so a signed-in app
+    /// is told SignedIn (or GoToWall) and not that it lacks the guest's antiforgery token. Then a missing claim or
+    /// antiforgery token is 400.
     /// </summary>
+    /// <remarks>
+    /// The antiforgery check is the landing page form's, made in the action rather than by
+    /// <c>[ValidateAntiForgeryToken]</c>: the filter would answer every signed-in caller 400 before the action could
+    /// tell it the link is not for it.
+    /// </remarks>
     [HttpPost("start")]
-    [ValidateAntiForgeryToken]
     [ProducesResponseType<VisitLinkResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<VisitLinkResponse>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<VisitLinkResponse>> Start(string token, [FromBody] VisitStartRequest? body, CancellationToken ct)
     {
-        if (body?.Claim is not { } claim || claim == Guid.Empty)
-        {
-            return BadRequest(new ApiErrorResponse("Send a claim: a random id this device keeps for the link."));
-        }
-
         await kioskContext.InitializeAsync();
         if (kioskContext.IsKiosk)
         {
@@ -87,6 +92,16 @@ public sealed class VisitApiController(
         if (User.Identity?.IsAuthenticated == true || state is VisitLandingState.Invalid or VisitLandingState.Expired)
         {
             return Conflict(VisitLinkResponse.From(link, state));
+        }
+
+        if (body?.Claim is not { } claim || claim == Guid.Empty)
+        {
+            return BadRequest(new ApiErrorResponse("Send a claim: a random id this device keeps for the link."));
+        }
+
+        if (!await antiforgery.IsRequestValidAsync(HttpContext))
+        {
+            return BadRequest(new ApiErrorResponse(MissingAntiforgery));
         }
 
         var grant = await visits.RedeemAsync(token, claim, ct);
