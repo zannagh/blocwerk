@@ -31,7 +31,8 @@ public sealed partial class WallScanService
                     r.CaptureId, r.CreatedAt, r.ReceivedAt, r.Stage, r.DeviceModel, r.TotalBytes, r.Synthetic, r.Status,
                     planned.GetValueOrDefault(r.CaptureId)?.DeletesAt,
                     planned.GetValueOrDefault(r.CaptureId)?.RemovesScan ?? false,
-                    storage.HasFolder ? ScanRawFiles.RemovedAt(storage, r.CaptureId) : null))
+                    storage.HasFolder ? ScanRawFiles.RemovedAt(storage, r.CaptureId) : null,
+                    storage.HasFolder && ScanRawFiles.RemovingSince(storage, r.CaptureId) is not null))
                 .ToList();
         }
     }

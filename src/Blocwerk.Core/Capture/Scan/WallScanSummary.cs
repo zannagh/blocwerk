@@ -14,6 +14,7 @@ namespace Blocwerk.Core.Capture.Scan;
 /// <param name="DeletesAt">When retention deletes something of it; null when nothing is scheduled (or in a dry run).</param>
 /// <param name="DeletesScan">True when the whole scan goes then, false when only its raw files.</param>
 /// <param name="RawRemovedAt">When retention removed its raw files.</param>
+/// <param name="RawRemoving">Retention began removing them and has not finished.</param>
 /// <param name="Status">Where the scan is (uploading, received, processing, imported, failed: <see cref="ScanStates"/>).</param>
 public sealed record WallScanSummary(
     Guid ScanId,
@@ -26,4 +27,5 @@ public sealed record WallScanSummary(
     Entities.WallCaptureStatus Status = Entities.WallCaptureStatus.Draft,
     DateTimeOffset? DeletesAt = null,
     bool DeletesScan = false,
-    DateTimeOffset? RawRemovedAt = null);
+    DateTimeOffset? RawRemovedAt = null,
+    bool RawRemoving = false);

@@ -144,14 +144,18 @@ public class ScanRetentionWarningTests
         await retention.RunAsync(None);
 
         Assert.True(ScanRawFiles.Size(s.Storage, scanId) > 0);
-        Assert.Null(Assert.Single(await s.Service.ListAsync(h.WallId, None)).RawRemovedAt);
+        var half = Assert.Single(await s.Service.ListAsync(h.WallId, None));
+        Assert.Null(half.RawRemovedAt);
+        Assert.True(half.RawRemoving);
         Assert.True(Assert.Single(await retention.PlanAsync(None)).Resumes);
 
         retention.DeleteEntry = ScanRawFiles.DeleteEntry;
         Assert.Equal(1, (await retention.RunAsync(None)).Count);
 
         Assert.Equal(0, ScanRawFiles.Size(s.Storage, scanId));
-        Assert.NotNull(Assert.Single(await s.Service.ListAsync(h.WallId, None)).RawRemovedAt);
+        var done = Assert.Single(await s.Service.ListAsync(h.WallId, None));
+        Assert.NotNull(done.RawRemovedAt);
+        Assert.False(done.RawRemoving);
         Assert.Empty(await retention.PlanAsync(None));
     }
 
