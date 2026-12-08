@@ -94,7 +94,7 @@ internal static class DeviceBoulderRequestCheck
             return $"A foot colour can be at most {MaxFootColorLength} characters long.";
         }
 
-        return styles is { } bits && (bits < 0 || ((BoulderStyle)bits & ~BoulderStyles.Mask) != 0)
+        return styles is { } bits && (bits < 0 || BoulderStyles.Normalize((BoulderStyle)bits) != (BoulderStyle)bits)
             ? "Unknown style."
             : null;
     }

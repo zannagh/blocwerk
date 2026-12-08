@@ -51,15 +51,18 @@ internal static class BouldersDocumentBuilder
         var stats = DocumentAudiences.SeesStats(audience) ? await BoulderStatsCounts.LoadAsync(db, ids, ct) : [];
 
         var hidden = (await db.HiddenUserIds().ToListAsync(ct)).ToHashSet();
+        var styles = await WallStyleQueries.CatalogAsync(db, wallId, ct);
         var documented = boulders.OrderBy(b => b.Id)
-            .Select(b => Map(b, hidden.Contains(b.CreatorId), setters.GetValueOrDefault(b.Id), stats.GetValueOrDefault(b.Id), holds[b.Id]))
+            .Select(b => Map(b, hidden.Contains(b.CreatorId), setters.GetValueOrDefault(b.Id), stats.GetValueOrDefault(b.Id), holds[b.Id], styles))
             .ToList();
         var people = boulders.Select(b => b.CreatorId).Concat(setterIds).ToHashSet();
-        return (new BouldersDocument(DataDocumentSchema.Version, wallId, documented), people);
+        var own = styles.Own.Select(s => new BouldersDocumentStyle(s.Name, (int)s.Flag, s.Hidden)).ToList();
+        return (new BouldersDocument(DataDocumentSchema.Version, wallId, documented, own.Count > 0 ? own : null), people);
     }
 
     private static BouldersDocumentBoulder Map(
-        BoulderRow b, bool creatorHidden, List<string>? setterNames, BouldersDocumentStats? stats, IEnumerable<BouldersDocumentHold> holds) => new(
+        BoulderRow b, bool creatorHidden, List<string>? setterNames, BouldersDocumentStats? stats, IEnumerable<BouldersDocumentHold> holds,
+        BoulderStyleCatalog styles) => new(
         b.Id,
         b.Name,
         b.Grade,
@@ -77,7 +80,7 @@ internal static class BouldersDocumentBuilder
         stats ?? BoulderStatsCounts.None,
         holds.OrderBy(h => h.HoldId).ToList(),
         b.CustomRule,
-        BoulderStyles.ToNames(b.Styles),
+        styles.ToNames(b.Styles),
         b.ParentBoulderId,
         BoulderHoldTypes.FirstGrip(b.HoldTypes) is var grip && grip != BoulderHoldType.None ? BoulderHoldTypes.Label(grip) : null,
         BoulderHoldTypes.ToNames(b.HoldTypes) is { Count: > 0 } names ? names : null,
