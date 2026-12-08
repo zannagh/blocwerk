@@ -62,14 +62,19 @@ internal static class ActivityRevision
             return false;
         }
 
+        // Taken first: a new original that differs from the current value marks the column modified.
+        var changed = entry.Properties.Where(p => p.IsModified).Select(p => p.Metadata).ToHashSet();
         foreach (var property in entry.Properties)
         {
             var value = stored[property.Metadata];
-            property.OriginalValue = value;
-            if (!property.IsModified)
+            var mine = changed.Contains(property.Metadata);
+            if (!mine)
             {
                 property.CurrentValue = value;
             }
+
+            property.OriginalValue = value;
+            property.IsModified = mine;
         }
 
         return true;
