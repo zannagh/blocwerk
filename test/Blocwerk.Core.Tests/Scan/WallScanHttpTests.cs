@@ -54,6 +54,41 @@ public class WallScanHttpTests
     }
 
     [Fact]
+    public async Task ALargeFile_GoesUpInChunks_ResumesFromTheServersBytes_AndOldClientsStillSendWholeFiles()
+    {
+        using var h = new WallTestHarness();
+        using var s = new ScanScenario(h);
+        await s.SeedScanWallAsync();
+        await using var app = await StartAsync(s);
+        using var client = Client(app, "personal-write-key");
+        var (manifest, files) = ScanPackageBuilder.Build(h.WallId);
+        var scans = $"/api/walls/{h.WallId}/scans";
+        var begun = await BeginAsync(client, scans, manifest);
+        var file = $"{scans}/{begun.ScanId}/files/video/seg0-000.mov";
+        var video = files["video/seg0-000.mov"];
+
+        var first = await ChunkAsync(client, file, video, 0, 1000);
+        var progress = await client.GetFromJsonAsync<ScanFileProgress>(file, CapturePackageFiles.Json);
+        var gap = await ChunkAsync(client, file, video, 2000, 3000);
+        var rest = await ChunkAsync(client, file, video, progress!.ReceivedBytes, video.Length);
+        var badRange = new ByteArrayContent(video[..10]);
+        badRange.Headers.TryAddWithoutValidation("Content-Range", "bytes 0-9/*");
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal((1000L, ScanFileProgress.Partial), (progress.ReceivedBytes, progress.Status));
+        Assert.Equal(HttpStatusCode.Conflict, gap.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, rest.StatusCode);
+        Assert.Equal(ScanFileProgress.Received, (await rest.Content.ReadFromJsonAsync<ScanFileProgress>(CapturePackageFiles.Json))!.Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsync(file, badRange)).StatusCode);
+        foreach (var name in begun.Missing.Where(n => n != "video/seg0-000.mov"))
+        {
+            Assert.Equal(HttpStatusCode.OK, (await PutAsync(client, $"{scans}/{begun.ScanId}/files/{name}", files[name])).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync($"{scans}/{begun.ScanId}/commit", JsonContent.Create(new { }))).StatusCode);
+    }
+
+    [Fact]
     public async Task ABadHash_Is422()
     {
         using var h = new WallTestHarness();
@@ -100,6 +135,14 @@ public class WallScanHttpTests
 
     private static Task<HttpResponseMessage> PutAsync(HttpClient client, string url, byte[] bytes) =>
         client.PutAsync(url, new ByteArrayContent(bytes));
+
+    private static Task<HttpResponseMessage> ChunkAsync(HttpClient client, string url, byte[] file, long start, long end)
+    {
+        var content = new ByteArrayContent(file[(int)start..(int)end]);
+        content.Headers.ContentRange = new System.Net.Http.Headers.ContentRangeHeaderValue(start, end - 1, file.Length);
+        content.Headers.Add("X-Chunk-SHA256", ScanPackageBuilder.Sha(file[(int)start..(int)end]));
+        return client.PutAsync(url, content);
+    }
 
     private static HttpClient Client(WebApplication app, string? who)
     {

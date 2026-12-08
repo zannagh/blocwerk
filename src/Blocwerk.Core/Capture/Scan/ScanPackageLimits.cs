@@ -29,8 +29,14 @@ public static class ScanPackageLimits
     /// <summary>The default of <see cref="ScanUploadOptions.MaxPackageBytes"/>: all files and raw files together.</summary>
     public const long DefaultMaxPackageBytes = 14L * 1024 * 1024 * 1024;
 
-    /// <summary>One HEVC piece (about 60 s of 4K).</summary>
-    public const long MaxVideoFileBytes = 1024L * 1024 * 1024;
+    /// <summary>One HEVC piece (about 60 s of 4K, which the app writes at 225 to 350 MB).</summary>
+    public const long MaxVideoFileBytes = 512L * 1024 * 1024;
+
+    /// <summary>
+    /// The most one chunk of a chunked upload may carry. A chunk is its own request, so on a slow line each stays far
+    /// under a proxy's time limit (32 MiB take under 5 minutes at 1 Mbit/s).
+    /// </summary>
+    public const long MaxChunkBytes = 32L * 1024 * 1024;
 
     /// <summary>A depth or confidence PNG (256 × 192 at 16 bit is under 100 kB raw).</summary>
     public const long MaxDepthFileBytes = 2L * 1024 * 1024;
