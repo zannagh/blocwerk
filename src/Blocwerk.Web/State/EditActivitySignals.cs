@@ -21,7 +21,7 @@ public static class EditActivitySignals
         return signal switch
         {
             // An edit after an "updating soon" save is unsaved again: the lease holds the gate until the next save reports.
-            EditSignal.Input => e => e with { LastSeenUtc = now, LastActivityUtc = now, HiddenSinceUtc = null, PresenceReported = true, SavedForNotice = null },
+            EditSignal.Input => e => e with { LastSeenUtc = now, LastActivityUtc = now, HiddenSinceUtc = null, PresenceReported = true, SavedForNotice = null, Inputs = e.Inputs + 1 },
             EditSignal.Hidden => e => e with { HiddenSinceUtc = e.HiddenSinceUtc ?? now, PresenceReported = true },
             EditSignal.Visible => e => e with { HiddenSinceUtc = null, PresenceReported = true },
             _ => e => e with { LastSeenUtc = now },

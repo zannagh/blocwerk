@@ -116,6 +116,9 @@ public sealed class CircuitEditFlush(
         var outcomes = new List<EditFlushOutcome>(current.Count);
         foreach (var (run, describe, lease) in current)
         {
+            // The input count before the save: an edit made while it runs must keep the lease holding.
+            var held = lease?.Invoke() as CircuitEditLease;
+            var inputsBefore = held?.InputsSeen() ?? 0;
             EditFlushOutcome outcome;
             Exception? failure = null;
             try
@@ -137,9 +140,9 @@ public sealed class CircuitEditFlush(
                     target.Editor, target.WallId, target.UserId);
             }
 
-            if (registry is not null && lease?.Invoke() is CircuitEditLease held)
+            if (registry is not null && held is not null)
             {
-                held.MarkSavedForNotice(registry, outcome == EditFlushOutcome.NotSaved ? null : savedFor);
+                held.MarkSavedForNotice(registry, outcome == EditFlushOutcome.NotSaved ? null : savedFor, inputsBefore);
             }
 
             outcomes.Add(outcome);
