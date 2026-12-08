@@ -112,6 +112,8 @@ services:
       # Retention of old models' 3D files, runner results, abandoned imports: empty/true = log only,
       # false = delete (docs/3d-capture.md "Retention").
       CAPTURE__RETENTIONDRYRUN: ${CAPTURE__RETENTIONDRYRUN:-}
+      # GiB an iPhone scan upload leaves free on the data volume; empty = 60.
+      SCAN__MINFREEDISKGB: ${SCAN__MINFREEDISKGB:-}
       # Texture options sent to wall-geometry (docker/wall-geometry/README.md); empty = not sent, the
       # service's defaults apply (2 mm/px, 4096 px, JPEG 90). MMPERPX 0.25-50, MAXSIDEPX 256-8192,
       # JPEGQUALITY 30-100. A finer texture needs TEXTURES_BLEND_MAX_BYTES / TEXTURES_MAX_MEGAPIXELS raised.

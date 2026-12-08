@@ -43,6 +43,13 @@ public sealed class ScanUploadOptions
     /// </summary>
     public TimeSpan UserWindow { get; init; } = TimeSpan.FromDays(30);
 
+    /// <summary>
+    /// Free space the capture store's volume keeps beyond what a scan upload still needs. Setting
+    /// <c>Blocwerk:Scan:MinFreeDiskGb</c> / <c>SCAN__MINFREEDISKGB</c> (0 or more, GiB); default 60, above the point where
+    /// a Kubernetes node under disk pressure starts to evict pods. Any other value stops the start.
+    /// </summary>
+    public long MinFreeDiskBytes { get; init; } = 60L * 1024 * 1024 * 1024;
+
     /// <summary>The defaults, with each limit read from configuration when set.</summary>
     public static ScanUploadOptions Bind(IConfiguration? configuration)
     {
@@ -54,12 +61,31 @@ public sealed class ScanUploadOptions
             MaxWaitingScansPerWall = ReadInt(configuration, "MaxWaitingPerWall", 1, 100) ?? defaults.MaxWaitingScansPerWall,
             MaxBytesPerUser = ReadInt(configuration, "MaxGbPerUser", 1, 10_000) is { } gb ? gb * 1024L * 1024 * 1024 : defaults.MaxBytesPerUser,
             UserWindow = ReadInt(configuration, "UserWindowDays", 1, 365) is { } days ? TimeSpan.FromDays(days) : defaults.UserWindow,
+            MinFreeDiskBytes = ReadMinFreeDiskGb(configuration) is { } free ? free * 1024L * 1024 * 1024 : defaults.MinFreeDiskBytes,
         };
     }
 
+    /// <summary>Null when unset; throws for anything but a whole number from 0 up (bounded, so the bytes never overflow).</summary>
+    private static int? ReadMinFreeDiskGb(IConfiguration? configuration)
+    {
+        var text = Read(configuration, "MinFreeDiskGb");
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var gb) && gb is >= 0 and <= 1_000_000
+            ? gb
+            : throw new InvalidOperationException(
+                $"SCAN__MINFREEDISKGB (Blocwerk:Scan:MinFreeDiskGb) must be a whole number of GiB, 0 to 1000000, not \"{text}\".");
+    }
+
+    private static string? Read(IConfiguration? configuration, string key) =>
+        configuration?[$"Blocwerk:Scan:{key}"] ?? Environment.GetEnvironmentVariable($"SCAN__{key.ToUpperInvariant()}");
+
     private static int? ReadInt(IConfiguration? configuration, string key, int min, int max) =>
         int.TryParse(
-            configuration?[$"Blocwerk:Scan:{key}"] ?? Environment.GetEnvironmentVariable($"SCAN__{key.ToUpperInvariant()}"),
+            Read(configuration, key),
             NumberStyles.Integer,
             CultureInfo.InvariantCulture,
             out var value)

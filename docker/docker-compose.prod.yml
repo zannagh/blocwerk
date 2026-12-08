@@ -128,6 +128,8 @@ services:
       # Retention of old models' 3D files, runner results, abandoned imports: empty/true = log only,
       # false = delete (docs/3d-capture.md "Retention").
       CAPTURE__RETENTIONDRYRUN: ${CAPTURE__RETENTIONDRYRUN:-}
+      # GiB an iPhone scan upload leaves free on the data volume; empty = 60.
+      SCAN__MINFREEDISKGB: ${SCAN__MINFREEDISKGB:-}
       # Caddy reaches the app over `edge`; only senders in this IP/CIDR may set X-Forwarded-For.
       # Empty = trust every sender (the old behaviour).
       BLOCWERK__SERVER__TRUSTEDPROXIES__0: ${TRUSTED_PROXY:-}

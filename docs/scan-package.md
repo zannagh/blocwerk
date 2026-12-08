@@ -67,6 +67,7 @@ kept. The scan's wall is the URL's; a manifest without `wallId` is stored withou
 | `MaxGbPerUser` / `SCAN__MAXGBPERUSER` | 45 (GiB) | 1–10000; keep it at least the package limit |
 | `UserWindowDays` / `SCAN__USERWINDOWDAYS` | 30 | 1–365 |
 | `MaxWaitingPerWall` / `SCAN__MAXWAITINGPERWALL` | 3 | 1–100 |
+| `MinFreeDiskGb` / `SCAN__MINFREEDISKGB` | 60 (GiB) | 0 or more; anything else stops the start |
 
 ## Hosting
 
@@ -76,8 +77,11 @@ kept. The scan's wall is the URL's; a manifest without `wallId` is stored withou
   takes many minutes. The server drops an upload only when it falls under 16 kB/s.
 - The files stay on the volume of the capture store (`WALLIMAGE__STORAGEPATH`, `captures/scans/`). A full 30 minute scan
   is about 12 GB, and a wall may hold 3 received ones: size the volume (and its backups) for that.
-- A begin needs the whole package plus 2 GiB free, and every `PUT` needs its file, with the files streaming in beside
-  it, plus 2 GiB.
+- A begin needs the whole package plus the margin `SCAN__MINFREEDISKGB` (60 GiB by default) free on that volume, and
+  every `PUT` needs its file, with the files streaming in beside it, plus the margin; otherwise 409 ("try again later, or
+  contact the administrator"). Keep the margin above the free space at which the host acts on a full disk (a Kubernetes
+  node evicts pods). **With less free than the margin plus the package, every such scan is refused: lower the margin on a
+  small disk.**
 
 ## Upload
 
@@ -92,7 +96,9 @@ empty or `{}` body for the commit); anything else is 415.
 Only the user who began a scan, or an administrator of the installation, may begin it again, send its files or commit
 it (403 otherwise). Received scans are kept until processing applies them, so a wall may hold 3 received scans that are
 not applied yet, and a user may commit 45 GB of scans in any 30 days over all walls (`Blocwerk:Scan:MaxWaitingPerWall`,
-`MaxGbPerUser`, `UserWindowDays`); a begin, or a commit that would go over, is 409 until a site admin removes a waiting
+`MaxGbPerUser`, `UserWindowDays`). A failed scan does not count for the wall, but its bytes count for the user until it
+(or its package files) is removed; an imported scan counts for neither. A begin, or a commit that would go over, is 409
+until a site admin removes a waiting or failed
 scan (the remove button in the wall's settings scan list). A user may have 2 uploads open at a time, a wall 4; another begin is 409 until one is committed or
 removed. Free space is checked at the begin and on every `PUT` (409 when the server would run short). The files of one
 scan may be sent in parallel.

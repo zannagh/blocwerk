@@ -42,9 +42,6 @@ public sealed partial class WallScanService(
     private const string UploadingStage = "Receiving the iPhone scan";
     private const string Action = "Uploading an iPhone scan";
 
-    /// <summary>Room kept free on the store's volume beyond what the package still needs.</summary>
-    private const long FreeSpaceMargin = 2L * 1024 * 1024 * 1024;
-
     /// <summary>One lock per file of a scan while it streams.</summary>
     private static readonly KeyedAsyncLocks<(Guid ScanId, string Name)> FileLocks = new();
 
