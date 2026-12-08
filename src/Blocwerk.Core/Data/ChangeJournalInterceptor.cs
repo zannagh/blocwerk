@@ -145,7 +145,12 @@ public sealed class ChangeJournalInterceptor : SaveChangesInterceptor
 
         // Content hashes are derived from the bytes beside them, and a revert or replay that writes the bytes gets
         // them again from the save-time stamp; journalled, each would also be a "photo" blob to the privacy scan.
-        var properties = entry.Properties.Where(p => !ContentHashColumn.IsHash(entry.Metadata.ClrType, p.Metadata.Name)).ToList();
+        // A hold's revision is a save counter, not content: a revert writes the columns back and that save counts it up
+        // again (HoldRevision), so journalled it would read as "edited since" to the next revert.
+        var properties = entry.Properties
+            .Where(p => !ContentHashColumn.IsHash(entry.Metadata.ClrType, p.Metadata.Name)
+                && !HoldRevision.IsCounter(entry.Metadata.ClrType, p.Metadata.Name))
+            .ToList();
         string? before = null;
         string? after = null;
         switch (op)
