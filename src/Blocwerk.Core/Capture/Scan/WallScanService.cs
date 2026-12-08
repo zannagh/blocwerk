@@ -137,7 +137,7 @@ public sealed partial class WallScanService(
     {
         var listed = manifest.AllFiles();
         // Files that retention removed are not missing: the scan was received and takes nothing more.
-        var missing = storage.HasFolder && ScanRawFiles.RemovedAt(storage, capture.Id) is not null
+        var missing = storage.HasFolder && ScanRawFiles.IsGone(storage, capture.Id)
             ? []
             : listed.Where(f => !storage.HasFolder || !storage.Has(capture.Id, f.Name!, f.Bytes!.Value)).ToList();
         var total = listed.Sum(f => f.Bytes ?? 0);

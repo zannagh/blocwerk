@@ -1,4 +1,3 @@
-using System.Globalization;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -49,18 +48,20 @@ public sealed partial class PushNotificationService
             await SendToUsersAsync([userId], payload, NotificationType.WallModelReady);
         });
 
-    public Task NotifyScanExpiringAsync(Guid wallId, DateTimeOffset deletesAt) =>
+    public Task NotifyScanExpiringAsync(Guid wallId, TimeSpan deletesIn) =>
         GuardAsync(nameof(NotifyScanExpiringAsync), async db =>
         {
             var wallName = await WallNameAsync(db, wallId);
             var admins = await WallAdminIdsAsync(db, wallId);
+            // Relative, so no time zone or locale of the reader has to be guessed.
+            var days = Math.Max(1, (int)Math.Ceiling(deletesIn.TotalDays - 0.01));
             var payload = new PushPayload(
                 Title: wallName,
-                Body: $"A 3D scan of {wallName} was not processed and is deleted on {deletesAt.ToString("d MMMM", CultureInfo.InvariantCulture)}.",
+                Body: $"A 3D scan of {wallName} was not processed and is deleted in {days} {(days == 1 ? "day" : "days")}.",
                 Url: $"/walls/{wallId}",
                 Tag: $"wall-scan-expiring-{wallId}");
 
-            await SendToUsersAsync(admins, payload, NotificationType.WallModelReady);
+            await SendToUsersAsync(admins, payload, type: null);
         });
 
     /// <summary>The wall's owner and admins. Internal so it is unit-testable.</summary>

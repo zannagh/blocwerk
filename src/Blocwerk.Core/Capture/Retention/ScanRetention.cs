@@ -34,6 +34,11 @@ public sealed partial class ScanRetention(
 
     public ScanRetentionOptions Options => options;
 
+    /// <summary>Tests replace these two to see an unreadable folder or an interrupted delete.</summary>
+    internal Func<ScanStorage, Guid, long> RawSize { get; set; } = ScanRawFiles.Size;
+
+    internal Action<string> DeleteEntry { get; set; } = ScanRawFiles.DeleteEntry;
+
     /// <summary>Warns and deletes what is due; in a dry run only logs it. Answers what went (or would go).</summary>
     public async Task<RetentionOutcome> RunAsync(CancellationToken ct)
     {
@@ -50,7 +55,7 @@ public sealed partial class ScanRetention(
             {
                 outcome += await CaptureImportLocks.RunAsync(item.ScanId, () => ApplyAsync(item.ScanId, ct), ct);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DbUpdateException)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 logger.LogWarning(ex, "Scan retention failed for scan {ScanId}; the next sweep retries", item.ScanId);
             }
@@ -104,7 +109,7 @@ public sealed partial class ScanRetention(
         }
         else
         {
-            ScanRawFiles.Delete(storage, scanId, now);
+            ScanRawFiles.Delete(storage, scanId, now, DeleteEntry);
         }
 
         logger.LogInformation(
@@ -113,14 +118,16 @@ public sealed partial class ScanRetention(
         return new(1, item.RawBytes);
     }
 
+    /// <summary>Sent first, marked after: a warning that failed to go out is sent again, and nothing is deleted before one did.</summary>
     private async Task WarnAsync(ScanRetentionItem item, DateTimeOffset now)
     {
+        if (notifications is not null)
+        {
+            await notifications.NotifyScanExpiringAsync(item.WallId, item.DeletesAt - now);
+        }
+
         ScanRawFiles.MarkWarned(storage, item.ScanId, now);
         logger.LogWarning(
             "Scan {ScanId} on wall {WallId} was not processed and is deleted on {DeletesAt:u}", item.ScanId, item.WallId, item.DeletesAt);
-        if (notifications is not null)
-        {
-            await notifications.NotifyScanExpiringAsync(item.WallId, item.DeletesAt);
-        }
     }
 }

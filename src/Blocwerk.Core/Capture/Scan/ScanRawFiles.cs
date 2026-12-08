@@ -9,37 +9,56 @@ namespace Blocwerk.Core.Capture.Scan;
 /// <summary>
 /// A scan folder's raw files: the uploaded package (everything outside <c>derived/</c>) and leftover unpacked results.
 /// What the server made from the scan stays: <c>derived/</c> (point cloud, job records); panel photos, zoom tiles and
-/// meshes are copies in other stores and are not in the folder at all. Also the two retention marks, small files in
-/// <c>derived/</c>: when the admins were warned and when the raw files went.
+/// meshes are copies in other stores and are not in the folder at all. Also the retention marks, small files in
+/// <c>derived/</c>: when the admins were warned, when removing the raw files began, and when it was done.
 /// </summary>
 public static class ScanRawFiles
 {
     private const string Derived = "derived";
     private const string WarnedMark = "retention-warned";
+    private const string RemovingMark = "raw-removing";
     private const string RemovedMark = "raw-removed";
 
     public static long Size(ScanStorage storage, Guid scanId) =>
         Entries(storage, scanId).Sum(e => Directory.Exists(e) ? RetentionFiles.FolderSize(e) : new FileInfo(e).Length);
 
-    /// <summary>Marks the raw files as gone, then deletes them: a delete that fails half way is retried by a later run.</summary>
-    public static void Delete(ScanStorage storage, Guid scanId, DateTimeOffset now)
+    /// <summary>
+    /// Marks the raw files as being removed, deletes them, then marks them removed: an interrupted delete keeps the first
+    /// mark only, and a later run finishes it. <paramref name="delete"/> removes one entry (tests replace it).
+    /// </summary>
+    public static void Delete(ScanStorage storage, Guid scanId, DateTimeOffset now, Action<string>? delete = null)
     {
-        Write(storage, scanId, RemovedMark, now);
+        Write(storage, scanId, RemovingMark, now);
         foreach (var entry in Entries(storage, scanId))
         {
-            if (Directory.Exists(entry))
-            {
-                Directory.Delete(entry, recursive: true);
-            }
-            else
-            {
-                File.Delete(entry);
-            }
+            (delete ?? DeleteEntry)(entry);
+        }
+
+        Write(storage, scanId, RemovedMark, now);
+    }
+
+    public static void DeleteEntry(string entry)
+    {
+        if (Directory.Exists(entry))
+        {
+            Directory.Delete(entry, recursive: true);
+        }
+        else
+        {
+            File.Delete(entry);
         }
     }
 
-    /// <summary>When retention removed the raw files, or null while they are there.</summary>
+    /// <summary>When retention finished removing the raw files, or null.</summary>
     public static DateTimeOffset? RemovedAt(ScanStorage storage, Guid scanId) => Read(storage, scanId, RemovedMark);
+
+    /// <summary>When removing began and has not finished, or null.</summary>
+    public static DateTimeOffset? RemovingSince(ScanStorage storage, Guid scanId) =>
+        RemovedAt(storage, scanId) is null ? Read(storage, scanId, RemovingMark) : null;
+
+    /// <summary>True once removing began: the files can no longer be relied on, whether or not all are gone yet.</summary>
+    public static bool IsGone(ScanStorage storage, Guid scanId) =>
+        Read(storage, scanId, RemovingMark) is not null || RemovedAt(storage, scanId) is not null;
 
     public static DateTimeOffset? WarnedAt(ScanStorage storage, Guid scanId) => Read(storage, scanId, WarnedMark);
 

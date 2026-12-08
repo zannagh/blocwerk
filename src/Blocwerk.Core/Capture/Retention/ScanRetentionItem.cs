@@ -14,6 +14,7 @@ namespace Blocwerk.Core.Capture.Retention;
 /// <param name="WarnFrom">When the warning is due (unprocessed scans).</param>
 /// <param name="WarnedAt">When the admins were warned, if they were since the scan last changed.</param>
 /// <param name="RawBytes">The raw files' size on disk.</param>
+/// <param name="Resumes">An interrupted delete of the raw files, finished by the next run.</param>
 public sealed record ScanRetentionItem(
     Guid ScanId,
     Guid WallId,
@@ -24,4 +25,5 @@ public sealed record ScanRetentionItem(
     DateTimeOffset DeletesAt,
     DateTimeOffset? WarnFrom,
     DateTimeOffset? WarnedAt,
-    long RawBytes);
+    long RawBytes,
+    bool Resumes = false);

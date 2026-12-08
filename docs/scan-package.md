@@ -123,6 +123,10 @@ server's own staging, not anybody's data); a received scan has its own rules, be
 Always kept: the point cloud (`derived/point-cloud.ply`), the wall's panel photos, zoom tiles and 3D mesh (copies
 outside the scan's folder). After its package files are gone a scan cannot be processed anew.
 
+The warning is a web push to the wall's owner and admins, sent whatever notices they opted out of, and the date in the
+wall's scan list. Web push is best effort (it reaches only subscribed devices). An interrupted delete is finished by the
+next sweep.
+
 Settings are `Blocwerk:Scan:…` or `SCAN__…`; 0 days keeps for ever. **`RetentionDryRun` is `true` by default**: nothing is
 deleted or announced until it is `false`. Site admins see what goes when under Administration, "Scan retention"; with
 deleting on, the wall's scan list shows the date too.
