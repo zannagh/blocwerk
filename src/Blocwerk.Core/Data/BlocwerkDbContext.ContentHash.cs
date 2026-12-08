@@ -8,7 +8,7 @@ namespace Blocwerk.Core.Data;
 
 /// <summary>
 /// What every save does first: stamps the blobs' content hashes (see <see cref="ContentHashStamp"/>) and counts up changed
-/// activities (see <see cref="ActivityRevision"/>).
+/// activities (see <see cref="ActivityRevision"/>), saving again over an activity that changed in between.
 /// </summary>
 public partial class BlocwerkDbContext
 {
@@ -20,9 +20,18 @@ public partial class BlocwerkDbContext
         try
         {
             ContentHashStamp.Apply(ChangeTracker, contentHashCarries);
-            ActivityRevision.Apply(ChangeTracker);
             BoulderVariantPromotion.Apply(this);
-            return base.SaveChanges(acceptAllChangesOnSuccess);
+            for (var attempt = 1; ; attempt++)
+            {
+                ActivityRevision.Apply(ChangeTracker);
+                try
+                {
+                    return base.SaveChanges(acceptAllChangesOnSuccess);
+                }
+                catch (DbUpdateConcurrencyException conflict) when (attempt < ActivityRevision.Attempts && ActivityRevision.Rebase(conflict))
+                {
+                }
+            }
         }
         finally
         {
@@ -36,9 +45,22 @@ public partial class BlocwerkDbContext
         try
         {
             ContentHashStamp.Apply(ChangeTracker, contentHashCarries);
-            ActivityRevision.Apply(ChangeTracker);
             await BoulderVariantPromotion.ApplyAsync(this, cancellationToken);
-            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            for (var attempt = 1; ; attempt++)
+            {
+                ActivityRevision.Apply(ChangeTracker);
+                try
+                {
+                    return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+                }
+                catch (DbUpdateConcurrencyException conflict) when (attempt < ActivityRevision.Attempts)
+                {
+                    if (!await ActivityRevision.RebaseAsync(conflict, cancellationToken))
+                    {
+                        throw;
+                    }
+                }
+            }
         }
         finally
         {
