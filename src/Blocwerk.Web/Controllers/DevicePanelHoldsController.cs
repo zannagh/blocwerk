@@ -68,6 +68,12 @@ public sealed partial class DevicePanelHoldsController(
     public const string StaleHolds =
         "Some holds changed since the app read them and were not updated (saved.stale; their current state is in current). The rest of the batch was saved.";
 
+    /// <summary>The answer when a hold in updated was deleted while the batch was saved (what was saved before it stays).</summary>
+    public const string HoldGone = "A hold in updated was deleted while the batch was saved. Load the panel's holds again.";
+
+    /// <summary>The service's refusal for a hold that is not there (any more).</summary>
+    private const string HoldGoneMessage = "Hold not found";
+
     /// <summary>How often a saved hold's receipt is written before the save goes on without it.</summary>
     public const int CompleteAttempts = 3;
 
@@ -259,6 +265,7 @@ public sealed partial class DevicePanelHoldsController(
         {
             (InvalidOperationException { Message: StillSaving }, _) => (StatusCodes.Status409Conflict, StillSaving),
             (InvalidOperationException { Message: ClientIdTaken }, _) => (StatusCodes.Status400BadRequest, ClientIdTaken),
+            (InvalidOperationException { Message: HoldGoneMessage }, _) => (StatusCodes.Status404NotFound, HoldGone),
             (_, ObjectResult { StatusCode: { } code, Value: ApiErrorResponse error }) => (code, error.Message),
             (_, NotFoundResult) => (StatusCodes.Status404NotFound, "Not found."),
             _ => (StatusCodes.Status500InternalServerError, UserFacingException.GenericMessage),

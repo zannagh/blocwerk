@@ -6,6 +6,7 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using static Blocwerk.Core.Tests.DevicePanelHoldsControllerTests;
 
@@ -145,6 +146,25 @@ public sealed class DevicePanelHoldUpdateConcurrencyTests
 
         var hold = await f.LoadHoldAsync(f.Centre.Id);
         Assert.Equal(("blue", "Crimp", HoldMaterial.PE), (hold.Color, hold.Name, hold.Material)); // the other edit's columns stay
+    }
+
+    [Fact]
+    public async Task AHoldDeletedWhileItsSaveIsOnItsWay_IsGone_Not409()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var revision = Ok(await Controller(f).List(f.Harness.WallId, f.PanelId, default)).Single(h => h.Id == f.Centre.Id).Revision;
+        var api = Racing(f, async () =>
+        {
+            await using var db = f.Harness.CreateContext();
+            db.Holds.Remove(await db.Holds.SingleAsync(h => h.Id == f.Centre.Id));
+            await db.SaveChangesAsync();
+        });
+
+        var gone = Value<DevicePanelHoldBatchFailed>(await api.Save(f.Harness.WallId, f.PanelId, Batch(Recolour(f, revision, "blue")), default), 404);
+
+        Assert.Equal(DevicePanelHoldsController.HoldGone, gone.Message);
+        Assert.Empty(gone.Saved.Stale);
     }
 
     /// <summary>The batch API whose hold saves lose a race to <paramref name="race"/>, run while the first one saves.</summary>
