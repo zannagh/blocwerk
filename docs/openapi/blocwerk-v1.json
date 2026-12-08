@@ -5189,7 +5189,7 @@
             "description": "OK"
           }
         },
-        "summary": "\"An update is waiting for the busy gate\": raises (or keeps alive) the \"Blocwerk is updating soon\" notice. The\ndeploy posts this on every poll that finds the app busy; the save time is fixed by the first call of a stretch.",
+        "summary": "\"An update is waiting for the busy gate\": raises (or keeps alive) the \"Blocwerk is updating soon\" notice, but only\nwhen open editors are what holds the gate (UpdateSoonPolicy). The deploy posts this on every poll\nthat finds the app busy; the save time is fixed by the first raise of a stretch. Answers with the beacon's state.",
         "tags": [
           "MaintenanceAnnouncement"
         ]
