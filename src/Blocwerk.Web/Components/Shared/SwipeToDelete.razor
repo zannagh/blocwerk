@@ -1,0 +1,176 @@
+@* Copyright (c) 2026, zannagh. All rights reserved.
+   See License in the project root for license information.
+
+   A list row that can be deleted. Wrap any row in it: dragging left (or a long press) shows a red bin
+   behind the row, and the bin asks before OnDelete is called. Keyboard and screen readers reach the same bin as a
+   button after the row, which opens the row while focused; the Delete key on the row asks too.
+   The gesture is wwwroot/js/swipe-delete.js. Give each wrapped row an @@key, so an open row is not handed to the next. *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* The same elements either way, so the row is not built anew when Disabled changes. *@
+<div class="swipe-delete @(Disabled ? "is-disabled" : null)" @ref="root">
+    <div class="swipe-delete-content">@ChildContent</div>
+    @if (!Disabled)
+    {
+        <button type="button" class="swipe-delete-bin" aria-label="@DeleteLabel" title="Delete" @onclick="Ask">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+            </svg>
+        </button>
+    }
+</div>
+@if (asking)
+{
+    <ConfirmAction StartOpen="true" Label="Delete" Question="@Question" ConfirmLabel="@ConfirmLabel"
+                   OnConfirm="ConfirmAsync" OnCancel="Cancel" />
+}
+
+@code {
+    private ElementReference root;
+    private IJSObjectReference? module;
+    private IJSObjectReference? gesture;
+    private bool asking;
+    private bool syncing;
+    private bool disposed;
+
+    /// <summary>The row itself.</summary>
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    /// <summary>The bin's accessible name; say which row it deletes.</summary>
+    [Parameter, EditorRequired] public string DeleteLabel { get; set; } = string.Empty;
+
+    /// <summary>Asked before deleting, stating what is lost.</summary>
+    [Parameter, EditorRequired] public string Question { get; set; } = string.Empty;
+
+    [Parameter] public string ConfirmLabel { get; set; } = "Delete";
+
+    /// <summary>No bin and no gesture, for a viewer who may not delete the row.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Called once the user confirmed.</summary>
+    [Parameter, EditorRequired] public EventCallback OnDelete { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Disabled)
+        {
+            asking = false;
+        }
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => SyncGestureAsync();
+
+    // One at a time, until the listeners match Disabled: it may change, and the row go, while the import is pending.
+    private async Task SyncGestureAsync()
+    {
+        if (syncing)
+        {
+            return;
+        }
+
+        syncing = true;
+        try
+        {
+            while (!disposed && Disabled == (gesture is not null))
+            {
+                if (Disabled)
+                {
+                    await DetachAsync();
+                }
+                else
+                {
+                    await AttachAsync();
+                }
+            }
+
+            if (disposed)
+            {
+                await ReleaseAsync();
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
+        {
+            // Without the gesture the bin is still reachable by keyboard and screen reader.
+        }
+        finally
+        {
+            syncing = false;
+        }
+    }
+
+    private async Task AttachAsync()
+    {
+        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "/js/swipe-delete.js");
+        if (!disposed && !Disabled)
+        {
+            gesture = await module.InvokeAsync<IJSObjectReference>("attach", root);
+        }
+    }
+
+    private async Task DetachAsync()
+    {
+        var attached = gesture;
+        gesture = null;
+        if (attached is not null)
+        {
+            await attached.InvokeVoidAsync("dispose");
+            await attached.DisposeAsync();
+        }
+    }
+
+    private async Task ReleaseAsync()
+    {
+        await DetachAsync();
+        var loaded = module;
+        module = null;
+        if (loaded is not null)
+        {
+            await loaded.DisposeAsync();
+        }
+    }
+
+    private void Ask() => asking = true;
+
+    private async Task Cancel()
+    {
+        asking = false;
+        await CloseRowAsync();
+    }
+
+    private async Task ConfirmAsync()
+    {
+        asking = false;
+        await CloseRowAsync();
+        await OnDelete.InvokeAsync();
+    }
+
+    private async Task CloseRowAsync()
+    {
+        try
+        {
+            if (gesture is not null)
+            {
+                await gesture.InvokeVoidAsync("close");
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            // The row only stays open.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        try
+        {
+            await ReleaseAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            // The page is gone and the listeners with it.
+        }
+    }
+}
