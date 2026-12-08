@@ -1,0 +1,69 @@
+@* The TopLogger screen where the import is off for this account but a connection is still stored: nothing
+   connects or syncs, but the member can withdraw it. Disconnecting only touches data held here. *@
+@inject Blocwerk.Core.Services.TopLogger.ITopLoggerImportService TopLogger
+
+<div class="section tl-card profile-section-card">
+    <h2>TopLogger import</h2>
+    <p class="member-since">
+        The TopLogger import is off on this instance. Your stored connection is not used; you can remove it here.
+    </p>
+
+    @if (!confirming)
+    {
+        <div class="tl-actions">
+            <button class="btn-secondary" @onclick="() => confirming = true">Disconnect</button>
+        </div>
+    }
+    else
+    {
+        <div class="tl-confirm">
+            <label class="tl-check">
+                <input type="checkbox" @bind="deleteAscents" disabled="@busy" />
+                Also delete imported ascents
+            </label>
+            <div class="tl-actions">
+                <button class="btn-secondary" @onclick="DisconnectAsync" disabled="@busy">Confirm disconnect</button>
+                <button class="btn-secondary" @onclick="() => confirming = false" disabled="@busy">Cancel</button>
+            </div>
+        </div>
+    }
+
+    @if (error != null)
+    {
+        <p class="field-error">@error</p>
+    }
+</div>
+
+@code {
+    private bool confirming;
+    private bool deleteAscents;
+    private bool busy;
+    private string? error;
+
+    /// <summary>The signed-in viewer whose connection this is.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Guid ViewerId { get; set; }
+
+    /// <summary>Raised once the connection is gone.</summary>
+    [Parameter]
+    public EventCallback OnDisconnected { get; set; }
+
+    private async Task DisconnectAsync()
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await TopLogger.DisconnectAsync(ViewerId, deleteAscents, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            error = "Couldn't disconnect. Please try again.";
+            busy = false;
+            return;
+        }
+
+        await OnDisconnected.InvokeAsync();
+    }
+}

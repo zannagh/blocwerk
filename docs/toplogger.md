@@ -21,8 +21,8 @@ The list is a comma-separated string of **user ids** (the last part of a profile
 
 ## What a refused account gets
 
-- No TopLogger tab on the profile; `/profile?tab=toplogger` opens the default screen.
+- No TopLogger tab on the profile; `/profile?tab=toplogger` opens the default screen. Except with a stored connection: then the tab says the import is off on this instance and offers only **Disconnect**, with the option to delete the imported ascents.
 - Nothing connects or syncs, including the catch-up sync on app open, and no "reset tokens" prompt.
 - `topLoggerImport: false` in `GET /api/v1/me/account`.
 
-Ascents imported earlier stay, still count and are still shown. A stored connection stays too and works again once the account is allowed; account deletion removes both.
+Ascents imported earlier stay, still count and are still shown. A stored connection stays too and works again once the account is allowed, unless the member disconnects it; account deletion removes both.

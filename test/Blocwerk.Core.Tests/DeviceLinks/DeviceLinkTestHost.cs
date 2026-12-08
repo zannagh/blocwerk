@@ -11,6 +11,7 @@ using Blocwerk.Core.DeviceLinks;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.TopLogger;
 using Blocwerk.Web.Controllers;
 using Blocwerk.Web.DeviceLinks;
 using Blocwerk.Web.Endpoints;
@@ -56,7 +57,7 @@ internal sealed class DeviceLinkTestHost : IAsyncDisposable
     /// <summary>The header a test sets to send a request from another client address.</summary>
     public const string AddressHeader = "X-Test-Remote-Address";
 
-    public static async Task<DeviceLinkTestHost> StartAsync()
+    public static async Task<DeviceLinkTestHost> StartAsync(Func<User, TopLoggerSettings>? topLogger = null)
     {
         var connectionString = TestDbContextFactory.IsolatedDatabase();
         var connection = new SqliteConnection(connectionString);
@@ -77,6 +78,7 @@ internal sealed class DeviceLinkTestHost : IAsyncDisposable
         });
         builder.WebHost.UseTestServer();
         AddServices(builder.Services, factory, owner);
+        builder.Services.AddSingleton(topLogger?.Invoke(owner) ?? new TopLoggerSettings());
 
         var app = builder.Build();
         app.Use((http, next) =>
