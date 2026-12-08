@@ -35,7 +35,7 @@ public sealed class VisitApiControllerTests
         VisitFixture.GoAnonymous(h);
 
         var read = Body(await Controller(visits, out _).Get(created.Token, default));
-        Assert.Equal(("Open", h.WallId, "Test Wall"), (read.State, read.WallId, read.WallName));
+        Assert.Equal(("Open", (Guid?)null, "Test Wall"), (read.State, read.WallId, read.WallName)); // named, like the page; no id
         Assert.Equal(new VisitAntiforgery("X-Blocwerk-Antiforgery", "request-token"), read.Antiforgery);
 
         var claim = Guid.NewGuid();
@@ -115,13 +115,29 @@ public sealed class VisitApiControllerTests
     }
 
     [Fact]
-    public void TheRoutes_DeclareAuthorization_AdmitEverybody_AndStartingChecksAntiforgery_AsTheLandingPageForm()
+    public void TheRoutes_DeclareAuthorization_AndAdmitEverybody()
     {
         var type = typeof(VisitApiController);
         Assert.NotNull(type.GetCustomAttribute<AuthorizeAttribute>());
         Assert.NotNull(type.GetCustomAttribute<AllowAnonymousAttribute>());
         Assert.Null(type.GetCustomAttribute<IgnoreAntiforgeryTokenAttribute>());
-        Assert.NotNull(type.GetMethod(nameof(VisitApiController.Start))!.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
+    }
+
+    [Fact]
+    public async Task AGuestStartWithoutTheAntiforgeryToken_Is400_AndTheLinkStaysUnused()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var (visits, created) = await LinkAsync(h);
+        VisitFixture.GoAnonymous(h);
+        var antiforgery = Substitute.For<IAntiforgery>();
+        antiforgery.IsRequestValidAsync(Arg.Any<HttpContext>()).Returns(false);
+        var kiosk = Substitute.For<IKioskContext>();
+        var api = new VisitApiController(visits, SharedCookie, kiosk, antiforgery) { ControllerContext = Context(new ClaimsPrincipal(), out _) };
+
+        var refused = Assert.IsType<BadRequestObjectResult>((await api.Start(created.Token, new VisitStartRequest { Claim = Guid.NewGuid() }, default)).Result);
+        Assert.Equal(VisitApiController.MissingAntiforgery, Assert.IsType<ApiErrorResponse>(refused.Value).Message);
+        Assert.Equal(VisitLinkStatus.Open, (await visits.LookUpAsync(created.Token)).Status);
     }
 
     [Fact]
@@ -173,6 +189,7 @@ public sealed class VisitApiControllerTests
     {
         var antiforgery = Substitute.For<IAntiforgery>();
         antiforgery.GetAndStoreTokens(Arg.Any<HttpContext>()).Returns(new AntiforgeryTokenSet("request-token", "cookie-token", "form", "X-Blocwerk-Antiforgery"));
+        antiforgery.IsRequestValidAsync(Arg.Any<HttpContext>()).Returns(true);
         return antiforgery;
     }
 
