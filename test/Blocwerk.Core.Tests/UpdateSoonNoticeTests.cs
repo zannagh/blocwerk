@@ -119,6 +119,40 @@ public class UpdateSoonNoticeTests
         Assert.Equal(HealthStatus.Healthy, await world.GateAsync());
     }
 
+    [Fact]
+    public async Task AnEditDuringTheSave_KeepsTheLeaseHolding()
+    {
+        using var world = new GateWorld();
+        world.OpenEditorWithSave(() =>
+        {
+            world.Activity.RecordActivity(DateTimeOffset.UtcNow);
+            return Task.FromResult(EditFlushOutcome.SavedOnServer);
+        });
+        world.Clock.Advance(UpdateSoonNotice.SaveAfter);
+
+        await world.SaveAsync();
+
+        Assert.Equal(HealthStatus.Degraded, await world.GateAsync());
+    }
+
+    /// <summary>The mark lives only in the registry: a heartbeat keeps it, a restore after the entry expired never brings it back.</summary>
+    [Fact]
+    public async Task ALeaseRestoredAfterItsEntryExpired_ComesBackWithoutTheMark()
+    {
+        using var world = new GateWorld();
+        world.OpenEditorWithSave(EditFlushOutcome.SavedOnServer);
+        world.Clock.Advance(UpdateSoonNotice.SaveAfter);
+        await world.SaveAsync();
+
+        world.Activity.Touch(world.Now);
+        Assert.NotNull(Assert.Single(world.Registry.Snapshot(world.Now)).SavedForNotice);
+
+        var later = world.Now + EditActivityPolicy.LeaseTimeToLive + TimeSpan.FromSeconds(1);
+        Assert.Equal(1, world.Activity.Resume(later));
+        var restored = Assert.Single(world.Registry.Snapshot(later));
+        Assert.Null(restored.SavedForNotice);
+    }
+
     /// <summary>A save for an earlier notice never releases the lease at the next one (here the circuit is down, so no new save).</summary>
     [Fact]
     public async Task ASaveForAPreviousNotice_DoesNotReleaseTheLeaseAtTheNextOne()
@@ -223,11 +257,13 @@ public class UpdateSoonNoticeTests
 
         public CircuitEditFlush Flush { get; }
 
-        public void OpenEditorWithSave(EditFlushOutcome outcome)
+        public void OpenEditorWithSave(EditFlushOutcome outcome) => OpenEditorWithSave(() => Task.FromResult(outcome));
+
+        public void OpenEditorWithSave(Func<Task<EditFlushOutcome>> save)
         {
             var lease = Activity.BeginBoulderCreate(Guid.NewGuid(), userId: null, Now);
             Activity.RecordActivity(Now);
-            Flush.Register(f => f(), () => Task.FromResult(outcome), () => new EditFlushTarget("test", null, null), () => lease);
+            Flush.Register(f => f(), save, () => new EditFlushTarget("test", null, null), () => lease);
         }
 
         /// <summary>The page's "updating soon" save, for the live notice (MaintenanceWatcher.SaveNow).</summary>

@@ -12,8 +12,11 @@
  *
  * Reports go through the presence handle bwEditGuard.enter() received (EditPresenceInterop), and only while an
  * editor is open (bwEditGuard.isEditing()). Input is throttled to one report per INPUT_EVERY_MS: the server's
- * presence window is minutes long, so finer reports buy nothing. Visibility is reported on every change, when an
- * editor opens (so the server knows the reporter works) and again whenever the circuit reconnects.
+ * presence window is minutes long, so finer reports buy nothing. Input inside a window is not dropped: the last of it is
+ * reported when the window ends (trailing edge). While an "updating soon" notice is live (update-soon.js) the window is
+ * NOTICE_EVERY_MS, because each report also tells the server that the editor changed since its last save, which keeps
+ * its lease holding the deploy. Visibility is reported on every change, when an editor opens (so the server knows the
+ * reporter works) and again whenever the circuit reconnects.
  *
  * The decision core (createReporter) is pure, so node tests it (test/js/edit-presence.test.mjs).
  */
@@ -30,6 +33,7 @@
     'use strict';
 
     const INPUT_EVERY_MS = 15000;
+    const NOTICE_EVERY_MS = 3000;
 
     // Whether an event is a person doing something, rather than the OS or the page doing it for them.
     function isUserInput(e) {
@@ -49,7 +53,9 @@
         }
     }
 
-    // opts: { now(): ms, active(): bool, send(method, ...args) -> Promise (rejects when it did not reach the server) }
+    // opts: { now(): ms, active(): bool, send(method, ...args) -> Promise (rejects when it did not reach the server),
+    //         every(): ms (optional, the input window, default INPUT_EVERY_MS),
+    //         setTimer(fn, ms) / clearTimer(handle) (optional; without them input inside a window is dropped) }
     //
     // State is committed optimistically and ROLLED BACK when the send fails, so a report lost to a reconnect (the
     // phone unlocked while the socket is still coming back) is neither remembered as sent nor throttles away the next
@@ -57,6 +63,24 @@
     function createReporter(opts) {
         let lastInput = -Infinity;
         let hidden = null;
+        let trailing = null;
+
+        function windowMs() {
+            return opts.every ? opts.every() : INPUT_EVERY_MS;
+        }
+
+        // Input inside the window is reported once, when the window ends.
+        function later() {
+            if (!opts.setTimer || trailing !== null) {
+                return;
+            }
+            trailing = opts.setTimer(function () {
+                trailing = null;
+                if (opts.active()) {
+                    report(opts.now());
+                }
+            }, Math.max(0, lastInput + windowMs() - opts.now()));
+        }
 
         function deliver(method, args, rollback) {
             let sent;
@@ -75,10 +99,21 @@
             }
 
             const t = opts.now();
-            if (t - lastInput < INPUT_EVERY_MS && hidden !== true) {
+            if (t - lastInput < windowMs() && hidden !== true) {
+                later();
                 return false;
             }
 
+            return report(t);
+        }
+
+        function report(t) {
+            if (trailing !== null) {
+                if (opts.clearTimer) {
+                    opts.clearTimer(trailing);
+                }
+                trailing = null;
+            }
             const before = { lastInput: lastInput, hidden: hidden };
             lastInput = t;
             hidden = false;
@@ -120,6 +155,9 @@
         const guard = function () { return win.bwEditGuard; };
         const reporter = createReporter({
             now: function () { return Date.now(); },
+            every: function () { return win.bwUpdateSoon && win.bwUpdateSoon.active() ? NOTICE_EVERY_MS : INPUT_EVERY_MS; },
+            setTimer: function (fn, ms) { return win.setTimeout(fn, ms); },
+            clearTimer: function (handle) { win.clearTimeout(handle); },
             active: function () { return !!(guard() && guard().isEditing() && guard().presence()); },
             send: function (method, arg) {
                 const handle = guard() && guard().presence();
@@ -163,5 +201,5 @@
         }
     }
 
-    return { createReporter: createReporter, isUserInput: isUserInput, install: install, INPUT_EVERY_MS: INPUT_EVERY_MS };
+    return { createReporter: createReporter, isUserInput: isUserInput, install: install, INPUT_EVERY_MS: INPUT_EVERY_MS, NOTICE_EVERY_MS: NOTICE_EVERY_MS };
 });

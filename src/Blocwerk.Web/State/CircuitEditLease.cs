@@ -48,24 +48,31 @@ internal sealed class CircuitEditLease(CircuitEditActivity owner, IEditLease lea
         return restore && Restore(registry, now, change(snapshot), current);
     }
 
-    /// <summary>Records which notice this editor's last save kept its state for, or null (see <see cref="EditActivityEntry.SavedForNotice"/>).</summary>
-    public void MarkSavedForNotice(EditActivityRegistry registry, DateTimeOffset? savedFor)
+    /// <summary>The input count this lease has seen, read before a save so the mark can be refused if input arrives during it.</summary>
+    public long InputsSeen()
+    {
+        lock (gate)
+        {
+            return template.Inputs;
+        }
+    }
+
+    /// <summary>
+    /// Records which notice this editor's save kept its state for (see <see cref="EditActivityEntry.SavedForNotice"/>),
+    /// only in the registry and only if no input arrived since <paramref name="inputsBefore"/> (compare-and-set inside
+    /// the registry's update). A null <paramref name="savedFor"/> clears the mark unconditionally.
+    /// </summary>
+    public void MarkSavedForNotice(EditActivityRegistry registry, DateTimeOffset? savedFor, long inputsBefore)
     {
         IEditLease? current;
         lock (gate)
         {
-            if (owner is null)
-            {
-                return;
-            }
-
-            current = lease;
-            template = template with { SavedForNotice = savedFor };
+            current = owner is null ? null : lease;
         }
 
         if (current is not null)
         {
-            registry.Apply(current.Id, e => e with { SavedForNotice = savedFor });
+            registry.Apply(current.Id, e => savedFor is null || e.Inputs == inputsBefore ? e with { SavedForNotice = savedFor } : e);
         }
     }
 
@@ -109,7 +116,7 @@ internal sealed class CircuitEditLease(CircuitEditActivity owner, IEditLease lea
     {
         // The registry has dropped the entry. Hand it back the history it had, so the policy — not this class —
         // decides whether the session is genuinely over.
-        var replacement = registry.Restore(candidate, now);
+        var replacement = registry.Restore(candidate with { SavedForNotice = null }, now);
         if (replacement is null)
         {
             return false;
@@ -126,7 +133,7 @@ internal sealed class CircuitEditLease(CircuitEditActivity owner, IEditLease lea
             }
 
             lease = replacement;
-            template = candidate with { LastSeenUtc = now };
+            template = candidate with { LastSeenUtc = now, SavedForNotice = null };
         }
 
         return true;

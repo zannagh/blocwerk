@@ -35,6 +35,11 @@ namespace Blocwerk.Web.State;
 /// reported its state kept (on the server, on the device, or nothing to save). Only while that same notice is live and
 /// due does the lease stop holding the deploy gate (<see cref="Maintenance.UpdateSoonNotice.Released"/>). Null after a
 /// failed save, without a save handler, after any input since the save, and after a deploy's pre-deploy flush.
+/// Lives only in the registry: a lease's own copy never carries it, so a restore cannot bring it back.
+/// </param>
+/// <param name="Inputs">
+/// How many user-input signals this session has had. A save sets <paramref name="SavedForNotice"/> only if this has not
+/// moved since the save began, so an edit made during the save keeps the lease holding.
 /// </param>
 public sealed record EditActivityEntry(
     EditKind EditKind,
@@ -45,4 +50,5 @@ public sealed record EditActivityEntry(
     DateTimeOffset LastActivityUtc,
     DateTimeOffset? HiddenSinceUtc = null,
     bool PresenceReported = false,
-    DateTimeOffset? SavedForNotice = null);
+    DateTimeOffset? SavedForNotice = null,
+    long Inputs = 0);
