@@ -244,6 +244,6 @@ public partial class WallBigUpdateService
             newlyMarked,
             MarkedForOneHold(db, HoldMoveOutcome.Replaced),
             inputs.Confirmation.ScanAsked,
-            inputs.Confirmation.FoundAgainAsked);
+            inputs.Confirmation.ScanRules);
     }
 }

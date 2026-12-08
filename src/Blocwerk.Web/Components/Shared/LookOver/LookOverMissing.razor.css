@@ -5,6 +5,9 @@
 .deck-was { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; align-items: start; }
 .deck-was ::deep figcaption { display: none; }
 .deck-was .deck-detail { margin: 2px 0 0; }
+.deck-was .deck-why { color: var(--text-secondary); font-size: 0.85rem; }
+/* Without a picture of the hold as it was, the text takes the whole row instead of the picture's narrow column. */
+.deck-was > .deck-about:first-child { grid-column: 1 / -1; }
 .deck-tap-hint { margin: 0; font-size: 0.8rem; }
 /* On a phone the wall photo gets at least 45 % of the screen: it is where a hold is tapped (it was a 15 px strip). */
 .deck-wall { flex: 1 1 max(220px, 45dvh); min-height: max(220px, 45dvh); container-type: size; }

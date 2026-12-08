@@ -144,7 +144,10 @@ public class WallLookOverFinding
     /// <summary>The holes of that outline (<see cref="Hold.ShapeHoles"/>).</summary>
     public List<List<ShapePoint>>? ShapeHoles { get; set; }
 
-    /// <summary>Why the triage discarded the detection (a <see cref="NewHoldDiscardReason"/> name); null when that was not recorded.</summary>
+    /// <summary>
+    /// Why the triage discarded the detection (a <see cref="NewHoldDiscardReason"/> name); null when that was not recorded. On a
+    /// <see cref="LookOverFindingKind.ScanUnsure"/> finding: the scan rule that asked (a <see cref="ScanCarry.ScanReason"/> name).
+    /// </summary>
     [MaxLength(32)]
     public string? DiscardReason { get; set; }
 

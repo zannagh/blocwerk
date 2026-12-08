@@ -4,6 +4,7 @@
 
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.LookOver;
+using Blocwerk.Core.ScanCarry;
 using Blocwerk.Web.Components.Shared.LookOver;
 
 namespace Blocwerk.Core.Tests.LookOver;
@@ -67,6 +68,29 @@ public class LookOverMissingListingTests
         Assert.Equal(LookOverCopy.FoundAgainQuestion, LookOverCopy.Question(found, hasGuess: true));
         Assert.DoesNotContain("not sure", LookOverCopy.FoundAgainQuestion);
         Assert.DoesNotContain("scan", LookOverCopy.FoundAgainQuestion, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(nameof(ScanReason.Colour), "colour")]
+    [InlineData(nameof(ScanReason.Size), "size")]
+    [InlineData(nameof(ScanReason.PhotosDisagree), "two photos")]
+    [InlineData(nameof(ScanReason.SpotDiffers), "far from where")]
+    [InlineData(nameof(ScanReason.PhotoUnsure), "not sure")]
+    public void AScanCard_SaysWhichRuleAsked(string rule, string words)
+    {
+        var scan = Missing(0.5, 0.5) with { Kind = LookOverFindingKind.ScanUnsure, DiscardReason = rule };
+
+        Assert.Contains(words, LookOverCopy.ScanRule(scan));
+    }
+
+    [Fact]
+    public void NoRuleLine_OnAHoldFoundAgain_OnAnOlderScanCard_OrOnAnotherKind()
+    {
+        var scan = Missing(0.5, 0.5) with { Kind = LookOverFindingKind.ScanUnsure };
+
+        Assert.Null(LookOverCopy.ScanRule(scan with { DiscardReason = nameof(NewHoldDiscardReason.InsideCarriedHold) }));
+        Assert.Null(LookOverCopy.ScanRule(scan));
+        Assert.Null(LookOverCopy.ScanRule(Missing(0.5, 0.5) with { DiscardReason = nameof(ScanReason.Colour) }));
     }
 
     [Fact]

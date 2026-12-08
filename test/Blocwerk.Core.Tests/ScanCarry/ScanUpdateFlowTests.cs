@@ -128,6 +128,9 @@ public class ScanUpdateFlowTests
         var finding = await db.WallLookOverFindings.SingleAsync(f => f.OldHoldId == w.Old[i]);
         Assert.Equal((LookOverFindingKind.ScanUnsure, LookOverFindingStatus.Open, (Guid?)now.Id), (finding.Kind, finding.Status, finding.HoldId));
         Assert.NotNull(finding.OtherHoldId);
+
+        // The card says which scan rule asked (hold 5 is asked for its size, see the first test).
+        Assert.Equal(nameof(ScanReason.Size), finding.DiscardReason);
     }
 
     [Fact]
