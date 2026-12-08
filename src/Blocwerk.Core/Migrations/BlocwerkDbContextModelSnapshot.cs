@@ -4275,6 +4275,37 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("WallSegments");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallStyle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Flag")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WallId", "Flag")
+                        .IsUnique();
+
+                    b.ToTable("WallStyles");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.WallTemperatureReading", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5962,6 +5993,15 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallStyle", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Wall", null)
+                        .WithMany()
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallTemperatureReading", b =>

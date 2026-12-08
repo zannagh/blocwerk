@@ -53,10 +53,12 @@ public partial class BoulderService
                 throw new InvalidOperationException(StylesNotAllowedMessage);
             }
 
-            if (!BoulderStyles.All.Contains(style))
+            if (!BoulderStyles.All.Contains(style) && !BoulderStyles.IsCustom(style))
             {
                 throw new InvalidOperationException("Unknown style");
             }
+
+            await WallStyleQueries.EnsureOnWallAsync(db, boulder.WallId, style);
 
             var normalized = BoulderStyles.Normalize(on ? boulder.Styles | style : boulder.Styles & ~style);
             if (boulder.Styles != normalized)
