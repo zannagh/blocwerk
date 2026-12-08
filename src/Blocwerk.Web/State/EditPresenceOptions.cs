@@ -9,8 +9,8 @@ namespace Blocwerk.Web.State;
 /// configuration section; see <see cref="EditDeployGatePolicy"/>.
 /// </summary>
 /// <remarks>
-/// These narrow the gate only. A lease that stops holding the gate is still a lease: it still keeps background hold
-/// writers off the wall (<see cref="EditActivityWallEditPresence"/>) until <see cref="EditActivityPolicy"/> expires it.
+/// These narrow the gate only. A lease that stops holding the gate is still a lease until
+/// <see cref="EditActivityPolicy"/> expires it.
 /// <para>A hidden page does NOT release the gate: a setter locks the phone between attempts, and the circuit is kept
 /// for <see cref="EditActivityPolicy.DisconnectedCircuitRetention"/> precisely so the unsaved boulder survives that.
 /// The hidden mark is diagnostics only (and the browser's cue to keep a copy). Checked at startup by

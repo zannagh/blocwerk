@@ -12,9 +12,6 @@ public static class PulseTopics
     /// <summary>A job on a 3D runner (<c>GpuJob</c>): claimed, heartbeat progress, released, finished.</summary>
     public const string GpuJob = "gpu";
 
-    /// <summary>An "Enhance this wall" run (<c>WallEnhancementRun</c>), and its long step's photo count.</summary>
-    public const string Enhancement = "enhancement";
-
     /// <summary>A panel and 3D refresh (<c>WallRefresh</c>): sorting, running, applying, the summary.</summary>
     public const string Refresh = "refresh";
 

@@ -3,8 +3,8 @@
 
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
-using Blocwerk.Core.Enhancement;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,6 +28,12 @@ internal static class WallUndoGuard
         WallCaptureStatus.Splatting,
     ];
 
+    private static readonly WallRefreshStatus[] OpenRefresh =
+    [
+        WallRefreshStatus.Uploading, WallRefreshStatus.Sorting, WallRefreshStatus.ReadyToStart,
+        WallRefreshStatus.Running, WallRefreshStatus.ReadyToApply, WallRefreshStatus.Applying,
+    ];
+
     /// <summary>The wall's latest update, when it is still the current version, has a full record and is young enough.</summary>
     public static async Task<WallUpdateRecord?> FindAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
@@ -40,7 +46,8 @@ internal static class WallUndoGuard
     /// <summary>Refuses while something else is about to change the wall or its 3D model.</summary>
     public static async Task EnsureQuietAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
-        if (await WallEnhancementGuard.OpenUpdateReasonAsync(db, wallId, ct) is not null
+        if (await db.WallUpdateSessions.AnyAsync(s => s.WallId == wallId && s.Status == WallUpdateSessionStatus.Open, ct)
+            || await db.WallRefreshes.AnyAsync(r => r.WallId == wallId && OpenRefresh.Contains(r.Status), ct)
             || await db.WallPanels.AnyAsync(p => p.WallId == wallId && p.StagedPhoto != null, ct))
         {
             throw new UserFacingException(OtherUpdateMessage);

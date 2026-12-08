@@ -86,7 +86,7 @@ public sealed class WallPulseHubTests : IDisposable
 
         hub.Publish(Job(Guid.NewGuid(), 0.1));
         hub.Publish(Job(Guid.NewGuid(), 0.2));
-        hub.Publish(new WallPulse(WallId, PulseTopics.Enhancement, Guid.NewGuid(), Progress: 0.3));
+        hub.Publish(new WallPulse(WallId, PulseTopics.HoldSearch, Guid.NewGuid(), Progress: 0.3));
         await DrainAsync();
 
         Assert.Equal([0.1, 0.2, 0.3], setter.Progress());
