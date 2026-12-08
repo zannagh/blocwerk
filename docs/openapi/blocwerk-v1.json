@@ -1345,6 +1345,274 @@
         },
         "type": "object"
       },
+      "DeviceRedetectApplyRequest": {
+        "description": "The body of a re-detect apply.",
+        "properties": {
+          "accepted": {
+            "description": "The keys of the accepted proposals; required (an empty list applies nothing), so the holds that changed since the\nplan are always checked and their proposals dropped as stale.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DeviceRedetectDetection": {
+        "description": "One fresh detection of a re-detect plan, as its proposals' cards draw it.",
+        "properties": {
+          "color": {
+            "description": "The colour read from the photo, if any.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "index": {
+            "description": "Its index, as a proposal's `detections` name it.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "radius": {
+            "description": "Radius in photo widths.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "shapePoints": {
+            "description": "The detected outline (offsets from the centre), or null for a circle.",
+            "items": {
+              "$ref": "#/components/schemas/ShapePoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "x": {
+            "description": "Centre across the panel photo, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "description": "Centre down the panel photo, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "index",
+          "x",
+          "y",
+          "radius",
+          "shapePoints",
+          "color"
+        ],
+        "type": "object"
+      },
+      "DeviceRedetectPlanResponse": {
+        "description": "A ready re-detect plan: what applying it would do, its cards and the detections they come from.",
+        "properties": {
+          "detections": {
+            "description": "The fresh detections the cards name by index.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceRedetectDetection"
+            },
+            "type": "array"
+          },
+          "photoAspect": {
+            "description": "The panel photo's width over its height, for drawing the outlines.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "proposals": {
+            "description": "The cards.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceRedetectProposal"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/PanelRedetectSummary",
+            "description": "What applying every default proposal would do."
+          },
+          "turnedDown": {
+            "description": "Detections turned down as no hold.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "untraced": {
+            "description": "Detections without a traced outline.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "summary",
+          "proposals",
+          "detections",
+          "photoAspect",
+          "turnedDown",
+          "untraced"
+        ],
+        "type": "object"
+      },
+      "DeviceRedetectProposal": {
+        "description": "One card of a re-detect plan.",
+        "properties": {
+          "detections": {
+            "description": "The indexes of the detections it comes from.",
+            "items": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "type": "array"
+          },
+          "doubt": {
+            "description": "Why the detected shape is likely worse than what is stored (None when it is not).",
+            "type": "string"
+          },
+          "earlier": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RedetectEarlier",
+                "description": "What was answered at this spot before, for a new hold; null when nothing was."
+              }
+            ]
+          },
+          "holdId": {
+            "description": "The stored hold it is about, if any.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "key": {
+            "description": "The proposal's key; accept it by sending it in `accepted`.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "BetterShape, HandShape, Split, Merge, Stack, NewHold, …",
+            "type": "string"
+          },
+          "otherHoldIds": {
+            "description": "The other stored holds it involves (a merge's partners).",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "safe": {
+            "description": "True when the web accepts it by default.",
+            "type": "boolean"
+          },
+          "score": {
+            "description": "The detector's score.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "holdId",
+          "otherHoldIds",
+          "detections",
+          "safe",
+          "score",
+          "doubt",
+          "earlier"
+        ],
+        "type": "object"
+      },
+      "DeviceRedetectStateResponse": {
+        "description": "A re-detect plan as the app polls it.",
+        "properties": {
+          "expiresAt": {
+            "description": "When the plan is forgotten (from when it is ready).",
+            "format": "date-time",
+            "type": "string"
+          },
+          "message": {
+            "description": "Once Failed: why.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "plan": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceRedetectPlanResponse",
+                "description": "Once Ready: the proposals, the detections and the summary."
+              }
+            ]
+          },
+          "planId": {
+            "description": "The plan.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "description": "Running, Ready or Failed.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "planId",
+          "state",
+          "expiresAt",
+          "plan",
+          "message"
+        ],
+        "type": "object"
+      },
       "DeviceReviseBoulderRequest": {
         "description": "The companion app's revise body (`PUT /api/v1/walls/{w}/boulders/{b}`). Unlike the offline queue's full form\nsnapshot (ReviseBoulderRequest), every field is optional and a field left out (or null) keeps the\nboulder's current value, so a partial save never erases setters, rule flags, the foot colour or a draft's holds.\nClearing is explicit: `\"\"` clears the grade, foot colour or custom rule, `[]` clears the setters or hold types.",
         "properties": {
@@ -2877,6 +3145,132 @@
         ],
         "type": "object"
       },
+      "PanelRedetectSummary": {
+        "description": "What a re-detect would do, or did.",
+        "properties": {
+          "any": {
+            "description": "Gets a value indicating whether applying changes anything.",
+            "type": "boolean"
+          },
+          "betterShapes": {
+            "description": "Stored holds that take the detection's position and outline.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "detected": {
+            "description": "Holds the detector found on the photo.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "failedMerges": {
+            "default": 0,
+            "description": "Merges that could not be done when applying.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "filledOutlines": {
+            "description": "Hand-placed holds without an outline that get one.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "forReview": {
+            "description": "Stored pairs that look alike and are left for the duplicate review.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "handShapesKept": {
+            "description": "Matched holds whose hand-made shape stays untouched.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "merges": {
+            "description": "Stored pairs that are merged.",
+            "items": {
+              "$ref": "#/components/schemas/RedetectMergeInfo"
+            },
+            "type": "array"
+          },
+          "newHolds": {
+            "description": "Detections that become new holds.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "removed": {
+            "description": "Automatic holds that were not found again, which no boulder uses, that are removed.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "skipped": {
+            "description": "Detections on a spot that is taken, which are not added.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "stacked": {
+            "description": "Gets the number of holds that were recorded as sitting on another hold.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "stale": {
+            "description": "Gets the accepted proposals that were not applied because the hold changed after the plan was made, or because\nwhat would be written is no longer what the card showed.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "detected",
+          "betterShapes",
+          "filledOutlines",
+          "newHolds",
+          "merges",
+          "forReview",
+          "removed",
+          "handShapesKept",
+          "skipped"
+        ],
+        "type": "object"
+      },
       "ProblemDetails": {
         "properties": {
           "detail": {
@@ -2940,6 +3334,86 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "RedetectEarlier": {
+        "description": "An earlier answer about a spot. It is shown on the card; it is not taken as the truth.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/RedetectEarlierKind",
+            "description": "What was said."
+          },
+          "when": {
+            "description": "When, where it is known.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "when"
+        ],
+        "type": "object"
+      },
+      "RedetectEarlierKind": {
+        "description": "What a person said earlier about a spot where the detector now finds a hold.",
+        "type": "integer"
+      },
+      "RedetectMergeInfo": {
+        "description": "One pair of stored holds a re-detect merges.",
+        "properties": {
+          "batchId": {
+            "description": "The merge's journal batch once it is done.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "color": {
+            "description": "The colour of the hold that stays (or of the other one when it has none).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "keptId": {
+            "description": "The hold that stays.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "movedBoulders": {
+            "description": "Boulders that move from the removed hold to the kept one.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "name": {
+            "description": "The name of the hold that stays (or of the other one when it has none).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "removedId": {
+            "description": "The hold that goes.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "keptId",
+          "removedId",
+          "name",
+          "color",
+          "movedBoulders"
+        ],
         "type": "object"
       },
       "RefreshApplyRequest": {
@@ -9158,6 +9632,337 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/panels/{panelId}/redetect": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "panelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceRedetectStateResponse"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Starts a plan in the background and answers 202 with its id at once; poll `GET …/redetect/{planId}`. A plan the\ncaller started for this panel before is cancelled and this one takes its place. 404 for a panel that is not the\nwall's; 429 while the server's re-detects, or the caller's (one running, one waiting), are all taken.",
+        "tags": [
+          "DevicePanelRedetect"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/panels/{panelId}/redetect/{planId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "panelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Cancels the plan if it still runs and throws it away. 204, also when it is gone already.",
+        "tags": [
+          "DevicePanelRedetect"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "panelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceRedetectStateResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The plan's state: Running, Ready (with its proposals and detections) or Failed (with why).",
+        "tags": [
+          "DevicePanelRedetect"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/panels/{panelId}/redetect/{planId}/apply": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "panelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceRedetectApplyRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceRedetectApplyRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceRedetectApplyRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelRedetectSummary"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Applies the accepted proposals of a ready plan (their keys, required: 400 without them) and forgets the plan.\nAnswers what was done; a proposal whose holds changed since is skipped and named in `stale`. 404 when the panel\nis gone, 409 while another update holds the wall's holds.",
+        "tags": [
+          "DevicePanelRedetect"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/photo": {
       "put": {
         "parameters": [
@@ -14869,6 +15674,9 @@
     },
     {
       "name": "DevicePanelHolds"
+    },
+    {
+      "name": "DevicePanelRedetect"
     },
     {
       "name": "DeviceRevisePrefill"

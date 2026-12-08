@@ -47,6 +47,7 @@ internal static class DeviceWallRefusal
         GuestReadOnlyException => Forbidden(GuestReadOnlyException.Refusal),
         UnauthorizedAccessException or KioskRestrictedException => Forbidden(AdminsOnly),
         InvalidOperationException { Message: "Wall not found" } => new NotFoundResult(),
+        InvalidOperationException { Message: "Panel not found" } => Refused(StatusCodes.Status404NotFound, "Panel not found"),
         InvalidOperationException { Message: "Wall not found or not owner" } => Forbidden(OwnerOnly),
         InvalidOperationException { Message: "Member not found" } => Refused(StatusCodes.Status404NotFound, "Member not found"),
         InvalidOperationException { Message: WallService.OwnerRoleMessage } => Forbidden(WallService.OwnerRoleMessage),

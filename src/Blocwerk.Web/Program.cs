@@ -245,6 +245,13 @@ public static class Program
         // them on restart costs a re-tap of "get a new code".
         builder.Services.AddSingleton<KioskPairingRegistry>();
 
+        // Re-detect plans made over the device API: run in the background (at most two detector runs at once) and kept
+        // until their apply (the web keeps them in the page).
+        builder.Services.AddSingleton(_ => new RedetectPlanStore());
+        builder.Services.AddSingleton<IRedetectPlanner, ScopedRedetectPlanner>();
+        builder.Services.AddSingleton(sp => new RedetectPlanRunner(
+            sp.GetRequiredService<RedetectPlanStore>(), sp.GetRequiredService<IRedetectPlanner>(), sp.GetRequiredService<ILogger<RedetectPlanRunner>>()));
+
         // The one routine both approval entry points go through. Scoped, because it resolves the
         // acting user from the ambient session rather than being handed a user id.
         builder.Services.AddScoped<KioskPairingApprover>();
