@@ -149,6 +149,9 @@ public static class Program
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(AccountController).Assembly);
 
+        // The OpenAPI description of the API-key surface (docs/openapi), served at /openapi/v1.json.
+        builder.Services.AddBlocwerkOpenApi();
+
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents(options =>
             {
@@ -374,6 +377,7 @@ public static class Program
         // WithStaticAssets: controller endpoints carry the fingerprinted asset map (ResourceAssetCollection), which the
         // signed-out page (SiteDataClearing.SignedOutPage) uses for its scripts, as BlocwerkApp does through @Assets.
         app.MapControllers().WithStaticAssets();
+        app.MapBlocwerkOpenApi();
 
         // Personal-API-key browser login for automation. OFF by default: unmapped (a plain 404)
         // unless Blocwerk:Auth:ApiKeyLogin:Enabled is set. See ApiKeyLoginEndpoints.
