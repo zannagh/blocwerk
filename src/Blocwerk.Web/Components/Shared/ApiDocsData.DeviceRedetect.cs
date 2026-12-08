@@ -41,7 +41,8 @@ internal static partial class ApiDocsData
             "{\n  \"newHolds\": 1,\n  \"betterShapes\": 0,\n  …,\n  \"stale\": []\n}",
             RedetectNotes + " accepted is required (400 without it; an empty list applies nothing). The decisions are worked out "
                 + "again against the holds as they are now: a proposal whose holds changed since is skipped and named in stale. 409 "
-                + "while the plan is not ready or another update holds the wall's holds; the plan is used once; 404 { message } for "
+                + "while the plan is not ready, another update holds the wall's holds, or the panel's photo was removed or replaced "
+                + "since; the plan is used once; 404 { message } for "
                 + "a plan or a panel that is gone."),
         new("DELETE", "/api/v1/walls/{wallId}/panels/{panelId}/redetect/{planId}", "Cancel a running plan, or throw a plan away.",
             [WallParam, RedetectPanelParam, PlanParam],

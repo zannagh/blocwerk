@@ -43,6 +43,9 @@ public sealed class RedetectPlanRunner(
     private readonly Lock gate = new();
     private int pending;
 
+    /// <summary>Users with a run gate (tests: idle users' gates are dropped).</summary>
+    internal int GatedUsers => userRuns.Count;
+
     /// <summary>
     /// Starts a plan for <paramref name="user"/> and answers its id at once, or null when the server's or the user's
     /// plans are all taken. A plan the user still runs for the panel hands its slot over and is cancelled.
@@ -91,7 +94,21 @@ public sealed class RedetectPlanRunner(
             if (--perUser[entry.UserId] == 0)
             {
                 perUser.Remove(entry.UserId);
+                DropIdleGate(entry.UserId);
             }
+        }
+    }
+
+    /// <summary>
+    /// Forgets the user's run gate once they have no plan left, so the map does not grow with every user who ever
+    /// re-detected. Kept while a run still holds it: a plan taken over by a newer one may still be detecting (the
+    /// detector takes no token), and a fresh gate would let the user's next plan run beside it.
+    /// </summary>
+    private void DropIdleGate(Guid userId)
+    {
+        if (userRuns.TryGetValue(userId, out var own) && own.CurrentCount == 1)
+        {
+            userRuns.TryRemove(new KeyValuePair<Guid, SemaphoreSlim>(userId, own));
         }
     }
 
