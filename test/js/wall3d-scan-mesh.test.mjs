@@ -143,3 +143,15 @@ test('an aborted scan mesh load rejects and frees its texture', async () => {
     assert.equal(closed, 1);
     assert.ok(f.signals.every(s => s.aborted));
 });
+
+test('cancel ends every switch waiting for the load, and dispose does too', async () => {
+    const c = controller();
+    const first = c.real.setActive(true), second = c.real.setActive(true);
+    c.real.cancel();
+    await assert.rejects(first, c.Cancelled);
+    await assert.rejects(second, c.Cancelled);
+
+    const third = c.real.setActive(true), fourth = c.real.setActive(true);
+    c.real.dispose();
+    await Promise.all([third, fourth]);
+});

@@ -35,7 +35,7 @@ export function createMeshReal({
 }) {
     let mesh = null;
     let loading = null;       // { done, abort } of the load running or finished
-    let stopWaiting = null;   // settles the setActive waiting for it
+    const waiters = new Set(); // one per setActive waiting for it: each settles that call
     let active = false;
     let broken = false;
     let disposed = false;
@@ -67,10 +67,12 @@ export function createMeshReal({
 
     /** Waits for the load; `giveUp` ends the wait early. */
     function awaitLoad() {
+        let stopWaiting;
         return new Promise((resolve, reject) => {
             stopWaiting = err => (err ? reject(err) : resolve());
+            waiters.add(stopWaiting);
             load().then(resolve, reject);
-        }).finally(() => { stopWaiting = null; });
+        }).finally(() => waiters.delete(stopWaiting));
     }
 
     /** Aborts a load still running; a waiting setActive throws `err`, or returns without one. */
@@ -79,7 +81,7 @@ export function createMeshReal({
         loading.abort.abort();
         loading = null;
         onProgress?.(null);
-        stopWaiting?.(err);
+        for (const stopWaiting of waiters) stopWaiting(err);
     }
 
     function apply() {
@@ -121,7 +123,7 @@ export function createMeshReal({
             apply();
         },
         cancel() {
-            if (!active && stopWaiting) giveUp(cancelled());
+            if (!active && waiters.size > 0) giveUp(cancelled());
         },
         frame() {},
         get wantsFrames() { return false; },
