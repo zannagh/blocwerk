@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
@@ -228,21 +229,89 @@ public sealed class DevicePanelHoldsControllerTests
     }
 
     [Fact]
-    public async Task ADeletedIdThatIsNoLiveHoldOfThePanel_IsDone_AndNeverDeleted()
+    public async Task ADeletedIdNoHoldHasAnyMore_IsDone()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+
+        var done = Value<DevicePanelHoldBatchResponse>(
+            await Controller(f).Save(f.Harness.WallId, f.PanelId, new DevicePanelHoldBatchRequest { Deleted = [Guid.NewGuid(), f.Edge.Id] }, default), 200);
+
+        Assert.Equal([f.Centre.Id], done.Holds.Select(h => h.Id));
+    }
+
+    [Theory]
+    [InlineData("panel")]
+    [InlineData("wall")]
+    public async Task ADeletedIdOfAnotherPanelsOrWallsHold_Is400_AndNothingIsDeleted(string whose)
     {
         using var f = new PanelCropFixture();
         await f.SeedAsync();
         Guid elsewhere;
         await using (var db = f.Harness.CreateContext())
         {
-            elsewhere = await db.Holds.Where(h => h.WallPanelId != f.PanelId).Select(h => h.Id).FirstAsync();
+            if (whose == "panel")
+            {
+                elsewhere = await db.Holds.Where(h => h.WallPanelId != f.PanelId).Select(h => h.Id).FirstAsync();
+            }
+            else
+            {
+                var other = new Wall { Name = "Other", OwnerId = f.Harness.Owner.Id };
+                var hold = new Hold { WallId = other.Id, X = 0.5, Y = 0.5, Radius = 0.02 };
+                db.Walls.Add(other);
+                db.Holds.Add(hold);
+                await db.SaveChangesAsync();
+                elsewhere = hold.Id;
+            }
         }
 
-        var batch = new DevicePanelHoldBatchRequest { Deleted = [Guid.NewGuid(), elsewhere] };
-        Value<DevicePanelHoldBatchResponse>(await Controller(f).Save(f.Harness.WallId, f.PanelId, batch, default), 200);
+        var batch = new DevicePanelHoldBatchRequest { Deleted = [f.Edge.Id, elsewhere] };
+        Refused(await Controller(f).Save(f.Harness.WallId, f.PanelId, batch, default), 400, DevicePanelHoldsController.NotThisPanels);
 
         await using var check = f.Harness.CreateContext();
-        Assert.True(await check.Holds.AnyAsync(h => h.Id == elsewhere)); // another photo's hold is not this panel's to delete
+        Assert.Equal(2, await check.Holds.IgnoreQueryFilters().CountAsync(h => h.Id == elsewhere || h.Id == f.Edge.Id));
+    }
+
+    /// <summary>
+    /// Writing a saved hold's receipt fails twice and then works: the save goes on, and a resend gets the saved hold back
+    /// (the receipt was written on the third try) instead of adding it again.
+    /// </summary>
+    [Fact]
+    public async Task AReceiptThatFailsTwice_IsWrittenOnTheThirdTry_AndAResendAddsNothing()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var clientId = Guid.NewGuid();
+        var batch = new DevicePanelHoldBatchRequest { Added = [new DevicePanelHoldAdd { ClientId = clientId, X = 0.2, Y = 0.2, Radius = 0.02 }] };
+
+        // Context 1 takes the receipt, 2 and 3 (the first two completions) fail, 4 completes it.
+        var flaky = new FailingContextFactory(f.Harness.DbContextFactory, 2, 3);
+        var saved = Value<DevicePanelHoldBatchResponse>(await Controller(f, receiptContexts: flaky).Save(f.Harness.WallId, f.PanelId, batch, default), 200);
+        var again = Value<DevicePanelHoldBatchResponse>(await Controller(f).Save(f.Harness.WallId, f.PanelId, batch, default), 200);
+
+        Assert.Equal(saved.SavedIds[clientId], again.SavedIds[clientId]);
+        Assert.Equal(3, again.Holds.Count);
+    }
+
+    /// <summary>
+    /// Writing the receipt fails every time: the hold is saved and its id answered, and a resend is told to wait (409)
+    /// rather than adding the hold a second time.
+    /// </summary>
+    [Fact]
+    public async Task AReceiptThatNeverGetsWritten_StillAnswersTheSavedHold_AndAResendWaits()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var clientId = Guid.NewGuid();
+        var batch = new DevicePanelHoldBatchRequest { Added = [new DevicePanelHoldAdd { ClientId = clientId, X = 0.2, Y = 0.2, Radius = 0.02 }] };
+
+        var broken = new FailingContextFactory(f.Harness.DbContextFactory, 2, 3, 4);
+        var saved = Value<DevicePanelHoldBatchResponse>(await Controller(f, receiptContexts: broken).Save(f.Harness.WallId, f.PanelId, batch, default), 200);
+        var again = Value<DevicePanelHoldBatchFailed>(await Controller(f).Save(f.Harness.WallId, f.PanelId, batch, default), 409);
+
+        Assert.Contains(saved.SavedIds[clientId], saved.Holds.Select(h => h.Id));
+        Assert.Equal(DevicePanelHoldsController.StillSaving, again.Message);
+        Assert.Equal(3, Ok(await Controller(f).List(f.Harness.WallId, f.PanelId, default)).Count);
     }
 
     [Fact]
@@ -343,7 +412,10 @@ public sealed class DevicePanelHoldsControllerTests
     }
 
     private static DevicePanelHoldsController Controller(
-        PanelCropFixture f, Func<IWallService, IWallService>? walls = null, Func<IWallPanelService, IWallPanelService>? panels = null)
+        PanelCropFixture f,
+        Func<IWallService, IWallService>? walls = null,
+        Func<IWallPanelService, IWallPanelService>? panels = null,
+        IDbContextFactory<BlocwerkDbContext>? receiptContexts = null)
     {
         var h = f.Harness;
         var journal = AutomationApiFixture.Journal(h);
@@ -357,7 +429,7 @@ public sealed class DevicePanelHoldsControllerTests
             h.DbContextFactory,
             h.CurrentUser,
             AutomationApiFixture.Audit(h, journal),
-            new DeviceWriteReceiptService(h.DbContextFactory),
+            new DeviceWriteReceiptService(receiptContexts ?? h.DbContextFactory),
             NullLogger<DevicePanelHoldsController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = DeviceKeyTestPrincipals.Device() } },
