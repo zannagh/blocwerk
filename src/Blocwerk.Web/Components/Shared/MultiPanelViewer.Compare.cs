@@ -18,11 +18,31 @@ public partial class MultiPanelViewer
     // The other state's panel at the shown place, or null when there is nothing to compare there.
     private WallPanelInfo? ComparePanel => _panel is null ? null : Compare?.PanelAt(_panel.Col, _panel.Row);
 
+    // Names this viewer to panel-compare.js: its element is already gone from the page when it is disposed.
+    private readonly string compareKey = Guid.NewGuid().ToString("N");
+
     private async Task SyncCompareAsync()
     {
-        if (ComparePanel is not null)
+        if (Compare is not null)
         {
-            await JS.InvokeVoidAsync("bwPanelCompare.sync", _viewportRef);
+            await JS.InvokeVoidAsync("bwPanelCompare.sync", _viewportRef, compareKey);
+        }
+    }
+
+    private async Task DisposeCompareAsync()
+    {
+        if (Compare is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("bwPanelCompare.dispose", compareKey);
+        }
+        catch (Exception)
+        {
+            // The circuit is usually already gone on dispose; the page and its observers go with it.
         }
     }
 }

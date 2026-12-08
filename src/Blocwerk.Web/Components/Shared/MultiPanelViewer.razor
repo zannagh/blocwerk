@@ -542,6 +542,7 @@ else
 
     public async ValueTask DisposeAsync()
     {
+        await DisposeCompareAsync();
         if (_selfRef is not null)
         {
             try

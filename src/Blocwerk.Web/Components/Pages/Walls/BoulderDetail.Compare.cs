@@ -12,8 +12,9 @@ using Blocwerk.Web.State;
 namespace Blocwerk.Web.Components.Pages.Walls;
 
 /// <summary>
-/// The comparison slider of a boulder that needs a review: next to the state the page shows ("Now", or "Then" for a
-/// boulder frozen on the old wall) it loads the other one once, so dragging the line reloads nothing.
+/// The comparison slider of a boulder that needs a review: next to "Now" it loads the "Then" state once, so dragging the
+/// line reloads nothing. A boulder none of whose holds are on today's panels has no slider (its "Now" side would be
+/// empty) and keeps the Then / Now buttons.
 /// </summary>
 public partial class BoulderDetail
 {
@@ -22,23 +23,18 @@ public partial class BoulderDetail
 
     private async Task<PanelCompare?> LoadCompareAsync()
     {
-        if (_boulder is null || _historicGeneration is not { } generation
-            || !BoulderReviseRules.OfferGenerationToggle(true, _boulder.NeedsReview, _boulder.IsHistoric, _showHistoric))
+        if (_boulder is null || _showHistoric || _historicGeneration is not { } generation
+            || !BoulderReviseRules.OfferGenerationToggle(true, _boulder.NeedsReview, _boulder.IsHistoric, _showHistoric)
+            || !BoulderGenerationView.RendersOnPanels(
+                _livePanels, _boulder.BoulderHolds.Select(bh => new HoldPlacement(bh.Hold.WallPanelId, bh.Hold.Generation))))
         {
             return null;
         }
 
-        var otherIsThen = !_showHistoric;
         try
         {
-            var panels = (otherIsThen
-                    ? await WallPanelService.GetPanelsAsync(WallId, generation)
-                    : await WallPanelService.GetPanelsAsync(WallId))
-                .Where(p => p.IsLive)
-                .ToList();
-            var holds = otherIsThen
-                ? [.. await BoulderService.GetBoulderHoldsAtGenerationAsync(BoulderId, generation, ShareToken)]
-                : _boulder.BoulderHolds.Select(bh => new BoulderHoldAtGeneration(bh.Hold, bh.Type, bh.Usage)).ToList();
+            var panels = (await WallPanelService.GetPanelsAsync(WallId, generation)).Where(p => p.IsLive).ToList();
+            List<BoulderHoldAtGeneration> holds = [.. await BoulderService.GetBoulderHoldsAtGenerationAsync(BoulderId, generation, ShareToken)];
 
             // No old holds, or no panel in the same place: there is nothing to lay side by side.
             if (holds.Count == 0 || !panels.Any(p => _livePanels.Any(l => l.Col == p.Col && l.Row == p.Row)))
@@ -53,10 +49,8 @@ public partial class BoulderDetail
             var types = new Dictionary<Guid, (HoldType Type, HoldUsage Usage)>();
             onPanels.ForEach(bh => types[bh.HoldId] = (bh.Type, bh.Usage));
             await ExpandLinkedTwinsAsync(onPanels, byPanel, panels, types);
-            var missing = otherIsThen
-                ? BoulderGenerationView.UntranslatedHoldCount(_boulder.BoulderHolds.Select(bh => bh.HoldId), holds)
-                : 0;
-            return new PanelCompare(otherIsThen, panels, byPanel, types, missing);
+            var missing = BoulderGenerationView.UntranslatedHoldCount(_boulder.BoulderHolds.Select(bh => bh.HoldId), holds);
+            return new PanelCompare(panels, byPanel, types, missing);
         }
         catch (Exception ex)
         {

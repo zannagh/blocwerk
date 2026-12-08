@@ -7,7 +7,8 @@ window.bwPanelCompare = (function () {
     'use strict';
 
     const KEY_STEP = 0.05;
-    const bound = new WeakMap();
+    const PAGE_STEP = 0.2;
+    const bound = new Map(); // viewer key -> state, until dispose
     const clamp = v => Math.min(1, Math.max(0, v));
 
     function apply(state) {
@@ -22,8 +23,20 @@ window.bwPanelCompare = (function () {
         const x = view.width * state.at;
         divider.style.left = (viewport.offsetLeft + x) + 'px';
         divider.setAttribute('aria-valuenow', String(Math.round(state.at * 100)));
+        divider.setAttribute('aria-valuetext', `${Math.round(state.at * 100)} % old photo`);
         const cut = clamp((view.left + x - rect.left) / rect.width) * 100;
-        layer.style.clipPath = layer.dataset.side === 'right' ? `inset(0 0 0 ${cut}%)` : `inset(0 ${100 - cut}% 0 0)`;
+        layer.style.clipPath = `inset(0 ${100 - cut}% 0 0)`;
+        clearOfButton(state);
+    }
+
+    // Near the right edge the "Now" tag would slide under the full-screen button: it steps aside until there is room.
+    function clearOfButton({ viewport, divider }) {
+        const tag = divider.querySelector('.bw-compare-tag.now');
+        const button = viewport.parentElement.querySelector('.bw-stage-open');
+        const a = tag.getBoundingClientRect();
+        const b = button && button.getBoundingClientRect();
+        const under = !!b && a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+        tag.style.visibility = under ? 'hidden' : '';
     }
 
     function moveTo(state, at) {
@@ -54,7 +67,10 @@ window.bwPanelCompare = (function () {
             }
         }, { passive: false });
         divider.addEventListener('keydown', e => {
-            const to = { ArrowLeft: state.at - KEY_STEP, ArrowRight: state.at + KEY_STEP, Home: 0, End: 1 }[e.key];
+            const to = {
+                ArrowLeft: state.at - KEY_STEP, ArrowRight: state.at + KEY_STEP,
+                PageDown: state.at - PAGE_STEP, PageUp: state.at + PAGE_STEP, Home: 0, End: 1
+            }[e.key];
             if (to !== undefined) {
                 e.preventDefault();
                 moveTo(state, to);
@@ -62,6 +78,7 @@ window.bwPanelCompare = (function () {
         });
     }
 
+    /** Follows the photo layer; the returned function stops following it. */
     function watch(state) {
         const again = () => apply(state);
         const resized = new ResizeObserver(again);
@@ -71,24 +88,42 @@ window.bwPanelCompare = (function () {
             moved.observe(el, { attributes: true, attributeFilter: ['style'] });
         }
         state.viewport.addEventListener('scroll', again, { passive: true });
+        return () => {
+            resized.disconnect();
+            moved.disconnect();
+            state.viewport.removeEventListener('scroll', again);
+        };
+    }
+
+    function dispose(key) {
+        bound.get(key)?.stop();
+        bound.delete(key);
     }
 
     return {
-        /** Called after each render of a viewer that compares: binds once, then puts line and clip back in step. */
-        sync: function (viewport) {
+        /**
+         * Called after each render of a viewer that compares: binds once per line, then puts line and clip back in step.
+         * A panel with nothing to compare has no line, and its watching stops.
+         */
+        sync: function (viewport, key) {
             const divider = viewport && viewport.parentElement && viewport.parentElement.querySelector('.bw-compare-divider');
+            let state = bound.get(key);
+            if (state && (state.divider !== divider || state.viewport !== viewport)) {
+                dispose(key);
+                state = null;
+            }
             if (!divider) {
                 return;
             }
 
-            let state = bound.get(divider);
             if (!state) {
                 state = { viewport, divider, at: 0.5 };
-                bound.set(divider, state);
+                bound.set(key, state);
                 bindDivider(state);
-                watch(state);
+                state.stop = watch(state);
             }
             apply(state);
-        }
+        },
+        dispose
     };
 })();
