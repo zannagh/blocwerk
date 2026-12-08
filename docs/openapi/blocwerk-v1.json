@@ -5254,6 +5254,41 @@
       }
     },
     "/api/v1/me/activities/{activityId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "activityId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Deletes an activity with everything logged in it. Cannot be undone. 404 when the caller has no such activity,\nwhether or not someone else does.",
+        "tags": [
+          "MeActivityDeletion"
+        ]
+      },
       "patch": {
         "parameters": [
           {
@@ -15770,6 +15805,9 @@
     },
     {
       "name": "MeProgression"
+    },
+    {
+      "name": "MeActivityDeletion"
     },
     {
       "name": "MeActivityYears"
