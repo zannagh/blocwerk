@@ -17,13 +17,22 @@ internal static class SeedTraining
 {
     public const string Title = "Seeded photo";
 
+    // Photos ready to confirm, per browser. The confirm test withdraws the one it takes, so each attempt (a CI retry, a
+    // --repeat-each run) needs a fresh one.
+    private const int ReadyPerBrowser = 24;
+
     public static async Task AddAsync(BlocwerkDbContext db, BlocwerkSettings settings, Guid ownerId)
     {
         await AddOneAsync(db, settings, ownerId, Title, 77, ready: false);
 
-        // One ready to confirm per browser, so a test that confirms and withdraws never takes another browser's photo.
-        await AddOneAsync(db, settings, ownerId, "Ready photo chromium", 78, ready: true);
-        await AddOneAsync(db, settings, ownerId, "Ready photo webkit", 79, ready: true);
+        // Ready photos of their own per browser, so a test that confirms and withdraws never takes another browser's.
+        foreach (var (browser, offset) in new[] { ("chromium", 1000), ("webkit", 2000) })
+        {
+            for (var i = 1; i <= ReadyPerBrowser; i++)
+            {
+                await AddOneAsync(db, settings, ownerId, $"Ready photo {browser} {i}", offset + i, ready: true);
+            }
+        }
     }
 
     private static async Task AddOneAsync(BlocwerkDbContext db, BlocwerkSettings settings, Guid ownerId, string title, int seed, bool ready)
