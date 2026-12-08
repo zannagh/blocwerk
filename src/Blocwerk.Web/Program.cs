@@ -169,9 +169,9 @@ public static class Program
             .AddHubOptions(o =>
             {
                 // Blazor Server pushes JS interop return values through the SignalR
-                // hub; the 32 KB default trips as soon as JS returns a stitched PNG
-                // or any other >32 KB payload. 64 MB is well above anything the
-                // stitcher or a wall photo would produce.
+                // hub; the 32 KB default trips as soon as JS returns a PNG
+                // or any other >32 KB payload. 64 MB is well above anything a
+                // wall photo would produce.
                 o.MaximumReceiveMessageSize = 64 * 1024 * 1024;
 
                 // Tolerate briefly-quiet clients (backgrounded mobile tab, a network blip) before

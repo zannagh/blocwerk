@@ -288,7 +288,6 @@ public class KioskAuthTests
     // the route refuses itself instead (see IsBlockedAccountLink).
     [InlineData("/account/callback", false)]
     [InlineData("/oauth-select", false)]
-    [InlineData("/tools/image-stitcher", false)]
     [InlineData("/guides/homewalls/volumes", false)]
     [InlineData("/activity", false)]
     [InlineData("/training/hangboard", false)]
