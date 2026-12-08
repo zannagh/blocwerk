@@ -252,7 +252,7 @@ h2 { font-size: 1.15rem; }
 .page-title { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.03em; color: var(--text-heading); margin: 0; }
 
 /* Tabular numerics for stat values + counts */
-.stat-value, .hold-count, .pick-count, .stitcher-toolbar .option-hint {
+.stat-value, .hold-count, .pick-count {
     font-variant-numeric: tabular-nums;
 }
 

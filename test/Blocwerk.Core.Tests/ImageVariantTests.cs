@@ -183,7 +183,7 @@ public class ImageVariantTests
     }
 
     /// <summary>
-    /// The image stitcher uploads PNGs off a canvas it never background-fills, so they carry real
+    /// A PNG composed on a canvas that was never background-filled carries real
     /// alpha. JPEG has no alpha channel and would flatten every transparent pixel to black, so a
     /// transparent source is kept in a format that has one.
     /// </summary>
