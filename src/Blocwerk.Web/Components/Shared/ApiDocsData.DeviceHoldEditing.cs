@@ -30,9 +30,10 @@ internal static partial class ApiDocsData
             CropNotes),
         new("PUT", "/api/v1/walls/{wallId}/panels/{panelId}/crop", "Crop the panel photo; holds outside are removed once you confirm them.",
             [WallParam, PanelParam],
-            "{\n  \"left\": 0.05,\n  \"top\": 0,\n  \"width\": 0.9,\n  \"height\": 1,\n  \"confirmRemovals\": true\n}",
+            "{\n  \"left\": 0.05,\n  \"top\": 0,\n  \"width\": 0.9,\n  \"height\": 1,\n  \"photoRevision\": 0,\n  \"confirmRemovals\": true\n}",
             "{\n  \"applied\": true,\n  \"preview\": { … },\n  \"photoRevision\": 1,\n  \"historicBoulderCount\": 1,\n  \"revertedFromJournal\": false,\n  \"holdsNotRestored\": 0\n}",
-            CropNotes + " Without confirmRemovals a crop that cuts off holds writes nothing and answers applied: false with the preview."),
+            CropNotes + " photoRevision is the GET's photoRevision the rectangle was drawn on; when the photo changed since, 409 and "
+                + "nothing is written. Without confirmRemovals a crop that cuts off holds writes nothing and answers applied: false with the preview."),
         new("DELETE", "/api/v1/walls/{wallId}/panels/{panelId}/crop", "Undo the crop: the original photo, with the holds mapped back.",
             [WallParam, PanelParam],
             null,
