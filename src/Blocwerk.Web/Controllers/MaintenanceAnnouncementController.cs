@@ -7,6 +7,7 @@ using Blocwerk.Web.Maintenance;
 using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace Blocwerk.Web.Controllers;
 
@@ -36,34 +37,53 @@ public sealed class MaintenanceAnnouncementController : ControllerBase
 
     private readonly IMaintenanceAnnouncer announcer;
     private readonly UpdateSoonNotice updateSoon;
+    private readonly EditActivityRegistry registry;
+    private readonly DeployBusyEtaBoard etaBoard;
+    private readonly EditPresenceOptions presence;
     private readonly ILogger<MaintenanceAnnouncementController> logger;
 
     public MaintenanceAnnouncementController(
         IMaintenanceAnnouncer announcer,
         UpdateSoonNotice updateSoon,
+        EditActivityRegistry registry,
+        DeployBusyEtaBoard etaBoard,
+        IOptions<EditPresenceOptions> presence,
         ILogger<MaintenanceAnnouncementController> logger)
     {
         this.announcer = announcer;
         this.updateSoon = updateSoon;
+        this.registry = registry;
+        this.etaBoard = etaBoard;
+        this.presence = presence.Value;
         this.logger = logger;
     }
 
     /// <summary>
-    /// "An update is waiting for the busy gate": raises (or keeps alive) the "Blocwerk is updating soon" notice. The
-    /// deploy posts this on every poll that finds the app busy; the save time is fixed by the first call of a stretch.
+    /// "An update is waiting for the busy gate": raises (or keeps alive) the "Blocwerk is updating soon" notice, but only
+    /// when open editors are what holds the gate (<see cref="UpdateSoonPolicy"/>). The deploy posts this on every poll
+    /// that finds the app busy; the save time is fixed by the first raise of a stretch. Answers with the beacon's state.
     /// </summary>
     /// <remarks>Antiforgery is not applicable, as for announce: the caller is a machine holding a bearer key.</remarks>
     [HttpPost("update-soon")]
     public ActionResult<AliveResponse> UpdateSoon()
     {
-        var soon = updateSoon.Raise();
-        var saveIn = updateSoon.SaveInSeconds() ?? 0;
-        logger.LogInformation(
-            "Update-soon notice from API key {ApiKeyId}: noticed at {NoticedAt}, open edits save at {SaveAt}",
-            User.FindFirst(ApiKeyClaimTypes.ApiKeyId)?.Value ?? "unknown",
-            soon.NoticedAt,
-            soon.SaveAt);
+        var now = DateTimeOffset.UtcNow;
+        var whyNot = UpdateSoonPolicy.WhyNot(registry.Snapshot(now), now, presence, etaBoard.SecondsLeft(now));
+        if (whyNot is null)
+        {
+            var soon = updateSoon.Raise();
+            logger.LogInformation(
+                "Update-soon notice from API key {ApiKeyId}: noticed at {NoticedAt}, open edits save at {SaveAt}",
+                User.FindFirst(ApiKeyClaimTypes.ApiKeyId)?.Value ?? "unknown",
+                soon.NoticedAt,
+                soon.SaveAt);
+        }
+        else
+        {
+            logger.LogInformation("Update-soon notice not raised: {Reason}", whyNot);
+        }
 
+        var saveIn = updateSoon.SaveInSeconds();
         var announcement = announcer.Current;
         return Ok(new AliveResponse(
             ProcessInstance.Id,
@@ -72,7 +92,7 @@ public sealed class MaintenanceAnnouncementController : ControllerBase
             announcement?.Message,
             announcement?.ExpiresAt,
             ClientSchema.Minimum,
-            true,
+            saveIn is not null,
             saveIn));
     }
 

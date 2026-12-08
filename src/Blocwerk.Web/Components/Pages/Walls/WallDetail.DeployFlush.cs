@@ -39,7 +39,8 @@ public partial class WallDetail
             _flushRegistration ??= EditFlush.Register(
                 InvokeAsync,
                 FlushForDeployAsync,
-                () => new EditFlushTarget("wall edit", WallId, _currentUserId == Guid.Empty ? null : _currentUserId));
+                () => new EditFlushTarget("wall edit", WallId, _currentUserId == Guid.Empty ? null : _currentUserId),
+                () => _editLease);
         }
         else
         {

@@ -30,10 +30,10 @@ public static class BusyEta
     {
         var now = nowOverride ?? DateTimeOffset.UtcNow;
 
-        // While an update is noticed, editors hold the deploy only until the notice's save time, not until the cutoff.
-        var edits = updateSoon?.SaveInSeconds() is { } saveIn
-            ? saveIn
-            : EditDeployGatePolicy.SecondsUntilEditCutoff(registry.Snapshot(now), now, options.Value);
+        // Editors that saved for a due update no longer hold the deploy; the others still do until their cutoff.
+        var saveDue = updateSoon?.SaveDue == true;
+        var holding = registry.Snapshot(now).Where(e => !UpdateSoonNotice.Released(e, saveDue));
+        var edits = EditDeployGatePolicy.SecondsUntilEditCutoff(holding, now, options.Value);
         return Math.Max(board.SecondsLeft(now), edits);
     }
 }

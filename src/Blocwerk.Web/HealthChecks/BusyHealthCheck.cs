@@ -31,10 +31,10 @@ public sealed class BusyHealthCheck(
         var now = DateTimeOffset.UtcNow;
         var snapshot = registry.Snapshot(now);
 
-        // Once an update-soon notice's save time has come, open editors have saved and no longer hold the gate.
-        var editsReleased = updateSoon?.SaveDue == true;
-        var holding = snapshot.Count(e => EditDeployGatePolicy.HoldsGate(e, now, presence)
-            && !(editsReleased && !EditActivityPolicy.IsBackgroundWork(e.EditKind)));
+        // Once an update-soon notice's save time has come, an editor whose save reported its state kept stops holding the
+        // gate. One that could not save, has no save handler, or never answered keeps holding it until its cutoff.
+        var saveDue = updateSoon?.SaveDue == true;
+        var holding = snapshot.Count(e => EditDeployGatePolicy.HoldsGate(e, now, presence) && !UpdateSoonNotice.Released(e, saveDue));
 
         // The clocks are reported separately, so the next incident says WHICH one was about to run out
         // rather than leaving it to be re-derived: idleSeconds is how long the circuit has not proved it
@@ -44,7 +44,7 @@ public sealed class BusyHealthCheck(
         {
             ["busy"] = holding > 0,
             ["count"] = holding,
-            ["editsReleasedForUpdate"] = editsReleased,
+            ["updateSaveDue"] = saveDue,
         };
 
         if (snapshot.Count > 0)
@@ -90,6 +90,7 @@ public sealed class BusyHealthCheck(
             userIdleSeconds = (int)(now - entry.LastActivityUtc).TotalSeconds,
             hiddenSeconds = entry.HiddenSinceUtc is { } hidden ? (int)(now - hidden).TotalSeconds : 0,
             presenceReported = entry.PresenceReported,
+            savedForUpdate = entry.SavedForUpdate,
             holdsGate = expiresIn > TimeSpan.Zero,
             expiresBy,
             expiresInSeconds = (int)expiresIn.TotalSeconds,

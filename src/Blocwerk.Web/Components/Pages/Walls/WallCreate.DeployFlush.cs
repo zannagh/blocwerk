@@ -48,7 +48,7 @@ public partial class WallCreate
 
     private void ArmDeployFlush()
     {
-        _flushRegistration ??= EditFlush.Register(InvokeAsync, FlushForDeployAsync, () => new EditFlushTarget("new wall form", null, null));
+        _flushRegistration ??= EditFlush.Register(InvokeAsync, FlushForDeployAsync, () => new EditFlushTarget("new wall form", null, null), () => _editLease);
     }
 
     private async Task<EditFlushOutcome> FlushForDeployAsync()
