@@ -212,11 +212,15 @@ public sealed partial class WallScanService
     /// <summary>Refuses when the store's volume would keep less than the margin free after <paramref name="bytes"/> more.</summary>
     private void EnsureSpace(long bytes)
     {
-        var needed = bytes + FreeSpaceMargin;
-        if (FreeSpace() < needed)
+        var needed = bytes + scanOptions.MinFreeDiskBytes;
+        var free = FreeSpace();
+        if (free < needed)
         {
+            logger.LogWarning(
+                "Scan upload refused: {Free} MB free, {Needed} MB needed (SCAN__MINFREEDISKGB)", free / (1024 * 1024), needed / (1024 * 1024));
             throw new ScanUploadException(
-                ScanUploadException.Conflict, $"The server has not enough free space for this scan ({needed / (1024 * 1024)} MB needed).");
+                ScanUploadException.Conflict,
+                "The server does not have enough free space for this scan right now. Try again later, or contact the administrator.");
         }
     }
 }

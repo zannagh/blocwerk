@@ -474,6 +474,11 @@ The compose file maps `docker/.env` values onto these: `GEOMETRYSERVICE_URL` →
 `SPLATSERVICE_URL` → `SPLATSERVICE__URL`, `SPLAT_API_KEY` → `SPLATSERVICE__APIKEY`, `SPLAT_MAX_STEPS`
 → `SPLATSERVICE__MAXSTEPS`.
 
+### iPhone scans
+
+The `SCAN__…` settings (size limits, the free-disk margin `SCAN__MINFREEDISKGB`, 60 GiB by default, and how long
+received scans are kept) are in [scan-package.md](scan-package.md#instance-settings).
+
 ### Capture
 
 | appsettings (`Blocwerk:…`) | Environment | Default | Effect |
