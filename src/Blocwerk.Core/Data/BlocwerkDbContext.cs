@@ -479,6 +479,9 @@ public partial class BlocwerkDbContext : DbContext
         modelBuilder.Entity<Activity>(entity =>
         {
             entity.HasIndex(a => new { a.UserId, a.StartedAt });
+
+            // A tracked save never lands over a change it did not see (see ActivityRevision).
+            entity.Property(a => a.Revision).IsConcurrencyToken();
             entity.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_Activities_Effort", "\"Effort\" BETWEEN 1 AND 10");

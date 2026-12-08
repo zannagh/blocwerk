@@ -28,7 +28,8 @@ public partial class ProgressionService
                 ?? throw new InvalidOperationException("Activity not found");
 
             activity.Effort = effort;
-            activity.EffortSource = effort is null ? null : ActivityEffortSource.User;
+            // Cleared stays cleared: the next Health sync must not fill it again.
+            activity.EffortSource = ActivityEffortSource.User;
             await db.SaveChangesAsync();
         }
         catch (Exception ex)

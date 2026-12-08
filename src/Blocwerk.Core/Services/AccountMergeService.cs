@@ -69,6 +69,7 @@ public partial class AccountMergeService : IAccountMergeService
         // one resync in the transaction instead (FeedAccountRows).
         using var feedScope = FeedScope.BeginAccount("account-merge");
         await using var transaction = await db.Database.BeginTransactionAsync();
+        await LockUsersAsync(db, sourceUserId, targetUserId);
         var feedWalls = await FeedAccountRows.WallsAsync(db, sourceUserId, logger);
 
         await RepointSimpleForeignKeysAsync(db, sourceUserId, targetUserId);
@@ -117,6 +118,20 @@ public partial class AccountMergeService : IAccountMergeService
     }
 
     /// <summary>
+    /// Takes both user rows until the merge commits, lower id first so two merges cannot deadlock. A phone's Health write
+    /// takes its user's row first too (see <see cref="HealthTimeService"/>), so none runs beside the merge: one for the
+    /// source waits and then finds nothing of the source, and the target's opt-in cannot change halfway through.
+    /// </summary>
+    private static async Task LockUsersAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
+    {
+        foreach (var id in new[] { sourceUserId, targetUserId }.Order())
+        {
+            await db.Users.Where(u => u.Id == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.HealthSyncSince, u => u.HealthSyncSince));
+        }
+    }
+
+    /// <summary>
     /// Re-points the FKs that can be blindly updated (Cascade / nullable / no-FK staging columns): the
     /// source's rows simply become the target's.
     /// </summary>
@@ -128,6 +143,10 @@ public partial class AccountMergeService : IAccountMergeService
         if (!await db.Users.AnyAsync(u => u.Id == targetUserId && u.HealthSyncSince != null))
         {
             await HealthDataRemoval.RemoveAllAsync(db, sourceUserId);
+        }
+        else
+        {
+            await HealthDataRemoval.RemoveOverlapsAsync(db, sourceUserId, targetUserId);
         }
 
         await db.Activities.Where(x => x.UserId == sourceUserId)

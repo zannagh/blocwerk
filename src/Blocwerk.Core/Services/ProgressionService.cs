@@ -554,7 +554,7 @@ public partial class ProgressionService : IProgressionService
                 WallLabel(a),
                 a.ExternalGym?.Name,
                 a.Effort,
-                a.EffortSource,
+                Activity.ShownEffortSource(a.Effort, a.EffortSource),
                 a.SessionRating)).ToList();
         }
         catch (Exception ex)
@@ -623,7 +623,7 @@ public partial class ProgressionService : IProgressionService
                 WallLabel(activity),
                 activity.ExternalGym?.Name,
                 activity.Effort,
-                activity.EffortSource,
+                Activity.ShownEffortSource(activity.Effort, activity.EffortSource),
                 ActivityTimes.Of(activity).Source,
                 activity.SessionRating);
         }
