@@ -231,7 +231,7 @@ window.wallCarousel = {
                 state.timer = 0;
             }
             // A gesture is in progress: the user's finger decides where this lands, not a timer.
-            if (state.pointers > 0 || state.touching) {
+            if (state.disposed || state.pointers > 0 || state.touching) {
                 return;
             }
             state.timer = setTimeout(state.settle, idleMs);
@@ -394,13 +394,16 @@ window.wallCarousel = {
             state.touching = true;
             clearTimeout(state.timer);
             const lift = (end) => {
-                if (end.touches.length === 0) {
-                    state.touching = false;
-                    state.arm();
+                if (end.touches.length > 0) {
+                    return;
                 }
+                e.target.removeEventListener('touchend', lift);
+                e.target.removeEventListener('touchcancel', lift);
+                state.touching = false;
+                state.arm();
             };
-            e.target.addEventListener('touchend', lift, { once: true, passive: true });
-            e.target.addEventListener('touchcancel', lift, { once: true, passive: true });
+            e.target.addEventListener('touchend', lift, { passive: true });
+            e.target.addEventListener('touchcancel', lift, { passive: true });
         };
         el.addEventListener('touchstart', state.onTouchStart, { passive: true });
         el.addEventListener('scroll', state.onScroll, { passive: true });
@@ -551,6 +554,7 @@ window.wallCarousel = {
         if (!state) {
             return;
         }
+        state.disposed = true;
         if (state.timer) {
             clearTimeout(state.timer);
         }

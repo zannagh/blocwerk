@@ -41,7 +41,8 @@
         if (dir < 0) {
             return api ? api.canGoBack : history.length > 1;
         }
-        return api ? api.canGoForward : true;
+        // Without the Navigation API there is no telling whether anything is ahead: the page would slide off for nothing.
+        return !!api && api.canGoForward;
     }
 
     const isKiosk = () => document.body.dataset.bwKiosk !== undefined;
@@ -53,7 +54,7 @@
             || !!document.querySelector('.bw-modal-backdrop')
             || !!(window.bwEditGuard && window.bwEditGuard.isEditing())
             || !!(window.visualViewport && window.visualViewport.scale > 1.01)
-            || !!(target && target.closest && target.closest('input[type=range]'));
+            || !!(target && target.closest && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
     }
 
     // `left`, not a transform: a transform would re-anchor the page's fixed buttons and bars while it moves.
@@ -120,16 +121,17 @@
             swipe = null;
             return;
         }
-        // Cancelled from the first move, or the carousel under the finger starts scrolling and keeps the gesture.
+        swipe.distance = Math.max(0, -swipe.dir * dx);
+        swipe.claimed = swipe.claimed || swipe.distance >= CLAIM_PX;
+        if (!swipe.claimed) {
+            return;
+        }
+        // CLAIM_PX is inside the browser's touch slop, so the content under the finger has not started to scroll yet.
         if (event.cancelable) {
             event.preventDefault();
         }
         event.stopPropagation();
-        swipe.distance = Math.max(0, -swipe.dir * dx);
-        swipe.claimed = swipe.claimed || swipe.distance >= CLAIM_PX;
-        if (swipe.claimed) {
-            place(swipe.page, -swipe.dir * swipe.distance, false);
-        }
+        place(swipe.page, -swipe.dir * swipe.distance, false);
     }
 
     function onEnd(event) {
