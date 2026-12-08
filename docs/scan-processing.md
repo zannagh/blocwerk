@@ -170,7 +170,7 @@ Folders (entries ending in `/`) are allowed and ignored. Anything else refuses t
 | `files[]` | an entry of the zip (other than `result.json`, folders and the optional bundle copies) is not listed, a listed file is not in the zip, a name is listed twice, or a size or hash does not match |
 | `job.json` copy | present and not the job's (other job or scan id, or photo names other than the job's) |
 | `model.json` copy | present and its bytes are not the job's model (SHA-256 other than `model.sha256` in job.json) |
-| photos | a photo of job.json has no `photos/<name>.jpg`, or there is no `photos/photos.json` |
+| photos | the job has photos and one of them has no `photos/<name>.jpg`, or there is no `photos/photos.json` (a job without photos needs neither) |
 
 Ids (`jobId`, `scanId`, model `id`, `poses.json`'s `scanId`) are compared as uuids, so upper and lower case are the same.
 `model.json` in the bundle is the wall's stored model text as-is, UTF-8 without a byte order mark; its SHA-256 is over
