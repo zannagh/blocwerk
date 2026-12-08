@@ -28,11 +28,13 @@ internal static partial class ApiDocsData
             "{\n  \"savedIds\": { \"<clientId>\": \"<guid>\" },\n  \"retired\": [ { \"id\": \"<guid>\", \"name\": \"Edge Problem\" } ],\n  \"holds\": [ … ]\n}",
             PanelHoldNotes + " Per-key write limit. An update carries the hold's whole state, as the web editor sends it: colour, category, "
                 + "kickboard, material and hand type are written as sent (null clears); the outline, name and stack are kept when left out "
-                + "(resetToCircle, unstack). A move never flags boulders; markedChanged does. Every id must be a live hold of the panel, "
-                + "checked before anything is written (400), and may appear only once per list (400). Boulders that lose a deleted hold "
-                + "are retired and listed. The save is one journal batch (api:panel-holds.batch). Its steps are separate writes, as on "
-                + "the web: when one fails, the answer has that step's status (403, 404, 400, or 500 for an unexpected failure) with "
-                + "{ message, saved: { savedIds, updated, markedChanged, deleted, retired } }, what stays saved; retry only the rest, "
-                + "with the added holds' ids rewritten."),
+                + "(resetToCircle, unstack). A move never flags boulders; markedChanged does. Every updated and marked id must be a live hold "
+                + "of the panel, checked before anything is written (400), and an id may appear only once per list (400). Boulders "
+                + "that lose a deleted hold are retired and listed. The save is one journal batch (api:panel-holds.batch). Its steps "
+                + "are separate writes, as on the web: when one fails, the answer has that step's status (403, 404, 400, 409 while "
+                + "an earlier send still saves an added hold, or 500 for an unexpected failure) with { message, saved: { savedIds, "
+                + "updated, markedChanged, deleted, alreadyGone, retired } }, what stays saved. Resending the same batch is safe even "
+                + "when no answer came: every added hold needs a clientId, and a clientId already saved gets its saved id back "
+                + "instead of a second hold; a deleted id that is no live hold of the panel counts as done."),
     ];
 }
