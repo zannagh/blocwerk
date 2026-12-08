@@ -148,73 +148,31 @@ public partial class PanelOverlapStepper
         await ReportProgressAsync();
     }
 
-    private bool IsNewHoldTaken(Guid newHoldId, int exceptIndex)
-    {
-        for (var i = 0; i < _decisions.Length; i++)
-        {
-            if (i != exceptIndex && _decisions[i] is { } d && d.NewHoldId == newHoldId)
-            {
-                return true;
-            }
-        }
-
-        return _manualLinks.Any(l => l.NewHoldId == newHoldId);
-    }
+    private bool IsNewHoldTaken(Guid newHoldId, int exceptIndex) =>
+        OverlapConfirmAll.NewHoldTaken(_decisions, _manualLinks, newHoldId, exceptIndex);
 
     /// <summary>
     /// A neighbour hold is the same as at most one hold of the new photo: one link per hold and photo. The step at
     /// <paramref name="exceptIndex"/> (the one being decided) does not count.
     /// </summary>
-    private bool IsNeighbourHoldTaken(Guid neighbourHoldId, int exceptIndex = -1)
-    {
-        for (var i = 0; i < _decisions.Length; i++)
-        {
-            if (i != exceptIndex && _decisions[i] is { } d && d.NeighborHoldId == neighbourHoldId)
-            {
-                return true;
-            }
-        }
+    private bool IsNeighbourHoldTaken(Guid neighbourHoldId, int exceptIndex = -1) =>
+        OverlapConfirmAll.NeighbourHoldTaken(_decisions, _manualLinks, neighbourHoldId, exceptIndex);
 
-        return _manualLinks.Any(l => l.NeighborHoldId == neighbourHoldId);
-    }
-
+    /// <summary>
+    /// Confirms every sure match from here on whose holds are free (<see cref="OverlapConfirmAll"/>). Matches left out
+    /// because a hold is taken are said once, after saving what was confirmed, and the first is shown; the next press
+    /// finishes and leaves them unlinked.
+    /// </summary>
     private async Task ConfirmAllHighConfidence()
     {
-        var skipped = new List<int>();
-        for (var i = _index; i < _steps.Count; i++)
-        {
-            var p = _steps[i];
-            if (p.Confidence < HighConfidence || _decisions[i] is not null || _removed.Contains(p.HoldAId))
-            {
-                continue;
-            }
-
-            if (!IsNewHoldTaken(p.HoldBId, i) && !IsNeighbourHoldTaken(p.HoldAId, i))
-            {
-                _decisions[i] = new ConfirmedLink(p.HoldAId, p.HoldBId, Moved: false);
-                ClearUndecided(i);
-            }
-            else
-            {
-                skipped.Add(i);
-            }
-        }
-
-        // Say once which matches were left out because one of their holds is already linked, and show the first;
-        // pressing it again finishes and leaves them unlinked.
-        if (skipped.Count > 0 && !_takenSkipShown)
+        var (skipped, finished) = await OverlapConfirmAll.RunAsync(
+            _steps, _decisions, _manualLinks, _removed, _index, _takenSkipShown, ClearUndecided, ReportProgressAsync, Finish);
+        if (!finished)
         {
             _takenSkipShown = true;
             _index = skipped[0];
             _refocus = true;
-            _warning = ConfirmAllSkippedText(skipped.Count);
-            return;
+            _warning = OverlapConfirmAll.SkippedText(skipped.Count);
         }
-
-        await Finish();
     }
-
-    private static string ConfirmAllSkippedText(int count) =>
-        $"{count} match{(count == 1 ? " was" : "es were")} not confirmed: one of {(count == 1 ? "its" : "their")} holds is " +
-        "already linked to another hold — here is the first. Decide it, or press confirm all again to leave them unlinked.";
 }

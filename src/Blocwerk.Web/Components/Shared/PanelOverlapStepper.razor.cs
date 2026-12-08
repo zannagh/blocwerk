@@ -36,7 +36,7 @@ public partial class PanelOverlapStepper
     [Parameter] public EventCallback<PanelConfirmation> OnConfirm { get; set; }
     [Parameter] public EventCallback OnDiscard { get; set; }
 
-    private const double HighConfidence = 0.90;
+    private const double HighConfidence = OverlapConfirmAll.HighConfidence;
 
     // The neighbour-panel holds that carry a live boulder, for the boulder-first step order.
     private HashSet<Guid> _boulderHoldIds = [];
