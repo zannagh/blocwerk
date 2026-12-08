@@ -135,7 +135,7 @@ internal static class LookOverFixture
     public static async Task<Guid> AddOtherWallAsync(WallTestHarness h)
     {
         await using var db = h.CreateContext();
-        var wall = new Wall { Name = "Other", OwnerId = h.Owner.Id, CurrentGeneration = 1, UsesMultipleImages = true };
+        var wall = new Wall { Name = "Other", OwnerId = h.Owner.Id, CurrentGeneration = 1 };
         db.Walls.Add(wall);
         db.WallMembers.Add(new WallMember { WallId = wall.Id, UserId = h.Owner.Id, Role = WallRole.Admin });
         await db.SaveChangesAsync();

@@ -14,18 +14,6 @@ namespace Blocwerk.Core.Tests.ScanCarry;
 public class ScanUpdateFlowTests
 {
     [Fact]
-    public async Task AWallWhoseFormerSettingSaysPanels_TakesTheScanUpdate()
-    {
-        using var h = new WallTestHarness();
-        var w = await ScanUpdateWall.SeedAsync(h, mode: WallUpdateMode.Panels);
-
-        await w.StageAsync();
-
-        await using var db = h.CreateContext();
-        Assert.Single(await db.WallUpdateSessions.ToListAsync());
-    }
-
-    [Fact]
     public async Task AnotherModel_OrAPanelLeftOut_IsRefused()
     {
         using var h = new WallTestHarness();

@@ -46,8 +46,6 @@ Users: Id CreatedAt DeletedAt DisabledNotifications EmailVerified HomeWallId Pre
 WallCapturePhotos: CameraGroup ContentHash ContentType MarkersJson OriginalFileName StoredPath
 WallCaptures: CoverageJson DeclarationsJson Error FollowUpJson Notes PlacementCheckJson PlanJson ScaleReferenceJson SfmJobId SolveJobId SparsePointsStoredPath SplatJobId Stage TexturesJobId TimelineJson VideoFileName VideoFramesJson VideoStoredPath
 WallChanges: DataJson Kind
-WallEnhancementItems: Detail Note PriorState
-WallEnhancementRuns: CurrentStep Error OutcomeJson PanelGenerationsJson StepsJson
 WallFormerGuests:
 WallGeometryModels: Json Notes Source
 WallGeometrySplats: FrameJson LodLevelsJson MobileSha256 MobileStoredPath Sha256 StoredPath UncleanedStoredPath

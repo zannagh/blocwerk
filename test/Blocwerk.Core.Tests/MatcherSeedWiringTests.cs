@@ -93,7 +93,7 @@ public class MatcherSeedWiringTests
         var wall = new Wall
         {
             Name = "Seeded", OwnerId = h.Owner.Id, CurrentGeneration = 2, GlyphsEnabled = glyphs,
-            Photo = centrePhoto, PhotoContentType = "image/png", UsesMultipleImages = true,
+            Photo = centrePhoto, PhotoContentType = "image/png",
         };
         db.Walls.Add(wall);
         db.WallMembers.Add(new WallMember { WallId = wall.Id, UserId = h.Owner.Id, Role = WallRole.Admin });

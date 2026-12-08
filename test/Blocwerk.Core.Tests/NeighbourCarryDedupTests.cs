@@ -210,7 +210,7 @@ public class NeighbourCarryDedupTests
         var wall = new Wall
         {
             Name = "Attic", OwnerId = h.Owner.Id, CurrentGeneration = 2,
-            Photo = [1, 2, 3], PhotoContentType = "image/jpeg", UsesMultipleImages = true,
+            Photo = [1, 2, 3], PhotoContentType = "image/jpeg",
         };
         db.Walls.Add(wall);
         db.WallMembers.Add(new WallMember { WallId = wall.Id, UserId = h.Owner.Id, Role = WallRole.Admin });
@@ -283,7 +283,7 @@ public class NeighbourCarryDedupTests
         var wall = new Wall
         {
             Name = "Attic", OwnerId = h.Owner.Id, CurrentGeneration = 2,
-            Photo = [1, 2, 3], PhotoContentType = "image/jpeg", UsesMultipleImages = true,
+            Photo = [1, 2, 3], PhotoContentType = "image/jpeg",
         };
         db.Walls.Add(wall);
         db.WallMembers.Add(new WallMember { WallId = wall.Id, UserId = h.Owner.Id, Role = WallRole.Admin });

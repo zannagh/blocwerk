@@ -29,7 +29,6 @@ public class WallProjectionTests
         full.BorderPoints = [new ShapePoint { Dx = 1, Dy = 2 }];
         full.LastResetAt = DateTimeOffset.UtcNow;
         full.CurrentGeneration = 3;
-        full.UsesMultipleImages = true;
         full.UnderMaintenance = true;
         full.MaintenanceByUserId = Guid.NewGuid();
         full.AllowAnonymousKioskSetting = true;
