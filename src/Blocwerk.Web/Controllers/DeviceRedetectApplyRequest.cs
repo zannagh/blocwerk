@@ -7,8 +7,8 @@ namespace Blocwerk.Web.Controllers;
 public sealed class DeviceRedetectApplyRequest
 {
     /// <summary>
-    /// The keys of the accepted proposals. Left out: every shape update, new hold, merge and removal of the plan; splits,
-    /// stacks and offers for hand-made shapes are never applied unasked.
+    /// The keys of the accepted proposals; required (an empty list applies nothing), so the holds that changed since the
+    /// plan are always checked and their proposals dropped as stale.
     /// </summary>
     public IReadOnlyList<string>? Accepted { get; set; }
 }

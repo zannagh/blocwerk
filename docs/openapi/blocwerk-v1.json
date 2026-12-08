@@ -1349,7 +1349,7 @@
         "description": "The body of a re-detect apply.",
         "properties": {
           "accepted": {
-            "description": "The keys of the accepted proposals. Left out: every shape update, new hold, merge and removal of the plan; splits,\nstacks and offers for hand-made shapes are never applied unasked.",
+            "description": "The keys of the accepted proposals; required (an empty list applies nothing), so the holds that changed since the\nplan are always checked and their proposals dropped as stale.",
             "items": {
               "type": "string"
             },
@@ -9679,7 +9679,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/ApiErrorResponse"
                 }
               }
             },
@@ -9696,7 +9696,7 @@
             "description": "Too Many Requests"
           }
         },
-        "summary": "Starts a plan in the background and answers 202 with its id at once; poll `GET …/redetect/{planId}`. A plan the\ncaller started for this panel before is cancelled. 429 while the server's re-detects are all taken.",
+        "summary": "Starts a plan in the background and answers 202 with its id at once; poll `GET …/redetect/{planId}`. A plan the\ncaller started for this panel before is cancelled and this one takes its place. 404 for a panel that is not the\nwall's; 429 while the server's re-detects, or the caller's (one running, one waiting), are all taken.",
         "tags": [
           "DevicePanelRedetect"
         ]
@@ -9957,7 +9957,7 @@
             "description": "Conflict"
           }
         },
-        "summary": "Applies the accepted proposals of a ready plan (their keys; left out, what the service applies unasked) and forgets\nthe plan. Answers what was done; a proposal whose holds changed since is skipped and named in `stale`.",
+        "summary": "Applies the accepted proposals of a ready plan (their keys, required: 400 without them) and forgets the plan.\nAnswers what was done; a proposal whose holds changed since is skipped and named in `stale`. 404 when the panel\nis gone, 409 while another update holds the wall's holds.",
         "tags": [
           "DevicePanelRedetect"
         ]

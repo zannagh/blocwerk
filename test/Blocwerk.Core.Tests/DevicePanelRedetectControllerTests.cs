@@ -16,13 +16,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
+using static Blocwerk.Core.Tests.RedetectControllerKit;
+
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
 /// <c>/api/v1/walls/{w}/panels/{p}/redetect</c>: re-detect for the companion app without a long request. Starting answers
 /// 202 and the plan runs in the background as its starter (its own scope and cancellation); polling shows Running, Ready
-/// or Failed; apply takes a ready plan; discard and a newer plan cancel a running one; the server runs at most two
-/// detector runs and queues a few more, refusing the rest with 429.
+/// or Failed; apply takes a ready plan with its accepted keys; discard and a newer plan cancel a running one; the server
+/// runs at most two detector runs and queues a few more, one user one running and one waiting, refusing the rest with 429.
 /// </summary>
 public sealed class DevicePanelRedetectControllerTests
 {
@@ -52,7 +54,7 @@ public sealed class DevicePanelRedetectControllerTests
         var done = Value<PanelRedetectSummary>(await Controller(f, store, runner).Apply(
             f.Harness.WallId, f.PanelId, started.PlanId, new DeviceRedetectApplyRequest { Accepted = [newHold.Key] }, default), 200);
         Assert.Equal(1, done.NewHolds);
-        Refused(await Controller(f, store, runner).Apply(f.Harness.WallId, f.PanelId, started.PlanId, null, default), 404, DevicePanelRedetectController.PlanGone);
+        Refused(await Controller(f, store, runner).Apply(f.Harness.WallId, f.PanelId, started.PlanId, None, default), 404, DevicePanelRedetectController.PlanGone);
     }
 
     [Fact]
@@ -65,13 +67,13 @@ public sealed class DevicePanelRedetectControllerTests
         var planId = Value<DeviceRedetectStateResponse>(await Controller(f, store, runner).Start(f.Harness.WallId, f.PanelId, default), 202).PlanId;
         await planner.WaitForRunsAsync();
 
-        Refused(await Controller(f, store, runner).Apply(f.Harness.WallId, f.PanelId, planId, null, default), 409, DevicePanelRedetectController.NotReady);
+        Refused(await Controller(f, store, runner).Apply(f.Harness.WallId, f.PanelId, planId, None, default), 409, DevicePanelRedetectController.NotReady);
         planner.Runs[0].Run.SetException(new UserFacingException("Re-detect is turned off on this server."));
         await store.Find(planId, f.Harness.Owner.Id, f.Harness.WallId, f.PanelId)!.Done;
 
         var failed = Value<DeviceRedetectStateResponse>(await Controller(f, store, runner).Get(f.Harness.WallId, f.PanelId, planId, default), 200);
         Assert.Equal(("Failed", "Re-detect is turned off on this server."), (failed.State, failed.Message));
-        Refused(await Controller(f, store, runner).Apply(f.Harness.WallId, f.PanelId, planId, null, default), 409);
+        Refused(await Controller(f, store, runner).Apply(f.Harness.WallId, f.PanelId, planId, None, default), 409);
     }
 
     [Fact]
@@ -108,15 +110,21 @@ public sealed class DevicePanelRedetectControllerTests
         var first = Value<DeviceRedetectStateResponse>(await Controller(f, store, runner).Start(f.Harness.WallId, f.PanelId, default), 202).PlanId;
         await planner.WaitForRunsAsync();
         var second = Value<DeviceRedetectStateResponse>(await Controller(f, store, runner).Start(f.Harness.WallId, f.PanelId, default), 202).PlanId;
+        Assert.True(planner.Runs[0].Token.IsCancellationRequested);
+
+        // One run per user: the newer plan starts once the cancelled detection has ended (the detector takes no token).
+        planner.Runs[0].Run.SetCanceled(planner.Runs[0].Token);
         await planner.WaitForRunsAsync();
 
-        Assert.True(planner.Runs[0].Token.IsCancellationRequested);
         Assert.False(planner.Runs[1].Token.IsCancellationRequested);
         Refused(await Controller(f, store, runner).Get(f.Harness.WallId, f.PanelId, first, default), 404);
         Assert.Equal("Running", Value<DeviceRedetectStateResponse>(await Controller(f, store, runner).Get(f.Harness.WallId, f.PanelId, second, default), 200).State);
     }
 
-    /// <summary>Two detector runs at once and one waiting (in this test): a fourth is 429, and the waiting one runs when a slot frees.</summary>
+    /// <summary>
+    /// Two detector runs at once and one waiting (in this test), each user's own: a fourth user's plan is 429, and the
+    /// waiting one runs when a slot frees.
+    /// </summary>
     [Fact]
     public async Task TheServer_RunsTwoAtOnce_QueuesTheNext_AndRefusesBeyondTheQueue()
     {
@@ -125,20 +133,61 @@ public sealed class DevicePanelRedetectControllerTests
         var planner = new ControlledRedetectPlanner();
         var store = new RedetectPlanStore();
         var runner = new RedetectPlanRunner(store, planner, NullLogger<RedetectPlanRunner>.Instance, maxConcurrent: 2, maxQueued: 1);
-        var panels = new[] { f.PanelId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
 
         for (var i = 0; i < 3; i++)
         {
-            Value<DeviceRedetectStateResponse>(await Controller(f, store, runner).Start(f.Harness.WallId, panels[i], default), 202);
+            f.Harness.ActingUser = await f.Harness.AddMemberAsync($"admin{i}@test", WallRole.Admin);
+            Value<DeviceRedetectStateResponse>(await Controller(f, store, runner).Start(f.Harness.WallId, f.PanelId, default), 202);
         }
 
         await planner.WaitForRunsAsync(2);
-        Refused(await Controller(f, store, runner).Start(f.Harness.WallId, panels[3], default), 429, DevicePanelRedetectController.Busy);
+        f.Harness.ActingUser = await f.Harness.AddMemberAsync("admin3@test", WallRole.Admin);
+        Refused(await Controller(f, store, runner).Start(f.Harness.WallId, f.PanelId, default), 429, DevicePanelRedetectController.Busy);
         Assert.Equal(2, planner.Runs.Count); // the third waits for a slot
 
-        planner.Runs[0].Run.SetResult(ControlledRedetectPlanner.Empty(f.Harness.WallId, panels[0]));
+        planner.Runs[0].Run.SetResult(ControlledRedetectPlanner.Empty(f.Harness.WallId, f.PanelId));
         await planner.WaitForRunsAsync();
         Assert.Equal(3, planner.Runs.Count);
+    }
+
+    /// <summary>
+    /// One user has one plan running and one waiting, never both detector slots: a third panel is 429 for them while
+    /// another user still gets in, and starting a panel again takes over its slot instead of a new one.
+    /// </summary>
+    [Fact]
+    public async Task OneUser_RunsOneAtATime_WaitsWithOneMore_AndARepostTakesOverItsSlot()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var (second, third) = (await AddPanelAsync(f), await AddPanelAsync(f));
+        var planner = new ControlledRedetectPlanner();
+        var (store, runner) = Fake(planner);
+
+        Value<DeviceRedetectStateResponse>(await Controller(f, store, runner).Start(f.Harness.WallId, f.PanelId, default), 202);
+        Value<DeviceRedetectStateResponse>(await Controller(f, store, runner).Start(f.Harness.WallId, second, default), 202);
+        await planner.WaitForRunsAsync();
+        Refused(await Controller(f, store, runner).Start(f.Harness.WallId, third, default), 429, DevicePanelRedetectController.Busy);
+        Assert.Single(planner.Runs); // the second waits for the user's first, though a server slot is free
+
+        var replaced = Value<DeviceRedetectStateResponse>(await Controller(f, store, runner).Start(f.Harness.WallId, second, default), 202);
+        Assert.Equal("Running", replaced.State);
+
+        f.Harness.ActingUser = await f.Harness.AddMemberAsync("admin@test", WallRole.Admin);
+        Value<DeviceRedetectStateResponse>(await Controller(f, store, runner).Start(f.Harness.WallId, third, default), 202);
+        await planner.WaitForRunsAsync();
+        Assert.Equal(2, planner.Runs.Count);
+    }
+
+    [Fact]
+    public async Task APanelThatIsNotTheWalls_Gets404_AndNothingRuns()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var planner = new ControlledRedetectPlanner();
+        var (store, runner) = Fake(planner);
+
+        Refused(await Controller(f, store, runner).Start(f.Harness.WallId, Guid.NewGuid(), default), 404, DevicePanelRedetectController.PanelGone);
+        Assert.Empty(planner.Runs);
     }
 
     [Theory]
@@ -174,7 +223,7 @@ public sealed class DevicePanelRedetectControllerTests
     }
 
     [Fact]
-    public void TheStore_CancelsAReplacedPlan_ForgetsExpiredOnes_AndCapsTheTotal()
+    public void TheStore_CancelsAReplacedPlan_ForgetsExpiredOnes_AndCapsEachUserOnTheirOwn()
     {
         var clock = new VisitTestClock(DateTimeOffset.UtcNow);
         var store = new RedetectPlanStore(clock);
@@ -189,65 +238,16 @@ public sealed class DevicePanelRedetectControllerTests
         clock.Advance(RedetectPlanStore.Lifetime);
         Assert.Null(store.Find(second, user, wall, panel));
 
+        var other = store.Add(Guid.NewGuid(), wall, panel).Id;
         var kept = new List<Guid>();
-        for (var i = 0; i < RedetectPlanStore.MaxPlans + 5; i++)
+        for (var i = 0; i < RedetectPlanStore.MaxPlansPerUser + 5; i++)
         {
             clock.Advance(TimeSpan.FromMilliseconds(1));
-            kept.Add(store.Add(Guid.NewGuid(), wall, panel).Id);
+            kept.Add(store.Add(user, wall, Guid.NewGuid()).Id);
         }
 
-        Assert.Equal(RedetectPlanStore.MaxPlans, kept.Count(store.Contains));
-        Assert.All(kept.Take(5), id => Assert.False(store.Contains(id))); // the oldest went first
+        Assert.Equal(RedetectPlanStore.MaxPlansPerUser, kept.Count(store.Contains));
+        Assert.All(kept.Take(5), id => Assert.False(store.Contains(id))); // the user's oldest went first
+        Assert.True(store.Contains(other)); // another user's plan stays
     }
-
-    private static (RedetectPlanStore Store, RedetectPlanRunner Runner) Fake(IRedetectPlanner planner)
-    {
-        var store = new RedetectPlanStore();
-        return (store, new RedetectPlanRunner(store, planner, NullLogger<RedetectPlanRunner>.Instance));
-    }
-
-    /// <summary>The production planner over the harness's database and stub detector, in a scope of its own.</summary>
-    private static (RedetectPlanStore Store, RedetectPlanRunner Runner) Real(PanelCropFixture f)
-    {
-        var services = new ServiceCollection()
-            .AddLogging()
-            .AddSingleton<IDbContextFactory<BlocwerkDbContext>>(f.Harness.DbContextFactory)
-            .AddSingleton(f.Harness.HoldDetection)
-            .AddSingleton(new HoldSamenessOptions())
-            .BuildServiceProvider();
-        return Fake(new ScopedRedetectPlanner(services.GetRequiredService<IServiceScopeFactory>()));
-    }
-
-    private static T Value<T>(IActionResult result, int status)
-    {
-        var answer = Assert.IsAssignableFrom<ObjectResult>(result);
-        Assert.Equal(status, answer.StatusCode ?? 200);
-        return Assert.IsType<T>(answer.Value);
-    }
-
-    private static void Refused(IActionResult? result, int status, string? message = null)
-    {
-        var refused = Assert.IsAssignableFrom<ObjectResult>(result);
-        Assert.Equal(status, refused.StatusCode);
-        var error = Assert.IsType<ApiErrorResponse>(refused.Value);
-        if (message is not null)
-        {
-            Assert.Equal(message, error.Message);
-        }
-    }
-
-    private static async Task<User> OutsiderAsync(WallTestHarness h)
-    {
-        await using var db = h.CreateContext();
-        var user = new User { Identifier = "outsider@test", DisplayName = "Outsider" };
-        db.Users.Add(user);
-        await db.SaveChangesAsync();
-        return user;
-    }
-
-    private static DevicePanelRedetectController Controller(PanelCropFixture f, RedetectPlanStore store, RedetectPlanRunner runner) =>
-        new(RedetectRun.Service(f.Harness), runner, store, f.Harness.DbContextFactory, f.Harness.CurrentUser)
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = DeviceKeyTestPrincipals.Device() } },
-        };
 }

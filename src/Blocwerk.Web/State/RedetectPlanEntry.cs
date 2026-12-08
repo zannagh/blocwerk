@@ -12,6 +12,7 @@ namespace Blocwerk.Web.State;
 public sealed class RedetectPlanEntry(Guid userId, Guid wallId, Guid panelId, DateTimeOffset expiresAt)
 {
     private readonly TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int holdsSlot = 1;
 
     /// <summary>The user who asked for it; nobody else sees it.</summary>
     public Guid UserId { get; } = userId;
@@ -46,6 +47,12 @@ public sealed class RedetectPlanEntry(Guid userId, Guid wallId, Guid panelId, Da
         (Plan, ExpiresAt) = (plan, expiresAt);
         done.TrySetResult();
     }
+
+    /// <summary>
+    /// Gives up the plan's admission slot (<see cref="RedetectPlanRunner"/>) once: true the first time, when the run ends or
+    /// a newer plan for the same panel takes the slot over; false after that.
+    /// </summary>
+    public bool ReleaseSlot() => Interlocked.Exchange(ref holdsSlot, 0) == 1;
 
     /// <summary>The run failed, or was cancelled.</summary>
     public void Fail(string message)
