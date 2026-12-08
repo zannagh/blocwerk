@@ -204,6 +204,9 @@ window.wallCarousel = {
             timer: 0,
             reported: -1,
             pointers: 0,
+            // A finger on the glass. Not the pointer count: once the browser takes a touch over to pan the
+            // track it sends pointercancel, while the finger is still down.
+            touching: false,
             // The page the track is CONSIDERED to be on, tracked forward through every move
             // instead of being re-derived from scrollLeft. It exists for one reason: a width
             // change (rotation, or any resize) leaves scrollLeft pointing at a different page
@@ -228,7 +231,7 @@ window.wallCarousel = {
                 state.timer = 0;
             }
             // A gesture is in progress: the user's finger decides where this lands, not a timer.
-            if (state.pointers > 0) {
+            if (state.disposed || state.pointers > 0 || state.touching) {
                 return;
             }
             state.timer = setTimeout(state.settle, idleMs);
@@ -263,7 +266,7 @@ window.wallCarousel = {
             }
             // A settle raised while the finger is still down (a stray scrollend during a gesture)
             // must not move anything either; the release re-arms it.
-            if (state.pointers > 0) {
+            if (state.pointers > 0 || state.touching) {
                 return;
             }
             // A re-snap restores the remembered page; everything else measures where the track
@@ -322,7 +325,7 @@ window.wallCarousel = {
                 return;
             }
             state.width = width;
-            if (state.pointers > 0) {
+            if (state.pointers > 0 || state.touching) {
                 // Mid-swipe: keep the page the finger had reached rather than the one it started on.
                 const count = el.children ? el.children.length : 1;
                 state.page = Math.min(Math.max(0, count - 1), Math.max(0, Math.round(state.frac)));
@@ -386,6 +389,23 @@ window.wallCarousel = {
             this.releaseNearest(el);
             state.arm();
         };
+        // Lifted is heard on the touched node itself, which still gets it after a re-render removed it.
+        state.onTouchStart = (e) => {
+            state.touching = true;
+            clearTimeout(state.timer);
+            const lift = (end) => {
+                if (end.touches.length > 0) {
+                    return;
+                }
+                e.target.removeEventListener('touchend', lift);
+                e.target.removeEventListener('touchcancel', lift);
+                state.touching = false;
+                state.arm();
+            };
+            e.target.addEventListener('touchend', lift, { passive: true });
+            e.target.addEventListener('touchcancel', lift, { passive: true });
+        };
+        el.addEventListener('touchstart', state.onTouchStart, { passive: true });
         el.addEventListener('scroll', state.onScroll, { passive: true });
         // NOT passive: a horizontally dominant wheel is cancelled and paged by hand (see onWheel).
         el.addEventListener('wheel', state.onWheel, { passive: false });
@@ -477,6 +497,7 @@ window.wallCarousel = {
         // Called for a width change, which ends any gesture (see onWidthChange): a finger count that
         // is still above zero here is a touch the browser dropped, not one still on the glass.
         state.pointers = 0;
+        state.touching = false;
         state.page = Math.min(count - 1, Math.max(0, state.page));
         state.resnapping = true;
         state.swiped = false;
@@ -533,6 +554,7 @@ window.wallCarousel = {
         if (!state) {
             return;
         }
+        state.disposed = true;
         if (state.timer) {
             clearTimeout(state.timer);
         }
@@ -546,6 +568,7 @@ window.wallCarousel = {
         if (state.resizeObserver) {
             state.resizeObserver.disconnect();
         }
+        el.removeEventListener('touchstart', state.onTouchStart);
         el.removeEventListener('scroll', state.onScroll);
         el.removeEventListener('wheel', state.onWheel);
         el.removeEventListener('pointerdown', state.onPointerDown);
