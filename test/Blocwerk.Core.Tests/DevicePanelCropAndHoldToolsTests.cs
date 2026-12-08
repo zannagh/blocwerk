@@ -9,6 +9,7 @@ using Blocwerk.Core.Services.PanelCrop;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests;
 
@@ -25,7 +26,7 @@ public sealed class DevicePanelCropAndHoldToolsTests
         using var f = new PanelCropFixture();
         await f.SeedAsync();
         var crop = Crop(f);
-        var keepCentre = new DevicePanelCropRequest { Left = 0.3, Top = 0.3, Width = 0.4, Height = 0.4 };
+        var keepCentre = new DevicePanelCropRequest { Left = 0.3, Top = 0.3, Width = 0.4, Height = 0.4, PhotoRevision = 0 };
 
         Assert.False(Ok(await crop.Get(f.Harness.WallId, f.PanelId, default)).IsCropped);
         var preview = Ok(await crop.Preview(f.Harness.WallId, f.PanelId, keepCentre, default));
@@ -33,8 +34,13 @@ public sealed class DevicePanelCropAndHoldToolsTests
 
         Assert.False(Ok(await crop.Crop(f.Harness.WallId, f.PanelId, keepCentre, default)).Applied);
         keepCentre.ConfirmRemovals = true;
-        Assert.True(Ok(await crop.Crop(f.Harness.WallId, f.PanelId, keepCentre, default)).Applied);
+        var cropped = Ok(await crop.Crop(f.Harness.WallId, f.PanelId, keepCentre, default));
+        Assert.True(cropped.Applied);
         Assert.True(Ok(await crop.Get(f.Harness.WallId, f.PanelId, default)).IsCropped);
+
+        // The same rectangle again was drawn on the photo before this crop: stale, refused, nothing written.
+        Refused((await crop.Crop(f.Harness.WallId, f.PanelId, keepCentre, default)).Result, 409, DevicePanelCropController.StaleRevision);
+        Assert.Equal(cropped.PhotoRevision, Ok(await crop.Get(f.Harness.WallId, f.PanelId, default)).PhotoRevision);
 
         Assert.True(Ok(await crop.Undo(f.Harness.WallId, f.PanelId, default)).Applied);
         Refused((await crop.Undo(f.Harness.WallId, f.PanelId, default)).Result, 409, "This panel photo is not cropped.");
@@ -49,7 +55,7 @@ public sealed class DevicePanelCropAndHoldToolsTests
         using var f = new PanelCropFixture();
         await f.SeedAsync();
         f.Harness.ActingUser = await f.Harness.AddMemberAsync($"{role}@test", role);
-        var body = new DevicePanelCropRequest { Left = 0.1, Top = 0.1, Width = 0.8, Height = 0.8, ConfirmRemovals = true };
+        var body = new DevicePanelCropRequest { Left = 0.1, Top = 0.1, Width = 0.8, Height = 0.8, ConfirmRemovals = true, PhotoRevision = 0 };
 
         Refused((await Crop(f).Get(f.Harness.WallId, f.PanelId, default)).Result, 403);
         Refused((await Crop(f).Crop(f.Harness.WallId, f.PanelId, body, default)).Result, 403);
@@ -64,9 +70,39 @@ public sealed class DevicePanelCropAndHoldToolsTests
 
         Refused((await Crop(f).Get(f.Harness.WallId, Guid.NewGuid(), default)).Result, 404, DevicePanelCropController.PanelNotFound);
         Refused((await Crop(f).Preview(f.Harness.WallId, f.PanelId, new DevicePanelCropRequest { Left = 0.1 }, default)).Result, 400);
-        Refused((await Crop(f).Preview(f.Harness.WallId, f.PanelId, new DevicePanelCropRequest { Left = 0.9, Top = 0, Width = 0.5, Height = 1 }, default)).Result, 400);
+        Refused(
+            (await Crop(f).Preview(f.Harness.WallId, f.PanelId, new DevicePanelCropRequest { Left = 0.9, Top = 0, Width = 0.5, Height = 1 }, default)).Result,
+            400,
+            DevicePanelCropController.BadRectangle);
+        Refused(
+            (await Crop(f).Crop(f.Harness.WallId, f.PanelId, new DevicePanelCropRequest { Left = 0.1, Top = 0.1, Width = 0.8, Height = 0.8 }, default)).Result,
+            400,
+            DevicePanelCropRequest.CropShape);
+        Refused(
+            (await Crop(f).Crop(f.Harness.WallId, Guid.NewGuid(), new DevicePanelCropRequest { Left = 0.1, Top = 0.1, Width = 0.8, Height = 0.8, PhotoRevision = 0 }, default)).Result,
+            404,
+            DevicePanelCropController.PanelNotFound);
         f.Harness.ActingUser = await OutsiderAsync(f.Harness);
         Assert.IsType<NotFoundResult>((await Crop(f).Get(f.Harness.WallId, f.PanelId, default)).Result);
+    }
+
+    [Fact]
+    public async Task AnUnreadablePhoto_IsA409_AndTheServicesOtherFailuresAre4xx_WithFixedMessages()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        await using (var db = f.Harness.CreateContext())
+        {
+            await db.WallPanels.Where(p => p.Id == f.PanelId).ExecuteUpdateAsync(u => u.SetProperty(p => p.Photo, new byte[] { 1, 2, 3 }));
+        }
+
+        var body = new DevicePanelCropRequest { Left = 0.1, Top = 0.1, Width = 0.8, Height = 0.8, PhotoRevision = 0, ConfirmRemovals = true };
+        Refused((await Crop(f).Preview(f.Harness.WallId, f.PanelId, body, default)).Result, 409, DevicePanelCropController.Unreadable);
+        Refused((await Crop(f).Crop(f.Harness.WallId, f.PanelId, body, default)).Result, 409, DevicePanelCropController.Unreadable);
+        Assert.Equal(
+            (StatusCodes.Status400BadRequest, DevicePanelCropController.BadRectangle),
+            DevicePanelCropController.Refusals["The crop rectangle does not fit the photo."]);
+        Assert.All(DevicePanelCropController.Refusals.Values, r => Assert.InRange(r.Status, 400, 499));
     }
 
     [Theory]

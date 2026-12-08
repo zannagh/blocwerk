@@ -11,6 +11,13 @@ public sealed class DevicePanelCropRequest
     /// <summary>The refusal for a body without its rectangle.</summary>
     public const string Shape = "Send left, top, width and height (0..1 of the photo as shown now).";
 
+    /// <summary>The refusal for a crop without its rectangle or the photo revision it was drawn on.</summary>
+    public const string CropShape =
+        "Send left, top, width and height (0..1 of the photo as shown now) and photoRevision (from GET …/crop) the crop was drawn on.";
+
+    /// <summary>For the crop: the panel's photo revision (<c>GET …/crop</c>) the rectangle was drawn on.</summary>
+    public int? PhotoRevision { get; set; }
+
     /// <summary>The crop's left edge.</summary>
     public double? Left { get; set; }
 
