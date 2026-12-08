@@ -124,11 +124,13 @@ public sealed partial class WallScanService
 
     /// <summary>
     /// A re-sent file of a committed scan: answered from its folder (every file there is verified), 409 when the scan
-    /// has no such file.
+    /// has no such file, or once retention began removing its raw files (a file still there may be gone a moment later).
     /// </summary>
     private ScanFileState Committed(Guid scanId, string name)
     {
-        var file = ScanFileNames.KindOf(name) == ScanFileKind.Invalid ? null : new FileInfo(storage.FilePath(scanId, name));
+        var file = ScanFileNames.KindOf(name) == ScanFileKind.Invalid || (storage.HasFolder && ScanRawFiles.IsGone(storage, scanId))
+            ? null
+            : new FileInfo(storage.FilePath(scanId, name));
         return file is { Exists: true }
             ? new ScanFileState(scanId, name, file.Length)
             : throw new ScanUploadException(ScanUploadException.Conflict, "This scan is no longer taking files.");
