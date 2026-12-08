@@ -69,6 +69,21 @@ public class LinkedHoldWinnerServiceTests
     }
 
     [Fact]
+    public async Task OnePanelWall_ReportsAStoredCell_AndCanClearIt()
+    {
+        using var f = await LinkedHoldSyncFixture.CreateAsync();
+        await f.AddPanelAsync(0, 0);
+        await f.SetWinnerPanelAsync(1, 0);
+        var service = f.WinnerService();
+        Assert.True((await service.GetAsync(f.WallId)).IsStored);
+
+        await service.SetAsync(f.WallId, null);
+
+        Assert.False((await service.GetAsync(f.WallId)).IsStored);
+        Assert.Null((await f.GetWallAsync()).WinnerCell());
+    }
+
+    [Fact]
     public async Task Set_RefusesACellWithoutAPanel()
     {
         using var f = await TwoPanelsAsync();

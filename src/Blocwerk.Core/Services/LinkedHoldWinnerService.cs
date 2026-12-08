@@ -20,20 +20,23 @@ public sealed class LinkedHoldWinnerService(
     /// <inheritdoc/>
     public async Task<LinkedHoldWinnerSetting> GetAsync(Guid wallId, CancellationToken ct = default)
     {
-        await using var db = await OpenForAdminAsync(wallId, ct);
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        await EnsureAllowedAsync(db, wallId, ct);
         var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking().FirstAsync(w => w.Id == wallId, ct);
         var cells = await LiveCellsAsync(db, wallId, ct);
         var chosen = wall.WinnerCell() is { } c && cells.Contains(c) ? c : ((int Col, int Row)?)null;
         return new LinkedHoldWinnerSetting(
             cells.Select((p, i) => new LinkedHoldPanelOption(p.Col, p.Row, i + 1)).ToList(),
             chosen,
-            LinkedHoldSync.ResolveWinnerCell(null, cells));
+            LinkedHoldSync.ResolveWinnerCell(null, cells),
+            wall.WinnerCell() is not null);
     }
 
     /// <inheritdoc/>
     public async Task SetAsync(Guid wallId, (int Col, int Row)? cell, CancellationToken ct = default)
     {
-        await using var db = await OpenForAdminAsync(wallId, ct);
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        await EnsureAllowedAsync(db, wallId, ct);
         if (cell is { } c && !(await LiveCellsAsync(db, wallId, ct)).Contains(c))
         {
             throw new UserFacingException("That panel is not part of this wall.");
@@ -58,21 +61,11 @@ public sealed class LinkedHoldWinnerService(
         .ThenBy(p => p.Col)
         .ToList();
 
-    private async Task<BlocwerkDbContext> OpenForAdminAsync(Guid wallId, CancellationToken ct)
+    private async Task EnsureAllowedAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
         var user = await currentUserService.GetCurrentUserAsync();
-        var db = await dbContextFactory.CreateDbContextAsync(ct);
-        try
-        {
-            db.CurrentUserId = user.Id;
-            KioskGuard.EnsureNotKiosk(kioskContext, db, Action);
-            await WallAdminGuard.EnsureWallAdminAsync(db, wallId, user.Id, ct);
-            return db;
-        }
-        catch
-        {
-            await db.DisposeAsync();
-            throw;
-        }
+        db.CurrentUserId = user.Id;
+        KioskGuard.EnsureNotKiosk(kioskContext, db, Action);
+        await WallAdminGuard.EnsureWallAdminAsync(db, wallId, user.Id, ct);
     }
 }
