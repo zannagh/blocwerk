@@ -40,7 +40,7 @@ case "$args" in
     code=$(answer flush_code)
     if [ "$code" = 200 ]; then printf '{"sessions":1,"savedOnServer":1}\n200'; else printf '\n%s' "$code"; fi ;;
   run*announce) echo announce >> "$AUTODEPLOY_DIR/calls"; exit 0 ;;
-  run*update-soon) echo update-soon >> "$AUTODEPLOY_DIR/calls"; exit 0 ;;
+  run*update-soon) echo update-soon >> "$AUTODEPLOY_DIR/calls"; [ -e "$f/update_soon_fails" ] && exit 22; exit 0 ;;
   *) exit 1 ;;
 esac
 FAKE
@@ -72,6 +72,7 @@ scenario() {
   local dir=$WORK/$name
   mkdir -p "$dir/fake"
   [ -z "${HOLD_APP_LOCK:-}" ] || touch "$dir/fake/app_lock_held"
+  [ -z "${SOON_FAILS:-}" ] || touch "$dir/fake/update_soon_fails"
   printf 'BLOCWERK_DEPLOY_API_KEY=bwk_test\n' > "$dir/.env"
   printf '%s' "$ready" > "$dir/fake/ready"
   printf '%s' "$eta" > "$dir/fake/eta"
@@ -108,6 +109,9 @@ scenario present-edit-long  busy   7200   200    1000      "calls=[update-soon] 
 scenario safety-cap-forces  busy   7200   200    1440      "calls=[update-soon announce flush up] deferrals=none"
 # A newer image while deferred keeps the count (8df10aa): target differs, count goes on.
 scenario new-image-keeps    busy   0      200    12        "calls=[update-soon] deferrals=13"
+# The update-soon notice is best effort: a refused or failed POST changes neither the wait nor the deploy.
+SOON_FAILS=1 scenario soon-fails-still-waits busy 0 200 3 "calls=[update-soon] deferrals=4" "update-soon notice failed"
+SOON_FAILS=1 scenario soon-fails-cap-deploys busy 0 200 30 "calls=[update-soon announce flush up] deferrals=none" "update-soon notice failed"
 
 # Another run holds the app lock (a slow deploy still announcing or flushing): this run does nothing at all,
 # not even a deferral count, and leaves the deploy to the run that holds the lock.

@@ -1,9 +1,11 @@
 @rendermode InteractiveServer
 @implements IDisposable
+@using Blocwerk.Web.Maintenance
+@using Blocwerk.Web.State
 @inject IMaintenanceAnnouncer Announcer
 @inject IJSRuntime JS
-@inject Blocwerk.Web.Maintenance.UpdateSoonNotice UpdateSoon
-@inject Blocwerk.Web.State.CircuitEditFlush EditFlush
+@inject UpdateSoonNotice UpdateSoon
+@inject CircuitEditFlush EditFlush
 
 @*
     The push half of the "server is updating" notice.
@@ -57,16 +59,22 @@
         }
     }
 
-    /// <summary>Saves this circuit's open editors (the same handlers the pre-deploy flush runs).</summary>
-    /// <returns>How many editors had something to save and saved it, on the server or on the device.</returns>
+    /// <summary>
+    /// Saves this circuit's open editors (the same handlers the pre-deploy flush runs). Each editor whose state was kept
+    /// stops holding the deploy gate once the save time has come; one that could not save keeps holding it.
+    /// </summary>
+    /// <returns>What was saved, kept on the device, and not saved, for the page to say so.</returns>
     [JSInvokable]
-    public async Task<int> SaveNow()
+    public async Task<UpdateSoonSaveReport> SaveNow()
     {
         var outcomes = await EditFlush.RunAsync();
-        return outcomes.Count(o => o is Blocwerk.Web.State.EditFlushOutcome.SavedOnServer or Blocwerk.Web.State.EditFlushOutcome.KeptOnDevice);
+        return new UpdateSoonSaveReport(
+            outcomes.Count(o => o == EditFlushOutcome.SavedOnServer),
+            outcomes.Count(o => o == EditFlushOutcome.KeptOnDevice),
+            outcomes.Count(o => o == EditFlushOutcome.NotSaved));
     }
 
-    private void OnUpdateSoon(Blocwerk.Web.Maintenance.UpdateSoon soon)
+    private void OnUpdateSoon(UpdateSoon soon)
     {
         if (UpdateSoon.SaveInSeconds() is { } saveIn)
         {

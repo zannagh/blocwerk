@@ -25,8 +25,9 @@ test('the notice shows at once, and at its save time an open boulder create save
     await expect(page).toHaveURL(new RegExp(`/walls/${wall}/boulders/create`));
 
     await expect(page).toHaveURL(new RegExp(`/walls/${wall}/boulders/[0-9a-f-]{36}$`), { timeout: 40000 });
-    await expect(page.getByText('Saved before the update').first()).toBeVisible();
-    await expect.poll(() => page.evaluate(() => window.bwUpdateSoon.saved())).toBe(true);
+    // The URL changes before the draft's page has loaded over enhanced navigation; on a busy runner that takes a while.
+    await expect(page.getByRole('heading', { name: 'Saved before the update' })).toBeVisible({ timeout: 30000 });
+    await expect.poll(() => page.evaluate(() => window.bwUpdateSoon.report())).toEqual({ saved: 1, keptOnDevice: 0, notSaved: 0 });
     await page.screenshot({ path: test.info().outputPath('update-soon-saved.png') });
 });
 

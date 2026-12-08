@@ -42,7 +42,8 @@ public partial class BoulderDetail
             _flushRegistration ??= EditFlush.Register(
                 InvokeAsync,
                 FlushForDeployAsync,
-                () => new EditFlushTarget("inline grade proposal", WallId, _currentUserId == Guid.Empty ? null : _currentUserId));
+                () => new EditFlushTarget("inline grade proposal", WallId, _currentUserId == Guid.Empty ? null : _currentUserId),
+                () => _editLease);
         }
         else if (_flushRegistration is not null)
         {

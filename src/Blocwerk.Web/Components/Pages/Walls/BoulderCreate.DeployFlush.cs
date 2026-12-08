@@ -45,7 +45,8 @@ public partial class BoulderCreate
     {
         _pristineSnapshot = SnapshotJson;
         _flushRegistration ??= EditFlush.Register(
-            InvokeAsync, FlushForDeployAsync, () => new EditFlushTarget("boulder create", WallId, _flushUserId));
+            InvokeAsync, FlushForDeployAsync, () => new EditFlushTarget("boulder create", WallId, _flushUserId),
+            () => _editLease);
     }
 
     private async Task<EditFlushOutcome> FlushForDeployAsync()

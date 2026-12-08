@@ -44,7 +44,8 @@ public partial class BoulderRevise
         _pristineSnapshot = SnapshotJson;
         _restoreChecked = false;
         _flushRegistration ??= EditFlush.Register(
-            InvokeAsync, FlushForDeployAsync, () => new EditFlushTarget("boulder revise", WallId, _flushUserId));
+            InvokeAsync, FlushForDeployAsync, () => new EditFlushTarget("boulder revise", WallId, _flushUserId),
+            () => _editLease);
     }
 
     private void DisarmDeployFlush()

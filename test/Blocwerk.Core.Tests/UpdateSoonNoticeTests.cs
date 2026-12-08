@@ -6,14 +6,15 @@ using Blocwerk.Web.HealthChecks;
 using Blocwerk.Web.Maintenance;
 using Blocwerk.Web.State;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// "Blocwerk is updating soon": the deploy raises it while the busy gate holds it back; three minutes after the first
-/// notice open edits save themselves and stop holding the gate, so the deploy goes ahead.
+/// "Blocwerk is updating soon": the deploy raises it while open editors hold the busy gate; three minutes after the
+/// first notice each page saves its editors, and an editor whose save kept its state stops holding the gate.
 /// </summary>
 public class UpdateSoonNoticeTests
 {
@@ -58,47 +59,140 @@ public class UpdateSoonNoticeTests
         Assert.Equal(clock.GetUtcNow() + UpdateSoonNotice.SaveAfter, next.SaveAt);
     }
 
-    [Fact]
-    public async Task OnceTheSaveTimeHasCome_AnOpenEditorNoLongerHoldsTheGate_ButBackgroundWorkStillDoes()
+    /// <summary>The save reported its state kept: once due, that editor's lease no longer holds the deploy.</summary>
+    [Theory]
+    [InlineData(EditFlushOutcome.SavedOnServer)]
+    [InlineData(EditFlushOutcome.KeptOnDevice)]
+    [InlineData(EditFlushOutcome.NothingToSave)]
+    public async Task AnEditorWhoseSaveKeptItsState_StopsHoldingTheGate_OnceTheSaveIsDue(EditFlushOutcome outcome)
     {
-        var now = DateTimeOffset.UtcNow;
-        var registry = new EditActivityRegistry();
-        var options = EditDeployGatePresenceTests.WithCutoffFarFrom(now);
-        var activity = new CircuitEditActivity(registry);
-        activity.BeginWallEdit(Guid.NewGuid(), userId: null, now);
-        activity.RecordActivity(now);
+        using var world = new GateWorld();
+        world.OpenEditorWithSave(outcome);
 
-        var clock = new MutableTestClock(now);
-        var notice = new UpdateSoonNotice(clock);
-        var check = new BusyHealthCheck(registry, Options.Create(options), notice);
+        await world.SaveAsync();
+        Assert.Equal(HealthStatus.Degraded, await world.GateAsync());
 
-        notice.Raise();
-        Assert.Equal(HealthStatus.Degraded, (await check.CheckHealthAsync(new HealthCheckContext())).Status);
-
-        clock.Advance(UpdateSoonNotice.SaveAfter);
-        var released = await check.CheckHealthAsync(new HealthCheckContext());
-        Assert.Equal(HealthStatus.Healthy, released.Status);
-        Assert.True((bool)released.Data["editsReleasedForUpdate"]);
-
-        using var job = registry.Acquire(EditKind.Maintenance, null, null);
-        Assert.Equal(HealthStatus.Degraded, (await check.CheckHealthAsync(new HealthCheckContext())).Status);
+        world.Clock.Advance(UpdateSoonNotice.SaveAfter);
+        Assert.Equal(HealthStatus.Healthy, await world.GateAsync());
     }
 
     [Fact]
-    public void WhileAnUpdateIsNoticed_TheBusyEtaIsTheSaveTime_NotTheEditorsCutoff()
+    public async Task AnEditorWhoseSaveFailed_KeepsHoldingTheGate_AfterTheSaveTime()
     {
-        var now = DateTimeOffset.UtcNow;
-        var registry = new EditActivityRegistry();
-        var options = Options.Create(EditDeployGatePresenceTests.WithCutoffFarFrom(now));
-        var activity = new CircuitEditActivity(registry);
-        activity.BeginWallEdit(Guid.NewGuid(), userId: null, now);
-        activity.RecordActivity(now);
+        using var world = new GateWorld();
+        world.OpenEditorWithSave(EditFlushOutcome.NotSaved);
+
+        world.Clock.Advance(UpdateSoonNotice.SaveAfter);
+        await world.SaveAsync();
+
+        Assert.Equal(HealthStatus.Degraded, await world.GateAsync());
+    }
+
+    /// <summary>A lease no save handler names (the big wall update) is never released early.</summary>
+    [Fact]
+    public async Task AnEditorWithoutASaveHandler_KeepsHoldingTheGate_AfterTheSaveTime()
+    {
+        using var world = new GateWorld();
+        world.Activity.BeginWallEdit(Guid.NewGuid(), userId: null, world.Now);
+        world.Activity.RecordActivity(world.Now);
+        world.OpenEditorWithSave(EditFlushOutcome.SavedOnServer);
+
+        world.Clock.Advance(UpdateSoonNotice.SaveAfter);
+        await world.SaveAsync();
+
+        Assert.Equal(HealthStatus.Degraded, await world.GateAsync());
+    }
+
+    [Fact]
+    public async Task BackgroundWorkStillHoldsTheGate_AfterTheEditorsSaved()
+    {
+        using var world = new GateWorld();
+        world.OpenEditorWithSave(EditFlushOutcome.SavedOnServer);
+        world.Clock.Advance(UpdateSoonNotice.SaveAfter);
+        await world.SaveAsync();
+
+        using var job = world.Registry.Acquire(EditKind.Maintenance, null, null);
+        Assert.Equal(HealthStatus.Degraded, await world.GateAsync());
+    }
+
+    [Fact]
+    public async Task TheBusyEta_DropsAnEditorOnlyOnceItSaved()
+    {
+        using var world = new GateWorld();
+        world.OpenEditorWithSave(EditFlushOutcome.SavedOnServer);
         var board = new DeployBusyEtaBoard();
-        var notice = new UpdateSoonNotice(new MutableTestClock(now));
+        var options = Options.Create(world.Options);
 
-        Assert.True(BusyEta.SecondsLeft(board, registry, options, now, notice) > 3600);
+        Assert.True(BusyEta.SecondsLeft(board, world.Registry, options, world.Now, world.Notice) > 3600);
 
-        notice.Raise();
-        Assert.Equal(180, BusyEta.SecondsLeft(board, registry, options, now, notice));
+        world.Clock.Advance(UpdateSoonNotice.SaveAfter);
+        await world.SaveAsync();
+        Assert.Equal(0, BusyEta.SecondsLeft(board, world.Registry, options, world.Now, world.Notice));
+    }
+
+    [Fact]
+    public void TheNotice_IsRaisedOnlyWhileEditorsHoldTheGate_AndBackgroundWorkIsDoneOrAboutToBe()
+    {
+        var now = Start;
+        var options = new EditPresenceOptions { CutoffTimeZone = "UTC", CutoffTimeOfDay = TimeSpan.FromHours(23) };
+        var editor = new EditActivityEntry(EditKind.BoulderCreate, Guid.NewGuid(), null, now, now, now);
+        var job = new EditActivityEntry(EditKind.Maintenance, null, null, now, now, now);
+
+        Assert.NotNull(UpdateSoonPolicy.WhyNot([], now, options, 0));
+        Assert.NotNull(UpdateSoonPolicy.WhyNot([job], now, options, 60));
+        Assert.Null(UpdateSoonPolicy.WhyNot([editor], now, options, 0));
+        Assert.NotNull(UpdateSoonPolicy.WhyNot([editor, job], now, options, 0));
+        Assert.NotNull(UpdateSoonPolicy.WhyNot([editor, job], now, options, 3 * 3600));
+        Assert.Null(UpdateSoonPolicy.WhyNot([editor, job], now, options, 240));
+    }
+
+    /// <summary>One open editor with a save handler, the gate's health check and the notice, all on the real clock.</summary>
+    private sealed class GateWorld : IDisposable
+    {
+        public GateWorld()
+        {
+            Now = DateTimeOffset.UtcNow;
+            Options = EditDeployGatePresenceTests.WithCutoffFarFrom(Now);
+            Clock = new MutableTestClock(Now);
+            Notice = new UpdateSoonNotice(Clock);
+            Activity = new CircuitEditActivity(Registry);
+            Flush = new CircuitEditFlush(Hub, registry: Registry);
+            Notice.Raise();
+        }
+
+        public DateTimeOffset Now { get; }
+
+        public EditPresenceOptions Options { get; }
+
+        public MutableTestClock Clock { get; }
+
+        public UpdateSoonNotice Notice { get; }
+
+        public EditActivityRegistry Registry { get; } = new();
+
+        public EditFlushHub Hub { get; } = new(NullLogger<EditFlushHub>.Instance);
+
+        public CircuitEditActivity Activity { get; }
+
+        public CircuitEditFlush Flush { get; }
+
+        public void OpenEditorWithSave(EditFlushOutcome outcome)
+        {
+            var lease = Activity.BeginBoulderCreate(Guid.NewGuid(), userId: null, Now);
+            Activity.RecordActivity(Now);
+            Flush.Register(f => f(), () => Task.FromResult(outcome), () => new EditFlushTarget("test", null, null), () => lease);
+        }
+
+        public Task SaveAsync() => Hub.FlushAsync(TimeSpan.FromSeconds(30));
+
+        public async Task<HealthStatus> GateAsync() =>
+            (await new BusyHealthCheck(Registry, Microsoft.Extensions.Options.Options.Create(Options), Notice)
+                .CheckHealthAsync(new HealthCheckContext())).Status;
+
+        public void Dispose()
+        {
+            Flush.Dispose();
+            Activity.Dispose();
+        }
     }
 }

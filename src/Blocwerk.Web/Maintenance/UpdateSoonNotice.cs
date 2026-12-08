@@ -2,6 +2,8 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Web.State;
+
 namespace Blocwerk.Web.Maintenance;
 
 /// <summary>
@@ -49,6 +51,13 @@ public sealed class UpdateSoonNotice(TimeProvider timeProvider)
 
     /// <summary>True once the live notice's save time has come: open editors no longer hold the deploy gate.</summary>
     public bool SaveDue => Current is { } soon && timeProvider.GetUtcNow() >= soon.SaveAt;
+
+    /// <summary>
+    /// Whether <paramref name="entry"/> no longer holds the deploy gate because of an update notice: only an editor (not
+    /// background work) whose save reported its state kept, and only once the save time has come.
+    /// </summary>
+    public static bool Released(EditActivityEntry entry, bool saveDue) =>
+        saveDue && entry.SavedForUpdate && !EditActivityPolicy.IsBackgroundWork(entry.EditKind);
 
     /// <summary>Seconds until the live notice's save time (0 once due), or null when there is no notice.</summary>
     public int? SaveInSeconds() => Current?.SaveInSeconds(timeProvider.GetUtcNow());
