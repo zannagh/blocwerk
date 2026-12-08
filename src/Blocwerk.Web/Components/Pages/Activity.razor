@@ -6,6 +6,10 @@
 @inject IWallService WallService
 @inject SessionState SessionState
 @inject NavigationManager Navigation
+@inject IActivityDeletionService ActivityDeletion
+@inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
+@using Blocwerk.Core.Access
+@using Blocwerk.Core.Services.Activities
 @using Blocwerk.Core.Helpers
 
 <PageTitle>Activity - Blocwerk</PageTitle>
@@ -237,19 +241,14 @@
 
                 <div class="section">
                     <h2>Recent activities</h2>
+                    @if (_deleteNotice is not null)
+                    {
+                        <p class="empty-day" role="alert">@_deleteNotice</p>
+                    }
                     @foreach (var a in _activities.Take(6))
                     {
-                        <a class="activity-row" href="/activity/@a.Id">
-                            <div class="activity-row-main">
-                                <span class="activity-date">@a.Date.ToString("ddd, dd MMM")</span>
-                                <span class="activity-meta">@ActivityMeta(a)</span>
-                                @if (a.Effort is { } effort)
-                                {
-                                    <span class="activity-effort">@Blocwerk.Core.Helpers.EffortScale.Label(effort)</span>
-                                }
-                            </div>
-                            <span class="activity-duration">@FormatMinutes(a.DurationMinutes)</span>
-                        </a>
+                        <ActivityListRow @key="a.Id" Activity="a" DateText="@a.Date.ToString("ddd, dd MMM")"
+                                         DurationText="@FormatMinutes(a.DurationMinutes)" Locked="KioskContext.IsKiosk" OnDelete="DeleteActivity" />
                     }
                     @if (_activities.Count == 0)
                     {
@@ -261,20 +260,15 @@
             <Page2>
                 <div class="section">
                     <h2>All activities</h2>
+                    @if (_deleteNotice is not null)
+                    {
+                        <p class="empty-day" role="alert">@_deleteNotice</p>
+                    }
                     <p class="list-hint">@_activities.Count activities in the last @(_progression?.WindowDays ?? 0) days</p>
                     @foreach (var a in _activities)
                     {
-                        <a class="activity-row" href="/activity/@a.Id">
-                            <div class="activity-row-main">
-                                <span class="activity-date">@a.Date.ToString("ddd, dd MMM yyyy")</span>
-                                <span class="activity-meta">@ActivityMeta(a)</span>
-                                @if (a.Effort is { } effort)
-                                {
-                                    <span class="activity-effort">@Blocwerk.Core.Helpers.EffortScale.Label(effort)</span>
-                                }
-                            </div>
-                            <span class="activity-duration">@FormatMinutes(a.DurationMinutes)</span>
-                        </a>
+                        <ActivityListRow @key="a.Id" Activity="a" DateText="@a.Date.ToString("ddd, dd MMM yyyy")"
+                                         DurationText="@FormatMinutes(a.DurationMinutes)" Locked="KioskContext.IsKiosk" OnDelete="DeleteActivity" />
                     }
                     @if (_activities.Count == 0)
                     {
@@ -373,6 +367,7 @@
     private DaySummary? _selectedDay;
     private List<ActivitySummary> _activities = [];
     private bool _showTrainingMenu;
+    private string? _deleteNotice;
     private List<MonthLabel> _monthLabels = [];
     private WallCarousel? _carousel;
 
@@ -478,6 +473,24 @@
     private async Task DeletePullup(Guid id)
     {
         await TrainingService.DeletePullupSessionAsync(id);
+        await ReloadAsync();
+    }
+
+    private async Task DeleteActivity(Guid id)
+    {
+        _deleteNotice = null;
+        try
+        {
+            if (!await ActivityDeletion.DeleteAsync(id))
+            {
+                _deleteNotice = "This activity could not be deleted. It may be gone already.";
+            }
+        }
+        catch (GuestReadOnlyException)
+        {
+            _deleteNotice = "Not deleted: it holds climbs on a wall where you are a guest, which is read-only.";
+        }
+
         await ReloadAsync();
     }
 
@@ -616,26 +629,6 @@
         ProgressionGroupBy.Month => b.Start.ToString("MMM yyyy"),
         _ => $"{b.Start.ToString("dd.MM")}–{b.End.ToString("dd.MM.yyyy")}",
     };
-
-    private static string ActivityMeta(ActivitySummary a)
-    {
-        var parts = new List<string>();
-        if (a.BoulderCount > 0) parts.Add($"{a.BoulderCount} boulder{(a.BoulderCount == 1 ? "" : "s")}");
-        if (a.HangboardCount > 0) parts.Add($"{a.HangboardCount} hangboard");
-        if (a.PullupCount > 0) parts.Add($"{a.PullupCount} pull-up{(a.PullupCount == 1 ? "" : "s")}");
-        var text = parts.Count > 0 ? string.Join(" · ", parts) : "no items";
-        if (a.WallName != null)
-        {
-            return $"{text} · {a.WallName}";
-        }
-
-        if (a.GymName != null)
-        {
-            return $"{text} · TopLogger · {a.GymName}";
-        }
-
-        return text;
-    }
 
     private static string IntensityLabel(int intensity) => intensity switch
     {

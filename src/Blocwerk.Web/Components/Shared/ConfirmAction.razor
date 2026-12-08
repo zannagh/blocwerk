@@ -65,6 +65,12 @@ else
 
     [Parameter] public EventCallback OnConfirm { get; set; }
 
+    /// <summary>Called when the question is dismissed (Cancel or Escape).</summary>
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    /// <summary>Shows the question at once, for a host that has its own button to open it.</summary>
+    [Parameter] public bool StartOpen { get; set; }
+
     private bool Matches => string.IsNullOrEmpty(RequiredText)
         || string.Equals(typed.Trim(), RequiredText.Trim(), StringComparison.Ordinal);
 
@@ -75,6 +81,14 @@ else
         {
             Ask();
             StateHasChanged();
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        if (StartOpen)
+        {
+            Ask();
         }
     }
 
@@ -108,18 +122,13 @@ else
         }
     }
 
-    private void Cancel()
+    private Task Cancel()
     {
         asking = false;
+        return OnCancel.InvokeAsync();
     }
 
-    private void OnKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-        {
-            asking = false;
-        }
-    }
+    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Cancel() : Task.CompletedTask;
 
     private async Task ConfirmAsync()
     {
