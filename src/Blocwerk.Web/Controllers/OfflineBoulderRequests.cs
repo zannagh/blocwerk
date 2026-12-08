@@ -109,6 +109,9 @@ public sealed class ReviseBoulderRequest
     /// <summary>The style tags as <c>BoulderStyle</c> flags; absent leaves the boulder's tags as they are.</summary>
     public int? Styles { get; set; }
 
+    /// <summary>Every style flag the form could switch off; absent (a form queued earlier) means flags 1 to 256.</summary>
+    public int? KnownStyles { get; set; }
+
     /// <summary>
     /// The single hold type a 0.7.0 client sends, by name; read only when <see cref="HoldTypes"/> is absent. It speaks for the
     /// grips alone: a name makes it the only grip, "" clears the grips, the hooks stay (<c>BoulderHoldTypeChange.FromLegacy</c>).

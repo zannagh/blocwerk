@@ -2,6 +2,7 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -110,6 +111,7 @@ public sealed class OfflineBouldersController : ControllerBase
 
         return ExecuteAsync(request.ClientRequestId, request.QueuedForUserId, async () =>
         {
+            var styles = await StylesToStoreAsync(id, request);
             var boulder = await boulderService.ReviseBoulderAsync(
                 id,
                 request.ToInputs(),
@@ -121,11 +123,23 @@ public sealed class OfflineBouldersController : ControllerBase
                 request.NoMatch,
                 request.Setters,
                 request.CustomRule,
-                request.Styles is { } styles ? (BoulderStyle)styles : null,
+                styles,
                 BoulderHoldTypeChange.FromRequest(request.HoldTypes, request.HoldType));
 
             return Canonical(boulder);
         });
+    }
+
+    // A queued form may come from a page that did not know every style: those stay, as on the companion app's route.
+    private async Task<BoulderStyle?> StylesToStoreAsync(Guid id, ReviseBoulderRequest request)
+    {
+        if (request.Styles is not { } sent)
+        {
+            return null;
+        }
+
+        var stored = (await boulderService.GetBoulderAsync(id))?.Styles ?? BoulderStyle.None;
+        return BoulderStyles.KeepUnknown((BoulderStyle)sent, (BoulderStyle?)request.KnownStyles, stored);
     }
 
     /// <summary>The boulder as a create or revise answers it; shared with the companion app's setter routes.</summary>
