@@ -11,6 +11,9 @@ namespace Blocwerk.Core.Capture.Scan;
 /// <param name="DeviceModel">The phone.</param>
 /// <param name="TotalBytes">The package size.</param>
 /// <param name="Synthetic">A generated test package, not a real recording.</param>
+/// <param name="DeletesAt">When retention deletes something of it; null when nothing is scheduled (or in a dry run).</param>
+/// <param name="DeletesScan">True when the whole scan goes then, false when only its raw files.</param>
+/// <param name="RawRemovedAt">When retention removed its raw files.</param>
 /// <param name="Status">Where the scan is (uploading, received, processing, imported, failed: <see cref="ScanStates"/>).</param>
 public sealed record WallScanSummary(
     Guid ScanId,
@@ -20,4 +23,7 @@ public sealed record WallScanSummary(
     string? DeviceModel,
     long TotalBytes,
     bool Synthetic = false,
-    Entities.WallCaptureStatus Status = Entities.WallCaptureStatus.Draft);
+    Entities.WallCaptureStatus Status = Entities.WallCaptureStatus.Draft,
+    DateTimeOffset? DeletesAt = null,
+    bool DeletesScan = false,
+    DateTimeOffset? RawRemovedAt = null);

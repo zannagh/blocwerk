@@ -55,16 +55,27 @@ public sealed partial class WallScanService
                 ScanUploadException.Conflict, "Only a received scan can be removed here; an unfinished upload is removed by retention.");
         }
 
+        await RemoveScanAsync(db, files, capture, logger, ct);
+        logger.LogInformation("Scan {ScanId} on wall {WallId}: removed by user {UserId}", scanId, wallId, db.CurrentUserId);
+        return true;
+    }
+
+    /// <summary>Removes a scan: its row, its jobs and every file. The caller holds the scan's lock.</summary>
+    internal static async Task RemoveScanAsync(
+        BlocwerkDbContext db, ICaptureFileStore files, WallCapture capture, ILogger logger, CancellationToken ct)
+    {
         // The scan's jobs go with it (cascade); their bundles and results are in the capture store, not the scan's folder.
+        var scanId = capture.Id;
         var jobFiles = (await db.GpuJobs.IgnoreQueryFilters().AsNoTracking().Where(j => j.CaptureId == scanId).ToListAsync(ct))
             .SelectMany(Runners.GpuJobQueue.FilesOf).ToList();
         db.WallCaptures.Remove(capture);
         await db.SaveChangesAsync(ct);
         ScanFileTables.Forget(scanId);
-        DeleteJobFiles(jobFiles, scanId);
+        DeleteJobFiles(files, jobFiles, scanId, logger);
+        var storage = new ScanStorage(files);
         if (storage.HasFolder)
         {
-            // Left to the scan retention (a folder whose capture is gone) when it cannot go now.
+            // Left to the scan upload retention (a folder whose capture is gone) when it cannot go now.
             try
             {
                 storage.Delete(scanId);
@@ -74,13 +85,10 @@ public sealed partial class WallScanService
                 logger.LogWarning(ex, "Could not remove the folder of scan {ScanId}; the scan retention removes it", scanId);
             }
         }
-
-        logger.LogInformation("Scan {ScanId} on wall {WallId}: removed by user {UserId}", scanId, wallId, db.CurrentUserId);
-        return true;
     }
 
     /// <summary>Deletes the removed scan's job files; one that cannot go is left to the capture sweep (an orphan).</summary>
-    private void DeleteJobFiles(IEnumerable<string> paths, Guid scanId)
+    private static void DeleteJobFiles(ICaptureFileStore files, IEnumerable<string> paths, Guid scanId, ILogger logger)
     {
         foreach (var path in paths)
         {

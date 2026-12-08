@@ -7,7 +7,7 @@ using Microsoft.Extensions.Configuration;
 namespace Blocwerk.Core.Capture.Scan;
 
 /// <summary>
-/// How large one scan package may be, and how much the scan upload keeps on disk. A received scan is never removed by retention, so these bound what waits:
+/// How large one scan package may be, and how much the scan upload keeps on disk. Received scans are kept for weeks (<see cref="Retention.ScanRetention"/>), so these bound what waits:
 /// scans per wall that are not applied yet, and bytes one user may commit in a rolling window over all walls. A site
 /// admin removes a waiting scan by hand (<see cref="IWallScanService.DeleteAsync"/>).
 /// </summary>

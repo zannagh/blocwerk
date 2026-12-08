@@ -110,5 +110,19 @@ After an interruption, `POST` the same manifest again and send exactly `missing[
 part way is sent again from its start. A received scan shows on the wall's
 3D capture list as "Received, waiting for processing". An upload left unfinished for the import retention period
 (`ImportStagingDays`, default 3 days) is removed by the capture retention, even while retention is a dry run (it is the
-server's own staging, not anybody's data); a received scan, and the point cloud that
-processing will keep in its folder (`derived/point-cloud.ply`), are not.
+server's own staging, not anybody's data); a received scan has its own rules, below.
+
+## How long received scans are kept
+
+| Scan | What is deleted | When |
+|---|---|---|
+| its update was applied or discarded | the uploaded package files | 30 days later (`RawRetentionDays`) |
+| never processed, or processing failed | the whole scan (only its package files when it has a point cloud) | 14 days after it arrived or last changed (`UnprocessedRetentionDays`), and at least 3 days after the wall's admins were warned (`RetentionWarningDays`) |
+| being processed, or its update is still open | nothing | |
+
+Always kept: the point cloud (`derived/point-cloud.ply`), the wall's panel photos, zoom tiles and 3D mesh (copies
+outside the scan's folder). After its package files are gone a scan cannot be processed anew.
+
+Settings are `Blocwerk:Scan:…` or `SCAN__…`; 0 days keeps for ever. **`RetentionDryRun` is `true` by default**: nothing is
+deleted or announced until it is `false`. Site admins see what goes when under Administration, "Scan retention"; with
+deleting on, the wall's scan list shows the date too.

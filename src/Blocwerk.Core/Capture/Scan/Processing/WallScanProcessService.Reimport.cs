@@ -19,11 +19,13 @@ public sealed partial class WallScanProcessService
 
     public const string OpenRefusal = "This scan's update is still open. Apply or discard it first.";
 
+    public const string RawGoneRefusal = "The raw files of this scan were deleted after the retention time; upload a new scan.";
+
     public const string UnknownRunRefusal = "This scan's update cannot be found, so the scan cannot be processed again.";
 
     /// <summary>Why an imported scan may not be processed again, or null when its update was discarded.</summary>
     private async Task<string?> ImportedBlockAsync(BlocwerkDbContext db, WallCapture capture, CancellationToken ct) =>
-        (await ScanRunAsync(db, capture.Id, ct))?.Status switch
+        (await ScanRunAsync(db, files, capture.Id, ct))?.Status switch
         {
             WallRefreshStatus.Discarded => null,
             WallRefreshStatus.Done => AppliedRefusal,
@@ -38,7 +40,7 @@ public sealed partial class WallScanProcessService
     /// the import opens its run just before it stamps that (<c>ScanResultImporter</c>). Not the first run after the result
     /// arrived: a photo update opened and discarded in between would be taken for the scan's.
     /// </summary>
-    private async Task<WallRefresh?> ScanRunAsync(BlocwerkDbContext db, Guid scanId, CancellationToken ct)
+    internal static async Task<WallRefresh?> ScanRunAsync(BlocwerkDbContext db, ICaptureFileStore files, Guid scanId, CancellationToken ct)
     {
         if (await LatestJobAsync(db, scanId, ct) is not { } job)
         {
@@ -59,6 +61,12 @@ public sealed partial class WallScanProcessService
 
         // Filtered in memory: SQLite (the tests) cannot compare DateTimeOffset.
         return runs.Where(r => r.CreatedAt <= installed).OrderByDescending(r => r.CreatedAt).FirstOrDefault();
+    }
+
+    private bool RawGone(Guid scanId)
+    {
+        var storage = new ScanStorage(files);
+        return storage.HasFolder && ScanRawFiles.RemovedAt(storage, scanId) is not null;
     }
 
     /// <summary>The kept result is imported anew: its job counts as not installed, the scan as waiting for the import.</summary>
