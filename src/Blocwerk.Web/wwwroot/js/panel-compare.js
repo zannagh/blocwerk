@@ -47,6 +47,12 @@ window.bwPanelCompare = (function () {
                 follow(e);
             }
         });
+        // The line must not swallow the wheel: zoom and pan stay the photo's, also with the pointer on the line.
+        divider.addEventListener('wheel', e => {
+            if (!viewport.dispatchEvent(new WheelEvent('wheel', e))) {
+                e.preventDefault();
+            }
+        }, { passive: false });
         divider.addEventListener('keydown', e => {
             const to = { ArrowLeft: state.at - KEY_STEP, ArrowRight: state.at + KEY_STEP, Home: 0, End: 1 }[e.key];
             if (to !== undefined) {

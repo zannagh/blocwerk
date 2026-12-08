@@ -70,6 +70,7 @@ for (const width of [375, 1440]) {
 test('the cut stays under the line when zoomed, and the next panel compares too', async ({ page, world }) => {
     await open(page, world, 1440);
     const view = await page.locator('.panel-viewer .photo-viewport').boundingBox();
+    // The pointer is on the line itself: the wheel must still reach the photo.
     await page.mouse.move(view.x + view.width * 0.5, view.y + view.height * 0.45);
     await page.keyboard.down('Control');
     await page.mouse.wheel(0, -60);
