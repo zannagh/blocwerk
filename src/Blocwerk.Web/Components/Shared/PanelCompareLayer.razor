@@ -1,13 +1,13 @@
 @using Blocwerk.Contracts.Documents
 @using Blocwerk.Core.Enums
-@* The comparison slider's second photo with its own hold outlines, laid over the viewer's photo inside the zoomed
+@* The comparison slider's old photo with its own hold outlines, laid over the viewer's photo inside the zoomed
    layer and clipped at the line (panel-compare.js). The outlines are drawn in this photo's own space, so they stay on it
    at any zoom. *@
 
-<div class="bw-compare-layer" data-side="@(Compare.OtherIsThen ? "left" : "right")">
+<div class="bw-compare-layer">
     <div class="bw-compare-frame">
         <img src="@ResponsiveImage.Initial(ImageUrl)" data-bw-res class="bw-compare-photo boulder-photo"
-             alt="@(Compare.OtherIsThen ? "The panel as it was" : "The panel as it is now")" />
+             alt="The panel as it was" />
         <PanelHoldOverlay Holds="holds" HighlightedHoldIds="highlighted" FootHoldIds="feet" HoldColor="ColorOf"
                           DrawsEveryHold="true" />
     </div>

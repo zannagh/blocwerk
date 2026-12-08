@@ -36,6 +36,14 @@ async function dragTo(page, fraction) {
     await page.mouse.up();
 }
 
+/** Whether the visible "Now" tag overlaps the full-screen button. */
+const nowTagUnderButton = page => page.evaluate(() => {
+    const tag = document.querySelector('.bw-compare-tag.now');
+    const a = tag.getBoundingClientRect();
+    const b = document.querySelector('.panel-viewer .bw-stage-open').getBoundingClientRect();
+    return getComputedStyle(tag).visibility !== 'hidden' && a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+});
+
 const noSideScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 for (const width of [375, 1440]) {
@@ -57,6 +65,18 @@ for (const width of [375, 1440]) {
         expect(Math.abs(at.cut - at.line)).toBeLessThan(2);
         expect(await page.locator(photos).evaluateAll(imgs => imgs.map(i => i.bwKept))).toEqual([true, true]);
         await page.screenshot({ path: `.out/shots/compare-${width}-dragged.png` });
+
+        await expect(slider(page)).toHaveAttribute('aria-valuetext', '80 % old photo');
+        await slider(page).press('PageDown');
+        await expect(slider(page)).toHaveAttribute('aria-valuenow', '60');
+        await slider(page).press('PageUp');
+        await expect(slider(page)).toHaveAttribute('aria-valuenow', '80');
+
+        // However far right the line goes, the "Now" tag is never under the full-screen button.
+        for (const at of [0.8, 0.85, 0.9, 0.95]) {
+            await dragTo(page, at);
+            expect(await nowTagUnderButton(page)).toBe(false);
+        }
 
         await slider(page).press('End');
         await expect(slider(page)).toHaveAttribute('aria-valuenow', '100');
@@ -96,4 +116,17 @@ test('the cut stays under the line when zoomed, and the next panel compares too'
         const at = await cutAndLine(page);
         return Math.abs(at.cut - at.line);
     }).toBeLessThan(2);
+});
+
+test('a boulder left behind on the old wall keeps Then / Now and has no slider', async ({ page, world }) => {
+    const wall = world.walls.compare;
+    await signIn(page, world.users.noor, `/walls/${wall.id}/boulders/0b1d0000-0000-4000-8000-00000000f402`);
+    const toggle = page.getByRole('group', { name: 'Wall generation' });
+    await expect(toggle.getByRole('button', { name: 'Then' })).toHaveAttribute('aria-pressed', 'true', { timeout: 60000 });
+    await expect(page.locator('.panel-viewer img.wall-photo')).toBeVisible();
+    await expect(slider(page)).toHaveCount(0);
+    await toggle.getByRole('button', { name: 'Now' }).click();
+    await expect(toggle.getByRole('button', { name: 'Now' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(slider(page)).toHaveCount(0);
+    await expect(layer(page)).toHaveCount(0);
 });

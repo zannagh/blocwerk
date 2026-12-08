@@ -128,6 +128,7 @@ internal sealed class SeedWalls
         var remy = AddUser("remy@browser.test", "Remy");
         var updateReady = AddWall("Update ready", quinn, panels: 1, seed: 145);
         SeedUpdateReady.Add(db, updateReady.Wall, quinn.Id, remy.Id);
+        var updateReadyKiosk = AddKioskKey(updateReady.Wall.Id, quinn.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -178,7 +179,7 @@ internal sealed class SeedWalls
                 ["modelTwo"] = new(modelTwo.Wall.Id, modelTwo.Shas, null, null, null, null),
                 ["undo"] = new(undo.Wall.Id, undo.Shas, null, null, null, null),
                 ["look"] = new(look.Wall.Id, look.Shas, null, null, null, null),
-                ["updateReady"] = new(updateReady.Wall.Id, updateReady.Shas, null, null, null, null),
+                ["updateReady"] = new(updateReady.Wall.Id, updateReady.Shas, null, null, null, null, Kiosk: updateReadyKiosk),
             },
             kioskToken,
             alpha.Wall.ShareToken,
@@ -307,4 +308,5 @@ internal sealed record SeededWorld(
 internal sealed record SeededUser(Guid Id, string Name);
 
 internal sealed record SeededWall(
-    Guid Id, List<string> Panels, string? Texture, string? Mask, string? Splat, string? Thumbnail, Guid? Boulder = null);
+    Guid Id, List<string> Panels, string? Texture, string? Mask, string? Splat, string? Thumbnail, Guid? Boulder = null,
+    string? Kiosk = null);

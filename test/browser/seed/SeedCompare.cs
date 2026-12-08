@@ -8,7 +8,8 @@ namespace Blocwerk.Browser.Seed;
 
 /// <summary>
 /// Noor's wall of two panels after an update, with a boulder marked for review: each of its holds was carried from the old
-/// photo to a slightly lower place on the new one, for the comparison slider.
+/// photo to a slightly lower place on the new one, for the comparison slider. A second boulder stayed behind: its holds are
+/// only on the old photo.
 /// </summary>
 internal static class SeedCompare
 {
@@ -44,7 +45,22 @@ internal static class SeedCompare
             }
         }
 
+        AddLeftBehind(db, wall, oldPanels.Single(p => p.Col == 0), setterId);
         return boulder.Id;
+    }
+
+    // The id is fixed because the seeded world carries one boulder per wall.
+    private static void AddLeftBehind(BlocwerkDbContext db, Wall wall, WallPanel old, Guid setterId)
+    {
+        var boulder = new Boulder
+        {
+            Id = Guid.Parse("0b1d0000-0000-4000-8000-00000000f402"), WallId = wall.Id, Name = "Left behind", CreatedByUserId = setterId,
+            Generation = 1, IsHistoric = true,
+        };
+        db.Boulders.Add(boulder);
+        var hold = Hold(wall, old, 1, 0.75);
+        db.Holds.Add(hold);
+        db.BoulderHolds.Add(new BoulderHold { BoulderId = boulder.Id, HoldId = hold.Id });
     }
 
     private static Hold Hold(Wall wall, WallPanel panel, int i, double y) => new()
