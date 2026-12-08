@@ -382,14 +382,14 @@ public sealed class DevicePanelHoldsControllerTests
         Assert.Empty(await AutomationApiFixture.ApiBatchesAsync(f.Harness));
     }
 
-    private static T Value<T>(IActionResult result, int status)
+    internal static T Value<T>(IActionResult result, int status)
     {
         var answer = Assert.IsAssignableFrom<ObjectResult>(result);
         Assert.Equal(status, answer.StatusCode ?? 200);
         return Assert.IsType<T>(answer.Value);
     }
 
-    private static T Ok<T>(ActionResult<T> result) => Assert.IsAssignableFrom<T>(Assert.IsType<OkObjectResult>(result.Result).Value);
+    internal static T Ok<T>(ActionResult<T> result) => Assert.IsAssignableFrom<T>(Assert.IsType<OkObjectResult>(result.Result).Value);
 
     private static void Refused(IActionResult? result, int status, string? message = null)
     {
@@ -411,7 +411,7 @@ public sealed class DevicePanelHoldsControllerTests
         return user;
     }
 
-    private static DevicePanelHoldsController Controller(
+    internal static DevicePanelHoldsController Controller(
         PanelCropFixture f,
         Func<IWallService, IWallService>? walls = null,
         Func<IWallPanelService, IWallPanelService>? panels = null,

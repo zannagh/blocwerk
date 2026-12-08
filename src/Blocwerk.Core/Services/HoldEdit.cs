@@ -76,6 +76,19 @@ public sealed record HoldEdit
     public bool FlagBouldersOnMove { get; init; } = true;
 
     /// <summary>
+    /// True to keep the hold's position and size: <see cref="X"/>, <see cref="Y"/> and <see cref="Radius"/> are then
+    /// ignored (a client that sent only some fields of the hold).
+    /// </summary>
+    public bool KeepGeometry { get; init; }
+
+    /// <summary>
+    /// The <see cref="Hold.Revision"/> the edit was made on, or null to write whatever the hold is now. When the hold has
+    /// moved on and the edit would change it, nothing is written (<see cref="HoldRevisionConflictException"/>); an edit
+    /// that changes nothing (a resend of one that landed) is done.
+    /// </summary>
+    public int? ExpectedRevision { get; init; }
+
+    /// <summary>
     /// The payload the wall editors' batch savers send. They hold the hold's whole state, so colour,
     /// material, hand-type, category and kickboard are written outright — a null among them clears,
     /// which is what "the editor shows no colour" must mean.

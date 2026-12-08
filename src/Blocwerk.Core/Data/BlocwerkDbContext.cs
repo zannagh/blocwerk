@@ -732,6 +732,8 @@ public partial class BlocwerkDbContext : DbContext
     {
         modelBuilder.Entity<Hold>(entity =>
         {
+            // A tracked save never lands over a change it did not see (see HoldRevision).
+            entity.Property(h => h.Revision).IsConcurrencyToken();
             entity.HasOne(h => h.Wall)
                 .WithMany(w => w.Holds)
                 .HasForeignKey(h => h.WallId)
