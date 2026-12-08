@@ -540,7 +540,7 @@ costs 30× the extraction time and 2× the mapping and scored worse here, so the
 ## 3D runner and the CPU half (`splat-prepare` / `splat-finish`)
 
 A **3D runner** trains the photo-real view on a GPU somewhere else, pulling work from the Blocwerk app
-(no inbound port; docs/marker-walls.md "3D runners" for the app side). The job is split in three:
+(no inbound port; docs/3d-capture.md "3D runners" for the app side). The job is split in three:
 
 1. `splat-prepare` (this worker, CPU is enough): the all-in-one job's own ingest, COLMAP and undistort
    (`prepare.py`), then `bundle.zip` = the undistorted, metadata-free images + sparse model, `train.json`
