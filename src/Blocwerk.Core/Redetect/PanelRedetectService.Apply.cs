@@ -20,7 +20,8 @@ namespace Blocwerk.Core.Redetect;
 /// </summary>
 public sealed partial class PanelRedetectService
 {
-    private const string Busy = "Another update of this wall's holds (a clean-up, an outline upgrade, a merge or a wall update) is running. Try again in a moment.";
+    /// <summary>The refusal while another update holds the wall's hold lock.</summary>
+    public const string Busy = "Another update of this wall's holds (a clean-up, an outline upgrade, a merge or a wall update) is running. Try again in a moment.";
 
     /// <inheritdoc/>
     public Task<PanelRedetectSummary> ApplyAsync(PanelRedetectPlan plan, CancellationToken ct = default) => ApplyAsync(plan, null, ct);
