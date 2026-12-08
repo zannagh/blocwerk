@@ -10,5 +10,6 @@ public sealed class DeviceRedetectApplyRequest
     /// The keys of the accepted proposals; required (an empty list applies nothing), so the holds that changed since the
     /// plan are always checked and their proposals dropped as stale.
     /// </summary>
+    [OpenApiRequired]
     public IReadOnlyList<string>? Accepted { get; set; }
 }

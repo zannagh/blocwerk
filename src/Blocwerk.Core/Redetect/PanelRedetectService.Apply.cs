@@ -20,6 +20,9 @@ namespace Blocwerk.Core.Redetect;
 /// </summary>
 public sealed partial class PanelRedetectService
 {
+    /// <summary>The refusal of a plan whose panel has no live photo any more (removed or replaced since the plan).</summary>
+    public const string PanelNotLive = "That panel's photo was removed or replaced since the plan. Re-detect again.";
+
     /// <summary>The refusal while another update holds the wall's hold lock.</summary>
     public const string Busy = "Another update of this wall's holds (a clean-up, an outline upgrade, a merge or a wall update) is running. Try again in a moment.";
 
@@ -40,7 +43,9 @@ public sealed partial class PanelRedetectService
             var (wall, panel) = await LoadPanelAsync(db, plan.WallId, plan.PanelId, ct);
             if (panel is null)
             {
-                return PanelRedetectSummary.Nothing;
+                // A plan made on the panel's photo cannot be applied once the photo is gone or replaced; an empty plan
+                // (the panel had no photo when it was planned) still applies nothing.
+                return plan.Detections.Count == 0 ? PanelRedetectSummary.Nothing : throw new UserFacingException(PanelNotLive);
             }
 
             var input = await LoadInputAsync(db, panel, plan.Detections, userId, ct);
