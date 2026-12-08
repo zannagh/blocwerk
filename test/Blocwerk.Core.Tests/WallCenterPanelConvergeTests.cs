@@ -20,7 +20,7 @@ public class WallCenterPanelConvergeTests
         WallCenterPanelConvergence.RunIfNeededAsync(h.DbContextFactory, NullLogger.Instance);
 
     [Fact]
-    public async Task Converge_SeedsCenterPanel_ReparentsHolds_AndSetsFlag()
+    public async Task Converge_SeedsCenterPanel_ReparentsHolds_OnToIt()
     {
         using var h = new WallTestHarness();
         var holds = await h.SeedWallAsync(holdCount: 3);
@@ -32,9 +32,6 @@ public class WallCenterPanelConvergeTests
         Assert.Equal(0, panel.Col);
         Assert.Equal(0, panel.Row);
         Assert.Equal(new byte[] { 1, 2, 3 }, panel.Photo);
-
-        var wall = await db.Walls.FirstAsync(w => w.Id == h.WallId);
-        Assert.True(wall.UsesMultipleImages);
 
         var reparented = await db.Holds.Where(x => x.WallId == h.WallId).ToListAsync();
         Assert.Equal(holds.Count, reparented.Count);
@@ -51,29 +48,6 @@ public class WallCenterPanelConvergeTests
         await ConvergeAsync(h);
 
         await using var db = h.CreateContext();
-        Assert.Equal(1, await db.WallPanels.CountAsync(p => p.WallId == h.WallId && p.Col == 0 && p.Row == 0));
-    }
-
-    [Fact]
-    public async Task Converge_SetsFlag_WhenPanelExistsButFlagIsOff()
-    {
-        using var h = new WallTestHarness();
-        await h.SeedWallAsync(holdCount: 1);
-
-        // Asymmetric legacy state: a wall the old DisableMultiImageAsync flipped off but left panels on.
-        await using (var seed = h.CreateContext())
-        {
-            var wall = await seed.Walls.FirstAsync(w => w.Id == h.WallId);
-            wall.UsesMultipleImages = false;
-            seed.WallPanels.Add(new WallPanel { WallId = h.WallId, Col = 0, Row = 0, Photo = [1, 2, 3], Generation = 0 });
-            await seed.SaveChangesAsync();
-        }
-
-        await ConvergeAsync(h);
-
-        await using var db = h.CreateContext();
-        var reconciled = await db.Walls.FirstAsync(w => w.Id == h.WallId);
-        Assert.True(reconciled.UsesMultipleImages);
         Assert.Equal(1, await db.WallPanels.CountAsync(p => p.WallId == h.WallId && p.Col == 0 && p.Row == 0));
     }
 

@@ -162,7 +162,7 @@ public class HandPlacedMergeTests
         db.Users.Add(h.Owner);
         var wall = new Wall
         {
-            Name = "Rings", OwnerId = h.Owner.Id, CurrentGeneration = 2, Photo = [1, 2, 3], PhotoContentType = "image/jpeg", UsesMultipleImages = true,
+            Name = "Rings", OwnerId = h.Owner.Id, CurrentGeneration = 2, Photo = [1, 2, 3], PhotoContentType = "image/jpeg",
         };
         db.Walls.Add(wall);
         db.WallMembers.Add(new WallMember { WallId = wall.Id, UserId = h.Owner.Id, Role = WallRole.Admin });
@@ -240,7 +240,7 @@ public class HandPlacedMergeTests
         db.Users.Add(h.Owner);
         var wall = new Wall
         {
-            Name = "Rings", OwnerId = h.Owner.Id, CurrentGeneration = 2, Photo = [1, 2, 3], PhotoContentType = "image/jpeg", UsesMultipleImages = true,
+            Name = "Rings", OwnerId = h.Owner.Id, CurrentGeneration = 2, Photo = [1, 2, 3], PhotoContentType = "image/jpeg",
         };
         db.Walls.Add(wall);
         db.WallMembers.Add(new WallMember { WallId = wall.Id, UserId = h.Owner.Id, Role = WallRole.Admin });

@@ -51,7 +51,7 @@ internal sealed class ScanUpdateWall
 
     /// <summary>Seeds the wall; with <paramref name="probe"/> the look check runs on real (tiny) photos.</summary>
     public static async Task<ScanUpdateWall> SeedAsync(
-        WallTestHarness h, IHoldOverlapMatcher? matcher = null, WallUpdateMode mode = WallUpdateMode.Scan, IHoldPresenceProbe? probe = null)
+        WallTestHarness h, IHoldOverlapMatcher? matcher = null, IHoldPresenceProbe? probe = null)
     {
         var w = new ScanUpdateWall(h, matcher ?? new PositionHoldMatcher(), probe);
         await using var db = h.CreateContext();
@@ -59,7 +59,6 @@ internal sealed class ScanUpdateWall
         var wall = new Wall
         {
             Name = "Attic", OwnerId = h.Owner.Id, CurrentGeneration = 2, Photo = w.Photo, PhotoContentType = "image/jpeg",
-            UsesMultipleImages = true, UpdateMode = mode,
         };
         var panel = new WallPanel { WallId = wall.Id, Photo = w.Photo, PhotoContentType = "image/jpeg", Generation = 2 };
         var model = new WallGeometryModel { WallId = wall.Id, Json = "{}", SchemaVersion = 1, Source = "test", IsActive = true };

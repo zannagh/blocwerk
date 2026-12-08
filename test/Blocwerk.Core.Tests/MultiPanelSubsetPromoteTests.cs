@@ -151,7 +151,6 @@ public class MultiPanelSubsetPromoteTests
             CurrentGeneration = 2,
             Photo = [1, 2, 3],
             PhotoContentType = "image/jpeg",
-            UsesMultipleImages = true,
         };
         db.Walls.Add(wall);
         db.WallMembers.Add(new WallMember { WallId = wall.Id, UserId = h.Owner.Id, Role = WallRole.Admin });

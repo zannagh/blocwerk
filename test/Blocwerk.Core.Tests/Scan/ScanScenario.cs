@@ -48,7 +48,6 @@ internal sealed class ScanScenario : IDisposable
         await Harness.SeedWallAsync();
         await using var db = Harness.CreateContext();
         var wall = await db.Walls.IgnoreQueryFilters().FirstAsync(w => w.Id == Harness.WallId);
-        wall.UpdateMode = WallUpdateMode.Scan;
         await db.SaveChangesAsync();
     }
 

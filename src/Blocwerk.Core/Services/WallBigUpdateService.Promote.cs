@@ -177,7 +177,6 @@ public partial class WallBigUpdateService
         wall.Photo = centerPanel.Photo;
         db.CarryHashFrom(centerPanel, nameof(WallPanel.Photo), nameof(WallPanel.PhotoSha256), wall, nameof(Wall.PhotoSha256), wall.Photo);
         wall.PhotoContentType = centerPanel.PhotoContentType;
-        wall.UsesMultipleImages = true;
         wall.CurrentGeneration = newGen;
         wall.KeptHoldsGeneration = newGen;
         wall.LastResetAt = DateTimeOffset.UtcNow;
