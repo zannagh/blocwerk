@@ -18,22 +18,27 @@ internal static partial class ApiDocsData
             null,
             "[\n  {\n    \"id\": \"<guid>\",\n    \"x\": 0.41,\n    \"y\": 0.62,\n    \"radius\": 0.012,\n    \"shapePoints\": [ { \"dx\": 0.01, \"dy\": 0 }, … ],"
                 + "\n    \"color\": \"purple\",\n    \"hasProposedColor\": false,\n    \"category\": \"Hand\",\n    \"material\": null,\n    \"handType\": \"Crimp\","
-                + "\n    \"needsReview\": false,\n    \"stackedOnHoldId\": null,\n    …\n  }\n]",
+                + "\n    \"needsReview\": false,\n    \"stackedOnHoldId\": null,\n    \"revision\": 3,\n    …\n  }\n]",
             PanelHoldNotes),
         new("POST", "/api/v1/walls/{wallId}/panels/{panelId}/holds/batch", "Save the hold editor's changes: added, updated, marked changed, deleted, in that order.",
             [WallParam, EditedPanelParam],
             "{\n  \"added\": [ { \"clientId\": \"<guid>\", \"x\": 0.2, \"y\": 0.2, \"radius\": 0.02, \"color\": \"blue\", \"category\": \"Foot\" } ],"
-                + "\n  \"updated\": [ { \"id\": \"<guid>\", \"x\": 0.55, \"y\": 0.5, \"radius\": 0.03, \"color\": \"red\", \"category\": \"Hand\", \"stackedOnHoldId\": \"<clientId>\" } ],"
+                + "\n  \"updated\": [ { \"id\": \"<guid>\", \"x\": 0.55, \"y\": 0.5, \"radius\": 0.03, \"color\": \"red\", \"category\": \"Hand\", \"stackedOnHoldId\": \"<clientId>\" },"
+                + "\n    { \"id\": \"<guid>\", \"keepAbsent\": true, \"expectedRevision\": 3, \"color\": null, \"name\": \"Jug\" } ],"
                 + "\n  \"markedChanged\": [\"<guid>\"],\n  \"deleted\": [\"<guid>\"]\n}",
             "{\n  \"savedIds\": { \"<clientId>\": \"<guid>\" },\n  \"retired\": [ { \"id\": \"<guid>\", \"name\": \"Edge Problem\" } ],\n  \"holds\": [ … ]\n}",
             PanelHoldNotes + " Per-key write limit. An update carries the hold's whole state, as the web editor sends it: colour, category, "
                 + "kickboard, material and hand type are written as sent (null clears); the outline, name and stack are kept when left out "
-                + "(resetToCircle, unstack). A move never flags boulders; markedChanged does. Every updated and marked id must be a live hold "
+                + "(resetToCircle, unstack). With keepAbsent: true only the fields sent are written: one left out is kept, an explicit "
+                + "null clears it (x, y and radius together or not at all, 400 otherwise). With expectedRevision (the hold's revision "
+                + "as read), a hold changed since is not overwritten: the rest of the batch is saved and the answer is 409 with "
+                + "saved.stale (their ids) and current (their state now); an update that changes nothing (a resend that landed) is "
+                + "done. A move never flags boulders; markedChanged does. Every updated and marked id must be a live hold "
                 + "of the panel, checked before anything is written (400), and an id may appear only once per list (400). Boulders "
                 + "that lose a deleted hold are retired and listed. The save is one journal batch (api:panel-holds.batch). Its steps "
                 + "are separate writes, as on the web: when one fails, the answer has that step's status (403, 404, 400, 409 while "
                 + "an earlier send still saves an added hold, or 500 for an unexpected failure) with { message, saved: { savedIds, "
-                + "updated, markedChanged, deleted, alreadyGone, retired } }, what stays saved. Resending the same batch is safe even "
+                + "updated, stale, markedChanged, deleted, alreadyGone, retired } }, what stays saved. Resending the same batch is safe even "
                 + "when no answer came: every added hold needs a clientId, and a clientId already saved gets its saved id back "
                 + "instead of a second hold; a deleted id that no hold has any more counts as done, one that is still another panel's or "
                 + "wall's hold is 400 with nothing written."),

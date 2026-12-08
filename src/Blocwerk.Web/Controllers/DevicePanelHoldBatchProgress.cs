@@ -14,6 +14,12 @@ public sealed class DevicePanelHoldBatchProgress
     /// <summary>The holds whose new state was written.</summary>
     public List<Guid> Updated { get; } = [];
 
+    /// <summary>
+    /// Updated holds not written: they changed since their <c>expectedRevision</c> and the update would change them. The rest
+    /// of the batch went on; the answer is 409 with their current state.
+    /// </summary>
+    public List<Guid> Stale { get; } = [];
+
     /// <summary>The holds marked changed.</summary>
     public List<Guid> MarkedChanged { get; } = [];
 
