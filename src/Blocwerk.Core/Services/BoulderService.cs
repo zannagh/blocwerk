@@ -411,6 +411,7 @@ public partial class BoulderService : IBoulderService
 
             // A variant starts from its original's holds, so those count as already used.
             var originHolds = await AttachToOriginAsync(db, boulder, variantOfBoulderId);
+            await EnsureStylesCanBeAddedAsync(db, boulder, variantOfBoulderId);
             await EnsureHoldsOnWallAsync(db, wallId, holds);
             await EnsureCurrentOrKeepAsync(db, boulder, holds.Select(h => h.HoldId).ToList(), keepOnOldWall);
             await EnsureNoUnconfirmedHoldAddedAsync(db, holds, originHolds);
@@ -1228,7 +1229,9 @@ public partial class BoulderService : IBoulderService
             // the API) never wipes them; the boulder keeps its row, so they carry into the new generation.
             if (styles.HasValue)
             {
-                boulder.Styles = BoulderStyles.Normalize(styles.Value);
+                var next = BoulderStyles.Normalize(styles.Value);
+                await WallStyleQueries.EnsureCanAddAsync(db, boulder.WallId, next, boulder.Styles);
+                boulder.Styles = next;
             }
 
             // Null leaves the hold types as they are, like the tags; a change with no types clears them.

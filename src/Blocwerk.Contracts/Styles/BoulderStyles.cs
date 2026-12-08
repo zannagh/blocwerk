@@ -42,6 +42,17 @@ public static class BoulderStyles
     /// <summary>Gets every style at once, the mask that drops unknown bits.</summary>
     public static BoulderStyle Mask { get; } = All.Aggregate(BoulderStyle.None, (acc, s) => acc | s);
 
+    /// <summary>The bits a wall's own styles take (bits 16 to 30), apart from the built-in ones.</summary>
+    public const BoulderStyle CustomMask = (BoulderStyle)0x7FFF0000;
+
+    /// <summary>The first bit of a wall's own styles.</summary>
+    public const int FirstCustomBit = 16;
+
+    /// <summary>How many styles of its own a wall can have (hidden ones included; none is ever deleted).</summary>
+    public const int MaxCustom = 15;
+
+    private const string CustomSlugPrefix = "custom-";
+
     /// <summary>The nine styles the first companion app releases know; it sends no <c>knownStyles</c>.</summary>
     public const BoulderStyle AppBaseline = (BoulderStyle)511;
 
@@ -54,7 +65,7 @@ public static class BoulderStyles
     /// <param name="stored">The boulder's value now.</param>
     /// <returns>The combination to store.</returns>
     public static BoulderStyle KeepUnknown(BoulderStyle sent, BoulderStyle? known, BoulderStyle stored) =>
-        sent | (stored & ~((known ?? AppBaseline) | sent));
+        sent | (stored & ~(known ?? AppBaseline));
 
     /// <summary>The display label of one style.</summary>
     /// <param name="style">A single style.</param>
@@ -74,7 +85,14 @@ public static class BoulderStyles
     /// <summary>The URL value of one style (lower case, the label).</summary>
     /// <param name="style">A single style.</param>
     /// <returns>The slug.</returns>
-    public static string Slug(BoulderStyle style) => Label(style).ToLowerInvariant();
+    public static string Slug(BoulderStyle style) => IsCustom(style)
+        ? CustomSlugPrefix + System.Numerics.BitOperations.Log2((uint)style)
+        : Label(style).ToLowerInvariant();
+
+    /// <summary>Whether <paramref name="style"/> is exactly one wall style of its own.</summary>
+    /// <param name="style">Any value.</param>
+    /// <returns>True for a single bit in <see cref="CustomMask"/>.</returns>
+    public static bool IsCustom(BoulderStyle style) => (style & CustomMask) == style && System.Numerics.BitOperations.IsPow2((int)style);
 
     /// <summary>The single style a URL value names, or null for anything else ("all", empty, unknown).</summary>
     /// <param name="slug">The query value.</param>
@@ -89,7 +107,11 @@ public static class BoulderStyles
             }
         }
 
-        return null;
+        // A wall's own style is addressed by its bit, so a link survives a rename.
+        return slug?.Trim() is { } text && text.StartsWith(CustomSlugPrefix, StringComparison.OrdinalIgnoreCase)
+            && int.TryParse(text.AsSpan(CustomSlugPrefix.Length), out var bit) && bit is >= FirstCustomBit and < FirstCustomBit + MaxCustom
+                ? (BoulderStyle)(1 << bit)
+                : null;
     }
 
     /// <summary>The <c>?style=</c> value a link may carry: a style's slug, <c>all</c>, or null for anything else.</summary>
@@ -103,10 +125,13 @@ public static class BoulderStyles
     /// <returns>The single styles it holds.</returns>
     public static IReadOnlyList<BoulderStyle> Split(BoulderStyle value) => All.Where(s => value.HasFlag(s)).ToList();
 
-    /// <summary>Keeps only the known bits, so a stray value can never be stored.</summary>
+    /// <summary>
+    /// Keeps only the built-in bits and the range of a wall's own styles, so a stray value can never be stored. Which bits
+    /// of that range a wall really has is checked where it is known.
+    /// </summary>
     /// <param name="value">Any value.</param>
-    /// <returns>The value restricted to the fixed set.</returns>
-    public static BoulderStyle Normalize(BoulderStyle value) => value & Mask;
+    /// <returns>The restricted value.</returns>
+    public static BoulderStyle Normalize(BoulderStyle value) => value & (Mask | CustomMask);
 
     /// <summary>The names of the styles in <paramref name="value"/>, as the offline document carries them.</summary>
     /// <param name="value">Any combination.</param>

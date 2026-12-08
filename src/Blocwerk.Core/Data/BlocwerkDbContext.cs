@@ -221,6 +221,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureWallGeometrySplat(modelBuilder);
         ConfigureGpuRunners(modelBuilder);
         ConfigureWallTraining(modelBuilder);
+        ConfigureWallStyles(modelBuilder);
         ConfigureRecognitionJobs(modelBuilder);
         ConfigureHoldOutlineUpgrade(modelBuilder);
         ConfigureHoldDuplicates(modelBuilder);

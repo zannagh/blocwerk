@@ -10,4 +10,6 @@ namespace Blocwerk.Contracts.Documents;
 /// <param name="V">The schema version (<see cref="DataDocumentSchema.Version"/>).</param>
 /// <param name="WallId">The wall.</param>
 /// <param name="Boulders">The boulders, by id.</param>
-public sealed record BouldersDocument(int V, Guid WallId, IReadOnlyList<BouldersDocumentBoulder> Boulders);
+/// <param name="WallStyles">The wall's own styles; left out when it has none. Appended last and optional.</param>
+public sealed record BouldersDocument(
+    int V, Guid WallId, IReadOnlyList<BouldersDocumentBoulder> Boulders, IReadOnlyList<BouldersDocumentStyle>? WallStyles = null);
