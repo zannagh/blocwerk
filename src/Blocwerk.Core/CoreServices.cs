@@ -213,6 +213,7 @@ public static class CoreServices
         builder.Services.AddScoped<IHoldMergeSplitService, HoldMergeSplitService>();
         builder.Services.AddScoped<IPanelRedetectService, PanelRedetectService>();
         builder.Services.AddScoped<IWallLookOverService, WallLookOverService>();
+        builder.Services.AddScoped<ILinkedHoldWinnerService, LinkedHoldWinnerService>();
         builder.Services.AddSingleton<IHoldColorProposer, HoldColorProposer>();
         builder.Services.AddScoped<IHoldColorProposalService, HoldColorProposalService>();
         builder.Services.AddScoped<IHoldFootprintService, HoldFootprintService>();
