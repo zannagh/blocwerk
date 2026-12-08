@@ -41,8 +41,7 @@ public static class WallScanEndpoints
             .RequireWallScanRateLimit();
         group.MapPost(string.Empty, BeginAsync).RequireOneBeginPerUser();
         group.MapPut("{scanId:guid}/files/{**name}", PutFileAsync);
-        group.MapGet("{scanId:guid}/files/{**name}", (Guid wallId, Guid scanId, string name, IWallScanService scans, CancellationToken ct) =>
-            RunAsync(() => scans.GetFileAsync(wallId, scanId, name, ct)));
+        group.MapGet("{scanId:guid}/files/{**name}", GetFileProgressAsync);
         group.MapPost("{scanId:guid}/commit", CommitAsync);
         group.MapGet("{scanId:guid}", (Guid wallId, Guid scanId, IWallScanService scans, CancellationToken ct) =>
             RunAsync(() => scans.GetAsync(wallId, scanId, ct)));
@@ -75,6 +74,13 @@ public static class WallScanEndpoints
             EnsureJson(http);
             return scans.CommitAsync(wallId, scanId, ct);
         });
+
+    /// <summary>
+    /// How many bytes of one file the server holds, so a broken upload goes on from there: <c>{scanId, name, bytes,
+    /// receivedBytes, status}</c>, status <c>missing</c>, <c>partial</c> or <c>received</c>. Never changes a file.
+    /// </summary>
+    internal static Task<IResult> GetFileProgressAsync(Guid wallId, Guid scanId, string name, IWallScanService scans, CancellationToken ct) =>
+        RunAsync(() => scans.GetFileAsync(wallId, scanId, name, ct));
 
     /// <summary>
     /// One file in one request, or with <c>Content-Range: bytes start-end/total</c> one chunk of it, which then needs

@@ -149,7 +149,8 @@ public class WallScanChunkTests
         await s.Service.BeginAsync(h.WallId, changed, None);
 
         Assert.Equal(0, (await s.Service.GetFileAsync(h.WallId, scanId, Video, None)).ReceivedBytes);
-        Assert.True(File.Exists(s.Storage.PartPath(scanId, Video)));  // left alone: a chunk may be writing it
+        Assert.False(File.Exists(s.Storage.PartPath(scanId, Video)));
+        Assert.False(File.Exists(s.Storage.PartShaPath(scanId, Video)));
         var restarted = await ChunkAsync(s, h, scanId, other, 0, other.Length);
         Assert.Equal(ScanFileProgress.Received, restarted.Status);
         Assert.Equal(other, await File.ReadAllBytesAsync(s.Storage.FilePath(scanId, Video)));
