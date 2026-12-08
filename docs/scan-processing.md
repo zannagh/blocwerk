@@ -14,7 +14,33 @@ The same result zip can also be uploaded by a wall admin by hand (see "Admin rou
 |---|---|
 | Wall owner, wall admin, site admin | Start processing, download the job bundle, upload a result by hand, retry |
 | Wall moderator | Upload scans only (not start, not upload results) |
-| Runner | Only a runner **owned** by a wall admin and assigned to the wall (`bwr_` key). A runner shared with other walls never gets a `process-scan` job, whatever approvals it has. It reads only the files of the scan its current claim holds, can only deliver a result, and never applies an update |
+| Runner | See "Which runner processes a scan". It reads only the files of the scan its current claim holds, can only deliver a result, and never applies an update |
+
+### Which runner processes a scan
+
+A scan shows the inside of a home or a gym, so only two kinds of runner ever get a wall's `process-scan` job, and only
+when they advertise `process-scan` in their hello:
+
+| Runner | Gets the wall's scans |
+|---|---|
+| The wall's own runner: assigned to the wall by one of its admins | Yes, first |
+| An installation runner: owned by a site admin AND shared with other walls by a site admin | Only as the fallback: when no own runner of the wall that processes scans is online, not paused and idle |
+| A runner shared by a user who is no site admin, even if the wall approved it | Never |
+| Another user's private runner | Never |
+| The deployment's recognition runner (`RECOGNITION__INSTANCEKEY`) | Never |
+
+The fallback is decided at each claim: an installation runner may claim a queued scan job only while no own runner of
+that wall could take it right now. A wall's approval of a shared runner (for photo-real views) counts for nothing here.
+The rule is `ScanRunnerRule` in the server.
+
+**Self-hosting with one runner for every wall** (for example one PC with a GPU): sign in as a site admin, create a runner
+under your own account (Runners page) and put its `bwr_` key only on that machine; share it with other walls (a site
+admin's action); assign it to your own walls. It then processes your walls' scans as their own runner and every other
+wall's scans as the fallback. Its runner client must advertise `process-scan`.
+
+While a scan job waits with no runner that may take it online, its line says so ("none online"), the server logs
+`Scan job … waits: no runner that may process it is online` at every sweep, and after 15 minutes the scan's uploader is
+told once. This is the place where waking a sleeping runner on demand will hook in.
 
 Only walls with an active 3D model can process scans today: the job carries that model, the result is placed on it.
 
@@ -87,7 +113,18 @@ The package is not zipped again (a scan is several GB). A runner fetches the fil
 
 The same rules as the other job routes: `Authorization: Bearer bwr_…`, the claim token in `X-Blocwerk-Claim`; `404`
 for a job that is not this runner's claim, `410` once the claim was taken away. A name that is not in the manifest is
-`404`. The routes answer only while the job is claimed or running.
+`404`. The routes answer only while the job is claimed or running. A scan has tens of thousands of small files, so these
+three routes have their own rate limits (about 200 calls a second per runner and per address), far above the other job
+routes'; fetch in parallel with a few connections. A listed file missing on the server fails the job (`410`, over).
+
+A claim may run 14 hours (`RUNNERS__SCANMAXHOURS`, 1-168), plus the upload window; progress reports extend the lease as
+for every kind. The scan's line follows the job ("Processing: the 3D runner is processing the scan (dense)"); a runner
+that gives the job back puts the scan back to "waiting". A delivered result is imported in the background; if that is
+lost in a restart, the sweep offers it again.
+
+The runner routes refuse an address that sent 20 unknown or revoked keys within a minute with 429 before they look a key up,
+so the high limits of these routes cannot be used to drive database lookups. The file list of a running job's scan is
+kept in memory for at most four scans at a time and dropped when the job ends, fails or is given back.
 
 ## The result zip (runner to server)
 
@@ -133,7 +170,7 @@ Folders (entries ending in `/`) are allowed and ignored. Anything else refuses t
 | `files[]` | an entry of the zip (other than `result.json`, folders and the optional bundle copies) is not listed, a listed file is not in the zip, a name is listed twice, or a size or hash does not match |
 | `job.json` copy | present and not the job's (other job or scan id, or photo names other than the job's) |
 | `model.json` copy | present and its bytes are not the job's model (SHA-256 other than `model.sha256` in job.json) |
-| photos | a photo of job.json has no `photos/<name>.jpg`, or there is no `photos/photos.json` |
+| photos | the job has photos and one of them has no `photos/<name>.jpg`, or there is no `photos/photos.json` (a job without photos needs neither) |
 
 Ids (`jobId`, `scanId`, model `id`, `poses.json`'s `scanId`) are compared as uuids, so upper and lower case are the same.
 `model.json` in the bundle is the wall's stored model text as-is, UTF-8 without a byte order mark; its SHA-256 is over
@@ -151,6 +188,10 @@ changes nothing (fix it and upload again); a runner's refused result fails the j
    the wall is open ("finish or discard it, then retry"; the result is kept, and Retry imports it again without a new
    run).
 3. On success the scan is Imported and the wall's update review is open. Delivering the same result again changes nothing.
+
+Imports run one at a time on the whole installation: a single background worker takes the delivered results in turn
+(`ScanResultImportWorker`), each in its own scope. A second delivered scan waits in Importing until the first is done;
+the sweep offers a result again if its import was lost (for example in a restart).
 
 ## Failing a job (runner)
 
