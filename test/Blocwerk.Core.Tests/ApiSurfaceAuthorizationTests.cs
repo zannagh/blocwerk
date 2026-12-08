@@ -354,8 +354,12 @@ public class ApiSurfaceAuthorizationTests
         Assert.False(ApiKeySurface.Covers(ToPath(alive.RoutePattern.RawText)));
     }
 
-    /// <summary>Every endpoint the registration calls under test produce.</summary>
-    internal static IReadOnlyList<RouteEndpoint> AllEndpoints()
+    /// <summary>
+    /// The route table, built once: every build is a <see cref="WebApplication"/> whose configuration watches its files,
+    /// and one per call (every row of the route posture theories) used up the CI runner's inotify instances, failing
+    /// unrelated host-based tests later in the run.
+    /// </summary>
+    private static readonly Lazy<IReadOnlyList<RouteEndpoint>> RouteTable = new(() =>
     {
         IEndpointRouteBuilder routes = BuildRouteTable();
 
@@ -363,7 +367,10 @@ public class ApiSurfaceAuthorizationTests
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
             .ToList();
-    }
+    });
+
+    /// <summary>Every endpoint the registration calls under test produce.</summary>
+    internal static IReadOnlyList<RouteEndpoint> AllEndpoints() => RouteTable.Value;
 
     /// <summary>Every registered endpoint whose route falls under an API-key prefix.</summary>
     private static IReadOnlyList<RouteEndpoint> CoveredEndpoints()
