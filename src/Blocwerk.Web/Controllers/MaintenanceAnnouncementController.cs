@@ -52,7 +52,7 @@ public sealed class MaintenanceAnnouncementController : ControllerBase
     /// "An update is waiting for the busy gate": raises (or keeps alive) the "Blocwerk is updating soon" notice. The
     /// deploy posts this on every poll that finds the app busy; the save time is fixed by the first call of a stretch.
     /// </summary>
-    /// <remarks>Antiforgery is not applicable, as for <see cref="Announce"/>.</remarks>
+    /// <remarks>Antiforgery is not applicable, as for announce: the caller is a machine holding a bearer key.</remarks>
     [HttpPost("update-soon")]
     public ActionResult<AliveResponse> UpdateSoon()
     {
