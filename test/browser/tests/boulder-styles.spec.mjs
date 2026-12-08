@@ -1,7 +1,7 @@
 // Boulder styles: the By Style cards of the boulder browser (one per style, greyed out when no boulder carries it), the list
 // limited to a style with the style in the URL, tagging from the boulder page, and the same cards in the offline client.
-// The Styled wall has eight boulders: tension 2, dynamic 1, funky 1, endurance 1, power 2, technical 1, warmup, reachy and
-// flexy none, and two untagged; the Beta wall (no tags) still opens on the landing, its All card leading to the list.
+// The Styled wall has eight boulders: tension 2, dynamic 1, funky 1, endurance 1, power 2, technical 1, warmup, reachy,
+// flexy and fingery none, and two untagged; the Beta wall (no tags) still opens on the landing, its All card leading to the list.
 import { test, expect, signIn } from '../harness/fixtures.mjs';
 import { precacheAs, expectClient } from '../harness/client.mjs';
 
@@ -32,11 +32,11 @@ test('a wall without tags opens on the landing, its By Style card greyed out, Al
     await expect(rows(page)).toHaveCount(40);
 });
 
-test('phone: nine cards fit one screen with their counts, and a card opens the list for that style', async ({ page, world }) => {
+test('phone: ten cards fit one screen with their counts, and a card opens the list for that style', async ({ page, world }) => {
     await page.setViewportSize(PHONE);
     await openBrowser(page, world);
-    await expect(cards(page)).toHaveCount(9);
-    for (const empty of ['warmup', 'reachy', 'flexy']) {
+    await expect(cards(page)).toHaveCount(10);
+    for (const empty of ['warmup', 'reachy', 'flexy', 'fingery']) {
         await expect(listPage(page).locator(`.style-card[data-card="${empty}"]`)).toHaveClass(/is-empty/);
     }
     for (const [style, n] of [['tension', '2'], ['dynamic', '1'], ['funky', '1'], ['endurance', '1'], ['power', '2'], ['technical', '1']]) {
@@ -70,7 +70,7 @@ test('phone: nine cards fit one screen with their counts, and a card opens the l
     await page.reload();
     await expect(rows(page)).toHaveCount(2);
     await page.goBack();
-    await expect(cards(page)).toHaveCount(9);
+    await expect(cards(page)).toHaveCount(10);
     await listPage(page).locator('[data-browse-back]').click();
     await expect(cards(page)).toHaveCount(5);
     await expect(listPage(page).locator('.style-card[data-card="all"] .style-card-count')).toHaveText('8');
@@ -84,7 +84,7 @@ test('phone: nine cards fit one screen with their counts, and a card opens the l
 test('desktop: the same cards and filtering', async ({ page, world }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openBrowser(page, world);
-    await expect(cards(page)).toHaveCount(9);
+    await expect(cards(page)).toHaveCount(10);
     await listPage(page).locator('.style-card[data-card="power"]').click();
     await expect(rows(page)).toHaveCount(2);
 });
@@ -121,11 +121,11 @@ test('offline client: the cards, the counts and the filtered list at phone width
     await expect(page.locator('.style-card[data-card="all"] .style-card-count')).toHaveText('8');
     await page.locator('.style-card[data-card="styles"]').click();
     await expect(page).toHaveURL(/browse=styles/);
-    await expect(page.locator('.style-card')).toHaveCount(9);
-    // The cards are the screen: all nine sit inside the viewport without scrolling.
+    await expect(page.locator('.style-card')).toHaveCount(10);
+    // The cards are the screen: all ten sit inside the viewport without scrolling.
     const box = async n => page.locator('.style-card').nth(n).evaluate(el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
     expect((await box(0)).top).toBeGreaterThanOrEqual(0);
-    expect((await box(8)).bottom).toBeLessThanOrEqual(PHONE.height);
+    expect((await box(9)).bottom).toBeLessThanOrEqual(PHONE.height);
     await expect(page.locator('.wall-photo-container')).toHaveCount(0);
     await expect(page.locator('.style-card[data-card="power"] .style-card-count')).toHaveText('2');
     await expectNoOverflow(page);
@@ -146,20 +146,20 @@ test('offline client: the cards, the counts and the filtered list at phone width
     await expect(page).toHaveURL(/style=power/);
     await expect(page.locator('.boulder-card')).toHaveCount(2);
     await page.locator('[data-browse-back]').click();
-    await expect(page.locator('.style-card')).toHaveCount(9);
+    await expect(page.locator('.style-card')).toHaveCount(10);
 });
 
 test('dark mode at phone width: cards, list header and the tagging chips', async ({ page, world }) => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ colorScheme: 'dark' });
     const wall = await openBrowser(page, world);
-    await expect(cards(page)).toHaveCount(9);
+    await expect(cards(page)).toHaveCount(10);
     await page.screenshot({ path: '../../.out/styles-cards-dark-402.png' });
     await listPage(page).locator('.style-card[data-card="power"]').click();
     await expect(rows(page)).toHaveCount(2);
     await page.screenshot({ path: '../../.out/styles-list-dark-402.png' });
     await rows(page).first().click();
-    await expect(page.locator('.boulder-styles .style-pick[data-style]')).toHaveCount(9);
+    await expect(page.locator('.boulder-styles .style-pick[data-style]')).toHaveCount(10);
     await page.screenshot({ path: '../../.out/styles-boulder-dark-402.png' });
     expect(wall.id).toBeTruthy();
 });

@@ -77,6 +77,24 @@ public sealed class DeviceBoulderReviseTests
     }
 
     [Fact]
+    public async Task ASaveFromAnOlderApp_KeepsAStyleItDoesNotKnow()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync();
+        var id = BoulderId(Applied(await Controller(h).Create(h.WallId, Create(holds, change: r => r.Styles = 1 | 512))));
+
+        Applied(await Controller(h).Revise(h.WallId, id, Json($$"""{ "clientRequestId": "{{Key()}}", "styles": 2 }""")));
+        await using (var db = h.CreateContext())
+        {
+            Assert.Equal(2 | 512, (int)(await db.Boulders.SingleAsync(x => x.Id == id)).Styles);
+        }
+
+        Applied(await Controller(h).Revise(h.WallId, id, Json($$"""{ "clientRequestId": "{{Key()}}", "styles": 2, "knownStyles": 1023 }""")));
+        await using var after = h.CreateContext();
+        Assert.Equal(2, (int)(await after.Boulders.SingleAsync(x => x.Id == id)).Styles);
+    }
+
+    [Fact]
     public async Task TheCreator_Revises_AnotherMemberCannot_AndAnOldRetryNeverRollsBack()
     {
         using var h = new WallTestHarness();
