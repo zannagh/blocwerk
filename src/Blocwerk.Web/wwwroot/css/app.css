@@ -798,6 +798,11 @@ body.bw-tabbar-collapsed .tabbar-restore { display: flex; }
 }
 
 .back-link { color: var(--text-secondary); text-decoration: none; font-size: 0.9rem; }
+/* Touch screens go back with a swipe from the left edge (edge-swipe.js), so the arrow goes while there is somewhere to
+   go back to. Editors keep theirs (.back-link-keep): a swipe does not leave unsaved work. */
+body.bw-swipe-back .back-link:not(.back-link-keep) { display: none; }
+.content.bw-swiping { position: relative; box-shadow: 0 0 24px rgba(0, 0, 0, 0.35); }
+.app-shell:has(> .content.bw-swiping) { overflow-x: clip; }
 
 .bw-anon-notice {
     padding: 10px 14px; background: var(--warning-bg); border-radius: 8px; margin-bottom: 12px;
