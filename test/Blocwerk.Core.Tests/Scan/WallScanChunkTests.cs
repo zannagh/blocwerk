@@ -190,6 +190,24 @@ public class WallScanChunkTests
     }
 
     [Fact]
+    public async Task AScanWhoseRawFilesAreBeingRemoved_RefusesAChunk_AndWritesNothing()
+    {
+        using var h = new WallTestHarness();
+        using var s = new ScanScenario(h);
+        var (scanId, files) = await BeginAsync(s, h);
+        await s.PutMissingAsync(await s.Service.GetAsync(h.WallId, scanId, None), files);
+        await s.Service.CommitAsync(h.WallId, scanId, None);
+        ScanRawFiles.Delete(s.Storage, scanId, DateTimeOffset.UtcNow, delete: _ => { });
+        var video = files[Video];
+
+        var chunk = await Assert.ThrowsAsync<ScanUploadException>(() => ChunkAsync(s, h, scanId, video, 0, 1000));
+        var progress = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.GetFileAsync(h.WallId, scanId, Video, None));
+
+        Assert.Equal((ScanUploadException.Conflict, ScanUploadException.Conflict), (chunk.StatusCode, progress.StatusCode));
+        Assert.False(File.Exists(s.Storage.PartPath(scanId, Video)));
+    }
+
+    [Fact]
     public async Task AWholePartNotPlacedYet_IsLeftByTheProgress_AndCheckedAndPlacedByTheNextChunk()
     {
         using var h = new WallTestHarness();
