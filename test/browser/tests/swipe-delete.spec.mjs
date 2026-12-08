@@ -36,6 +36,9 @@ async function dragLeft(page, row) {
     }
     await touch('touchEnd', null);
     await cdp.detach();
+    await expect(row).toHaveAttribute('data-open', '');
+    // A tap in the same instant as the drag's end is taken as stopping it, and clicks nothing.
+    await page.waitForTimeout(500);
 }
 
 async function confirmAndExpectGone(page, href) {
