@@ -87,12 +87,37 @@ const PRECACHE = [
 
 self.addEventListener('install', event => {
     event.waitUntil(
-        caches.open(CACHE)
+        addNetworkRoutes(event)
+            .then(() => caches.open(CACHE))
             // addAll is atomic; tolerate a missing optional asset so install never wedges.
             .then(cache => Promise.allSettled(PRECACHE.map(url => cache.add(url))))
             .then(() => self.skipWaiting())
     );
 });
+
+// What the fetch handler never answers (isBypassed) goes past the worker entirely where the browser can route
+// statically (Chromium's ServiceWorker static routing API). Returning early from the handler is not enough: the
+// request is still dispatched to the worker first, and Chromium loses a keepalive request that way while the page
+// unloads. Blazor's disconnect beacon on pagehide is one, so the circuit stayed and kept an editor's lease, holding
+// the deploy gate for the whole circuit retention. Each group is registered on its own, since a condition one engine
+// does not know rejects the whole call; a browser without the API keeps the fetch handler's bypass.
+const NETWORK_ROUTES = [
+    [{ condition: { urlPattern: '/_blazor/*' }, source: 'network' }],
+    ['POST', 'PUT', 'PATCH', 'DELETE'].map(method => ({ condition: { requestMethod: method }, source: 'network' })),
+];
+
+function addNetworkRoutes(event) {
+    if (typeof event.addRoutes !== 'function') {
+        return Promise.resolve();
+    }
+    return Promise.allSettled(NETWORK_ROUTES.map(routes => {
+        try {
+            return Promise.resolve(event.addRoutes(routes));
+        } catch (error) {
+            return Promise.reject(error);
+        }
+    }));
+}
 
 // The precache again, file by file, for whatever the install missed (it tolerates failures, so a flaky connection at
 // install time used to leave offline.html out until the next worker version). Run once activation is done (never inside
