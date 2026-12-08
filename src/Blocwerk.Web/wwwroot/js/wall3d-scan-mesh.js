@@ -95,9 +95,10 @@ export function scanMesh(view, {
     maxTexture = 4096,
     fetchFile = (url, signal) => fetch(url, { credentials: 'same-origin', signal }),
 } = {}) {
-    return async onProgress => {
+    return async (onProgress, signal) => {
         const total = view.scanMesh.chunks.reduce((n, c) => n + (c.bytes || 0), 0);
         const abort = new AbortController();
+        signal?.addEventListener('abort', () => abort.abort(), { once: true });
         let loaded = 0, map = null;
         const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
         try {
@@ -105,6 +106,7 @@ export function scanMesh(view, {
                 loadPieces(view, fetchFile, abort.signal, n => { loaded += n; onProgress?.(total ? Math.min(1, loaded / total) : null); }),
                 loadTexture(view, fetchFile, abort.signal, Math.min(maxTexture, coarse ? SMALL_TEXTURE : Infinity)).then(m => { map = m; }),
             ]);
+            if (abort.signal.aborted) throw new Error('the scan mesh load was given up');
             const joined = joinPieces(pieces);
             const geometry = new THREE.BufferGeometry();
             geometry.setAttribute('position', new THREE.BufferAttribute(joined.positions, 3));

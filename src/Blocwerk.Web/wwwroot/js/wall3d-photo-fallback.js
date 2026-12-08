@@ -8,11 +8,16 @@
 /** What the viewer is told when the mesh failed while drawn and the splat is offered next. */
 export const MESH_FAILED = 'The scan view could not be shown on this device; Photo-real now uses the photo view.';
 
+/** The same when the mesh could not be loaded and the splat shows instead. */
+export const MESH_NOT_LOADED = 'The scan view could not be loaded; Photo-real now uses the photo view.';
+
+class Cancelled extends Error {}
+
 /**
  * `first` (the mesh) with `second` (the splat, or null) behind it. `cancelled()` makes the error a cancelled switch
  * throws (wall3d-splat-fetch.js's PhotoRealCancelledError), so a cancel during the mesh load is not undone by the splat.
  */
-export function withFallback(first, second, { cancelled = () => new Error('cancelled') } = {}) {
+export function withFallback(first, second, { cancelled = () => new Cancelled() } = {}) {
     let current = first;
     let levelListener = null;
     let cancelledLoad = false;
@@ -38,15 +43,18 @@ export function withFallback(first, second, { cancelled = () => new Error('cance
         get detailChoice() { return current.detailChoice; },
         get highLifts() { return current.highLifts; },
         set onLevel(fn) { levelListener = fn; current.onLevel = fn; },
+        /** Returns the line to show when this switch gave up on the mesh and the splat shows instead. */
         async setActive(on) {
             if (!on || current !== first) return current.setActive(on);
             cancelledLoad = false;
             try {
                 await first.setActive(true);
             } catch (err) {
-                if (!fallBack(err)) throw err;
+                // A cancelled load says nothing about the mesh: it stays first.
+                if (err.constructor === cancelled().constructor || !fallBack(err)) throw err;
                 if (cancelledLoad) throw cancelled();
                 await second.setActive(true);
+                return MESH_NOT_LOADED;
             }
         },
         cancel() {

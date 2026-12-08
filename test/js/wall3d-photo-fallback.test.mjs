@@ -2,7 +2,7 @@
 // splat when the mesh cannot be loaded or drawn. Run by `node --test test/js/`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MESH_FAILED, withFallback } from '../../src/Blocwerk.Web/wwwroot/js/wall3d-photo-fallback.js';
+import { MESH_FAILED, MESH_NOT_LOADED, withFallback } from '../../src/Blocwerk.Web/wwwroot/js/wall3d-photo-fallback.js';
 
 /** A stand-in photo-real controller; `fails` makes setActive(true) throw. */
 function fake(name, fails = false) {
@@ -34,7 +34,7 @@ test('a mesh that fails to load gives way to the splat', async () => {
     const listener = () => {};
     const photo = withFallback(mesh, splat);
     photo.onLevel = listener;
-    await photo.setActive(true);
+    assert.equal(await photo.setActive(true), MESH_NOT_LOADED);
     assert.equal(splat.active, true);
     assert.equal(photo.active, true);
     assert.equal(splat.levelListener, listener);
@@ -82,4 +82,14 @@ test('a cancel during the mesh load sticks: a failing mesh then starts no splat,
     assert.equal(splat.active, false);
     photo.cancel();
     assert.equal(splat.cancels, 1);
+});
+
+test('a mesh load cancelled by the mesh itself keeps the mesh for the next switch', async () => {
+    class Cancelled extends Error {}
+    const mesh = fake('mesh'), splat = fake('splat');
+    mesh.setActive = async () => { throw new Cancelled(); };
+    const photo = withFallback(mesh, splat, { cancelled: () => new Cancelled() });
+    await assert.rejects(photo.setActive(true), Cancelled);
+    assert.equal(mesh.disposed, false);
+    assert.equal(splat.active, false);
 });
