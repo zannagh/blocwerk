@@ -44,6 +44,12 @@ public class RefreshFlowTests
         Assert.Equal("Working…", RefreshFlow.StatusLine(View(WallRefreshStatus.Running, steps)));
         Assert.Null(RefreshFlow.StatusLine(View(WallRefreshStatus.ReadyToApply, steps)));
         Assert.StartsWith("Working out what Apply changes", RefreshFlow.StatusLine(View(WallRefreshStatus.ReadyToApply, steps) with { SummaryUpdating = true }));
+
+        // Not above the review: it would come and go with every answer and move the deck. The 3D check stays.
+        Assert.Null(RefreshFlow.StatusLine(View(WallRefreshStatus.ReadyToApply, steps) with { SummaryUpdating = true }, onReview: true));
+        Assert.StartsWith(
+            "The new 3D model is ready",
+            RefreshFlow.StatusLine(View(WallRefreshStatus.ReadyToApply, steps) with { SummaryUpdating = true, Check3DPending = true }, onReview: true));
         Assert.StartsWith("The new 3D model is ready", RefreshFlow.StatusLine(View(WallRefreshStatus.ReadyToApply, steps) with { Check3DPending = true }));
     }
 
