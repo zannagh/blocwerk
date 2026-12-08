@@ -29,6 +29,10 @@ internal static partial class ApiDocsData
             PanelHoldNotes + " Per-key write limit. An update carries the hold's whole state, as the web editor sends it: colour, category, "
                 + "kickboard, material and hand type are written as sent (null clears); the outline, name and stack are kept when left out "
                 + "(resetToCircle, unstack). A move never flags boulders; markedChanged does. Every id must be a live hold of the panel, "
-                + "checked before anything is written (400). Boulders that lose a deleted hold are retired and listed."),
+                + "checked before anything is written (400), and may appear only once per list (400). Boulders that lose a deleted hold "
+                + "are retired and listed. The save is one journal batch (api:panel-holds.batch). Its steps are separate writes, as on "
+                + "the web: when one fails, the answer has that step's status (403, 404, 400, or 500 for an unexpected failure) with "
+                + "{ message, saved: { savedIds, updated, markedChanged, deleted, retired } }, what stays saved; retry only the rest, "
+                + "with the added holds' ids rewritten."),
     ];
 }
