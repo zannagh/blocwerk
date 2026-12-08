@@ -104,6 +104,53 @@ public class UpdateSoonNoticeTests
     }
 
     [Fact]
+    public async Task AnEditAfterTheSave_MakesTheLeaseHoldAgain_UntilTheNextSaveReports()
+    {
+        using var world = new GateWorld();
+        world.OpenEditorWithSave(EditFlushOutcome.SavedOnServer);
+        world.Clock.Advance(UpdateSoonNotice.SaveAfter);
+        await world.SaveAsync();
+        Assert.Equal(HealthStatus.Healthy, await world.GateAsync());
+
+        world.Activity.RecordActivity(DateTimeOffset.UtcNow);
+        Assert.Equal(HealthStatus.Degraded, await world.GateAsync());
+
+        await world.SaveAsync();
+        Assert.Equal(HealthStatus.Healthy, await world.GateAsync());
+    }
+
+    /// <summary>A save for an earlier notice never releases the lease at the next one (here the circuit is down, so no new save).</summary>
+    [Fact]
+    public async Task ASaveForAPreviousNotice_DoesNotReleaseTheLeaseAtTheNextOne()
+    {
+        using var world = new GateWorld();
+        world.OpenEditorWithSave(EditFlushOutcome.SavedOnServer);
+        world.Clock.Advance(UpdateSoonNotice.SaveAfter);
+        await world.SaveAsync();
+        Assert.Equal(HealthStatus.Healthy, await world.GateAsync());
+
+        world.Clock.Advance(UpdateSoonNotice.Lifetime);
+        world.Notice.Raise();
+        world.Clock.Advance(UpdateSoonNotice.SaveAfter);
+
+        Assert.Equal(HealthStatus.Degraded, await world.GateAsync());
+    }
+
+    [Fact]
+    public async Task TheDeploysPreDeployFlush_ClearsTheMarks()
+    {
+        using var world = new GateWorld();
+        world.OpenEditorWithSave(EditFlushOutcome.SavedOnServer);
+        world.Clock.Advance(UpdateSoonNotice.SaveAfter);
+        await world.SaveAsync();
+        Assert.Equal(HealthStatus.Healthy, await world.GateAsync());
+
+        await world.DeployFlushAsync();
+
+        Assert.Equal(HealthStatus.Degraded, await world.GateAsync());
+    }
+
+    [Fact]
     public async Task BackgroundWorkStillHoldsTheGate_AfterTheEditorsSaved()
     {
         using var world = new GateWorld();
@@ -183,7 +230,11 @@ public class UpdateSoonNoticeTests
             Flush.Register(f => f(), () => Task.FromResult(outcome), () => new EditFlushTarget("test", null, null), () => lease);
         }
 
-        public Task SaveAsync() => Hub.FlushAsync(TimeSpan.FromSeconds(30));
+        /// <summary>The page's "updating soon" save, for the live notice (MaintenanceWatcher.SaveNow).</summary>
+        public Task SaveAsync() => Flush.RunAsync(Notice.Current?.NoticedAt);
+
+        /// <summary>The deploy's pre-deploy flush (POST flush-edits).</summary>
+        public Task DeployFlushAsync() => Hub.FlushAsync(TimeSpan.FromSeconds(30));
 
         public async Task<HealthStatus> GateAsync() =>
             (await new BusyHealthCheck(Registry, Microsoft.Extensions.Options.Options.Create(Options), Notice)

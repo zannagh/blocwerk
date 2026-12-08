@@ -18,7 +18,8 @@ pod_readiness() { echo ready; }
 FAKE
 
 # The fake curl: /health/ready-to-deploy answers the next line of $GATE_DIR/ready (the last line repeats); every POST
-# is appended to $GATE_DIR/calls; update-soon fails when $GATE_DIR/soon_fails exists.
+# is appended to $GATE_DIR/calls; update-soon fails when $GATE_DIR/soon_fails exists; /health/busy-eta answers
+# $GATE_DIR/eta (default 0).
 cat > "$WORK/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
 url="${*: -1}"
@@ -27,7 +28,7 @@ case "$url" in
     n=$(cat "$GATE_DIR/polls" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "$GATE_DIR/polls"
     line=$(sed -n "${n}p" "$GATE_DIR/ready"); [ -n "$line" ] || line=$(tail -n 1 "$GATE_DIR/ready")
     printf '%s' "$line" ;;
-  */health/busy-eta) printf '0' ;;
+  */health/busy-eta) cat "$GATE_DIR/eta" 2>/dev/null || printf '0' ;;
   */api/v1/maintenance/update-soon) echo update-soon >> "$GATE_DIR/calls"; [ -e "$GATE_DIR/soon_fails" ] && exit 22; exit 0 ;;
   */api/v1/maintenance/announce) echo announce >> "$GATE_DIR/calls"; exit 0 ;;
   */api/v1/maintenance/flush-edits) echo flush >> "$GATE_DIR/calls"; printf '{}\n200' ;;
@@ -44,6 +45,7 @@ scenario() {
   mkdir -p "$dir"
   printf '%b\n' "$ready" > "$dir/ready"
   [ -z "${SOON_FAILS:-}" ] || touch "$dir/soon_fails"
+  [ -z "${ETA:-}" ] || printf '%s' "$ETA" > "$dir/eta"
   : > "$dir/calls"
   local log
   log=$(GATE_DIR=$dir PATH="$WORK/bin:$PATH" RELEASE=blocwerk PORT=5050 TARGET=new TARGET_IMAGE=img MAX_DEFER=3 \
@@ -65,6 +67,9 @@ scenario idle-deploys         'idle'                     "calls=[announce flush]
 scenario busy-then-idle       'busy\nbusy\nidle'         "calls=[update-soon update-soon announce flush]"
 SOON_FAILS=1 scenario soon-fails-still-waits 'busy\nbusy\nidle' "calls=[update-soon update-soon announce flush]" "update-soon notice failed; waiting anyway"
 scenario busy-cap-deploys     'busy'                     "calls=[update-soon update-soon update-soon update-soon announce flush]" "deploying anyway (cap)"
+# A reported end keeps the wait going past the busy budget (MAX_DEFER 3), up to ETA_MAX_DEFER (5) polls in all.
+ETA=600 scenario eta-defers-then-idle 'busy\nbusy\nbusy\nbusy\nidle' "calls=[update-soon update-soon update-soon update-soon announce flush]" "app busy for about 10 more min, deferring (4/5)"
+ETA=600 scenario eta-cap-deploys 'busy' "calls=[update-soon update-soon update-soon update-soon update-soon update-soon announce flush]" "still busy after 5 polls; deploying anyway (cap)"
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures scenario(s) failed"

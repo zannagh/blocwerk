@@ -48,8 +48,8 @@ internal sealed class CircuitEditLease(CircuitEditActivity owner, IEditLease lea
         return restore && Restore(registry, now, change(snapshot), current);
     }
 
-    /// <summary>Records whether this editor's last "updating soon" save kept its state (see <see cref="EditActivityEntry.SavedForUpdate"/>).</summary>
-    public void MarkSavedForUpdate(EditActivityRegistry registry, bool saved)
+    /// <summary>Records which notice this editor's last save kept its state for, or null (see <see cref="EditActivityEntry.SavedForNotice"/>).</summary>
+    public void MarkSavedForNotice(EditActivityRegistry registry, DateTimeOffset? savedFor)
     {
         IEditLease? current;
         lock (gate)
@@ -60,12 +60,12 @@ internal sealed class CircuitEditLease(CircuitEditActivity owner, IEditLease lea
             }
 
             current = lease;
-            template = template with { SavedForUpdate = saved };
+            template = template with { SavedForNotice = savedFor };
         }
 
         if (current is not null)
         {
-            registry.Apply(current.Id, e => e with { SavedForUpdate = saved });
+            registry.Apply(current.Id, e => e with { SavedForNotice = savedFor });
         }
     }
 
