@@ -4,6 +4,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.ScanCarry;
 
 namespace Blocwerk.Browser.Seed;
 
@@ -30,7 +31,7 @@ internal static class SeedLookOver
         db.BoulderHolds.AddRange(new BoulderHold { BoulderId = boulder.Id, HoldId = lost.Id }, new BoulderHold { BoulderId = boulder.Id, HoldId = unsure.Id });
 
         var scan = Finding(wall, panel, unsure, LookOverFindingKind.ScanUnsure);
-        (scan.OtherHoldId, scan.DiscardReason) = (guess.Id, "Colour");
+        (scan.OtherHoldId, scan.DiscardReason) = (guess.Id, nameof(ScanReason.Colour));
         db.WallLookOverFindings.AddRange(Finding(wall, panel, lost, LookOverFindingKind.NotFound), scan);
     }
 
