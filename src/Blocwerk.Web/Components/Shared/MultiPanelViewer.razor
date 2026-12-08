@@ -21,8 +21,18 @@ else
                marked-hold overlay into the lens; omitted in the wall view. *@
             <div class="photo-editor" data-lens-overlay="@(LensOverlay ? "true" : null)">
                 @PhotoLayers
+                @* Inline only: the full-screen takeover shows the viewer's own state. *@
+                @if (ComparePanel is { } other)
+                {
+                    <PanelCompareLayer @key="other.Id" Compare="Compare!" PanelId="other.Id" ImageUrl="@PhotoUrl(other)" />
+                }
             </div>
         </div>
+
+        @if (ComparePanel is not null)
+        {
+            <PanelCompareDivider />
+        }
 
         @if (HybridZoom.Enabled && !HistoricMode)
         {
@@ -322,6 +332,7 @@ else
         // In HoldsOnly mode an arrow only points at a neighbour that carries one of the
         // boulder's holds; in AllNeighbours mode every existing neighbour gets one.
         return ArrowMode == ArrowDisplayMode.AllNeighbours || HighlightedPanelIds?.Contains(n.Id) == true
+            || Compare?.HasHoldsAt(n.Col, n.Row) == true
             ? n
             : null;
     }
@@ -506,6 +517,7 @@ else
             }
 
             await PaintHeatAsync();
+            await SyncCompareAsync();
             await SyncHoldTapAsync();
 
             if (_recenterPending)
