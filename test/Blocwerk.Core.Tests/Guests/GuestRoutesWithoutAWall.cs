@@ -78,6 +78,8 @@ internal static class GuestRoutesWithoutAWall
         ["POST api/v1/admin/journal/batches/{batchId:guid}/revert"] = Operator,
         ["POST api/v1/admin/scan-view/import"] = Operator,
         ["POST api/v1/visit/{token}/start"] = "A guest without an account starts a read-only visit; nobody signed in may, and it changes no wall.",
+        ["DELETE api/v1/runners/{runnerId:guid}"] = "A 3D runner's owner (or an installation admin) revokes it; a runner is no wall's data.",
+        ["PUT api/v1/runners/{runnerId:guid}/shared"] = "Installation admins only; sharing a runner changes no wall.",
         ["POST api/diagnostics/photo-real"] = "A client's diagnostic report; writes a log line only.",
         ["POST api/probe/storage"] = "A client's diagnostic report; writes a log line only.",
     };
