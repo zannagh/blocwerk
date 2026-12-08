@@ -65,7 +65,8 @@
     function maintenance() {
         const api = window.bwMaintenance;
         if (!api || !api.active()) {
-            return null;
+            // Not updating yet, but maybe soon (update-soon.js).
+            return window.bwUpdateSoon ? window.bwUpdateSoon.view() : null;
         }
 
         const state = api.state();
@@ -194,6 +195,10 @@
             ? window.blocwerkConnection.status()
             : 'connected';
         window.bwStatusPill.draw(ensureHost(), viewOf(queueState, connection));
+        // The "Blocwerk is updating" page follows the same connection and maintenance state as the pill.
+        if (window.bwUpdateSoon) {
+            window.bwUpdateSoon.sync(connection);
+        }
     }
 
     if (window.blocwerkOfflineQueue) {

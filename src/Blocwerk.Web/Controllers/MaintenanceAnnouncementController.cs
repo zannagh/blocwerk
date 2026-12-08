@@ -3,6 +3,7 @@ using Blocwerk.Authentication.Handlers;
 using Blocwerk.Client;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Endpoints;
+using Blocwerk.Web.Maintenance;
 using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -34,14 +35,45 @@ public sealed class MaintenanceAnnouncementController : ControllerBase
     private const int MaxBodyBytes = 4 * 1024;
 
     private readonly IMaintenanceAnnouncer announcer;
+    private readonly UpdateSoonNotice updateSoon;
     private readonly ILogger<MaintenanceAnnouncementController> logger;
 
     public MaintenanceAnnouncementController(
         IMaintenanceAnnouncer announcer,
+        UpdateSoonNotice updateSoon,
         ILogger<MaintenanceAnnouncementController> logger)
     {
         this.announcer = announcer;
+        this.updateSoon = updateSoon;
         this.logger = logger;
+    }
+
+    /// <summary>
+    /// "An update is waiting for the busy gate": raises (or keeps alive) the "Blocwerk is updating soon" notice. The
+    /// deploy posts this on every poll that finds the app busy; the save time is fixed by the first call of a stretch.
+    /// </summary>
+    /// <remarks>Antiforgery is not applicable, as for <see cref="Announce"/>.</remarks>
+    [HttpPost("update-soon")]
+    public ActionResult<AliveResponse> UpdateSoon()
+    {
+        var soon = updateSoon.Raise();
+        var saveIn = updateSoon.SaveInSeconds() ?? 0;
+        logger.LogInformation(
+            "Update-soon notice from API key {ApiKeyId}: noticed at {NoticedAt}, open edits save at {SaveAt}",
+            User.FindFirst(ApiKeyClaimTypes.ApiKeyId)?.Value ?? "unknown",
+            soon.NoticedAt,
+            soon.SaveAt);
+
+        var announcement = announcer.Current;
+        return Ok(new AliveResponse(
+            ProcessInstance.Id,
+            ProcessInstance.StartedAt,
+            announcement is not null,
+            announcement?.Message,
+            announcement?.ExpiresAt,
+            ClientSchema.Minimum,
+            true,
+            saveIn));
     }
 
     /// <summary>

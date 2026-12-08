@@ -40,6 +40,7 @@ case "$args" in
     code=$(answer flush_code)
     if [ "$code" = 200 ]; then printf '{"sessions":1,"savedOnServer":1}\n200'; else printf '\n%s' "$code"; fi ;;
   run*announce) echo announce >> "$AUTODEPLOY_DIR/calls"; exit 0 ;;
+  run*update-soon) echo update-soon >> "$AUTODEPLOY_DIR/calls"; exit 0 ;;
   *) exit 1 ;;
 esac
 FAKE
@@ -100,13 +101,13 @@ scenario() {
 scenario idle-deploys       idle   0      200    none      "calls=[announce flush up] deferrals=none" 'flushed open editors: {"sessions":1'
 scenario old-app-404        idle   0      404    none      "calls=[announce flush up] deferrals=none" "flush endpoint missing (older app)"
 scenario flush-unreachable  idle   0      000    none      "calls=[announce flush up] deferrals=none" "flush failed (HTTP 000)"
-scenario busy-defers        busy   0      200    3         "calls=[] deferrals=4"
-scenario busy-cap-forces    busy   0      200    30        "calls=[announce flush up] deferrals=none"
-scenario present-edit-waits busy   7200   200    30        "calls=[] deferrals=31"
-scenario present-edit-long  busy   7200   200    1000      "calls=[] deferrals=1001"
-scenario safety-cap-forces  busy   7200   200    1440      "calls=[announce flush up] deferrals=none"
+scenario busy-defers        busy   0      200    3         "calls=[update-soon] deferrals=4"
+scenario busy-cap-forces    busy   0      200    30        "calls=[update-soon announce flush up] deferrals=none"
+scenario present-edit-waits busy   7200   200    30        "calls=[update-soon] deferrals=31"
+scenario present-edit-long  busy   7200   200    1000      "calls=[update-soon] deferrals=1001"
+scenario safety-cap-forces  busy   7200   200    1440      "calls=[update-soon announce flush up] deferrals=none"
 # A newer image while deferred keeps the count (8df10aa): target differs, count goes on.
-scenario new-image-keeps    busy   0      200    12        "calls=[] deferrals=13"
+scenario new-image-keeps    busy   0      200    12        "calls=[update-soon] deferrals=13"
 
 # Another run holds the app lock (a slow deploy still announcing or flushing): this run does nothing at all,
 # not even a deferral count, and leaves the deploy to the run that holds the lock.

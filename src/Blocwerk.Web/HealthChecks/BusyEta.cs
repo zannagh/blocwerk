@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Web.Maintenance;
 using Blocwerk.Web.State;
 using Microsoft.Extensions.Options;
 
@@ -21,10 +22,18 @@ public static class BusyEta
 {
     /// <summary>The seconds, never negative.</summary>
     public static int SecondsLeft(
-        DeployBusyEtaBoard board, EditActivityRegistry registry, IOptions<EditPresenceOptions> options, DateTimeOffset? nowOverride = null)
+        DeployBusyEtaBoard board,
+        EditActivityRegistry registry,
+        IOptions<EditPresenceOptions> options,
+        DateTimeOffset? nowOverride = null,
+        UpdateSoonNotice? updateSoon = null)
     {
         var now = nowOverride ?? DateTimeOffset.UtcNow;
-        var edits = EditDeployGatePolicy.SecondsUntilEditCutoff(registry.Snapshot(now), now, options.Value);
+
+        // While an update is noticed, editors hold the deploy only until the notice's save time, not until the cutoff.
+        var edits = updateSoon?.SaveInSeconds() is { } saveIn
+            ? saveIn
+            : EditDeployGatePolicy.SecondsUntilEditCutoff(registry.Snapshot(now), now, options.Value);
         return Math.Max(board.SecondsLeft(now), edits);
     }
 }

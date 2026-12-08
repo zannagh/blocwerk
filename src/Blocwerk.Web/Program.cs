@@ -284,6 +284,9 @@ public static class Program
         // Long background work says when it expects to be done (/health/busy-eta), so autodeploy can wait for it.
         builder.Services.AddSingleton<DeployBusyEtaBoard>();
 
+        // "Blocwerk is updating soon": raised by the deploy while it waits for the busy gate (see UpdateSoonNotice).
+        builder.Services.AddSingleton(sp => new UpdateSoonNotice(sp.GetService<TimeProvider>() ?? TimeProvider.System));
+
         // Heartbeats this circuit's leases while its connection is UP, so a lease whose client has
         // gone silent (a sleeping tablet behind a NAT) expires on its TTL instead of holding
         // /health/ready-to-deploy at 503 until the process restarts — which used to block the very
@@ -427,8 +430,8 @@ public static class Program
         // Seconds until whatever holds the gate expects to let go (background work's ETA, or the cutoff of a present
         // editor); 0 when none. Plain text next to ready-to-deploy, whose "idle"/"busy" body stays exactly as the
         // deployed autodeploy hook reads it. See BusyEta.
-        app.MapGet("/health/busy-eta", (DeployBusyEtaBoard board, EditActivityRegistry registry, IOptions<EditPresenceOptions> presence) =>
-                Results.Text(BusyEta.SecondsLeft(board, registry, presence).ToString(System.Globalization.CultureInfo.InvariantCulture)))
+        app.MapGet("/health/busy-eta", (DeployBusyEtaBoard board, EditActivityRegistry registry, IOptions<EditPresenceOptions> presence, [FromServices] UpdateSoonNotice updateSoon) =>
+                Results.Text(BusyEta.SecondsLeft(board, registry, presence, updateSoon: updateSoon).ToString(System.Globalization.CultureInfo.InvariantCulture)))
             .AllowAnonymous();
 
         // Liveness beacon for the "server is updating" overlay: anonymous, no database, and it

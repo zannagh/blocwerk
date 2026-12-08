@@ -116,16 +116,37 @@ public class MaintenanceAnnouncementControllerTests
         Assert.Equal(Blocwerk.Web.State.ProcessInstance.Id, response.InstanceId);
     }
 
+    /// <summary>The deploy's "an update is waiting" poll: it answers with the save time the clients count down to.</summary>
+    [Fact]
+    public void UpdateSoon_RaisesTheNotice_AndAnswersWithTheSecondsUntilOpenEditsSave()
+    {
+        var clock = new MutableTestClock(Start);
+        var notice = new Blocwerk.Web.Maintenance.UpdateSoonNotice(clock);
+        var controller = BuildController(new MaintenanceAnnouncer(clock), notice);
+
+        var first = Announced(controller.UpdateSoon());
+        clock.Advance(TimeSpan.FromSeconds(60));
+        var second = Announced(controller.UpdateSoon());
+
+        Assert.True(first.UpdateSoon);
+        Assert.Equal(180, first.SaveInSeconds);
+        Assert.Equal(120, second.SaveInSeconds);
+        Assert.False(second.Maintenance);
+    }
+
     private static AliveResponse Announced(ActionResult<AliveResponse> result)
     {
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         return Assert.IsType<AliveResponse>(ok.Value);
     }
 
-    private static MaintenanceAnnouncementController BuildController(IMaintenanceAnnouncer announcer)
+    private static MaintenanceAnnouncementController BuildController(
+        IMaintenanceAnnouncer announcer,
+        Blocwerk.Web.Maintenance.UpdateSoonNotice? notice = null)
     {
         return new MaintenanceAnnouncementController(
             announcer,
+            notice ?? new Blocwerk.Web.Maintenance.UpdateSoonNotice(new MutableTestClock(Start)),
             NullLogger<MaintenanceAnnouncementController>.Instance)
         {
             // The action logs the calling key's id off the principal, so there has to be one.
