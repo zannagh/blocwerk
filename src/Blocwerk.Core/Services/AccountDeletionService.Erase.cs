@@ -59,6 +59,7 @@ public partial class AccountDeletionService
         // is another service's data about the person; none of it belongs to a Blocwerk wall.
         await db.TopLoggerConnections.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.ExternalAscents.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.DeletedExternalAscents.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.UserGradeMappings.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
 
         // Private training history and the private lists. Nobody else's view depends on these, so

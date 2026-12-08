@@ -13,7 +13,7 @@ namespace Blocwerk.Core.Services.TopLogger;
 internal static class TopLoggerImportHelpers
 {
     /// <summary>
-    /// The external ids already imported for this user, used to dedupe against the database.
+    /// The external ids already imported for this user, and those they deleted since: none is imported (again).
     /// </summary>
     public static async Task<HashSet<string>> LoadExistingIdsAsync(
         BlocwerkDbContext db, Guid userId, CancellationToken cancellationToken)
@@ -21,6 +21,9 @@ internal static class TopLoggerImportHelpers
         List<string> ids = await db.ExternalAscents
             .Where(a => a.UserId == userId && a.Source == ExternalSource.TopLogger)
             .Select(a => a.ExternalId)
+            .Concat(db.DeletedExternalAscents
+                .Where(a => a.UserId == userId && a.Source == ExternalSource.TopLogger)
+                .Select(a => a.ExternalId))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
         return new HashSet<string>(ids, StringComparer.Ordinal);

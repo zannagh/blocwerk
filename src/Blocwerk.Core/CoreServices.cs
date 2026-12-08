@@ -252,6 +252,7 @@ public static class CoreServices
         builder.Services.AddWallRefresh();
         builder.Services.AddScoped<IProgressionService, ProgressionService>();
         builder.Services.AddScoped<ITrainingService, TrainingService>();
+        builder.Services.AddScoped<Services.Activities.IActivityDeletionService, Services.Activities.ActivityDeletionService>();
         builder.Services.AddScoped<ISessionService, SessionService>();
         builder.Services.AddScoped<Blocwerk.Core.Services.Sessions.SessionAutoStart>();
         builder.Services.AddScoped<Services.Health.IHealthTimeService, Services.Health.HealthTimeService>();
