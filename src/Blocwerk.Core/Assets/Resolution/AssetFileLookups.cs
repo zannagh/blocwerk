@@ -90,13 +90,18 @@ internal static class AssetFileLookups
         BlocwerkDbContext db, ICaptureFileStore files, Guid wallId, byte[] sha, CancellationToken ct)
     {
         var mesh = await Services.ScanView.ScanViewLiveMesh.IdAsync(db, wallId, ct);
-        var live = await Services.LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct);
+
+        // Asked per tile, so "live" is part of the one query: the rule of LiveWallHolds.LoadPanelIdsAsync (the newest
+        // generation with a photo in its grid cell; a cell has one panel per generation).
         var row = await db.WallScanFiles.AsNoTracking()
             .Where(f => f.Sha256 == sha
                 && ((f.Zoom != null && f.Zoom.Panel.WallId == wallId && (f.Zoom.Panel.PhotoSha256 == f.Zoom.PhotoSha256
                         || db.WallPanelCrops.Any(c => c.WallPanelId == f.Zoom.PanelId && c.OriginalPhotoSha256 == f.Zoom.PhotoSha256))
-                        && db.WallPanels.Any(p => live.Contains(p.Id) && (p.PhotoSha256 == f.Zoom.PhotoSha256
-                            || db.WallPanelCrops.Any(x => x.WallPanelId == p.Id && x.OriginalPhotoSha256 == f.Zoom.PhotoSha256))))
+                        && db.WallPanels.Any(p => p.WallId == wallId && p.Photo != null
+                            && (p.PhotoSha256 == f.Zoom.PhotoSha256
+                                || db.WallPanelCrops.Any(x => x.WallPanelId == p.Id && x.OriginalPhotoSha256 == f.Zoom.PhotoSha256))
+                            && !db.WallPanels.Any(n => n.WallId == wallId && n.Col == p.Col && n.Row == p.Row
+                                && n.Generation > p.Generation && n.Photo != null)))
                     || (mesh != null && f.MeshId == mesh)))
             .Select(f => new { f.Id, f.StoredPath, f.ContentType, f.SizeBytes })
             .FirstOrDefaultAsync(ct);
