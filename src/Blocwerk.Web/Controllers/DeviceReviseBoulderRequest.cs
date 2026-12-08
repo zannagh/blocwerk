@@ -34,6 +34,12 @@ public sealed class DeviceReviseBoulderRequest
     /// <summary>The style tags as <c>BoulderStyle</c> flags; 0 clears them.</summary>
     public int? Styles { get; set; }
 
+    /// <summary>
+    /// Every style flag the sender can show and switch off. A stored style outside it is kept whatever <see cref="Styles"/>
+    /// says; left out, it means the first nine (flags 1 to 256).
+    /// </summary>
+    public int? KnownStyles { get; set; }
+
     /// <summary>The hold types by name; an empty list clears them.</summary>
     public List<string?>? HoldTypes { get; set; }
 
