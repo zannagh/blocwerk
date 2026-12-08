@@ -2,17 +2,21 @@
 @* Toggle chips for choosing a boulder's styles (create, editor, boulder page). Each chip is a checkbox-like button, so the
    choice is a set, not a single value. *@
 <div class="style-picker" role="group" aria-label="Styles">
-    @foreach (var style in BoulderStyles.All)
+    @foreach (var definition in Styles.Offered(Value))
     {
+        var style = definition.Value;
         var on = Value.HasFlag(style);
         <button type="button" class="style-pick@(on ? " on" : string.Empty)" aria-pressed="@(on ? "true" : "false")"
-                data-style="@BoulderStyles.Slug(style)" title="@BoulderStyles.Description(style)" disabled="@Disabled" @onclick="() => Toggle(style)">
-            <BoulderStyleIcon Style="style" Size="15" /><span>@BoulderStyles.Label(style)</span>
+                data-style="@BoulderStyles.Slug(style)" title="@definition.Description" disabled="@Disabled" @onclick="() => Toggle(style)">
+            <BrowseIcon Markup="@definition.Icon" Size="15" /><span>@definition.Label</span>
         </button>
     }
 </div>
 
 @code {
+    /// <summary>Gets or sets the wall's styles; a hidden one is offered only while the value has it.</summary>
+    [Parameter] public BoulderStyleCatalog Styles { get; set; } = BoulderStyleCatalog.BuiltIn;
+
     /// <summary>Gets or sets the chosen styles.</summary>
     [Parameter] public Blocwerk.Core.Enums.BoulderStyle Value { get; set; }
 

@@ -9,6 +9,7 @@
 @inject IWallService WallService
 @inject IWallPanelService WallPanelService
 @inject IBoulderService BoulderService
+@inject IWallStyleService WallStyles
 @inject ICurrentUserService CurrentUserService
 @inject IKioskContext KioskContext
 @inject IKioskService KioskService
@@ -94,7 +95,7 @@
         <details class="settings-panel settings-card" open>
             <summary class="settings-card-summary"><h2>Styles</h2></summary>
             <div class="settings-card-body">
-                <BoulderStyleChips @bind-Value="_styles" />
+                <BoulderStyleChips @bind-Value="_styles" Styles="_styleCatalog" />
             </div>
         </details>
 
@@ -258,6 +259,7 @@
     private bool _noMatch;
     private string? _customRule;
     private BoulderStyle _styles;
+    private Blocwerk.Core.Helpers.BoulderStyleCatalog _styleCatalog = Blocwerk.Core.Helpers.BoulderStyleCatalog.BuiltIn;
     private bool _isSubmitting;
     private string? _error;
 
@@ -351,6 +353,10 @@
         _flushUserId = currentUser?.Id;
 
         _wall = await WallService.GetWallAsync(WallId);
+        if (_wall != null)
+        {
+            _styleCatalog = await WallStyles.GetCatalogAsync(WallId);
+        }
 
         // The gate's OWN answer, checked BEFORE any of the form is built. KioskViewing above only
         // says the tablet may look at this wall; setting on it is a separate permission that the

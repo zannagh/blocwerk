@@ -258,6 +258,13 @@ else
                     <WallPhotoPrivacy WallId="_wall.Id" ShareToken="@ShareToken" />
                 </LazySettingsCard>
 
+                @if (_isAdmin && !KioskContext.IsKiosk)
+                {
+                    <LazySettingsCard Title="Boulder styles">
+                        <WallStylesPanel WallId="WallId" OnChanged="c => _styleCatalog = c" />
+                    </LazySettingsCard>
+                }
+
                 @if (_currentUserId != Guid.Empty)
                 {
                     @* KioskGuardedApiKeyService refuses every key mint from a tablet, so this card
@@ -785,7 +792,7 @@ else
                             }
                         </div>
                     </div>
-                    <BoulderBrowser Browse="Browsing" Rows="browseRows" HrefFor="BrowseHref" MineCounts="MineCounts" />
+                    <BoulderBrowser Browse="Browsing" Rows="browseRows" HrefFor="BrowseHref" MineCounts="MineCounts" Styles="_styleCatalog" />
                     </div>
                 }
                 @if (ShowBoulderList)
@@ -816,7 +823,7 @@ else
                     }
                 </div>
 
-                var (browseLabel, browseIcon) = BrowseIcons.Describe(Browsing);
+                var (browseLabel, browseIcon) = BrowseIcons.Describe(Browsing, _styleCatalog);
                 <BrowseBar BackHref="@BrowseHref(Browsing.Up)" BackLabel="@Browsing.UpLabel" Label="@browseLabel" Icon="@browseIcon" />
                 }
 
@@ -1695,7 +1702,7 @@ else
 
         // Independent reads, side by side instead of one after another: each opens its own context, and their
         // continuations still run one at a time on this circuit. Each writes only its own fields.
-        var loads = new List<Task> { LoadOpenUpdateAsync(), LoadPanels(), LoadHoldLinksAsync(), LoadBoulderItemsAsync(wall) };
+        var loads = new List<Task> { LoadOpenUpdateAsync(), LoadPanels(), LoadHoldLinksAsync(), LoadBoulderItemsAsync(wall), LoadStylesAsync() };
         if (withMemberData && !_isAnonymous)
         {
             loads.Add(LoadActivity(0));

@@ -1,0 +1,98 @@
+@* The wall's own boulder styles: add, rename, hide. Wall admins only and never on a wall tablet; that hiding is cosmetic,
+   WallStyleService refuses both. There is no delete: boulders keep a style, so one is hidden instead. *@
+@inject IWallStyleService WallStyles
+@inject ILogger<WallStylesPanel> Logger
+
+<div class="settings-panel wall-styles-panel">
+    <p class="apikey-blurb">
+        Add styles of your own for this wall. They sit next to the built-in ones when somebody tags or browses boulders.
+        A hidden style is no longer offered; boulders that have it keep it.
+    </p>
+
+    @if (error != null)
+    {
+        <div class="error-msg" role="alert">@error</div>
+    }
+
+    <ul class="wall-styles-list">
+        @foreach (var style in catalog.Own)
+        {
+            <li @key="(style.Flag, revision)" class="wall-styles-row@(style.Hidden ? " is-hidden" : string.Empty)" data-style="@BoulderStyles.Slug(style.Flag)">
+                <input class="form-input" maxlength="@WallStyle.NameMaxLength" aria-label="@($"Name of {style.Name}")"
+                       value="@style.Name" disabled="@busy" @onchange="e => RenameAsync(style.Flag, e.Value as string)" />
+                <button type="button" class="apikey-btn" disabled="@busy" @onclick="() => SetHiddenAsync(style.Flag, !style.Hidden)">
+                    @(style.Hidden ? "Show" : "Hide")
+                </button>
+            </li>
+        }
+    </ul>
+
+    @if (catalog.Own.Count < BoulderStyles.MaxCustom)
+    {
+        <form class="wall-styles-row" @onsubmit="AddAsync" @onsubmit:preventDefault>
+            <input class="form-input" maxlength="@WallStyle.NameMaxLength" aria-label="New style name" placeholder="e.g. Slab"
+                   @bind="name" @bind:event="oninput" />
+            <button type="submit" class="apikey-btn primary" disabled="@(busy || string.IsNullOrWhiteSpace(name))">Add style</button>
+        </form>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+
+    /// <summary>Raised after a change, with the wall's styles as they are now.</summary>
+    [Parameter] public EventCallback<BoulderStyleCatalog> OnChanged { get; set; }
+
+    private BoulderStyleCatalog catalog = BoulderStyleCatalog.BuiltIn;
+    private string name = string.Empty;
+    private string? error;
+    private bool busy;
+
+    // Part of each row's key: a new number rebuilds the inputs, so a refused rename does not stay in its box.
+    private int revision;
+
+    protected override async Task OnInitializedAsync() => catalog = await WallStyles.GetCatalogAsync(WallId);
+
+    private Task AddAsync() => ChangeAsync(async () =>
+    {
+        await WallStyles.AddAsync(WallId, name);
+        name = string.Empty;
+    });
+
+    private Task RenameAsync(BoulderStyle flag, string? next) => ChangeAsync(() => WallStyles.RenameAsync(WallId, flag, next ?? string.Empty));
+
+    private Task SetHiddenAsync(BoulderStyle flag, bool hidden) => ChangeAsync(() => WallStyles.SetHiddenAsync(WallId, flag, hidden));
+
+    private async Task ChangeAsync(Func<Task> change)
+    {
+        (busy, error) = (true, null);
+        try
+        {
+            await change();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Changing the styles of wall {WallId} failed", WallId);
+            error = ex is UserFacingException ? ex.Message : "The styles could not be changed. Try again.";
+        }
+
+        await ReloadAsync();
+        revision++;
+        busy = false;
+    }
+
+    // A failed read keeps the list as it was; an exception out of a click handler would end the circuit.
+    private async Task ReloadAsync()
+    {
+        try
+        {
+            catalog = await WallStyles.GetCatalogAsync(WallId);
+            await OnChanged.InvokeAsync(catalog);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Reading the styles of wall {WallId} failed", WallId);
+            error ??= "The styles could not be reloaded. Reload the page to see them as they are.";
+        }
+    }
+}

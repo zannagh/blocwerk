@@ -105,6 +105,7 @@ public partial class WallDetail
             LivePanels = _livePanels,
             Items = _items,
             Boulders = _boulders,
+            Styles = _styleCatalog,
             ReconciledHoldCounts = _reconciledHoldCounts,
             UsageCounts = _usageCounts,
             HoldLinks = _holdLinks,
@@ -141,6 +142,7 @@ public partial class WallDetail
         _livePanels = page.LivePanels;
         _items = page.Items;
         _boulders = page.Boulders;
+        _styleCatalog = page.Styles;
         _reconciledHoldCounts = page.ReconciledHoldCounts;
         _usageCounts = page.UsageCounts;
         _holdLinks = page.HoldLinks;
