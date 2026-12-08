@@ -19,7 +19,7 @@ internal static class WallLessEntities
 
         // Their own training log and what they imported into it.
         typeof(Activity), typeof(HangboardSession), typeof(PullupSession), typeof(ExternalAscent), typeof(ExternalGym),
-        typeof(GymGradePoint), typeof(UserGradeMapping), typeof(TopLoggerConnection),
+        typeof(GymGradePoint), typeof(UserGradeMapping), typeof(TopLoggerConnection), typeof(DeletedExternalAscent),
 
         // The app's own bookkeeping: replay receipts, the feed's epoch, the change journal, and the detection cache of a
         // hold search (keyed by a stored file, and only an editor can start one).
