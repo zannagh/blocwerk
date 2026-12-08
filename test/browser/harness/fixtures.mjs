@@ -79,9 +79,41 @@ export const test = base.extend({
         if (workerOnly) {
             await page.addInitScript(() => { window.__bwAssetCacheManual = true; });
         }
+        await page.addInitScript(recordDisconnectBeacons);
         await use(page);
     }
 });
+
+const BEACONS_KEY = '__bwDisconnectBeacons';
+
+/**
+ * Keeps the circuit id of every disconnect beacon Blazor sends on pagehide, in the origin's localStorage, so the
+ * harness can send it again (`leaveEditors`). Chromium sometimes loses that beacon on a page the service worker
+ * controls (sendBeacon returns true, nothing reaches the server), and the circuit then keeps its edit lease until its
+ * retention ends.
+ */
+function recordDisconnectBeacons() {
+    const send = navigator.sendBeacon.bind(navigator);
+    navigator.sendBeacon = (url, data) => {
+        if (String(url).endsWith('_blazor/disconnect') && data instanceof FormData && data.get('circuitId')) {
+            try {
+                const ids = JSON.parse(localStorage.getItem('__bwDisconnectBeacons') || '[]');
+                localStorage.setItem('__bwDisconnectBeacons', JSON.stringify([...ids, String(data.get('circuitId'))]));
+            } catch {
+                // No storage (an opaque origin): nothing to send again later.
+            }
+        }
+        return send(url, data);
+    };
+}
+
+/** Sends every recorded disconnect beacon again; the server ignores one for a circuit that is already gone. */
+async function resendDisconnectBeacons(page) {
+    const ids = await page.evaluate(key => JSON.parse(localStorage.getItem(key) || '[]'), BEACONS_KEY).catch(() => []);
+    for (const circuitId of ids) {
+        await page.request.post('/_blazor/disconnect', { form: { circuitId } });
+    }
+}
 
 export const assetPath = (wallId, sha, width) => `/api/walls/${wallId}/a/${sha}` + (width ? `/${width}` : '');
 
@@ -113,10 +145,12 @@ export async function leaveCircuit(page) {
 /**
  * For a spec that opens an editor (the wall editor, a boulder's create or revise page): leaves it and waits until the
  * deploy gate reports idle, so a lease left behind does not fail the next spec that waits for an idle gate. Use as
- * `test.afterEach(({ page }) => leaveEditors(page))`.
+ * `test.afterEach(({ page }) => leaveEditors(page))`. A page left by a full page load whose disconnect beacon was lost
+ * still holds its lease; the beacons are sent again here, so that leak ends with its own spec.
  */
 export async function leaveEditors(page) {
     await leaveCircuit(page);
+    await resendDisconnectBeacons(page);
     await expect.poll(async () => {
         const ready = await page.request.get('/health/ready-to-deploy');
         return `${ready.status()} ${(await ready.text()).trim()}`;
