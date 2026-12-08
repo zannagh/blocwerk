@@ -34,6 +34,10 @@ internal static class HoldRevision
         nameof(Hold.WallPanelId),
     ];
 
+    /// <summary>True for <see cref="Hold.Revision"/>, which the change journal leaves out of its updates.</summary>
+    public static bool IsCounter(Type entity, string property) =>
+        entity == typeof(Hold) && property == nameof(Hold.Revision);
+
     /// <summary>Counts up the revision of every modified hold whose edited state changed.</summary>
     public static void Apply(ChangeTracker tracker)
     {
