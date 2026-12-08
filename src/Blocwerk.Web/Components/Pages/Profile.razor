@@ -85,9 +85,17 @@
                         break;
 
                     case ProfileTab.TopLogger:
-                        <ProfileTopLoggerPane Viewer="_target" HasPassword="_target.HasPassword"
-                                              OnToast="ShowToast"
-                                              OnGoToAccount="() => SelectTab(ProfileTab.Account)" />
+                        @if (TopLogger.Allows(_target.Id))
+                        {
+                            <ProfileTopLoggerPane Viewer="_target" HasPassword="_target.HasPassword"
+                                                  OnToast="ShowToast"
+                                                  OnGoToAccount="() => SelectTab(ProfileTab.Account)" />
+                        }
+                        else
+                        {
+                            <ProfileTopLoggerOff ViewerId="_target.Id" OnDisconnected="LeaveTopLoggerAsync" />
+                        }
+
                         break;
 
                     default:

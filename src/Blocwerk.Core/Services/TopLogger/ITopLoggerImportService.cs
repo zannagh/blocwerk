@@ -36,6 +36,12 @@ public interface ITopLoggerImportService
     Task<TopLoggerStatus> GetStatusAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Whether a connection (with its tokens) is stored for the user, also where the import is off for them: they can
+    /// still disconnect.
+    /// </summary>
+    Task<bool> HasConnectionAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lists the distinct raw grade tokens among the user's TopLogger ascents that still need a manual
     /// mapping, each with an ascent count and a sample climb name, ordered by count descending. The
     /// null/empty raw grade collapses into a single bucket keyed by the empty string.

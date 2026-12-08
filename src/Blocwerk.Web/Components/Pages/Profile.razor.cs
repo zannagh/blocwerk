@@ -13,8 +13,9 @@ namespace Blocwerk.Web.Components.Pages;
 
 /// <summary>
 /// The profile page: a persistent identity column beside one screen — App, Account and, where this instance
-/// allows it, TopLogger — for your own profile (your progression is on the Activity tab), and a reduced
-/// identity-and-progression view for anybody else's. The open screen is carried in the URL so it can be linked and survives a reload.
+/// allows it or a connection is still stored, TopLogger — for your own profile (your progression is on the
+/// Activity tab), and a reduced identity-and-progression view for anybody else's. The open screen is carried in
+/// the URL so it can be linked and survives a reload.
 /// </summary>
 public partial class Profile
 {
@@ -50,6 +51,9 @@ public partial class Profile
     private Blocwerk.Core.Services.TopLogger.TopLoggerSettings TopLogger { get; set; } = default!;
 
     private const ProfileTab DefaultTab = ProfileTab.App;
+
+    [Inject]
+    private Blocwerk.Core.Services.TopLogger.ITopLoggerImportService TopLoggerImport { get; set; } = default!;
 
     private IReadOnlyList<ProfileTab> _tabs = ProfileTabs.For(topLogger: false);
 
@@ -146,7 +150,8 @@ public partial class Profile
         {
             _isSelf = true;
             _target = _viewer;
-            _tabs = ProfileTabs.For(TopLogger.Allows(_viewer.Id));
+            _tabs = ProfileTabs.For(
+                TopLogger.Allows(_viewer.Id) || await TopLoggerImport.HasConnectionAsync(_viewer.Id));
             _myWalls = await WallService.GetMyWallsAsync();
             _linkedProviders = await CurrentUserService.GetLinkedProvidersAsync();
             _allProviders = EnabledProviders();
@@ -169,6 +174,14 @@ public partial class Profile
         }
 
         _loading = false;
+    }
+
+    // The disconnect-only screen has nothing left to offer once the connection is gone.
+    private async Task LeaveTopLoggerAsync()
+    {
+        _tabs = ProfileTabs.For(topLogger: false);
+        SelectTab(DefaultTab);
+        await ShowToast("TopLogger disconnected.");
     }
 
     // Enabled providers, in a stable display order, for the linked-accounts list.

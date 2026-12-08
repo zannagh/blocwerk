@@ -33,13 +33,13 @@ public sealed class MeAccountController : ControllerBase
     private readonly IDbContextFactory<BlocwerkDbContext> contexts;
     private readonly IApiKeyService apiKeys;
     private readonly ICurrentUserService currentUser;
-    private readonly TopLoggerSettings? topLogger;
+    private readonly TopLoggerSettings topLogger;
 
     public MeAccountController(
         IDbContextFactory<BlocwerkDbContext> contexts,
         IApiKeyService apiKeys,
         ICurrentUserService currentUser,
-        TopLoggerSettings? topLogger = null)
+        TopLoggerSettings topLogger)
     {
         this.contexts = contexts;
         this.apiKeys = apiKeys;
@@ -73,7 +73,7 @@ public sealed class MeAccountController : ControllerBase
         var name = string.IsNullOrWhiteSpace(account.CustomDisplayName) ? account.DisplayName : account.CustomDisplayName;
         return Ok(new MeAccountResponse(account.Id, name, account.Email, account.HasAvatar ? AvatarPath : null, keyName)
         {
-            TopLoggerImport = topLogger?.Allows(userId) ?? false,
+            TopLoggerImport = topLogger.Allows(userId),
         });
     }
 
