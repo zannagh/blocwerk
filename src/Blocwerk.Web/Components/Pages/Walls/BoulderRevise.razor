@@ -400,7 +400,7 @@
             return;
         }
 
-        _styleCatalog = await WallStyles.GetCatalogAsync(WallId);
+        _styleCatalog = await WallStyles.GetCatalogAsync(_boulder.WallId);
 
         // [Authorize] proves the cookie is intact, not that the account behind it still exists: an
         // account merged away (or deleted) on another device leaves this tab holding a valid cookie

@@ -17,7 +17,7 @@
     <ul class="wall-styles-list">
         @foreach (var style in catalog.Own)
         {
-            <li @key="style.Flag" class="wall-styles-row@(style.Hidden ? " is-hidden" : string.Empty)" data-style="@BoulderStyles.Slug(style.Flag)">
+            <li @key="(style.Flag, revision)" class="wall-styles-row@(style.Hidden ? " is-hidden" : string.Empty)" data-style="@BoulderStyles.Slug(style.Flag)">
                 <input class="form-input" maxlength="@WallStyle.NameMaxLength" aria-label="@($"Name of {style.Name}")"
                        value="@style.Name" disabled="@busy" @onchange="e => RenameAsync(style.Flag, e.Value as string)" />
                 <button type="button" class="apikey-btn" disabled="@busy" @onclick="() => SetHiddenAsync(style.Flag, !style.Hidden)">
@@ -48,6 +48,9 @@
     private string? error;
     private bool busy;
 
+    // Part of each row's key: a new number rebuilds the inputs, so a refused rename does not stay in its box.
+    private int revision;
+
     protected override async Task OnInitializedAsync() => catalog = await WallStyles.GetCatalogAsync(WallId);
 
     private Task AddAsync() => ChangeAsync(async () =>
@@ -73,17 +76,23 @@
             error = ex is UserFacingException ? ex.Message : "The styles could not be changed. Try again.";
         }
 
+        await ReloadAsync();
+        revision++;
+        busy = false;
+    }
+
+    // A failed read keeps the list as it was; an exception out of a click handler would end the circuit.
+    private async Task ReloadAsync()
+    {
         try
         {
-            // Read back either way: a refused rename must not stay in its box.
-            catalog = new BoulderStyleCatalog();
-            StateHasChanged();
             catalog = await WallStyles.GetCatalogAsync(WallId);
             await OnChanged.InvokeAsync(catalog);
         }
-        finally
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            busy = false;
+            Logger.LogWarning(ex, "Reading the styles of wall {WallId} failed", WallId);
+            error ??= "The styles could not be reloaded. Reload the page to see them as they are.";
         }
     }
 }
