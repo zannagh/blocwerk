@@ -914,7 +914,13 @@
         {
             var lower = BaseOf(sel);
             var onIt = HoldStackOrder.Above(StackMap(), sel.Id).Count;
-            <div class="option-group hold-stack-controls"><label>Sits on:</label>
+            <div class="option-group hold-stack-controls">
+                <span class="hold-stack-pair"><label>Sits on:</label>
+                    @if (stackPickHoldId != sel.Id)
+                    {
+                        <span class="option-hint hold-stack-base">@(lower is null ? "the wall" : StackLabel(lower))</span>
+                    }
+                </span>
                 @if (stackPickHoldId == sel.Id)
                 {
                     <HoldActionPrompt Compact="true" What="@(stackPickRefusal ?? "Tap the hold it sits on. Discard takes it back until you save.")" />
@@ -922,7 +928,6 @@
                 }
                 else
                 {
-                    <span class="option-hint hold-stack-base">@(lower is null ? "the wall" : StackLabel(lower))</span>
                     <button class="opt-btn" title="Say that this hold is mounted ON another hold (a hold on a volume): tap that hold next. It is then in front of it and moves with it."
                             @onclick="() => StartStackPick(sel)">Put on another hold…</button>
                     @if (sel.StackedOnHoldId is not null)

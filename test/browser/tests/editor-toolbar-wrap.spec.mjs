@@ -27,3 +27,63 @@ for (const width of [402, 1440]) {
         expect(await page.evaluate(() => document.scrollingElement.scrollWidth - document.scrollingElement.clientWidth)).toBeLessThanOrEqual(1);
     });
 }
+
+const openEditor = async (page, world, size) => {
+    await page.setViewportSize(size);
+    await signIn(page, world.users.alice, `/walls/${world.walls.alpha.id}`);
+    await clickUntil(page.getByTitle('Edit wall'), () => expect(page.locator('.bw-toolbar')).toBeVisible({ timeout: 1500 }));
+};
+const height = locator => locator.evaluate(el => el.getBoundingClientRect().height);
+const middle = locator => locator.evaluate(el => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2);
+
+// A phone on its side: the bar wraps to a height no fixed figure fits, and the photo takes what the tools leave.
+for (const size of [{ width: 874, height: 402 }, { width: 932, height: 430 }]) {
+    test(`landscape phone: tools and photo share one screen (${size.width}x${size.height})`, async ({ page, world }) => {
+        await openEditor(page, world, size);
+        const tools = page.locator('.bw-toolbar .tb-tool:not(:disabled)');
+        const topbar = await page.locator('.wall-page').first().evaluate(el => el.getBoundingClientRect().top);
+        for (let i = 0; i < await tools.count(); i++) {
+            await tools.nth(i).click();
+            await expect(tools.nth(i)).toHaveClass(/is-active/);
+            const toolbar = await height(page.locator('.bw-toolbar'));
+            const photo = await height(page.locator('.editing .photo-viewport'));
+            expect(photo, `photo, tool ${i}`).toBeGreaterThan(120);
+            expect(toolbar + photo, `toolbar and photo, tool ${i}`).toBeLessThanOrEqual(size.height - topbar + 1);
+        }
+    });
+}
+
+for (const size of [{ width: 402, height: 874 }, { width: 874, height: 402 }]) {
+    test(`'Sits on' keeps its label with its value (${size.width}x${size.height})`, async ({ page, world }) => {
+        await openEditor(page, world, size);
+        // The cookie notice lies over the docked bar's row.
+        await page.locator('.bw-consent button').click();
+        // Two holds in the working copy only (never saved): one to put on the other.
+        const photo = page.locator('.editing .photo-viewport');
+        const add = page.getByTitle('Add hold (A)');
+        await add.click();
+        await expect(add).toHaveClass(/is-active/);
+        for (const [i, x] of [0.3, 0.7].entries()) {
+            const box = await photo.evaluate(el => ({ w: el.clientWidth, h: el.clientHeight }));
+            await photo.click({ position: { x: box.w * x, y: box.h * 0.5 } });
+            await expect(page.locator('.batch-save')).toContainText(`(${i + 1})`);
+        }
+        const ids = await page.locator('.editing [data-hold]').evaluateAll(els => [...new Set(els.map(el => el.dataset.hold))]);
+        const hold = id => page.locator(`.editing [data-hold="${id}"]`).first();
+        const select = page.getByTitle('Select / Move (M)');
+        await select.click();
+        await expect(select).toHaveClass(/is-active/);
+        await hold(ids[0]).click();
+
+        const pair = page.locator('.hold-stack-pair');
+        await page.getByRole('button', { name: 'Put on another hold…' }).click();
+        await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
+        await hold(ids[1]).click();
+        await expect(page.getByRole('button', { name: 'Not on a hold' })).toBeVisible();
+
+        const label = await middle(pair.locator('label'));
+        expect(Math.abs(label - await middle(pair.locator('.hold-stack-base')))).toBeLessThan(8);
+        expect(await overflow(page.locator('.bw-toolbar-row'))).toBeLessThanOrEqual(1);
+        await page.locator('.batch-discard').click();
+    });
+}
