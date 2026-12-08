@@ -77,8 +77,8 @@ public static class WallScanEndpoints
         });
 
     /// <summary>
-    /// One file in one request, or with <c>Content-Range: bytes start-end/total</c> one chunk of it (optional
-    /// <c>X-Chunk-SHA256</c>, the chunk's own hash, required). A range that cannot be read is 400.
+    /// One file in one request, or with <c>Content-Range: bytes start-end/total</c> one chunk of it, which then needs
+    /// <c>X-Chunk-SHA256</c>, the chunk's own hash. A range that cannot be read is 400.
     /// </summary>
     internal static Task<IResult> PutFileAsync(Guid wallId, Guid scanId, string name, HttpContext http, IWallScanService scans, CancellationToken ct)
     {
