@@ -27,7 +27,8 @@ public sealed partial class WallScanService(
     ICaptureFileStore files,
     ILogger<WallScanService> logger,
     IKioskContext? kioskContext = null,
-    ScanUploadOptions? options = null) : IWallScanService
+    ScanUploadOptions? options = null,
+    Retention.ScanRetention? retention = null) : IWallScanService
 {
     /// <summary>What the wall's capture page shows for a scan whose package is complete.</summary>
     public const string ReceivedStage = "Received, waiting for processing";
@@ -135,7 +136,10 @@ public sealed partial class WallScanService(
     private ScanUploadState State(WallCapture capture, ScanManifest manifest)
     {
         var listed = manifest.AllFiles();
-        var missing = listed.Where(f => !storage.HasFolder || !storage.Has(capture.Id, f.Name!, f.Bytes!.Value)).ToList();
+        // Files that retention removed are not missing: the scan was received and takes nothing more.
+        var missing = storage.HasFolder && ScanRawFiles.IsGone(storage, capture.Id)
+            ? []
+            : listed.Where(f => !storage.HasFolder || !storage.Has(capture.Id, f.Name!, f.Bytes!.Value)).ToList();
         var total = listed.Sum(f => f.Bytes ?? 0);
         return new ScanUploadState(
             capture.Id,

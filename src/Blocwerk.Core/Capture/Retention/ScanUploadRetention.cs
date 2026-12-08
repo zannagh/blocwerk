@@ -13,8 +13,8 @@ namespace Blocwerk.Core.Capture.Retention;
 /// <summary>
 /// An iPhone scan upload (<see cref="ScanStorage"/>) that was begun but never committed, and in which nothing changed for
 /// <see cref="WallCapturePipelineOptions.ImportStagingLifetime"/>, is removed with its draft capture: begin it again to
-/// continue. A scan folder whose capture is gone (its wall was deleted) goes too. A RECEIVED scan is never touched here,
-/// nor anything processing later keeps in its folder (its point cloud): those live as long as the scan. Unlike the other
+/// continue. A scan folder whose capture is gone (its wall was deleted) goes too. A RECEIVED scan is never touched here
+/// (<see cref="ScanRetention"/> has its rules), nor anything processing later keeps in its folder (its point cloud). Unlike the other
 /// retention rules this one also deletes while <see cref="WallCapturePipelineOptions.RetentionDryRun"/> is set: an
 /// unfinished upload is the server's own staging, not anybody's data, and left alone it would fill the disk.
 /// </summary>

@@ -19,10 +19,19 @@ public sealed partial class WallScanService
                 .Select(s => new { s.CaptureId, s.Capture.CreatedAt, s.ReceivedAt, s.Capture.Stage, s.Capture.Status, s.DeviceModel, s.TotalBytes, s.Synthetic })
                 .ToListAsync(ct);
 
+            // A dry run deletes nothing, so the wall's admins are given no date.
+            var planned = retention is null || retention.Options.DryRun
+                ? new Dictionary<Guid, Retention.ScanRetentionItem>()
+                : (await retention.PlanAsync(ct, wallId)).Where(i => !i.Resumes).ToDictionary(i => i.ScanId);
+
             // Ordered in memory: SQLite (the tests) cannot order by DateTimeOffset.
             return rows.OrderByDescending(r => r.CreatedAt)
                 .Take(10)
-                .Select(r => new WallScanSummary(r.CaptureId, r.CreatedAt, r.ReceivedAt, r.Stage, r.DeviceModel, r.TotalBytes, r.Synthetic, r.Status))
+                .Select(r => new WallScanSummary(
+                    r.CaptureId, r.CreatedAt, r.ReceivedAt, r.Stage, r.DeviceModel, r.TotalBytes, r.Synthetic, r.Status,
+                    planned.GetValueOrDefault(r.CaptureId)?.DeletesAt,
+                    planned.GetValueOrDefault(r.CaptureId)?.RemovesScan ?? false,
+                    storage.HasFolder ? ScanRawFiles.RemovedAt(storage, r.CaptureId) : null))
                 .ToList();
         }
     }

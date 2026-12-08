@@ -81,6 +81,12 @@ public sealed partial class WallScanProcessService(
             return ScanStates.IsBusy(capture.Status) ? "This scan is being processed." : "This scan cannot be processed now.";
         }
 
+        // Without its raw files only a kept result can still be imported; a new run has nothing to read.
+        if (RawGone(capture.Id) && await LatestJobAsync(db, capture.Id, ct) is not { Status: GpuJobStatus.Succeeded, ResultPath: not null })
+        {
+            return RawGoneRefusal;
+        }
+
         if (!hasModel)
         {
             return "The wall has no 3D model yet; scans can only update walls that have one.";
