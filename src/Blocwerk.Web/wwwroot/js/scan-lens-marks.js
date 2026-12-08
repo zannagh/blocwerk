@@ -4,7 +4,7 @@
 import { chunksAlong, meshHit, photoRay } from './scan-lens-math.js';
 
 const GLOW_FADE = 0.7; // a blurred stroke drawn wider is this much fainter, about as bright as the blur looks
-export const MAX_HITS = 20000;  // mesh points remembered; the oldest go first
+export const MAX_HITS = 20000;  // mesh points remembered; the longest unused go first
 export const MAX_MISSES = 5000; // fewer: each key also names its set of pieces
 
 /** The marks with a point within `reach` photo pixels of (px, py): the ones the magnifier can show. */
@@ -32,6 +32,8 @@ export function placeMarks(marks, camera, pieces, spot, hits = new Map(), misses
         const ray = photoRay(camera, x, y);
         let best = null;
         if (misses.has(set + key(x, y))) {
+            misses.delete(set + key(x, y));
+            misses.add(set + key(x, y)); // used again: last to be trimmed
             return ray.origin.map((v, i) => v + ray.direction[i] * depth);
         }
 
@@ -62,16 +64,27 @@ export function placeMarks(marks, camera, pieces, spot, hits = new Map(), misses
     function place([x, y]) {
         const k = key(x, y);
         if (!placed.has(k)) {
-            placed.set(k, hits.get(k) ?? cast(x, y));
+            placed.set(k, reuse(k) ?? cast(x, y));
         }
 
         return placed.get(k);
     }
 
+    /** The remembered mesh point, moved to the end of the trim order. */
+    function reuse(k) {
+        const point = hits.get(k);
+        if (point) {
+            hits.delete(k);
+            hits.set(k, point);
+        }
+
+        return point;
+    }
+
     return marks.map(mark => ({ ...mark, rings: mark.rings.map(ring => ring.map(place)) }));
 }
 
-/** Drops the oldest entry of a Map or Set grown past `max`. */
+/** Drops the first (longest unused) entry of a Map or Set grown past `max`. */
 function trim(cache, max) {
     if (cache.size > max) {
         cache.delete(cache.keys().next().value);

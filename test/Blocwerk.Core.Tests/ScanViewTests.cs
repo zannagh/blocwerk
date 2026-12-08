@@ -82,6 +82,16 @@ public sealed class ScanViewTests : IDisposable
     }
 
     [Fact]
+    public async Task ANewerPanelRowWithoutAPhoto_LeavesTheTilesOn()
+    {
+        await SeedAsync();
+        await AddPanelRowAsync(generation: 2, photo: null);
+
+        Assert.Equal(f.Seeded.PanelId, Assert.Single((await Service().GetAsync(f.Harness.WallId))!.Panels).PanelId);
+        Assert.Equal(TileBytes, AssetRouteFixture.Body(await GetFileAsync(TileBytes)));
+    }
+
+    [Fact]
     public async Task AnInactiveModel_KeepsTheTiles_ButNoMeshAndNoCamera()
     {
         await SeedAsync();
@@ -198,7 +208,7 @@ public sealed class ScanViewTests : IDisposable
     private Task SeedAsync() => ScanViewSeed.SeedAsync(f);
 
     /// <summary>Another row on the seeded panel's grid cell, as a wall update or its undo makes one.</summary>
-    private async Task<Guid> AddPanelRowAsync(int generation, byte[] photo)
+    private async Task<Guid> AddPanelRowAsync(int generation, byte[]? photo)
     {
         var row = new WallPanel { WallId = f.Harness.WallId, Generation = generation, Photo = photo, PhotoContentType = "image/jpeg" };
         await ChangeAsync(db =>
