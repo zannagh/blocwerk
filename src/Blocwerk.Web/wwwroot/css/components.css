@@ -19,6 +19,10 @@
 .option-group.swatches { flex-wrap: wrap; max-width: 100%; }
 .option-group label { color: rgba(255,255,255,0.6); font-size: 0.75rem; }
 .option-group input[type=range] { width: 60px; accent-color: var(--accent); }
+/* "Sits on: …": the buttons go to the next line when there is no room, the label stays with its value. */
+.hold-stack-controls { flex-wrap: wrap; max-width: 100%; }
+.hold-stack-pair { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+.hold-stack-pair > label { flex: 0 0 auto; white-space: nowrap; }
 /* Hold-size steppers flanking the touch-up slider: same tool-btn language, tighter padding, and a
    touch-sized hit box. `at-limit` greys the button at the slider's bound WITHOUT disabling it — a
    disabled button swallows the pointerup that ends the press-and-hold repeat. touch-action: none
@@ -873,5 +877,19 @@
         max-width: min(100%, calc(var(--avail-h) * var(--fit-aspect, 1.4)));
         margin-inline: auto;
     }
+
+    /* With the tools above the photo their height varies (the bar wraps, the row grows), so no fixed
+       figure fits: tools plus photo are one screen tall and the photo takes what the tools leave. The
+       margin keeps the save bar, which overflows the stage, reachable by scrolling. */
+    .wall-carousel-root.editing .editor-shell:not(.with-sidebar) {
+        height: calc(var(--bw-app-h, 100dvh) - var(--topbar-h));
+        margin-bottom: 60px;
+    }
+    .wall-carousel-root.editing .editor-shell:not(.with-sidebar) > .editor-stage {
+        flex: 1 1 0;
+        min-height: 0;
+        container-type: size;
+    }
+    .wall-carousel-root.editing .editor-shell:not(.with-sidebar) .photo-viewport { --avail-h: 100cqh; }
 }
 
