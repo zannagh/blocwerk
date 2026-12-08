@@ -85,6 +85,7 @@ public partial class WallUpdateSessionService
         }
 
         row.Discarded = leftOut;
+        row.UpdatedAt = DateTimeOffset.UtcNow;
     }
 
     private static async Task SetNeighbourRemovalAsync(BlocwerkDbContext db, Guid sessionId, Guid panelId, Guid holdId, bool leftOut)

@@ -51,6 +51,7 @@ public partial class WallUpdateSessionService
         if (detection is not null)
         {
             detection.Discarded = false;
+            detection.UpdatedAt = DateTimeOffset.UtcNow;
             return;
         }
 

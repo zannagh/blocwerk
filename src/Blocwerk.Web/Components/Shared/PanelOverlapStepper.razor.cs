@@ -36,7 +36,7 @@ public partial class PanelOverlapStepper
     [Parameter] public EventCallback<PanelConfirmation> OnConfirm { get; set; }
     [Parameter] public EventCallback OnDiscard { get; set; }
 
-    private const double HighConfidence = 0.90;
+    private const double HighConfidence = OverlapConfirmAll.HighConfidence;
 
     // The neighbour-panel holds that carry a live boulder, for the boulder-first step order.
     private HashSet<Guid> _boulderHoldIds = [];
@@ -51,6 +51,9 @@ public partial class PanelOverlapStepper
     // deletions go in atomically with the links at the final Confirm, and not at all on Discard.
     private readonly HashSet<Guid> _removed = [];
     private string? _warning;
+
+    /// <summary>Confirm all already said which matches it left out because a hold was taken.</summary>
+    private bool _takenSkipShown;
 
     private bool _movedMode;
     private bool _addMode;
@@ -255,26 +258,6 @@ public partial class PanelOverlapStepper
         {
             _index--;
         }
-    }
-
-    private async Task ConfirmAllHighConfidence()
-    {
-        for (var i = _index; i < _steps.Count; i++)
-        {
-            var p = _steps[i];
-            if (p.Confidence < HighConfidence || _decisions[i] is not null || _removed.Contains(p.HoldAId))
-            {
-                continue;
-            }
-
-            if (!IsNewHoldTaken(p.HoldBId, i) && !IsNeighbourHoldTaken(p.HoldAId, i))
-            {
-                _decisions[i] = new ConfirmedLink(p.HoldAId, p.HoldBId, Moved: false);
-                ClearUndecided(i);
-            }
-        }
-
-        await Finish();
     }
 
     /// <summary>
