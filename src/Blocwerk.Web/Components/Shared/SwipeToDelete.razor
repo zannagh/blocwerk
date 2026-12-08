@@ -1,27 +1,25 @@
 @* Copyright (c) 2026, zannagh. All rights reserved.
    See License in the project root for license information.
 
-   A list row that can be deleted. Wrap any row in it: dragging left (or a right click or long press) shows a red bin
+   A list row that can be deleted. Wrap any row in it: dragging left (or a long press) shows a red bin
    behind the row, and the bin asks before OnDelete is called. Keyboard and screen readers reach the same bin as a
    button after the row, which opens the row while focused; the Delete key on the row asks too.
    The gesture is wwwroot/js/swipe-delete.js. Give each wrapped row an @@key, so an open row is not handed to the next. *@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-@if (Disabled)
-{
-    @ChildContent
-    return;
-}
-
-<div class="swipe-delete" @ref="root">
+@* The same elements either way, so the row is not built anew when Disabled changes. *@
+<div class="swipe-delete @(Disabled ? "is-disabled" : null)" @ref="root">
     <div class="swipe-delete-content">@ChildContent</div>
-    <button type="button" class="swipe-delete-bin" aria-label="@DeleteLabel" title="Delete" @onclick="Ask">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-        </svg>
-    </button>
+    @if (!Disabled)
+    {
+        <button type="button" class="swipe-delete-bin" aria-label="@DeleteLabel" title="Delete" @onclick="Ask">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+            </svg>
+        </button>
+    }
 </div>
 @if (asking)
 {
@@ -34,6 +32,8 @@
     private IJSObjectReference? module;
     private IJSObjectReference? gesture;
     private bool asking;
+    private bool syncing;
+    private bool disposed;
 
     /// <summary>The row itself.</summary>
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
@@ -46,27 +46,88 @@
 
     [Parameter] public string ConfirmLabel { get; set; } = "Delete";
 
-    /// <summary>Shows the row alone, for a viewer who may not delete it.</summary>
+    /// <summary>No bin and no gesture, for a viewer who may not delete the row.</summary>
     [Parameter] public bool Disabled { get; set; }
 
     /// <summary>Called once the user confirmed.</summary>
     [Parameter, EditorRequired] public EventCallback OnDelete { get; set; }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override void OnParametersSet()
     {
-        if (!firstRender || Disabled)
+        if (Disabled)
+        {
+            asking = false;
+        }
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => SyncGestureAsync();
+
+    // One at a time, until the listeners match Disabled: it may change, and the row go, while the import is pending.
+    private async Task SyncGestureAsync()
+    {
+        if (syncing)
         {
             return;
         }
 
+        syncing = true;
         try
         {
-            module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/swipe-delete.js");
-            gesture = await module.InvokeAsync<IJSObjectReference>("attach", root);
+            while (!disposed && Disabled == (gesture is not null))
+            {
+                if (Disabled)
+                {
+                    await DetachAsync();
+                }
+                else
+                {
+                    await AttachAsync();
+                }
+            }
+
+            if (disposed)
+            {
+                await ReleaseAsync();
+            }
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
         {
             // Without the gesture the bin is still reachable by keyboard and screen reader.
+        }
+        finally
+        {
+            syncing = false;
+        }
+    }
+
+    private async Task AttachAsync()
+    {
+        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "/js/swipe-delete.js");
+        if (!disposed && !Disabled)
+        {
+            gesture = await module.InvokeAsync<IJSObjectReference>("attach", root);
+        }
+    }
+
+    private async Task DetachAsync()
+    {
+        var attached = gesture;
+        gesture = null;
+        if (attached is not null)
+        {
+            await attached.InvokeVoidAsync("dispose");
+            await attached.DisposeAsync();
+        }
+    }
+
+    private async Task ReleaseAsync()
+    {
+        await DetachAsync();
+        var loaded = module;
+        module = null;
+        if (loaded is not null)
+        {
+            await loaded.DisposeAsync();
         }
     }
 
@@ -102,18 +163,10 @@
 
     public async ValueTask DisposeAsync()
     {
+        disposed = true;
         try
         {
-            if (gesture is not null)
-            {
-                await gesture.InvokeVoidAsync("dispose");
-                await gesture.DisposeAsync();
-            }
-
-            if (module is not null)
-            {
-                await module.DisposeAsync();
-            }
+            await ReleaseAsync();
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
         {

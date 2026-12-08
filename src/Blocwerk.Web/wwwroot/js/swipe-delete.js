@@ -1,13 +1,12 @@
 /*
  * The gesture of Components/Shared/SwipeToDelete.razor: a row dragged left uncovers the bin behind it and stays open;
- * dragged back, or touched anywhere else, it closes. A right click or long press (contextmenu) opens it too, and the
- * Delete key on the row presses the bin. The tap that ends a drag, or closes an open row, never follows the row's link.
+ * dragged back, scrolled, or touched anywhere else, it closes. A long press (touch or pen; a mouse keeps the browser's
+ * menu) opens it too, and the Delete key on the row presses the bin. The tap that ends a drag, or closes an open row,
+ * never follows the row's link. Touches at a screen edge belong to the history swipes of edge-swipe.js.
  */
 export const BIN_PX = 72;
 const CLAIM_PX = 8;
 const FLICK_PX_PER_MS = 0.4;
-// Touches this close to a screen edge are the history swipes (edge-swipe.js).
-const EDGE_PX = 20;
 
 /** 'x' for a sideways drag, 'y' for scrolling, null while the finger has not said yet. */
 export function axisOf(dx, dy) {
@@ -30,121 +29,171 @@ export function settlesOpen(offset, speed) {
     return offset <= -BIN_PX / 2;
 }
 
-export function attach(root) {
-    const content = root.querySelector('.swipe-delete-content');
-    const bin = root.querySelector('.swipe-delete-bin');
-    const doc = root.ownerDocument;
-    let drag = null;
-    let swallowClick = false;
-
-    const isOpen = () => root.hasAttribute('data-open');
-
-    function setOpen(open) {
-        root.toggleAttribute('data-open', open);
-        root.removeAttribute('data-dragging');
-        content.style.transform = '';
+class SwipeRow {
+    constructor(root) {
+        this.root = root;
+        this.content = root.querySelector('.swipe-delete-content');
+        this.bin = root.querySelector('.swipe-delete-bin');
+        this.drag = null;
+        this.swallowClick = false;
+        this.pointerType = '';
+        this.listeners = this.listen();
     }
 
-    function down(event) {
-        const width = doc.defaultView.innerWidth;
-        swallowClick = false;
-        if (!event.isPrimary || event.button !== 0
-            || (event.pointerType === 'touch' && (event.clientX <= EDGE_PX || event.clientX >= width - EDGE_PX))) {
+    listen() {
+        const doc = this.root.ownerDocument;
+        const on = (target, type, method, capture = false) => {
+            const handler = event => this[method](event);
+            target.addEventListener(type, handler, capture);
+            return () => target.removeEventListener(type, handler, capture);
+        };
+        return [
+            on(this.content, 'pointerdown', 'down'), on(this.content, 'pointermove', 'move'),
+            on(this.content, 'pointerup', 'up'), on(this.content, 'pointercancel', 'cancel'),
+            on(this.content, 'click', 'click', true), on(this.content, 'contextmenu', 'contextMenu'),
+            on(this.content, 'keydown', 'keyDown'), on(this.content, 'dragstart', 'noNativeDrag'),
+            on(doc, 'pointerdown', 'outside', true),
+            // Scrolling does not bubble: capture hears every scroller, whatever moved it.
+            on(doc, 'scroll', 'scrolled', true)
+        ];
+    }
+
+    isOpen() {
+        return this.root.hasAttribute('data-open');
+    }
+
+    setOpen(open) {
+        this.root.toggleAttribute('data-open', open);
+        this.root.removeAttribute('data-dragging');
+        this.content.style.transform = '';
+    }
+
+    down(event) {
+        this.swallowClick = false;
+        this.pointerType = event.pointerType;
+        const width = this.root.ownerDocument.defaultView.innerWidth;
+        const atEdge = event.pointerType === 'touch' && !!globalThis.bwEdgeSwipe?.edgeOf(event.clientX, width);
+        if (!event.isPrimary || event.button !== 0 || atEdge) {
             return;
         }
-        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, wasOpen: isOpen(), claimed: false,
+        this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, wasOpen: this.isOpen(), claimed: false,
             lastX: event.clientX, lastAt: event.timeStamp, speed: 0, offset: 0 };
     }
 
-    function move(event) {
-        if (!drag || event.pointerId !== drag.id) {
+    move(event) {
+        const drag = this.drag;
+        if (!drag || event.pointerId !== drag.id || (!drag.claimed && !this.claim(event))) {
             return;
-        }
-        const dx = event.clientX - drag.x;
-        if (!drag.claimed) {
-            const axis = axisOf(dx, event.clientY - drag.y);
-            if (axis === null) {
-                return;
-            }
-            // Scrolling, or a rightward drag on a closed row (a carousel's).
-            if (axis === 'y' || (!drag.wasOpen && dx > 0)) {
-                drag = null;
-                return;
-            }
-            drag.claimed = true;
-            content.setPointerCapture?.(drag.id);
-            root.setAttribute('data-dragging', '');
         }
         drag.speed = (event.clientX - drag.lastX) / Math.max(1, event.timeStamp - drag.lastAt);
         drag.lastX = event.clientX;
         drag.lastAt = event.timeStamp;
-        drag.offset = offsetFor(drag.wasOpen, dx);
-        content.style.transform = `translateX(${drag.offset}px)`;
+        drag.offset = offsetFor(drag.wasOpen, event.clientX - drag.x);
+        this.content.style.transform = `translateX(${drag.offset}px)`;
     }
 
-    function up(event) {
+    /** Whether the drag has just become the row's. */
+    claim(event) {
+        const dx = event.clientX - this.drag.x;
+        const axis = axisOf(dx, event.clientY - this.drag.y);
+        if (axis === null) {
+            return false;
+        }
+        if (axis === 'y' || (!this.drag.wasOpen && dx > 0)) {
+            if (axis === 'y' && this.drag.wasOpen) {
+                this.setOpen(false);
+            }
+            this.drag = null;
+            return false;
+        }
+        this.drag.claimed = true;
+        this.content.setPointerCapture?.(this.drag.id);
+        this.root.setAttribute('data-dragging', '');
+        return true;
+    }
+
+    up(event) {
+        const drag = this.drag;
         if (!drag || event.pointerId !== drag.id) {
             return;
         }
         if (drag.claimed) {
-            swallowClick = true;
+            this.swallowClick = true;
             // A finger that rested before lifting has no speed left.
-            setOpen(settlesOpen(drag.offset, event.timeStamp - drag.lastAt > 100 ? 0 : drag.speed));
+            this.setOpen(settlesOpen(drag.offset, event.timeStamp - drag.lastAt > 100 ? 0 : drag.speed));
         }
-        drag = null;
+        this.drag = null;
     }
 
-    function cancel() {
-        if (drag?.claimed) {
-            setOpen(drag.wasOpen);
+    cancel() {
+        if (this.drag?.claimed) {
+            this.setOpen(this.drag.wasOpen);
         }
-        drag = null;
+        this.drag = null;
     }
 
-    function click(event) {
-        if (!swallowClick && !isOpen()) {
+    click(event) {
+        if (!this.swallowClick && !this.isOpen()) {
             return;
         }
         event.preventDefault();
         event.stopPropagation();
-        if (!swallowClick) {
-            setOpen(false);
+        if (!this.swallowClick) {
+            this.setOpen(false);
         }
-        swallowClick = false;
+        this.swallowClick = false;
     }
 
-    function contextMenu(event) {
+    contextMenu(event) {
+        // Not every browser says on the event what pressed; the last pointer down does.
+        const type = event.pointerType || this.pointerType;
+        if (type !== 'touch' && type !== 'pen') {
+            return;
+        }
         event.preventDefault();
-        drag = null;
+        this.drag = null;
         // The tap that ends a long press must not follow the link.
-        swallowClick = true;
-        setOpen(true);
-        bin.focus({ preventScroll: true });
+        this.swallowClick = true;
+        this.setOpen(true);
+        this.bin.focus({ preventScroll: true });
     }
 
-    function keyDown(event) {
+    keyDown(event) {
+        // The menu key is not a long press.
+        this.pointerType = '';
         if (event.key === 'Delete') {
             event.preventDefault();
-            bin.click();
+            this.bin.click();
         }
     }
 
-    const outside = event => {
-        if (isOpen() && !root.contains(event.target)) {
-            setOpen(false);
+    noNativeDrag(event) {
+        event.preventDefault();
+    }
+
+    outside(event) {
+        if (this.isOpen() && !this.root.contains(event.target)) {
+            this.setOpen(false);
         }
-    };
-    const noDrag = event => event.preventDefault();
+    }
 
-    const listeners = [
-        [content, 'pointerdown', down], [content, 'pointermove', move], [content, 'pointerup', up],
-        [content, 'pointercancel', cancel], [content, 'click', click, true], [content, 'contextmenu', contextMenu],
-        [content, 'keydown', keyDown], [content, 'dragstart', noDrag], [doc, 'pointerdown', outside, true]
-    ];
-    listeners.forEach(([target, type, handler, capture]) => target.addEventListener(type, handler, !!capture));
+    scrolled() {
+        if (this.isOpen() && !this.drag?.claimed) {
+            this.setOpen(false);
+        }
+    }
 
-    return {
-        close: () => setOpen(false),
-        dispose: () => listeners.forEach(([target, type, handler, capture]) => target.removeEventListener(type, handler, !!capture))
-    };
+    close() {
+        this.setOpen(false);
+    }
+
+    dispose() {
+        this.listeners.forEach(remove => remove());
+        this.drag = null;
+        this.setOpen(false);
+    }
+}
+
+export function attach(root) {
+    return new SwipeRow(root);
 }
