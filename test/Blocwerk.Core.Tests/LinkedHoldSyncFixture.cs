@@ -90,11 +90,21 @@ public sealed class LinkedHoldSyncFixture : IDisposable
         return await db.ChangeJournalBatches.AsNoTracking().Where(b => b.Label == label).ToListAsync();
     }
 
-    public LinkedHoldSyncService SyncService()
+    /// <summary>Reconciles the whole wall and saves, as the callers of <see cref="LinkedHoldSync"/> do.</summary>
+    public async Task<HoldSyncReport> SyncAsync()
     {
-        var kiosk = Substitute.For<Blocwerk.Core.Abstractions.IKioskContext>();
-        return new LinkedHoldSyncService(
-            factory, harness.CurrentUser, journal, new ChangeJournalReverter(factory, journal), NullLogger<LinkedHoldSyncService>.Instance, kiosk);
+        await using var db = harness.CreateContext();
+        var report = await LinkedHoldSync.ReconcileAsync(db, WallId);
+        await db.SaveChangesAsync();
+        return report;
+    }
+
+    public async Task SetWinnerPanelAsync(int col, int row)
+    {
+        await using var db = harness.CreateContext();
+        var wall = await db.Walls.FirstAsync(w => w.Id == WallId);
+        (wall.LinkedHoldWinnerCol, wall.LinkedHoldWinnerRow) = (col, row);
+        await db.SaveChangesAsync();
     }
 
     public WallService EditService() =>

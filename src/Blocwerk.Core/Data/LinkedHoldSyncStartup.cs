@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Data;
 
-/// <summary>Logs a reconciliation summary the same way from the startup pass and the admin action.</summary>
+/// <summary>Logs a reconciliation summary the same way for every caller.</summary>
 public static class LinkedHoldSyncLog
 {
     /// <summary>Writes the per-property counts and every settled conflict.</summary>
