@@ -1,3 +1,4 @@
+using Blocwerk.Web.Maintenance;
 using Blocwerk.Web.State;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
@@ -16,7 +17,10 @@ namespace Blocwerk.Web.HealthChecks;
 /// (<see cref="EditDeployCutoff"/>).
 /// Leases that do not hold the gate are still listed, with <c>holdsGate = false</c>, so an idle report says why.
 /// </remarks>
-public sealed class BusyHealthCheck(EditActivityRegistry registry, IOptions<EditPresenceOptions>? options = null) : IHealthCheck
+public sealed class BusyHealthCheck(
+    EditActivityRegistry registry,
+    IOptions<EditPresenceOptions>? options = null,
+    UpdateSoonNotice? updateSoon = null) : IHealthCheck
 {
     private readonly EditPresenceOptions presence = options?.Value ?? new EditPresenceOptions();
 
@@ -26,7 +30,11 @@ public sealed class BusyHealthCheck(EditActivityRegistry registry, IOptions<Edit
         // One clock for the whole check, so the count and the ages can never disagree.
         var now = DateTimeOffset.UtcNow;
         var snapshot = registry.Snapshot(now);
-        var holding = snapshot.Count(e => EditDeployGatePolicy.HoldsGate(e, now, presence));
+
+        // Once an update-soon notice's save time has come, open editors have saved and no longer hold the gate.
+        var editsReleased = updateSoon?.SaveDue == true;
+        var holding = snapshot.Count(e => EditDeployGatePolicy.HoldsGate(e, now, presence)
+            && !(editsReleased && !EditActivityPolicy.IsBackgroundWork(e.EditKind)));
 
         // The clocks are reported separately, so the next incident says WHICH one was about to run out
         // rather than leaving it to be re-derived: idleSeconds is how long the circuit has not proved it
@@ -36,6 +44,7 @@ public sealed class BusyHealthCheck(EditActivityRegistry registry, IOptions<Edit
         {
             ["busy"] = holding > 0,
             ["count"] = holding,
+            ["editsReleasedForUpdate"] = editsReleased,
         };
 
         if (snapshot.Count > 0)

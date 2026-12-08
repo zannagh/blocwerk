@@ -16,10 +16,19 @@ namespace Blocwerk.Web.Endpoints;
 /// The oldest offline client schema this server serves (<c>Blocwerk.Client.ClientSchema.Minimum</c>, PR 3.14). An
 /// offline client below it updates through the worker and reloads once.
 /// </param>
+/// <param name="UpdateSoon">
+/// True while an update waits for the busy gate: show "Blocwerk is updating soon, save your work".
+/// </param>
+/// <param name="SaveInSeconds">
+/// While <paramref name="UpdateSoon"/>: seconds until open edits save by themselves (0 = now), counted from this
+/// response so the client's clock does not matter. Null otherwise.
+/// </param>
 public sealed record AliveResponse(
     string InstanceId,
     DateTimeOffset StartedAt,
     bool Maintenance,
     string? Message,
     DateTimeOffset? MaintenanceExpiresAt,
-    int ClientSchemaMin);
+    int ClientSchemaMin,
+    bool UpdateSoon = false,
+    int? SaveInSeconds = null);

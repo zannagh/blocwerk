@@ -2,6 +2,7 @@ using System.Text.Json;
 using Blocwerk.Client;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Endpoints;
+using Blocwerk.Web.Maintenance;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -38,6 +39,8 @@ public class AliveBeaconTests
         "message",
         "maintenanceExpiresAt",
         "clientSchemaMin",
+        "updateSoon",
+        "saveInSeconds",
     ];
 
     [Fact]
@@ -94,6 +97,27 @@ public class AliveBeaconTests
         Assert.Equal(JsonValueKind.Null, expired.RootElement.GetProperty("maintenanceExpiresAt").ValueKind);
     }
 
+    /// <summary>The "updating soon" notice the web page and the iOS app read: a flag and the seconds until open edits save.</summary>
+    [Fact]
+    public async Task Alive_CarriesTheUpdateSoonNotice_WithTheSecondsUntilOpenEditsSave()
+    {
+        using var host = new AliveHost();
+
+        using (var none = await host.GetAsync())
+        {
+            Assert.False(none.RootElement.GetProperty("updateSoon").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, none.RootElement.GetProperty("saveInSeconds").ValueKind);
+        }
+
+        host.UpdateSoon.Raise();
+        host.Clock.Advance(TimeSpan.FromSeconds(30));
+
+        using var soon = await host.GetAsync();
+        Assert.True(soon.RootElement.GetProperty("updateSoon").GetBoolean());
+        Assert.Equal(150, soon.RootElement.GetProperty("saveInSeconds").GetInt32());
+        Assert.False(soon.RootElement.GetProperty("maintenance").GetBoolean());
+    }
+
     /// <summary>
     /// The offline client's schema floor (PR 3.14): a number, the server's <see cref="ClientSchema.Minimum"/>, never above
     /// the schema the deploy's own client speaks, or that client would update and reload into itself.
@@ -142,13 +166,20 @@ public class AliveBeaconTests
         {
             Announcer = announcer ?? new MaintenanceAnnouncer(new MutableTestClock(DateTimeOffset.UnixEpoch));
 
+            UpdateSoon = new UpdateSoonNotice(Clock);
+
             var builder = WebApplication.CreateBuilder();
             builder.Services.AddSingleton(Announcer);
+            builder.Services.AddSingleton(UpdateSoon);
             app = builder.Build();
             app.MapAlive();
         }
 
         public IMaintenanceAnnouncer Announcer { get; }
+
+        public MutableTestClock Clock { get; } = new(DateTimeOffset.UnixEpoch);
+
+        public UpdateSoonNotice UpdateSoon { get; }
 
         public async Task<HttpContext> InvokeAsync()
         {
