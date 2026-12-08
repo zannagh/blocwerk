@@ -135,6 +135,24 @@ public class UpdateSoonNoticeTests
         Assert.Equal(HealthStatus.Degraded, await world.GateAsync());
     }
 
+    /// <summary>
+    /// The pre-save input count comes from the registry, not the lease's own copy: a copy left one behind (a heartbeat
+    /// racing an input) must not refuse every later mark for that editor.
+    /// </summary>
+    [Fact]
+    public async Task ALeaseCopyBehindTheRegistry_DoesNotRefuseTheMark()
+    {
+        using var world = new GateWorld();
+        var lease = world.OpenEditorWithSave(EditFlushOutcome.SavedOnServer);
+        var id = Assert.IsType<CircuitEditLease>(lease).LeaseId!.Value;
+        Assert.True(world.Registry.Apply(id, e => e with { Inputs = e.Inputs + 1 }));
+        world.Clock.Advance(UpdateSoonNotice.SaveAfter);
+
+        await world.SaveAsync();
+
+        Assert.Equal(HealthStatus.Healthy, await world.GateAsync());
+    }
+
     /// <summary>The mark lives only in the registry: a heartbeat keeps it, a restore after the entry expired never brings it back.</summary>
     [Fact]
     public async Task ALeaseRestoredAfterItsEntryExpired_ComesBackWithoutTheMark()
@@ -257,13 +275,14 @@ public class UpdateSoonNoticeTests
 
         public CircuitEditFlush Flush { get; }
 
-        public void OpenEditorWithSave(EditFlushOutcome outcome) => OpenEditorWithSave(() => Task.FromResult(outcome));
+        public IDisposable OpenEditorWithSave(EditFlushOutcome outcome) => OpenEditorWithSave(() => Task.FromResult(outcome));
 
-        public void OpenEditorWithSave(Func<Task<EditFlushOutcome>> save)
+        public IDisposable OpenEditorWithSave(Func<Task<EditFlushOutcome>> save)
         {
             var lease = Activity.BeginBoulderCreate(Guid.NewGuid(), userId: null, Now);
             Activity.RecordActivity(Now);
             Flush.Register(f => f(), save, () => new EditFlushTarget("test", null, null), () => lease);
+            return lease;
         }
 
         /// <summary>The page's "updating soon" save, for the live notice (MaintenanceWatcher.SaveNow).</summary>

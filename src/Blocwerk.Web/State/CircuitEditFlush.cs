@@ -118,7 +118,7 @@ public sealed class CircuitEditFlush(
         {
             // The input count before the save: an edit made while it runs must keep the lease holding.
             var held = lease?.Invoke() as CircuitEditLease;
-            var inputsBefore = held?.InputsSeen() ?? 0;
+            var inputsBefore = registry is null ? null : held?.InputsSeen(registry);
             EditFlushOutcome outcome;
             Exception? failure = null;
             try

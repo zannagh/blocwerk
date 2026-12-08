@@ -121,6 +121,9 @@ public sealed class EditActivityRegistry
         return entries.TryUpdate(leaseId, change(current), current);
     }
 
+    /// <summary>The live entry under <paramref name="leaseId"/>, or null when there is none.</summary>
+    public EditActivityEntry? Find(Guid leaseId) => entries.TryGetValue(leaseId, out var entry) ? entry : null;
+
     /// <summary>A point-in-time copy of the current, unexpired editing sessions.</summary>
     public IReadOnlyList<EditActivityEntry> Snapshot(DateTimeOffset? nowOverride = null)
     {

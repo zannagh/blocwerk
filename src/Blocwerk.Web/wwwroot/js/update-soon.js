@@ -215,6 +215,10 @@
             setTimer: function (fn, ms) { return win.setTimeout(fn, ms); },
             clearTimer: function (handle) { win.clearTimeout(handle); },
             changed: function () {
+                // A live notice shortens the presence window; a report already waiting must not wait out the long one.
+                if (win.bwEditPresence && win.bwEditPresence.rewindow) {
+                    win.bwEditPresence.rewindow();
+                }
                 if (win.blocwerkStatus) {
                     win.blocwerkStatus.render();
                 }

@@ -48,13 +48,32 @@ internal sealed class CircuitEditLease(CircuitEditActivity owner, IEditLease lea
         return restore && Restore(registry, now, change(snapshot), current);
     }
 
-    /// <summary>The input count this lease has seen, read before a save so the mark can be refused if input arrives during it.</summary>
-    public long InputsSeen()
+    /// <summary>The registry id this lease currently holds, or null once released (for tests).</summary>
+    internal Guid? LeaseId
     {
+        get
+        {
+            lock (gate)
+            {
+                return owner is null ? null : lease?.Id;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The registry entry's input count, read before a save so the mark can be refused if input arrives during it. Read
+    /// from the registry, not this lease's copy: a heartbeat racing an input can leave the copy one behind, and then every
+    /// later mark for this editor would be refused. Null when the entry is gone (no mark is set then).
+    /// </summary>
+    public long? InputsSeen(EditActivityRegistry registry)
+    {
+        IEditLease? current;
         lock (gate)
         {
-            return template.Inputs;
+            current = owner is null ? null : lease;
         }
+
+        return current is null ? null : registry.Find(current.Id)?.Inputs;
     }
 
     /// <summary>
@@ -62,7 +81,7 @@ internal sealed class CircuitEditLease(CircuitEditActivity owner, IEditLease lea
     /// only in the registry and only if no input arrived since <paramref name="inputsBefore"/> (compare-and-set inside
     /// the registry's update). A null <paramref name="savedFor"/> clears the mark unconditionally.
     /// </summary>
-    public void MarkSavedForNotice(EditActivityRegistry registry, DateTimeOffset? savedFor, long inputsBefore)
+    public void MarkSavedForNotice(EditActivityRegistry registry, DateTimeOffset? savedFor, long? inputsBefore)
     {
         IEditLease? current;
         lock (gate)
@@ -72,7 +91,7 @@ internal sealed class CircuitEditLease(CircuitEditActivity owner, IEditLease lea
 
         if (current is not null)
         {
-            registry.Apply(current.Id, e => savedFor is null || e.Inputs == inputsBefore ? e with { SavedForNotice = savedFor } : e);
+            registry.Apply(current.Id, e => savedFor is null || (inputsBefore is { } before && e.Inputs == before) ? e with { SavedForNotice = savedFor } : e);
         }
     }
 

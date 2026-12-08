@@ -177,3 +177,28 @@ test('a trailing report is not sent once the editor has closed', () => {
     advance(presence.INPUT_EVERY_MS);
     assert.equal(sent.length, 1);
 });
+
+test('when the notice goes live, a trailing report waiting on the long window comes forward to the short one', () => {
+    const { sent, state, reporter, advance } = timedHarness();
+    reporter.input(key);
+    advance(1000);
+    reporter.input(key);
+
+    state.every = presence.NOTICE_EVERY_MS;
+    reporter.rewindow();
+    advance(presence.NOTICE_EVERY_MS - 1000);
+
+    assert.equal(sent.length, 2, 'sent at the end of the 3 s window, not after 15 s');
+});
+
+test('rewindow does nothing without a waiting report or when the window did not shrink', () => {
+    const { sent, reporter, advance } = timedHarness();
+    reporter.rewindow();
+    reporter.input(key);
+    reporter.input(key);
+    reporter.rewindow();
+    advance(presence.INPUT_EVERY_MS - 1);
+    assert.equal(sent.length, 1);
+    advance(1);
+    assert.equal(sent.length, 2);
+});
