@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.DeviceWrites;
 using Blocwerk.Core.Tests.Automation;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Http;
@@ -100,7 +101,7 @@ public sealed class DevicePanelHoldsControllerTests
         var batch = new DevicePanelHoldBatchRequest
         {
             Added = [new DevicePanelHoldAdd { ClientId = Guid.NewGuid(), X = 0.2, Y = 0.2, Radius = 0.02 }],
-            Deleted = [Guid.NewGuid()],
+            Updated = [new DevicePanelHoldUpdate { Id = Guid.NewGuid(), X = 0.5, Y = 0.5, Radius = 0.03 }],
         };
 
         Refused(await Controller(f).Save(f.Harness.WallId, f.PanelId, batch, default), 400, DevicePanelHoldsController.UnknownHold);
@@ -182,6 +183,107 @@ public sealed class DevicePanelHoldsControllerTests
         Assert.Equal(0.55, done.Holds.Single(h => h.Id == f.Centre.Id).X);
     }
 
+    [Fact]
+    public async Task TheSameBatchSentTwice_AddsEachHoldOnce_AndCountsTheDeletedOnesAsDone()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var batch = FullBatch(f, Guid.NewGuid(), Guid.NewGuid());
+
+        var first = Value<DevicePanelHoldBatchResponse>(await Controller(f).Save(f.Harness.WallId, f.PanelId, batch, default), 200);
+        var again = Value<DevicePanelHoldBatchResponse>(await Controller(f).Save(f.Harness.WallId, f.PanelId, batch, default), 200);
+
+        Assert.Equal(first.SavedIds.OrderBy(p => p.Key), again.SavedIds.OrderBy(p => p.Key));
+        Assert.Equal(3, again.Holds.Count); // the centre hold and the two added ones, each once; the edge hold stays gone
+        Assert.Empty(again.Retired);
+    }
+
+    /// <summary>
+    /// The first send stops half-way and its answer never reaches the app (a timeout, a dropped connection): the app sends
+    /// the very same batch again, and it completes with every hold once.
+    /// </summary>
+    [Theory]
+    [InlineData("add")]
+    [InlineData("update")]
+    [InlineData("delete")]
+    public async Task TheSameBatchResentAfterAPartialSaveWhoseAnswerWasLost_CompletesWithEveryHoldOnce(string step)
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+        var batch = FullBatch(f, first, second);
+        var failing = step switch
+        {
+            "add" => Controller(f, panels: p => FailingCallProxy<IWallPanelService>.Wrap(p, nameof(IWallPanelService.AddPanelHoldAsync), 2, new InvalidOperationException("db gone"))),
+            "update" => Controller(f, walls: w => FailingCallProxy<IWallService>.Wrap(w, nameof(IWallService.UpdateHoldAsync), 1, new InvalidOperationException("db gone"))),
+            _ => Controller(f, walls: w => FailingCallProxy<IWallService>.Wrap(w, nameof(IWallService.DeleteHoldRetiringAsync), 1, new InvalidOperationException("db gone"))),
+        };
+        var lost = Value<DevicePanelHoldBatchFailed>(await failing.Save(f.Harness.WallId, f.PanelId, batch, default), 500);
+
+        var done = Value<DevicePanelHoldBatchResponse>(await Controller(f).Save(f.Harness.WallId, f.PanelId, batch, default), 200);
+
+        Assert.All(lost.Saved.SavedIds, saved => Assert.Equal(saved.Value, done.SavedIds[saved.Key]));
+        Assert.Equal(new[] { f.Centre.Id, done.SavedIds[first], done.SavedIds[second] }.Order(), done.Holds.Select(h => h.Id).Order());
+        Assert.Equal(0.55, done.Holds.Single(h => h.Id == f.Centre.Id).X);
+    }
+
+    [Fact]
+    public async Task ADeletedIdThatIsNoLiveHoldOfThePanel_IsDone_AndNeverDeleted()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        Guid elsewhere;
+        await using (var db = f.Harness.CreateContext())
+        {
+            elsewhere = await db.Holds.Where(h => h.WallPanelId != f.PanelId).Select(h => h.Id).FirstAsync();
+        }
+
+        var batch = new DevicePanelHoldBatchRequest { Deleted = [Guid.NewGuid(), elsewhere] };
+        Value<DevicePanelHoldBatchResponse>(await Controller(f).Save(f.Harness.WallId, f.PanelId, batch, default), 200);
+
+        await using var check = f.Harness.CreateContext();
+        Assert.True(await check.Holds.AnyAsync(h => h.Id == elsewhere)); // another photo's hold is not this panel's to delete
+    }
+
+    [Fact]
+    public async Task AnAddedHoldStillBeingSavedByAnEarlierSend_Is409_AndNotAddedTwice()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var clientId = Guid.NewGuid();
+        await new DeviceWriteReceiptService(f.Harness.DbContextFactory)
+            .ClaimAsync(f.Harness.Owner.Id, clientId, DevicePanelHoldsController.ReceiptKind, f.PanelId, default);
+        var batch = new DevicePanelHoldBatchRequest { Added = [new DevicePanelHoldAdd { ClientId = clientId, X = 0.2, Y = 0.2, Radius = 0.02 }] };
+
+        var stopped = Value<DevicePanelHoldBatchFailed>(await Controller(f).Save(f.Harness.WallId, f.PanelId, batch, default), 409);
+
+        Assert.Equal(DevicePanelHoldsController.StillSaving, stopped.Message);
+        Assert.Empty(stopped.Saved.SavedIds);
+        Assert.Equal(2, Ok(await Controller(f).List(f.Harness.WallId, f.PanelId, default)).Count);
+    }
+
+    [Fact]
+    public async Task AClientIdUsedForAnotherWrite_Is400_AndAnEmptyOne_Is400BeforeAnything()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var clientId = Guid.NewGuid();
+        await new DeviceWriteReceiptService(f.Harness.DbContextFactory).ClaimAsync(f.Harness.Owner.Id, clientId, "gallery", f.Harness.WallId, default);
+
+        var taken = new DevicePanelHoldBatchRequest { Added = [new DevicePanelHoldAdd { ClientId = clientId, X = 0.2, Y = 0.2, Radius = 0.02 }] };
+        Assert.Equal(DevicePanelHoldsController.ClientIdTaken, Value<DevicePanelHoldBatchFailed>(await Controller(f).Save(f.Harness.WallId, f.PanelId, taken, default), 400).Message);
+        var empty = new DevicePanelHoldBatchRequest { Added = [new DevicePanelHoldAdd { X = 0.2, Y = 0.2, Radius = 0.02 }] };
+        Refused(await Controller(f).Save(f.Harness.WallId, f.PanelId, empty, default), 400, DevicePanelHoldsController.MissingClientId);
+        Assert.Equal(2, Ok(await Controller(f).List(f.Harness.WallId, f.PanelId, default)).Count);
+    }
+
+    private static DevicePanelHoldBatchRequest FullBatch(PanelCropFixture f, Guid first, Guid second) => new()
+    {
+        Added = [new DevicePanelHoldAdd { ClientId = first, X = 0.2, Y = 0.2, Radius = 0.02 }, new DevicePanelHoldAdd { ClientId = second, X = 0.3, Y = 0.7, Radius = 0.02 }],
+        Updated = [new DevicePanelHoldUpdate { Id = f.Centre.Id, X = 0.55, Y = 0.5, Radius = 0.03, Color = "red" }],
+        Deleted = [f.Edge.Id],
+    };
+
     [Theory]
     [InlineData("deleted")]
     [InlineData("markedChanged")]
@@ -255,6 +357,7 @@ public sealed class DevicePanelHoldsControllerTests
             h.DbContextFactory,
             h.CurrentUser,
             AutomationApiFixture.Audit(h, journal),
+            new DeviceWriteReceiptService(h.DbContextFactory),
             NullLogger<DevicePanelHoldsController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = DeviceKeyTestPrincipals.Device() } },

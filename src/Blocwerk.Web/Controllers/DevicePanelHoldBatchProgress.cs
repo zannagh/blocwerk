@@ -20,6 +20,9 @@ public sealed class DevicePanelHoldBatchProgress
     /// <summary>The holds deleted (no longer live holds of the panel).</summary>
     public List<Guid> Deleted { get; } = [];
 
+    /// <summary>Deleted ids that were no live hold of the panel when the batch came: gone already (a resend), so done.</summary>
+    public List<Guid> AlreadyGone { get; } = [];
+
     /// <summary>The boulders the deletions retired.</summary>
     public List<RetiredBoulder> Retired { get; } = [];
 }
