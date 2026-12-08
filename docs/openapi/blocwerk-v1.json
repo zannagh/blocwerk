@@ -116,10 +116,25 @@
               "string"
             ]
           },
+          "saveInSeconds": {
+            "description": "While UpdateSoon: seconds until open edits save by themselves (0 = now), counted from this\nresponse so the client's clock does not matter. Null otherwise.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
           "startedAt": {
             "description": "When the serving process started.",
             "format": "date-time",
             "type": "string"
+          },
+          "updateSoon": {
+            "default": false,
+            "description": "True while an update waits for the busy gate: show \"Blocwerk is updating soon, save your work\".",
+            "type": "boolean"
           }
         },
         "required": [
@@ -5156,6 +5171,27 @@
         "summary": "Asks every open editor to save, waits for them (bounded), and reports what happened.",
         "tags": [
           "MaintenanceFlush"
+        ]
+      }
+    },
+    "/api/v1/maintenance/update-soon": {
+      "post": {
+        "description": "Antiforgery is not applicable, as for announce: the caller is a machine holding a bearer key.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AliveResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "\"An update is waiting for the busy gate\": raises (or keeps alive) the \"Blocwerk is updating soon\" notice. The\ndeploy posts this on every poll that finds the app busy; the save time is fixed by the first call of a stretch.",
+        "tags": [
+          "MaintenanceAnnouncement"
         ]
       }
     },
