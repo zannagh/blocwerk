@@ -147,18 +147,18 @@ public sealed class SessionProjectTests
         using var w = await SessionHistoryWorld.CreateAsync();
         var session = await w.StartAsync();
 
-        // 18:00: four quiet hours would be 22:00, but the day has to pass too.
-        Assert.Equal(SessionHistoryWorld.Evening.AddHours(6), session.ClosesAt);
+        // 18:00: after four quiet hours, at 22:00, on its own day too.
+        Assert.Equal(SessionHistoryWorld.Evening.AddHours(4), session.ClosesAt);
 
-        w.Clock.Advance(TimeSpan.FromHours(5));
+        w.Clock.Advance(TimeSpan.FromHours(3));
         var kept = await w.Sessions.KeepSessionAsync(session.Id);
-        Assert.Equal(SessionHistoryWorld.Evening.AddHours(9), kept.Session!.ClosesAt);
+        Assert.Equal(SessionHistoryWorld.Evening.AddHours(7), kept.Session!.ClosesAt);
 
         w.Clock.Advance(TimeSpan.FromHours(3));
         Assert.NotNull(await w.Sessions.GetActiveSessionAsync());
         w.Clock.Advance(TimeSpan.FromHours(2));
         Assert.Null(await w.Sessions.GetActiveSessionAsync());
-        Assert.Equal(SessionHistoryWorld.Evening.AddHours(5), (await w.SessionAsync(session.Id)).EndedAt);
+        Assert.Equal(SessionHistoryWorld.Evening.AddHours(3), (await w.SessionAsync(session.Id)).EndedAt);
     }
 
     [Fact]

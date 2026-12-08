@@ -6,7 +6,7 @@ namespace Blocwerk.Core.Entities;
 
 /// <summary>
 /// A live climbing session: the user has told the app they are on a wall right now. It is
-/// deliberately lightweight — a start time and the wall — and auto-closes once its day passes,
+/// deliberately lightweight — a start time and the wall — and auto-closes once it goes quiet,
 /// so a forgotten session never runs forever.
 /// </summary>
 public class ClimbingSession
