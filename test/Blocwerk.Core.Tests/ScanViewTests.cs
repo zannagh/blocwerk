@@ -91,6 +91,31 @@ public sealed class ScanViewTests : IDisposable
         Assert.Equal(TileBytes, AssetRouteFixture.Body(await GetFileAsync(TileBytes)));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARemovedPanel_OrOneWithoutItsPhoto_HasItsTilesRefused(bool removeRow)
+    {
+        await SeedAsync();
+        Assert.Equal(StatusCodes.Status200OK, (await GetFileAsync(TileBytes)).Response.StatusCode);
+
+        await ChangeAsync(async db =>
+        {
+            var panel = await db.WallPanels.SingleAsync(p => p.Id == f.Seeded.PanelId);
+            if (removeRow)
+            {
+                db.WallPanels.Remove(panel);
+            }
+            else
+            {
+                panel.Photo = null;
+            }
+        });
+
+        Assert.Null(await Service().GetAsync(f.Harness.WallId));
+        Assert.Equal(StatusCodes.Status404NotFound, (await GetFileAsync(TileBytes)).Response.StatusCode);
+    }
+
     [Fact]
     public async Task AnInactiveModel_KeepsTheTiles_ButNoMeshAndNoCamera()
     {
