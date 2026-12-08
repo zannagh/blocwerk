@@ -17,11 +17,11 @@ public class ScanDiskMarginTests
     private static readonly CancellationToken None = CancellationToken.None;
 
     [Theory]
-    [InlineData(null, 60)]
-    [InlineData("", 60)]
+    [InlineData(null, 10)]
+    [InlineData("", 10)]
     [InlineData("0", 0)]
     [InlineData("120", 120)]
-    public void TheMargin_IsASetting_SixtyGibByDefault(string? value, long gib) =>
+    public void TheMargin_IsASetting_TenGibByDefault(string? value, long gib) =>
         Assert.Equal(gib * Gib, ScanUploadOptions.Bind(Configuration(value)).MinFreeDiskBytes);
 
     [Theory]
@@ -45,7 +45,7 @@ public class ScanDiskMarginTests
         await s.SeedScanWallAsync();
         var (manifest, files) = ScanPackageBuilder.Build(h.WallId);
         var package = files.Values.Sum(f => (long)f.Length);
-        s.Service.FreeSpace = () => (60 * Gib) + package + spare;
+        s.Service.FreeSpace = () => (10 * Gib) + package + spare;
 
         var begin = () => s.Service.BeginAsync(h.WallId, manifest, None);
 

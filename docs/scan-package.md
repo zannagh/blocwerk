@@ -67,7 +67,7 @@ kept. The scan's wall is the URL's; a manifest without `wallId` is stored withou
 | `MaxGbPerUser` / `SCAN__MAXGBPERUSER` | 45 (GiB) | 1–10000; keep it at least the package limit |
 | `UserWindowDays` / `SCAN__USERWINDOWDAYS` | 30 | 1–365 |
 | `MaxWaitingPerWall` / `SCAN__MAXWAITINGPERWALL` | 3 | 1–100 |
-| `MinFreeDiskGb` / `SCAN__MINFREEDISKGB` | 60 (GiB) | 0 or more; anything else stops the start |
+| `MinFreeDiskGb` / `SCAN__MINFREEDISKGB` | 10 (GiB) | 0 or more; anything else stops the start |
 
 ## Hosting
 
@@ -77,7 +77,7 @@ kept. The scan's wall is the URL's; a manifest without `wallId` is stored withou
   takes many minutes. The server drops an upload only when it falls under 16 kB/s.
 - The files stay on the volume of the capture store (`WALLIMAGE__STORAGEPATH`, `captures/scans/`). A full 30 minute scan
   is about 12 GB, and a wall may hold 3 received ones: size the volume (and its backups) for that.
-- A begin needs the whole package plus the margin `SCAN__MINFREEDISKGB` (60 GiB by default) free on that volume, and
+- A begin needs the whole package plus the margin `SCAN__MINFREEDISKGB` (10 GiB by default) free on that volume, and
   every `PUT` needs its file, with the files streaming in beside it, plus the margin; otherwise 409 ("try again later, or
   contact the administrator"). Keep the margin above the free space at which the host acts on a full disk (a Kubernetes
   node evicts pods). **With less free than the margin plus the package, every such scan is refused: lower the margin on a

@@ -26,7 +26,7 @@ internal sealed class ScanScenario : IDisposable
         Storage = new ScanStorage(Files);
         Service = new WallScanService(harness.DbContextFactory, harness.CurrentUser, Files, NullLogger<WallScanService>.Instance, kiosk, options)
         {
-            // A roomy disk: the default margin (60 GiB) must not depend on the test machine.
+            // A roomy disk: the default margin must not depend on the test machine.
             FreeSpace = () => long.MaxValue / 2,
         };
         Modes = new WallUpdateModeService(harness.DbContextFactory, harness.CurrentUser, NullLogger<WallUpdateModeService>.Instance, kiosk);

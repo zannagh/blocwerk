@@ -45,10 +45,11 @@ public sealed class ScanUploadOptions
 
     /// <summary>
     /// Free space the capture store's volume keeps beyond what a scan upload still needs. Setting
-    /// <c>Blocwerk:Scan:MinFreeDiskGb</c> / <c>SCAN__MINFREEDISKGB</c> (0 or more, GiB); default 60, above the point where
-    /// a Kubernetes node under disk pressure starts to evict pods. Any other value stops the start.
+    /// <c>Blocwerk:Scan:MinFreeDiskGb</c> / <c>SCAN__MINFREEDISKGB</c> (0 or more, GiB); default 10, so a small volume
+    /// still takes scans. A host that evicts pods under disk pressure sets it above that point. Any other value stops the
+    /// start.
     /// </summary>
-    public long MinFreeDiskBytes { get; init; } = 60L * 1024 * 1024 * 1024;
+    public long MinFreeDiskBytes { get; init; } = 10L * 1024 * 1024 * 1024;
 
     /// <summary>The defaults, with each limit read from configuration when set.</summary>
     public static ScanUploadOptions Bind(IConfiguration? configuration)
