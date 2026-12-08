@@ -28,7 +28,7 @@ public partial class WallLinkedHoldWinner
     private ILogger<WallLinkedHoldWinner> Logger { get; set; } = default!;
 
     private string DefaultLabel => setting?.Panels.FirstOrDefault(p => (p.Col, p.Row) == setting.Default) is { } panel
-        ? $"Default: the centre panel (Panel {panel.Number})"
+        ? $"Default: the centre panel ({Label(panel.Number)})"
         : "Default: the centre panel";
 
     // Route data is loaded here, not in OnInitializedAsync: WallDetail is retained across enhanced navigation.
@@ -47,8 +47,14 @@ public partial class WallLinkedHoldWinner
 
     private static string Value((int Col, int Row)? cell) => cell is { } c ? $"{c.Col},{c.Row}" : string.Empty;
 
-    private static string Label(LinkedHoldPanelOption panel) =>
-        $"Panel {panel.Number} (column {panel.Col}, row {panel.Row})";
+    // Named as the wall and boulder pages name panels: "Panel 2/3".
+    private string Label(int number) => $"Panel {number}/{setting?.Panels.Count}";
+
+    private Task ClearAsync()
+    {
+        selected = string.Empty;
+        return SaveAsync();
+    }
 
     private async Task LoadAsync()
     {
