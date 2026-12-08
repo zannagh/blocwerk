@@ -242,6 +242,9 @@ public static class CoreServices
         // In-app glyph capture: photos in, 3D model out, computed by the GEOMETRYSERVICE__URL worker.
         builder.Services.AddWallCapture();
 
+        // Read once now, so a bad SCAN__MINFREEDISKGB stops the start instead of the first upload.
+        _ = Capture.Scan.ScanUploadOptions.Bind(builder.Configuration);
+
         // Content hashes of rows stored before they were stamped: blobs in SQL, files under an xmin guard (needs both stores).
         builder.Services.AddContentHashBackfill(builder.Configuration);
 

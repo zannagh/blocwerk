@@ -9,15 +9,16 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Capture.Scan;
 
 /// <summary>
-/// What received scans may keep on disk (<see cref="ScanUploadOptions"/>): retention never removes a received scan, so a
-/// wall holds at most a few that wait, and one user commits at most so many bytes in a rolling window. Checked when a new
-/// scan begins and again when one commits, so scans begun in parallel cannot all slip under a limit.
+/// What received scans may keep on disk (<see cref="ScanUploadOptions"/>): a wall holds at most a few that wait, and one
+/// user has at most so many bytes of waiting or failed scans from a rolling window. Checked when a new scan begins and
+/// again when one commits, so scans begun in parallel cannot all slip under a limit.
 /// </summary>
 public sealed partial class WallScanService
 {
     /// <summary>
     /// A scan that takes room under the limits: received, or queued, processing or importing (<see cref="ScanStates.IsWaiting"/>).
-    /// An imported or failed scan leaves this set, so a wall is not blocked by scans already turned into updates.
+    /// An imported or failed scan leaves this set, so a wall is not blocked by scans already turned into updates (a failed
+    /// one still counts against its uploader's bytes).
     /// </summary>
     internal static readonly Expression<Func<WallCapture, bool>> Waiting =
         c => c.GeometryMode == WallCaptureGeometryMode.Device
@@ -40,23 +41,31 @@ public sealed partial class WallScanService
             throw new ScanUploadException(
                 ScanUploadException.Conflict,
                 $"You have uploaded {Gb(used)} of scans in the last {scanOptions.UserWindow.TotalDays:0} days and this one is {Gb(bytes)}; "
-                + $"the limit is {Gb(scanOptions.MaxBytesPerUser)}. A site admin can remove one of your waiting scans.");
+                + $"the limit is {Gb(scanOptions.MaxBytesPerUser)}. A site admin can remove one of your waiting or failed scans.");
         }
     }
 
-    /// <summary>The bytes of the user's waiting scans received inside the window, over all walls.</summary>
+    /// <summary>
+    /// The bytes of the user's waiting and failed scans received inside the window, over all walls. A failed scan keeps its
+    /// files, so it counts until a site admin or retention removes it, or retention removes its raw files.
+    /// </summary>
     private async Task<long> BytesInWindowAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct)
     {
         var since = DateTimeOffset.UtcNow - scanOptions.UserWindow;
-        var mine = db.WallCaptures.Where(Waiting).Where(c => c.CreatedByUserId == userId).Select(c => c.Id);
+        var mine = db.WallCaptures.Where(c => c.CreatedByUserId == userId && c.GeometryMode == WallCaptureGeometryMode.Device);
         var received = await db.WallScans.AsNoTracking()
-            .Where(s => mine.Contains(s.CaptureId))
-            .Select(s => new { s.ReceivedAt, s.TotalBytes })
+            .Join(mine, s => s.CaptureId, c => c.Id, (s, c) => new { s.CaptureId, s.ReceivedAt, s.TotalBytes, c.Status })
             .ToListAsync(ct);
 
-        // Filtered in memory: SQLite (the tests) cannot compare DateTimeOffset.
-        return received.Where(s => s.ReceivedAt >= since).Sum(s => s.TotalBytes);
+        // Filtered in memory: SQLite (the tests) cannot compare DateTimeOffset, and removed raw files are marked on disk.
+        return received
+            .Where(s => s.ReceivedAt >= since && HoldsBytes(s.CaptureId, s.Status))
+            .Sum(s => s.TotalBytes);
     }
+
+    private bool HoldsBytes(Guid scanId, WallCaptureStatus status) =>
+        ScanStates.IsWaiting(status)
+        || (status == WallCaptureStatus.ProcessingFailed && !(storage.HasFolder && ScanRawFiles.IsGone(storage, scanId)));
 
     private static string Gb(long bytes) => $"{bytes / (1024.0 * 1024 * 1024):0.#} GB";
 }

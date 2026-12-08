@@ -71,6 +71,10 @@ web:
     RUNNERS__MODE: "off"
     # Retention of old 3D files: "" or true = log only, false = delete.
     CAPTURE__RETENTIONDRYRUN: ""
+    # Free space uploads leave on the data volume: 3D scans in GiB ("" = 10), 3D runner uploads in MiB ("" = 5120).
+    # Set both above the node's disk eviction threshold, if the volume is large enough (docs/3d-capture.md).
+    SCAN__MINFREEDISKGB: ""
+    RUNNERS__MINFREEDISKMB: ""
     # Only senders in this CIDR may set X-Forwarded-For: the ingress controller's pod network. "" = trust every sender.
     BLOCWERK__SERVER__TRUSTEDPROXIES__0: ""
     # "true" or set the window file: regular users get the "back online" notice after this deploy.

@@ -72,7 +72,7 @@ public class WallScanQuotaTests
         }
 
         Assert.Equal(ScanUploadException.Conflict, over.StatusCode);
-        Assert.Contains("A site admin can remove one of your waiting scans.", over.Message, StringComparison.Ordinal);
+        Assert.Contains("A site admin can remove one of your waiting or failed scans.", over.Message, StringComparison.Ordinal);
         Assert.Equal(ScanUploadState.Uploading, (await s.Service.BeginAsync(h.WallId, ScanPackageBuilder.Build(h.WallId).Manifest, None)).Status);
     }
 
