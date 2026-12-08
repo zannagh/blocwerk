@@ -1,0 +1,63 @@
+@* Copyright (c) 2026, zannagh. All rights reserved.
+   See License in the project root for license information.
+
+   One activity in the Activity page's lists: a link to it that can be swiped away to delete it. *@
+
+<SwipeToDelete Disabled="Locked"
+               DeleteLabel="@($"Delete activity of {DateText}")"
+               Question="@($"Delete the activity of {DateText}? Everything logged in it is removed. This cannot be undone.")"
+               OnDelete="() => OnDelete.InvokeAsync(Activity.Id)">
+    <a class="activity-row" href="/activity/@Activity.Id">
+        <div class="activity-row-main">
+            <span class="activity-date">@DateText</span>
+            <span class="activity-meta">@Meta()</span>
+            @if (Activity.Effort is { } effort)
+            {
+                <span class="activity-effort">@Blocwerk.Core.Helpers.EffortScale.Label(effort)</span>
+            }
+        </div>
+        <span class="activity-duration">@DurationText</span>
+    </a>
+</SwipeToDelete>
+
+@code {
+    [Parameter, EditorRequired] public ActivitySummary Activity { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string DateText { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string DurationText { get; set; } = string.Empty;
+
+    /// <summary>No deleting, as on a kiosk tablet.</summary>
+    [Parameter] public bool Locked { get; set; }
+
+    /// <summary>Called with the activity's id once the user confirmed.</summary>
+    [Parameter, EditorRequired] public EventCallback<Guid> OnDelete { get; set; }
+
+    private string Meta()
+    {
+        var a = Activity;
+        var parts = new List<string>();
+        if (a.BoulderCount > 0)
+        {
+            parts.Add($"{a.BoulderCount} boulder{(a.BoulderCount == 1 ? "" : "s")}");
+        }
+
+        if (a.HangboardCount > 0)
+        {
+            parts.Add($"{a.HangboardCount} hangboard");
+        }
+
+        if (a.PullupCount > 0)
+        {
+            parts.Add($"{a.PullupCount} pull-up{(a.PullupCount == 1 ? "" : "s")}");
+        }
+
+        var text = parts.Count > 0 ? string.Join(" · ", parts) : "no items";
+        if (a.WallName != null)
+        {
+            return $"{text} · {a.WallName}";
+        }
+
+        return a.GymName != null ? $"{text} · TopLogger · {a.GymName}" : text;
+    }
+}

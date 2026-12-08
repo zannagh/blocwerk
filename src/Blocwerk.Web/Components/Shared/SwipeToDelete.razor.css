@@ -1,0 +1,35 @@
+.swipe-delete { position: relative; margin-bottom: 6px; overflow: hidden; border-radius: var(--r-md); }
+
+/* The row's own spacing would leave a red strip under it. */
+.swipe-delete-content > ::deep * { margin-bottom: 0; -webkit-user-drag: none; }
+
+/* Vertical scrolling stays with the browser. Where directions are understood (not Safari), so does a finger moving
+   right over a closed row, which a carousel around the list then pages with. */
+.swipe-delete-content {
+    position: relative; z-index: 1; background: var(--bg-surface); border-radius: var(--r-md);
+    touch-action: pan-y;
+    touch-action: pan-y pan-left;
+    -webkit-touch-callout: none;
+    transition: transform 180ms ease-out;
+}
+
+.swipe-delete[data-open] .swipe-delete-content { touch-action: pan-y; transform: translateX(-72px); }
+.swipe-delete:has(.swipe-delete-bin:focus-visible) .swipe-delete-content { transform: translateX(-72px); }
+.swipe-delete[data-dragging] .swipe-delete-content { transition: none; user-select: none; -webkit-user-select: none; }
+
+.swipe-delete-bin {
+    position: absolute; inset: 0 0 0 auto; width: 72px; display: flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 0 var(--r-md) var(--r-md) 0; background: #c62828; color: #fff; cursor: pointer;
+    visibility: visible; opacity: 0;
+}
+
+/* Only painted while the row is off it, so no red edge shows around a closed row's corners. */
+.swipe-delete[data-open] .swipe-delete-bin,
+.swipe-delete[data-dragging] .swipe-delete-bin,
+.swipe-delete-bin:focus-visible { opacity: 1; }
+
+.swipe-delete-bin:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .swipe-delete-content { transition: none; }
+}
