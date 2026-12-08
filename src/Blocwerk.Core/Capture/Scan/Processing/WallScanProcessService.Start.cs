@@ -53,6 +53,11 @@ public sealed partial class WallScanProcessService
             return (kept, true);
         }
 
+        if (RawGone(scanId))
+        {
+            throw new ScanUploadException(ScanUploadException.Conflict, RawGoneRefusal);
+        }
+
         // A new run for an imported scan only gets here when its update was discarded (BlockedAsync refuses any other).
         var chosen = ScanJobPhotos.Choose(manifest, photos);
         await EnsurePhotosFitPanelsAsync(db, wallId, chosen, ct);

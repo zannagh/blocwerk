@@ -91,6 +91,8 @@ public static class CaptureServices
         services.AddSingleton<Scan.Processing.ScanResultHandoff>();
         services.AddHostedService<Scan.Processing.ScanResultImportWorker>();
         services.AddSingleton(sp => Scan.ScanUploadOptions.Bind(sp.GetService<IConfiguration>()));
+        services.AddSingleton(sp => Retention.ScanRetentionOptions.Bind(sp.GetService<IConfiguration>()));
+        services.AddSingleton<Retention.ScanRetention>();
         services.AddScoped<Scan.IWallUpdateModeService, Scan.WallUpdateModeService>();
 
         // The progress read model of every long-running job, its API/UI service and its telemetry (see JobProgressReader).

@@ -1,4 +1,6 @@
+using System.Globalization;
 using Blocwerk.Core.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
 
@@ -46,4 +48,25 @@ public sealed partial class PushNotificationService
             // Same opt-out bit as the model notice (WallModelReady).
             await SendToUsersAsync([userId], payload, NotificationType.WallModelReady);
         });
+
+    public Task NotifyScanExpiringAsync(Guid wallId, DateTimeOffset deletesAt) =>
+        GuardAsync(nameof(NotifyScanExpiringAsync), async db =>
+        {
+            var wallName = await WallNameAsync(db, wallId);
+            var admins = await WallAdminIdsAsync(db, wallId);
+            var payload = new PushPayload(
+                Title: wallName,
+                Body: $"A 3D scan of {wallName} was not processed and is deleted on {deletesAt.ToString("d MMMM", CultureInfo.InvariantCulture)}.",
+                Url: $"/walls/{wallId}",
+                Tag: $"wall-scan-expiring-{wallId}");
+
+            await SendToUsersAsync(admins, payload, NotificationType.WallModelReady);
+        });
+
+    /// <summary>The wall's owner and admins. Internal so it is unit-testable.</summary>
+    internal static Task<List<Guid>> WallAdminIdsAsync(Data.BlocwerkDbContext db, Guid wallId) =>
+        db.WallMembers.IgnoreQueryFilters()
+            .Where(m => m.WallId == wallId && m.Role == WallRole.Admin).Select(m => m.UserId)
+            .Union(db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.OwnerId))
+            .ToListAsync();
 }
