@@ -38,6 +38,21 @@ public static class ScanPackageLimits
     /// </summary>
     public const long MaxChunkBytes = 32L * 1024 * 1024;
 
+    /// <summary>
+    /// The most the files of one pack may add up to (<c>PUT …/packs</c>): small files sent together, so a scan of 24 000
+    /// maps goes up in about a hundred requests instead of 24 000.
+    /// </summary>
+    public const long MaxPackBytes = 64L * 1024 * 1024;
+
+    /// <summary>The largest file a pack may carry; larger ones go on their own (or in chunks).</summary>
+    public const long MaxPackedFileBytes = 16L * 1024 * 1024;
+
+    /// <summary>The most files one pack may carry.</summary>
+    public const int MaxPackFiles = 4096;
+
+    /// <summary>The most a pack's index may take (about 120 bytes a file).</summary>
+    public const int MaxPackIndexBytes = 1024 * 1024;
+
     /// <summary>A depth or confidence PNG (256 × 192 at 16 bit is under 100 kB raw).</summary>
     public const long MaxDepthFileBytes = 2L * 1024 * 1024;
 
