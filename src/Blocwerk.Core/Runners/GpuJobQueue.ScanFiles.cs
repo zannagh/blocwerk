@@ -36,7 +36,12 @@ public sealed partial class GpuJobQueue
             return (found, null);
         }
 
-        var manifest = Encoding.UTF8.GetBytes(await ManifestAsync(job.CaptureId, ct) ?? string.Empty);
+        if (await ManifestAsync(job.CaptureId, ct) is not { } stored)
+        {
+            return (await ScanGoneAsync(job, ct), null);
+        }
+
+        var manifest = Encoding.UTF8.GetBytes(stored);
         var table = await FileTableAsync(job.CaptureId, ct);
         var listed = table.Values.Select(f => new RunnerScanFile(f.Name!, f.Bytes ?? 0, f.Sha256!.ToLowerInvariant())).OrderBy(f => f.Name, StringComparer.Ordinal).ToList();
         return (RunnerJobOutcome.Ok, new RunnerScanListing(job.CaptureId, manifest.LongLength, Convert.ToHexStringLower(SHA256.HashData(manifest)), listed));
@@ -45,7 +50,12 @@ public sealed partial class GpuJobQueue
     public async Task<(RunnerJobOutcome Outcome, string? Manifest)> ScanManifestForRunnerAsync(GpuRunner runner, Guid jobId, CancellationToken ct)
     {
         var (found, job) = await ScanJobForRunnerAsync(runner, jobId, ct);
-        return job is null ? (found, null) : (RunnerJobOutcome.Ok, await ManifestAsync(job.CaptureId, ct));
+        if (job is null)
+        {
+            return (found, null);
+        }
+
+        return await ManifestAsync(job.CaptureId, ct) is { } manifest ? (RunnerJobOutcome.Ok, manifest) : (await ScanGoneAsync(job, ct), null);
     }
 
     /// <summary>
@@ -76,6 +86,15 @@ public sealed partial class GpuJobQueue
         await using var db = dbContextFactory.CreateDbContext();
         var released = await ReleaseAsync(db, job, ReleaseKind.Fatal, $"the scan's file {name} is missing on the server", ct);
         return (released ? RunnerJobOutcome.Over : RunnerJobOutcome.Gone, null, null);
+    }
+
+    /// <summary>The job's scan was removed while it ran (no manifest left): the job fails at once; no runner could process it.</summary>
+    private async Task<RunnerJobOutcome> ScanGoneAsync(GpuJob job, CancellationToken ct)
+    {
+        logger.LogWarning("Scan job {JobId}: scan {ScanId} is gone from the server; the job fails", job.Id, job.CaptureId);
+        await using var db = dbContextFactory.CreateDbContext();
+        var released = await ReleaseAsync(db, job, ReleaseKind.Fatal, "the scan was removed from the server", ct);
+        return released ? RunnerJobOutcome.Over : RunnerJobOutcome.Gone;
     }
 
     private async Task<(RunnerJobOutcome Outcome, GpuJob? Job)> ScanJobForRunnerAsync(GpuRunner runner, Guid jobId, CancellationToken ct)

@@ -11,7 +11,8 @@ namespace Blocwerk.Core.Tests.Scan.Runners;
 
 /// <summary>
 /// The scan file routes re-check the runner on every call: a revoked runner, or an installation runner whose owner is no
-/// longer a site admin, reads nothing more and the job waits again. A listed file missing on the server fails the job.
+/// longer a site admin, reads nothing more and the job waits again. A listed file missing on the server, or a scan
+/// removed while its job runs, fails the job.
 /// </summary>
 public class ScanRunnerAccessTests
 {
@@ -66,6 +67,27 @@ public class ScanRunnerAccessTests
         var failed = await JobAsync(h, job.Id);
         Assert.Equal(GpuJobStatus.Failed, failed.Status);
         Assert.Contains(ScanJobSeed.Depth, failed.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AScanRemovedWhileItsJobRuns_EndsTheJob_AndListsNoEmptyManifest()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerFixture.CreateAsync(h);
+        var runners = await ScanRunnerSet.CreateAsync(f, "online");
+        var job = await ScanJobSeed.AddAsync(f, h.WallId);
+        await f.Queue.TryClaimAsync(runners["own"], null, None);
+        await using (var db = h.CreateContext())
+        {
+            await db.WallScans.IgnoreQueryFilters().Where(s => s.CaptureId == job.CaptureId).ExecuteDeleteAsync();
+        }
+
+        var (outcome, listing) = await f.Queue.ScanListingForRunnerAsync(runners["own"], job.Id, None);
+        var manifest = await f.Queue.ScanManifestForRunnerAsync(runners["own"], job.Id, None);
+
+        Assert.Equal((RunnerJobOutcome.Over, (RunnerScanListing?)null), (outcome, listing));
+        Assert.Equal((RunnerJobOutcome.Over, (string?)null), (manifest.Outcome, manifest.Manifest));
+        Assert.Equal(GpuJobStatus.Failed, (await JobAsync(h, job.Id)).Status);
     }
 
     private static async Task<GpuJob> JobAsync(WallTestHarness h, Guid jobId)
