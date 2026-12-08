@@ -44,6 +44,60 @@ public sealed class HoldRaceJournalTests
         Assert.Equal(("green", "Crimp"), (hold.Color, hold.Name));
     }
 
+    [Fact]
+    public async Task AnAdHocSave_ThatLosesTwoAttempts_IsJournalledOnce_FromTheLastWinner()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var service = AdHocService(f, times: 2, out var colours);
+        var h = f.Harness;
+
+        await service.UpdateHoldAsync(f.Centre.Id, new HoldEdit { X = 0, Y = 0, Radius = 0, KeepGeometry = true, Color = "blue" });
+
+        await using var db = h.CreateContext();
+        var batch = Assert.Single(await db.ChangeJournalBatches.ToListAsync());
+        Assert.Equal("adhoc", batch.Label);
+        var entry = Assert.Single(await db.ChangeJournalEntries.Where(e => e.EntityType == nameof(Hold)).ToListAsync());
+        Assert.Equal(colours[^1], JsonDocument.Parse(entry.BeforeJson!).RootElement.GetProperty(nameof(Hold.Color)).GetString());
+        Assert.Equal("blue", (await f.LoadHoldAsync(f.Centre.Id)).Color);
+    }
+
+    [Fact]
+    public async Task ASave_ThatLosesEveryAttempt_Fails_AndLeavesNoJournalBehind()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        var service = AdHocService(f, times: 3, out var colours);
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() =>
+            service.UpdateHoldAsync(f.Centre.Id, new HoldEdit { X = 0, Y = 0, Radius = 0, KeepGeometry = true, Color = "blue" }));
+
+        await using var db = f.Harness.CreateContext();
+        Assert.Empty(await db.ChangeJournalBatches.ToListAsync());
+        Assert.Empty(await db.ChangeJournalEntries.ToListAsync());
+        Assert.Equal(3, colours.Count);
+        Assert.Equal(colours[^1], (await f.LoadHoldAsync(f.Centre.Id)).Color);
+    }
+
+    /// <summary>A journalled service without a batch (each save its own ad-hoc batch) whose first saves lose a race.</summary>
+    private static WallService AdHocService(PanelCropFixture f, int times, out List<string> colours)
+    {
+        var h = f.Harness;
+        var written = new List<string>();
+        colours = written;
+        var factory = new HoldRaceContextFactory(
+            new JournalledDbContextFactory(h, AutomationApiFixture.Journal(h)),
+            async () =>
+            {
+                written.Add($"green-{written.Count}");
+                await using var db = h.CreateContext();
+                (await db.Holds.SingleAsync(x => x.Id == f.Centre.Id)).Color = written[^1];
+                await db.SaveChangesAsync();
+            },
+            times);
+        return new WallService(factory, h.CurrentUser, h.HoldDetection, h.ActivityLog, NullLogger<WallService>.Instance);
+    }
+
     /// <summary>The other edit, saved outside the journal while the journalled save is on its way.</summary>
     private static async Task WinnerAsync(PanelCropFixture f)
     {

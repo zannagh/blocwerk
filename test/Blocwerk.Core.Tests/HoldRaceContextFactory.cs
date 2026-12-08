@@ -8,24 +8,26 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// Hands out <paramref name="inner"/>'s contexts, and runs <paramref name="race"/> once, inside the first save that
-/// writes a hold: after the save has read its revision and before it reaches the database, as a concurrent writer would.
+/// Hands out <paramref name="inner"/>'s contexts, and runs <paramref name="race"/> inside the first <paramref name="times"/>
+/// save attempts that write a hold: after the attempt has read its revision and before it reaches the database, as a
+/// concurrent writer would.
 /// </summary>
-internal sealed class HoldRaceContextFactory(IDbContextFactory<BlocwerkDbContext> inner, Func<Task> race) : IDbContextFactory<BlocwerkDbContext>
+internal sealed class HoldRaceContextFactory(IDbContextFactory<BlocwerkDbContext> inner, Func<Task> race, int times = 1)
+    : IDbContextFactory<BlocwerkDbContext>
 {
-    private bool raced;
+    private int raced;
 
     public BlocwerkDbContext CreateDbContext()
     {
         var db = inner.CreateDbContext();
         db.SavingChanges += (_, _) =>
         {
-            if (raced || !db.ChangeTracker.Entries<Hold>().Any(e => e.State == EntityState.Modified))
+            if (raced >= times || !db.ChangeTracker.Entries<Hold>().Any(e => e.State == EntityState.Modified))
             {
                 return;
             }
 
-            raced = true;
+            raced++;
             race().GetAwaiter().GetResult();
         };
         return db;

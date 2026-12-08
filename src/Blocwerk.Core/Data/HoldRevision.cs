@@ -40,9 +40,10 @@ internal static class HoldRevision
     public const string HoldGone = "Hold not found";
 
     /// <summary>
-    /// Saves the edit of <paramref name="holdId"/>. When the edit named the revision it was made on and lost to a newer
-    /// one of that hold, that is a <see cref="HoldRevisionConflictException"/>; when the hold was deleted meanwhile, the
-    /// <see cref="HoldGone"/> refusal. Any other conflict (a linked twin's, say) is rethrown as it is.
+    /// Saves the edit of <paramref name="holdId"/>. When the hold was deleted meanwhile, that is the <see cref="HoldGone"/>
+    /// refusal, whether or not the edit named a revision; when the edit named the revision it was made on and lost to a
+    /// newer one of that hold, a <see cref="HoldRevisionConflictException"/>. Any other conflict (a linked twin's, or a save
+    /// that still lost after its retries) is rethrown as it is.
     /// </summary>
     public static async Task SaveEditAsync(BlocwerkDbContext db, Guid holdId, HoldEdit edit)
     {
@@ -50,7 +51,7 @@ internal static class HoldRevision
         {
             await db.SaveChangesAsync();
         }
-        catch (DbUpdateConcurrencyException conflict) when (edit.ExpectedRevision is { } expected && IsThisHolds(conflict, holdId))
+        catch (DbUpdateConcurrencyException conflict) when (IsThisHolds(conflict, holdId))
         {
             var stored = await db.Holds.AsNoTracking().Where(h => h.Id == holdId).Select(h => (int?)h.Revision).FirstOrDefaultAsync();
             if (stored is null)
@@ -58,7 +59,7 @@ internal static class HoldRevision
                 throw new InvalidOperationException(HoldGone, conflict);
             }
 
-            if (stored == expected)
+            if (edit.ExpectedRevision is not { } expected || stored == expected)
             {
                 throw;
             }
