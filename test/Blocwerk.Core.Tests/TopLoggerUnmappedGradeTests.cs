@@ -69,7 +69,8 @@ public class TopLoggerUnmappedGradeTests
             harness.DbContextFactory,
             Substitute.For<ITopLoggerApiClient>(),
             Substitute.For<ITopLoggerTokenStore>(),
-            NullLogger<TopLoggerImportService>.Instance);
+            NullLogger<TopLoggerImportService>.Instance,
+            new TopLoggerSettings { Mode = TopLoggerMode.On });
 
     private static async Task SeedAscentsAsync(
         WallTestHarness harness, params (string? RawGrade, string ClimbName, bool NeedsMapping)[] ascents)

@@ -9,4 +9,8 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Email">The owner's e-mail, or null.</param>
 /// <param name="AvatarUrl">The path of <c>GET /api/v1/me/avatar</c>, or null without an avatar.</param>
 /// <param name="KeyName">The name of the key the request came with (for a linked device, "iPhone: …").</param>
-public sealed record MeAccountResponse(Guid Id, string DisplayName, string? Email, string? AvatarUrl, string? KeyName);
+public sealed record MeAccountResponse(Guid Id, string DisplayName, string? Email, string? AvatarUrl, string? KeyName)
+{
+    /// <summary>Whether this instance offers the owner the TopLogger import; the app hides its row when false.</summary>
+    public bool TopLoggerImport { get; init; }
+}

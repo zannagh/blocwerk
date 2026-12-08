@@ -17,27 +17,37 @@ namespace Blocwerk.Core.Services.TopLogger;
 /// </summary>
 public sealed partial class TopLoggerImportService : ITopLoggerImportService
 {
+    private const string NotEnabled = "The TopLogger import is not enabled for this account.";
+
     private readonly IDbContextFactory<BlocwerkDbContext> dbContextFactory;
     private readonly ITopLoggerApiClient apiClient;
     private readonly ITopLoggerTokenStore tokenStore;
     private readonly ILogger<TopLoggerImportService> logger;
+    private readonly TopLoggerSettings settings;
 
     public TopLoggerImportService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         ITopLoggerApiClient apiClient,
         ITopLoggerTokenStore tokenStore,
-        ILogger<TopLoggerImportService> logger)
+        ILogger<TopLoggerImportService> logger,
+        TopLoggerSettings settings)
     {
         this.dbContextFactory = dbContextFactory;
         this.apiClient = apiClient;
         this.tokenStore = tokenStore;
         this.logger = logger;
+        this.settings = settings;
     }
 
     /// <inheritdoc />
     public async Task<TopLoggerConnectResult> ConnectAsync(
         Guid userId, string accessToken, string refreshToken, CancellationToken cancellationToken = default)
     {
+        if (!settings.Allows(userId))
+        {
+            return TopLoggerConnectResult.Failed(NotEnabled);
+        }
+
         if (string.IsNullOrWhiteSpace(accessToken) || string.IsNullOrWhiteSpace(refreshToken))
         {
             return TopLoggerConnectResult.Failed("Both an access token and a refresh token are required.");
@@ -100,8 +110,23 @@ public sealed partial class TopLoggerImportService : ITopLoggerImportService
     }
 
     /// <inheritdoc />
+    public async Task<bool> HasConnectionAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        await using BlocwerkDbContext db = await dbContextFactory.CreateDbContextAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return await db.TopLoggerConnections.AnyAsync(c => c.UserId == userId, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task<TopLoggerStatus> GetStatusAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        // A stored connection from before the import was switched off must not start a sync or ask for new tokens.
+        if (!settings.Allows(userId))
+        {
+            return TopLoggerStatus.Disconnected;
+        }
+
         await using BlocwerkDbContext db = await dbContextFactory.CreateDbContextAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -249,5 +274,4 @@ public sealed partial class TopLoggerImportService : ITopLoggerImportService
 
         return GradeScoring.AllScores.ContainsKey(font) ? font : null;
     }
-
 }

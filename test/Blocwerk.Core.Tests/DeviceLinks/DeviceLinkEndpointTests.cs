@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Blocwerk.Core.DeviceLinks;
+using Blocwerk.Core.Services.TopLogger;
 using Blocwerk.Web.DeviceLinks;
 using Blocwerk.Web.Endpoints;
 
@@ -49,10 +50,32 @@ public sealed class DeviceLinkEndpointTests
         Assert.Equal("Climber", me.GetProperty("displayName").GetString());
         Assert.Equal("iPhone: Test iPhone", me.GetProperty("keyName").GetString());
         Assert.Equal(JsonValueKind.Null, me.GetProperty("avatarUrl").ValueKind);
+        Assert.False(me.GetProperty("topLoggerImport").GetBoolean()); // off unless the instance switches it on
         Assert.Equal(HttpStatusCode.NotFound, (await host.WithKeyAsync(HttpMethod.Get, "/api/v1/me/avatar", token)).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, (await host.WithKeyAsync(HttpMethod.Delete, "/api/v1/me/api-key", token)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await host.WithKeyAsync(HttpMethod.Get, "/api/v1/me/account", token)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(TopLoggerMode.On, false, true)]
+    [InlineData(TopLoggerMode.Listed, true, true)]
+    [InlineData(TopLoggerMode.Listed, false, false)]
+    public async Task TheAccount_SaysWhetherTheTopLoggerImportIsTheirs(TopLoggerMode mode, bool listed, bool expected)
+    {
+        await using var host = await DeviceLinkTestHost.StartAsync(owner => new TopLoggerSettings
+        {
+            Mode = mode,
+            Users = (listed ? owner.Id : Guid.NewGuid()).ToString(),
+        });
+        await host.SignInAsync();
+        var exchange = await ExchangeAsync(host, await LinkAsync(host), Verifier);
+        var token = (await exchange.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
+
+        var account = await host.WithKeyAsync(HttpMethod.Get, "/api/v1/me/account", token);
+
+        var me = await account.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(expected, me.GetProperty("topLoggerImport").GetBoolean());
     }
 
     [Theory]

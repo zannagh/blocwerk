@@ -63,7 +63,7 @@ public sealed class FeedBulkUserTests
     }
 
     private static TopLoggerImportService TopLogger(WallTestHarness h) =>
-        new(h.DbContextFactory, Substitute.For<ITopLoggerApiClient>(), Substitute.For<ITopLoggerTokenStore>(), NullLogger<TopLoggerImportService>.Instance);
+        new(h.DbContextFactory, Substitute.For<ITopLoggerApiClient>(), Substitute.For<ITopLoggerTokenStore>(), NullLogger<TopLoggerImportService>.Instance, new TopLoggerSettings { Mode = TopLoggerMode.On });
 
     private static async Task SeedAscentAsync(WallTestHarness h, bool needsMapping)
     {
