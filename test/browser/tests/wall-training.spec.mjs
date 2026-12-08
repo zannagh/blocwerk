@@ -110,7 +110,9 @@ test('an area drawn with one drag is saved and shown', async ({ page, world }, t
 test('confirm freezes a version that waits for an administrator, and withdrawing takes it back', async ({ page, world }, testInfo) => {
     await switchOnTess(page, world);
     await signIn(page, world.users.tess, '/wall-training');
-    await page.locator('.projects a', { hasText: `Ready photo ${testInfo.project.name}` }).click();
+    // The first of this browser's ready photos still in Draft: an earlier attempt withdrew (or confirmed) its own.
+    await page.locator('.projects a', { hasText: `Ready photo ${testInfo.project.name} ` })
+        .filter({ has: page.locator('small', { hasText: /^Draft$/ }) }).first().click();
     await page.waitForURL(/\/wall-training\/[0-9a-f-]{36}$/);
 
     const check = page.getByRole('button', { name: 'Check before confirming' });
@@ -126,13 +128,19 @@ test('confirm freezes a version that waits for an administrator, and withdrawing
     await expect(page.locator('.facts')).toContainText('Confirmed');
     const projectPage = new URL(page.url()).pathname;
 
-    // The administrator sees the version with its source and lets it into training.
+    // The administrator sees the version with its source and lets it into training. Every waiting version is approved:
+    // an earlier attempt that stopped after its confirm left one waiting too, and the list does not name the photo.
     await signIn(page, world.users.tara, '/administration/wall-training');
-    const review = page.locator('.reviews li').first();
-    await expect(review).toContainText('Taken by the uploader');
-    await clickUntil(review.getByRole('button', { name: 'Approve for training' }), async () => {
+    const waiting = page.locator('.reviews li').filter({ has: page.getByRole('button', { name: 'Approve for training' }) });
+    await expect(waiting.first()).toContainText('Taken by the uploader');
+    await clickUntil(waiting.first().getByRole('button', { name: 'Approve for training' }), async () => {
         await expect(page.getByRole('status').filter({ hasText: 'approved' })).toBeVisible({ timeout: 1000 });
     });
+    // Interactive now, with the list loaded: the rest go one click each.
+    for (let left = await waiting.count(); left > 0; left--) {
+        await waiting.first().getByRole('button', { name: 'Approve for training' }).click();
+        await expect(waiting).toHaveCount(left - 1);
+    }
 
     await signIn(page, world.users.tess, projectPage);
     await expect(versions.first()).toContainText('approved for training');
