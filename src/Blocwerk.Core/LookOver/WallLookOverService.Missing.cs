@@ -113,7 +113,7 @@ public sealed partial class WallLookOverService
             await FeedBulkWrite.RunAsync(
                 db,
                 "lookover-needs-review",
-                () => db.Holds.Where(h => h.Id == hold.Id).ExecuteUpdateAsync(s => s.SetProperty(h => h.NeedsReview, true), ct),
+                () => db.Holds.Where(h => h.Id == hold.Id).ExecuteUpdateAsync(s => s.SetProperty(h => h.NeedsReview, true).SetProperty(h => h.Revision, h => h.Revision + 1), ct),
                 flagged => flagged == 0 ? [] : [FeedBulkRows.Hold(hold.WallId, hold.Id, hold.Generation, hold.WallPanelId, FeedBulkWrite.Actor(db))],
                 logger,
                 ct);

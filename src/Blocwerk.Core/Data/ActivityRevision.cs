@@ -26,7 +26,7 @@ internal static class ActivityRevision
     }
 
     /// <summary>
-    /// True when every conflicting row is an activity that still exists: the stored values become the originals, and the
+    /// True when every conflicting row is an activity, or a hold whose edit named no revision, that still exists: the stored values become the originals, and the
     /// columns this save did not change take them too, so the retry writes only what it changed.
     /// </summary>
     public static async Task<bool> RebaseAsync(DbUpdateConcurrencyException conflict, CancellationToken ct)
@@ -53,7 +53,7 @@ internal static class ActivityRevision
 
     private static bool Rebasable(DbUpdateConcurrencyException conflict) =>
         conflict.Entries.Count > 0
-        && conflict.Entries.All(e => e.Entity is Activity && e.State is EntityState.Modified or EntityState.Deleted);
+        && conflict.Entries.All(e => (e.Entity is Activity || HoldRevision.Rebasable(e)) && e.State is EntityState.Modified or EntityState.Deleted);
 
     private static bool Rebase(EntityEntry entry, PropertyValues? stored)
     {

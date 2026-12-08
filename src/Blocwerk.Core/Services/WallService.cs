@@ -1634,7 +1634,7 @@ public partial class WallService : IWallService
             using (_changeJournal?.BeginBatch("hold-edit", ChangeJournalScopeKind.Wall, hold.WallId))
             {
                 await SyncLinkedAppearanceAsync(db, before, hold);
-                await db.SaveChangesAsync();
+                await HoldRevision.SaveEditAsync(db, holdId, edit);
             }
 
             if (geometryEdited)
