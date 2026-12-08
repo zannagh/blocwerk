@@ -23,6 +23,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>social</b>: Erin's wall of comments and activity, with a kiosk key of its own and users of its own (Erin, Cora,
 /// Dave), so no other test's walls or pages change with it (<see cref="SeedSocial"/>).</item>
 /// <item><b>wide</b>: Pia's wall of two panels and a boulder with holds on both (<see cref="SeedMultiPanel"/>).</item>
+/// <item><b>compare</b>: Noor's wall with a boulder to review after an update (<see cref="SeedCompare"/>).</item>
 /// <item><b>grips</b>: Gina's wall of typed holds for the boulder browser's hold types (<see cref="SeedHoldTypes"/>).</item>
 /// <item><b>landing</b>: Lena's wall with two favourites and three projects, for the browser's landing cards (<see cref="SeedLanding"/>).</item>
 /// <item><b>members</b>: Rhea's wall with Max, Nia and Ola as members, for removing and leaving (<see cref="SeedMembers"/>).</item>
@@ -91,6 +92,9 @@ internal sealed class SeedWalls
         var vera = AddUser("vera@browser.test", "Vera");
         var variants = AddWall("Variants", vera, panels: 1, seed: 60);
         SeedVariants.Add(db, variants.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == variants.Wall.Id).Id, vera.Id);
+        var noor = AddUser("noor@browser.test", "Noor");
+        var compare = AddWall("Compare", noor, panels: 2, seed: 150);
+        var compareBoulder = SeedCompare.Add(db, compare.Wall, db.WallPanels.Local.Where(p => p.WallId == compare.Wall.Id).ToList(), noor.Id);
         var gina = AddUser("gina@browser.test", "Gina");
         var grips = AddWall("Grips", gina, panels: 1, seed: 70);
         SeedHoldTypes.Add(db, grips.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == grips.Wall.Id).Id, gina.Id);
@@ -124,6 +128,7 @@ internal sealed class SeedWalls
         var remy = AddUser("remy@browser.test", "Remy");
         var updateReady = AddWall("Update ready", quinn, panels: 1, seed: 145);
         SeedUpdateReady.Add(db, updateReady.Wall, quinn.Id, remy.Id);
+        var updateReadyKiosk = AddKioskKey(updateReady.Wall.Id, quinn.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -140,6 +145,7 @@ internal sealed class SeedWalls
                 ["pia"] = new(pia.Id, pia.DisplayName),
                 ["stella"] = new(stella.Id, stella.DisplayName),
                 ["vera"] = new(vera.Id, vera.DisplayName),
+                ["noor"] = new(noor.Id, noor.DisplayName),
                 ["gina"] = new(gina.Id, gina.DisplayName),
                 ["lena"] = new(lena.Id, lena.DisplayName),
                 ["vic"] = new(vic.Id, vic.DisplayName),
@@ -164,6 +170,7 @@ internal sealed class SeedWalls
                 ["social"] = new(socialWall.Wall.Id, socialWall.Shas, null, null, null, null),
                 ["wide"] = new(wide.Wall.Id, wide.Shas, null, null, null, null),
                 ["variants"] = new(variants.Wall.Id, variants.Shas, null, null, null, null),
+                ["compare"] = new(compare.Wall.Id, compare.Shas, null, null, null, null, compareBoulder),
                 ["grips"] = new(grips.Wall.Id, grips.Shas, null, null, null, null),
                 ["landing"] = new(landing.Wall.Id, landing.Shas, null, null, null, null),
                 ["visit"] = new(visit.Wall.Id, visit.Shas, null, null, null, null),
@@ -172,7 +179,7 @@ internal sealed class SeedWalls
                 ["modelTwo"] = new(modelTwo.Wall.Id, modelTwo.Shas, null, null, null, null),
                 ["undo"] = new(undo.Wall.Id, undo.Shas, null, null, null, null),
                 ["look"] = new(look.Wall.Id, look.Shas, null, null, null, null),
-                ["updateReady"] = new(updateReady.Wall.Id, updateReady.Shas, null, null, null, null),
+                ["updateReady"] = new(updateReady.Wall.Id, updateReady.Shas, null, null, null, null, Kiosk: updateReadyKiosk),
             },
             kioskToken,
             alpha.Wall.ShareToken,
@@ -301,4 +308,5 @@ internal sealed record SeededWorld(
 internal sealed record SeededUser(Guid Id, string Name);
 
 internal sealed record SeededWall(
-    Guid Id, List<string> Panels, string? Texture, string? Mask, string? Splat, string? Thumbnail, Guid? Boulder = null);
+    Guid Id, List<string> Panels, string? Texture, string? Mask, string? Splat, string? Thumbnail, Guid? Boulder = null,
+    string? Kiosk = null);

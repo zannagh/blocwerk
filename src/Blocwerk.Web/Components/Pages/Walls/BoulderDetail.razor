@@ -148,7 +148,7 @@ else
             <div class="bw-revision-notice">
                 <p>
                     @(CanViewHistoric
-                        ? "The wall was rebuilt since this boulder was set. Use \"Then\" to see it on the old wall, then remap it onto the new holds."
+                        ? "The wall was rebuilt since this boulder was set. Compare \"Then\" and \"Now\" on the photo, then remap it onto the new holds."
                         : "The wall has changed since this boulder was created. Some holds may no longer exist.")
                 </p>
                 <div class="revision-actions">
@@ -197,11 +197,12 @@ else
             </div>
         }
 
-        @* The historic Then/Now toggle. The photo / 3D switch is the header's "3D" button: the 3D model is
-           today's wall, so going to "Then" leaves the 3D view, and asking for 3D on "Then" goes to "Now". *@
+        @* The historic Then/Now toggle, only where the photo cannot show the comparison slider (BoulderDetail.Compare).
+           The photo / 3D switch is the header's "3D" button: the 3D model is today's wall, so going to "Then" leaves
+           the 3D view, and asking for 3D on "Then" goes to "Now". *@
         <div class="boulder-toggle-row">
         @* Only for a boulder that needs revision or is historic (or while the historic view is up, so it can be left). *@
-        @if (BoulderReviseRules.OfferGenerationToggle(CanViewHistoric, _boulder.NeedsReview, _boulder.IsHistoric, _showHistoric))
+        @if (_compare is null && BoulderReviseRules.OfferGenerationToggle(CanViewHistoric, _boulder.NeedsReview, _boulder.IsHistoric, _showHistoric))
         {
             @* Both states are rendered, with the active one marked. A single button labelled with the
                CURRENT state reads as a status label, so nobody could tell whether "Then" meant "you
@@ -314,6 +315,7 @@ else
                               HighlightedPanelIds="_highlightedPanelIds"
                               EnableSwipe="true"
                               HistoricMode="_showHistoric"
+                              Compare="_compare"
                               LensOverlay="true"
                               BoulderFocus="true"
                               Fullscreen="true" />
@@ -1046,9 +1048,9 @@ else
 
     /// <summary>
     /// How many of the boulder's holds the view on screen cannot draw because the generation shown
-    /// has no row for them. Zero in "Now" and whenever the translation was complete.
+    /// has no row for them (on "Now": on the slider's "Then" side). Zero whenever the translation was complete.
     /// </summary>
-    private int HistoricHoldsMissing => _showHistoric ? _untranslatedHoldCount : 0;
+    private int HistoricHoldsMissing => _showHistoric ? _untranslatedHoldCount : _compare?.MissingHolds ?? 0;
 
     /// <summary>
     /// Whether the page should OPEN in "Then". Only for a boulder that is genuinely frozen on an old
@@ -1465,6 +1467,7 @@ else
         _highlightedPanelIds = [];
         _highlightedHoldIds = [];
         _highlightedHoldTypes = new();
+        _compare = null;
 
         if (_boulder is null)
         {
@@ -1526,23 +1529,14 @@ else
 
         // Start from the boulder's own holds on their home panels — the pre-expansion baseline that
         // renders exactly as before. Twins linked across overlaps are added on top below.
-        var holdsByPanel = onPanels
-            .GroupBy(bh => RenderPanelId(bh.Hold, livePanelIds, centrePanelId)!.Value)
-            .ToDictionary(
-                g => g.Key,
-                g => HoldStackOrder.BackToFront(
-                    g.Select(bh => new PanelHold(
-                        bh.HoldId, bh.Hold.X, bh.Hold.Y, bh.Hold.Radius, bh.Hold.Color, bh.Hold.Category, bh.Hold.ShapePoints, bh.Hold.IsVirtual, bh.Hold.ShapeHoles,
-                        bh.Hold.KeptUnconfirmedGeneration is not null, bh.Hold.StackedOnHoldId)),
-                    h => h.Id,
-                    h => h.StackedOn));
+        var holdsByPanel = GroupByPanel(onPanels, livePanelIds, centrePanelId);
         foreach (var bh in onPanels)
         {
-            _highlightedHoldIds.Add(bh.HoldId);
             _highlightedHoldTypes[bh.HoldId] = (bh.Type, bh.Usage);
         }
 
-        await ExpandLinkedTwinsAsync(onPanels, holdsByPanel);
+        await ExpandLinkedTwinsAsync(onPanels, holdsByPanel, _livePanels, _highlightedHoldTypes);
+        _highlightedHoldIds = [.. _highlightedHoldTypes.Keys];
 
         // Every entry in holdsByPanel is a highlighted hold (the boulder's own or a linked twin), so
         // the panels that carry one — the arrow targets — are exactly its keys, and the start panel
@@ -1563,6 +1557,8 @@ else
             _startPanelCol = start.Col;
             _startPanelRow = start.Row;
         }
+
+        _compare = await LoadCompareAsync();
     }
 
     /// <summary>
@@ -1588,13 +1584,14 @@ else
     /// hold in its link component that sits on a LIVE panel, carrying the same boulder Type/Usage.
     /// When two boulder holds land in the same component the type is resolved by prominence
     /// Top &gt; Start &gt; Normal (the higher <see cref="HoldType"/> value wins). Mutates
-    /// <paramref name="holdsByPanel"/> plus <see cref="_highlightedHoldIds"/> and
-    /// <see cref="_highlightedHoldTypes"/>. A no-op when the wall has no links or the boulder uses
+    /// <paramref name="holdsByPanel"/> and <paramref name="types"/>. A no-op when the wall has no links or the boulder uses
     /// no linked hold, so single-panel boulders keep their exact former behaviour.
     /// </summary>
     private async Task ExpandLinkedTwinsAsync(
         List<BoulderHoldAtGeneration> onPanels,
-        Dictionary<Guid, List<PanelHold>> holdsByPanel)
+        Dictionary<Guid, List<PanelHold>> holdsByPanel,
+        List<WallPanelInfo> panels,
+        Dictionary<Guid, (HoldType Type, HoldUsage Usage)> types)
     {
         List<HoldLinkPair> links;
         try
@@ -1657,7 +1654,7 @@ else
         // Twins are separate Hold rows on other panels; read live-panel holds to find their
         // positions. Stop once every twin is located so we never read more panels than needed.
         var located = new Dictionary<Guid, (Guid PanelId, PanelHold Hold)>();
-        foreach (var panel in _livePanels)
+        foreach (var panel in panels)
         {
             IReadOnlyList<PanelHold> panelHolds;
             try
@@ -1702,8 +1699,7 @@ else
                 list.Add(loc.Hold);
             }
 
-            _highlightedHoldIds.Add(twinId);
-            _highlightedHoldTypes[twinId] = type;
+            types[twinId] = type;
         }
     }
 

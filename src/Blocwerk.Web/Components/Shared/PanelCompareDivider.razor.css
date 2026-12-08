@@ -1,0 +1,22 @@
+/* The track clips the line and its tags at the ends, so the page never scrolls sideways. */
+.bw-compare-track { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.bw-compare-divider {
+    position: absolute; top: 0; bottom: 0; left: 50%; width: 36px; margin-left: -18px;
+    pointer-events: auto; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.bw-compare-divider::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 17px; width: 2px;
+    background: #fff; box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+}
+.bw-compare-grip {
+    position: absolute; top: 66%; left: 2px; width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center; letter-spacing: 3px; padding-left: 3px;
+    background: #fff; color: #111; font-weight: 700; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+.bw-compare-divider:focus-visible .bw-compare-grip { outline: 3px solid var(--accent); outline-offset: 2px; }
+.bw-compare-tag {
+    position: absolute; top: 8px; padding: 2px 8px; border-radius: 999px; pointer-events: none;
+    background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 0.75rem; font-weight: 600; white-space: nowrap;
+}
+.bw-compare-tag.then { right: 24px; }
+.bw-compare-tag.now { left: 24px; }

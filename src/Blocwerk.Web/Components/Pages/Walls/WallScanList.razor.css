@@ -1,0 +1,2 @@
+/* The scan's state is the way into its review: it must read as a link, not as bold text. */
+.wall-scan-review { color: var(--accent); text-decoration: underline; }
