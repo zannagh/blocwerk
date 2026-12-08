@@ -1,0 +1,242 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Authentication.Authorization;
+using Blocwerk.Authentication.Handlers;
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.DeviceWrites;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Web.Controllers;
+
+/// <summary>
+/// The per-panel hold editor for the companion app: the panel's editable holds
+/// (<see cref="IWallPanelService.GetPanelHoldEntitiesAsync"/>), and saving the editor's changes in the web's order and
+/// with its calls (<c>WallDetail.OnPanelBatchSave</c>): added holds through <see cref="IWallPanelService.AddPanelHoldAsync"/>,
+/// changed ones through <see cref="IWallService.UpdateHoldAsync"/> (a move never flags boulders here, as on the web),
+/// then "Mark changed" (<see cref="IWallService.MarkHoldModifiedAsync"/>), then deletions
+/// (<see cref="IWallService.DeleteHoldRetiringAsync"/>).
+/// </summary>
+/// <remarks>
+/// A linked device key only, never cached. The hold editors (owner, wall admins and moderators), as on the web: anyone who
+/// is not a member (and an unknown wall) gets a bare 404, a member without the role 403 <c>{ message }</c>. Every hold
+/// the batch updates or marks must be a live hold of this panel, checked before anything is written (400 otherwise); a
+/// deleted id that is no live hold of the panel is done already and never reaches the delete.
+/// </remarks>
+[ApiController]
+[Route("api/v1/walls/{wallId:guid}/panels/{panelId:guid}/holds")]
+[Authorize(Policy = BlocwerkPolicies.DeviceApiKey, AuthenticationSchemes = ApiKeyAuthenticationHandler.SchemeName)]
+[DeviceKeyOnly]
+[IgnoreAntiforgeryToken]
+[Produces("application/json")]
+public sealed class DevicePanelHoldsController(
+    IWallPanelService panels,
+    IWallService walls,
+    IDbContextFactory<BlocwerkDbContext> contexts,
+    ICurrentUserService currentUser,
+    ApiWriteAudit audit,
+    DeviceWriteReceiptService receipts,
+    ILogger<DevicePanelHoldsController> logger) : ControllerBase
+{
+    /// <summary>The refusal for a member who may not edit holds.</summary>
+    public const string EditorsOnly = "Only the wall's admins and moderators can edit holds.";
+
+    /// <summary>The change journal action a batch is audited as (<c>api:panel-holds.batch key:…</c>).</summary>
+    public const string BatchAction = "panel-holds.batch";
+
+    /// <summary>The receipt kind of an added hold: its clientId is the replay key, the saved hold its subject.</summary>
+    public const string ReceiptKind = "panel-hold";
+
+    /// <summary>The refusal for a batch that names a hold the panel does not have.</summary>
+    public const string UnknownHold = "Every id in updated and markedChanged must be a live hold of this panel.";
+
+    /// <summary>The refusal for an added hold without its clientId.</summary>
+    public const string MissingClientId = "Every added hold needs a clientId: the app's own id for it, kept for a resend.";
+
+    /// <summary>The answer while an earlier send of the same added hold is still being saved.</summary>
+    public const string StillSaving = "An earlier send of this batch is still saving one of its added holds. Send it again in a moment.";
+
+    /// <summary>The answer for a clientId the app already used for another write.</summary>
+    public const string ClientIdTaken = "A clientId of an added hold was already used for another write. Give the hold a new one.";
+
+    /// <summary>The panel's live holds, as the editor loads them.</summary>
+    [HttpGet]
+    [DeviceKeySyncRateLimit]
+    [ProducesResponseType<IReadOnlyList<DevicePanelHold>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<DevicePanelHold>>> List(Guid wallId, Guid panelId, CancellationToken ct)
+    {
+        if (await RefusalAsync(wallId, ct) is { } refused)
+        {
+            return refused;
+        }
+
+        var holds = await panels.GetPanelHoldEntitiesAsync(wallId, panelId);
+        return Ok(holds.Select(DevicePanelHold.From).ToList());
+    }
+
+    /// <summary>
+    /// Saves the editor's changes as one audited journal batch. Answers the new ids of the added holds (by the caller's
+    /// <c>clientId</c>), the boulders the deletions retired, and the panel's holds after the save. The steps are the web's
+    /// separate service calls, not one transaction: when one fails, the answer carries the refusal's status (500 for an
+    /// unexpected failure) with what was saved before it. The same batch sent again (its answer lost to a timeout or a dropped
+    /// connection) is safe as it is: an added hold whose clientId was saved gets its saved id back instead of a second hold,
+    /// updates and marks write the same state again, and deleted ids that are gone already count as done.
+    /// </summary>
+    [HttpPost("batch")]
+    [DeviceKeyWriteRateLimit]
+    [ProducesResponseType<DevicePanelHoldBatchResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<DevicePanelHoldBatchFailed>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<DevicePanelHoldBatchFailed>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<DevicePanelHoldBatchFailed>(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Save(Guid wallId, Guid panelId, [FromBody] DevicePanelHoldBatchRequest? body, CancellationToken ct)
+    {
+        if (body is null)
+        {
+            return BadRequest(new ApiErrorResponse("Send { added, updated, markedChanged, deleted }."));
+        }
+
+        if (await RefusalAsync(wallId, ct) is { } refused)
+        {
+            return refused;
+        }
+
+        if (body.DuplicateProblem() is { } duplicate)
+        {
+            return BadRequest(new ApiErrorResponse(duplicate));
+        }
+
+        if ((body.Added ?? []).Any(h => h.ClientId == Guid.Empty))
+        {
+            return BadRequest(new ApiErrorResponse(MissingClientId));
+        }
+
+        // Deleted ids that are no live hold of this panel (any more) are done, not refused: a resend of a batch whose
+        // first send deleted them must not fail on them. They are never passed to the delete.
+        var live = (await panels.GetPanelHoldEntitiesAsync(wallId, panelId)).Select(h => h.Id).ToHashSet();
+        if (!body.NamedHoldIds().All(live.Contains))
+        {
+            return BadRequest(new ApiErrorResponse(UnknownHold));
+        }
+
+        return await audit.RunAsync(User, wallId, BatchAction, () => SaveAsync(wallId, panelId, body, live));
+    }
+
+    private async Task<IActionResult> SaveAsync(Guid wallId, Guid panelId, DevicePanelHoldBatchRequest body, IReadOnlySet<Guid> live)
+    {
+        var done = new DevicePanelHoldBatchProgress();
+        done.AlreadyGone.AddRange((body.Deleted ?? []).Where(id => !live.Contains(id)));
+        try
+        {
+            var userId = (await currentUser.GetCurrentUserAsync()).Id;
+            await ApplyAsync(wallId, panelId, userId, body, [.. (body.Deleted ?? []).Where(live.Contains)], done);
+        }
+        catch (Exception ex)
+        {
+            return Failed(ex, wallId, done);
+        }
+
+        var after = await panels.GetPanelHoldEntitiesAsync(wallId, panelId);
+        return Ok(new DevicePanelHoldBatchResponse(done.SavedIds, done.Retired, after.Select(DevicePanelHold.From).ToList()));
+    }
+
+    /// <summary>The web's calls in the web's order, recording each step in <paramref name="done"/> as it lands.</summary>
+    private async Task ApplyAsync(
+        Guid wallId, Guid panelId, Guid userId, DevicePanelHoldBatchRequest body, IReadOnlyList<Guid> deleted, DevicePanelHoldBatchProgress done)
+    {
+        foreach (var hold in body.Added ?? [])
+        {
+            done.SavedIds[hold.ClientId] = await AddOnceAsync(wallId, panelId, userId, hold);
+        }
+
+        foreach (var hold in body.Updated ?? [])
+        {
+            await walls.UpdateHoldAsync(hold.Id, hold.ToEdit(done.SavedIds));
+            done.Updated.Add(hold.Id);
+        }
+
+        foreach (var holdId in body.MarkedChanged ?? [])
+        {
+            await walls.MarkHoldModifiedAsync(holdId);
+            done.MarkedChanged.Add(holdId);
+        }
+
+        foreach (var holdId in deleted)
+        {
+            done.Retired.AddRange(await walls.DeleteHoldRetiringAsync(holdId));
+            done.Deleted.Add(holdId);
+        }
+    }
+
+    /// <summary>
+    /// Adds the hold, once per clientId: its receipt is taken before the add and completed with the saved hold, so a
+    /// resend of the same hold (its answer lost to a timeout) gets the saved id back instead of a second hold. A failed add
+    /// releases the receipt, so its resend adds it.
+    /// </summary>
+    private async Task<Guid> AddOnceAsync(Guid wallId, Guid panelId, Guid userId, DevicePanelHoldAdd hold)
+    {
+        var claim = await receipts.ClaimAsync(userId, hold.ClientId, ReceiptKind, panelId, CancellationToken.None);
+        switch (claim.State)
+        {
+            case DeviceWriteClaimState.Replay:
+                return claim.SubjectId!.Value;
+            case DeviceWriteClaimState.InFlight:
+                throw new InvalidOperationException(StillSaving);
+            case DeviceWriteClaimState.Mismatch:
+                throw new InvalidOperationException(ClientIdTaken);
+        }
+
+        Guid saved;
+        try
+        {
+            saved = await panels.AddPanelHoldAsync(
+                wallId, panelId, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, hold.Material, hold.HandType);
+        }
+        catch
+        {
+            await receipts.ReleaseAsync(userId, hold.ClientId);
+            throw;
+        }
+
+        await receipts.CompleteAsync(userId, hold.ClientId, saved, CancellationToken.None);
+        return saved;
+    }
+
+    /// <summary>A step failed: its refusal (or a 500 for anything unexpected, logged and not echoed) with what was saved.</summary>
+    private ObjectResult Failed(Exception ex, Guid wallId, DevicePanelHoldBatchProgress done)
+    {
+        var (status, message) = (ex, DeviceWallRefusal.FromService(ex)) switch
+        {
+            (InvalidOperationException { Message: StillSaving }, _) => (StatusCodes.Status409Conflict, StillSaving),
+            (InvalidOperationException { Message: ClientIdTaken }, _) => (StatusCodes.Status400BadRequest, ClientIdTaken),
+            (_, ObjectResult { StatusCode: { } code, Value: ApiErrorResponse error }) => (code, error.Message),
+            (_, NotFoundResult) => (StatusCodes.Status404NotFound, "Not found."),
+            _ => (StatusCodes.Status500InternalServerError, UserFacingException.GenericMessage),
+        };
+        if (status == StatusCodes.Status500InternalServerError)
+        {
+            logger.LogError(ex, "Panel hold batch on wall {WallId} failed after {Saved} additions", wallId, done.SavedIds.Count);
+        }
+
+        return StatusCode(status, new DevicePanelHoldBatchFailed(message, done));
+    }
+
+    /// <summary>404 for anyone who is not a member, 403 for a member who may not edit holds; null for an editor.</summary>
+    private async Task<ActionResult?> RefusalAsync(Guid wallId, CancellationToken ct)
+    {
+        var caller = await WallCaller.ReadAsync(contexts, currentUser, wallId, ct);
+        if (caller is not { IsMember: true })
+        {
+            return NotFound();
+        }
+
+        return caller.CanEditHolds ? null : StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse(EditorsOnly));
+    }
+}
