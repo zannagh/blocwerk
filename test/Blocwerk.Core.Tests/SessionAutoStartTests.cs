@@ -59,6 +59,23 @@ public sealed class SessionAutoStartTests
     }
 
     [Fact]
+    public async Task AnEveningClimb_AfterAForgottenMorningSession_StartsANewOne()
+    {
+        using var w = await SessionHistoryWorld.CreateAsync();
+        w.Clock.Advance(TimeSpan.FromHours(-10));
+        var morning = w.Clock.GetUtcNow();
+        await LogAsync(w, AttemptType.Send);
+        w.Clock.Advance(TimeSpan.FromHours(9));
+
+        await Task.WhenAll(LogAsync(w, AttemptType.Attempt), LogAsync(w, AttemptType.Send));
+
+        var sessions = (await AllAsync(w)).OrderBy(s => s.StartedAt).ToList();
+        Assert.Equal(2, sessions.Count);
+        Assert.Equal((morning, true), (sessions[0].EndedAt, sessions[0].AutoClosed));
+        Assert.Equal(sessions[1].Id, (await w.Sessions.GetActiveSessionAsync())!.Id);
+    }
+
+    [Fact]
     public async Task AClimbLoggedAfterwards_OrOnAKiosk_StartsNone()
     {
         using var w = await SessionHistoryWorld.CreateAsync();
