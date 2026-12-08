@@ -5,6 +5,7 @@
 @inject IWallPanelService WallPanelService
 @inject IAssetHashReader AssetHashes
 @inject IBoulderService BoulderService
+@inject IWallStyleService WallStyles
 @inject ICurrentUserService CurrentUserService
 @inject NavigationManager Navigation
 @inject CircuitEditActivity EditActivity
@@ -160,7 +161,7 @@
         <details class="settings-panel settings-card" open>
             <summary class="settings-card-summary"><h2>Styles</h2></summary>
             <div class="settings-card-body">
-                <BoulderStyleChips @bind-Value="_styles" />
+                <BoulderStyleChips @bind-Value="_styles" Styles="_styleCatalog" />
             </div>
         </details>
 
@@ -252,6 +253,7 @@
     private bool _noMatch;
     private string? _customRule;
     private BoulderStyle _styles;
+    private Blocwerk.Core.Helpers.BoulderStyleCatalog _styleCatalog = Blocwerk.Core.Helpers.BoulderStyleCatalog.BuiltIn;
     private BoulderHoldType _holdTypes;
     // The current user's preferred grade scale, seeded into the GradePicker so the grade input opens
     // on Fontainebleau or V-Scale to match their profile setting.
@@ -392,6 +394,8 @@
             _notFound = true;
             return;
         }
+
+        _styleCatalog = await WallStyles.GetCatalogAsync(WallId);
 
         // [Authorize] proves the cookie is intact, not that the account behind it still exists: an
         // account merged away (or deleted) on another device leaves this tab holding a valid cookie

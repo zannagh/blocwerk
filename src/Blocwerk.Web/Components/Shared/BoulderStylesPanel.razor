@@ -1,6 +1,7 @@
 @using Blocwerk.Core.Entities
 @using Blocwerk.Core.Enums
 @inject IBoulderService BoulderService
+@inject IWallStyleService WallStyles
 @inject ILogger<BoulderStylesPanel> Logger
 @* A boulder's styles on its page. Everybody sees them as small chips; whoever may edit the boulder (CanEdit, the same
    rule the service enforces) gets the chips as toggles that save on the tap, so the boulders already on a wall can be
@@ -9,7 +10,7 @@
 {
     <div class="boulder-styles editable">
         <span class="boulder-styles-label">Styles</span>
-        <BoulderStyleChips Value="value" ValueChanged="SetAsync" Disabled="saving" />
+        <BoulderStyleChips Value="value" ValueChanged="SetAsync" Disabled="saving" Styles="catalog" />
         @if (error is not null)
         {
             <p class="boulder-styles-error" role="alert">@error</p>
@@ -19,7 +20,7 @@
 else if (value != BoulderStyle.None)
 {
     <div class="boulder-styles">
-        <BoulderStyleBadges Styles="value" />
+        <BoulderStyleBadges Styles="value" Catalog="catalog" />
     </div>
 }
 
@@ -30,15 +31,23 @@ else if (value != BoulderStyle.None)
     /// <summary>Gets or sets a value indicating whether the viewer may edit the boulder (creator, setter, wall admin).</summary>
     [Parameter] public bool CanEdit { get; set; }
 
+    private Blocwerk.Core.Helpers.BoulderStyleCatalog catalog = Blocwerk.Core.Helpers.BoulderStyleCatalog.BuiltIn;
+    private Guid catalogWallId;
     private BoulderStyle value;
     private bool saving;
     private string? error;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         if (!saving)
         {
             value = Boulder.Styles;
+        }
+
+        if (catalogWallId != Boulder.WallId)
+        {
+            catalogWallId = Boulder.WallId;
+            catalog = await WallStyles.GetCatalogAsync(catalogWallId);
         }
     }
 
