@@ -1,12 +1,12 @@
 @using Blocwerk.Core.Helpers
 @* A boulder's styles, compactly: small icon chips, wrapping, nothing when it has none. *@
-@if (Styles != Blocwerk.Core.Enums.BoulderStyle.None)
+@if (Catalog.Split(Styles) is { Count: > 0 } set)
 {
     <ul class="style-badges" aria-label="Styles">
-        @foreach (var style in BoulderStyles.Split(Styles))
+        @foreach (var definition in set)
         {
-            <li class="style-badge" data-style="@BoulderStyles.Slug(style)" title="@BoulderStyles.Description(style)">
-                <BoulderStyleIcon Style="style" Size="13" /><span>@BoulderStyles.Label(style)</span>
+            <li class="style-badge" data-style="@BoulderStyles.Slug(definition.Value)" title="@definition.Description">
+                <BrowseIcon Markup="@definition.Icon" Size="13" /><span>@definition.Label</span>
             </li>
         }
     </ul>
@@ -15,4 +15,7 @@
 @code {
     /// <summary>Gets or sets the styles to show.</summary>
     [Parameter] public Blocwerk.Core.Enums.BoulderStyle Styles { get; set; }
+
+    /// <summary>Gets or sets the wall's styles, which name them.</summary>
+    [Parameter] public BoulderStyleCatalog Catalog { get; set; } = BoulderStyleCatalog.BuiltIn;
 }

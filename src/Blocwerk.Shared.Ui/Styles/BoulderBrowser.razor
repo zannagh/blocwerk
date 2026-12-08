@@ -7,11 +7,11 @@
    a card page is two columns (seven hold types, ten styles). *@
 @if (Browse.Level != BoulderBrowseLevel.Landing)
 {
-    var (label, icon) = BrowseIcons.Describe(Browse);
+    var (label, icon) = BrowseIcons.Describe(Browse, Styles);
     <BrowseBar BackHref="@HrefFor(Browse.Up)" BackLabel="@Browse.UpLabel" Label="@label" Icon="@icon" />
 }
 <nav class="style-cards@(Browse.Level == BoulderBrowseLevel.Landing ? " browse-landing" : string.Empty)"
-     aria-label="@BrowseIcons.Describe(Browse).Label" data-browse-level="@Browse.Level.ToString().ToLowerInvariant()">
+     aria-label="@BrowseIcons.Describe(Browse, Styles).Label" data-browse-level="@Browse.Level.ToString().ToLowerInvariant()">
     @foreach (var card in cards)
     {
         // An empty card is the same element without its href: greyed out, no link, not in the tab order.
@@ -31,6 +31,9 @@
 
     /// <summary>Gets or sets the screen (the landing or a card page).</summary>
     [Parameter, EditorRequired] public BoulderBrowse Browse { get; set; } = BoulderBrowse.Landing;
+
+    /// <summary>Gets or sets the wall's styles.</summary>
+    [Parameter] public BoulderStyleCatalog Styles { get; set; } = BoulderStyleCatalog.BuiltIn;
 
     /// <summary>Gets or sets the list's rows (families), as the list shows them before any filter.</summary>
     [Parameter, EditorRequired] public IReadOnlyCollection<BoulderFamilyRow> Rows { get; set; } = [];
@@ -87,9 +90,9 @@
 
     private List<BrowseCard> StyleCards()
     {
-        var counts = BoulderStyles.CountBy(Rows.Select(r => r.Styles));
-        return BoulderStyles.Definitions
-            .Select(d => new BrowseCard(d.Slug, d.Label, d.Icon, counts[d.Value], HrefFor(new BoulderBrowse(BoulderBrowseLevel.List, d.Value)), Description: d.Description))
+        return Styles.Offered()
+            .Select(d => new BrowseCard(BoulderStyles.Slug(d.Value), d.Label, d.Icon, Rows.Count(r => r.Styles.HasFlag(d.Value)),
+                HrefFor(new BoulderBrowse(BoulderBrowseLevel.List, d.Value)), Description: d.Description))
             .ToList();
     }
 }
