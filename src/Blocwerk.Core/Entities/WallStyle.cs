@@ -14,6 +14,8 @@ public class WallStyle
 {
     public const int NameMaxLength = 24;
 
+    private string name = string.Empty;
+
     [Key]
     public Guid Id { get; set; } = Guid.NewGuid();
 
@@ -22,7 +24,15 @@ public class WallStyle
     public BoulderStyle Flag { get; set; }
 
     [MaxLength(NameMaxLength)]
-    public required string Name { get; set; }
+    public required string Name
+    {
+        get => name;
+        set => (name, NormalizedName) = (value, value.ToUpperInvariant());
+    }
+
+    /// <summary>The name without its casing, unique per wall in the database.</summary>
+    [MaxLength(NameMaxLength)]
+    public string NormalizedName { get; private set; } = string.Empty;
 
     public bool IsHidden { get; set; }
 

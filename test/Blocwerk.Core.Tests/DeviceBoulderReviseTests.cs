@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 using static Blocwerk.Core.Tests.DeviceSetterFixture;
@@ -90,6 +91,32 @@ public sealed class DeviceBoulderReviseTests
         }
 
         Applied(await Controller(h).Revise(h.WallId, id, Json($$"""{ "clientRequestId": "{{Key()}}", "styles": 2, "knownStyles": 1023 }""")));
+        await using var after = h.CreateContext();
+        Assert.Equal(2, (int)(await after.Boulders.SingleAsync(x => x.Id == id)).Styles);
+    }
+
+    [Fact]
+    public async Task ASaveFromAnOlderApp_KeepsTheWallsOwnStyle()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync();
+        const int slab = 1 << 16;
+        await using (var seed = h.CreateContext())
+        {
+            seed.WallStyles.Add(new WallStyle { WallId = h.WallId, Flag = (BoulderStyle)slab, Name = "Slab" });
+            await seed.SaveChangesAsync();
+        }
+
+        var id = BoulderId(Applied(await Controller(h).Create(h.WallId, Create(holds, change: r => r.Styles = slab | 1))));
+
+        Applied(await Controller(h).Revise(h.WallId, id, Json($$"""{ "clientRequestId": "{{Key()}}", "styles": 2 }""")));
+        await using (var db = h.CreateContext())
+        {
+            Assert.Equal(slab | 2, (int)(await db.Boulders.SingleAsync(x => x.Id == id)).Styles);
+        }
+
+        Applied(await Controller(h).Revise(h.WallId, id, Json(
+            $$"""{ "clientRequestId": "{{Key()}}", "styles": 2, "knownStyles": {{slab | 1023}} }""")));
         await using var after = h.CreateContext();
         Assert.Equal(2, (int)(await after.Boulders.SingleAsync(x => x.Id == id)).Styles);
     }

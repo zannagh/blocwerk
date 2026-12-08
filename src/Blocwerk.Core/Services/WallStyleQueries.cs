@@ -17,18 +17,28 @@ internal static class WallStyleQueries
             .Select(s => new WallStyleDefinition(s.Flag, s.Name, s.IsHidden))
             .ToListAsync(ct));
 
-    /// <summary>Refuses a value with a style of another wall's range that <paramref name="wallId"/> does not have.</summary>
-    public static async Task EnsureOnWallAsync(BlocwerkDbContext db, Guid wallId, BoulderStyle value)
+    /// <summary>
+    /// Refuses newly adding a style the wall does not have or has hidden. Bits of <paramref name="already"/> may stay,
+    /// so a boulder keeps a style that was hidden after it was tagged.
+    /// </summary>
+    public static async Task EnsureCanAddAsync(
+        BlocwerkDbContext db, Guid wallId, BoulderStyle value, BoulderStyle already = BoulderStyle.None)
     {
-        if ((value & BoulderStyles.CustomMask) == BoulderStyle.None)
+        var added = value & BoulderStyles.CustomMask & ~already;
+        if (added == BoulderStyle.None)
         {
             return;
         }
 
-        var known = (await CatalogAsync(db, wallId)).Own.Aggregate(BoulderStyle.None, (acc, s) => acc | s.Flag);
-        if ((value & BoulderStyles.CustomMask & ~known) != BoulderStyle.None)
+        var own = (await CatalogAsync(db, wallId)).Own;
+        if ((added & ~own.Aggregate(BoulderStyle.None, (acc, s) => acc | s.Flag)) != BoulderStyle.None)
         {
             throw new UserFacingException("Unknown style.");
+        }
+
+        if (own.Any(s => s.Hidden && added.HasFlag(s.Flag)))
+        {
+            throw new UserFacingException("That style is hidden on this wall.");
         }
     }
 }

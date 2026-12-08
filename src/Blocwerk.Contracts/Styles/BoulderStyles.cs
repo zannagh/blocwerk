@@ -65,7 +65,7 @@ public static class BoulderStyles
     /// <param name="stored">The boulder's value now.</param>
     /// <returns>The combination to store.</returns>
     public static BoulderStyle KeepUnknown(BoulderStyle sent, BoulderStyle? known, BoulderStyle stored) =>
-        sent | (stored & ~((known ?? AppBaseline) | sent));
+        sent | (stored & ~(known ?? AppBaseline));
 
     /// <summary>The display label of one style.</summary>
     /// <param name="style">A single style.</param>

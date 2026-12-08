@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
@@ -32,6 +33,15 @@ public partial class BoulderService
     /// <summary>The refusal for somebody who may not edit the boulder; the Server pages also show it.</summary>
     public const string StylesNotAllowedMessage = "Only the creator, a setter, or a wall admin can set a boulder's styles";
 
+    // A variant takes over its original's styles, hidden ones included.
+    private static async Task EnsureStylesCanBeAddedAsync(BlocwerkDbContext db, Boulder created, Guid? originId)
+    {
+        var inherited = created.ParentBoulderId is null
+            ? BoulderStyle.None
+            : await db.Boulders.Where(b => b.Id == originId && b.WallId == created.WallId).Select(b => b.Styles).FirstOrDefaultAsync();
+        await WallStyleQueries.EnsureCanAddAsync(db, created.WallId, created.Styles, inherited);
+    }
+
     /// <inheritdoc />
     public async Task<Boulder> SetBoulderStyleAsync(Guid boulderId, BoulderStyle style, bool on)
     {
@@ -58,7 +68,10 @@ public partial class BoulderService
                 throw new InvalidOperationException("Unknown style");
             }
 
-            await WallStyleQueries.EnsureOnWallAsync(db, boulder.WallId, style);
+            if (on)
+            {
+                await WallStyleQueries.EnsureCanAddAsync(db, boulder.WallId, style, boulder.Styles);
+            }
 
             var normalized = BoulderStyles.Normalize(on ? boulder.Styles | style : boulder.Styles & ~style);
             if (boulder.Styles != normalized)
