@@ -52,10 +52,10 @@ public sealed class MeHealthController : ControllerBase
         {
             HealthTimeOutcome.Saved => NoContent(),
             HealthTimeOutcome.NotFound => NotFound(new ApiErrorResponse("Activity not found.")),
-            HealthTimeOutcome.NotEnabled => Refuse("notEnabled", "Apple Health is not switched on for this account."),
-            HealthTimeOutcome.TypedLength => Refuse("typed", "The length of this activity was typed in."),
-            HealthTimeOutcome.Stale => Refuse("stale", "The activity has changed; read it again."),
-            HealthTimeOutcome.Overlap => Refuse("overlap", "Another activity already has these times."),
+            HealthTimeOutcome.NotEnabled => Refuse("notEnabled", "Apple Health is switched off for this account, so no workout times are stored. Switch it on in the app's settings first."),
+            HealthTimeOutcome.TypedLength => Refuse("typed", "The length of this activity was typed in Blocwerk, and a typed length wins over Health. Nothing was saved; don't send it again."),
+            HealthTimeOutcome.Stale => Refuse("stale", "The activity changed after the phone read it. Nothing was saved; read it again and send the new revision."),
+            HealthTimeOutcome.Overlap => Refuse("overlap", "Another of your activities already has a workout during this time, which would count twice. Nothing was saved."),
             _ => BadRequest(new ApiErrorResponse(
                 "start and end must be 1 minute to 24 hours apart, not in the future and within a day of the activity; effort 1 to 10 or absent.")),
         };

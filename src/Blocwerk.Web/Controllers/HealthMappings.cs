@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services.Health;
 
@@ -31,6 +32,6 @@ internal static class HealthMappings
             item.HangboardCount,
             item.PullupCount,
             activity.Effort,
-            activity.EffortSource?.ToString());
+            Activity.ShownEffortSource(activity.Effort, activity.EffortSource)?.ToString());
     }
 }
