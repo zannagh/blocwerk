@@ -28,7 +28,10 @@ public sealed partial class WallScanService
                               .FirstOrDefaultAsync(c => c.Id == scanId && c.WallId == wallId && c.GeometryMode == WallCaptureGeometryMode.Device, ct)
                           ?? throw new ScanUploadException(ScanUploadException.NotFound, "There is no scan with this id on this wall.");
             await EnsureCreatorAsync(db, capture, ct);
-            EnsureOpen(capture);
+            if (capture.Status != WallCaptureStatus.Draft)
+            {
+                return await CommittedPackAsync(scanId, body, ct);
+            }
 
             // Under a key of its own, so retention sees the scan busy while a pack streams.
             var packId = Guid.NewGuid();
@@ -48,6 +51,7 @@ public sealed partial class WallScanService
         {
             EnsureSpace(reserved);
             var (held, problems) = await ReceivePackAsync(scanId, packId, files, body, taken, ct);
+            await EnsureEndedAsync(body, ct);
             await CaptureImportLocks.RunAsync(scanId, () => PlacePackAsync(db, scanId, packId, version, taken, ct), ct);
             return problems.Count == 0
                 ? new ScanPackResult(scanId, [.. held, .. taken.Select(f => f.Name!)])
@@ -60,6 +64,37 @@ public sealed partial class WallScanService
             {
                 DeleteIfThere(storage.FilePath(scanId, file.Name!) + PackSuffix(packId));
             }
+        }
+    }
+
+    /// <summary>
+    /// A pack sent again after the commit (its answer was lost): answered from the folder like a re-sent single file,
+    /// without reading the files' bytes; 409 when one of its files is not there (or retention is removing them).
+    /// </summary>
+    private async Task<ScanPackResult> CommittedPackAsync(Guid scanId, Stream body, CancellationToken ct)
+    {
+        var (index, _) = await ReadIndexAsync(body, ct);
+        var names = new List<string>();
+        foreach (var entry in index)
+        {
+            var name = entry.Name ?? string.Empty;
+            if (Committed(scanId, name).Bytes != entry.Bytes)
+            {
+                throw new ScanUploadException(ScanUploadException.Conflict, "This scan is no longer taking files.");
+            }
+
+            names.Add(name);
+        }
+
+        return new ScanPackResult(scanId, names);
+    }
+
+    /// <summary>The body ends with the pack's last file, also when no Content-Length said how long it is.</summary>
+    private static async Task EnsureEndedAsync(Stream body, CancellationToken ct)
+    {
+        if (await body.ReadAsync(new byte[1], ct) > 0)
+        {
+            throw new ScanUploadException(ScanUploadException.BadRequest, "The pack's body goes on after its last file.");
         }
     }
 
@@ -121,7 +156,14 @@ public sealed partial class WallScanService
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in index)
         {
-            var (entryVersion, expected) = await FileOfAsync(db, scanId, entry.Name ?? string.Empty, ct);
+            if (await PackEntryAsync(db, scanId, entry, ct) is not { } listed)
+            {
+                problems.Add($"{entry.Name}: not a file of this scan's manifest.");
+                next += entry.Bytes ?? 0;
+                continue;
+            }
+
+            var (entryVersion, expected) = listed;
             if (version is { } first && first != entryVersion)
             {
                 // A begin changed the manifest while the index was read: its entries were checked against two versions.
@@ -147,5 +189,19 @@ public sealed partial class WallScanService
         return problems.Count == 0
             ? (version ?? 0, files)
             : throw new ScanUploadException(ScanUploadException.BadRequest, "The pack's index is not valid.", problems);
+    }
+
+    /// <summary>The manifest's entry for a pack entry, or null when the manifest does not list its name.</summary>
+    private static async Task<(long Version, ScanFileEntry Entry)?> PackEntryAsync(
+        BlocwerkDbContext db, Guid scanId, ScanPackEntry entry, CancellationToken ct)
+    {
+        try
+        {
+            return await FileOfAsync(db, scanId, entry.Name ?? string.Empty, ct);
+        }
+        catch (ScanUploadException ex) when (ex.StatusCode == ScanUploadException.NotFound)
+        {
+            return null;
+        }
     }
 }

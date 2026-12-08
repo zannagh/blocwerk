@@ -94,7 +94,7 @@ public class WallScanPackTests
     }
 
     [Fact]
-    public async Task AFileNotInTheScan_ABodyOfAnotherLength_OrACutOffBody_AreRefused()
+    public async Task AFileNotInTheScan_ABodyOfAnotherLengthWithOrWithoutItsLength_OrACutOffBody_AreRefused()
     {
         using var h = new WallTestHarness();
         using var s = new ScanScenario(h);
@@ -108,8 +108,13 @@ public class WallScanPackTests
         var cut = await Assert.ThrowsAsync<ScanUploadException>(() =>
             s.Service.PutPackAsync(h.WallId, scanId, null, new MemoryStream(good[..^10]), None));
 
-        Assert.Equal(ScanUploadException.NotFound, unknown.StatusCode);
+        var trailing = await Assert.ThrowsAsync<ScanUploadException>(() =>
+            s.Service.PutPackAsync(h.WallId, scanId, null, new MemoryStream([.. good, 1, 2, 3]), None));
+
+        Assert.Equal(ScanUploadException.BadRequest, unknown.StatusCode);
+        Assert.Contains(unknown.Problems, p => p.StartsWith("depth/x999999.png", StringComparison.Ordinal));
         Assert.Equal(ScanUploadException.BadRequest, longer.StatusCode);
+        Assert.Equal(ScanUploadException.BadRequest, trailing.StatusCode);
         Assert.Equal(ScanUploadException.Unprocessable, cut.StatusCode);
         Assert.Empty(Directory.EnumerateFiles(s.Storage.Folder(scanId), "*.pack-*", SearchOption.AllDirectories));
     }
@@ -149,7 +154,7 @@ public class WallScanPackTests
     }
 
     [Fact]
-    public async Task APackForACommittedScan_IsRefused_AndTheBeginSaysHowLargeAPackMayBe()
+    public async Task APackSentAgainAfterTheCommit_IsAnsweredFromTheFolder_AndTheBeginSaysHowLargeAPackMayBe()
     {
         using var h = new WallTestHarness();
         using var s = new ScanScenario(h);
@@ -157,10 +162,14 @@ public class WallScanPackTests
         Assert.Equal(64L * 1024 * 1024, (await s.Service.GetAsync(h.WallId, scanId, None)).MaxPackBytes);
         await s.PutMissingAsync(await s.Service.GetAsync(h.WallId, scanId, None), files);
         await s.Service.CommitAsync(h.WallId, scanId, None);
+        var pack = ScanPackBytes.Build(small, files);
 
-        var closed = await Assert.ThrowsAsync<ScanUploadException>(() => PutAsync(s, h, scanId, ScanPackBytes.Build(small, files)));
+        var again = await PutAsync(s, h, scanId, pack);
+        ScanRawFiles.Delete(s.Storage, scanId, DateTimeOffset.UtcNow, delete: _ => { });
+        var removing = await Assert.ThrowsAsync<ScanUploadException>(() => PutAsync(s, h, scanId, pack));
 
-        Assert.Equal(ScanUploadException.Conflict, closed.StatusCode);
+        Assert.Equal(small, again.Received);
+        Assert.Equal(ScanUploadException.Conflict, removing.StatusCode);
     }
 
     private static async Task<(Guid ScanId, Dictionary<string, byte[]> Files, List<string> Small)> BeginAsync(ScanScenario s, WallTestHarness h)
