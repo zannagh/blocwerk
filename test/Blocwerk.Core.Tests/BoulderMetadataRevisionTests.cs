@@ -120,11 +120,12 @@ public class BoulderMetadataRevisionTests
         Assert.Equal(expected, BoulderReviseRules.ReplacesHolds(draft, historic, edited));
 
     [Theory]
-    [InlineData(true, false, true)]
-    [InlineData(true, true, false)]
-    [InlineData(false, false, false)]
-    public void AReviewSavedWithoutReplacingHolds_IsSignedOffAfterTheSave(bool review, bool replaces, bool expected) =>
-        Assert.Equal(expected, BoulderReviseRules.ConfirmsReviewAfterSave(review, replaces));
+    [InlineData(true, false, false, true)]
+    [InlineData(true, true, false, false)]
+    [InlineData(false, false, false, false)]
+    [InlineData(true, false, true, false)]
+    public void AReviewSavedWithoutReplacingHolds_IsSignedOffAfterTheSave_UnlessArchived(bool review, bool replaces, bool archived, bool expected) =>
+        Assert.Equal(expected, BoulderReviseRules.ConfirmsReviewAfterSave(review, replaces, archived));
 
     private static async Task<Boulder> StoredAsync(WallTestHarness h, Guid id)
     {

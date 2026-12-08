@@ -148,33 +148,31 @@ public partial class PanelOverlapStepper
         await ReportProgressAsync();
     }
 
-    private bool IsNewHoldTaken(Guid newHoldId, int exceptIndex)
-    {
-        for (var i = 0; i < _decisions.Length; i++)
-        {
-            if (i != exceptIndex && _decisions[i] is { } d && d.NewHoldId == newHoldId)
-            {
-                return true;
-            }
-        }
-
-        return _manualLinks.Any(l => l.NewHoldId == newHoldId);
-    }
+    private bool IsNewHoldTaken(Guid newHoldId, int exceptIndex) =>
+        OverlapConfirmAll.NewHoldTaken(_decisions, _manualLinks, newHoldId, exceptIndex);
 
     /// <summary>
     /// A neighbour hold is the same as at most one hold of the new photo: one link per hold and photo. The step at
     /// <paramref name="exceptIndex"/> (the one being decided) does not count.
     /// </summary>
-    private bool IsNeighbourHoldTaken(Guid neighbourHoldId, int exceptIndex = -1)
-    {
-        for (var i = 0; i < _decisions.Length; i++)
-        {
-            if (i != exceptIndex && _decisions[i] is { } d && d.NeighborHoldId == neighbourHoldId)
-            {
-                return true;
-            }
-        }
+    private bool IsNeighbourHoldTaken(Guid neighbourHoldId, int exceptIndex = -1) =>
+        OverlapConfirmAll.NeighbourHoldTaken(_decisions, _manualLinks, neighbourHoldId, exceptIndex);
 
-        return _manualLinks.Any(l => l.NeighborHoldId == neighbourHoldId);
+    /// <summary>
+    /// Confirms every sure match from here on whose holds are free (<see cref="OverlapConfirmAll"/>). Matches left out
+    /// because a hold is taken are said once, after saving what was confirmed, and the first is shown; the next press
+    /// finishes and leaves them unlinked.
+    /// </summary>
+    private async Task ConfirmAllHighConfidence()
+    {
+        var (skipped, finished) = await OverlapConfirmAll.RunAsync(
+            _steps, _decisions, _manualLinks, _removed, _index, _takenSkipShown, ClearUndecided, ReportProgressAsync, Finish);
+        if (!finished)
+        {
+            _takenSkipShown = true;
+            _index = skipped[0];
+            _refocus = true;
+            _warning = OverlapConfirmAll.SkippedText(skipped.Count);
+        }
     }
 }
