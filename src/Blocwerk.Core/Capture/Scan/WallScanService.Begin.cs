@@ -194,19 +194,25 @@ public sealed partial class WallScanService
         return JsonElement.DeepEquals(left.RootElement, right.RootElement);
     }
 
-    /// <summary>A received file the new manifest no longer lists with the same hash is dropped, so it is sent again.</summary>
+    /// <summary>
+    /// A received file the new manifest no longer lists with the same hash is dropped, so it is sent again, and so are the
+    /// chunks of it that arrived (its <c>.part</c> and the hash beside it), so a dropped file leaves nothing on disk. Taken
+    /// without the file's lock (a begin holds the scan's; the other order could deadlock): a chunk still writing an
+    /// unlinked <c>.part</c> finds it gone or shorter at its next step and is answered 409, and the upload goes on from
+    /// the server's count.
+    /// </summary>
     private void DropChangedFiles(Guid scanId, ScanManifest previous, ScanManifest now)
     {
         var current = now.AllFiles().ToDictionary(f => f.Name!, f => f.Sha256, StringComparer.Ordinal);
         foreach (var old in previous.AllFiles().Where(f => !current.TryGetValue(f.Name!, out var sha) || sha != f.Sha256))
         {
-            // Asked first: Delete throws for a folder that does not exist (nothing of its kind has arrived yet). Chunks of
-            // a changed file are not touched here (a chunk may be writing them): they no longer match its hash, so they
-            // count as nothing and are written again from byte 0.
-            var path = storage.FilePath(scanId, old.Name!);
-            if (File.Exists(path))
+            // Asked first: Delete throws for a folder that does not exist (nothing of its kind has arrived yet).
+            foreach (var path in new[] { storage.FilePath(scanId, old.Name!), storage.PartPath(scanId, old.Name!), storage.PartShaPath(scanId, old.Name!) })
             {
-                File.Delete(path);
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
             }
         }
     }
