@@ -1,0 +1,42 @@
+@using Blocwerk.Contracts.Documents
+@using Blocwerk.Core.Enums
+@* The comparison slider's old photo with its own hold outlines, laid over the viewer's photo inside the zoomed
+   layer and clipped at the line (panel-compare.js). The outlines are drawn in this photo's own space, so they stay on it
+   at any zoom. *@
+
+<div class="bw-compare-layer">
+    <div class="bw-compare-frame">
+        <img src="@ResponsiveImage.Initial(ImageUrl)" data-bw-res class="bw-compare-photo boulder-photo"
+             alt="The panel as it was" />
+        <PanelHoldOverlay Holds="holds" HighlightedHoldIds="highlighted" FootHoldIds="feet" HoldColor="ColorOf"
+                          DrawsEveryHold="true" />
+    </div>
+</div>
+
+@code {
+    private List<HoldsDocumentHold> holds = [];
+    private HashSet<Guid> highlighted = [];
+    private HashSet<Guid> feet = [];
+
+    [Parameter, EditorRequired]
+    public PanelCompare Compare { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public Guid PanelId { get; set; }
+
+    [Parameter, EditorRequired]
+    public string ImageUrl { get; set; } = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        holds = PanelHoldDocuments.ToDocument(Compare.HoldsByPanel.GetValueOrDefault(PanelId) ?? [], PanelId);
+        highlighted = [.. Compare.Types.Keys];
+        feet = [.. Compare.Types.Where(t => t.Value.Usage == HoldUsage.FootOnly).Select(t => t.Key)];
+    }
+
+    private (string Fill, string Stroke) ColorOf(Guid holdId)
+    {
+        var (type, usage) = Compare.Types.GetValueOrDefault(holdId, (HoldType.Normal, HoldUsage.HandAndFoot));
+        return (BoulderHoldColors.FillFor(type, usage), BoulderHoldColors.Outline(type, usage));
+    }
+}

@@ -189,7 +189,7 @@ window.bwGestures = (function () {
                 return null;
             }
 
-            return editor.querySelector('svg.hold-overlay');
+            return (lensImg.closest('.bw-compare-layer') || editor).querySelector('svg.hold-overlay');
         }
 
         // Clone the live overlay into the lens as a child layer. It is sized to the MAGNIFIED photo
@@ -249,7 +249,9 @@ window.bwGestures = (function () {
                 return; // editor Move mode: the lens is unwanted and clashes with the iOS callout window
             }
 
-            const img = lensPhoto();
+            // On the comparison slider's second photo (clipped, so only its visible side is hit) the lens shows that one.
+            const compared = target && target.closest && target.closest('.bw-compare-layer');
+            const img = compared ? compared.querySelector('img') : lensPhoto();
             if (!img || !(img.naturalWidth > 0)) {
                 return;
             }
@@ -281,7 +283,8 @@ window.bwGestures = (function () {
             lensActive = true;
             attachLensOverlay();
             updateLens(clientX, clientY);
-            if (window.bwScanLens) {
+            // The 3D scan is the current wall: never behind the comparison's second photo.
+            if (window.bwScanLens && !lensImg.closest('.bw-compare-layer')) {
                 window.bwScanLens.open(lensEl, lensImg, LENS_SIZE, lensPoint(clientX, clientY));
             }
         }

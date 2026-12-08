@@ -1,0 +1,4 @@
+/* No transition anywhere: the clip follows zoom and pan frame by frame, so outlines never lag the photo. */
+.bw-compare-layer { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: var(--bg-surface); clip-path: inset(0 50% 0 0); }
+.bw-compare-frame { position: relative; }
+.bw-compare-photo { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
