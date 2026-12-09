@@ -65,12 +65,15 @@ internal static class DeviceBoulderRequestCheck
             ?? HoldTypesError(request.HoldTypes);
     }
 
-    /// <summary>The first hold-type name the wall does not know, as a refusal, or null.</summary>
+    /// <summary>
+    /// The hold-type names the wall does not know. They are not refused: a queued revise may name a wall's own type that was
+    /// renamed since, and the rest of it must still apply.
+    /// </summary>
     /// <param name="names">The request's <c>holdTypes</c>, or null.</param>
     /// <param name="catalog">The wall's hold types.</param>
-    /// <returns>The message, or null.</returns>
-    public static string? HoldTypeNamesError(List<string?>? names, BoulderHoldTypeCatalog catalog) =>
-        names?.FirstOrDefault(n => catalog.FromName(n) is null) is { } unknown ? $"Unknown hold type '{unknown}'." : null;
+    /// <returns>The unknown names; empty for none.</returns>
+    public static IReadOnlyList<string> UnknownHoldTypeNames(List<string?>? names, BoulderHoldTypeCatalog catalog) =>
+        (names ?? []).Where(n => catalog.FromName(n) is null).Select(n => n!).ToList();
 
     private static string? KeyError(Guid? key) => key switch
     {
@@ -133,7 +136,7 @@ internal static class DeviceBoulderRequestCheck
         return setters.Distinct().Count() != setters.Count ? "Each setter may be listed once." : null;
     }
 
-    // The wall's own names are checked once the wall is known (HoldTypeNamesError).
+    // Names are read against the wall once it is known; an unknown one is ignored there (UnknownHoldTypeNames).
     private static string? HoldTypesError(List<string?>? names)
     {
         if (names is null)

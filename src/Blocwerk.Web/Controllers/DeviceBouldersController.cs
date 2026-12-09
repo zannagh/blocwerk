@@ -115,10 +115,12 @@ public sealed class DeviceBouldersController : ControllerBase
             return DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, "Boulder not found");
         }
 
+        // A name the wall no longer has (renamed after the app read it) is ignored and keeps the wall's own types; the rest
+        // of the revise still applies (BoulderHoldTypeChange.FromNames).
         var holdTypes = request.HoldTypes is null ? BoulderHoldTypeCatalog.BuiltIn : await wallHoldTypes.GetCatalogAsync(wallId);
-        if (DeviceBoulderRequestCheck.HoldTypeNamesError(request.HoldTypes, holdTypes) is { } unknown)
+        if (DeviceBoulderRequestCheck.UnknownHoldTypeNames(request.HoldTypes, holdTypes) is { Count: > 0 } unknown)
         {
-            return OfflineActionRunner.Permanent(unknown);
+            Log.Warning("Device revise of boulder {BoulderId} names hold types the wall does not have: {Names}", boulderId, unknown);
         }
 
         return await RunAsync(request.ClientRequestId, ReviseKind, boulderId, () => boulders.ReviseBoulderAsync(

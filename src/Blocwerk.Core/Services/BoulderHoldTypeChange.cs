@@ -42,7 +42,8 @@ public readonly record struct BoulderHoldTypeChange(BoulderHoldType Types, Bould
     /// Reads the names the editor, the offline queue and the companion app send: null (absent) leaves the set alone, an
     /// empty list clears it, names set it. A list that names no type of the wall leaves it alone too, so stray values never
     /// clear a set. The change speaks for the types the sender knows and those it names: a stored type outside them (a
-    /// wall's own type an older client never saw) stays.
+    /// wall's own type an older client never saw) stays. A name the wall does not know (a wall's own type renamed since the
+    /// sender read it) is ignored, and then no stored type of the wall's own is cleared, as the sender may have meant it.
     /// </summary>
     /// <param name="names">The type names (<c>Crimp</c>, <c>Heel hook</c>, a wall's own name), or null.</param>
     /// <param name="catalog">The wall's hold types, which name its own; null for the built-in ones.</param>
@@ -56,8 +57,14 @@ public readonly record struct BoulderHoldTypeChange(BoulderHoldType Types, Bould
             return null;
         }
 
-        var set = (catalog ?? BoulderHoldTypeCatalog.BuiltIn).FromNames(names);
+        var wall = catalog ?? BoulderHoldTypeCatalog.BuiltIn;
+        var set = wall.FromNames(names);
         var scope = BoulderHoldTypes.Normalize((known ?? BoulderHoldTypes.AppBaseline) | set);
+        if (names.Any(n => wall.FromName(n) is null))
+        {
+            scope &= ~(BoulderHoldTypes.CustomMask & ~set);
+        }
+
         return names.Count == 0 || set != BoulderHoldType.None ? new BoulderHoldTypeChange(set, scope) : null;
     }
 
