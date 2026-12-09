@@ -137,7 +137,7 @@
             || Boulder.Setters.Any(s => s.UserId == CurrentUserId)
             || IsWallAdmin);
 
-    /// <summary>Gets or sets the list's level (<c>style=power</c>, <c>hold=crimp</c>; BoulderBrowse.ListQuery), carried into the link so the boulder's back link returns to that list.</summary>
+    /// <summary>Gets or sets the list's level (<c>style=power</c>, <c>hold=crimp</c>; BoulderBrowse.ListQuery), carried into the link, so the boulder opens with the list's level in its URL.</summary>
     [Parameter] public string? ListQuery { get; set; }
 
     private string BoulderUrl => (!string.IsNullOrEmpty(ShareToken)
