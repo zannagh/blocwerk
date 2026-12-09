@@ -48,11 +48,13 @@ public sealed class OfflineBouldersController : ControllerBase
 
     private readonly IBoulderService boulderService;
     private readonly ICurrentUserService currentUser;
+    private readonly IWallHoldTypeService wallHoldTypes;
 
-    public OfflineBouldersController(IBoulderService boulderService, ICurrentUserService currentUser)
+    public OfflineBouldersController(IBoulderService boulderService, ICurrentUserService currentUser, IWallHoldTypeService wallHoldTypes)
     {
         this.boulderService = boulderService;
         this.currentUser = currentUser;
+        this.wallHoldTypes = wallHoldTypes;
     }
 
     /// <summary>
@@ -111,7 +113,7 @@ public sealed class OfflineBouldersController : ControllerBase
 
         return ExecuteAsync(request.ClientRequestId, request.QueuedForUserId, async () =>
         {
-            var styles = await StylesToStoreAsync(id, request);
+            var current = request.Styles is null && request.HoldTypes is null ? null : await boulderService.GetBoulderAsync(id);
             var boulder = await boulderService.ReviseBoulderAsync(
                 id,
                 request.ToInputs(),
@@ -123,23 +125,29 @@ public sealed class OfflineBouldersController : ControllerBase
                 request.NoMatch,
                 request.Setters,
                 request.CustomRule,
-                styles,
-                BoulderHoldTypeChange.FromRequest(request.HoldTypes, request.HoldType));
+                StylesToStore(request, current),
+                await HoldTypesToStoreAsync(request, current));
 
             return Canonical(boulder);
         });
     }
 
     // A queued form may come from a page that did not know every style: those stay, as on the companion app's route.
-    private async Task<BoulderStyle?> StylesToStoreAsync(Guid id, ReviseBoulderRequest request)
+    private static BoulderStyle? StylesToStore(ReviseBoulderRequest request, Boulder? current) =>
+        request.Styles is { } sent
+            ? BoulderStyles.KeepUnknown((BoulderStyle)sent, (BoulderStyle?)request.KnownStyles, current?.Styles ?? BoulderStyle.None)
+            : null;
+
+    // The names are the wall's; a queued form keeps the types it did not know (knownHoldTypes), as styles do.
+    private async Task<BoulderHoldTypeChange?> HoldTypesToStoreAsync(ReviseBoulderRequest request, Boulder? current)
     {
-        if (request.Styles is not { } sent)
+        if (request.HoldTypes is null)
         {
-            return null;
+            return BoulderHoldTypeChange.FromLegacy(request.HoldType);
         }
 
-        var stored = (await boulderService.GetBoulderAsync(id))?.Styles ?? BoulderStyle.None;
-        return BoulderStyles.KeepUnknown((BoulderStyle)sent, (BoulderStyle?)request.KnownStyles, stored);
+        var catalog = current is null ? BoulderHoldTypeCatalog.BuiltIn : await wallHoldTypes.GetCatalogAsync(current.WallId);
+        return BoulderHoldTypeChange.FromNames(request.HoldTypes, catalog, (BoulderHoldType?)request.KnownHoldTypes);
     }
 
     /// <summary>The boulder as a create or revise answers it; shared with the companion app's setter routes.</summary>

@@ -76,7 +76,7 @@ public sealed class BoulderHoldTypeServiceTests
         var holds = await h.SeedWallAsync(holdCount: 1);
         var boulder = await h.BoulderService.CreateBoulderAsync(h.WallId, "B", null, [new BoulderHoldInput(holds[0].Id)]);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => h.BoulderService.SetBoulderHoldTypesAsync(boulder.Id, (BoulderHoldType)128));
+        await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.SetBoulderHoldTypesAsync(boulder.Id, (BoulderHoldType)128));
         Assert.Equal(BoulderHoldType.None, await StoredAsync(h, boulder.Id));
     }
 
@@ -111,7 +111,7 @@ public sealed class BoulderHoldTypeServiceTests
         await h.BoulderService.ReviseBoulderAsync(boulder.Id, null, name: "B", holdType: new BoulderHoldTypeChange(BoulderHoldType.Jug | BoulderHoldType.ToeHook));
         Assert.Equal(BoulderHoldType.Jug | BoulderHoldType.ToeHook, await StoredAsync(h, boulder.Id));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<UserFacingException>(() =>
             h.BoulderService.ReviseBoulderAsync(boulder.Id, null, name: "B", holdType: new BoulderHoldTypeChange((BoulderHoldType)512)));
         Assert.Equal(BoulderHoldType.Jug | BoulderHoldType.ToeHook, await StoredAsync(h, boulder.Id));
     }

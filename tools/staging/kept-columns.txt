@@ -50,6 +50,7 @@ WallFormerGuests:
 WallGeometryModels: Json Notes Source
 WallGeometrySplats: FrameJson LodLevelsJson MobileSha256 MobileStoredPath Sha256 StoredPath UncleanedStoredPath
 WallGeometryTextures: ContentType FacetId MaskSha256 MaskStoredPath Sha256 SourceMapStoredPath StoredPath
+WallHoldTypes: Name NormalizedName
 WallImages: Caption ContentType Sha256 StoragePath
 WallLookOverFindings: DiscardReason FacetId ShapeHoles ShapePoints ClearedBoulderIds MarkedBoulderIds
 WallMarkerObservations: CornersJson

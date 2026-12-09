@@ -39,12 +39,13 @@ public class BoulderReviseRestoreTests
         var page = Source("BoulderRevise.razor");
         var snapshot = page[page.IndexOf("private string SnapshotJson", StringComparison.Ordinal)..];
         snapshot = snapshot[..snapshot.IndexOf("});", StringComparison.Ordinal)];
-        Assert.Contains("holdTypes = BoulderHoldTypeChange.ToNames(_holdTypes)", snapshot, StringComparison.Ordinal);
+        Assert.Contains("holdTypes = _holdTypeCatalog.ToKeys(_holdTypes)", snapshot, StringComparison.Ordinal);
+        Assert.Contains("knownHoldTypes = (int)KnownHoldTypes", snapshot, StringComparison.Ordinal);
 
         var flush = Source("BoulderRevise.DeployFlush.cs");
         var save = flush[flush.IndexOf("private async Task<bool> TrySaveDraftAsync", StringComparison.Ordinal)..];
         save = save[..save.IndexOf("\n    }\n", StringComparison.Ordinal)];
-        Assert.Contains("new BoulderHoldTypeChange(_holdTypes)", save, StringComparison.Ordinal);
+        Assert.Contains("new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes)", save, StringComparison.Ordinal);
     }
 
     [Fact]

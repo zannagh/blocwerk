@@ -17,7 +17,8 @@ public partial interface IBoulderService
     /// Sets the hold types a boulder is mainly climbed on (any combination of grips and hooks), or clears them
     /// (<see cref="BoulderHoldType.None"/>) so its holds decide again (<see cref="BoulderHoldTypes.Effective"/>). Allowed
     /// for the same people as editing it: its creator, one of its setters, or an admin or owner of its wall; anybody else
-    /// is refused with an <see cref="InvalidOperationException"/>, as is a value outside the known types.
+    /// is refused with an <see cref="InvalidOperationException"/>, as is a type the wall does not have, or newly adding one of
+    /// its own it has hidden (a <see cref="UserFacingException"/>).
     /// </summary>
     /// <param name="boulderId">The boulder.</param>
     /// <param name="holdTypes">The types, or none to clear them.</param>
@@ -52,7 +53,7 @@ public partial class BoulderService
                 throw new InvalidOperationException(HoldTypeNotAllowedMessage);
             }
 
-            EnsureKnownHoldTypes(holdTypes);
+            await WallHoldTypeQueries.EnsureCanAddAsync(db, boulder.WallId, holdTypes, boulder.HoldTypes);
 
             if (boulder.HoldTypes != holdTypes)
             {
@@ -67,15 +68,6 @@ public partial class BoulderService
         {
             op.Fail(ex);
             throw;
-        }
-    }
-
-    // Refuses any bit outside the known types (none, clearing, is fine).
-    private static void EnsureKnownHoldTypes(BoulderHoldType holdTypes)
-    {
-        if (BoulderHoldTypes.Normalize(holdTypes) != holdTypes)
-        {
-            throw new InvalidOperationException("Unknown hold type");
         }
     }
 }

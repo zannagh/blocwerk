@@ -34,6 +34,23 @@ public static class BoulderHoldTypes
     /// <summary>Gets every type at once, the mask that drops unknown bits.</summary>
     public static BoulderHoldType Mask { get; } = All.Aggregate(BoulderHoldType.None, (acc, t) => acc | t);
 
+    /// <summary>The bits a wall's own hold types take (bits 16 to 30), apart from the built-in ones.</summary>
+    public const BoulderHoldType CustomMask = (BoulderHoldType)0x7FFF0000;
+
+    /// <summary>The first bit of a wall's own hold types.</summary>
+    public const int FirstCustomBit = 16;
+
+    /// <summary>How many hold types of its own a wall can have (hidden ones included; none is ever deleted).</summary>
+    public const int MaxCustom = 15;
+
+    /// <summary>
+    /// The seven built-in types: all a client knows that sends no <c>knownHoldTypes</c>, so a save from it keeps the wall's
+    /// own types (<c>BoulderHoldTypeChange.Scope</c>).
+    /// </summary>
+    public const BoulderHoldType AppBaseline = (BoulderHoldType)127;
+
+    private const string CustomSlugPrefix = "custom-";
+
     /// <summary>Gets the five grips: the types a hold can have, and the only ones a 0.7.0 client knows.</summary>
     public static BoulderHoldType Grips { get; } =
         BoulderHoldType.Jug | BoulderHoldType.Crimp | BoulderHoldType.Pinch | BoulderHoldType.Sloper | BoulderHoldType.Pocket;
@@ -56,15 +73,33 @@ public static class BoulderHoldTypes
     /// <summary>The URL value of one type (<c>crimp</c>, <c>heel-hook</c>).</summary>
     /// <param name="type">A single type.</param>
     /// <returns>The slug.</returns>
-    public static string Slug(BoulderHoldType type) => Definitions.FirstOrDefault(d => d.Value == type)?.Slug ?? type.ToString().ToLowerInvariant();
+    public static string Slug(BoulderHoldType type) => IsCustom(type)
+        ? CustomSlugPrefix + System.Numerics.BitOperations.Log2((uint)type)
+        : Definitions.FirstOrDefault(d => d.Value == type)?.Slug ?? type.ToString().ToLowerInvariant();
 
-    /// <summary>The single type a URL value, a document name or an enum name stands for, or null for anything else.</summary>
+    /// <summary>Whether <paramref name="type"/> is exactly one hold type of a wall's own.</summary>
+    /// <param name="type">Any value.</param>
+    /// <returns>True for a single bit in <see cref="CustomMask"/>.</returns>
+    public static bool IsCustom(BoulderHoldType type) => (type & CustomMask) == type && System.Numerics.BitOperations.IsPow2((int)type);
+
+    /// <summary>
+    /// The single type a URL value, a document name or an enum name stands for, or null for anything else. A wall's own
+    /// type is addressed by its bit (<c>custom-16</c>), so a link survives a rename; its name is the wall's catalog's to read.
+    /// </summary>
     /// <param name="slug">The value, any case: <c>heel-hook</c>, <c>Heel hook</c> and <c>HeelHook</c> all name the heel hook.</param>
     /// <returns>The type, or null.</returns>
     public static BoulderHoldType? FromSlug(string? slug)
     {
         var key = slug?.Trim().Replace(" ", string.Empty).Replace("-", string.Empty);
-        return Definitions.FirstOrDefault(d => string.Equals(d.Value.ToString(), key, StringComparison.OrdinalIgnoreCase))?.Value;
+        if (Definitions.FirstOrDefault(d => string.Equals(d.Value.ToString(), key, StringComparison.OrdinalIgnoreCase)) is { } builtIn)
+        {
+            return builtIn.Value;
+        }
+
+        return slug?.Trim() is { } text && text.StartsWith(CustomSlugPrefix, StringComparison.OrdinalIgnoreCase)
+            && int.TryParse(text.AsSpan(CustomSlugPrefix.Length), out var bit) && bit is >= FirstCustomBit and < FirstCustomBit + MaxCustom
+                ? (BoulderHoldType)(1 << bit)
+                : null;
     }
 
     /// <summary>The boulder type of a hold's grip.</summary>
@@ -91,10 +126,13 @@ public static class BoulderHoldTypes
     /// <returns>The types it holds.</returns>
     public static IReadOnlyList<BoulderHoldType> Split(BoulderHoldType value) => All.Where(t => value.HasFlag(t)).ToList();
 
-    /// <summary>Keeps only the known bits.</summary>
+    /// <summary>
+    /// Keeps only the built-in bits and the range of a wall's own types, so a stray value can never be stored. Which bits of
+    /// that range a wall really has is checked where it is known.
+    /// </summary>
     /// <param name="value">Any value.</param>
-    /// <returns>The value restricted to the fixed set.</returns>
-    public static BoulderHoldType Normalize(BoulderHoldType value) => value & Mask;
+    /// <returns>The restricted value.</returns>
+    public static BoulderHoldType Normalize(BoulderHoldType value) => value & (Mask | CustomMask);
 
     /// <summary>The names of the types in <paramref name="value"/>, as the offline document and requests carry them.</summary>
     /// <param name="value">Any combination.</param>

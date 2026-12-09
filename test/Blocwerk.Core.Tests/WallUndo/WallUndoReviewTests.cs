@@ -113,5 +113,5 @@ public class WallUndoReviewTests
         Assert.Contains("\"isHistoric\":true", body);
     }
 
-    private static OfflineBouldersController Offline(UndoScenario s) => new(s.H.BoulderService, s.H.CurrentUser);
+    private static OfflineBouldersController Offline(UndoScenario s) => new(s.H.BoulderService, s.H.CurrentUser, s.H.WallHoldTypes);
 }

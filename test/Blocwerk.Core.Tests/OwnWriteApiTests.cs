@@ -35,7 +35,7 @@ public sealed class OwnWriteApiTests
         var draft = await f.Circuit.Boulders.CreateBoulderAsync(f.WallId, "Draft", "6A", [new(holds[0].Id, HoldType.Start)], isDraft: true);
         await f.Cache.GetBoulderAsync(draft.Id);
         var request = f.Request();
-        var controller = new OfflineBouldersController(request.Boulders, f.Harness.CurrentUser);
+        var controller = new OfflineBouldersController(request.Boulders, f.Harness.CurrentUser, f.Harness.WallHoldTypes);
 
         var result = await controller.Revise(draft.Id, new ReviseBoulderRequest
         {
@@ -88,7 +88,7 @@ public sealed class OwnWriteApiTests
         var holds = await f.StartAsync();
         Assert.Empty((await f.Cache.GetWallAsync(f.WallId))!.Boulders);
         var request = f.Request();
-        var controller = new OfflineBouldersController(request.Boulders, f.Harness.CurrentUser);
+        var controller = new OfflineBouldersController(request.Boulders, f.Harness.CurrentUser, f.Harness.WallHoldTypes);
         var id = Guid.NewGuid();
 
         var result = await controller.Create(new CreateBoulderRequest
