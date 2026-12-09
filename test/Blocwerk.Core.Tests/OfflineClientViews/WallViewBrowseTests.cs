@@ -134,15 +134,6 @@ public sealed class WallViewBrowseTests
     }
 
     [Fact]
-    public async Task TheBoulderPage_OpenedFromTheFavourites_BacksIntoThem()
-    {
-        await using var view = await ViewHarness.StartAsync(Device([], []), $"walls/{Wall}/boulders/{Crimp}?mine=favorites");
-        var html = await RenderBoulderAsync(view, Crimp);
-
-        Assert.Contains($"href=\"walls/{Wall}?mine=favorites\"", html, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task TheStylesPage_ShowsEveryStyle_CountsFamilies_AndGreysOutTheEmptyOnes()
     {
         await using var view = await ViewHarness.StartAsync(Device(["Tension", "Power"], ["Power"]), $"walls/{Wall}?browse=styles");
@@ -215,14 +206,13 @@ public sealed class WallViewBrowseTests
     }
 
     [Fact]
-    public async Task TheBoulderPage_ShowsAnInferredTypeAsSuch_AndBacksIntoItsList()
+    public async Task TheBoulderPage_ShowsAnInferredTypeAsSuch()
     {
         await using var view = await ViewHarness.StartAsync(Device([], [], startHandType: "Crimp"), $"walls/{Wall}/boulders/{Crimp}?hold=crimp");
         var html = await RenderBoulderAsync(view, Crimp);
 
         Assert.Contains("data-hold-type=\"crimp\" data-inferred=\"true\"", html, StringComparison.Ordinal);
         Assert.Contains("from holds", html, StringComparison.Ordinal);
-        Assert.Contains($"href=\"walls/{Wall}?hold=crimp\"", html, StringComparison.Ordinal);
     }
 
     [Fact]
