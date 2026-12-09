@@ -45,11 +45,6 @@ else
            page stays the single stack it has always been. *@
         <div class="boulder-photo-col">
         <div class="page-header">
-            @{ var backUrl = (!string.IsNullOrEmpty(ShareToken) ? $"/walls/{WallId}/shared/{ShareToken}?view=boulders" : $"/walls/{WallId}?view=boulders") + BackStyleQuery; }
-            @* A step back in history when the list is the page this boulder was opened from (bwNav.backTo), so the
-               list returns as it was left and the browser's back button agrees; a plain link otherwise. *@
-            <a href="@backUrl" class="back-link" aria-label="Back to boulder list"
-               onclick="return bwNav.backTo(event, this.href)"><span aria-hidden="true">&larr;</span><span class="back-link-text"> Back to boulder list</span></a>
             <div class="title-row">
                 <h1 title="@_boulder.Name">@_boulder.Name</h1>
                 @if (!string.IsNullOrEmpty(_boulder.Grade))
@@ -583,20 +578,6 @@ else
     [Parameter] public Guid WallId { get; set; }
     [Parameter] public Guid BoulderId { get; set; }
     [Parameter] public string? ShareToken { get; set; }
-
-    /// <summary>The style of the list this boulder was opened from (<c>?style=</c>), so back returns to that very list.</summary>
-    [SupplyParameterFromQuery(Name = "style")]
-    public string? Style { get; set; }
-
-    /// <summary>The hold type of the list this boulder was opened from (<c>?hold=</c>), so back returns to that very list.</summary>
-    [SupplyParameterFromQuery(Name = "hold")]
-    public string? Hold { get; set; }
-
-    /// <summary>The viewer's own list this boulder was opened from (<c>?mine=</c>), so back returns to that very list.</summary>
-    [SupplyParameterFromQuery(Name = "mine")]
-    public string? Mine { get; set; }
-
-    private string BackStyleQuery => Blocwerk.Core.Helpers.BoulderBrowse.From(null, Style, Hold, Mine).ListQuery is { } list ? "&" + list : string.Empty;
 
     // Route params of the boulder currently loaded. Under enhanced navigation, boulder→boulder
     // navigation keeps this component alive (same route template, new parameters), so these guard a

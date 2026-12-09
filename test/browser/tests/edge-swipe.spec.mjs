@@ -97,16 +97,16 @@ test.describe('on a touch phone', () => {
         await expect(page).toHaveURL(/\/walls$/);
     });
 
-    test('the boulder page has no back arrow, an editor keeps its own', async ({ page, world }) => {
+    test('the boulder page has no back link, an editor keeps its own', async ({ page, world }) => {
         await openBoulderFromList(page, world);
-        await expect(page.locator('.boulder-detail a.back-link')).toBeHidden();
+        await expect(page.locator('.boulder-detail a.back-link')).toHaveCount(0);
         await page.goto(`/walls/${world.walls.alpha.id}/boulders/create`);
         await expect(page.locator('a.back-link')).toBeVisible();
     });
 });
 
-test('a desktop keeps the back arrow', async ({ page, world }) => {
+test('a desktop boulder page has no back link either', async ({ page, world }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openBoulderFromList(page, world);
-    await expect(page.locator('.boulder-detail a.back-link')).toBeVisible();
+    await expect(page.locator('.boulder-detail a.back-link')).toHaveCount(0);
 });

@@ -55,11 +55,10 @@ test('phone: ten cards fit one screen with their counts, and a card opens the li
     await expectNoOverflow(page);
     await page.screenshot({ path: '../../.out/styles-list-402.png' });
 
-    // A boulder opened from this list backs into this list (the style kept, the list as it was), by its back link and by
-    // the browser's back button.
+    // A boulder opened from this list backs into this list (the style kept, the list as it was) with the browser's back button.
     await rows(page).first().click();
     await expect(page).toHaveURL(/\/boulders\/.*style=tension/);
-    await page.locator('.back-link').click();
+    await page.goBack();
     await expect(page).toHaveURL(/style=tension/);
     await expect(rows(page)).toHaveCount(2);
     await rows(page).first().click();
@@ -142,7 +141,7 @@ test('offline client: the cards, the counts and the filtered list at phone width
     await expect(page.locator('.style-badge')).toHaveCount(2);
     await page.screenshot({ path: '../../.out/styles-client-badges-402.png' });
     // Back from the boulder lands on the same style list, not on the cards.
-    await page.locator('.back-link').click();
+    await page.goBack();
     await expect(page).toHaveURL(/style=power/);
     await expect(page.locator('.boulder-card')).toHaveCount(2);
     await page.locator('[data-browse-back]').click();

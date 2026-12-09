@@ -30,7 +30,6 @@ else
         <div class="boulder-main-row">
             <div class="boulder-photo-col">
                 <div class="page-header">
-                    <a href="@BackLink" class="back-link" aria-label="Back to boulder list"><span aria-hidden="true">&larr;</span><span class="back-link-text"> Back to boulder list</span></a>
                     <div class="title-row">
                         <h1 title="@boulder.Name">@boulder.Name</h1>
                         @if (!string.IsNullOrEmpty(boulder.Grade))
@@ -161,21 +160,6 @@ else
     /// <inheritdoc />
     protected override IEnumerable<DateTimeOffset> TimesShown() =>
         boulder is null ? [] : comments.Select(c => c.CreatedAt).Append(boulder.CreatedAt);
-
-    /// <summary>Gets or sets the style of the list this boulder was opened from (<c>?style=</c>).</summary>
-    [SupplyParameterFromQuery(Name = BoulderBrowse.StyleKey)]
-    public string? Style { get; set; }
-
-    /// <summary>Gets or sets the hold type of the list this boulder was opened from (<c>?hold=</c>).</summary>
-    [SupplyParameterFromQuery(Name = BoulderBrowse.HoldKey)]
-    public string? Hold { get; set; }
-
-    /// <summary>Gets or sets the viewer's own list this boulder was opened from (<c>?mine=</c>).</summary>
-    [SupplyParameterFromQuery(Name = BoulderBrowse.MineKey)]
-    public string? Mine { get; set; }
-
-    private string BackLink => ClientRoutes.WallLink(WallId, ShareToken)
-        + (BoulderBrowse.From(null, Style, Hold, Mine).ListQuery is { } list ? "?" + list : string.Empty);
 
     private RenderFragment Byline => @<text>by @boulder!.SetBy &middot; <time datetime="@boulder.CreatedAt.UtcDateTime.ToString("o")">@ClientTime.Date(boulder.CreatedAt, OffsetOf(boulder.CreatedAt))</time></text>;
 

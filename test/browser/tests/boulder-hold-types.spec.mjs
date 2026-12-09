@@ -63,7 +63,7 @@ test('phone: landing, hold-type cards, a type\'s list, its boulder and back agai
     await expect(page.locator('[data-hold-type-panel]')).toContainText('Crimp · from holds');
     await expect(page.locator('[data-hold-type-panel] .style-pick[data-hold-type="crimp"]')).toHaveClass(/inferred/);
     await page.screenshot({ path: '../../.out/holds-boulder-402.png' });
-    await page.locator('.back-link').click();
+    await page.goBack();
     await expect(page).toHaveURL(/hold=crimp/);
     await expect(rows(list)).toHaveCount(2);
 
@@ -86,7 +86,7 @@ test('phone: landing, hold-type cards, a type\'s list, its boulder and back agai
     await rows(list).first().click();
     await expect(page.locator('[data-hold-type-panel] .style-pick[aria-pressed="true"]')).toHaveCount(2);
     await expect(page.locator('[data-hold-type-panel]')).not.toContainText('from holds');
-    await page.locator('.back-link').click();
+    await page.goBack();
     await expect(page).toHaveURL(/hold=heel-hook/);
     await list.locator('[data-browse-back]').click();
     await expect(list.locator('.style-card')).toHaveCount(7);
@@ -177,7 +177,7 @@ test('offline client: the same levels, cards and list at phone width', async ({ 
     await rows(page).filter({ hasText: 'Crimpy' }).click();
     await expect(page.locator('.hold-type-badge')).toContainText('from holds');
     await page.screenshot({ path: '../../.out/holds-client-boulder-402.png' });
-    await page.locator('.back-link').click();
+    await page.goBack();
     await expect(page).toHaveURL(/hold=crimp/);
     await expect(rows(page)).toHaveCount(2);
     await page.locator('[data-browse-back]').click();

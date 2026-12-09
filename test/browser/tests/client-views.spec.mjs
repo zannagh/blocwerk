@@ -60,9 +60,7 @@ test('airplane mode on a cached wall: the wall view, the boulder detail with its
     await expect(page.locator('h1')).toHaveText('Social boulder');
     await expect(comment(social.comment)).toBeVisible();
 
-    await page.getByRole('link', { name: 'Back to boulder list' }).click();
-    await expect(page).toHaveURL(new RegExp(`/v/walls/${social.wallId}\\?style=all$`));
-    await expect(page.locator('h1')).toHaveText('Social');
+    await expect(page.getByRole('link', { name: 'Back to boulder list' })).toHaveCount(0);
     expect((await server.log(mark)).filter(e => !e.fault), 'nothing reached the server').toEqual([]);
 });
 
