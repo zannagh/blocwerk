@@ -5,8 +5,10 @@ using System.Text.Json;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Controllers;
+using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests;
@@ -40,7 +42,7 @@ public sealed class OfflineReviseHoldTypesTests
             });
         var currentUser = Substitute.For<ICurrentUserService>();
 
-        await new OfflineBouldersController(boulders, currentUser).Revise(Guid.NewGuid(), request);
+        await new OfflineBouldersController(boulders, currentUser, Substitute.For<IWallHoldTypeService>()).Revise(Guid.NewGuid(), request);
 
         Assert.Equal(expected, sent is { } change ? change.ApplyTo(Stored) : Stored);
     }
@@ -54,5 +56,54 @@ public sealed class OfflineReviseHoldTypesTests
             $$"""{"name":"B","holdType":"{{legacy}}"}""", new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         var change = BoulderHoldTypeChange.FromRequest(request.HoldTypes, request.HoldType)!.Value;
         Assert.Equal(expected, change.ApplyTo(BoulderHoldType.Crimp | BoulderHoldType.Pinch));
+    }
+
+    [Fact]
+    public async Task AWallsOwnType_SurvivesAFormWithoutIt_AndAFormThatKnowsItCanSwitchItOff()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync(holdCount: 1);
+        var mono = (await h.WallHoldTypes.AddAsync(h.WallId, "Mono")).Flag;
+        var boulder = await h.BoulderService.CreateBoulderAsync(h.WallId, "B", null, [new BoulderHoldInput(holds[0].Id)]);
+        var controller = new OfflineBouldersController(h.BoulderService, h.CurrentUser, h.WallHoldTypes);
+
+        await controller.Revise(boulder.Id, Queued(["Mono", "Crimp"], known: null));
+        Assert.Equal(mono | BoulderHoldType.Crimp, await StoredAsync(h, boulder.Id));
+
+        await controller.Revise(boulder.Id, Queued(["Jug"], known: null));
+        Assert.Equal(mono | BoulderHoldType.Jug, await StoredAsync(h, boulder.Id));
+
+        await controller.Revise(boulder.Id, Queued(["Jug"], known: (int)(mono | BoulderHoldTypes.AppBaseline)));
+        Assert.Equal(BoulderHoldType.Jug, await StoredAsync(h, boulder.Id));
+    }
+
+    [Fact]
+    public async Task AFormQueuedBeforeARename_KeepsTheRenamedType()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync(holdCount: 1);
+        var mono = (await h.WallHoldTypes.AddAsync(h.WallId, "Mono")).Flag;
+        var boulder = await h.BoulderService.CreateBoulderAsync(h.WallId, "B", null, [new BoulderHoldInput(holds[0].Id)]);
+        await h.BoulderService.SetBoulderHoldTypesAsync(boulder.Id, mono);
+        await h.WallHoldTypes.RenameAsync(h.WallId, mono, "Monos");
+        var controller = new OfflineBouldersController(h.BoulderService, h.CurrentUser, h.WallHoldTypes);
+
+        await controller.Revise(boulder.Id, Queued(["Mono", "Jug"], known: (int)(mono | BoulderHoldTypes.AppBaseline)));
+
+        Assert.Equal(mono | BoulderHoldType.Jug, await StoredAsync(h, boulder.Id));
+    }
+
+    private static ReviseBoulderRequest Queued(List<string?> names, int? known) => new()
+    {
+        Name = "B",
+        HoldTypes = names,
+        KnownHoldTypes = known,
+        Holds = null,
+    };
+
+    private static async Task<BoulderHoldType> StoredAsync(WallTestHarness h, Guid id)
+    {
+        await using var db = h.CreateContext();
+        return (await db.Boulders.SingleAsync(b => b.Id == id)).HoldTypes;
     }
 }

@@ -21,7 +21,7 @@ public sealed class OfflineReviseStylesTests
         var holds = await h.SeedWallAsync(holdCount: 1);
         var boulder = await h.BoulderService.CreateBoulderAsync(
             h.WallId, "B", null, [new BoulderHoldInput(holds[0].Id)], styles: BoulderStyle.Fingery | BoulderStyle.Power);
-        var controller = new OfflineBouldersController(h.BoulderService, h.CurrentUser);
+        var controller = new OfflineBouldersController(h.BoulderService, h.CurrentUser, h.WallHoldTypes);
 
         await controller.Revise(boulder.Id, Queued(BoulderStyle.Dynamic, known: null));
         Assert.Equal(BoulderStyle.Dynamic | BoulderStyle.Fingery, await StoredAsync(h, boulder.Id));
@@ -44,7 +44,7 @@ public sealed class OfflineReviseStylesTests
 
         var boulder = await h.BoulderService.CreateBoulderAsync(
             h.WallId, "B", null, [new BoulderHoldInput(holds[0].Id)], styles: (BoulderStyle)slab);
-        var controller = new OfflineBouldersController(h.BoulderService, h.CurrentUser);
+        var controller = new OfflineBouldersController(h.BoulderService, h.CurrentUser, h.WallHoldTypes);
 
         await controller.Revise(boulder.Id, Queued(BoulderStyle.Dynamic, known: 1023));
         Assert.Equal(BoulderStyle.Dynamic | (BoulderStyle)slab, await StoredAsync(h, boulder.Id));

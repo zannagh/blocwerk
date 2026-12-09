@@ -7,13 +7,21 @@ using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Pages.Walls;
 
-/// <summary>The wall's styles, built-in and its own, as the browse cards and the list's bar name them.</summary>
+/// <summary>The wall's styles and hold types, built-in and its own, as the browse cards and the list's bar name them.</summary>
 public partial class WallDetail
 {
     private BoulderStyleCatalog _styleCatalog = BoulderStyleCatalog.BuiltIn;
+    private BoulderHoldTypeCatalog _holdTypeCatalog = BoulderHoldTypeCatalog.BuiltIn;
 
     [Inject]
     private IWallStyleService WallStyles { get; set; } = default!;
 
-    private async Task LoadStylesAsync() => _styleCatalog = await WallStyles.GetCatalogAsync(WallId);
+    [Inject]
+    private IWallHoldTypeService WallHoldTypes { get; set; } = default!;
+
+    private async Task LoadStylesAsync()
+    {
+        _styleCatalog = await WallStyles.GetCatalogAsync(WallId);
+        _holdTypeCatalog = await WallHoldTypes.GetCatalogAsync(WallId);
+    }
 }

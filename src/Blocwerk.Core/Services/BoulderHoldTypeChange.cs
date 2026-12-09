@@ -12,12 +12,16 @@ namespace Blocwerk.Core.Services;
 /// clears them and the holds decide again. Types outside the scope stay as stored.
 /// </summary>
 /// <param name="Types">The new types; <see cref="BoulderHoldType.None"/> clears them.</param>
-/// <param name="Scope">The types the change speaks for: every type, or only the grips for a 0.7.0 client (<see cref="FromLegacy"/>).</param>
+/// <param name="Scope">The types the change speaks for: the ones its sender knows (the built-in ones unless it says more,
+/// <see cref="FromNames"/>), or only the grips for a 0.7.0 client (<see cref="FromLegacy"/>).</param>
 /// <param name="IsLegacy">True for the single type of a 0.7.0 client, which is no change while it is what that client was
 /// shown (<see cref="ApplyTo"/>).</param>
 public readonly record struct BoulderHoldTypeChange(BoulderHoldType Types, BoulderHoldType Scope, bool IsLegacy = false)
 {
-    /// <summary>Initializes a new instance of the <see cref="BoulderHoldTypeChange"/> struct that replaces the whole set.</summary>
+    /// <summary>
+    /// Initializes a new instance of the <see cref="BoulderHoldTypeChange"/> struct that replaces the built-in types; a
+    /// wall's own types stay as stored.
+    /// </summary>
     /// <param name="types">The new set; <see cref="BoulderHoldType.None"/> clears it.</param>
     public BoulderHoldTypeChange(BoulderHoldType types)
         : this(types, BoulderHoldTypes.Mask)
@@ -35,16 +39,34 @@ public readonly record struct BoulderHoldTypeChange(BoulderHoldType Types, Bould
         IsLegacy && Types == BoulderHoldTypes.FirstGrip(current) ? current : (current & ~Scope) | (Types & Scope);
 
     /// <summary>
-    /// Reads the names the editor and the offline queue send: null (absent) leaves the set alone, an empty list clears it,
-    /// names set it. A list that names no known type leaves it alone too, so stray values never clear a set.
+    /// Reads the names the editor, the offline queue and the companion app send: null (absent) leaves the set alone, an
+    /// empty list clears it, names set it. A list that names no type of the wall leaves it alone too, so stray values never
+    /// clear a set. The change speaks for the types the sender knows and those it names: a stored type outside them (a
+    /// wall's own type an older client never saw) stays. A name the wall does not know (a wall's own type renamed since the
+    /// sender read it) is ignored, and then no stored type of the wall's own is cleared, as the sender may have meant it.
     /// </summary>
-    /// <param name="names">The type names (<c>Crimp</c>, <c>Heel hook</c>), or null.</param>
+    /// <param name="names">The type names (<c>Crimp</c>, <c>Heel hook</c>, a wall's own name), or null.</param>
+    /// <param name="catalog">The wall's hold types, which name its own; null for the built-in ones.</param>
+    /// <param name="known">Every type the sender can show and switch off; null for <see cref="BoulderHoldTypes.AppBaseline"/>.</param>
     /// <returns>The change, or null to leave the set alone.</returns>
-    public static BoulderHoldTypeChange? FromNames(IReadOnlyCollection<string?>? names) =>
-        names is null ? null
-        : names.Count == 0 ? new BoulderHoldTypeChange(BoulderHoldType.None)
-        : BoulderHoldTypes.FromNames(names) is var set && set != BoulderHoldType.None ? new BoulderHoldTypeChange(set)
-        : null;
+    public static BoulderHoldTypeChange? FromNames(
+        IReadOnlyCollection<string?>? names, BoulderHoldTypeCatalog? catalog = null, BoulderHoldType? known = null)
+    {
+        if (names is null)
+        {
+            return null;
+        }
+
+        var wall = catalog ?? BoulderHoldTypeCatalog.BuiltIn;
+        var set = wall.FromNames(names);
+        var scope = BoulderHoldTypes.Normalize((known ?? BoulderHoldTypes.AppBaseline) | set);
+        if (names.Any(n => wall.FromName(n) is null))
+        {
+            scope &= ~(BoulderHoldTypes.CustomMask & ~set);
+        }
+
+        return names.Count == 0 || set != BoulderHoldType.None ? new BoulderHoldTypeChange(set, scope) : null;
+    }
 
     /// <summary>
     /// Reads the single <c>holdType</c> a 0.7.0 editor or offline queue sends, which knows only the five grips: absent (null)
@@ -64,12 +86,10 @@ public readonly record struct BoulderHoldTypeChange(BoulderHoldType Types, Bould
     /// <summary>The change a request carries: its <c>holdTypes</c> when present, else its old single <c>holdType</c>.</summary>
     /// <param name="names">The <c>holdTypes</c> list, or null when the request has none.</param>
     /// <param name="legacy">The <c>holdType</c> value of a 0.7.0 client, or null.</param>
+    /// <param name="catalog">The wall's hold types (<see cref="FromNames"/>); null for the built-in ones.</param>
+    /// <param name="known">The types the sender knows (<see cref="FromNames"/>); null for the built-in ones.</param>
     /// <returns>The change, or null to leave the set alone.</returns>
-    public static BoulderHoldTypeChange? FromRequest(IReadOnlyCollection<string?>? names, string? legacy) =>
-        names is null ? FromLegacy(legacy) : FromNames(names);
-
-    /// <summary>The names a set goes over the wire as, in display order; empty for none.</summary>
-    /// <param name="types">The set.</param>
-    /// <returns>The names.</returns>
-    public static IReadOnlyList<string> ToNames(BoulderHoldType types) => BoulderHoldTypes.ToNames(types);
+    public static BoulderHoldTypeChange? FromRequest(
+        IReadOnlyCollection<string?>? names, string? legacy, BoulderHoldTypeCatalog? catalog = null, BoulderHoldType? known = null) =>
+        names is null ? FromLegacy(legacy) : FromNames(names, catalog, known);
 }

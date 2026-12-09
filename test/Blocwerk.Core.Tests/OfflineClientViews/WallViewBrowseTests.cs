@@ -16,7 +16,12 @@ public sealed class WallViewBrowseTests
     private static readonly Guid Second = Guid.Parse("5ec0bd00-0000-4000-8000-000000000002");
 
     private static FakeStoreSource Device(
-        string[] first, string[] second, string? secondHoldType = null, string? startHandType = null, string[]? secondHoldTypes = null)
+        string[] first,
+        string[] second,
+        string? secondHoldType = null,
+        string? startHandType = null,
+        string[]? secondHoldTypes = null,
+        IReadOnlyList<BouldersDocumentHoldType>? wallHoldTypes = null)
     {
         var source = new FakeStoreSource();
         BouldersDocumentBoulder[] boulders =
@@ -31,7 +36,7 @@ public sealed class WallViewBrowseTests
         {
             [DataDocumentKinds.Wall] = new(Sha('a'), Json(WallDoc())),
             [DataDocumentKinds.Holds] = new(Sha('h'), Json(holds)),
-            [DataDocumentKinds.Boulders] = new(Sha('b'), Json(new BouldersDocument(1, Wall, boulders))),
+            [DataDocumentKinds.Boulders] = new(Sha('b'), Json(new BouldersDocument(1, Wall, boulders, WallHoldTypes: wallHoldTypes))),
             [DataDocumentKinds.Comments] = new(Sha('c'), Json(new CommentsDocument(1, Wall, []))),
         },
         mine: [Marks() with { Projects = [Second] }]);
@@ -202,6 +207,33 @@ public sealed class WallViewBrowseTests
         Assert.Equal(7, html.Split(" data-card=\"", StringSplitOptions.None).Length - 1);
         Assert.Contains("data-card=\"toe-hook\"", html, StringComparison.Ordinal);
         Assert.Contains("?hold=toe-hook", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AWallsOwnHoldType_GetsACard_FiltersTheList_AndShowsOnTheBoulder_ButAHiddenOneHasNoCard()
+    {
+        var device = Device(
+            [],
+            [],
+            secondHoldTypes: ["Mono", "Crimp"],
+            wallHoldTypes: [new BouldersDocumentHoldType("Mono", 1 << 16, false), new BouldersDocumentHoldType("Gaston", 1 << 17, true)]);
+
+        await using var cards = await ViewHarness.StartAsync(device, $"walls/{Wall}?browse=holds");
+        var html = await RenderAsync(cards);
+        Assert.Equal(8, html.Split(" data-card=\"", StringSplitOptions.None).Length - 1);
+        Assert.Contains("data-card=\"custom-16\"", html, StringComparison.Ordinal);
+        Assert.Contains("?hold=custom-16", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Gaston", html, StringComparison.Ordinal);
+
+        await using var list = await ViewHarness.StartAsync(device, $"walls/{Wall}?hold=custom-16");
+        html = await RenderAsync(list);
+        Assert.Contains("Second Line", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Crimp Line", html, StringComparison.Ordinal);
+
+        await using var page = await ViewHarness.StartAsync(device, $"walls/{Wall}/boulders/{Second}");
+        html = await RenderBoulderAsync(page, Second);
+        Assert.Contains("data-hold-type=\"custom-16\"", html, StringComparison.Ordinal);
+        Assert.Contains("Mono", html, StringComparison.Ordinal);
     }
 
     [Fact]

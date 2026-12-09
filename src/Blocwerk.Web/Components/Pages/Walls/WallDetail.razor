@@ -263,6 +263,9 @@ else
                     <LazySettingsCard Title="Boulder styles">
                         <WallStylesPanel WallId="WallId" OnChanged="c => _styleCatalog = c" />
                     </LazySettingsCard>
+                    <LazySettingsCard Title="Hold types">
+                        <WallHoldTypesPanel WallId="WallId" OnChanged="c => _holdTypeCatalog = c" />
+                    </LazySettingsCard>
                 }
 
                 @if (_isAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
@@ -804,7 +807,7 @@ else
                             }
                         </div>
                     </div>
-                    <BoulderBrowser Browse="Browsing" Rows="browseRows" HrefFor="BrowseHref" MineCounts="MineCounts" Styles="_styleCatalog" />
+                    <BoulderBrowser Browse="Browsing" Rows="browseRows" HrefFor="BrowseHref" MineCounts="MineCounts" Styles="_styleCatalog" HoldTypes="_holdTypeCatalog" />
                     </div>
                 }
                 @if (ShowBoulderList)
@@ -835,7 +838,7 @@ else
                     }
                 </div>
 
-                var (browseLabel, browseIcon) = BrowseIcons.Describe(Browsing, _styleCatalog);
+                var (browseLabel, browseIcon) = BrowseIcons.Describe(Browsing, _styleCatalog, _holdTypeCatalog);
                 <BrowseBar BackHref="@BrowseHref(Browsing.Up)" BackLabel="@Browsing.UpLabel" Label="@browseLabel" Icon="@browseIcon" />
                 }
 

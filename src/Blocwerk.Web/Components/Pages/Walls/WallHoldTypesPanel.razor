@@ -1,0 +1,98 @@
+@* The wall's own hold types: add, rename, hide. Wall admins only and never on a wall tablet; that hiding is cosmetic,
+   WallHoldTypeService refuses both. There is no delete: boulders keep a type, so one is hidden instead. *@
+@inject IWallHoldTypeService WallHoldTypes
+@inject ILogger<WallHoldTypesPanel> Logger
+
+<div class="settings-panel wall-hold-types-panel">
+    <p class="apikey-blurb">
+        Add hold types of your own for this wall. They sit next to the built-in grips and hooks when somebody tags or browses
+        boulders. A hidden type is no longer offered; boulders that have it keep it.
+    </p>
+
+    @if (error != null)
+    {
+        <div class="error-msg" role="alert">@error</div>
+    }
+
+    <ul class="wall-styles-list">
+        @foreach (var type in catalog.Own)
+        {
+            <li @key="(type.Flag, revision)" class="wall-styles-row@(type.Hidden ? " is-hidden" : string.Empty)" data-hold-type="@BoulderHoldTypes.Slug(type.Flag)">
+                <input class="form-input" maxlength="@WallHoldType.NameMaxLength" aria-label="@($"Name of {type.Name}")"
+                       value="@type.Name" disabled="@busy" @onchange="e => RenameAsync(type.Flag, e.Value as string)" />
+                <button type="button" class="apikey-btn" disabled="@busy" @onclick="() => SetHiddenAsync(type.Flag, !type.Hidden)">
+                    @(type.Hidden ? "Show" : "Hide")
+                </button>
+            </li>
+        }
+    </ul>
+
+    @if (catalog.Own.Count < BoulderHoldTypes.MaxCustom)
+    {
+        <form class="wall-styles-row" @onsubmit="AddAsync" @onsubmit:preventDefault>
+            <input class="form-input" maxlength="@WallHoldType.NameMaxLength" aria-label="New hold type name" placeholder="e.g. Undercling"
+                   @bind="name" @bind:event="oninput" />
+            <button type="submit" class="apikey-btn primary" disabled="@(busy || string.IsNullOrWhiteSpace(name))">Add hold type</button>
+        </form>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+
+    /// <summary>Raised after a change, with the wall's hold types as they are now.</summary>
+    [Parameter] public EventCallback<BoulderHoldTypeCatalog> OnChanged { get; set; }
+
+    private BoulderHoldTypeCatalog catalog = BoulderHoldTypeCatalog.BuiltIn;
+    private string name = string.Empty;
+    private string? error;
+    private bool busy;
+
+    // Part of each row's key: a new number rebuilds the inputs, so a refused rename does not stay in its box.
+    private int revision;
+
+    protected override async Task OnInitializedAsync() => catalog = await WallHoldTypes.GetCatalogAsync(WallId);
+
+    private Task AddAsync() => ChangeAsync(async () =>
+    {
+        await WallHoldTypes.AddAsync(WallId, name);
+        name = string.Empty;
+    });
+
+    private Task RenameAsync(BoulderHoldType flag, string? next) => ChangeAsync(() => WallHoldTypes.RenameAsync(WallId, flag, next ?? string.Empty));
+
+    private Task SetHiddenAsync(BoulderHoldType flag, bool hidden) => ChangeAsync(() => WallHoldTypes.SetHiddenAsync(WallId, flag, hidden));
+
+    private async Task ChangeAsync(Func<Task> change)
+    {
+        (busy, error) = (true, null);
+        try
+        {
+            await change();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Changing the hold types of wall {WallId} failed", WallId);
+            error = ex is UserFacingException ? ex.Message : "The hold types could not be changed. Try again.";
+        }
+
+        await ReloadAsync();
+        revision++;
+        busy = false;
+    }
+
+    // A failed read keeps the list as it was; an exception out of a click handler would end the circuit.
+    private async Task ReloadAsync()
+    {
+        try
+        {
+            catalog = await WallHoldTypes.GetCatalogAsync(WallId);
+            await OnChanged.InvokeAsync(catalog);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Reading the hold types of wall {WallId} failed", WallId);
+            error ??= "The hold types could not be reloaded. Reload the page to see them as they are.";
+        }
+    }
+}

@@ -3,12 +3,12 @@
 @if (Value is { } effective)
 {
     <ul class="style-badges hold-type-badges" aria-label="Hold types" data-inferred="@(effective.Inferred ? "true" : "false")">
-        @foreach (var type in BoulderHoldTypes.Split(effective.Types))
+        @foreach (var definition in Catalog.Split(effective.Types))
         {
-            <li class="style-badge hold-type-badge" data-hold-type="@BoulderHoldTypes.Slug(type)" data-inferred="@(effective.Inferred ? "true" : "false")"
-                title="@BoulderHoldTypes.Description(type)">
-                <BrowseIcon Markup="@BoulderHoldTypes.Icon(type)" Size="13" />
-                <span>@BoulderHoldTypes.Label(type)@(effective.Inferred ? " · from holds" : string.Empty)</span>
+            <li class="style-badge hold-type-badge" data-hold-type="@BoulderHoldTypes.Slug(definition.Value)" data-inferred="@(effective.Inferred ? "true" : "false")"
+                title="@definition.Description">
+                <BrowseIcon Markup="@definition.Icon" Size="13" />
+                <span>@definition.Label@(effective.Inferred ? " · from holds" : string.Empty)</span>
             </li>
         }
     </ul>
@@ -17,4 +17,7 @@
 @code {
     /// <summary>Gets or sets the effective hold types, or null.</summary>
     [Parameter] public EffectiveHoldType? Value { get; set; }
+
+    /// <summary>Gets or sets the wall's hold types, which name its own ones.</summary>
+    [Parameter] public BoulderHoldTypeCatalog Catalog { get; set; } = BoulderHoldTypeCatalog.BuiltIn;
 }

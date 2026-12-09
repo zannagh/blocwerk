@@ -16,7 +16,8 @@ namespace Blocwerk.Core.Feed.Structure;
 /// joins holds of two panels whose generations differ, and a volume belongs to a geometry model, so their payload is null.
 /// A panel save that only touches its staged photo writes <c>panel.staged</c> for the editors instead: no viewer sees the
 /// staged photo, but the update procedure's matched-session cache reads it and must hear about the change.
-/// A wall's own style (<see cref="WallStyle"/>) writes <c>wall.resync</c>: its name is shown on every boulder that has it.
+/// A wall's own style (<see cref="WallStyle"/>) or hold type (<see cref="WallHoldType"/>) writes <c>wall.resync</c>: its
+/// name is shown on every boulder that has it.
 /// </summary>
 internal sealed class WallPartFeedMapper : IFeedMapper
 {
@@ -26,7 +27,11 @@ internal sealed class WallPartFeedMapper : IFeedMapper
         nameof(WallPanel.StagedAt), nameof(WallPanel.StagedByUserId),
     };
 
-    public IReadOnlyCollection<Type> EntityTypes { get; } = [typeof(WallSegment), typeof(WallPanel), typeof(HoldLink), typeof(WallVolume), typeof(WallStyle)];
+    public IReadOnlyCollection<Type> EntityTypes { get; } =
+    [
+        typeof(WallSegment), typeof(WallPanel), typeof(HoldLink), typeof(WallVolume), typeof(WallStyle),
+        typeof(WallHoldType),
+    ];
 
     public void Map(EntityEntry entry, FeedMapContext context)
     {
@@ -47,6 +52,9 @@ internal sealed class WallPartFeedMapper : IFeedMapper
             case WallStyle style:
                 // The names are written into the boulders document, which only a resync or a boulder row rebuilds.
                 context.Add(FeedRows.Resync(style.WallId, "wall-styles", context.ActorUserId, context.Now));
+                break;
+            case WallHoldType holdType:
+                context.Add(FeedRows.Resync(holdType.WallId, "wall-hold-types", context.ActorUserId, context.Now));
                 break;
             case WallVolume volume:
                 context.Add(StructureRows.Wall(FeedKinds.VolumeChanged, volume.WallId, volume.Id, null));

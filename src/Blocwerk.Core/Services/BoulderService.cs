@@ -1237,8 +1237,15 @@ public partial class BoulderService : IBoulderService
             // Null leaves the hold types as they are, like the tags; a change with no types clears them.
             if (holdType is { } change)
             {
-                EnsureKnownHoldTypes(change.Types);
-                boulder.HoldTypes = change.ApplyTo(boulder.HoldTypes);
+                // A stray bit is refused even outside the change's scope, where ApplyTo would drop it unseen.
+                if (BoulderHoldTypes.Normalize(change.Types) != change.Types)
+                {
+                    throw new UserFacingException("Unknown hold type.");
+                }
+
+                var nextHoldTypes = change.ApplyTo(boulder.HoldTypes);
+                await WallHoldTypeQueries.EnsureCanAddAsync(db, boulder.WallId, nextHoldTypes, boulder.HoldTypes);
+                boulder.HoldTypes = nextHoldTypes;
             }
 
             if (updatedHolds is not null)

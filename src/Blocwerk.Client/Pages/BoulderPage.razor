@@ -139,7 +139,7 @@ else
             <CommentList Comments="comments" Saved="@Wall.Shas.ContainsKey(DataDocumentKinds.Comments)" OffsetOf="OffsetOf" />
             <VariantsCard Boulder="boulder" Boulders="ClassBoulders.Of(Wall)" WallId="WallId" ShareToken="@ShareToken" />
             <BoulderStyleBadges Styles="DocumentStyles.Of(Wall.Boulders).FromNames(boulder.Styles)" Catalog="DocumentStyles.Of(Wall.Boulders)" />
-            <HoldTypeBadge Value="holdType" />
+            <HoldTypeBadge Value="holdType" Catalog="DocumentHoldTypes.Catalog(Wall.Boulders)" />
         </div>
     </div>
 }
@@ -198,7 +198,7 @@ else
 
         grid = new WallPanelGrid(Wall.Wall!, Wall.Holds);
         holds = new BoulderHolds(boulder, Wall.Holds, grid);
-        holdType = DocumentHoldTypes.Of(boulder, DocumentHoldTypes.Index(Wall.Holds));
+        holdType = DocumentHoldTypes.Of(boulder, DocumentHoldTypes.Index(Wall.Holds), DocumentHoldTypes.Catalog(Wall.Boulders));
         start = grid.StartFor(holds.Ids);
         comments = Wall.CommentsFor(BoulderId).Reverse().ToList();
     }
