@@ -7,6 +7,7 @@ using Xunit.Abstractions;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>A dense synthetic panel (900 holds, ~half of them overlapping): fast, overlap-free and stable on re-run.</summary>
+[Collection(TimingMeasureCollection.Name)]
 public sealed class HoldShapeCleanupStressTests(ITestOutputHelper output)
 {
     [Fact]
