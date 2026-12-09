@@ -482,8 +482,8 @@ public static class CoreServices
         }
 
         // Converge every wall onto the big-wall model: seed a (0,0) center panel from Wall.Photo,
-        // re-parent current-generation unassigned holds onto it, set UsesMultipleImages=true for any
-        // wall with a panel, and discard any in-flight single-image staged edit. Idempotent, so it is
+        // re-parent current-generation unassigned holds onto it,
+        // and discard any in-flight single-image staged edit. Idempotent, so it is
         // safe to run on every start and no-ops once converged. Replaces the removed EnableMultiImage
         // toggle for existing walls (the upload path handles new walls inline).
         try

@@ -32,14 +32,6 @@ public sealed class DeviceWallAdminControllerTests
         Assert.Equal(("Scan", true), Pair(View(await Controller(s).SetScanMode(h.WallId, new SetScanModeRequest { Mode = "panels" }, default))));
         Refused(await Controller(s).SetScanMode(h.WallId, new SetScanModeRequest { Mode = "Lidar" }, default), 400);
         Refused(await Controller(s).SetScanMode(h.WallId, new SetScanModeRequest { Mode = "0" }, default), 400);
-
-        await using (var db = h.CreateContext())
-        {
-            await db.Walls.IgnoreQueryFilters().Where(w => w.Id == h.WallId)
-                .ExecuteUpdateAsync(u => u.SetProperty(w => w.ActiveScanCaptureId, Guid.NewGuid()));
-        }
-
-        Assert.Equal(("Scan", true), Pair(View(await Controller(s).SetScanMode(h.WallId, new SetScanModeRequest { Mode = "Panels" }, default))));
         Assert.Equal(("Scan", true), Pair(View(await Controller(s).GetScanMode(h.WallId, default))));
     }
 

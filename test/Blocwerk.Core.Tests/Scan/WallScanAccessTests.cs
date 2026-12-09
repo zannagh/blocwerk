@@ -106,7 +106,7 @@ public class WallScanAccessTests
         await s.SeedScanWallAsync();
         var (manifest, files) = ScanPackageBuilder.Build(h.WallId);
         var state = await s.Service.BeginAsync(h.WallId, manifest, None);
-        var otherWall = new Wall { Name = "Other", OwnerId = h.Owner.Id, UpdateMode = WallUpdateMode.Scan };
+        var otherWall = new Wall { Name = "Other", OwnerId = h.Owner.Id };
         await using (var db = h.CreateContext())
         {
             db.Walls.Add(otherWall);

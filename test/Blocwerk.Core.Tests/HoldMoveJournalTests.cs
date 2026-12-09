@@ -89,7 +89,7 @@ public sealed class HoldMoveJournalTests : IDisposable
             db.Users.Add(new User { Id = owner.Id, Identifier = owner.Identifier, DisplayName = owner.DisplayName });
             db.Walls.Add(new Wall
             {
-                Id = wallId, Name = "Moves", OwnerId = owner.Id, CurrentGeneration = 2, Photo = [1], PhotoContentType = "image/jpeg", UsesMultipleImages = true,
+                Id = wallId, Name = "Moves", OwnerId = owner.Id, CurrentGeneration = 2, Photo = [1], PhotoContentType = "image/jpeg",
             });
             db.WallMembers.Add(new WallMember { WallId = wallId, UserId = owner.Id, Role = WallRole.Admin });
             var live = new WallPanel { WallId = wallId, Col = 0, Row = 0, Photo = [1], PhotoContentType = "image/jpeg", Generation = 2 };

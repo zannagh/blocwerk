@@ -152,7 +152,6 @@ public sealed partial class ScanPipelineImporter(
             Description = "Experimental: imported from the scan pipeline.",
             OwnerId = source.OwnerId,
             Angle = source.Angle,
-            UsesMultipleImages = true,
             GlyphsEnabled = source.GlyphsEnabled,
             MarkerSizeMm = source.MarkerSizeMm,
             CurrentGeneration = source.CurrentGeneration,

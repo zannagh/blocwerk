@@ -25,7 +25,6 @@ public static class FeedCoverage
         [typeof(GpuRunnerWall)] = "runner administration, not a wall view",
         [typeof(RecognitionJob)] = "job queue (RecognitionQueue); its caller awaits the result and writes mapped rows",
         [typeof(WallCapture)] = "capture workflow (unpublished until promoted; the promote writes mapped rows)",
-        [typeof(WallEnhancementRun)] = "unused since Enhance was removed; the tables go with 1.0.0",
         [typeof(HoldOutlineUpgradeRun)] = "job state; its outline changes are Hold rows",
         [typeof(HoldPlacementRun)] = "job state; its placements are Hold rows",
         [typeof(WallLookOverFinding)] = "look-over answers and settle (update-procedure workflow)",
