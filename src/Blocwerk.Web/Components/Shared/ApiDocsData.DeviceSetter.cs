@@ -30,7 +30,7 @@ internal static partial class ApiDocsData
             BoulderAnswer,
             SetterNotes + " Fields: name, grade, kickboardFootholdsOn, handsFollowFeet, footColorOnly, noMatch, customRule, styles, "
                 + "holdTypes, holds (never empty), setters. knownStyles: every style flag your client can switch off; "
-                + "stored styles outside it are kept (left out: flags 1 to 256). holdTypes may name the wall's own types (wallHoldTypes); "
+                + "stored styles outside it are kept (left out: flags 1 to 256). holdTypes: a wall's own type (wallHoldTypes) as custom-<bit>, e.g. custom-16; "
                 + "knownHoldTypes: every hold-type flag your client can switch off; stored types outside it are kept (left out: flags 1 to 64)."),
         new("GET", "/api/v1/walls/{wallId}/boulders/{boulderId}/revise-prefill", "The holds the revise page pre-selects on today's wall.",
             [WallParam, BoulderParam],

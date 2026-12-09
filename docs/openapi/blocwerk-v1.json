@@ -1712,7 +1712,7 @@
             ]
           },
           "holdTypes": {
-            "description": "The hold types by name: the built-in ones and the wall's own (the boulders document's `wallHoldTypes`). An empty\nlist clears them.",
+            "description": "The hold types: a built-in one by name, a wall's own one (the boulders document's `wallHoldTypes`) by its bit,\n`custom-16` for flag 65536, which still names it after a rename. An unknown value is ignored. An empty list\nclears them.",
             "items": {
               "type": "string"
             },

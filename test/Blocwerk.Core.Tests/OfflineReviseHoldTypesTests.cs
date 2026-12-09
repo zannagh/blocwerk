@@ -77,6 +77,22 @@ public sealed class OfflineReviseHoldTypesTests
         Assert.Equal(BoulderHoldType.Jug, await StoredAsync(h, boulder.Id));
     }
 
+    [Fact]
+    public async Task AFormQueuedBeforeARename_KeepsTheRenamedType()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync(holdCount: 1);
+        var mono = (await h.WallHoldTypes.AddAsync(h.WallId, "Mono")).Flag;
+        var boulder = await h.BoulderService.CreateBoulderAsync(h.WallId, "B", null, [new BoulderHoldInput(holds[0].Id)]);
+        await h.BoulderService.SetBoulderHoldTypesAsync(boulder.Id, mono);
+        await h.WallHoldTypes.RenameAsync(h.WallId, mono, "Monos");
+        var controller = new OfflineBouldersController(h.BoulderService, h.CurrentUser, h.WallHoldTypes);
+
+        await controller.Revise(boulder.Id, Queued(["Mono", "Jug"], known: (int)(mono | BoulderHoldTypes.AppBaseline)));
+
+        Assert.Equal(mono | BoulderHoldType.Jug, await StoredAsync(h, boulder.Id));
+    }
+
     private static ReviseBoulderRequest Queued(List<string?> names, int? known) => new()
     {
         Name = "B",

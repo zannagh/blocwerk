@@ -138,8 +138,47 @@ public sealed class DeviceBoulderReviseTests
         Applied(await Controller(h).Revise(h.WallId, id, Json(
             $$"""{ "clientRequestId": "{{Key()}}", "holdTypes": [ "Pinch" ], "knownHoldTypes": {{mono | 127}} }""")));
         Assert.Equal(4, await HoldTypesAsync(h, id));
+    }
 
-        Refused(await Controller(h).Revise(h.WallId, id, Json($$"""{ "clientRequestId": "{{Key()}}", "holdTypes": [ "Gaston" ] }""")), 400);
+    [Fact]
+    public async Task AReviseQueuedBeforeARename_StillApplies_AndKeepsTheRenamedType()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync();
+        var mono = (await h.WallHoldTypes.AddAsync(h.WallId, "Mono")).Flag;
+        var id = BoulderId(Applied(await Controller(h).Create(h.WallId, Create(holds))));
+        Applied(await Controller(h).Revise(h.WallId, id, Json($$"""{ "clientRequestId": "{{Key()}}", "holdTypes": [ "custom-16" ] }""")));
+        await h.WallHoldTypes.RenameAsync(h.WallId, mono, "Monos");
+
+        // Queued while the app still knew it as Mono, with every type it showed as known.
+        Applied(await Controller(h).Revise(h.WallId, id, Json(
+            $$"""{ "clientRequestId": "{{Key()}}", "grade": "7A", "holdTypes": [ "Mono", "Crimp" ], "knownHoldTypes": {{(int)mono | 127}} }""")));
+        await using (var db = h.CreateContext())
+        {
+            var b = await db.Boulders.SingleAsync(x => x.Id == id);
+            Assert.Equal("7A", b.Grade);
+            Assert.Equal(mono | BoulderHoldType.Crimp, b.HoldTypes);
+        }
+
+        // By its bit the type is still named after the rename, so the app can switch it off.
+        Applied(await Controller(h).Revise(h.WallId, id, Json(
+            $$"""{ "clientRequestId": "{{Key()}}", "holdTypes": [ "Pinch" ], "knownHoldTypes": {{(int)mono | 127}} }""")));
+        Assert.Equal(4, await HoldTypesAsync(h, id));
+    }
+
+    [Fact]
+    public async Task AReusedName_IsNoProblemForAReviseThatSendsTheBit()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync();
+        var mono = (await h.WallHoldTypes.AddAsync(h.WallId, "Mono")).Flag;
+        var other = (await h.WallHoldTypes.AddAsync(h.WallId, "Gaston")).Flag;
+        var id = BoulderId(Applied(await Controller(h).Create(h.WallId, Create(holds))));
+        await h.WallHoldTypes.RenameAsync(h.WallId, mono, "Monos");
+        await h.WallHoldTypes.RenameAsync(h.WallId, other, "Mono");
+
+        Applied(await Controller(h).Revise(h.WallId, id, Json($$"""{ "clientRequestId": "{{Key()}}", "holdTypes": [ "custom-16" ] }""")));
+        Assert.Equal((int)mono, await HoldTypesAsync(h, id));
     }
 
     [Fact]
@@ -170,7 +209,7 @@ public sealed class DeviceBoulderReviseTests
     [InlineData("""{ "clientRequestId": "KEY", "grade": "6Z" }""")]
     [InlineData("""{ "clientRequestId": "KEY", "footColorOnly": "0123456789012345678901234567890123" }""")]
     [InlineData("""{ "clientRequestId": "KEY", "holds": [] }""")]
-    [InlineData("""{ "clientRequestId": "KEY", "holdTypes": [ "Nope" ] }""")]
+    [InlineData("""{ "clientRequestId": "KEY", "holdTypes": [ " " ] }""")]
     [InlineData("""{ "clientRequestId": "KEY", "holdTypes": [ "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp", "Crimp" ] }""")]
     [InlineData("""{ "clientRequestId": "KEY", "styles": 1073741824 }""")]
     [InlineData("""{ "clientRequestId": "KEY", "holds": [ { "holdId": "HOLD" }, { "holdId": "HOLD" } ] }""")]
