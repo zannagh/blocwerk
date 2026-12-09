@@ -66,14 +66,14 @@ public sealed class BoulderPageTests
     }
 
     [Fact]
-    public async Task AShareLink_ShowsNoMarks_AndLinksBackThroughItsToken()
+    public async Task AShareLink_ShowsNoMarks_AndNoBackLink()
     {
         await using var view = await ViewHarness.StartAsync(CachedDevice(Anon), $"walls/{Wall}/boulders/{Crimp}/shared/tok");
         var html = await RenderAsync(view, Crimp, "tok");
 
         Assert.DoesNotContain("boulder-status", html, StringComparison.Ordinal);
         Assert.DoesNotContain("One of your favourites", html, StringComparison.Ordinal);
-        Assert.Contains($"href=\"walls/{Wall}/shared/tok\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Back to boulder list", html, StringComparison.Ordinal);
         Assert.Contains($"/a/{PanelSha('1')}/1920?token=tok", html, StringComparison.Ordinal);
     }
 
