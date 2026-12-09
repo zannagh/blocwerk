@@ -98,22 +98,6 @@ test('back restores the list\'s scroll position', async ({ page, world }) => {
     expect(await listPage(page).evaluate(el => el.scrollTop)).toBeLessThan(top + 5);
 });
 
-test('"Back to boulder list" goes back in history instead of pushing a new entry', async ({ page, world }) => {
-    const wall = world.walls.alpha;
-    await openList(page, world, wall);
-    await listPage(page).locator('.boulder-card').first().click();
-    await expect(page.locator('.boulder-detail h1')).toBeVisible();
-    const length = await page.evaluate(() => history.length);
-
-    await page.locator('a.back-link').click();
-    await expect(page).toHaveURL(/\?view=boulders&style=all$/);
-    await expect(listPage(page).locator('.boulder-card').first()).toBeInViewport();
-    expect(await page.evaluate(() => history.length)).toBe(length);
-    // Forward is the boulder again: the link was a step back, not a new page.
-    await page.goForward();
-    await expect(page.locator('.boulder-detail h1')).toBeVisible();
-});
-
 test('swiping to the list puts ?view=boulders in the URL, so back from a boulder returns to the list', async ({ page, world }) => {
     const wall = world.walls.beta;
     await signIn(page, world.users.alice, `/walls/${wall.id}`);

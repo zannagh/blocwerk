@@ -103,9 +103,6 @@
             }
             if (url.href !== location.href) {
                 history.replaceState(history.state, '', url.href);
-                if (window.bwNav && window.bwNav.replaced) {
-                    window.bwNav.replaced();
-                }
             }
         } catch (e) {
             /* never break a swipe over the URL */

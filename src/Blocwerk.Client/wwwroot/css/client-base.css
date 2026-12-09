@@ -258,8 +258,6 @@ img.avatar { object-fit: cover; }
     .boulder-detail .boulder-view-slot { order: 3; }
     .boulder-detail .boulder-below-meta { display: block; }
     .boulder-detail .page-header { display: flex; align-items: center; gap: 4px; min-height: 44px; }
-    .boulder-detail .back-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin-left: -8px; font-size: 1.3rem; }
-    .boulder-detail .back-link-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .boulder-detail .title-row { margin: 0; flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; gap: 8px; }
     .boulder-detail .title-row h1 { font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
     .boulder-detail .title-row > :is(.draft-badge, .historic-badge, .archived-badge) { display: none; }

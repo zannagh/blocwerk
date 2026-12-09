@@ -73,7 +73,7 @@ test('phone: Favorites opens the favourites, a boulder backs into them, reload k
 
     await rows(list).filter({ hasText: 'Fav one' }).click();
     await expect(page).toHaveURL(/\/boulders\/.*mine=favorites/);
-    await page.locator('.back-link').click();
+    await page.goBack();
     await expect(page).toHaveURL(/mine=favorites/);
     await expect(rows(list)).toHaveCount(2);
     await page.reload();
@@ -92,7 +92,7 @@ test('phone: My projects opens the projects, and back returns to the landing', a
     await expect(list.locator('[data-browse-current]')).toContainText('My projects');
     await rows(list).filter({ hasText: 'Plain two' }).click();
     await expect(page).toHaveURL(/\/boulders\/.*mine=projects/);
-    await page.locator('.back-link').click();
+    await page.goBack();
     await expect(page).toHaveURL(/mine=projects/);
     await expect(rows(list)).toHaveCount(3);
     await list.locator('[data-browse-back]').click();
