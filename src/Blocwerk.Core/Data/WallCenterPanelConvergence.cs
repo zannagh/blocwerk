@@ -6,12 +6,9 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Data;
 
 /// <summary>
-/// Converges every wall onto the big-wall model: a wall with a live <see cref="Wall.Photo"/> gets a
-/// center <see cref="WallPanel"/> at (0,0) mirroring that photo, its current-generation unassigned
-/// holds are re-parented onto it, and <see cref="Wall.UsesMultipleImages"/> is set true for every
-/// wall that has any panel. This is the idempotent, one-way replacement for the removed
-/// <c>EnableMultiImageAsync</c> toggle. Also reconciles the asymmetric states the old toggle left
-/// behind (panels present but the flag off; the flag on but no center panel yet).
+/// Converges every wall onto the panel model: a wall with a live <see cref="Wall.Photo"/> gets a
+/// center <see cref="WallPanel"/> at (0,0) mirroring that photo and its current-generation unassigned
+/// holds are re-parented onto it. This also seeds the center panel of a wall that has side panels but none yet.
 /// </summary>
 /// <remarks>
 /// Runs on every start like the other backfills and no-ops once converged (it only writes when a
@@ -127,14 +124,6 @@ public static class WallCenterPanelConvergence
             }
 
             hasCenter = true;
-            changed = true;
-        }
-
-        // Every wall that now has a panel is a big wall; walls with neither photo nor panels stay as a
-        // 0-panel upload-prompt wall and keep whatever the flag was.
-        if ((hasCenter || panels.Count > 0) && !wall.UsesMultipleImages)
-        {
-            wall.UsesMultipleImages = true;
             changed = true;
         }
 

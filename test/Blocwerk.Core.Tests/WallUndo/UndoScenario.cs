@@ -115,7 +115,7 @@ internal sealed class UndoScenario : IDisposable
     {
         await using var db = H.CreateContext();
         db.Users.Add(H.Owner);
-        var wall = new Wall { Name = "Attic", OwnerId = H.Owner.Id, CurrentGeneration = 2, Photo = [1, 2, 3], PhotoContentType = "image/jpeg", UsesMultipleImages = true };
+        var wall = new Wall { Name = "Attic", OwnerId = H.Owner.Id, CurrentGeneration = 2, Photo = [1, 2, 3], PhotoContentType = "image/jpeg" };
         db.Walls.Add(wall);
         db.WallMembers.Add(new WallMember { WallId = wall.Id, UserId = H.Owner.Id, Role = WallRole.Admin });
         var centre = new WallPanel { WallId = wall.Id, Photo = [1, 2, 3], PhotoContentType = "image/jpeg", Generation = 2, CreatedAt = DateTimeOffset.UtcNow.AddDays(-100) };

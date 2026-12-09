@@ -41,7 +41,6 @@ public static class WallQueryExtensions
             CreatedAt = w.CreatedAt,
             LastResetAt = w.LastResetAt,
             CurrentGeneration = w.CurrentGeneration,
-            UsesMultipleImages = w.UsesMultipleImages,
             UnderMaintenance = w.UnderMaintenance,
             MaintenanceByUserId = w.MaintenanceByUserId,
             AllowAnonymousKioskSetting = w.AllowAnonymousKioskSetting,

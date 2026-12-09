@@ -71,16 +71,6 @@ public class Wall
     public int CurrentGeneration { get; set; }
 
     /// <summary>
-    /// DEPRECATED — effectively always <c>true</c>. Every wall is now a "big wall" made of one or more
-    /// images on a grid (see <see cref="Panels"/>), with a center (0,0) panel seeded from
-    /// <see cref="Photo"/> by the upload path and the startup converge
-    /// (<c>WallCenterPanelConvergence</c>). The single-image branch has been removed and no code should
-    /// branch on this flag; it is kept only so the column can be dropped in a later, separately-tested
-    /// migration. The one remaining writer converges it to <c>true</c>.
-    /// </summary>
-    public bool UsesMultipleImages { get; set; }
-
-    /// <summary>
     /// When true the wall is in "update mode": everyone except the admin who enabled it (see
     /// <see cref="MaintenanceByUserId"/>) sees a "this wall is currently being updated" notice
     /// instead of the wall, so an in-progress re-shoot/update is hidden from members until done.
@@ -176,19 +166,6 @@ public class Wall
     public double? MarkerSizeMm { get; set; }
 
     /// <summary>
-    /// The former "3D scan updates" setting. No longer read: every wall takes iPhone scans, and the companion app's
-    /// scan-mode route always answers <see cref="WallUpdateMode.Scan"/>. Kept as stored (no migration before the replay); a
-    /// later step drops it.
-    /// </summary>
-    public WallUpdateMode UpdateMode { get; set; }
-
-    /// <summary>
-    /// The iPhone scan (a <see cref="WallCapture"/> in mode <see cref="WallCaptureGeometryMode.Device"/>) the wall was
-    /// last moved onto; nothing sets it today. It no longer ties the wall to scans: the former setting it locked is gone.
-    /// </summary>
-    public Guid? ActiveScanCaptureId { get; set; }
-
-    /// <summary>
     /// "Volumes on this wall have flat sides" (default off): newly detected volumes get flat faces automatically when
     /// they fit well (<see cref="WallVolume.HasFlatSides"/>); each volume can still be switched back.
     /// </summary>
@@ -232,8 +209,8 @@ public class Wall
     public ICollection<WallSegment> Segments { get; set; } = [];
 
     /// <summary>
-    /// The images making up a big wall (see <see cref="UsesMultipleImages"/>). Empty on a
-    /// normal single-image wall.
+    /// The images making up the wall. Empty on a
+    /// wall without a photo yet.
     /// </summary>
     public ICollection<WallPanel> Panels { get; set; } = [];
 }

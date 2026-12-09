@@ -28,8 +28,6 @@ public class WallUpdateModeTests
         Assert.Equal(new WallUpdateModeView(WallUpdateMode.Scan, CanSwitchToPanels: true), await s.Modes.GetAsync(h.WallId));
         Assert.Equal(WallUpdateModeService.Always, await s.Modes.SetAsync(h.WallId, WallUpdateMode.Scan));
         Assert.Equal(WallUpdateModeService.Always, await s.Modes.SetAsync(h.WallId, WallUpdateMode.Panels));
-        await using var db = h.CreateContext();
-        Assert.Equal(WallUpdateMode.Panels, (await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == h.WallId)).UpdateMode);
     }
 
     [Theory]
@@ -56,22 +54,5 @@ public class WallUpdateModeTests
         using var s = new ScanScenario(h, kiosk);
 
         await Assert.ThrowsAsync<KioskRestrictedException>(() => s.Modes.SetAsync(h.WallId, WallUpdateMode.Scan));
-    }
-
-    [Fact]
-    public async Task AWallWithAnAppliedScan_IsNotTiedToIt()
-    {
-        using var h = new WallTestHarness();
-        using var s = new ScanScenario(h);
-        await s.SeedScanWallAsync();
-        await using (var db = h.CreateContext())
-        {
-            var wall = await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == h.WallId);
-            wall.ActiveScanCaptureId = Guid.NewGuid();
-            await db.SaveChangesAsync();
-        }
-
-        Assert.Equal(WallUpdateModeService.Always, await s.Modes.GetAsync(h.WallId));
-        Assert.Equal(WallUpdateModeService.Always, await s.Modes.SetAsync(h.WallId, WallUpdateMode.Panels));
     }
 }

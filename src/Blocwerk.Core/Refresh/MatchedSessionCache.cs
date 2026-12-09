@@ -102,9 +102,9 @@ public sealed class MatchedSessionCache
     {
         var text = new StringBuilder();
         var wall = await db.Walls.AsNoTracking().IgnoreQueryFilters().Where(w => w.Id == wallId)
-            .Select(w => new { w.CurrentGeneration, w.UsesMultipleImages })
+            .Select(w => new { w.CurrentGeneration })
             .FirstOrDefaultAsync();
-        text.Append(CultureInfo.InvariantCulture, $"w:{wall?.CurrentGeneration}:{wall?.UsesMultipleImages}\n");
+        text.Append(CultureInfo.InvariantCulture, $"w:{wall?.CurrentGeneration}\n");
         var session = await WallUpdateSessions.FindOpenAsync(db, wallId);
         var carry = string.Join(',', (session?.UnalignedCarryPanelIds ?? []).Order());
         var overlap = string.Join(',', (session?.UnalignedOverlapPanelIds ?? []).Order());
