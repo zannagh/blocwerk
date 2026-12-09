@@ -7,11 +7,11 @@
    a card page is two columns (seven hold types, ten styles). *@
 @if (Browse.Level != BoulderBrowseLevel.Landing)
 {
-    var (label, icon) = BrowseIcons.Describe(Browse, Styles);
+    var (label, icon) = BrowseIcons.Describe(Browse, Styles, HoldTypes);
     <BrowseBar BackHref="@HrefFor(Browse.Up)" BackLabel="@Browse.UpLabel" Label="@label" Icon="@icon" />
 }
 <nav class="style-cards@(Browse.Level == BoulderBrowseLevel.Landing ? " browse-landing" : string.Empty)"
-     aria-label="@BrowseIcons.Describe(Browse, Styles).Label" data-browse-level="@Browse.Level.ToString().ToLowerInvariant()">
+     aria-label="@BrowseIcons.Describe(Browse, Styles, HoldTypes).Label" data-browse-level="@Browse.Level.ToString().ToLowerInvariant()">
     @foreach (var card in cards)
     {
         // An empty card is the same element without its href: greyed out, no link, not in the tab order.
@@ -34,6 +34,9 @@
 
     /// <summary>Gets or sets the wall's styles.</summary>
     [Parameter] public BoulderStyleCatalog Styles { get; set; } = BoulderStyleCatalog.BuiltIn;
+
+    /// <summary>Gets or sets the wall's hold types.</summary>
+    [Parameter] public BoulderHoldTypeCatalog HoldTypes { get; set; } = BoulderHoldTypeCatalog.BuiltIn;
 
     /// <summary>Gets or sets the list's rows (families), as the list shows them before any filter.</summary>
     [Parameter, EditorRequired] public IReadOnlyCollection<BoulderFamilyRow> Rows { get; set; } = [];
@@ -82,9 +85,10 @@
 
     private List<BrowseCard> HoldTypeCards()
     {
-        var counts = BoulderHoldTypes.CountBy(Rows.Select(r => r.HoldTypes));
-        return BoulderHoldTypes.Definitions
-            .Select(d => new BrowseCard(d.Slug, d.Label, d.Icon, counts[d.Value], HrefFor(new BoulderBrowse(BoulderBrowseLevel.List, HoldType: d.Value)), Description: d.Description))
+        var counts = HoldTypes.CountBy(Rows.Select(r => r.HoldTypes));
+        return HoldTypes.Offered()
+            .Select(d => new BrowseCard(BoulderHoldTypes.Slug(d.Value), d.Label, d.Icon, counts[d.Value],
+                HrefFor(new BoulderBrowse(BoulderBrowseLevel.List, HoldType: d.Value)), Description: d.Description))
             .ToList();
     }
 

@@ -118,8 +118,17 @@ public sealed class ReviseBoulderRequest
     /// </summary>
     public string? HoldType { get; set; }
 
-    /// <summary>The hold types by name; absent leaves them as stored, an empty list clears them (<c>BoulderHoldTypeChange.FromNames</c>).</summary>
+    /// <summary>
+    /// The hold types by name, the wall's own included; absent leaves them as stored, an empty list clears them
+    /// (<c>BoulderHoldTypeChange.FromNames</c>).
+    /// </summary>
     public List<string?>? HoldTypes { get; set; }
+
+    /// <summary>
+    /// Every hold-type flag the form could switch off; a stored type outside it is kept. Absent (a form queued earlier)
+    /// means the seven built-in types (flags 1 to 64).
+    /// </summary>
+    public int? KnownHoldTypes { get; set; }
 
     /// <summary>The boulder's holds; null (a metadata-only save) leaves the stored holds and the review state alone.</summary>
     public List<BoulderHoldDto>? Holds { get; set; } = [];

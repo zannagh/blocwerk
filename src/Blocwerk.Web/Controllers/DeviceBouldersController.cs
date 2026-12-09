@@ -47,12 +47,18 @@ public sealed class DeviceBouldersController : ControllerBase
     private readonly IBoulderService boulders;
     private readonly ICurrentUserService currentUser;
     private readonly DeviceWriteReceiptService receipts;
+    private readonly IWallHoldTypeService wallHoldTypes;
 
-    public DeviceBouldersController(IBoulderService boulders, ICurrentUserService currentUser, DeviceWriteReceiptService receipts)
+    public DeviceBouldersController(
+        IBoulderService boulders,
+        ICurrentUserService currentUser,
+        DeviceWriteReceiptService receipts,
+        IWallHoldTypeService wallHoldTypes)
     {
         this.boulders = boulders;
         this.currentUser = currentUser;
         this.receipts = receipts;
+        this.wallHoldTypes = wallHoldTypes;
     }
 
     /// <summary>Creates a boulder on the wall; with <c>variantOfBoulderId</c>, a variant of that boulder.</summary>
@@ -109,6 +115,12 @@ public sealed class DeviceBouldersController : ControllerBase
             return DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, "Boulder not found");
         }
 
+        var holdTypes = request.HoldTypes is null ? BoulderHoldTypeCatalog.BuiltIn : await wallHoldTypes.GetCatalogAsync(wallId);
+        if (DeviceBoulderRequestCheck.HoldTypeNamesError(request.HoldTypes, holdTypes) is { } unknown)
+        {
+            return OfflineActionRunner.Permanent(unknown);
+        }
+
         return await RunAsync(request.ClientRequestId, ReviseKind, boulderId, () => boulders.ReviseBoulderAsync(
             boulderId,
             HoldsFor(request.Holds, current),
@@ -123,7 +135,7 @@ public sealed class DeviceBouldersController : ControllerBase
             request.Styles is { } styles
                 ? BoulderStyles.KeepUnknown((BoulderStyle)styles, (BoulderStyle?)request.KnownStyles, current.Styles)
                 : null,
-            BoulderHoldTypeChange.FromNames(request.HoldTypes)));
+            BoulderHoldTypeChange.FromNames(request.HoldTypes, holdTypes, (BoulderHoldType?)request.KnownHoldTypes)));
     }
 
     // The holds to save: the ones sent, else none for a live boulder (a metadata-only save keeps them and its review

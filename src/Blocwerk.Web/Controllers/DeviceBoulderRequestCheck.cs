@@ -65,6 +65,13 @@ internal static class DeviceBoulderRequestCheck
             ?? HoldTypesError(request.HoldTypes);
     }
 
+    /// <summary>The first hold-type name the wall does not know, as a refusal, or null.</summary>
+    /// <param name="names">The request's <c>holdTypes</c>, or null.</param>
+    /// <param name="catalog">The wall's hold types.</param>
+    /// <returns>The message, or null.</returns>
+    public static string? HoldTypeNamesError(List<string?>? names, BoulderHoldTypeCatalog catalog) =>
+        names?.FirstOrDefault(n => catalog.FromName(n) is null) is { } unknown ? $"Unknown hold type '{unknown}'." : null;
+
     private static string? KeyError(Guid? key) => key switch
     {
         null => ClientRequestIdRequired,
@@ -126,6 +133,7 @@ internal static class DeviceBoulderRequestCheck
         return setters.Distinct().Count() != setters.Count ? "Each setter may be listed once." : null;
     }
 
+    // The wall's own names are checked once the wall is known (HoldTypeNamesError).
     private static string? HoldTypesError(List<string?>? names)
     {
         if (names is null)
@@ -133,13 +141,12 @@ internal static class DeviceBoulderRequestCheck
             return null;
         }
 
-        if (names.Count > BoulderHoldTypes.All.Count)
+        var most = BoulderHoldTypes.All.Count + BoulderHoldTypes.MaxCustom;
+        if (names.Count > most)
         {
-            return $"A boulder can have at most {BoulderHoldTypes.All.Count} hold types.";
+            return $"A boulder can have at most {most} hold types.";
         }
 
-        return names.FirstOrDefault(n => string.IsNullOrWhiteSpace(n) || BoulderHoldTypes.FromSlug(n) is null) is { } unknown
-            ? $"Unknown hold type '{unknown}'."
-            : null;
+        return names.FirstOrDefault(n => string.IsNullOrWhiteSpace(n)) is { } blank ? $"Unknown hold type '{blank}'." : null;
     }
 }

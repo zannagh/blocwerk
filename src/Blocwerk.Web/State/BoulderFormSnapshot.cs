@@ -23,7 +23,8 @@ public sealed record BoulderFormSnapshot(
     string? CustomRule = null,
     int? Styles = null,
     string? HoldType = null,
-    List<string?>? HoldTypes = null)
+    List<string?>? HoldTypes = null,
+    int? KnownHoldTypes = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

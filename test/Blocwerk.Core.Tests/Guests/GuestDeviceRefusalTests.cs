@@ -31,7 +31,7 @@ public sealed class GuestDeviceRefusalTests
         boulders.GetBoulderAsync(s.BoulderId).Returns(new Boulder { Id = s.BoulderId, WallId = h.WallId, Name = "B" });
         boulders.ReviseBoulderAsync(default, default, default!).ThrowsAsyncForAnyArgs(new GuestReadOnlyException());
         h.ActingUser = s.Guest;
-        var controller = new DeviceBouldersController(boulders, h.CurrentUser, Receipts(h)) { ControllerContext = Context() };
+        var controller = new DeviceBouldersController(boulders, h.CurrentUser, Receipts(h), h.WallHoldTypes) { ControllerContext = Context() };
 
         var answer = await controller.Revise(h.WallId, s.BoulderId, new DeviceReviseBoulderRequest { ClientRequestId = Guid.NewGuid() });
 

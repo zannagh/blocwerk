@@ -20,11 +20,17 @@ public static class BoulderList
     /// <param name="filter">The filter.</param>
     /// <param name="holds">The holds document, for the boulders' hold types; null when the device does not hold it.</param>
     /// <param name="styles">The wall's styles (<see cref="DocumentStyles"/>); null for the built-in ones.</param>
+    /// <param name="holdTypes">The wall's hold types (<see cref="DocumentHoldTypes.Catalog"/>); null for the built-in ones.</param>
     /// <returns>Both lists.</returns>
     public static (IReadOnlyList<BouldersDocumentBoulder> Active, IReadOnlyList<BouldersDocumentBoulder> Archived) Apply(
-        IReadOnlyList<BouldersDocumentBoulder> boulders, MineMarks mine, BoulderFilter filter, HoldsDocument? holds = null, BoulderStyleCatalog? styles = null)
+        IReadOnlyList<BouldersDocumentBoulder> boulders,
+        MineMarks mine,
+        BoulderFilter filter,
+        HoldsDocument? holds = null,
+        BoulderStyleCatalog? styles = null,
+        BoulderHoldTypeCatalog? holdTypes = null)
     {
-        var families = Families(boulders, holds, styles);
+        var families = Families(boulders, holds, styles, holdTypes);
         var active = Sort(Filter(Visible(boulders), mine, filter, families), mine, filter.Sort, families)
             .OrderBy(b => b.IsHistoric)
             .ToList();
@@ -87,14 +93,18 @@ public static class BoulderList
     /// <param name="boulders">The boulders the class may see.</param>
     /// <param name="holds">The holds document, for the boulders' hold types; null when the device does not hold it.</param>
     /// <param name="styles">The wall's styles (<see cref="DocumentStyles"/>); null for the built-in ones.</param>
+    /// <param name="holdTypes">The wall's hold types (<see cref="DocumentHoldTypes.Catalog"/>); null for the built-in ones.</param>
     /// <returns>Each listed boulder's family.</returns>
     public static IReadOnlyDictionary<Guid, BoulderFamilyRow> Families(
-        IReadOnlyList<BouldersDocumentBoulder> boulders, HoldsDocument? holds = null, BoulderStyleCatalog? styles = null)
+        IReadOnlyList<BouldersDocumentBoulder> boulders,
+        HoldsDocument? holds = null,
+        BoulderStyleCatalog? styles = null,
+        BoulderHoldTypeCatalog? holdTypes = null)
     {
         var byId = DocumentHoldTypes.Index(holds);
         return BoulderFamilies.Rows(boulders.Select(b => new BoulderFamilyMember(
             b.Id, b.ParentBoulderId, b.Name, b.Grade, b.Draft == true, b.IsArchived, (styles ?? BoulderStyleCatalog.BuiltIn).FromNames(b.Styles), b.IsHistoric,
-            DocumentHoldTypes.Of(b, byId)?.Types ?? BoulderHoldType.None)));
+            DocumentHoldTypes.Of(b, byId, holdTypes)?.Types ?? BoulderHoldType.None)));
     }
 
     private static IEnumerable<BouldersDocumentBoulder> Filter(

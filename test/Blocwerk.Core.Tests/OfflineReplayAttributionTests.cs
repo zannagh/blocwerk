@@ -204,7 +204,7 @@ public class OfflineReplayAttributionTests
     public async Task BoulderCreate_StampedForAnotherUser_IsRefusedAndNothingIsWritten()
     {
         var boulderService = Substitute.For<IBoulderService>();
-        var controller = new OfflineBouldersController(boulderService, SignedInAs(Guid.NewGuid()));
+        var controller = new OfflineBouldersController(boulderService, SignedInAs(Guid.NewGuid()), Substitute.For<IWallHoldTypeService>());
 
         var result = await controller.Create(new CreateBoulderRequest
         {
@@ -222,7 +222,7 @@ public class OfflineReplayAttributionTests
     public async Task BoulderRevise_StampedForAnotherUser_IsRefusedAndNothingIsWritten()
     {
         var boulderService = Substitute.For<IBoulderService>();
-        var controller = new OfflineBouldersController(boulderService, SignedInAs(Guid.NewGuid()));
+        var controller = new OfflineBouldersController(boulderService, SignedInAs(Guid.NewGuid()), Substitute.For<IWallHoldTypeService>());
 
         var result = await controller.Revise(Guid.NewGuid(), new ReviseBoulderRequest
         {

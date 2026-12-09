@@ -6,6 +6,7 @@
 @inject IAssetHashReader AssetHashes
 @inject IBoulderService BoulderService
 @inject IWallStyleService WallStyles
+@inject IWallHoldTypeService WallHoldTypes
 @inject ICurrentUserService CurrentUserService
 @inject NavigationManager Navigation
 @inject CircuitEditActivity EditActivity
@@ -169,7 +170,7 @@
             <summary class="settings-card-summary"><h2>Hold types</h2></summary>
             <div class="settings-card-body">
                 @* None set, the boulder's holds decide (shown on the boulder page as "from holds"). *@
-                <HoldTypeChips @bind-Value="_holdTypes" />
+                <HoldTypeChips @bind-Value="_holdTypes" Types="_holdTypeCatalog" />
             </div>
         </details>
 
@@ -255,6 +256,7 @@
     private BoulderStyle _styles;
     private Blocwerk.Core.Helpers.BoulderStyleCatalog _styleCatalog = Blocwerk.Core.Helpers.BoulderStyleCatalog.BuiltIn;
     private BoulderHoldType _holdTypes;
+    private Blocwerk.Core.Helpers.BoulderHoldTypeCatalog _holdTypeCatalog = Blocwerk.Core.Helpers.BoulderHoldTypeCatalog.BuiltIn;
     // The current user's preferred grade scale, seeded into the GradePicker so the grade input opens
     // on Fontainebleau or V-Scale to match their profile setting.
     private bool _preferFont = true;
@@ -314,6 +316,10 @@
     private BoulderStyle KnownStyles => _styleCatalog.Offered(_boulder?.Styles ?? BoulderStyle.None)
         .Aggregate(BoulderStyle.None, (known, d) => known | d.Value);
 
+    // The hold-type chips this form showed for the boulder as loaded; a save keeps any other stored type.
+    private BoulderHoldType KnownHoldTypes => _holdTypeCatalog.Offered(_boulder?.HoldTypes ?? BoulderHoldType.None)
+        .Aggregate(BoulderHoldType.None, (known, d) => known | d.Value);
+
     /// <summary>The whole revise form as the JSON the offline queue replays. See offline-boulder.js.</summary>
     private string SnapshotJson => System.Text.Json.JsonSerializer.Serialize(new
     {
@@ -332,8 +338,10 @@
         holds = ReplaceHolds ? _selectedHolds.Select(h => new { holdId = h.HoldId, type = (int)h.Type, usage = (int)h.Usage }) : null,
         styles = (int)_styles,
         knownStyles = (int)KnownStyles,
-        // The types' names; an empty list clears them (the holds decide again), a missing value would leave them as stored.
-        holdTypes = BoulderHoldTypeChange.ToNames(_holdTypes),
+        // The types' names (a wall's own by its slug, which survives a rename); an empty list clears them (the holds decide
+        // again), a missing value would leave them as stored.
+        holdTypes = _holdTypeCatalog.ToKeys(_holdTypes),
+        knownHoldTypes = (int)KnownHoldTypes,
         setters = _selectedSetters.ToList(),
     });
 
@@ -401,6 +409,7 @@
         }
 
         _styleCatalog = await WallStyles.GetCatalogAsync(_boulder.WallId);
+        _holdTypeCatalog = await WallHoldTypes.GetCatalogAsync(_boulder.WallId);
 
         // [Authorize] proves the cookie is intact, not that the account behind it still exists: an
         // account merged away (or deleted) on another device leaves this tab holding a valid cookie
@@ -605,7 +614,7 @@
                 _selectedSetters.ToList(),
                 _customRule ?? string.Empty,
                 _styles,
-                new BoulderHoldTypeChange(_holdTypes));
+                new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes));
 
             // Opened as a review and saved without touching the holds: the holds stay as stored (one may map to no
             // current hold), and the review is signed off on its own.

@@ -1712,7 +1712,7 @@
             ]
           },
           "holdTypes": {
-            "description": "The hold types by name; an empty list clears them.",
+            "description": "The hold types by name: the built-in ones and the wall's own (the boulders document's `wallHoldTypes`). An empty\nlist clears them.",
             "items": {
               "type": "string"
             },
@@ -1735,6 +1735,16 @@
             "type": [
               "null",
               "boolean"
+            ]
+          },
+          "knownHoldTypes": {
+            "description": "Every hold-type flag the sender can show and switch off. A stored type outside it is kept whatever\n`holdTypes` says; left out, it means the seven built-in types (flags 1 to 64).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
             ]
           },
           "knownStyles": {

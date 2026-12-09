@@ -122,6 +122,27 @@ public sealed class DeviceBoulderReviseTests
     }
 
     [Fact]
+    public async Task TheWallsOwnHoldType_IsSetByName_AndASaveFromAnOlderAppKeepsIt()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync();
+        var mono = (int)(await h.WallHoldTypes.AddAsync(h.WallId, "Mono")).Flag;
+        var id = BoulderId(Applied(await Controller(h).Create(h.WallId, Create(holds))));
+
+        Applied(await Controller(h).Revise(h.WallId, id, Json($$"""{ "clientRequestId": "{{Key()}}", "holdTypes": [ "mono", "Crimp" ] }""")));
+        Assert.Equal(mono | 2, await HoldTypesAsync(h, id));
+
+        Applied(await Controller(h).Revise(h.WallId, id, Json($$"""{ "clientRequestId": "{{Key()}}", "holdTypes": [ "Pinch" ] }""")));
+        Assert.Equal(mono | 4, await HoldTypesAsync(h, id));
+
+        Applied(await Controller(h).Revise(h.WallId, id, Json(
+            $$"""{ "clientRequestId": "{{Key()}}", "holdTypes": [ "Pinch" ], "knownHoldTypes": {{mono | 127}} }""")));
+        Assert.Equal(4, await HoldTypesAsync(h, id));
+
+        Refused(await Controller(h).Revise(h.WallId, id, Json($$"""{ "clientRequestId": "{{Key()}}", "holdTypes": [ "Gaston" ] }""")), 400);
+    }
+
+    [Fact]
     public async Task TheCreator_Revises_AnotherMemberCannot_AndAnOldRetryNeverRollsBack()
     {
         using var h = new WallTestHarness();
@@ -161,5 +182,11 @@ public sealed class DeviceBoulderReviseTests
 
         var body = Json(json.Replace("KEY", Key()).Replace("HOLD", holds[0].Id.ToString()));
         Refused(await Controller(h).Revise(h.WallId, id, body), 400);
+    }
+
+    private static async Task<int> HoldTypesAsync(WallTestHarness h, Guid id)
+    {
+        await using var db = h.CreateContext();
+        return (int)(await db.Boulders.SingleAsync(x => x.Id == id)).HoldTypes;
     }
 }

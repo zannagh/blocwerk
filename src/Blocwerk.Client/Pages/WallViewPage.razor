@@ -83,7 +83,7 @@ else
                             <h2>Boulders<span class="list-count">@browseRows.Count</span></h2>
                         </div>
                     </div>
-                    <BoulderBrowser Browse="Browsing" Rows="browseRows" HrefFor="BrowseHref" MineCounts="mineCounts" Styles="styles" />
+                    <BoulderBrowser Browse="Browsing" Rows="browseRows" HrefFor="BrowseHref" MineCounts="mineCounts" Styles="styles" HoldTypes="holdTypes" />
                 }
                 else
                 {
@@ -93,7 +93,7 @@ else
                     <div class="section-header">
                         <h2>Boulders<span class="list-count">@active.Count</span></h2>
                     </div>
-                    @{ var (browseLabel, browseIcon) = BrowseIcons.Describe(Browsing, styles); }
+                    @{ var (browseLabel, browseIcon) = BrowseIcons.Describe(Browsing, styles, holdTypes); }
                     <BrowseBar BackHref="@BrowseHref(Browsing.Up)" BackLabel="@Browsing.UpLabel" Label="@browseLabel" Icon="@browseIcon" />
                     @if (boulders.Count > 0)
                     {
@@ -151,6 +151,7 @@ else
     private IReadOnlyList<BoulderFamilyRow> browseRows = [];
     private IReadOnlyDictionary<BoulderMine, int>? mineCounts;
     private Blocwerk.Core.Helpers.BoulderStyleCatalog styles = Blocwerk.Core.Helpers.BoulderStyleCatalog.BuiltIn;
+    private Blocwerk.Core.Helpers.BoulderHoldTypeCatalog holdTypes = Blocwerk.Core.Helpers.BoulderHoldTypeCatalog.BuiltIn;
 
     /// <summary>Gets or sets the <c>?browse=</c> value: <c>holds</c> or <c>styles</c> for a card page.</summary>
     [SupplyParameterFromQuery(Name = BoulderBrowse.BrowseKey)]
@@ -186,7 +187,7 @@ else
     {
         if (Wall is not null)
         {
-            (active, archived) = BoulderList.Apply(boulders, Wall.Mine, ListFilter, Wall.Holds, styles);
+            (active, archived) = BoulderList.Apply(boulders, Wall.Mine, ListFilter, Wall.Holds, styles, holdTypes);
         }
     }
 
@@ -219,12 +220,13 @@ else
             holdCount = Wall.Holds?.Holds.Count(h => !h.Kept) ?? 0;
             boulders = ClassBoulders.Of(Wall);
             styles = DocumentStyles.Of(Wall.Boulders);
-            families = BoulderList.Families(boulders, Wall.Holds, styles);
+            holdTypes = DocumentHoldTypes.Catalog(Wall.Boulders);
+            families = BoulderList.Families(boulders, Wall.Holds, styles, holdTypes);
             browseRows = BoulderList.Visible(boulders).Select(b => families[b.Id]).ToList();
             mineCounts = HasOwnLists ? BoulderList.MineCounts(boulders, Wall.Mine, families) : null;
         }
 
-        (active, archived) = BoulderList.Apply(boulders, Wall.Mine, ListFilter, Wall.Holds, styles);
+        (active, archived) = BoulderList.Apply(boulders, Wall.Mine, ListFilter, Wall.Holds, styles, holdTypes);
     }
 
     private void OnFilterChanged(BoulderFilter next)

@@ -2,15 +2,17 @@
 @using Blocwerk.Core.Enums
 @using Blocwerk.Core.Helpers
 @inject IBoulderService BoulderService
+@inject IWallHoldTypeService WallHoldTypes
 @inject ILogger<BoulderHoldTypePanel> Logger
 @* A boulder's hold types on its page. Everybody sees the types the browser files it under, marked "from holds" when the
    holds suggest one; whoever may edit the boulder (CanEdit, the rule the service enforces) gets the grips and hooks as
-   chips that toggle and save on the tap. With none chosen the holds decide again. *@
+   chips that toggle and save on the tap, the wall's own types after the built-in ones. With none chosen the holds decide
+   again. *@
 @if (CanEdit)
 {
     <div class="boulder-styles editable" data-hold-type-panel>
         <span class="boulder-styles-label">Hold types</span>
-        <HoldTypeChips Value="value" ValueChanged="SetAsync" Inferred="inferred" Disabled="saving" />
+        <HoldTypeChips Value="value" ValueChanged="SetAsync" Inferred="inferred" Disabled="saving" Types="catalog" />
         @if (value == BoulderHoldType.None)
         {
             <p class="boulder-hold-type-note">@(inferred is { } type ? $"{BoulderHoldTypes.Label(type)} · from holds. Tap types to set them." : "None yet. Tap types to set them.")</p>
@@ -24,7 +26,7 @@
 else if (BoulderHoldTypes.Effective(value, gripped) is { } effective)
 {
     <div class="boulder-styles" data-hold-type-panel>
-        <HoldTypeBadge Value="effective" />
+        <HoldTypeBadge Value="effective" Catalog="catalog" />
     </div>
 }
 
@@ -35,13 +37,15 @@ else if (BoulderHoldTypes.Effective(value, gripped) is { } effective)
     /// <summary>Gets or sets a value indicating whether the viewer may edit the boulder (creator, setter, wall admin).</summary>
     [Parameter] public bool CanEdit { get; set; }
 
+    private BoulderHoldTypeCatalog catalog = BoulderHoldTypeCatalog.BuiltIn;
+    private Guid catalogWallId;
     private BoulderHoldType value;
     private BoulderHoldType? inferred;
     private List<HoldHandType?> gripped = [];
     private bool saving;
     private string? error;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         gripped = Boulder.BoulderHolds
             .Where(bh => bh.Hold is not null && BoulderHoldTypes.IsGripped(bh.Hold.Category, bh.Usage))
@@ -51,6 +55,12 @@ else if (BoulderHoldTypes.Effective(value, gripped) is { } effective)
         if (!saving)
         {
             value = Boulder.HoldTypes;
+        }
+
+        if (catalogWallId != Boulder.WallId)
+        {
+            catalogWallId = Boulder.WallId;
+            catalog = await WallHoldTypes.GetCatalogAsync(catalogWallId);
         }
     }
 

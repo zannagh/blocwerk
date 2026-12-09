@@ -2,14 +2,14 @@
 @using Blocwerk.Core.Helpers
 @* Picking a boulder's prominent hold types: any of the grips and hooks, toggled like the styles; none leaves it to the
    holds. The grip the holds suggest (Inferred), while nothing is chosen, is outlined so people see what the browser
-   files the boulder under. *@
+   files the boulder under. A wall's own types follow the built-in ones; a hidden one is offered only while the value has it. *@
 <div class="style-picker" role="group" aria-label="Hold types">
-    @foreach (var def in BoulderHoldTypes.Definitions)
+    @foreach (var def in Types.Offered(Value))
     {
         var on = Value.HasFlag(def.Value);
         var hint = Value == BoulderHoldType.None && Inferred == def.Value;
         <button type="button" class="@("style-pick" + (on ? " on" : string.Empty) + (hint ? " inferred" : string.Empty))"
-                aria-pressed="@(on ? "true" : "false")" data-hold-type="@def.Slug" title="@def.Description" disabled="@Disabled"
+                aria-pressed="@(on ? "true" : "false")" data-hold-type="@BoulderHoldTypes.Slug(def.Value)" title="@def.Description" disabled="@Disabled"
                 @onclick="() => ValueChanged.InvokeAsync(Value ^ def.Value)">
             <BrowseIcon Markup="@def.Icon" Size="15" /><span>@def.Label</span>
         </button>
@@ -17,6 +17,9 @@
 </div>
 
 @code {
+    /// <summary>Gets or sets the wall's hold types; the built-in ones by default.</summary>
+    [Parameter] public BoulderHoldTypeCatalog Types { get; set; } = BoulderHoldTypeCatalog.BuiltIn;
+
     /// <summary>Gets or sets the types set on the boulder.</summary>
     [Parameter] public BoulderHoldType Value { get; set; }
 
