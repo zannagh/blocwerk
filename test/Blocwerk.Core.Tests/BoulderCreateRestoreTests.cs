@@ -14,7 +14,10 @@ namespace Blocwerk.Core.Tests;
 public class BoulderCreateRestoreTests
 {
     // Fields only Revise has: a new boulder's hold types come from its holds until somebody sets them on the boulder.
-    private static readonly string[] ReviseOnly = [nameof(BoulderFormSnapshot.HoldType), nameof(BoulderFormSnapshot.HoldTypes)];
+    private static readonly string[] ReviseOnly =
+    [
+        nameof(BoulderFormSnapshot.HoldType), nameof(BoulderFormSnapshot.HoldTypes), nameof(BoulderFormSnapshot.KnownHoldTypes),
+    ];
 
     [Fact]
     public void ApplySnapshot_RestoresEveryFieldOfTheSnapshot()

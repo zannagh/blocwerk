@@ -106,6 +106,7 @@ public partial class WallDetail
             Items = _items,
             Boulders = _boulders,
             Styles = _styleCatalog,
+            HoldTypes = _holdTypeCatalog,
             ReconciledHoldCounts = _reconciledHoldCounts,
             UsageCounts = _usageCounts,
             HoldLinks = _holdLinks,
@@ -143,6 +144,7 @@ public partial class WallDetail
         _items = page.Items;
         _boulders = page.Boulders;
         _styleCatalog = page.Styles;
+        _holdTypeCatalog = page.HoldTypes;
         _reconciledHoldCounts = page.ReconciledHoldCounts;
         _usageCounts = page.UsageCounts;
         _holdLinks = page.HoldLinks;

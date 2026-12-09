@@ -1,0 +1,21 @@
+.wall-styles-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.wall-styles-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.wall-styles-row input {
+    flex: 1;
+    min-width: 0;
+}
+
+.wall-styles-row.is-hidden input {
+    opacity: 0.55;
+}

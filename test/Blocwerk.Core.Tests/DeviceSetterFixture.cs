@@ -105,7 +105,7 @@ internal static class DeviceSetterFixture
     }
 
     private static DeviceBouldersController Controller(WallTestHarness h, IBoulderService service) =>
-        new(service, h.CurrentUser, new DeviceWriteReceiptService(h.DbContextFactory))
+        new(service, h.CurrentUser, new DeviceWriteReceiptService(h.DbContextFactory), h.WallHoldTypes)
         {
             ControllerContext = new ControllerContext
             {

@@ -52,17 +52,24 @@ internal static class BouldersDocumentBuilder
 
         var hidden = (await db.HiddenUserIds().ToListAsync(ct)).ToHashSet();
         var styles = await WallStyleQueries.CatalogAsync(db, wallId, ct);
+        var holdTypes = await WallHoldTypeQueries.CatalogAsync(db, wallId, ct);
         var documented = boulders.OrderBy(b => b.Id)
-            .Select(b => Map(b, hidden.Contains(b.CreatorId), setters.GetValueOrDefault(b.Id), stats.GetValueOrDefault(b.Id), holds[b.Id], styles))
+            .Select(b => Map(b, hidden.Contains(b.CreatorId), setters.GetValueOrDefault(b.Id), stats.GetValueOrDefault(b.Id), holds[b.Id], styles, holdTypes))
             .ToList();
         var people = boulders.Select(b => b.CreatorId).Concat(setterIds).ToHashSet();
-        var own = styles.Own.Select(s => new BouldersDocumentStyle(s.Name, (int)s.Flag, s.Hidden)).ToList();
-        return (new BouldersDocument(DataDocumentSchema.Version, wallId, documented, own.Count > 0 ? own : null), people);
+        var ownStyles = styles.Own.Select(s => new BouldersDocumentStyle(s.Name, (int)s.Flag, s.Hidden)).ToList();
+        var ownHoldTypes = holdTypes.Own.Select(t => new BouldersDocumentHoldType(t.Name, (int)t.Flag, t.Hidden)).ToList();
+        return (new BouldersDocument(
+            DataDocumentSchema.Version,
+            wallId,
+            documented,
+            ownStyles.Count > 0 ? ownStyles : null,
+            ownHoldTypes.Count > 0 ? ownHoldTypes : null), people);
     }
 
     private static BouldersDocumentBoulder Map(
         BoulderRow b, bool creatorHidden, List<string>? setterNames, BouldersDocumentStats? stats, IEnumerable<BouldersDocumentHold> holds,
-        BoulderStyleCatalog styles) => new(
+        BoulderStyleCatalog styles, BoulderHoldTypeCatalog holdTypes) => new(
         b.Id,
         b.Name,
         b.Grade,
@@ -83,6 +90,6 @@ internal static class BouldersDocumentBuilder
         styles.ToNames(b.Styles),
         b.ParentBoulderId,
         BoulderHoldTypes.FirstGrip(b.HoldTypes) is var grip && grip != BoulderHoldType.None ? BoulderHoldTypes.Label(grip) : null,
-        BoulderHoldTypes.ToNames(b.HoldTypes) is { Count: > 0 } names ? names : null,
+        holdTypes.ToNames(b.HoldTypes) is { Count: > 0 } names ? names : null,
         b.IsArchived ? b.ArchivedAt : null);
 }

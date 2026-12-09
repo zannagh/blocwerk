@@ -40,8 +40,18 @@ public sealed class DeviceReviseBoulderRequest
     /// </summary>
     public int? KnownStyles { get; set; }
 
-    /// <summary>The hold types by name; an empty list clears them.</summary>
+    /// <summary>
+    /// The hold types: a built-in one by name, a wall's own one (the boulders document's <c>wallHoldTypes</c>) by its bit,
+    /// <c>custom-16</c> for flag 65536, which still names it after a rename. An unknown value is ignored. An empty list
+    /// clears them.
+    /// </summary>
     public List<string?>? HoldTypes { get; set; }
+
+    /// <summary>
+    /// Every hold-type flag the sender can show and switch off. A stored type outside it is kept whatever
+    /// <c>holdTypes</c> says; left out, it means the seven built-in types (flags 1 to 64).
+    /// </summary>
+    public int? KnownHoldTypes { get; set; }
 
     /// <summary>The boulder's holds, replacing the stored ones; never empty.</summary>
     public List<BoulderHoldDto>? Holds { get; set; }

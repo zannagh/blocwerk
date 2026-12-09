@@ -29,6 +29,8 @@ internal sealed record WallPageSnapshot
 
     public required Blocwerk.Core.Helpers.BoulderStyleCatalog Styles { get; init; }
 
+    public required Blocwerk.Core.Helpers.BoulderHoldTypeCatalog HoldTypes { get; init; }
+
     public required Dictionary<Guid, int> ReconciledHoldCounts { get; init; }
 
     public required Dictionary<Guid, int>? UsageCounts { get; init; }

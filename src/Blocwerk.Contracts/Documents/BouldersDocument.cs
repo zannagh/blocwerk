@@ -11,5 +11,10 @@ namespace Blocwerk.Contracts.Documents;
 /// <param name="WallId">The wall.</param>
 /// <param name="Boulders">The boulders, by id.</param>
 /// <param name="WallStyles">The wall's own styles; left out when it has none. Appended last and optional.</param>
+/// <param name="WallHoldTypes">The wall's own hold types; left out when it has none. Appended last and optional.</param>
 public sealed record BouldersDocument(
-    int V, Guid WallId, IReadOnlyList<BouldersDocumentBoulder> Boulders, IReadOnlyList<BouldersDocumentStyle>? WallStyles = null);
+    int V,
+    Guid WallId,
+    IReadOnlyList<BouldersDocumentBoulder> Boulders,
+    IReadOnlyList<BouldersDocumentStyle>? WallStyles = null,
+    IReadOnlyList<BouldersDocumentHoldType>? WallHoldTypes = null);

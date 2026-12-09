@@ -91,6 +91,8 @@ public sealed class WallTestHarness : IDisposable
         ApiKeyService = new ApiKeyService(DbContextFactory, NullLogger<ApiKeyService>.Instance);
         PasswordService = new PasswordService();
         KioskService = new KioskService(DbContextFactory, CurrentUser, PasswordService, NullLogger<KioskService>.Instance);
+        WallHoldTypes = new WallHoldTypeService(
+            DbContextFactory, CurrentUser, Substitute.For<IKioskContext>(), NullLogger<WallHoldTypeService>.Instance);
     }
 
     public User Owner { get; }
@@ -147,6 +149,8 @@ public sealed class WallTestHarness : IDisposable
     public IPasswordService PasswordService { get; }
 
     public IKioskService KioskService { get; }
+
+    public IWallHoldTypeService WallHoldTypes { get; }
 
     /// <summary>
     /// Seeds a wall owned by <see cref="Owner"/> with a live photo and the given number

@@ -65,6 +65,16 @@ internal static class DeviceBoulderRequestCheck
             ?? HoldTypesError(request.HoldTypes);
     }
 
+    /// <summary>
+    /// The hold-type names the wall does not know. They are not refused: a queued revise may name a wall's own type that was
+    /// renamed since, and the rest of it must still apply.
+    /// </summary>
+    /// <param name="names">The request's <c>holdTypes</c>, or null.</param>
+    /// <param name="catalog">The wall's hold types.</param>
+    /// <returns>The unknown names; empty for none.</returns>
+    public static IReadOnlyList<string> UnknownHoldTypeNames(List<string?>? names, BoulderHoldTypeCatalog catalog) =>
+        (names ?? []).Where(n => catalog.FromName(n) is null).Select(n => n!).ToList();
+
     private static string? KeyError(Guid? key) => key switch
     {
         null => ClientRequestIdRequired,
@@ -126,6 +136,7 @@ internal static class DeviceBoulderRequestCheck
         return setters.Distinct().Count() != setters.Count ? "Each setter may be listed once." : null;
     }
 
+    // Names are read against the wall once it is known; an unknown one is ignored there (UnknownHoldTypeNames).
     private static string? HoldTypesError(List<string?>? names)
     {
         if (names is null)
@@ -133,13 +144,12 @@ internal static class DeviceBoulderRequestCheck
             return null;
         }
 
-        if (names.Count > BoulderHoldTypes.All.Count)
+        var most = BoulderHoldTypes.All.Count + BoulderHoldTypes.MaxCustom;
+        if (names.Count > most)
         {
-            return $"A boulder can have at most {BoulderHoldTypes.All.Count} hold types.";
+            return $"A boulder can have at most {most} hold types.";
         }
 
-        return names.FirstOrDefault(n => string.IsNullOrWhiteSpace(n) || BoulderHoldTypes.FromSlug(n) is null) is { } unknown
-            ? $"Unknown hold type '{unknown}'."
-            : null;
+        return names.FirstOrDefault(n => string.IsNullOrWhiteSpace(n)) is { } blank ? $"Unknown hold type '{blank}'." : null;
     }
 }
