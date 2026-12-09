@@ -48,13 +48,20 @@ function row() {
         content.listeners[type](event);
         return event;
     };
+    // A finger of the touch events, which Safari on iOS keeps sending when it pans an ancestor scroller instead.
+    const touch = (type, x, y = 100) => {
+        const event = { touches: type === 'touchend' ? [] : [{ clientX: x, clientY: y }], cancelable: true,
+            prevented: false, preventDefault() { this.prevented = true; } };
+        content.listeners[type](event);
+        return event;
+    };
     const drag = (from, to) => {
         send('pointerdown', { clientX: from });
         send('pointermove', { clientX: (from + to) / 2, timeStamp: 200 });
         send('pointermove', { clientX: to, timeStamp: 600 });
         send('pointerup', { clientX: to, timeStamp: 900 });
     };
-    return { root, content, bin, doc, gesture, send, drag, open: () => root.hasAttribute('data-open') };
+    return { root, content, bin, doc, gesture, send, touch, drag, open: () => root.hasAttribute('data-open') };
 }
 
 test('a small movement says nothing yet, then the longer axis wins', () => {
@@ -150,4 +157,32 @@ test('dispose takes every listener off and closes the row', () => {
     r.drag(300, 200);
     r.gesture.dispose();
     assert.deepEqual([Object.keys(r.content.listeners), Object.keys(r.doc.listeners), r.open()], [[], [], false]);
+});
+
+test('a sideways touch the row claims is cancelled, so an ancestor scroller does not pan with it', () => {
+    const r = row();
+    r.touch('touchstart', 300);
+    assert.equal(r.touch('touchmove', 299).prevented, false);
+    assert.equal(r.touch('touchmove', 290).prevented, true);
+    assert.equal(r.touch('touchmove', 200).prevented, true);
+    r.touch('touchend');
+    // A drag back on an open row is the row's as well.
+    r.drag(300, 200);
+    r.touch('touchstart', 200);
+    assert.equal(r.touch('touchmove', 260).prevented, true);
+});
+
+test('vertical scrolling, a drag right on a closed row and a touch at the screen edge are not cancelled', () => {
+    const r = row();
+    r.touch('touchstart', 300);
+    assert.equal(r.touch('touchmove', 298, 130).prevented, false);
+    assert.equal(r.touch('touchmove', 200, 140).prevented, false);
+    r.touch('touchend');
+    r.touch('touchstart', 200);
+    assert.equal(r.touch('touchmove', 260).prevented, false);
+    r.touch('touchstart', 370);
+    assert.equal(r.touch('touchmove', 300).prevented, false);
+    r.touch('touchstart', 300);
+    r.touch('touchend');
+    assert.equal(r.touch('touchmove', 200).prevented, false);
 });

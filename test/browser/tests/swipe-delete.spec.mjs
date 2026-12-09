@@ -100,11 +100,20 @@ test('inside a horizontal scroller a leftward drag is the row\'s, and the scroll
     await page.waitForTimeout(800);
     const scrollLeft = () => page.locator('.wall-carousel').evaluate(el => el.scrollLeft);
     expect(await scrollLeft()).toBe(0);
+    // Safari on iOS pans the carousel unless the row cancels the touch's moves (touch-action alone is not obeyed there),
+    // so the row's own touchmove must have been cancelled by the time it reaches the document.
+    await page.evaluate(() => {
+        window.__bwMoves = [];
+        document.addEventListener('touchmove', e => window.__bwMoves.push(e.defaultPrevented), { passive: true });
+    });
 
     await dragLeft(page, row);
 
     expect(await scrollLeft()).toBe(0);
     await expect(row).toHaveAttribute('data-open', '');
+    const moves = await page.evaluate(() => window.__bwMoves);
+    expect(moves.length).toBeGreaterThan(0);
+    expect(moves.every(Boolean), 'every sideways move of the drag is cancelled').toBe(true);
 });
 
 test('a tap on a closed row still opens the activity', async ({ page, world }) => {
