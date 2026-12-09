@@ -11,6 +11,7 @@ namespace Blocwerk.Core.Tests;
 /// homography inside the matches' hull and vanish far outside it, and ones where it must not appear (an undistorted photo
 /// and pure matching noise).
 /// </summary>
+[Collection(TimingMeasureCollection.Name)]
 public class ResidualWarpTests
 {
     private const int Width = 3000;
