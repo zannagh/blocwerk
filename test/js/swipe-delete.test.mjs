@@ -27,7 +27,12 @@ function element() {
         setAttribute: name => attributes.add(name),
         removeAttribute: name => attributes.delete(name),
         toggleAttribute: (name, on) => (on ? attributes.add(name) : attributes.delete(name)),
-        addEventListener: (type, handler) => { listeners[type] = handler; },
+        passive: {},
+        // A passive listener's preventDefault is ignored, as in a browser; the boolean form is capture and never passive.
+        addEventListener(type, handler, options) {
+            listeners[type] = handler;
+            this.passive[type] = typeof options === 'object' && options.passive === true;
+        },
         removeEventListener: type => { delete listeners[type]; }
     };
 }
@@ -44,14 +49,14 @@ function row() {
     const gesture = attach(root);
     const send = (type, props = {}) => {
         const event = { pointerId: 1, isPrimary: true, button: 0, pointerType: 'touch', clientY: 100, timeStamp: 0,
-            prevented: false, preventDefault() { this.prevented = true; }, stopPropagation() {}, ...props };
+            prevented: false, preventDefault() { this.prevented = !content.passive[type]; }, stopPropagation() {}, ...props };
         content.listeners[type](event);
         return event;
     };
     // A finger of the touch events, which Safari on iOS keeps sending when it pans an ancestor scroller instead.
     const touch = (type, x, y = 100) => {
         const event = { touches: type === 'touchend' ? [] : [{ clientX: x, clientY: y }], cancelable: true,
-            prevented: false, preventDefault() { this.prevented = true; } };
+            prevented: false, preventDefault() { this.prevented = !content.passive[type]; } };
         content.listeners[type](event);
         return event;
     };
@@ -162,7 +167,7 @@ test('dispose takes every listener off and closes the row', () => {
 test('a sideways touch the row claims is cancelled, so an ancestor scroller does not pan with it', () => {
     const r = row();
     r.touch('touchstart', 300);
-    assert.equal(r.touch('touchmove', 299).prevented, false);
+    assert.equal(r.touch('touchmove', 296).prevented, false);
     assert.equal(r.touch('touchmove', 290).prevented, true);
     assert.equal(r.touch('touchmove', 200).prevented, true);
     r.touch('touchend');
@@ -185,4 +190,13 @@ test('vertical scrolling, a drag right on a closed row and a touch at the screen
     r.touch('touchstart', 300);
     r.touch('touchend');
     assert.equal(r.touch('touchmove', 200).prevented, false);
+});
+
+test('the listeners that cancel an event are not passive, and a touch that turns vertical is the page\'s', () => {
+    const r = row();
+    assert.deepEqual(['click', 'contextmenu', 'keydown', 'dragstart', 'touchmove'].map(t => r.content.passive[t]), Array(5).fill(false));
+    r.touch('touchstart', 300);
+    assert.equal(r.touch('touchmove', 296, 102).prevented, false);
+    assert.equal(r.touch('touchmove', 290, 140).prevented, false);
+    assert.equal(r.touch('touchmove', 200, 141).prevented, false);
 });

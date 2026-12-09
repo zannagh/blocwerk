@@ -11,8 +11,6 @@
  */
 export const BIN_PX = 72;
 const CLAIM_PX = 8;
-// Below the claim and below where a browser starts to pan, so the move can still be cancelled when the row decides.
-const TOUCH_SLOP_PX = 4;
 const FLICK_PX_PER_MS = 0.4;
 
 /** 'x' for a sideways drag, 'y' for scrolling, null while the finger has not said yet. */
@@ -50,9 +48,10 @@ class SwipeRow {
 
     listen() {
         const doc = this.root.ownerDocument;
-        const on = (target, type, method, capture = false, passive = true) => {
+        // Only a listener given `passive` gets an options object; the others stay as they were (capture flag only).
+        const on = (target, type, method, capture = false, passive = undefined) => {
             const handler = event => this[method](event);
-            const options = { capture, passive };
+            const options = passive === undefined ? capture : { capture, passive };
             target.addEventListener(type, handler, options);
             return () => target.removeEventListener(type, handler, options);
         };
@@ -61,9 +60,10 @@ class SwipeRow {
             on(this.content, 'pointerup', 'up'), on(this.content, 'pointercancel', 'cancel'),
             on(this.content, 'click', 'click', true), on(this.content, 'contextmenu', 'contextMenu'),
             on(this.content, 'keydown', 'keyDown'), on(this.content, 'dragstart', 'noNativeDrag'),
-            // The only non-passive one: it may cancel the move, which keeps the touch from panning an ancestor scroller.
-            on(this.content, 'touchstart', 'touchStart'), on(this.content, 'touchmove', 'touchMove', false, false),
-            on(this.content, 'touchend', 'touchEnd'), on(this.content, 'touchcancel', 'touchEnd'),
+            // touchmove is explicitly non-passive: it may cancel the move, which keeps the touch from panning an ancestor
+            // scroller. The touch listeners that only watch are passive.
+            on(this.content, 'touchstart', 'touchStart', false, true), on(this.content, 'touchmove', 'touchMove', false, false),
+            on(this.content, 'touchend', 'touchEnd', false, true), on(this.content, 'touchcancel', 'touchEnd', false, true),
             on(doc, 'pointerdown', 'outside', true),
             // Scrolling does not bubble: capture hears every scroller, whatever moved it.
             on(doc, 'scroll', 'scrolled', true)
@@ -109,13 +109,14 @@ class SwipeRow {
             return;
         }
         if (touch.axis === null) {
+            // The pointer side's rule (axisOf, and claim's: a rightward drag on a closed row is not the row's), so the two
+            // never disagree about whose drag it is.
             const dx = first.clientX - touch.x;
-            const dy = first.clientY - touch.y;
-            if (Math.max(Math.abs(dx), Math.abs(dy)) < TOUCH_SLOP_PX) {
+            const axis = axisOf(dx, first.clientY - touch.y);
+            if (axis === null) {
                 return;
             }
-            const sideways = Math.abs(dx) > Math.abs(dy);
-            touch.axis = sideways && (dx < 0 || touch.wasOpen) ? 'x' : 'y';
+            touch.axis = axis === 'x' && (dx < 0 || touch.wasOpen) ? 'x' : 'y';
         }
         if (touch.axis === 'x' && event.cancelable !== false) {
             event.preventDefault();
