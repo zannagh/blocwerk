@@ -15,6 +15,12 @@ public sealed record ScanViewFace(string Id, double? ErrorPx, double[][] Outline
     /// <summary>Whether the magnifier may turn into 3D on this face; otherwise it stays a photo.</summary>
     public bool Lens => ErrorPx is >= 0 and <= MaxErrorPx;
 
+    /// <summary>
+    /// The direction the face's wall faces, in wall-model coordinates (3 numbers of length 1); null when the geometry
+    /// model has none. The magnifier limits how far it turns by it.
+    /// </summary>
+    public double[]? Normal { get; init; }
+
     /// <summary>Whether the outline can be used.</summary>
     internal bool IsValid => Outline is { Length: >= 3 } && Outline.All(p => p is { Length: 2 });
 }

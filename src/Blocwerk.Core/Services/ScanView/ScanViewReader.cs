@@ -19,6 +19,11 @@ internal static class ScanViewReader
     {
         var mesh = await MeshAsync(db, wallId, ct);
         var panels = await PanelsAsync(db, wallId, mesh?.ModelId, ct);
+        if (mesh is { } live)
+        {
+            panels = await ScanViewFaceNormals.AddAsync(db, live.ModelId, panels, ct);
+        }
+
         return panels.Count == 0 ? null : new ScanViewDocument(1, wallId, panels, mesh?.Mesh);
     }
 
