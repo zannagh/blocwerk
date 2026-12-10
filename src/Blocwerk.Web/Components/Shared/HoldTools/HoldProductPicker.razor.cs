@@ -17,6 +17,7 @@ public partial class HoldProductPicker
     private HoldProductView? current;
     private bool canEdit;
     private bool busy;
+    private int detailsGeneration;
     private string manufacturer = string.Empty;
     private string product = string.Empty;
 
@@ -51,26 +52,45 @@ public partial class HoldProductPicker
             return;
         }
 
-        current = ProductId is { } id ? await Products.GetAsync(id) : null;
-        canEdit = current is not null && await Products.CanEditAsync(current.Id);
+        var generation = session.Generation;
+        var shown = ProductId is { } id ? await Products.GetAsync(id) : null;
+        var editable = shown is not null && await Products.CanEditAsync(shown.Id);
+        if (session.IsCurrent(generation))
+        {
+            (current, canEdit) = (shown, editable);
+        }
     }
 
     private async Task StartPicking()
     {
+        var generation = session.Generation;
         session.Error = null;
         manufacturer = current?.Manufacturer ?? string.Empty;
         product = current?.Name ?? string.Empty;
-        manufacturers = await Products.ListManufacturersAsync();
+        var makers = await Products.ListManufacturersAsync();
+        if (!session.IsCurrent(generation))
+        {
+            return;
+        }
+
+        manufacturers = makers;
         await OnManufacturerTyped();
-        session.Editing = true;
+
+        // Another hold was selected while the lists loaded: the fields belong to no shown hold, so they stay closed.
+        session.Editing = session.IsCurrent(generation);
     }
 
     private async Task OnManufacturerTyped()
     {
+        var generation = session.Generation;
         var key = HoldMatchKey.Of(manufacturer);
-        products = manufacturers.FirstOrDefault(m => HoldMatchKey.Of(m.Name) == key) is { } m
+        var found = manufacturers.FirstOrDefault(m => HoldMatchKey.Of(m.Name) == key) is { } m
             ? await Products.ListProductsAsync(m.Id)
             : [];
+        if (session.IsCurrent(generation))
+        {
+            products = found;
+        }
     }
 
     private async Task ClearAsync()
@@ -83,14 +103,22 @@ public partial class HoldProductPicker
 
     private async Task ApplyAsync()
     {
+        var generation = session.Generation;
         busy = true;
         session.Error = null;
         try
         {
             var chosen = await Products.EnsureAsync(WallId, manufacturer, product);
+            var editable = await Products.CanEditAsync(chosen.Id);
+
+            // Another hold was selected while the product was saved: it is in the list now, but set on no hold.
+            if (!session.IsCurrent(generation))
+            {
+                return;
+            }
+
             session.Chose(chosen.Id);
-            current = chosen;
-            canEdit = await Products.CanEditAsync(chosen.Id);
+            (current, canEdit) = (chosen, editable);
             await OnChanged.InvokeAsync(chosen.Id);
         }
         catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException)
@@ -105,7 +133,19 @@ public partial class HoldProductPicker
 
     private void OnDetailsSaved(HoldProductView saved)
     {
+        // Saved for the hold the details were opened on: when another hold was selected meanwhile, it is not this one's.
+        if (!session.IsCurrent(detailsGeneration))
+        {
+            return;
+        }
+
         current = saved;
         session.DetailsOpen = false;
+    }
+
+    private void ToggleDetails()
+    {
+        detailsGeneration = session.Generation;
+        session.DetailsOpen = !session.DetailsOpen;
     }
 }

@@ -10,7 +10,7 @@ namespace Blocwerk.Core.Entities;
 /// (<see cref="Hold.HoldProductId"/>), so fixing its link or picture fixes it everywhere. Merged, never deleted
 /// (<see cref="MergedIntoId"/>), so an undo or a queued edit naming an old id still saves.
 /// </summary>
-public class HoldProduct
+public partial class HoldProduct
 {
     public const int NameMaxLength = 96;
     public const int BuyUrlMaxLength = 512;

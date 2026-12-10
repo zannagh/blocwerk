@@ -69,6 +69,21 @@ public sealed class HoldProductsWebStateTests
     }
 
     [Fact]
+    public void AnAnswerThatArrivesAfterAnotherHoldWasSelected_IsDropped()
+    {
+        var session = new HoldProductPickerSession();
+        var (a, b) = (Guid.NewGuid(), Guid.NewGuid());
+        session.Follow(a, null);
+        var asked = session.Generation;
+
+        session.Follow(a, Guid.NewGuid());
+        Assert.True(session.IsCurrent(asked));
+
+        session.Follow(b, null);
+        Assert.False(session.IsCurrent(asked));
+    }
+
+    [Fact]
     public void SelectingAnotherHold_ClosesWhatWasOpen_AndReloads()
     {
         var session = new HoldProductPickerSession();

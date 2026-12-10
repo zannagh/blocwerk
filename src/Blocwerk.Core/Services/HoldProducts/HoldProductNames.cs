@@ -22,6 +22,12 @@ internal static class HoldProductNames
             throw new UserFacingException($"A {what} name can be at most {maxLength} characters.");
         }
 
+        // Names are shown to every wall as plain text; a web address belongs in the buy link, which is reviewed as one.
+        if (trimmed.Contains("://", StringComparison.Ordinal) || trimmed.Contains("www.", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new UserFacingException($"A {what} name can't contain a web address. Put the shop's address in the buy link.");
+        }
+
         return trimmed;
     }
 

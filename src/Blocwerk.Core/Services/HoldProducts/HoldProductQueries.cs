@@ -82,26 +82,33 @@ internal static class HoldProductQueries
         : await ResolveAsync(db, id) ?? throw new UserFacingException("That hold product no longer exists. Reload the page.");
 
     /// <summary>The views of current products matching <paramref name="filter"/>, by manufacturer and name.</summary>
+    /// <remarks>
+    /// Shaped for <paramref name="viewer"/> (<see cref="HoldProductViewer"/>): a product that isn't approved keeps its name
+    /// but loses its link and picture, and a proposed change is left out, unless the reader is its creator or an app admin.
+    /// </remarks>
     public static async Task<List<HoldProductView>> ViewsAsync(
-        BlocwerkDbContext db, Func<IQueryable<HoldProduct>, IQueryable<HoldProduct>> filter, CancellationToken ct = default)
+        BlocwerkDbContext db,
+        Func<IQueryable<HoldProduct>, IQueryable<HoldProduct>> filter,
+        HoldProductViewer viewer,
+        CancellationToken ct = default)
     {
         var rows = await filter(db.HoldProducts.AsNoTracking().Where(p => p.MergedIntoId == null))
-            .Join(db.HoldManufacturers, p => p.ManufacturerId, m => m.Id, (p, m) => new
-            {
-                p.Id, p.ManufacturerId, Manufacturer = m.Name, p.Name, p.BuyUrl, p.ImageSha256,
-            })
+            .Join(db.HoldManufacturers, p => p.ManufacturerId, m => m.Id, (p, m) => new HoldProductRow(
+                p.Id, p.ManufacturerId, m.Name, p.Name, p.BuyUrl, p.ImageSha256, p.Approval, p.CreatedByUserId,
+                p.ProposalApproval, p.ProposedName, p.ProposedBuyUrl, p.ProposedImageSha256))
             .ToListAsync(ct);
         return
         [
             .. rows.OrderBy(r => r.Manufacturer, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(r => new HoldProductView(r.Id, r.ManufacturerId, r.Manufacturer, r.Name, r.BuyUrl, Hex(r.ImageSha256))),
+                .Select(r => r.ViewFor(viewer)),
         ];
     }
 
     /// <summary>One current product's view, following a merge; null when there is none.</summary>
-    public static async Task<HoldProductView?> ViewAsync(BlocwerkDbContext db, Guid productId, CancellationToken ct = default) =>
+    public static async Task<HoldProductView?> ViewAsync(
+        BlocwerkDbContext db, Guid productId, HoldProductViewer viewer, CancellationToken ct = default) =>
         await ResolveAsync(db, productId, ct) is { } id
-            ? (await ViewsAsync(db, q => q.Where(p => p.Id == id), ct)).FirstOrDefault()
+            ? (await ViewsAsync(db, q => q.Where(p => p.Id == id), viewer, ct)).FirstOrDefault()
             : null;
 
     /// <summary>The walls where a live hold is one of <paramref name="productIds"/>: the walls a change of them shows on.</summary>

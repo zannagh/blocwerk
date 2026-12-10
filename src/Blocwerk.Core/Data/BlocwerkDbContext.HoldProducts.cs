@@ -32,6 +32,10 @@ public partial class BlocwerkDbContext
             entity.HasOne<User>().WithMany().HasForeignKey(p => p.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
             entity.HasOne<HoldProduct>().WithMany().HasForeignKey(p => p.MergedIntoId).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(p => new { p.ManufacturerId, p.MatchKey }).IsUnique().HasFilter(NotMerged);
+
+            // Whether an edit goes live or becomes a proposal is decided from the approval read before the save: a save
+            // made on an approval that changed meanwhile (an admin approved it) must not land, so it is re-decided.
+            entity.Property(p => p.Approval).IsConcurrencyToken();
         });
 
         modelBuilder.Entity<Hold>()

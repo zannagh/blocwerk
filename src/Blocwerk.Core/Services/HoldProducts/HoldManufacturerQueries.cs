@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services.HoldProducts;
@@ -9,15 +10,31 @@ namespace Blocwerk.Core.Services.HoldProducts;
 /// <summary>Reads of the shared manufacturers, and the look-alike test for the admins' duplicate list.</summary>
 internal static class HoldManufacturerQueries
 {
-    /// <summary>The current manufacturers with their current product counts, by name.</summary>
-    public static async Task<List<HoldManufacturerView>> ViewsAsync(BlocwerkDbContext db, CancellationToken ct = default)
+    /// <summary>
+    /// The current manufacturers with their current product counts, by name. With <paramref name="offeredTo"/>, only those
+    /// offered to that reader: approved ones, their own waiting ones and those they have a product of (see
+    /// <see cref="HoldProductViewer"/>); without, all of them (the app admins' page).
+    /// </summary>
+    public static async Task<List<HoldManufacturerView>> ViewsAsync(
+        BlocwerkDbContext db, HoldProductViewer? offeredTo = null, CancellationToken ct = default)
     {
-        var rows = await db.HoldManufacturers.AsNoTracking()
-            .Where(m => m.MergedIntoId == null)
+        var query = db.HoldManufacturers.AsNoTracking().Where(m => m.MergedIntoId == null);
+
+        // Counted like the lists: only the products this reader is offered.
+        var all = offeredTo is null or { IsAppAdmin: true };
+        var me = offeredTo is { UserId: var id } && id != Guid.Empty ? (Guid?)id : null;
+        if (!all)
+        {
+            query = query.Where(m => m.Approval == HoldApproval.Approved || m.CreatedByUserId == me
+                || db.HoldProducts.Any(p => p.ManufacturerId == m.Id && p.MergedIntoId == null && p.CreatedByUserId == me));
+        }
+
+        var rows = await query
             .Select(m => new
             {
                 m.Id, m.Name, m.MatchKey,
-                Count = db.HoldProducts.Count(p => p.ManufacturerId == m.Id && p.MergedIntoId == null),
+                Count = db.HoldProducts.Count(p => p.ManufacturerId == m.Id && p.MergedIntoId == null
+                    && (all || p.Approval == HoldApproval.Approved || p.CreatedByUserId == me)),
             })
             .ToListAsync(ct);
         return [.. rows.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).Select(r => new HoldManufacturerView(r.Id, r.Name, r.Count))];

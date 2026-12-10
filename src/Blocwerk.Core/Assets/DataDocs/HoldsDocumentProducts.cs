@@ -18,7 +18,8 @@ internal static class HoldsDocumentProducts
             return null;
         }
 
-        var views = await HoldProductQueries.ViewsAsync(db, q => q.Where(p => ids.Contains(p.Id)), ct);
+        // A document is read by everyone of its audience: a product that isn't approved is listed by its name only.
+        var views = await HoldProductQueries.ViewsAsync(db, q => q.Where(p => ids.Contains(p.Id)), HoldProductViewer.Public, ct);
         return [.. views.OrderBy(v => v.Id).Select(v => new HoldsDocumentProduct(v.Id, v.Manufacturer, v.Name, v.BuyUrl, v.ImageSha))];
     }
 }

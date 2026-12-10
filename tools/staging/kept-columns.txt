@@ -35,7 +35,7 @@ HoldLinks:
 HoldManufacturers: MatchKey Name
 HoldOutlineUpgradeRuns: HoldIdsJson
 HoldPlacementRuns: HoldsJson PanelsJson TextureSetKey Trigger
-HoldProducts: BuyUrl Image ImageContentType ImageSha256 MatchKey Name
+HoldProducts: BuyUrl Image ImageContentType ImageSha256 MatchKey Name ProposedBuyUrl ProposedImage ProposedImageContentType ProposedImageSha256 ProposedName
 HoldProposals: BestPhoto FacetId
 Holds: Color DiscardReason FacetId FingerprintJson FootprintMm MetricSource Name ProposedColor ProtrusionMm ShapeControlPoints ShapeHoles ShapePoints VolumePlacementJson
 JournalBlobs: Sha256 Bytes

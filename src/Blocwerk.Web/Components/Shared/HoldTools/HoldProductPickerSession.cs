@@ -22,6 +22,17 @@ public sealed class HoldProductPickerSession
     /// <summary>The last refusal, shown until the next action.</summary>
     public string? Error { get; set; }
 
+    /// <summary>
+    /// Counts the holds selected so far. An async step captures it before it awaits and drops its result when it moved
+    /// (<see cref="IsCurrent"/>): an answer that arrives after another hold was selected belongs to no shown hold.
+    /// </summary>
+    public int Generation { get; private set; }
+
+    /// <summary>Whether <paramref name="generation"/>, captured before an await, is still the selected hold's.</summary>
+    /// <param name="generation">The captured <see cref="Generation"/>.</param>
+    /// <returns>True when the hold did not change meanwhile.</returns>
+    public bool IsCurrent(int generation) => generation == Generation;
+
     /// <summary>Follows the editor's selection; true when the product must be read again.</summary>
     /// <param name="hold">The selected hold.</param>
     /// <param name="product">Its product.</param>
@@ -31,6 +42,7 @@ public sealed class HoldProductPickerSession
         if (hold != holdId)
         {
             (Editing, DetailsOpen, Error) = (false, false, null);
+            Generation++;
         }
 
         var reload = !loaded || hold != holdId || product != productId;

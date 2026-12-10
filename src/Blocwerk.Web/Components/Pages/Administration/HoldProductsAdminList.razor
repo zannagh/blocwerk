@@ -7,9 +7,13 @@
     {
         <li @key="p.Id">
             <span>@p.Name</span>
-            @if (p.BuyUrl is { } url)
+            @if (p.BuyUrl is { } url && p.Approval == Blocwerk.Core.Enums.HoldApproval.Approved)
             {
                 <a href="@url" target="_blank" rel="noopener noreferrer nofollow">link</a>
+            }
+            else if (p.Approval != Blocwerk.Core.Enums.HoldApproval.Approved)
+            {
+                <span class="hold-product-status">@(p.Approval == Blocwerk.Core.Enums.HoldApproval.Waiting ? "waiting" : "rejected")</span>
             }
             <HoldMergePicker FromName="@p.Name" Busy="Busy" CountHolds="_ => CountHolds(p.Id)"
                              Targets="@([.. Products.Where(o => o.Id != p.Id).Select(o => (o.Id, o.Name))])"

@@ -18,6 +18,7 @@ internal static class HoldProductMerge
     public static async Task<int> ProductAsync(BlocwerkDbContext db, HoldProduct from, HoldProduct into)
     {
         from.MergedIntoId = into.Id;
+        await HoldProductLocks.ProductsAsync(db, await db.HoldProducts.Where(p => p.MergedIntoId == from.Id).Select(p => p.Id).ToListAsync());
         await db.HoldProducts.Where(p => p.MergedIntoId == from.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.MergedIntoId, into.Id));
 
@@ -39,6 +40,7 @@ internal static class HoldProductMerge
     public static async Task<int> ManufacturerAsync(BlocwerkDbContext db, HoldManufacturer from, HoldManufacturer into)
     {
         from.MergedIntoId = into.Id;
+        await HoldProductLocks.ManufacturersAsync(db, await db.HoldManufacturers.Where(m => m.MergedIntoId == from.Id).Select(m => m.Id).ToListAsync());
         await db.HoldManufacturers.Where(m => m.MergedIntoId == from.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(m => m.MergedIntoId, into.Id));
 

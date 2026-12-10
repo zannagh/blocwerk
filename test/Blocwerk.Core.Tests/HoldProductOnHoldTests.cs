@@ -62,6 +62,9 @@ public sealed class HoldProductOnHoldTests
         using var h = new WallTestHarness();
         var holds = await h.SeedWallAsync(holdCount: 2);
         var products = HoldProductServiceTests.Service(h);
+
+        // An app admin's product is approved at once, so the document shows its link (HoldProductApprovalTests).
+        await HoldProductServiceTests.MakeAppAdminAsync(h, h.ActingUser);
         var product = await products.EnsureAsync(h.WallId, "Euro Holds", "Jug");
         await products.UpdateAsync(product.Id, "Jug", "https://example.com/jug");
         await h.WallService.UpdateHoldAsync(holds[0].Id, Edit(holds[0]) with { Product = FieldUpdate<Guid?>.Set(product.Id) });

@@ -1867,6 +1867,9 @@ namespace Blocwerk.Core.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Approval")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2015,6 +2018,10 @@ namespace Blocwerk.Core.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Approval")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
                     b.Property<string>("BuyUrl")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
@@ -2048,6 +2055,27 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(96)
+                        .HasColumnType("character varying(96)");
+
+                    b.Property<int?>("ProposalApproval")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ProposedBuyUrl")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<byte[]>("ProposedImage")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ProposedImageContentType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<byte[]>("ProposedImageSha256")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ProposedName")
                         .HasMaxLength(96)
                         .HasColumnType("character varying(96)");
 

@@ -33,6 +33,9 @@ public class HoldManufacturer
     /// <summary>The manufacturer this one was merged into, or null for a current one. Never a chain: merges flatten.</summary>
     public Guid? MergedIntoId { get; set; }
 
+    /// <summary>Whether it is shared: one typed in by someone who is not an app admin waits for one (<see cref="Enums.HoldApproval"/>).</summary>
+    public Enums.HoldApproval Approval { get; set; }
+
     /// <summary>Who typed it in first, or null once that account is gone.</summary>
     public Guid? CreatedByUserId { get; set; }
 
