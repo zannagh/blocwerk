@@ -11,9 +11,20 @@
         <div class="activity-row-main">
             <span class="activity-date">@DateText</span>
             <span class="activity-meta">@Meta()</span>
-            @if (Activity.Effort is { } effort)
+            @if (Activity.Effort is not null || Activity.SessionRating is not null)
             {
-                <span class="activity-effort">@Blocwerk.Core.Helpers.EffortScale.Label(effort)</span>
+                <span class="activity-marks">
+                    @if (Activity.Effort is { } effort)
+                    {
+                        <span class="activity-effort">@Blocwerk.Core.Helpers.EffortScale.Label(effort)</span>
+                    }
+                    @if (Activity.SessionRating is { } rating)
+                    {
+                        <span class="activity-rating" role="img" aria-label="@($"Rated {rating} of 5")">
+                            <StarRating Value="rating" ReadOnly="true" Small="true" Title="@($"Rated {rating} of 5")" />
+                        </span>
+                    }
+                </span>
             }
         </div>
         <span class="activity-duration">@DurationText</span>
