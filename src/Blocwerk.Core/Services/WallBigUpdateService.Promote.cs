@@ -145,7 +145,7 @@ public partial class WallBigUpdateService
         var survivingCenterStaged = await CarryCentreHoldsAsync(
             db, wallId, centerPanel, newGen, oldHolds, stagedTwins, centerStaged, confirmation,
             confirmation.CarriedWarpPositions, confirmation.CarriedWarpShapes, panelPositions,
-            newGenPanelByPosition, lookOver.PhotoSizes, movePlan, user.Id, lookOver.CardMarked);
+            newGenPanelByPosition, await WithOldPhotoSizesAsync(db, lookOver.PhotoSizes, oldHolds), movePlan, user.Id, lookOver.CardMarked);
 
         if (fullRevision)
         {

@@ -9,24 +9,25 @@ namespace Blocwerk.Core.Services;
 public static partial class HoldPropertySync
 {
     /// <summary>
-    /// Copies the pull direction onto a linked twin when the edit changed it, verbatim. The panels of one wall are
-    /// photographed nearly head-on, so the direction on one photo is the direction on the other to within a few degrees;
-    /// a person who wants it exact on that panel edits it there.
+    /// Copies the pull direction onto a linked twin when the edit changed it. The twin is on another panel photo, maybe of
+    /// another aspect, so the vector is converted through the photos' pixel sizes (<see cref="HoldPullConversion"/>);
+    /// without them it is copied as it is.
     /// </summary>
     /// <param name="before">The edited hold before the edit.</param>
     /// <param name="edited">The edited hold after it.</param>
     /// <param name="target">The twin.</param>
+    /// <param name="photoSizes">Pixel sizes of the panel photos by panel id, or null.</param>
     /// <returns>Whether the twin changed.</returns>
-    public static bool CopyChangedMounting(Hold before, Hold edited, Hold target)
+    public static bool CopyChangedMounting(
+        Hold before, Hold edited, Hold target, IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes = null)
     {
-        var pullEdited = before.PullDx != edited.PullDx || before.PullDy != edited.PullDy;
-        if (!pullEdited || (target.PullDx == edited.PullDx && target.PullDy == edited.PullDy))
+        if (before.PullDx == edited.PullDx && before.PullDy == edited.PullDy)
         {
             return false;
         }
 
-        target.PullDx = edited.PullDx;
-        target.PullDy = edited.PullDy;
-        return true;
+        var (dx, dy) = (target.PullDx, target.PullDy);
+        HoldPullConversion.CopyPull(edited, target, photoSizes);
+        return dx != target.PullDx || dy != target.PullDy;
     }
 }

@@ -43,10 +43,17 @@ public partial class WallBigUpdateService
     /// Carries what belongs to the physical hold (its pull direction) onto a re-found twin, unless the update says it is
     /// a <paramref name="changed"/> hold: another hold has no known pull direction.
     /// </summary>
-    private static void CopyMountedFields(Hold from, Hold to, bool changed)
+    /// <remarks>The new photo may have another aspect, so the pull is converted through both photos' pixel sizes.</remarks>
+    private static void CopyMountedFields(
+        Hold from, Hold to, bool changed, IReadOnlyDictionary<Guid, (int Width, int Height)> photoSizes)
     {
-        to.PullDx = changed ? null : from.PullDx;
-        to.PullDy = changed ? null : from.PullDy;
+        if (changed)
+        {
+            to.ForgetMountedHold();
+            return;
+        }
+
+        HoldPullConversion.CopyPull(from, to, photoSizes);
     }
 
     /// <summary>

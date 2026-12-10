@@ -103,6 +103,8 @@ public sealed partial class HoldMergeSplitService
         Material = source.Material,
         Category = source.Category,
         HandType = source.HandType,
+        PullDx = source.PullDx,
+        PullDy = source.PullDy,
         IsOnKickboard = source.IsOnKickboard,
         IsAutoDetected = false,
         Confidence = source.Confidence,

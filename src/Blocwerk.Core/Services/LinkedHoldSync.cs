@@ -79,11 +79,14 @@ public static class LinkedHoldSync
                 .Select(p => new { p.Id, p.Col, p.Row }).ToListAsync(ct))
             .ToDictionary(p => p.Id, p => (p.Col, p.Row));
         var winner = ResolveWinnerCell(wall.WinnerCell(), position.Values);
+        var sizes = holds.Values.Any(h => h.PullDx is not null)
+            ? await LookOver.LookOverFrameSource.SizesAsync(db, [.. holds.Values.Select(h => h.WallPanelId).OfType<Guid>().Distinct()], ct)
+            : null;
 
         foreach (var group in groups)
         {
             var members = group.Where(holds.ContainsKey).Select(id => holds[id]);
-            LinkedHoldSyncRules.Apply(Order(members, winner, position), report);
+            LinkedHoldSyncRules.Apply(Order(members, winner, position), report, sizes);
         }
 
         return report;

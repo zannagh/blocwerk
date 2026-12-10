@@ -10,7 +10,7 @@ namespace Blocwerk.Core.Services;
 /// <summary>
 /// The pure reconciliation rule for ONE group of linked holds (the same physical hold on several panels).
 /// The physical, shared properties are name, colour, material, usage (<see cref="Hold.Category"/>), grip type and the
-/// kickboard flag. Position, shape, radius and the per-panel measurements are per photograph and never touched.
+/// kickboard flag, and the pull direction, which only fills gaps. Position, shape, radius and the per-panel measurements are per photograph and never touched.
 /// <para>
 /// Per property, the value of the FIRST hold in <c>ordered</c> that has a non-default one is the group's value, and every
 /// member takes it. "Default" is blank / null / Hand / not on the kickboard, so a default is filled from whichever side has a
@@ -23,7 +23,9 @@ public static class LinkedHoldSyncRules
     /// <summary>Applies the rule to one group, most-authoritative hold first.</summary>
     /// <param name="ordered">The group's holds, winner panel first and then most central first.</param>
     /// <param name="report">Receives the counts and conflicts.</param>
-    public static void Apply(IReadOnlyList<Hold> ordered, HoldSyncReport report)
+    /// <param name="photoSizes">Pixel sizes of the panel photos by panel id, for the pull direction; null copies it as it is.</param>
+    public static void Apply(
+        IReadOnlyList<Hold> ordered, HoldSyncReport report, IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes = null)
     {
         if (ordered.Count < 2)
         {
@@ -37,6 +39,27 @@ public static class LinkedHoldSyncRules
         Sync(ordered, report, "GripType", h => h.HandType, (h, v) => h.HandType = v, v => v is not null);
         Sync(ordered, report, "Usage", h => h.Category, (h, v) => h.Category = v, v => v != HoldCategory.Hand);
         Sync(ordered, report, "Kickboard", h => h.IsOnKickboard, (h, v) => h.IsOnKickboard = v, v => v);
+        SyncPull(ordered, report, photoSizes);
+    }
+
+    /// <summary>
+    /// The pull direction fills the gaps only: a member without one takes the first member's that has one, converted to
+    /// its own photo (<see cref="HoldPullConversion"/>). Members that have one keep it: the same arrow differs a little
+    /// from photo to photo, so a difference is not a conflict, and a direction a person set on a panel is never replaced.
+    /// </summary>
+    private static void SyncPull(
+        IReadOnlyList<Hold> ordered, HoldSyncReport report, IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes)
+    {
+        if (ordered.FirstOrDefault(h => h.PullDx is not null) is not { } winner)
+        {
+            return;
+        }
+
+        foreach (var hold in ordered.Where(h => h.PullDx is null))
+        {
+            HoldPullConversion.CopyPull(winner, hold, photoSizes);
+            report.Updated("Pull", hold.Id);
+        }
     }
 
     /// <summary>

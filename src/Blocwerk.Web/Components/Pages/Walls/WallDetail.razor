@@ -1745,7 +1745,7 @@ else
         var savedIds = new Dictionary<Guid, Guid>();
         foreach (var hold in changes.Added)
         {
-            var saved = await WallService.AddHoldAsync(WallId, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, material: hold.Material, handType: hold.HandType);
+            var saved = await WallService.AddHoldAsync(WallId, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, material: hold.Material, handType: hold.HandType, pull: hold.GetPull());
             savedIds[hold.Id] = saved.Id;
             var local = _holds.FirstOrDefault(h => h.Id == hold.Id);
             if (local != null) local.Id = saved.Id;
@@ -1917,7 +1917,7 @@ else
         foreach (var hold in changes.Added)
         {
             var savedId = await WallPanelService.AddPanelHoldAsync(
-                WallId, _editingPanel.Id, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, hold.Material, hold.HandType);
+                WallId, _editingPanel.Id, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, hold.Material, hold.HandType, hold.GetPull());
             savedIds[hold.Id] = savedId;
             var local = _editingPanelHolds.FirstOrDefault(h => h.Id == hold.Id);
             if (local != null)
