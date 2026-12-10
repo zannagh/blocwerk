@@ -509,6 +509,7 @@ else
 
         <BoulderStylesPanel Boulder="_boulder" CanEdit="CanManageBoulder" />
         <BoulderHoldTypePanel Boulder="_boulder" CanEdit="CanManageBoulder" />
+        <BoulderHoldProductsPanel ProductIds="_renderHolds.Select(bh => bh.Hold.HoldProductId).ToList()" />
         </div>
 
         <div class="boulder-wide-group">

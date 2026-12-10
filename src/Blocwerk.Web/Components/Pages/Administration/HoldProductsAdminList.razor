@@ -1,0 +1,35 @@
+@* One manufacturer's products on the hold products admin page: merge one into another of the same manufacturer. *@
+@using Blocwerk.Core.Services.HoldProducts
+
+<ul class="hold-products-admin-list">
+    @foreach (var p in Products)
+    {
+        <li @key="p.Id">
+            <span>@p.Name</span>
+            @if (p.BuyUrl is { } url)
+            {
+                <a href="@url" target="_blank" rel="noopener noreferrer nofollow">link</a>
+            }
+            <select disabled="@Busy" @onchange="e => MergeAsync(p, e.Value?.ToString())">
+                <option value="">Merge into…</option>
+                @foreach (var other in Products.Where(o => o.Id != p.Id)) { <option value="@other.Id">@other.Name</option> }
+            </select>
+        </li>
+    }
+</ul>
+
+@code {
+    /// <summary>The manufacturer's current products.</summary>
+    [Parameter] public IReadOnlyList<HoldProductView> Products { get; set; } = [];
+
+    /// <summary>True while a change is being saved.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>Merges the first product into the second.</summary>
+    [Parameter] public EventCallback<(HoldProductView From, HoldProductView Into)> OnMerge { get; set; }
+
+    private Task MergeAsync(HoldProductView from, string? intoId) =>
+        Guid.TryParse(intoId, out var id) && Products.FirstOrDefault(p => p.Id == id) is { } into
+            ? OnMerge.InvokeAsync((from, into))
+            : Task.CompletedTask;
+}

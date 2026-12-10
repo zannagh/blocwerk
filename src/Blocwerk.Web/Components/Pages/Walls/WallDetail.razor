@@ -1745,7 +1745,7 @@ else
         var savedIds = new Dictionary<Guid, Guid>();
         foreach (var hold in changes.Added)
         {
-            var saved = await WallService.AddHoldAsync(WallId, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, material: hold.Material, handType: hold.HandType, pull: hold.GetPull());
+            var saved = await WallService.AddHoldAsync(WallId, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, material: hold.Material, handType: hold.HandType, pull: hold.GetPull(), productId: hold.HoldProductId);
             savedIds[hold.Id] = saved.Id;
             var local = _holds.FirstOrDefault(h => h.Id == hold.Id);
             if (local != null) local.Id = saved.Id;
@@ -1764,7 +1764,8 @@ else
                 resetToCircle: changes.ResetToCircle.Contains(hold.Id),
                 shapeControlPoints: HoldOutlineSpline.CurrentControlPoints(hold),
                 stackedOn: StackedOnFor(hold, changes, savedIds),
-                pull: FieldUpdate<ShapePoint?>.Set(hold.GetPull())));
+                pull: FieldUpdate<ShapePoint?>.Set(hold.GetPull()),
+                product: FieldUpdate<Guid?>.Set(hold.HoldProductId)));
         }
 
         foreach (var holdId in changes.MarkedChanged)
@@ -1917,7 +1918,7 @@ else
         foreach (var hold in changes.Added)
         {
             var savedId = await WallPanelService.AddPanelHoldAsync(
-                WallId, _editingPanel.Id, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, hold.Material, hold.HandType, hold.GetPull());
+                WallId, _editingPanel.Id, hold.X, hold.Y, hold.Radius, hold.Color, hold.Category, hold.ShapePoints, hold.Material, hold.HandType, hold.GetPull(), hold.HoldProductId);
             savedIds[hold.Id] = savedId;
             var local = _editingPanelHolds.FirstOrDefault(h => h.Id == hold.Id);
             if (local != null)
@@ -1937,7 +1938,8 @@ else
                 resetToCircle: changes.ResetToCircle.Contains(hold.Id),
                 shapeControlPoints: HoldOutlineSpline.CurrentControlPoints(hold),
                 stackedOn: StackedOnFor(hold, changes, savedIds),
-                pull: FieldUpdate<ShapePoint?>.Set(hold.GetPull())));
+                pull: FieldUpdate<ShapePoint?>.Set(hold.GetPull()),
+                product: FieldUpdate<Guid?>.Set(hold.HoldProductId)));
         }
 
         // Drafted "Mark changed" decisions arrive ONLY here when a batch handler is attached (the

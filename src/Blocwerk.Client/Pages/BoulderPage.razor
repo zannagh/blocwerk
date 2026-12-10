@@ -4,6 +4,7 @@
 @using Blocwerk.Contracts.Documents
 @using Blocwerk.Core.Helpers
 @using Blocwerk.Core.Holds
+@using Blocwerk.Shared.Ui.Overlay
 @using Blocwerk.Shared.Ui.Styles
 @* A boulder's detail from the device (the Server's BoulderDetail, read-only): name, grade, badges and setter; the
    rule banners; the photo with the boulder's holds; the hold breakdown; rating and ascents; the viewer's best result as an icon by the grade;
@@ -140,6 +141,8 @@ else
             <VariantsCard Boulder="boulder" Boulders="ClassBoulders.Of(Wall)" WallId="WallId" ShareToken="@ShareToken" />
             <BoulderStyleBadges Styles="DocumentStyles.Of(Wall.Boulders).FromNames(boulder.Styles)" Catalog="DocumentStyles.Of(Wall.Boulders)" />
             <HoldTypeBadge Value="holdType" Catalog="DocumentHoldTypes.Catalog(Wall.Boulders)" />
+            <BoulderHoldProducts Products="Wall.Holds?.Products"
+                                 HoldProducts="@(Wall.Holds?.Holds.Where(h => holds.Ids.Contains(h.Id)).Select(h => h.Product) ?? [])" />
         </div>
     </div>
 }
