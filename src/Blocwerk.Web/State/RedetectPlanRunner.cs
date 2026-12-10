@@ -16,9 +16,9 @@ namespace Blocwerk.Web.State;
 /// </summary>
 /// <remarks>
 /// Each run has its own cancellation (<see cref="RedetectPlanEntry.Cancellation"/>), cancelled by a discard or by a
-/// newer plan for the same user and panel; the request's never reaches it. The detector itself
-/// (<c>IHoldDetectionService.DetectHoldsAsync</c>) takes no token, so a detection under way finishes before the run
-/// ends, and its detector slot is held until then: the cap counts real detector work.
+/// newer plan for the same user and panel; the request's never reaches it. A cancelled run stops its queued job or its
+/// wait for a slot and skips the outlining (<c>CancellableHoldDetection</c>). Only a detection already inside the model
+/// finishes before the run ends, and its detector slot is held until then: the cap counts real detector work.
 /// </remarks>
 public sealed class RedetectPlanRunner(
     RedetectPlanStore store,

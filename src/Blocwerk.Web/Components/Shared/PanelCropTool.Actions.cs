@@ -13,7 +13,7 @@ public partial class PanelCropTool
     /// <summary>Saves the crop, unless it removes holds: then it asks first (the server decides, from the stored holds).</summary>
     private Task SaveAsync() => RunAsync(async () =>
     {
-        var result = await CropService.CropAsync(WallId, PanelId, rect, confirmRemovals: false);
+        var result = await CropService.CropAsync(WallId, PanelId, rect, confirmRemovals: false, state?.PhotoRevision);
         if (!result.Applied)
         {
             confirm = result.Preview;
@@ -25,7 +25,7 @@ public partial class PanelCropTool
 
     private Task CropAnywayAsync() => RunAsync(async () =>
     {
-        var result = await CropService.CropAsync(WallId, PanelId, rect, confirmRemovals: true);
+        var result = await CropService.CropAsync(WallId, PanelId, rect, confirmRemovals: true, state?.PhotoRevision);
         confirm = null;
         await OnSaved.InvokeAsync(CroppedMessage(result));
     });
