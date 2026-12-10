@@ -26,6 +26,10 @@ public partial class WallPhotoEditor
 
     private Guid? pullHoldId;
 
+    // The Pull tool's second mode: a pinch's squeeze axis, dragged across the hold from thumb side to finger side.
+    private bool squeezeMode;
+    private (double X, double Y)? squeezeStart;
+
     private ToolbarItem PullItem => new()
     {
         Id = "pull", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.Pull, Label = "Pull direction",
@@ -44,6 +48,10 @@ public partial class WallPhotoEditor
         builder.AddComponentParameter(4, nameof(HoldPullRow.HasPull), hold?.PullDx is not null);
         builder.AddComponentParameter(5, nameof(HoldPullRow.OnDirection), EventCallback.Factory.Create<(double Dx, double Dy)>(this, SetPullDirection));
         builder.AddComponentParameter(6, nameof(HoldPullRow.OnClear), EventCallback.Factory.Create(this, ClearPull));
+        builder.AddComponentParameter(7, nameof(HoldPullRow.Squeeze), squeezeMode);
+        builder.AddComponentParameter(8, nameof(HoldPullRow.HasSqueeze), hold?.SqueezeDx is not null);
+        builder.AddComponentParameter(9, nameof(HoldPullRow.OnSqueezeMode), EventCallback.Factory.Create<bool>(this, on => (squeezeMode, squeezeStart) = (on, null)));
+        builder.AddComponentParameter(10, nameof(HoldPullRow.OnClearSqueeze), EventCallback.Factory.Create(this, ClearSqueeze));
         builder.CloseComponent();
         builder.CloseElement();
     };
@@ -67,6 +75,17 @@ public partial class WallPhotoEditor
             builder.CloseComponent();
         }
 
+        foreach (var hold in Holds.Where(h => h.SqueezeDx is not null))
+        {
+            builder.OpenComponent<HoldSqueezeMark>(13);
+            builder.AddComponentParameter(14, nameof(HoldSqueezeMark.X), hold.X);
+            builder.AddComponentParameter(15, nameof(HoldSqueezeMark.Y), hold.Y);
+            builder.AddComponentParameter(16, nameof(HoldSqueezeMark.Radius), hold.Radius);
+            builder.AddComponentParameter(17, nameof(HoldSqueezeMark.Squeeze), DocumentPoint.Of(hold.SqueezeDx, hold.SqueezeDy));
+            builder.SetKey(hold.Id);
+            builder.CloseComponent();
+        }
+
         if (PullHold is { } aimed)
         {
             builder.OpenElement(5, "circle");
@@ -84,13 +103,57 @@ public partial class WallPhotoEditor
     /// <summary>A tap on the photo aims the chosen hold at it: the arrow runs from the hold toward the tap.</summary>
     private async Task AimPullAsync(MouseEventArgs e)
     {
-        if (PullHold is not { } hold)
+        if (squeezeMode || PullHold is not { } hold)
         {
             return;
         }
 
         var pos = await JS.InvokeAsync<RelativePos>("wallEditor.getRelativePosition", _containerRef, e.ClientX, e.ClientY);
         WritePull(hold, pos.X - hold.X, pos.Y - hold.Y);
+    }
+
+    /// <summary>A press on a hold in Squeeze mode chooses it and starts the drag across it (thumb side first).</summary>
+    private async Task StartSqueezeAsync(Hold hold, PointerEventArgs e)
+    {
+        pullHoldId = hold.Id;
+        var pos = await JS.InvokeAsync<RelativePos>("wallEditor.getRelativePosition", _containerRef, e.ClientX, e.ClientY);
+        squeezeStart = (pos.X, pos.Y);
+    }
+
+    /// <summary>The release ends the drag: from where it started to here is the axis. A tap (no drag) only chooses the hold.</summary>
+    private async Task FinishSqueezeAsync(MouseEventArgs e)
+    {
+        var start = squeezeStart;
+        squeezeStart = null;
+        if (start is not { } from || PullHold is not { } hold)
+        {
+            return;
+        }
+
+        var pos = await JS.InvokeAsync<RelativePos>("wallEditor.getRelativePosition", _containerRef, e.ClientX, e.ClientY);
+        var (dx, dy) = (pos.X - from.X, pos.Y - from.Y);
+        if (Math.Sqrt((dx * dx) + (dy * dy)) < Math.Max(hold.Radius * 0.5, 0.004))
+        {
+            return;
+        }
+
+        var length = Math.Sqrt((dx * dx) + (dy * dy));
+        var scale = Math.Max(hold.Radius, 0.005) * 2 / length;
+        TakeSnapshot();
+        hold.SetSqueeze(new ShapePoint { Dx = dx * scale, Dy = dy * scale });
+        _updatedHoldIds.Add(hold.Id);
+    }
+
+    private void ClearSqueeze()
+    {
+        if (PullHold is not { } hold || hold.SqueezeDx is null)
+        {
+            return;
+        }
+
+        TakeSnapshot();
+        hold.SetSqueeze(null);
+        _updatedHoldIds.Add(hold.Id);
     }
 
     private void SetPullDirection((double Dx, double Dy) direction)

@@ -105,6 +105,8 @@ public sealed partial class HoldMergeSplitService
         HandType = source.HandType,
         PullDx = source.PullDx,
         PullDy = source.PullDy,
+        SqueezeDx = source.SqueezeDx,
+        SqueezeDy = source.SqueezeDy,
         HoldProductId = source.HoldProductId,
         IsOnKickboard = source.IsOnKickboard,
         IsAutoDetected = false,

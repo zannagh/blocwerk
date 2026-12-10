@@ -29,6 +29,11 @@ namespace Blocwerk.Contracts.Documents;
 /// points down); only the direction means something, not the length.
 /// </param>
 /// <param name="Product">The shared hold product it is, if known: one of the document's <c>products</c>.</param>
+/// <param name="Squeeze">
+/// The squeeze axis of a pinch, if set: the line along which thumb and fingers press towards each other, in the convention
+/// of <paramref name="Pull"/>. It has no direction (stored pointing right, or down when vertical); only the line means
+/// something, not the length.
+/// </param>
 public sealed record HoldsDocumentHold(
     Guid Id,
     Guid? PanelId,
@@ -47,4 +52,5 @@ public sealed record HoldsDocumentHold(
     IReadOnlyList<DocumentPoint>? Control,
     IReadOnlyList<IReadOnlyList<DocumentPoint>>? Holes,
     DocumentPoint? Pull = null,
-    Guid? Product = null);
+    Guid? Product = null,
+    DocumentPoint? Squeeze = null);

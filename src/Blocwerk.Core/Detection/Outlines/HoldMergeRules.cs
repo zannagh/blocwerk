@@ -80,7 +80,7 @@ public static class HoldMergeRules
 
     /// <summary>
     /// Carries what is useful from <paramref name="removed"/> onto <paramref name="kept"/>: blanks (name, colour, material,
-    /// grip type, pull direction, product) are filled, the kickboard and review flags are kept if either had them, the confidence is the higher
+    /// grip type, pull direction, squeeze axis, product) are filled, the kickboard and review flags are kept if either had them, the confidence is the higher
     /// one, and a hold either side was hand-made is hand-made afterwards. The outline, position and measurements stay the keeper's.
     /// </summary>
     /// <param name="kept">The hold that stays.</param>
@@ -95,6 +95,11 @@ public static class HoldMergeRules
         {
             // Both components together: half of one arrow and half of another is no direction.
             (kept.PullDx, kept.PullDy) = (removed.PullDx, removed.PullDy);
+        }
+
+        if (kept.SqueezeDx is null || kept.SqueezeDy is null)
+        {
+            (kept.SqueezeDx, kept.SqueezeDy) = (removed.SqueezeDx, removed.SqueezeDy);
         }
 
         kept.HoldProductId ??= removed.HoldProductId;

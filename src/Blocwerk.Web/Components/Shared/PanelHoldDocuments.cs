@@ -21,5 +21,5 @@ public static class PanelHoldDocuments
     public static List<HoldsDocumentHold> ToDocument(IEnumerable<PanelHold> holds, Guid panelId) =>
         [.. holds.Select(h => new HoldsDocumentHold(
             h.Id, panelId, 0, h.X, h.Y, h.Radius, h.Color, h.Category.ToString(), null, false, h.IsVirtual, h.Kept, h.StackedOn,
-            h.ShapePoints.AsDocumentRing(), null, h.ShapeHoles.AsDocumentRings(), DocumentPoint.Of(h.PullDx, h.PullDy)))];
+            h.ShapePoints.AsDocumentRing(), null, h.ShapeHoles.AsDocumentRings(), DocumentPoint.Of(h.PullDx, h.PullDy), null, DocumentPoint.Of(h.SqueezeDx, h.SqueezeDy)))];
 }

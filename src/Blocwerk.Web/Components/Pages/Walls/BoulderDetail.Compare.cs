@@ -68,7 +68,7 @@ public partial class BoulderDetail
                 g => HoldStackOrder.BackToFront(
                     g.Select(bh => new PanelHold(
                         bh.HoldId, bh.Hold.X, bh.Hold.Y, bh.Hold.Radius, bh.Hold.Color, bh.Hold.Category, bh.Hold.ShapePoints, bh.Hold.IsVirtual, bh.Hold.ShapeHoles,
-                        bh.Hold.KeptUnconfirmedGeneration is not null, bh.Hold.StackedOnHoldId, bh.Hold.PullDx, bh.Hold.PullDy)),
+                        bh.Hold.KeptUnconfirmedGeneration is not null, bh.Hold.StackedOnHoldId, bh.Hold.PullDx, bh.Hold.PullDy, bh.Hold.SqueezeDx, bh.Hold.SqueezeDy)),
                     h => h.Id,
                     h => h.StackedOn).ToList());
 }

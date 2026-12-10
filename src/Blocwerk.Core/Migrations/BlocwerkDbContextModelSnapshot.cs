@@ -1669,6 +1669,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<string>("ShapePoints")
                         .HasColumnType("text");
 
+                    b.Property<double?>("SqueezeDx")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("SqueezeDy")
+                        .HasColumnType("double precision");
+
                     b.Property<Guid?>("StackedOnHoldId")
                         .HasColumnType("uuid");
 

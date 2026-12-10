@@ -132,9 +132,9 @@ public interface IWallService
     /// generation, so it renders on the right photo. Omit it — or place while an update is staged —
     /// and the hold keeps its historical shape: no panel, wall-level generation. <paramref name="pull"/> is the pull
     /// direction the editor set on the new hold before saving it (<see cref="Hold.GetPull"/>), <paramref name="productId"/> its
-    /// shared product (a merged product's id is taken as the product it became).
+    /// shared product, <paramref name="squeeze"/> its squeeze axis (a merged product's id is taken as the product it became).
     /// </summary>
-    Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null, Guid? productId = null);
+    Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null, Guid? productId = null, ShapePoint? squeeze = null);
 
     /// <summary>
     /// Writes one hold. <paramref name="edit"/> carries the geometry (always written) plus a

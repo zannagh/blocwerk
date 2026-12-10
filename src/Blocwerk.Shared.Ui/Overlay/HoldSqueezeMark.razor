@@ -1,0 +1,38 @@
+@* A pinch's squeeze axis (→•←): two short arrows pointing in at the hold from either side along the line thumb and fingers
+   press on, in a second colour so it never reads as the pull arrow. Display only; strokes are non-scaling (hold-tap.css).
+   Draws nothing without an axis. *@
+
+@if (Arrows is { } pair)
+{
+    <g class="hold-squeeze" pointer-events="none">
+        @foreach (var layer in Layers)
+        {
+            <g @key="layer" class="hold-squeeze-@layer">
+                @foreach (var a in new[] { pair.First, pair.Second })
+                {
+                    <line x1="@HoldShapeMarkup.F(a.X1)" y1="@HoldShapeMarkup.F(a.Y1)" x2="@HoldShapeMarkup.F(a.X2)" y2="@HoldShapeMarkup.F(a.Y2)" />
+                    <polyline points="@a.HeadPoints" />
+                }
+            </g>
+        }
+    </g>
+}
+
+@code {
+    private static readonly string[] Layers = ["case", "main"];
+
+    /// <summary>The hold's normalized centre X (0..1).</summary>
+    [Parameter] public double X { get; set; }
+
+    /// <summary>The hold's normalized centre Y (0..1).</summary>
+    [Parameter] public double Y { get; set; }
+
+    /// <summary>The hold's normalized radius (0..1).</summary>
+    [Parameter] public double Radius { get; set; }
+
+    /// <summary>The squeeze axis (either direction), or null for none.</summary>
+    [Parameter] public DocumentPoint? Squeeze { get; set; }
+
+    private (HoldPullArrowShape First, HoldPullArrowShape Second)? Arrows =>
+        Squeeze is { } s ? HoldPullGeometry.Squeeze(X, Y, Radius, s.Dx, s.Dy) : null;
+}

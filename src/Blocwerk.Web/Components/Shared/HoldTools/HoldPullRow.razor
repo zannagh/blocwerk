@@ -1,8 +1,21 @@
-@* The pull-direction tool's option row in the wall editor: what the arrow means, straight directions for the chosen
-   hold, and Clear. Every action is a callback into WallPhotoEditor.Pull.cs, which owns the working copy. *@
+@* The pull tool's option row in the wall editor. Two modes: Pull (the direction a climber pulls, one arrow) and Squeeze
+   (a pinch's axis, dragged across the hold from thumb side to finger side). Each has its meaning as the hint, straight
+   directions or a drag, and Clear. Every action is a callback into WallPhotoEditor.Pull.cs, which owns the working copy. *@
 @namespace Blocwerk.Web.Components.Shared.HoldTools
 
-@if (HoldLabel is null)
+<div class="option-group" role="group" aria-label="What to draw">
+    <button type="button" class="opt-btn @(Squeeze ? string.Empty : "active")" aria-pressed="@(!Squeeze)" @onclick="() => OnSqueezeMode.InvokeAsync(false)">Pull</button>
+    <button type="button" class="opt-btn @(Squeeze ? "active" : string.Empty)" aria-pressed="@Squeeze" @onclick="() => OnSqueezeMode.InvokeAsync(true)">Squeeze</button>
+</div>
+@if (Squeeze)
+{
+    <span class="option-hint">For pinches: drag from thumb to fingers@(HoldLabel is null ? string.Empty : $" across {HoldLabel}").</span>
+    @if (HoldLabel is not null && HasSqueeze)
+    {
+        <button type="button" class="opt-btn" @onclick="OnClearSqueeze">Clear</button>
+    }
+}
+else if (HoldLabel is null)
 {
     <span class="option-hint">Tap a hold, then tap where a climber pulls it toward. A jug's arrow points down, an undercling's up, a sidepull's sideways.</span>
 }
@@ -33,4 +46,16 @@ else
 
     /// <summary>Clears the chosen hold's pull direction.</summary>
     [Parameter] public EventCallback OnClear { get; set; }
+
+    /// <summary>True in Squeeze mode.</summary>
+    [Parameter] public bool Squeeze { get; set; }
+
+    /// <summary>True when the chosen hold already has a squeeze axis.</summary>
+    [Parameter] public bool HasSqueeze { get; set; }
+
+    /// <summary>Switches between Pull (false) and Squeeze (true).</summary>
+    [Parameter] public EventCallback<bool> OnSqueezeMode { get; set; }
+
+    /// <summary>Clears the chosen hold's squeeze axis.</summary>
+    [Parameter] public EventCallback OnClearSqueeze { get; set; }
 }

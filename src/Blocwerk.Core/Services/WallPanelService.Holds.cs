@@ -28,7 +28,8 @@ public partial class WallPanelService
         HoldMaterial? material = null,
         HoldHandType? handType = null,
         ShapePoint? pull = null,
-        Guid? productId = null)
+        Guid? productId = null,
+        ShapePoint? squeeze = null)
     {
         var user = await currentUserService.GetCurrentUserAsync();
         await using var db = await dbContextFactory.CreateDbContextAsync();
@@ -75,6 +76,7 @@ public partial class WallPanelService
             NeedsReview = true,
         };
         hold.SetPull(pull);
+        hold.SetSqueeze(squeeze);
         hold.HoldProductId = await HoldProducts.HoldProductQueries.CurrentForHoldAsync(db, productId);
         if (category is not null)
         {

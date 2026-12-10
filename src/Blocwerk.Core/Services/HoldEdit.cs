@@ -82,6 +82,12 @@ public sealed record HoldEdit
     public FieldUpdate<Guid?> Product { get; init; }
 
     /// <summary>
+    /// The squeeze axis (<see cref="Hold.GetSqueeze"/>), in either direction, or a <c>Set(null)</c> to clear it. Left out by
+    /// every caller that does not know it (the app's panel editor), so it is kept there.
+    /// </summary>
+    public FieldUpdate<ShapePoint?> Squeeze { get; init; }
+
+    /// <summary>
     /// Whether a move retires the boulders that use this hold. Big-wall panel edits pass false,
     /// because parallax between two panel photos moves a hold without anything having changed.
     /// </summary>
@@ -128,8 +134,10 @@ public sealed record HoldEdit
         List<ShapePoint>? shapeControlPoints = null,
         FieldUpdate<Guid?> stackedOn = default,
         FieldUpdate<ShapePoint?> pull = default,
-        FieldUpdate<Guid?> product = default) => new()
+        FieldUpdate<Guid?> product = default,
+        FieldUpdate<ShapePoint?> squeeze = default) => new()
         {
+            Squeeze = squeeze,
             StackedOn = stackedOn,
             Pull = pull,
             Product = product,

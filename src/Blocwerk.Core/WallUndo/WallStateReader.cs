@@ -36,8 +36,8 @@ internal static class WallStateReader
     public static string Version(WallState state) => Hash(state.ToJson());
 
     /// <summary>
-    /// Only what a person edits: 3D placement and measurements are rewritten by the app on its own. The pull direction is
-    /// appended only when set, so the print of a hold without one is what it was before pull directions existed (stored
+    /// Only what a person edits: 3D placement and measurements are rewritten by the app on its own. The pull direction and
+    /// the squeeze axis are appended only when set, so the print of a hold without one is what it was before pull directions existed (stored
     /// states compare equal). The product is left out: an app admin's merge repoints holds on every wall, and that is not
     /// an edit of this wall that should keep an earlier wall update from being undone.
     /// </summary>
@@ -49,7 +49,10 @@ internal static class WallStateReader
         [
             h.X, h.Y, h.Radius, h.ShapePoints, h.ShapeHoles, h.Name, h.Color, h.Material, h.Category, h.HandType, h.IsOnKickboard, h.StackedOnHoldId,
         ];
-        return h.PullDx is null && h.PullDy is null ? edited : [.. edited, h.PullDx, h.PullDy];
+        object?[] pulled = h.PullDx is null && h.PullDy is null ? edited : [.. edited, h.PullDx, h.PullDy];
+
+        // Marked, so a hold with only a squeeze axis never prints like one with only a pull direction.
+        return h.SqueezeDx is null && h.SqueezeDy is null ? pulled : [.. pulled, "squeeze", h.SqueezeDx, h.SqueezeDy];
     }
 
     private static string Hash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];

@@ -9,7 +9,7 @@ namespace Blocwerk.Core.Services;
 public static partial class HoldPropertySync
 {
     /// <summary>
-    /// Copies the product and the pull direction onto a linked twin when the edit changed them. The twin is on another panel photo, maybe of
+    /// Copies the product, the pull direction and the squeeze axis onto a linked twin when the edit changed them. The twin is on another panel photo, maybe of
     /// another aspect, so the vector is converted through the photos' pixel sizes (<see cref="HoldPullConversion"/>);
     /// without them it is copied as it is.
     /// </summary>
@@ -27,7 +27,20 @@ public static partial class HoldPropertySync
             target.HoldProductId = edited.HoldProductId;
         }
 
-        return CopyChangedPull(before, edited, target, photoSizes) | product;
+        return CopyChangedPull(before, edited, target, photoSizes) | CopyChangedSqueeze(before, edited, target, photoSizes) | product;
+    }
+
+    private static bool CopyChangedSqueeze(
+        Hold before, Hold edited, Hold target, IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes)
+    {
+        if (before.SqueezeDx == edited.SqueezeDx && before.SqueezeDy == edited.SqueezeDy)
+        {
+            return false;
+        }
+
+        var (dx, dy) = (target.SqueezeDx, target.SqueezeDy);
+        HoldPullConversion.CopySqueeze(edited, target, photoSizes);
+        return dx != target.SqueezeDx || dy != target.SqueezeDy;
     }
 
     private static bool CopyChangedPull(

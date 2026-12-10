@@ -41,12 +41,14 @@ public partial class Hold
 
     /// <summary>
     /// Forgets what belongs to the physical hold rather than to its spot on the wall: a hold marked "changed" is
-    /// another hold, so its pull direction and product are unknown.
+    /// another hold, so its pull direction, squeeze axis and product are unknown.
     /// </summary>
     public void ForgetMountedHold()
     {
         PullDx = null;
         PullDy = null;
+        SqueezeDx = null;
+        SqueezeDy = null;
         HoldProductId = null;
     }
 

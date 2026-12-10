@@ -36,6 +36,8 @@ internal static class HoldRevision
         nameof(Hold.WallPanelId),
         nameof(Hold.PullDx),
         nameof(Hold.PullDy),
+        nameof(Hold.SqueezeDx),
+        nameof(Hold.SqueezeDy),
         nameof(Hold.HoldProductId),
     ];
 

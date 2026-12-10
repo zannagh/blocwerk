@@ -35,6 +35,8 @@ namespace Blocwerk.Core.Services;
 /// </param>
 /// <param name="PullDx">The pull direction across the photo (<see cref="Entities.Hold.PullDx"/>), or null for none.</param>
 /// <param name="PullDy">The pull direction down the photo (<see cref="Entities.Hold.PullDy"/>), or null for none.</param>
+/// <param name="SqueezeDx">The squeeze axis across the photo (<see cref="Entities.Hold.SqueezeDx"/>), or null for none.</param>
+/// <param name="SqueezeDy">The squeeze axis down the photo (<see cref="Entities.Hold.SqueezeDy"/>), or null for none.</param>
 public record PanelHold(
     Guid Id,
     double X,
@@ -48,4 +50,6 @@ public record PanelHold(
     bool Kept = false,
     Guid? StackedOn = null,
     double? PullDx = null,
-    double? PullDy = null);
+    double? PullDy = null,
+    double? SqueezeDx = null,
+    double? SqueezeDy = null);

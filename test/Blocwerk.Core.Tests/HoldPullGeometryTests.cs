@@ -31,6 +31,16 @@ public class HoldPullGeometryTests
     }
 
     [Fact]
+    public void ASqueezeAxis_DrawsTwoArrowsPointingInAtTheHold_FromOutsideIt()
+    {
+        var (first, second) = HoldPullGeometry.Squeeze(0.5, 0.5, 0.02, 0.03, 0)!.Value;
+
+        Assert.True(first.X1 < first.X2 && first.X2 < 48);
+        Assert.True(second.X1 > second.X2 && second.X2 > 52);
+        Assert.Null(HoldPullGeometry.Squeeze(0.5, 0.5, 0.02, 0, 0));
+    }
+
+    [Fact]
     public void AVectorWithoutLength_DrawsNothing()
     {
         Assert.Null(HoldPullGeometry.Arrow(0.5, 0.5, 0.02, 0, 0));
