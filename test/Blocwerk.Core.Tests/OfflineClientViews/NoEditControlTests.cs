@@ -98,6 +98,7 @@ public sealed partial class NoEditControlTests
             await view.RenderAsync<WallListPage>([]),
             await view.RenderAsync<WallViewPage>(new() { ["WallId"] = Wall, ["ShareToken"] = token }),
             await view.RenderAsync<Wall3DPage>(new() { ["WallId"] = Wall, ["ShareToken"] = token }),
+            await view.RenderAsync<WallInventoryPage>(new() { ["WallId"] = Wall, ["ShareToken"] = token }),
         };
         toggle.Set(Wall, null, true);
         pages.Add(await view.RenderAsync<WallViewPage>(new() { ["WallId"] = Wall, ["ShareToken"] = token }));

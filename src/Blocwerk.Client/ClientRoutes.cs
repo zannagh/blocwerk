@@ -37,13 +37,20 @@ public static class ClientRoutes
     /// <summary>A wall's 3D view through a share link.</summary>
     public const string SharedWall3D = "walls/{WallId:guid}/shared/{ShareToken}/3d";
 
+    /// <summary>A wall's hold inventory (its holds by product).</summary>
+    public const string Inventory = "walls/{WallId:guid}/inventory";
+
+    /// <summary>A wall's hold inventory through a share link.</summary>
+    public const string SharedInventory = "walls/{WallId:guid}/shared/{ShareToken}/inventory";
+
     /// <summary>
     /// Gets the route templates (relative to <see cref="BasePath"/>) the client renders from local data: the Server's
     /// templates of the same views, so the worker hands over exactly those (PR 3.11: wall list, wall view, boulder
-    /// detail; PR 3.13: the 3D view; the gallery has no route of its own, it is the wall view's card as on the Server).
-    /// Each is a page's <c>@page</c> template too (a Core test pins both ways).
+    /// detail; PR 3.13: the 3D view; the gallery has no route of its own, it is the wall view's card as on the Server;
+    /// then the hold inventory). Each is a page's <c>@page</c> template too (a Core test pins both ways).
     /// </summary>
-    public static IReadOnlyList<string> Declared { get; } = [WallList, Wall, SharedWall, Boulder, SharedBoulder, Wall3D, SharedWall3D];
+    public static IReadOnlyList<string> Declared { get; } =
+        [WallList, Wall, SharedWall, Boulder, SharedBoulder, Wall3D, SharedWall3D, Inventory, SharedInventory];
 
     /// <summary>The client link of a wall's view, relative to <see cref="BasePath"/> (the router navigates in place).</summary>
     /// <param name="wallId">The wall.</param>

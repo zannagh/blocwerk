@@ -1,0 +1,14 @@
+@* Where an inventory group's holds are: "Centre panel 4 · Right panel 2" (the dots are CSS). Draws nothing on a wall of one photo. *@
+
+@if (Panels.Count > 0)
+{
+    <span class="hi-panels">@foreach (var panel in Panels)
+        {
+            <span class="hi-panel">@panel.Panel @panel.Count</span>
+        }</span>
+}
+
+@code {
+    /// <summary>Gets or sets the counts per panel.</summary>
+    [Parameter] public IReadOnlyList<HoldInventoryPanelCount> Panels { get; set; } = [];
+}

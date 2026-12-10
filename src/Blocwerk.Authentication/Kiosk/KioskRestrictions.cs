@@ -282,6 +282,12 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Walls.BoulderDetail",
         "Blocwerk.Web.Components.Pages.Walls.BoulderRevise",
         "Blocwerk.Web.Components.Pages.Walls.BoulderVariantsPage",
+
+        // The wall's hold inventory, linked from the settings page the tablet already shows. Read-only and the same
+        // data the boulder page shows (products, approved pictures and buy links, which open in a new tab and carry
+        // nothing of the session); nothing on it outlives the session. Refusing it would make the settings link bounce
+        // to ?kiosk_blocked=1, the "the tablet looks broken" failure this list avoids.
+        "Blocwerk.Web.Components.Pages.Walls.WallHoldInventory",
     ];
 
     /// <summary>

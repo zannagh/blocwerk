@@ -83,6 +83,9 @@ else
                 </div>
             </details>
 
+            @* The wall's holds by product, for everyone who sees this page (a share link keeps its token). *@
+            <a class="btn-secondary wall-inventory-link" href="@InventoryHref">Hold inventory</a>
+
             @* The one way into a wall update: upload, one review, apply (wall admins, own device only). Here on the
                settings page rather than under "View in 3D" on the overview, where a stray tap started an update. *@
             @if (_isAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
