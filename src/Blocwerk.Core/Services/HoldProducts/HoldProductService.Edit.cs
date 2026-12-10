@@ -53,22 +53,54 @@ public sealed partial class HoldProductService
         });
     }
 
+    /// <summary>
+    /// Reads the product, decides where the edit lands (<see cref="HoldProductEdits"/>) and saves. Approval is the row's
+    /// concurrency token: when an app admin approved (or rejected) it between the read and the save, the save does not
+    /// land and the edit is decided again on a fresh read, so a creator's edit of a product that was just approved
+    /// becomes a proposal instead of going live unreviewed.
+    /// </summary>
     private async Task<HoldProductView> EditAsync(Guid productId, Func<BlocwerkDbContext, HoldProduct, bool, Task> change)
     {
         KioskGuard.EnsureNotKiosk(kioskContext, "Editing a hold product");
         var user = await currentUserService.GetCurrentUserAsync();
-        await using var db = await dbContextFactory.CreateDbContextAsync();
-        db.CurrentUserId = user.Id;
+
+        // The last attempt's clash (or a deadlock) becomes "Try again"; the ones before it are decided again here.
+        return await HoldProductRaces.RetryableAsync(async () =>
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                await using var db = await dbContextFactory.CreateDbContextAsync();
+                db.CurrentUserId = user.Id;
+                try
+                {
+                    return await EditOnceAsync(db, user.Id, productId, change);
+                }
+                catch (DbUpdateConcurrencyException) when (attempt < 3)
+                {
+                    logger.LogInformation("Hold product {ProductId} changed during an edit by {UserId}; deciding again", productId, user.Id);
+                }
+            }
+        });
+    }
+
+    private async Task<HoldProductView> EditOnceAsync(
+        BlocwerkDbContext db, Guid userId, Guid productId, Func<BlocwerkDbContext, HoldProduct, bool, Task> change)
+    {
         var current = await HoldProductQueries.ResolveAsync(db, productId) ?? throw new UserFacingException("That product no longer exists.");
         var row = await db.HoldProducts.SingleAsync(p => p.Id == current);
-        await HoldProductRights.EnsureCanEditAsync(db, row, user.Id);
-        var admin = await AppAdminGuard.IsAppAdminAsync(db, user.Id, CancellationToken.None);
+        await HoldProductRights.EnsureCanEditAsync(db, row, userId);
+        var admin = await AppAdminGuard.IsAppAdminAsync(db, userId, CancellationToken.None);
 
         await change(db, row, admin);
         row.UpdatedAt = DateTimeOffset.UtcNow;
-        await HoldProductRaces.RetryableAsync(() => HoldProductFeed.SaveWithResyncAsync(db, [row.Id], () => db.SaveChangesAsync(), logger));
-        logger.LogInformation("Hold product {ProductId} edited by {UserId} (app admin: {Admin})", row.Id, user.Id, admin);
-        return (await HoldProductQueries.ViewAsync(db, row.Id, new HoldProductViewer(user.Id, admin)))!;
+        var walls = await HoldProductQueries.WallsShowingAsync(db, [row.Id]);
+        await HoldProductFeed.RunAsync(db, async () =>
+        {
+            await db.SaveChangesAsync();
+            return (true, (IReadOnlyCollection<Guid>)walls);
+        }, logger);
+        logger.LogInformation("Hold product {ProductId} edited by {UserId} (app admin: {Admin})", row.Id, userId, admin);
+        return (await HoldProductQueries.ViewAsync(db, row.Id, new HoldProductViewer(userId, admin)))!;
     }
 
     /// <summary>The reader, for the approval rules: nobody on a kiosk or without a sign-in (a share link).</summary>

@@ -33,7 +33,8 @@ internal static class HoldProductRaces
         return true;
     });
 
-    private static bool IsClash(Exception ex) =>
+    // A concurrency token that moved (an approval decided meanwhile) is a clash too, where nobody retries it.
+    private static bool IsClash(Exception ex) => ex is DbUpdateConcurrencyException ||
         (ex as PostgresException ?? ex.InnerException as PostgresException) is { SqlState: "40P01" or "40001" }
         || (ex is DbUpdateException { InnerException: PostgresException { SqlState: "40P01" or "40001" } });
 }

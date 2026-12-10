@@ -2019,6 +2019,7 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<int>("Approval")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<string>("BuyUrl")

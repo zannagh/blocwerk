@@ -20,7 +20,7 @@
             <button type="button" class="opt-btn" @onclick="ClearAsync">Clear</button>
             @if (canEdit)
             {
-                <button type="button" class="opt-btn" @onclick="() => session.DetailsOpen = !session.DetailsOpen">Edit product</button>
+                <button type="button" class="opt-btn" @onclick="ToggleDetails">Edit product</button>
             }
         }
     }

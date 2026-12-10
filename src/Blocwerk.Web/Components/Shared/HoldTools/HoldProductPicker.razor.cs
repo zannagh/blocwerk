@@ -17,6 +17,7 @@ public partial class HoldProductPicker
     private HoldProductView? current;
     private bool canEdit;
     private bool busy;
+    private int detailsGeneration;
     private string manufacturer = string.Empty;
     private string product = string.Empty;
 
@@ -132,7 +133,19 @@ public partial class HoldProductPicker
 
     private void OnDetailsSaved(HoldProductView saved)
     {
+        // Saved for the hold the details were opened on: when another hold was selected meanwhile, it is not this one's.
+        if (!session.IsCurrent(detailsGeneration))
+        {
+            return;
+        }
+
         current = saved;
         session.DetailsOpen = false;
+    }
+
+    private void ToggleDetails()
+    {
+        detailsGeneration = session.Generation;
+        session.DetailsOpen = !session.DetailsOpen;
     }
 }

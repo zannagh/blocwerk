@@ -223,6 +223,25 @@ public sealed class HoldProductApprovalTests
         Assert.Null(await Service(h).PictureBytesAsync(stale));
     }
 
+    [Fact]
+    public async Task AnApprovalThatLandsBetweenTheCreatorsReadAndSave_TurnsTheEditIntoAProposal()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 1);
+        var (creator, product) = await WaitingProductAsync(h);
+        var racing = new RaceBeforeTransactionFactory(h.DbContextFactory.ConnectionString, db =>
+            db.HoldProducts.Single(p => p.Id == product.Id).Approval = HoldApproval.Approved);
+        var service = new HoldProductService(racing, h.CurrentUser, Substitute.For<IKioskContext>(), NullLogger<HoldProductService>.Instance);
+        h.ActingUser = creator;
+
+        var saved = await service.UpdateAsync(product.Id, "Jug", "https://phish.example/jug");
+
+        Assert.Equal(HoldApproval.Approved, saved.Approval);
+        Assert.Equal("https://example.com/jug", saved.BuyUrl);
+        Assert.Equal((HoldApproval.Waiting, "https://phish.example/jug"), (saved.Proposal!.Approval, saved.Proposal.BuyUrl));
+        Assert.Equal("https://example.com/jug", (await Anonymous(h).GetAsync(product.Id))!.BuyUrl);
+    }
+
     private static async Task DecideAsync(HoldProductAdminService admin, Guid productId, bool approve)
     {
         var version = (await admin.ApprovalQueueAsync()).Single(r => r.Product.Id == productId).Version;
