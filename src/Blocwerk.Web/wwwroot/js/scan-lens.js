@@ -1,13 +1,14 @@
 // The 3D side of the photo magnifier: draws the scan mesh around one spot of a panel photo, seen at first exactly as the
-// photo's camera sees it, then tilted around the spot. On a boulder page the boulder's marked holds are drawn over it
-// (scan-lens-marks.js) and tilt with it. Loaded by scan-lens-hook.js on the first press.
+// photo's camera sees it, then tilted around the spot, as far as scan-lens-view.js allows. On a boulder page the
+// boulder's marked holds are drawn over it (scan-lens-marks.js) and tilt with it. Loaded by scan-lens-hook.js on the
+// first press.
 import * as THREE from '../lib/three/three.module.min.js';
 import { chunksNear, findSpot, lensAllowed, photoRay, pixelToCamera, readChunk } from './scan-lens-math.js';
 import { drawMarks, marksNear, placeMarks } from './scan-lens-marks.js';
+import { clampView, segmentRim, wallNormal } from './scan-lens-view.js';
 
 const RADIUS_MM = 400;      // how much of the mesh around the spot is shown
 const MAX_PIECES = 48;      // pieces kept in memory
-const MAX_TILT = 1.0;       // radians
 const SMALL_TEXTURE = 2048; // longest side of the texture on a phone
 const NEAR = 50, FAR = 20000;
 const MARK_REACH = 1.5;     // marks this many lens widths around the spot are drawn (more come into view when tilted)
@@ -26,7 +27,8 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
     const pieces = new Map();
     const hits = new Map(); // mesh points of mark outlines found so far (scan-lens-marks.js)
     const misses = new Set(); // and the ones that met no mesh, per set of pieces
-    let material = null, spot = null, disposed = false, marks = [], unit = 1, frame = 0, turn = [0, 0];
+    // `limits` is what clampView reads about the spot being shown.
+    let material = null, limits = null, disposed = false, marks = [], unit = 1, frame = 0, turn = [0, 0], zoom = 1;
 
     async function get(sha) {
         const response = await fetchFile(fileUrl(sha));
@@ -82,45 +84,59 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
         });
     }
 
-    /** Stands where the photo was taken and shows the `span` photo pixels around (px, py). */
-    function aim(px, py, span) {
-        const r = panel.camera.r, half = span / 2 / panel.camera.f;
-        const [x, y] = pixelToCamera(panel.camera, px, py);
+    /** Stands where the photo was taken and shows the `span` photo pixels around (px, py), `zoom` times closer. */
+    function aim(px, py) {
+        const r = panel.camera.r;
         // OpenCV axes to three.js axes: y up and the camera looking along -z.
         camera.matrixAutoUpdate = false;
         camera.matrix.set(
             r[0], -r[3], -r[6], 0, r[1], -r[4], -r[7], 0, r[2], -r[5], -r[8], 0, 0, 0, 0, 1);
         camera.matrix.setPosition(...photoRay(panel.camera, px, py).origin);
         camera.matrixWorldNeedsUpdate = true;
+    }
+
+    function frustum() {
+        const [x, y] = limits.centre, half = limits.half / zoom;
         camera.projectionMatrix.makePerspective((x - half) * NEAR, (x + half) * NEAR, (half - y) * NEAR, (-half - y) * NEAR, NEAR, FAR);
         camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    }
+
+    /** What limits the view of the spot: which way the wall faces there, and how far the loaded mesh reaches. */
+    function limitsAt(found, px, py, span, loaded) {
+        const origin = photoRay(panel.camera, px, py).origin, normal = wallNormal(loaded, found, origin);
+        return {
+            camera: panel.camera, origin, spot: found, normal, rim: segmentRim(loaded, found, normal, RADIUS_MM),
+            centre: pixelToCamera(panel.camera, px, py), half: span / 2 / panel.camera.f,
+        };
     }
 
     /** Tilts the picture; a finger moves faster than frames come, so it is drawn once per frame, with the last turn. */
     function tilt(aroundUp, aroundRight) {
         turn = [aroundUp, aroundRight];
-        if (spot && !frame) {
+        if (limits && !frame) {
             frame = requestAnimationFrame(() => {
                 frame = 0;
                 if (!disposed) {
-                    draw(turn[0], turn[1]);
+                    draw(turn);
                 }
             });
         }
     }
 
-    function draw(aroundUp, aroundRight) {
-        if (!spot) {
+    function draw(wanted) {
+        if (!limits) {
             return;
         }
 
-        const clamp = v => Math.max(-MAX_TILT, Math.min(MAX_TILT, v)), r = panel.camera.r;
+        const allowed = clampView(limits, wanted), r = panel.camera.r;
         const up = new THREE.Vector3(-r[3], -r[4], -r[5]), right = new THREE.Vector3(r[0], r[1], r[2]);
-        const centre = new THREE.Vector3(...spot);
-        const rotation = new THREE.Quaternion().setFromAxisAngle(right, clamp(aroundRight))
-            .multiply(new THREE.Quaternion().setFromAxisAngle(up, clamp(aroundUp)));
+        const centre = new THREE.Vector3(...limits.spot);
+        const rotation = new THREE.Quaternion().setFromAxisAngle(right, allowed.turn[1])
+            .multiply(new THREE.Quaternion().setFromAxisAngle(up, allowed.turn[0]));
         group.quaternion.copy(rotation);
         group.position.copy(centre).sub(centre.clone().applyQuaternion(rotation));
+        zoom = allowed.zoom;
+        frustum();
         renderer.render(scene, camera);
         paint();
     }
@@ -135,7 +151,7 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
         drawMarks(ctx, marks, point => {
             at.set(point[0], point[1], point[2]).applyMatrix4(group.matrixWorld).project(camera);
             return at.z > 1 ? null : [(at.x + 1) / 2 * size, (1 - at.y) / 2 * size];
-        }, unit);
+        }, unit * zoom);
     }
 
     return {
@@ -164,7 +180,7 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
             material = ready;
             empty();
             loaded.forEach(piece => group.add(meshOf(piece)));
-            spot = found;
+            limits = limitsAt(found, px, py, span, loaded);
             marks = placeMarks(
                 marksNear(wanted, px, py, span * MARK_REACH),
                 panel.camera,
@@ -175,8 +191,8 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
             unit = overlayUnit;
             renderer.setSize(size, size, false);
             canvas.width = canvas.height = Math.round(size * ratio);
-            aim(px, py, span);
-            draw(0, 0);
+            aim(px, py);
+            draw([0, 0]);
             return true;
         },
         dispose() {
