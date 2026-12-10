@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services.ScanView;
+using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Http;
 using NSubstitute;
 
@@ -11,7 +12,8 @@ namespace Blocwerk.Core.Tests.View3DSessions;
 /// <summary>
 /// The 3D view the companion app opens (a visit of <see cref="WallVisitScope.View3D"/> scope, nobody signed in) gets
 /// the scan mesh its member gets on the web: the mesh document and the mesh files. A session opened for a guest, a plain
-/// visitor link and a session of another wall still get nothing, as on the web.
+/// visitor link and a session of another wall still get nothing, as on the web. A visitor's browser keeps no copy of
+/// the 3D document: it is served <c>no-store</c>.
 /// </summary>
 public sealed class View3DSessionScanMeshTests : IDisposable
 {
@@ -41,7 +43,26 @@ public sealed class View3DSessionScanMeshTests : IDisposable
         var sha = f.Store.Publish(View3DDocumentFixture.ViewOf(f.WallId) with { ScanMesh = mesh }).Sha;
         OpenSession(WallVisitScope.View3D, Assets.Harness.Owner.Id, f.WallId);
 
-        Assert.Equal(StatusCodes.Status200OK, (await f.GetAsync(f.WallId, sha)).Response.StatusCode);
+        var http = await f.GetAsync(f.WallId, sha);
+
+        Assert.Equal(StatusCodes.Status200OK, http.Response.StatusCode);
+        Assert.Equal(AssetResponse.NoStoreCacheControl, http.Response.Headers.CacheControl.ToString());
+    }
+
+    [Theory]
+    [InlineData(WallVisitScope.View3D)]
+    [InlineData(WallVisitScope.Wall)]
+    public async Task AVisitorsDocument_IsNeverStored_AMembersIs(WallVisitScope scope)
+    {
+        var sha = await f.SeedAsync();
+
+        var member = await f.GetAsync(f.WallId, sha);
+        OpenSession(scope, Assets.Harness.Owner.Id, f.WallId);
+        var visitor = await f.GetAsync(f.WallId, sha);
+
+        Assert.Equal(AssetResponse.RevalidateCacheControl, member.Response.Headers.CacheControl.ToString());
+        Assert.Equal(StatusCodes.Status200OK, visitor.Response.StatusCode);
+        Assert.Equal(AssetResponse.NoStoreCacheControl, visitor.Response.Headers.CacheControl.ToString());
     }
 
     [Fact]
