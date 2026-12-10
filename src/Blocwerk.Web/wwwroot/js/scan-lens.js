@@ -5,7 +5,8 @@
 import * as THREE from '../lib/three/three.module.min.js';
 import { chunksNear, findSpot, lensAllowed, photoRay, pixelToCamera, readChunk } from './scan-lens-math.js';
 import { drawMarks, marksNear, placeMarks } from './scan-lens-marks.js';
-import { clampView, segmentRim, wallNormal } from './scan-lens-view.js';
+import { FRAME_REACH, clampView } from './scan-lens-view.js';
+import { segmentHoles, segmentRim, wallNormal } from './scan-lens-wall.js';
 
 const RADIUS_MM = 400;      // how much of the mesh around the spot is shown
 const MAX_PIECES = 48;      // pieces kept in memory
@@ -27,8 +28,10 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
     const pieces = new Map();
     const hits = new Map(); // mesh points of mark outlines found so far (scan-lens-marks.js)
     const misses = new Set(); // and the ones that met no mesh, per set of pieces
-    // `limits` is what clampView reads about the spot being shown.
-    let material = null, limits = null, disposed = false, marks = [], unit = 1, frame = 0, turn = [0, 0], zoom = 1;
+    // `limits` is what clampView reads about the spot being shown; `turn` is where the finger asks to be, `turned`
+    // where the picture is.
+    let material = null, limits = null, disposed = false, marks = [], unit = 1;
+    let frame = 0, turn = [0, 0], turned = [0, 0], zoom = 1;
 
     async function get(sha) {
         const response = await fetchFile(fileUrl(sha));
@@ -101,18 +104,32 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
         camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }
 
-    /** What limits the view of the spot: which way the wall faces there, and how far the loaded mesh reaches. */
-    function limitsAt(found, px, py, span, loaded) {
-        const origin = photoRay(panel.camera, px, py).origin, normal = wallNormal(loaded, found, origin);
+    /** What limits the view of the spot: which way the wall faces there, how far the loaded mesh reaches, its holes. */
+    function limitsAt(spot, px, py, span, loaded) {
+        const origin = photoRay(panel.camera, px, py).origin;
+        const normal = wallNormal({ faces: panel.camera.faces, px, py, pieces: loaded, spot, origin, radius: RADIUS_MM });
         return {
-            camera: panel.camera, origin, spot: found, normal, rim: segmentRim(loaded, found, normal, RADIUS_MM),
+            camera: panel.camera, origin, spot, normal,
+            rim: segmentRim(loaded, spot, normal, RADIUS_MM), holes: segmentHoles(loaded, spot, normal, RADIUS_MM),
             centre: pixelToCamera(panel.camera, px, py), half: span / 2 / panel.camera.f,
         };
+    }
+
+    /** A new picture starts unturned, and a frame still waiting from the last one is not drawn. */
+    function untilt() {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        turn = [0, 0];
+        turned = [0, 0];
     }
 
     /** Tilts the picture; a finger moves faster than frames come, so it is drawn once per frame, with the last turn. */
     function tilt(aroundUp, aroundRight) {
         turn = [aroundUp, aroundRight];
+        redraw();
+    }
+
+    function redraw() {
         if (limits && !frame) {
             frame = requestAnimationFrame(() => {
                 frame = 0;
@@ -128,7 +145,8 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
             return;
         }
 
-        const allowed = clampView(limits, wanted), r = panel.camera.r;
+        const allowed = clampView(limits, wanted, turned, FRAME_REACH), r = panel.camera.r;
+        turned = allowed.turn;
         const up = new THREE.Vector3(-r[3], -r[4], -r[5]), right = new THREE.Vector3(r[0], r[1], r[2]);
         const centre = new THREE.Vector3(...limits.spot);
         const rotation = new THREE.Quaternion().setFromAxisAngle(right, allowed.turn[1])
@@ -139,6 +157,9 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
         frustum();
         renderer.render(scene, camera);
         paint();
+        if (allowed.more) {
+            redraw();
+        }
     }
 
     /** The 3D picture onto the page's canvas, and the marks over it. */
@@ -180,6 +201,7 @@ export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(
             material = ready;
             empty();
             loaded.forEach(piece => group.add(meshOf(piece)));
+            untilt();
             limits = limitsAt(found, px, py, span, loaded);
             marks = placeMarks(
                 marksNear(wanted, px, py, span * MARK_REACH),
