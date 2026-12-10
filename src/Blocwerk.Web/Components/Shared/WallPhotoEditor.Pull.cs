@@ -28,7 +28,12 @@ public partial class WallPhotoEditor
 
     // The Pull tool's second mode: a pinch's squeeze axis, dragged across the hold from thumb side to finger side.
     private bool squeezeMode;
-    private (double X, double Y)? squeezeStart;
+
+    // The press of a squeeze drag, stored at pointer-down before anything awaits (a quick tap's release may arrive while a
+    // round-trip is still out), in screen coordinates; both ends are turned into photo coordinates at release. Any new
+    // press replaces it, and a cancelled drag drops it.
+    private (double ClientX, double ClientY, Guid? HoldId)? squeezePress;
+    private string? squeezeHint;
 
     private ToolbarItem PullItem => new()
     {
@@ -50,7 +55,8 @@ public partial class WallPhotoEditor
         builder.AddComponentParameter(6, nameof(HoldPullRow.OnClear), EventCallback.Factory.Create(this, ClearPull));
         builder.AddComponentParameter(7, nameof(HoldPullRow.Squeeze), squeezeMode);
         builder.AddComponentParameter(8, nameof(HoldPullRow.HasSqueeze), hold?.SqueezeDx is not null);
-        builder.AddComponentParameter(9, nameof(HoldPullRow.OnSqueezeMode), EventCallback.Factory.Create<bool>(this, on => (squeezeMode, squeezeStart) = (on, null)));
+        builder.AddComponentParameter(9, nameof(HoldPullRow.OnSqueezeMode), EventCallback.Factory.Create<bool>(this, on => (squeezeMode, squeezePress, squeezeHint) = (on, null, null)));
+        builder.AddComponentParameter(11, nameof(HoldPullRow.SqueezeHint), squeezeHint);
         builder.AddComponentParameter(10, nameof(HoldPullRow.OnClearSqueeze), EventCallback.Factory.Create(this, ClearSqueeze));
         builder.CloseComponent();
         builder.CloseElement();
@@ -112,32 +118,57 @@ public partial class WallPhotoEditor
         WritePull(hold, pos.X - hold.X, pos.Y - hold.Y);
     }
 
-    /// <summary>A press on a hold in Squeeze mode chooses it and starts the drag across it (thumb side first).</summary>
-    private async Task StartSqueezeAsync(Hold hold, PointerEventArgs e)
+    /// <summary>A press on a hold in Squeeze mode starts the drag across it (thumb side first).</summary>
+    private void PressSqueeze(Hold hold, PointerEventArgs e) => (squeezePress, squeezeHint) = ((e.ClientX, e.ClientY, hold.Id), null);
+
+    /// <summary>A press off every hold: in Squeeze mode it may start a drag beside a hold (SqueezeStartPick at release).</summary>
+    private void OnSvgPointerDown(PointerEventArgs e)
     {
-        pullHoldId = hold.Id;
-        var pos = await JS.InvokeAsync<RelativePos>("wallEditor.getRelativePosition", _containerRef, e.ClientX, e.ClientY);
-        squeezeStart = (pos.X, pos.Y);
+        squeezePress = CanEdit && _mode == HoldTouchupTool.Pull && squeezeMode ? (e.ClientX, e.ClientY, null) : null;
     }
 
-    /// <summary>The release ends the drag: from where it started to here is the axis. A tap (no drag) only chooses the hold.</summary>
+    /// <summary>A cancelled pointer (the browser took the gesture, e.g. to scroll) never saves an axis.</summary>
+    private Task OnSvgPointerCancel(PointerEventArgs e)
+    {
+        if (squeezePress is not null)
+        {
+            squeezePress = null;
+            return Task.CompletedTask;
+        }
+
+        return OnSvgMouseUp(e);
+    }
+
+    /// <summary>
+    /// The release ends the drag: from the press to here is the axis. A press beside a hold counts for the nearest one in
+    /// reach; a tap (no drag) only chooses the hold.
+    /// </summary>
     private async Task FinishSqueezeAsync(MouseEventArgs e)
     {
-        var start = squeezeStart;
-        squeezeStart = null;
-        if (start is not { } from || PullHold is not { } hold)
+        if (squeezePress is not { } press)
         {
             return;
         }
 
-        var pos = await JS.InvokeAsync<RelativePos>("wallEditor.getRelativePosition", _containerRef, e.ClientX, e.ClientY);
-        var (dx, dy) = (pos.X - from.X, pos.Y - from.Y);
-        if (Math.Sqrt((dx * dx) + (dy * dy)) < Math.Max(hold.Radius * 0.5, 0.004))
+        squeezePress = null;
+        var from = await JS.InvokeAsync<RelativePos>("wallEditor.getRelativePosition", _containerRef, press.ClientX, press.ClientY);
+        var to = await JS.InvokeAsync<RelativePos>("wallEditor.getRelativePosition", _containerRef, e.ClientX, e.ClientY);
+        var hold = press.HoldId is { } id ? CurrentHold(id) : SqueezeStartPick.Nearest(Holds, from.X, from.Y);
+        if (hold is null)
         {
+            squeezeHint = "Start the drag on the pinch, on the thumb side.";
             return;
         }
 
+        pullHoldId = hold.Id;
+        squeezeHint = null;
+        var (dx, dy) = (to.X - from.X, to.Y - from.Y);
         var length = Math.Sqrt((dx * dx) + (dy * dy));
+        if (length < Math.Max(hold.Radius * 0.5, 0.004))
+        {
+            return;
+        }
+
         var scale = Math.Max(hold.Radius, 0.005) * 2 / length;
         TakeSnapshot();
         hold.SetSqueeze(new ShapePoint { Dx = dx * scale, Dy = dy * scale });

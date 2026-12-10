@@ -34,10 +34,13 @@ public partial class Hold
         (SqueezeDx, SqueezeDy) = squeeze is null ? (null, null) : Normalised(squeeze.Dx, squeeze.Dy);
     }
 
-    /// <summary>The one sign an axis is stored with: pointing right, or straight down when it is vertical.</summary>
+    /// <summary>
+    /// The one sign an axis is stored with: pointing right, or straight down when it is vertical. A zero stays a plain zero
+    /// (never -0.0), so the same axis always prints the same (the undo print).
+    /// </summary>
     /// <param name="dx">Across.</param>
     /// <param name="dy">Down.</param>
     /// <returns>The same axis with its stored sign.</returns>
     public static (double? Dx, double? Dy) Normalised(double? dx, double? dy) =>
-        dx is { } x && dy is { } y && (x < 0 || (x == 0 && y < 0)) ? (-x, -y) : (dx, dy);
+        dx is { } x && dy is { } y && (x < 0 || (x == 0 && y < 0)) ? (x == 0 ? 0d : -x, -y) : (dx, dy);
 }

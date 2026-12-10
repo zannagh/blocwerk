@@ -35,7 +35,7 @@ public partial class WallPhotoEditor
     {
         if (!holdDownCallbacks.TryGetValue(id, out var callback))
         {
-            callback = EventCallback.Factory.Create<PointerEventArgs>(this, async e =>
+            callback = EventCallback.Factory.Create<PointerEventArgs>(this, e =>
             {
                 if (CurrentHold(id) is not { } hold)
                 {
@@ -44,7 +44,7 @@ public partial class WallPhotoEditor
 
                 if (squeezeMode && _mode == HoldTouchupTool.Pull)
                 {
-                    await StartSqueezeAsync(hold, e);
+                    PressSqueeze(hold, e);
                     return;
                 }
 

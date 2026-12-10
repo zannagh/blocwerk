@@ -10,6 +10,10 @@
 @if (Squeeze)
 {
     <span class="option-hint">For pinches: drag from thumb to fingers@(HoldLabel is null ? string.Empty : $" across {HoldLabel}").</span>
+    @if (SqueezeHint is { } hint)
+    {
+        <span class="option-hint error" role="alert">@hint</span>
+    }
     @if (HoldLabel is not null && HasSqueeze)
     {
         <button type="button" class="opt-btn" @onclick="OnClearSqueeze">Clear</button>
@@ -58,4 +62,7 @@ else
 
     /// <summary>Clears the chosen hold's squeeze axis.</summary>
     [Parameter] public EventCallback OnClearSqueeze { get; set; }
+
+    /// <summary>Why the last squeeze drag set nothing (it started off every hold), or null.</summary>
+    [Parameter] public string? SqueezeHint { get; set; }
 }

@@ -185,6 +185,28 @@ public sealed class HoldSqueezeAxisTests
         Assert.Equal(WallStateReader.Print(plain), WallStateReader.Print(new Hold { X = 0.3, Y = 0.4, Radius = 0.02 }));
     }
 
+    [Fact]
+    public void AVerticalAxisDrawnUpward_IsStoredWithAPlainZero_SoItPrintsTheSame()
+    {
+        var up = new Hold();
+        up.SetSqueeze(new ShapePoint { Dx = 0, Dy = -0.03 });
+        var down = new Hold();
+        down.SetSqueeze(new ShapePoint { Dx = 0, Dy = 0.03 });
+
+        Assert.False(double.IsNegative(up.SqueezeDx!.Value));
+        Assert.Equal(WallStateReader.Print(down), WallStateReader.Print(up));
+    }
+
+    [Fact]
+    public void ADragStartedBesideAHold_PicksTheNearestOneInReach_AndNoneFarAway()
+    {
+        var near = new Hold { X = 0.30, Y = 0.30, Radius = 0.02 };
+        var other = new Hold { X = 0.36, Y = 0.30, Radius = 0.02 };
+
+        Assert.Same(near, Blocwerk.Web.Components.Shared.HoldTools.SqueezeStartPick.Nearest([near, other], 0.30, 0.33));
+        Assert.Null(Blocwerk.Web.Components.Shared.HoldTools.SqueezeStartPick.Nearest([near, other], 0.30, 0.40));
+    }
+
     private static FieldUpdate<ShapePoint?> Axis(double dx, double dy) => FieldUpdate<ShapePoint?>.Set(new ShapePoint { Dx = dx, Dy = dy });
 
     private static HoldEdit Edit(Hold hold) => new() { X = hold.X, Y = hold.Y, Radius = hold.Radius };
