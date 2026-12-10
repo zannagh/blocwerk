@@ -17,7 +17,7 @@ namespace Blocwerk.Core.Tests;
 /// <summary>
 /// Which photo-real geometry the 3D view gets: the wall's live scan mesh, with the splat as its fallback, for the viewers
 /// the photo magnifier shows scan imagery to (members); only the splat, as before, for a share link, a guest and a kiosk
-/// tablet, and on a wall without a live scan mesh.
+/// tablet, and on a wall without a live scan mesh. The 3D view the app opens for a member gets what that member gets.
 /// </summary>
 public sealed class Wall3DScanMeshTests : IDisposable
 {
@@ -135,6 +135,28 @@ public sealed class Wall3DScanMeshTests : IDisposable
         var view = await ViewAsync(kiosk: kiosk);
 
         Assert.Null(view.ScanMesh);
+        Assert.NotNull(view.SplatUrl);
+    }
+
+    [Theory]
+    [InlineData(WallVisitScope.View3D, true)]
+    [InlineData(WallVisitScope.Wall, false)]
+    public async Task TheAppsSession_OpenedForTheOwner_GetsTheScanMesh(WallVisitScope scope, bool getsMesh)
+    {
+        await SeedAsync(withMesh: true);
+        VisitFixture.GoAnonymous(h);
+        var visit = VisitFixture.Visitor(h.WallId);
+        visit.VisitorScope.Returns(scope);
+        visit.VisitorCreatorId.Returns(h.Owner.Id);
+        var stamped = VisitFixture.Stamped(h, visit);
+        var walls = new WallService(stamped, h.CurrentUser, h.HoldDetection, h.ActivityLog, NullLogger<WallService>.Instance, visit);
+        var service = new Wall3DViewService(
+            walls, h.CurrentUser, stamped, Wall3DViewAccessTests.Captures(h, visit), NullLogger<Wall3DViewService>.Instance,
+            kioskContext: visit);
+
+        var view = (await service.BuildAsync(h.WallId, null)).View!;
+
+        Assert.Equal(getsMesh, view.ScanMesh is not null);
         Assert.NotNull(view.SplatUrl);
     }
 

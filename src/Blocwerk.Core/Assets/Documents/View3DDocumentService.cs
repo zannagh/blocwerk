@@ -27,7 +27,7 @@ namespace Blocwerk.Core.Assets.Documents;
 /// <para>
 /// The document is wall-level (no boulder, no viewer, no token; <see cref="View3DDocument"/>), so it is of the kiosk class:
 /// a tablet that may cache its wall gets it cacheable. A kiosk session that may not (<see cref="KioskCacheRules"/>) gets it
-/// <c>no-store</c>.
+/// <c>no-store</c>, and so does a visitor (a visitor link, or the 3D view the app opens), whose access ends with the visit.
 /// </para>
 /// </remarks>
 public sealed class View3DDocumentService(
@@ -54,7 +54,9 @@ public sealed class View3DDocumentService(
             return null;
         }
 
-        var noStore = kioskContext is { IsKiosk: true } && !KioskCacheRules.AllowsKioskCache(kioskContext, wallId);
+        // A visitor (a visitor link, or the 3D view the app opens) holds the wall only for a while: its browser keeps no copy.
+        var noStore = KioskViewing.IsVisitor(kioskContext)
+            || (kioskContext is { IsKiosk: true } && !KioskCacheRules.AllowsKioskCache(kioskContext, wallId));
         var document = store.Find(wallId, sha) ?? await RebuildAsync(wallId, sha, shareToken, boulderId, ct);
         if (document is { HasScanMesh: true } && !await SeesScanImageryAsync(wallId, shareToken, ct))
         {
