@@ -1835,8 +1835,9 @@ body:has(.panel-crop-modal) .bw-toolbar { display: none; }
 .activity-date { font-size: 0.9rem; font-weight: 600; color: var(--text-heading); }
 .activity-meta { font-size: 0.75rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .activity-duration { font-size: 0.9rem; font-weight: 600; color: var(--accent); flex: 0 0 auto; }
+.activity-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px; }
 .activity-effort {
-    align-self: flex-start; margin-top: 2px; padding: 1px 8px; border: 1px solid var(--border); border-radius: 10px;
+    padding: 1px 8px; border: 1px solid var(--border); border-radius: 10px;
     font-size: 0.68rem; font-weight: 600; color: var(--text-secondary);
 }
 .list-hint { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px; }
