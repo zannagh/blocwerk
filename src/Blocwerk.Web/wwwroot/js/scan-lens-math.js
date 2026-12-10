@@ -159,7 +159,8 @@ export function lensAllowed(faces, px, py, span) {
         && !list.some(face => !face.lens && touchesSquare(face.outline, px, py, span / 2));
 }
 
-function inside(outline, x, y) {
+/** Whether the point lies inside the outline (a list of [x, y] corners). */
+export function inside(outline, x, y) {
     let odd = false;
     outline.forEach(([ax, ay], i) => {
         const [bx, by] = outline[(i + 1) % outline.length];
