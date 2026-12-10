@@ -19,9 +19,12 @@ internal static class HoldManufacturerQueries
         BlocwerkDbContext db, HoldProductViewer? offeredTo = null, CancellationToken ct = default)
     {
         var query = db.HoldManufacturers.AsNoTracking().Where(m => m.MergedIntoId == null);
-        if (offeredTo is { IsAppAdmin: false } reader)
+
+        // Counted like the lists: only the products this reader is offered.
+        var all = offeredTo is null or { IsAppAdmin: true };
+        var me = offeredTo is { UserId: var id } && id != Guid.Empty ? (Guid?)id : null;
+        if (!all)
         {
-            var me = reader.UserId == Guid.Empty ? (Guid?)null : reader.UserId;
             query = query.Where(m => m.Approval == HoldApproval.Approved || m.CreatedByUserId == me
                 || db.HoldProducts.Any(p => p.ManufacturerId == m.Id && p.MergedIntoId == null && p.CreatedByUserId == me));
         }
@@ -30,7 +33,8 @@ internal static class HoldManufacturerQueries
             .Select(m => new
             {
                 m.Id, m.Name, m.MatchKey,
-                Count = db.HoldProducts.Count(p => p.ManufacturerId == m.Id && p.MergedIntoId == null),
+                Count = db.HoldProducts.Count(p => p.ManufacturerId == m.Id && p.MergedIntoId == null
+                    && (all || p.Approval == HoldApproval.Approved || p.CreatedByUserId == me)),
             })
             .ToListAsync(ct);
         return [.. rows.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).Select(r => new HoldManufacturerView(r.Id, r.Name, r.Count))];

@@ -26,15 +26,16 @@ public interface IHoldProductAdminService
 
     /// <summary>
     /// Approves a waiting product (and its manufacturer, if that waits too), or applies its waiting proposed change: it is
-    /// then shared everywhere.
+    /// then shared everywhere. <paramref name="reviewed"/> is the <see cref="HoldProductReview.Version"/> the admin looked
+    /// at: when the product changed since, nothing is decided and the admin is asked to look again.
     /// </summary>
-    Task ApproveAsync(Guid productId);
+    Task ApproveAsync(Guid productId, string reviewed);
 
     /// <summary>
     /// Turns down a waiting product (hidden from everyone but its creator, who can fix it and send it again), or a proposed
-    /// change (the approved version stays).
+    /// change (the approved version stays). Refused like <see cref="ApproveAsync"/> when the product changed since <paramref name="reviewed"/>.
     /// </summary>
-    Task RejectAsync(Guid productId);
+    Task RejectAsync(Guid productId, string reviewed);
 
     /// <summary>Renames a manufacturer; refused when another current one has that name already (merge them instead).</summary>
     Task RenameManufacturerAsync(Guid manufacturerId, string name);

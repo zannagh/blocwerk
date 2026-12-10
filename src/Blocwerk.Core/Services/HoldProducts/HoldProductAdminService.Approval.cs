@@ -30,15 +30,15 @@ public sealed partial class HoldProductAdminService
                 .Where(u => u.Id == row.CreatedByUserId).Select(u => u.CustomDisplayName ?? u.DisplayName).FirstOrDefaultAsync();
             var wallIds = await HoldProductQueries.WallsShowingAsync(db, [row.Id]);
             var walls = await db.Walls.IgnoreQueryFilters().AsNoTracking().Where(w => wallIds.Contains(w.Id)).Select(w => w.Name).ToListAsync();
-            reviews.Add(new HoldProductReview(view, newMaker, creator, [.. walls.Order()]));
+            reviews.Add(new HoldProductReview(view, newMaker, creator, [.. walls.Order()], HoldProductReviewVersion.Of(view)));
         }
 
         return reviews;
     }
 
-    public Task ApproveAsync(Guid productId) => DecideAsync(productId, "approved", (db, row) => Approve(db, row));
+    public Task ApproveAsync(Guid productId, string reviewed) => DecideAsync(productId, reviewed, "approved", (db, row) => Approve(db, row));
 
-    public Task RejectAsync(Guid productId) => DecideAsync(productId, "rejected", (_, row) =>
+    public Task RejectAsync(Guid productId, string reviewed) => DecideAsync(productId, reviewed, "rejected", (_, row) =>
     {
         if (row.ProposalApproval == HoldApproval.Waiting && row.Approval == HoldApproval.Approved)
         {
@@ -72,7 +72,7 @@ public sealed partial class HoldProductAdminService
         row.ApplyProposal();
     }
 
-    private async Task DecideAsync(Guid productId, string decision, Func<Data.BlocwerkDbContext, HoldProduct, Task> decide)
+    private async Task DecideAsync(Guid productId, string reviewed, string decision, Func<Data.BlocwerkDbContext, HoldProduct, Task> decide)
     {
         await using var db = await AdminContextAsync();
         await HoldProductRaces.RetryableAsync(() => HoldProductFeed.RunAsync(db, async () =>
@@ -83,6 +83,12 @@ public sealed partial class HoldProductAdminService
             if (row.Approval == HoldApproval.Approved && row.ProposalApproval != HoldApproval.Waiting)
             {
                 throw new UserFacingException("Nothing of that product is waiting any more. Reload the page.");
+            }
+
+            // The row is locked: what the admin looked at is either what is decided now, or nothing is.
+            if (HoldProductReviewVersion.Of((await HoldProductQueries.ViewAsync(db, row.Id, Admins))!) != reviewed)
+            {
+                throw new UserFacingException("This product changed since you opened it; look again.");
             }
 
             var walls = await HoldProductQueries.WallsShowingAsync(db, [row.Id]);

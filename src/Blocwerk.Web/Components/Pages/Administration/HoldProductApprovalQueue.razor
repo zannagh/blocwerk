@@ -26,8 +26,8 @@
             </span>
             <code class="hold-approval-link">@((change is null ? p.BuyUrl : change.BuyUrl) ?? "no buy link")</code>
             <span>by @(r.Creator ?? "a deleted account")@(r.Walls.Count > 0 ? $", used on {string.Join(", ", r.Walls)}" : ", not used yet")</span>
-            <button type="button" class="apikey-btn" disabled="@Busy" @onclick="() => OnApprove.InvokeAsync(p)">Approve</button>
-            <button type="button" class="apikey-btn danger" disabled="@Busy" @onclick="() => OnReject.InvokeAsync(p)">Reject</button>
+            <button type="button" class="apikey-btn" disabled="@Busy" @onclick="() => OnApprove.InvokeAsync(r)">Approve</button>
+            <button type="button" class="apikey-btn danger" disabled="@Busy" @onclick="() => OnReject.InvokeAsync(r)">Reject</button>
         </li>
     }
 </ul>
@@ -39,9 +39,9 @@
     /// <summary>True while a decision is being saved.</summary>
     [Parameter] public bool Busy { get; set; }
 
-    /// <summary>Approves the product or its change.</summary>
-    [Parameter] public EventCallback<HoldProductView> OnApprove { get; set; }
+    /// <summary>Approves the product or its change, as reviewed.</summary>
+    [Parameter] public EventCallback<HoldProductReview> OnApprove { get; set; }
 
-    /// <summary>Rejects the product or its change.</summary>
-    [Parameter] public EventCallback<HoldProductView> OnReject { get; set; }
+    /// <summary>Rejects the product or its change, as reviewed.</summary>
+    [Parameter] public EventCallback<HoldProductReview> OnReject { get; set; }
 }

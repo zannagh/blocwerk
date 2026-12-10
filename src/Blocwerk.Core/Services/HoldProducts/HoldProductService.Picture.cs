@@ -45,8 +45,12 @@ public sealed partial class HoldProductService
     {
         await using var db = await dbContextFactory.CreateDbContextAsync();
         var rows = db.HoldProducts.AsNoTracking().Where(p => p.Id == picture.ProductId);
-        return picture.Proposed
-            ? await rows.Select(p => p.ProposedImage).FirstOrDefaultAsync()
-            : await rows.Select(p => p.Image).FirstOrDefaultAsync();
+        var read = picture.Proposed
+            ? await rows.Select(p => new { Bytes = p.ProposedImage, Sha = p.ProposedImageSha256 }).FirstOrDefaultAsync()
+            : await rows.Select(p => new { Bytes = p.Image, Sha = p.ImageSha256 }).FirstOrDefaultAsync();
+
+        // Bytes and hash in one read: a picture replaced since the check is not served under the old ETag (nor, by that
+        // path, a picture whose approval was never checked).
+        return read?.Sha is { } sha && sha.AsSpan().SequenceEqual(picture.Sha256) ? read.Bytes : null;
     }
 }

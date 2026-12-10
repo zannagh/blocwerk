@@ -7,9 +7,10 @@ using Blocwerk.Core.Enums;
 namespace Blocwerk.Core.Services.HoldProducts;
 
 /// <summary>
-/// Where an edit of a product lands. An app admin's goes live and approves the product. Its creator's goes live on a
-/// product that isn't approved yet and sends it to the admins again (a fix after a rejection); on an approved product it
-/// becomes a proposed change, and the approved version stays live until an app admin approves the change.
+/// Where an edit of a product lands. An app admin's goes live but never approves anything: a waiting product stays
+/// waiting, so the creator's unreviewed picture and link are only ever shared through Approve in the queue. Its creator's
+/// edit goes live on a product that isn't approved yet and sends it to the admins again (a fix after a rejection); on an
+/// approved product it becomes a proposed change, and the approved version stays live until an app admin approves it.
 /// </summary>
 internal static class HoldProductEdits
 {
@@ -45,5 +46,12 @@ internal static class HoldProductEdits
 
     private static bool Proposes(HoldProduct row, bool admin) => !admin && row.Approval == HoldApproval.Approved;
 
-    private static void Settle(HoldProduct row, bool admin) => row.Approval = ForNew(admin);
+    // An admin's edit leaves the approval as it is; the creator's sends a product that isn't approved back to the queue.
+    private static void Settle(HoldProduct row, bool admin)
+    {
+        if (!admin)
+        {
+            row.Approval = HoldApproval.Waiting;
+        }
+    }
 }

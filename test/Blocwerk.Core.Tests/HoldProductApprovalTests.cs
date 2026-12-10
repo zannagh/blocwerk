@@ -60,7 +60,7 @@ public sealed class HoldProductApprovalTests
         var listed = Assert.Single((await DocumentAsync(h)).Products!);
         Assert.Equal(("Jug", (string?)null, (string?)null), (listed.Name, listed.BuyUrl, listed.ImageSha));
 
-        await AsAdminAsync(h, a => a.ApproveAsync(product.Id));
+        await AsAdminAsync(h, a => DecideAsync(a, product.Id, approve: true));
 
         listed = Assert.Single((await DocumentAsync(h)).Products!);
         Assert.Equal("https://example.com/jug", listed.BuyUrl);
@@ -85,7 +85,7 @@ public sealed class HoldProductApprovalTests
         Assert.Equal(StatusCodes.Status200OK, http.Response.StatusCode);
         Assert.Equal($"\"{(await Service(h).GetAsync(product.Id))!.ImageSha}\"", http.Response.Headers.ETag.ToString());
 
-        await AsAdminAsync(h, a => a.ApproveAsync(product.Id));
+        await AsAdminAsync(h, a => DecideAsync(a, product.Id, approve: true));
         Assert.IsNotType<Microsoft.AspNetCore.Http.HttpResults.NotFound>(await ServeAsync(Anonymous(h), product.Id));
     }
 
@@ -96,7 +96,7 @@ public sealed class HoldProductApprovalTests
         await h.SeedWallAsync(holdCount: 1);
         var (creator, product) = await WaitingProductAsync(h);
 
-        await AsAdminAsync(h, a => a.RejectAsync(product.Id));
+        await AsAdminAsync(h, a => DecideAsync(a, product.Id, approve: false));
 
         h.ActingUser = creator;
         Assert.Equal(HoldApproval.Rejected, (await Service(h).GetAsync(product.Id))!.Approval);
@@ -110,7 +110,7 @@ public sealed class HoldProductApprovalTests
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 1);
         var (creator, product) = await WaitingProductAsync(h);
-        await AsAdminAsync(h, a => a.ApproveAsync(product.Id));
+        await AsAdminAsync(h, a => DecideAsync(a, product.Id, approve: true));
 
         h.ActingUser = creator;
         var proposed = await Service(h).UpdateAsync(product.Id, "Jug XL", "https://example.com/xl");
@@ -119,12 +119,12 @@ public sealed class HoldProductApprovalTests
         Assert.Null((await Anonymous(h).GetAsync(product.Id))!.Proposal);
         Assert.IsType<Microsoft.AspNetCore.Http.HttpResults.NotFound>(await ServeAsync(Anonymous(h), product.Id, proposed: true));
 
-        await AsAdminAsync(h, a => a.RejectAsync(product.Id));
+        await AsAdminAsync(h, a => DecideAsync(a, product.Id, approve: false));
         Assert.Equal("https://example.com/jug", (await Anonymous(h).GetAsync(product.Id))!.BuyUrl);
         Assert.Equal(HoldApproval.Rejected, (await Service(h).GetAsync(product.Id))!.Proposal!.Approval);
 
         await Service(h).UpdateAsync(product.Id, "Jug XL", "https://example.com/xl");
-        await AsAdminAsync(h, a => a.ApproveAsync(product.Id));
+        await AsAdminAsync(h, a => DecideAsync(a, product.Id, approve: true));
         var live = (await Anonymous(h).GetAsync(product.Id))!;
         Assert.Equal(("Jug XL", "https://example.com/xl"), (live.Name, live.BuyUrl));
     }
@@ -141,6 +141,92 @@ public sealed class HoldProductApprovalTests
 
         Assert.Equal((HoldApproval.Approved, HoldApproval.Approved), (product.Approval, edited.Approval));
         Assert.Equal(("Jug 2", (HoldProductProposalView?)null), (edited.Name, edited.Proposal));
+    }
+
+    [Fact]
+    public async Task ADecision_IsRefused_WhenTheCreatorChangedTheProductAfterTheAdminLookedAtIt()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 1);
+        var (creator, product) = await WaitingProductAsync(h);
+        HoldProductReview? seen = null;
+        await AsAdminAsync(h, async a => seen = (await a.ApprovalQueueAsync()).Single(r => r.Product.Id == product.Id));
+
+        h.ActingUser = creator;
+        await Service(h).UpdateAsync(product.Id, "Jug", "https://phish.example/jug");
+
+        await AsAdminAsync(h, async a =>
+        {
+            var refused = await Assert.ThrowsAsync<UserFacingException>(() => a.ApproveAsync(product.Id, seen!.Version));
+            Assert.Contains("changed since you opened it", refused.Message);
+            await Assert.ThrowsAsync<UserFacingException>(() => a.RejectAsync(product.Id, seen.Version));
+        });
+        Assert.Equal(HoldApproval.Waiting, (await Service(h).GetAsync(product.Id))!.Approval);
+    }
+
+    [Fact]
+    public async Task AnAppAdminsEdit_OfAWaitingProduct_LeavesItWaiting()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 1);
+        var (_, product) = await WaitingProductAsync(h);
+
+        await AsAdminAsync(h, async _ =>
+        {
+            var renamed = await Service(h).UpdateAsync(product.Id, "Jug Big", "https://example.com/jug");
+            Assert.Equal(HoldApproval.Waiting, renamed.Approval);
+        });
+
+        Assert.Null((await Anonymous(h).GetAsync(product.Id))!.BuyUrl);
+    }
+
+    [Fact]
+    public async Task OnlyAnApprovedTarget_CanBeMergedInto()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 1);
+        var (_, waiting) = await WaitingProductAsync(h);
+        HoldProductView approved = null!;
+        await AsAdminAsync(h, async a =>
+        {
+            approved = await Service(h).EnsureAsync(h.WallId, "Kilter", "Jug");
+            var refused = await Assert.ThrowsAsync<UserFacingException>(() => a.MergeProductsAsync(approved.Id, waiting.Id));
+            Assert.Contains("Approve Jug first", refused.Message);
+            await Assert.ThrowsAsync<UserFacingException>(() => a.MergeManufacturersAsync(approved.ManufacturerId, waiting.ManufacturerId));
+        });
+    }
+
+    [Theory]
+    [InlineData("https://phish.example")]
+    [InlineData("Buy at www.example.com")]
+    public async Task ANameWithAWebAddress_IsRefused(string name)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 1);
+
+        await Assert.ThrowsAsync<UserFacingException>(() => Service(h).EnsureAsync(h.WallId, name, "Jug"));
+        await Assert.ThrowsAsync<UserFacingException>(() => Service(h).EnsureAsync(h.WallId, "Euro Holds", name));
+    }
+
+    [Fact]
+    public async Task AManufacturersCount_IsOfTheProductsTheReaderSees_AndStaleBytesAreNotServed()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 1);
+        await AsAdminAsync(h, async _ => await Service(h).EnsureAsync(h.WallId, "Euro Holds", "Crimp"));
+        var (_, waiting) = await WaitingProductAsync(h);
+
+        h.ActingUser = await h.AddMemberAsync("member", WallRole.Member);
+        Assert.Equal(1, (await Service(h).ListManufacturersAsync()).Single(m => m.Id == waiting.ManufacturerId).ProductCount);
+
+        var stale = new HoldProductPicture(waiting.Id, 10, "image/jpeg", new byte[32], Proposed: false);
+        Assert.Null(await Service(h).PictureBytesAsync(stale));
+    }
+
+    private static async Task DecideAsync(HoldProductAdminService admin, Guid productId, bool approve)
+    {
+        var version = (await admin.ApprovalQueueAsync()).Single(r => r.Product.Id == productId).Version;
+        await (approve ? admin.ApproveAsync(productId, version) : admin.RejectAsync(productId, version));
     }
 
     private static async Task<(User Creator, HoldProductView Product)> WaitingProductAsync(WallTestHarness h)

@@ -65,18 +65,18 @@ public partial class HoldProductsAdmin
             return $"{pair.From.Name} is now {pair.Into.Name}; {moved} holds moved.";
         });
 
-    private Task ApproveAsync(HoldProductView p) =>
+    private Task ApproveAsync(HoldProductReview r) =>
         RunAsync(async () =>
         {
-            await Admin.ApproveAsync(p.Id);
-            return $"{p.Manufacturer} · {p.Name}: approved, shared everywhere.";
+            await Admin.ApproveAsync(r.Product.Id, r.Version);
+            return $"{r.Product.Manufacturer} · {r.Product.Name}: approved, shared everywhere.";
         });
 
-    private Task RejectAsync(HoldProductView p) =>
+    private Task RejectAsync(HoldProductReview r) =>
         RunAsync(async () =>
         {
-            await Admin.RejectAsync(p.Id);
-            return $"{p.Manufacturer} · {p.Name}: rejected.";
+            await Admin.RejectAsync(r.Product.Id, r.Version);
+            return $"{r.Product.Manufacturer} · {r.Product.Name}: rejected.";
         });
 
     private async Task RunAsync(Func<Task<string>> change)

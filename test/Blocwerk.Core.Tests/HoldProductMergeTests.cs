@@ -34,6 +34,7 @@ public sealed class HoldProductMergeTests
     {
         using var h = new WallTestHarness();
         var holds = await h.SeedWallAsync(holdCount: 2);
+        await HoldProductServiceTests.MakeAppAdminAsync(h, h.ActingUser);
         var products = HoldProductServiceTests.Service(h);
         var keep = await products.EnsureAsync(h.WallId, "Euro Holds", "Jug");
         var dupe = await products.EnsureAsync(h.WallId, "Euro Holds Ltd", "jug");
@@ -62,6 +63,7 @@ public sealed class HoldProductMergeTests
     {
         using var h = new WallTestHarness();
         var holds = await h.SeedWallAsync(holdCount: 1);
+        await HoldProductServiceTests.MakeAppAdminAsync(h, h.ActingUser);
         var products = HoldProductServiceTests.Service(h);
         var a = await products.EnsureAsync(h.WallId, "Euro Holds", "Jug");
         var b = await products.EnsureAsync(h.WallId, "Euro Holds", "Jugg");
@@ -82,6 +84,7 @@ public sealed class HoldProductMergeTests
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 1);
+        await HoldProductServiceTests.MakeAppAdminAsync(h, h.ActingUser);
         var products = HoldProductServiceTests.Service(h);
         var a = await products.EnsureAsync(h.WallId, "Euro Holds", "Jug");
         var b = await products.EnsureAsync(h.WallId, "Euro Holds Ltd", "Jug");

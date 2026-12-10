@@ -132,8 +132,21 @@ public sealed partial class HoldProductAdminService(
             throw new UserFacingException($"That {what} was merged or no longer exists. Reload the page.");
         }
 
+        // Merging into one that isn't approved would hide the merged one's holds, products and picture from everyone.
+        if (Waiting(into) is { } name)
+        {
+            throw new UserFacingException($"Approve {name} first: only an approved {what} can be merged into.");
+        }
+
         return (from, into);
     }
+
+    private static string? Waiting(object row) => row switch
+    {
+        HoldManufacturer { Approval: not Enums.HoldApproval.Approved } m => m.Name,
+        HoldProduct { Approval: not Enums.HoldApproval.Approved } p => p.Name,
+        _ => null,
+    };
 
     private static bool Merged(object row) => row switch
     {

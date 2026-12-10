@@ -8,4 +8,5 @@ namespace Blocwerk.Core.Services.HoldProducts;
 /// <param name="NewManufacturer">True when its manufacturer waits too: approving the product approves it.</param>
 /// <param name="Creator">Who asked, by their shown name; null once that account is gone.</param>
 /// <param name="Walls">The walls where a live hold is this product, by name.</param>
-public sealed record HoldProductReview(HoldProductView Product, bool NewManufacturer, string? Creator, IReadOnlyList<string> Walls);
+/// <param name="Version">What was shown (<see cref="HoldProductReviewVersion"/>): send it back with the decision.</param>
+public sealed record HoldProductReview(HoldProductView Product, bool NewManufacturer, string? Creator, IReadOnlyList<string> Walls, string Version);
