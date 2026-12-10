@@ -21,7 +21,7 @@ internal static class ManifestVideoEntries
             return [];
         }
 
-        var drafts = audience == ManifestAudience.Member;
+        var drafts = audience is ManifestAudience.Member or ManifestAudience.Guest;
         var rows = await db.BetaVideos.AsNoTracking()
             .Where(v => v.Boulder.WallId == wallId && (drafts || !v.Boulder.IsDraft) && v.Thumbnail != null)
             .Select(v => new { v.Id, v.BoulderId, v.ThumbnailSha256, Length = (long)v.Thumbnail!.Length })

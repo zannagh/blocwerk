@@ -85,6 +85,34 @@ test('Save 3D offline on a phone caches the wall\'s 3D (one splat level), asks f
     assert.equal((await page.win.bwAsset3d.gate(W1)).ask, false);
 });
 
+test('a wall with a scan mesh counts its pieces and texture in the notice\'s size, and Save 3D offline caches them all', async () => {
+    const mesh = [sha('a'), sha('b'), sha('c')];
+    const page = page3d({
+        routes: {
+            [`/api/walls/${W1}/manifest`]: () => json(manifest(W1, [
+                [sha('3'), 'view3d', { kind: 'texture', bytes: 2_000_000 }],
+                [sha('6'), 'view3d', { kind: 'splat', splats: 40_000, bytes: 5_000_000 }],
+                [mesh[0], 'view3d', { kind: 'meshChunk', bytes: 300_000 }],
+                [mesh[1], 'view3d', { kind: 'meshChunk', bytes: 400_000 }],
+                [mesh[2], 'view3d', { kind: 'meshTexture', bytes: 900_000 }],
+            ]), 200, { etag: 'W/"mesh"' }),
+        },
+    });
+    await page.boot();
+    assert.deepEqual(plain(await page.win.bwAsset3d.gate(W1)), { ask: true, bytes: 2_000_000 + 5_000_000 + 1_600_000 });
+
+    // One piece short of the whole mesh is not saved yet.
+    for (const s of [sha('3'), sha('6'), mesh[0], mesh[2]]) {
+        await page.win.fetch(`/api/walls/${W1}/a/${s}`);
+    }
+    await page.settle();
+    assert.deepEqual(plain(await page.win.bwAsset3d.gate(W1)), { ask: true, bytes: 400_000 });
+
+    assert.deepEqual(plain(await page.win.bwAsset3d.save(W1)), { saved: true });
+    const held = (await (await page.ledger()).assetsOf(USER_A)).map(a => a.key);
+    assert.ok(mesh.every(s => held.includes(s)), 'every mesh file is on the device');
+});
+
 test('a saved wall keeps its 3D, its view3d document included, through the opt-out; an unsaved wall loses it', async () => {
     const page = page3d({ ua: DESKTOP });
     await page.boot();

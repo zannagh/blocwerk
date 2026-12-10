@@ -42,6 +42,7 @@ public sealed class WallManifestBuilder(RootDbContextFactory dbContextFactory, I
         entries.AddRange(await ManifestPhotoEntries.GalleryAsync(db, imageStorage, wallId, ct));
         entries.AddRange(await ManifestGeometryEntries.TexturesAsync(db, captureFiles, wallId, ct));
         entries.AddRange(await ManifestGeometryEntries.SplatsAsync(db, captureFiles, wallId, ct));
+        entries.AddRange(await ManifestScanMeshEntries.ScanMeshAsync(db, captureFiles, wallId, audience, ct));
         entries.AddRange(await ManifestVideoEntries.ThumbnailsAsync(db, wallId, audience, ct));
         return ManifestAssembly.Assemble(wallId, generation.Value, entries);
     }

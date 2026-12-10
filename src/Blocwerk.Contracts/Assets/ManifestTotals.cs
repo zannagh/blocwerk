@@ -10,5 +10,5 @@ namespace Blocwerk.Contracts.Assets;
 /// </summary>
 /// <param name="Core">Current-generation panels (and the origin wall photo).</param>
 /// <param name="Lazy">Historic panels, resets, gallery and video thumbnails, cached on use.</param>
-/// <param name="View3d">Textures, masks and every listed splat level: the 3D data a user may opt out of.</param>
+/// <param name="View3d">Textures, masks, the scan mesh and every listed splat level: the 3D data a user may opt out of.</param>
 public sealed record ManifestTotals(long Core, long Lazy, long View3d);

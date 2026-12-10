@@ -100,8 +100,8 @@ window.bwAsset3d = (function (win) {
     }
 
     /**
-     * What the wall's 3D still needs on this device: textures and masks, plus one splat level unless one is cached (the
-     * smallest, the one a visit starts on). `cached` when nothing is missing; `bytes` null without a manifest.
+     * What the wall's 3D still needs on this device: textures, masks and the scan mesh's files (listed for members),
+     * plus one splat level unless one is cached (the smallest, the one a visit starts on). `cached` when nothing is missing; `bytes` null without a manifest.
      */
     async function missing(s, row) {
         const entries = row ? (row.entries || []).filter(e => e.tier === 'view3d' && e.sha) : [];

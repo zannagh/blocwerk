@@ -6,6 +6,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Assets.Resolution;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Feed;
+using Blocwerk.Core.Services.ScanView;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -79,13 +80,19 @@ public sealed class WallManifestService(
 
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var access = await AssetAccessGate.DecideAsync(db, wallId, shareToken, currentUserService, kioskContext, kioskKeys, ct);
-        return ManifestAudiences.From(access, kioskContext, wallId);
+        var audience = ManifestAudiences.From(access, kioskContext, wallId);
+
+        // The gate leaves its context set to the member it granted.
+        return audience == ManifestAudience.Member
+            && !await ScanViewAccess.AllowsAsync(db, wallId, db.CurrentUserId, kioskContext, kioskKeys, ct)
+                ? ManifestAudience.Guest
+                : audience;
     }
 
     // The cursor (epoch id and xid positions) is for a member's catch-up from the feed after loading (§5.8). Share-link and
     // kiosk viewers do not read the feed by cursor; they refetch on wall.manifest, so they get no cursor at all.
     private static WallManifest ForAudience(CachedManifest entry, ManifestAudience audience) =>
-        audience == ManifestAudience.Member ? entry.Served : entry.Manifest;
+        audience is ManifestAudience.Member or ManifestAudience.Guest ? entry.Served : entry.Manifest;
 
     private async Task<CachedManifest?> StillHoldsAsync(Guid wallId, CachedManifest cached, CancellationToken ct)
     {
