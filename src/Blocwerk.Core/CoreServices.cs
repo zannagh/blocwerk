@@ -151,6 +151,8 @@ public static class CoreServices
         builder.Services.AddScoped<IBoulderService, BoulderService>();
         builder.Services.AddScoped<IWallStyleService, WallStyleService>();
         builder.Services.AddScoped<IWallHoldTypeService, WallHoldTypeService>();
+        builder.Services.AddScoped<Services.HoldProducts.IHoldProductService, Services.HoldProducts.HoldProductService>();
+        builder.Services.AddScoped<Services.HoldProducts.IHoldProductAdminService, Services.HoldProducts.HoldProductAdminService>();
         builder.Services.AddScoped<IBoulderFeedbackService, BoulderFeedbackService>();
         builder.Services.AddScoped<IBoulderProjectService, BoulderProjectService>();
         builder.Services.AddScoped<IAttemptService, AttemptService>();

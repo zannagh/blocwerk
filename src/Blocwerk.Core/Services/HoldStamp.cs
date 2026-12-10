@@ -45,6 +45,9 @@ public sealed record HoldStamp
     /// <summary>The sampled kickboard flag.</summary>
     public bool IsOnKickboard { get; init; }
 
+    /// <summary>The sampled product.</summary>
+    public Guid? ProductId { get; init; }
+
     /// <summary>Reads <paramref name="source"/>'s whole appearance; <paramref name="properties"/> decides what is ever written from it.</summary>
     public static HoldStamp From(Hold source, HoldStampProperty properties) => new()
     {
@@ -55,6 +58,7 @@ public sealed record HoldStamp
         HandType = source.HandType,
         Category = source.Category,
         IsOnKickboard = source.IsOnKickboard,
+        ProductId = source.HoldProductId,
     };
 
     /// <summary>Whether <paramref name="property"/> is ticked.</summary>
@@ -91,6 +95,7 @@ public sealed record HoldStamp
             HandType = Has(HoldStampProperty.HandType) ? FieldUpdate<HoldHandType?>.Set(HandType) : FieldUpdate<HoldHandType?>.Keep,
             Category = Has(HoldStampProperty.Category) ? FieldUpdate<HoldCategory>.Set(Category) : FieldUpdate<HoldCategory>.Keep,
             IsOnKickboard = Has(HoldStampProperty.Kickboard) ? FieldUpdate<bool>.Set(IsOnKickboard) : FieldUpdate<bool>.Keep,
+            Product = Has(HoldStampProperty.Product) ? FieldUpdate<Guid?>.Set(ProductId) : FieldUpdate<Guid?>.Keep,
         };
     }
 
@@ -114,6 +119,7 @@ public sealed record HoldStamp
         target.HandType = edit.HandType.Or(target.HandType);
         target.Category = edit.Category.Or(target.Category);
         target.IsOnKickboard = edit.IsOnKickboard.Or(target.IsOnKickboard);
+        target.HoldProductId = edit.Product.Or(target.HoldProductId);
         return true;
     }
 }

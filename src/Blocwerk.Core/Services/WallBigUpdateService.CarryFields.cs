@@ -40,8 +40,8 @@ public partial class WallBigUpdateService
     }
 
     /// <summary>
-    /// Carries what belongs to the physical hold (its pull direction) onto a re-found twin, unless the update says it is
-    /// a <paramref name="changed"/> hold: another hold has no known pull direction.
+    /// Carries what belongs to the physical hold (its pull direction and product) onto a re-found twin, unless the update
+    /// says it is a <paramref name="changed"/> hold: another hold has no known pull direction or product.
     /// </summary>
     /// <remarks>The new photo may have another aspect, so the pull is converted through both photos' pixel sizes.</remarks>
     private static void CopyMountedFields(
@@ -54,6 +54,7 @@ public partial class WallBigUpdateService
         }
 
         HoldPullConversion.CopyPull(from, to, photoSizes);
+        to.HoldProductId = from.HoldProductId;
     }
 
     /// <summary>

@@ -1325,7 +1325,7 @@ public partial class WallService : IWallService
         }
     }
 
-    public async Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null)
+    public async Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null, Guid? productId = null)
     {
         using var op = BlocwerkMetrics.TimeOperation("Wall.AddHold", wallId);
         try
@@ -1375,6 +1375,7 @@ public partial class WallService : IWallService
                 Generation = targetGen,
             };
             hold.SetPull(pull);
+            hold.HoldProductId = await HoldProducts.HoldProductQueries.CurrentForHoldAsync(db, productId);
 
             db.Holds.Add(hold);
             await HoldStacker.StackNewAsync(db, [hold]);
@@ -1577,6 +1578,11 @@ public partial class WallService : IWallService
                 }
 
                 hold.SetPull(edit.Pull.Value);
+            }
+
+            if (edit.Product.HasValue)
+            {
+                hold.HoldProductId = await HoldProducts.HoldProductQueries.CurrentForHoldAsync(db, edit.Product.Value);
             }
 
             HoldRevision.EnsureCurrent(db, hold, edit);

@@ -1,0 +1,46 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Entities;
+
+namespace Blocwerk.Core.Services.HoldProducts;
+
+/// <summary>The checks a typed manufacturer name, product name and buy link pass before they are stored.</summary>
+internal static class HoldProductNames
+{
+    /// <summary>The trimmed name, or a refusal when it is blank, has no letter or digit, or is too long.</summary>
+    public static string Checked(string? name, int maxLength, string what)
+    {
+        var trimmed = (name ?? string.Empty).Trim();
+        if (HoldMatchKey.Of(trimmed).Length == 0)
+        {
+            throw new UserFacingException($"Enter a {what} name.");
+        }
+
+        if (trimmed.Length > maxLength)
+        {
+            throw new UserFacingException($"A {what} name can be at most {maxLength} characters.");
+        }
+
+        return trimmed;
+    }
+
+    /// <summary>The buy link as stored: null for blank, otherwise an absolute http or https address.</summary>
+    public static string? CheckedUrl(string? url)
+    {
+        var trimmed = url?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return null;
+        }
+
+        if (trimmed.Length > HoldProduct.BuyUrlMaxLength
+            || !Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+        {
+            throw new UserFacingException("The buy link must be a web address starting with https:// or http://.");
+        }
+
+        return uri.AbsoluteUri;
+    }
+}

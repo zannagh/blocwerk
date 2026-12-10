@@ -127,7 +127,7 @@ public interface IWallPanelService
     /// missed a hold the user needs to link. Creates a non-auto-detected hold at the current
     /// wall generation, flagged for review, in the panel image's normalized coordinate space,
     /// and returns its id. Gated by <see cref="WallAdminGuard"/>. <paramref name="pull"/> is the pull direction the editor
-    /// set on the new hold before saving it.
+    /// set on the new hold before saving it, <paramref name="productId"/> its shared product.
     /// </summary>
     Task<Guid> AddPanelHoldAsync(
         Guid wallId,
@@ -140,7 +140,8 @@ public interface IWallPanelService
         List<ShapePoint>? shapePoints = null,
         HoldMaterial? material = null,
         HoldHandType? handType = null,
-        ShapePoint? pull = null);
+        ShapePoint? pull = null,
+        Guid? productId = null);
 
     /// <summary>
     /// Adds a user-placed hold to the in-flight big-update staged set, in the panel image's

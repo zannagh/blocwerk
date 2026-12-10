@@ -36,8 +36,8 @@ internal static class WallStateReader
     public static string Version(WallState state) => Hash(state.ToJson());
 
     /// <summary>
-    /// Only what a person edits: 3D placement and measurements are rewritten by the app on its own. The pull direction is
-    /// appended only when set, so the print of a hold without one is what it was before pull directions existed (stored
+    /// Only what a person edits: 3D placement and measurements are rewritten by the app on its own. The pull direction and
+    /// the product are appended only when set, so the print of a hold without one is what it was before pull directions existed (stored
     /// states compare equal).
     /// </summary>
     public static string Print(Hold h) => Hash(JsonSerializer.Serialize(Printed(h)));
@@ -48,7 +48,8 @@ internal static class WallStateReader
         [
             h.X, h.Y, h.Radius, h.ShapePoints, h.ShapeHoles, h.Name, h.Color, h.Material, h.Category, h.HandType, h.IsOnKickboard, h.StackedOnHoldId,
         ];
-        return h.PullDx is null && h.PullDy is null ? edited : [.. edited, h.PullDx, h.PullDy];
+        object?[] pulled = h.PullDx is null && h.PullDy is null ? edited : [.. edited, h.PullDx, h.PullDy];
+        return h.HoldProductId is null ? pulled : [.. pulled, h.HoldProductId];
     }
 
     private static string Hash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];

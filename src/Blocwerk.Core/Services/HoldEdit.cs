@@ -76,6 +76,12 @@ public sealed record HoldEdit
     public FieldUpdate<ShapePoint?> Pull { get; init; }
 
     /// <summary>
+    /// The shared product (<see cref="Hold.HoldProductId"/>), or a <c>Set(null)</c> to clear it. A merged product's old id
+    /// is taken as the product it became. Left out by every caller that does not know it, so it is kept there.
+    /// </summary>
+    public FieldUpdate<Guid?> Product { get; init; }
+
+    /// <summary>
     /// Whether a move retires the boulders that use this hold. Big-wall panel edits pass false,
     /// because parallax between two panel photos moves a hold without anything having changed.
     /// </summary>
@@ -121,10 +127,12 @@ public sealed record HoldEdit
         bool resetToCircle = false,
         List<ShapePoint>? shapeControlPoints = null,
         FieldUpdate<Guid?> stackedOn = default,
-        FieldUpdate<ShapePoint?> pull = default) => new()
+        FieldUpdate<ShapePoint?> pull = default,
+        FieldUpdate<Guid?> product = default) => new()
         {
             StackedOn = stackedOn,
             Pull = pull,
+            Product = product,
             ShapeControlPoints = shapePoints is null ? null : shapeControlPoints,
             ColorStillProposed = colorStillProposed,
             X = x,

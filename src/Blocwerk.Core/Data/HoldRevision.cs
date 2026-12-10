@@ -36,6 +36,7 @@ internal static class HoldRevision
         nameof(Hold.WallPanelId),
         nameof(Hold.PullDx),
         nameof(Hold.PullDy),
+        nameof(Hold.HoldProductId),
     ];
 
     /// <summary>The message <c>UpdateHoldAsync</c> refuses a hold with that is not there (any more).</summary>

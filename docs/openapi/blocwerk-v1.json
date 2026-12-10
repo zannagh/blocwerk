@@ -902,6 +902,14 @@
             "description": "True when the hold is marked for review.",
             "type": "boolean"
           },
+          "productId": {
+            "description": "The shared hold product it is (see the holds document's products), or null. Updates keep it.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "pull": {
             "oneOf": [
               {
@@ -998,7 +1006,8 @@
           "isVirtual",
           "stackedOnHoldId",
           "revision",
-          "pull"
+          "pull",
+          "productId"
         ],
         "type": "object"
       },
@@ -1282,7 +1291,7 @@
         "type": "object"
       },
       "DevicePanelHoldUpdate": {
-        "description": "A hold the editor changed. Without bool DevicePanelHoldUpdate.KeepAbsent it is the hold's whole new state, as the web editor sends\nit (HoldEdit HoldEdit.FromEditorState(double x, double y, double radius, string? color, HoldCategory category, bool isOnKickboard, List&lt;ShapePoint&gt;? shapePoints, string? name, HoldMaterial? material, HoldHandType? handType, bool flagBouldersOnMove = true, bool colorStillProposed = false, bool resetToCircle = false, List&lt;ShapePoint&gt;? shapeControlPoints = null, FieldUpdate&lt;Guid?&gt; stackedOn = default(FieldUpdate&lt;Guid?&gt;), FieldUpdate&lt;ShapePoint?&gt; pull = default(FieldUpdate&lt;ShapePoint?&gt;))): colour, category, kickboard, material and hand type are written as sent\n(left out or null clears), the position always, and the outline, name and base are kept when left out. With\nbool DevicePanelHoldUpdate.KeepAbsent only the fields sent are written: left out keeps, an explicit null clears.",
+        "description": "A hold the editor changed. Without bool DevicePanelHoldUpdate.KeepAbsent it is the hold's whole new state, as the web editor sends\nit (HoldEdit HoldEdit.FromEditorState(double x, double y, double radius, string? color, HoldCategory category, bool isOnKickboard, List&lt;ShapePoint&gt;? shapePoints, string? name, HoldMaterial? material, HoldHandType? handType, bool flagBouldersOnMove = true, bool colorStillProposed = false, bool resetToCircle = false, List&lt;ShapePoint&gt;? shapeControlPoints = null, FieldUpdate&lt;Guid?&gt; stackedOn = default(FieldUpdate&lt;Guid?&gt;), FieldUpdate&lt;ShapePoint?&gt; pull = default(FieldUpdate&lt;ShapePoint?&gt;), FieldUpdate&lt;Guid?&gt; product = default(FieldUpdate&lt;Guid?&gt;))): colour, category, kickboard, material and hand type are written as sent\n(left out or null clears), the position always, and the outline, name and base are kept when left out. With\nbool DevicePanelHoldUpdate.KeepAbsent only the fields sent are written: left out keeps, an explicit null clears.",
         "properties": {
           "category": {
             "$ref": "#/components/schemas/HoldCategory",

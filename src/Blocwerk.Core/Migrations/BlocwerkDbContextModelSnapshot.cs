@@ -1599,6 +1599,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<double?>("HeightMm")
                         .HasColumnType("double precision");
 
+                    b.Property<Guid?>("HoldProductId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("IsAutoDetected")
                         .HasColumnType("boolean");
 
@@ -1688,6 +1691,8 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("double precision");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("HoldProductId");
 
                     b.HasIndex("WallPanelId");
 
@@ -1856,6 +1861,44 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("HoldLinkSuggestions", (string)null);
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.HoldManufacturer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("MatchKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("MergedIntoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("MatchKey")
+                        .IsUnique()
+                        .HasFilter("\"MergedIntoId\" IS NULL");
+
+                    b.HasIndex("MergedIntoId");
+
+                    b.ToTable("HoldManufacturers", (string)null);
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldOutlineUpgradeRun", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1964,6 +2007,64 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("WallId", "CreatedAt");
 
                     b.ToTable("HoldPlacementRuns", (string)null);
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.HoldProduct", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BuyUrl")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Image")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ImageContentType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<byte[]>("ImageSha256")
+                        .HasColumnType("bytea");
+
+                    b.Property<Guid>("ManufacturerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("MatchKey")
+                        .IsRequired()
+                        .HasMaxLength(96)
+                        .HasColumnType("character varying(96)");
+
+                    b.Property<Guid?>("MergedIntoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(96)
+                        .HasColumnType("character varying(96)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("MergedIntoId");
+
+                    b.HasIndex("ManufacturerId", "MatchKey")
+                        .IsUnique()
+                        .HasFilter("\"MergedIntoId\" IS NULL");
+
+                    b.ToTable("HoldProducts", (string)null);
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldProposal", b =>
@@ -5407,6 +5508,11 @@ namespace Blocwerk.Core.Migrations
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Hold", b =>
                 {
+                    b.HasOne("Blocwerk.Core.Entities.HoldProduct", null)
+                        .WithMany()
+                        .HasForeignKey("HoldProductId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
                         .WithMany("Holds")
                         .HasForeignKey("WallId")
@@ -5497,6 +5603,19 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Wall");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.HoldManufacturer", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Blocwerk.Core.Entities.HoldManufacturer", null)
+                        .WithMany()
+                        .HasForeignKey("MergedIntoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldOutlineUpgradeRun", b =>
                 {
                     b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
@@ -5517,6 +5636,25 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("Wall");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.HoldProduct", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Blocwerk.Core.Entities.HoldManufacturer", null)
+                        .WithMany()
+                        .HasForeignKey("ManufacturerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.HoldProduct", null)
+                        .WithMany()
+                        .HasForeignKey("MergedIntoId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldProposal", b =>
