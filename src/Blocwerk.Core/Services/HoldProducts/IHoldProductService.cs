@@ -5,7 +5,8 @@ namespace Blocwerk.Core.Services.HoldProducts;
 
 /// <summary>
 /// The shared hold products and manufacturers, for the hold editors. Anyone who may use a wall's hold editor may find or
-/// create them; a product is edited by its creator, an admin of a wall where a live hold is that product, or an app admin.
+/// create them and choose them for their holds; a product's name, link and picture are changed only by its creator and app
+/// admins (HoldProductRights).
 /// A refused name or link is a <see cref="UserFacingException"/>, a refused right an <see cref="UnauthorizedAccessException"/>.
 /// </summary>
 public interface IHoldProductService

@@ -49,6 +49,6 @@ public static class HoldProductImage
             // Not an image: refused below.
         }
 
-        throw new UserFacingException("That isn't a picture. Please try a JPEG, PNG or WebP file.");
+        throw new UserFacingException("That picture can't be stored: it must be a WebP or JPEG of at most 512 pixels. Upload it again from the product's details.");
     }
 }

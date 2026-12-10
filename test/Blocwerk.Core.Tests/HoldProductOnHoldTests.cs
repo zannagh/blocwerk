@@ -109,7 +109,7 @@ public sealed class HoldProductOnHoldTests
     }
 
     [Fact]
-    public void AMerge_FillsTheProduct_LinkReconciliationSharesIt_AndTheUndoPrintSeesIt()
+    public void AMerge_FillsTheProduct_LinkReconciliationSharesIt_AndTheUndoPrintLeavesItOut()
     {
         var productId = Guid.NewGuid();
         var kept = new Hold();
@@ -122,7 +122,8 @@ public sealed class HoldProductOnHoldTests
 
         var print = Blocwerk.Core.WallUndo.WallStateReader.Print(twin);
         twin.HoldProductId = null;
-        Assert.NotEqual(print, Blocwerk.Core.WallUndo.WallStateReader.Print(twin));
+        // A merge repoints holds on every wall; that is no edit that should block undoing an earlier wall update.
+        Assert.Equal(print, Blocwerk.Core.WallUndo.WallStateReader.Print(twin));
     }
 
     private static HoldEdit Edit(Hold hold) => new() { X = hold.X, Y = hold.Y, Radius = hold.Radius };

@@ -89,6 +89,9 @@ public sealed partial class ChangeJournalReverter
                 await ApplyInverseAsync(db, entry, resolveBlob, cancellationToken);
             }
 
+            // A hold's old product may have been merged since: the hold gets the product it became.
+            await HoldProducts.HoldProductQueries.ResolveTrackedHoldsAsync(db, cancellationToken);
+
             // Not allow-listed, so this status flip is not itself journalled.
             batch.Status = ChangeJournalStatus.Reverted;
             await db.SaveChangesAsync(cancellationToken);

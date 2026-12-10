@@ -54,33 +54,54 @@ public sealed class HoldProductAdminService(
         logger.LogInformation("Hold manufacturer {ManufacturerId} renamed by {UserId}", row.Id, db.CurrentUserId);
     }
 
+    // Each merge locks its rows, then checks that neither side is merged, then writes, all in one transaction: two merges
+    // at once (A into B and B into A, or A into B and B into C) cannot both pass the check (HoldProductLocks).
     public async Task<int> MergeManufacturersAsync(Guid fromId, Guid intoId)
     {
         await using var db = await AdminContextAsync();
-        var (from, into) = await PairAsync(db.HoldManufacturers, fromId, intoId, "manufacturer");
-        var products = await db.HoldProducts.Where(p => p.ManufacturerId == from.Id || p.ManufacturerId == into.Id).Select(p => p.Id).ToListAsync();
-        var moved = 0;
-        await HoldProductFeed.SaveWithResyncAsync(db, products, async () =>
+        var moved = await RefusingRacesAsync(() => HoldProductFeed.RunAsync(db, async () =>
         {
-            moved = await HoldProductMerge.ManufacturerAsync(db, from, into);
+            await HoldProductLocks.ManufacturersAsync(db, [fromId, intoId]);
+            await HoldProductLocks.ProductsOfManufacturersAsync(db, [fromId, intoId]);
+            var (from, into) = await PairAsync(db.HoldManufacturers, fromId, intoId, "manufacturer");
+            var products = await db.HoldProducts.Where(p => p.ManufacturerId == from.Id || p.ManufacturerId == into.Id).Select(p => p.Id).ToListAsync();
+            var walls = await HoldProductQueries.WallsShowingAsync(db, products);
+            var count = await HoldProductMerge.ManufacturerAsync(db, from, into);
             await db.SaveChangesAsync();
-        }, logger);
-        logger.LogInformation("Hold manufacturer {From} merged into {Into} by {UserId}, {Holds} holds moved", from.Id, into.Id, db.CurrentUserId, moved);
+            return (count, walls);
+        }, logger));
+        logger.LogInformation("Hold manufacturer {From} merged into {Into} by {UserId}, {Holds} holds moved", fromId, intoId, db.CurrentUserId, moved);
         return moved;
     }
 
     public async Task<int> MergeProductsAsync(Guid fromId, Guid intoId)
     {
         await using var db = await AdminContextAsync();
-        var (from, into) = await PairAsync(db.HoldProducts, fromId, intoId, "product");
-        var moved = 0;
-        await HoldProductFeed.SaveWithResyncAsync(db, [from.Id, into.Id], async () =>
+        var moved = await RefusingRacesAsync(() => HoldProductFeed.RunAsync(db, async () =>
         {
-            moved = await HoldProductMerge.ProductAsync(db, from, into);
+            await HoldProductLocks.ProductsAsync(db, [fromId, intoId]);
+            var (from, into) = await PairAsync(db.HoldProducts, fromId, intoId, "product");
+            var walls = await HoldProductQueries.WallsShowingAsync(db, [from.Id, into.Id]);
+            var count = await HoldProductMerge.ProductAsync(db, from, into);
             await db.SaveChangesAsync();
-        }, logger);
-        logger.LogInformation("Hold product {From} merged into {Into} by {UserId}, {Holds} holds moved", from.Id, into.Id, db.CurrentUserId, moved);
+            return (count, walls);
+        }, logger));
+        logger.LogInformation("Hold product {From} merged into {Into} by {UserId}, {Holds} holds moved", fromId, intoId, db.CurrentUserId, moved);
         return moved;
+    }
+
+    // A product added under the target with the same name while the merge ran hits the unique index: the merge is
+    // rolled back and the admin is told to run it again (it then merges that product too).
+    private static async Task<int> RefusingRacesAsync(Func<Task<int>> merge)
+    {
+        try
+        {
+            return await merge();
+        }
+        catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex))
+        {
+            throw new UserFacingException("Somebody added a product with the same name while this merge ran. Merge again.");
+        }
     }
 
     private static async Task<(T From, T Into)> PairAsync<T>(DbSet<T> set, Guid fromId, Guid intoId, string what)

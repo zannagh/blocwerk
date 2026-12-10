@@ -1,7 +1,6 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using System.Security.Cryptography;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -97,9 +96,9 @@ public sealed class HoldProductService(
         var contentType = image is null ? null : HoldProductImage.Check(image);
         return EditAsync(productId, (_, row) =>
         {
+            // ImageSha256 is stamped on save (ContentHashColumn), as every served blob is.
             row.Image = image;
             row.ImageContentType = contentType;
-            row.ImageSha256 = image is null ? null : SHA256.HashData(image);
             return Task.CompletedTask;
         });
     }
@@ -112,13 +111,11 @@ public sealed class HoldProductService(
         db.CurrentUserId = user.Id;
         await WallAdminGuard.EnsureWallEditorAsync(db, wallId, user.Id, CancellationToken.None);
 
-        var manufacturerKey = HoldMatchKey.Of(manufacturerName);
-        var maker = await db.HoldManufacturers.FirstOrDefaultAsync(m => m.MergedIntoId == null && m.MatchKey == manufacturerKey);
-        if (maker is null)
-        {
-            maker = new HoldManufacturer { Name = manufacturerName, CreatedByUserId = user.Id };
-            db.HoldManufacturers.Add(maker);
-        }
+        // The manufacturer is locked and read again before a product is added under it, so a merge running at the same
+        // time cannot leave the new product under the manufacturer it just merged away (HoldProductLocks).
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var maker = await LiveManufacturerAsync(db, manufacturerName)
+            ?? db.HoldManufacturers.Add(new HoldManufacturer { Name = manufacturerName, CreatedByUserId = user.Id }).Entity;
 
         var productKey = HoldMatchKey.Of(productName);
         var product = await db.HoldProducts.FirstOrDefaultAsync(p =>
@@ -131,7 +128,30 @@ public sealed class HoldProductService(
             logger.LogInformation("Hold product {ProductId} ({Manufacturer} {Product}) added by {UserId}", product.Id, maker.Name, product.Name, user.Id);
         }
 
+        await transaction.CommitAsync();
         return (await HoldProductQueries.ViewAsync(db, product.Id))!;
+    }
+
+    /// <summary>The live manufacturer of that name, locked, following a merge that committed meanwhile; null for none.</summary>
+    private static async Task<HoldManufacturer?> LiveManufacturerAsync(BlocwerkDbContext db, string name)
+    {
+        var key = HoldMatchKey.Of(name);
+        var id = await db.HoldManufacturers.Where(m => m.MergedIntoId == null && m.MatchKey == key).Select(m => (Guid?)m.Id).FirstOrDefaultAsync();
+        var seen = new HashSet<Guid>();
+        while (id is { } current && seen.Add(current))
+        {
+            await HoldProductLocks.ManufacturersAsync(db, [current]);
+            var row = await db.HoldManufacturers.SingleAsync(m => m.Id == current);
+            await db.Entry(row).ReloadAsync();
+            if (row.MergedIntoId is null)
+            {
+                return row;
+            }
+
+            id = row.MergedIntoId;
+        }
+
+        return null;
     }
 
     private async Task<HoldProductView> EditAsync(Guid productId, Func<BlocwerkDbContext, HoldProduct, Task> change)

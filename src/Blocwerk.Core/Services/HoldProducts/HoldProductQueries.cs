@@ -10,12 +10,68 @@ namespace Blocwerk.Core.Services.HoldProducts;
 /// <summary>Reads of the shared products: views, merge resolution, and the walls that show a product.</summary>
 internal static class HoldProductQueries
 {
-    /// <summary>The current id of <paramref name="productId"/> (merges are one step deep), or null when there is no such product.</summary>
-    public static async Task<Guid?> ResolveAsync(BlocwerkDbContext db, Guid productId, CancellationToken ct = default) =>
-        await db.HoldProducts.AsNoTracking()
-            .Where(p => p.Id == productId)
-            .Select(p => (Guid?)(p.MergedIntoId ?? p.Id))
-            .FirstOrDefaultAsync(ct);
+    /// <summary>
+    /// The live product <paramref name="productId"/> became, following merges to the end (merges flatten chains, but a
+    /// merge that ran while another was saving can leave one more step), or null when there is no such product. A loop,
+    /// which the merge locks prevent, stops at the first product seen twice.
+    /// </summary>
+    public static async Task<Guid?> ResolveAsync(BlocwerkDbContext db, Guid productId, CancellationToken ct = default)
+    {
+        var seen = new HashSet<Guid>();
+        var current = productId;
+        while (seen.Add(current))
+        {
+            var step = await db.HoldProducts.AsNoTracking()
+                .Where(p => p.Id == current)
+                .Select(p => new { p.MergedIntoId })
+                .FirstOrDefaultAsync(ct);
+            if (step is null)
+            {
+                return null;
+            }
+
+            if (step.MergedIntoId is not { } next)
+            {
+                return current;
+            }
+
+            current = next;
+        }
+
+        return current;
+    }
+
+    /// <summary>The live product of each of <paramref name="productIds"/> (see <see cref="ResolveAsync"/>); ids of no product are left out.</summary>
+    public static async Task<Dictionary<Guid, Guid>> ResolveManyAsync(BlocwerkDbContext db, IEnumerable<Guid> productIds, CancellationToken ct = default)
+    {
+        var resolved = new Dictionary<Guid, Guid>();
+        foreach (var id in productIds.Distinct())
+        {
+            if (await ResolveAsync(db, id, ct) is { } live)
+            {
+                resolved[id] = live;
+            }
+        }
+
+        return resolved;
+    }
+
+    /// <summary>
+    /// Points every tracked, changed hold whose product was merged at the live product, before the save. A journal revert
+    /// writes a hold's old product id back as it was, and that product may have been merged since.
+    /// </summary>
+    public static async Task ResolveTrackedHoldsAsync(BlocwerkDbContext db, CancellationToken ct)
+    {
+        var holds = db.ChangeTracker.Entries<Hold>()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified && e.Entity.HoldProductId is not null)
+            .Select(e => e.Entity)
+            .ToList();
+        var live = await ResolveManyAsync(db, holds.Select(h => h.HoldProductId!.Value), ct);
+        foreach (var hold in holds)
+        {
+            hold.HoldProductId = live.TryGetValue(hold.HoldProductId!.Value, out var id) ? id : null;
+        }
+    }
 
     /// <summary>
     /// The product id a hold edit stores for <paramref name="productId"/>: null stays null, a merged product's id becomes

@@ -29,10 +29,7 @@ internal static class HoldProductMerge
         }
 
         into.UpdatedAt = DateTimeOffset.UtcNow;
-        return await db.Holds.Where(h => h.HoldProductId == from.Id)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(h => h.HoldProductId, into.Id)
-                .SetProperty(h => h.Revision, h => h.Revision + 1));
+        return await HoldProductFeed.RepointHoldsAsync(db, from.Id, into.Id);
     }
 
     /// <summary>

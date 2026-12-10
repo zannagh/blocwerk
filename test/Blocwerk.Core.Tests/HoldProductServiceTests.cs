@@ -52,7 +52,7 @@ public sealed class HoldProductServiceTests
     }
 
     [Fact]
-    public async Task TheCreator_AWallAdminWhoseHoldIsIt_AndAnAppAdmin_MayEdit_AnotherModeratorMayNot()
+    public async Task OnlyTheCreatorAndAppAdmins_MayEdit_NotTheAdminOfAWallWhoseHoldIsIt()
     {
         using var h = new WallTestHarness();
         var holds = await h.SeedWallAsync(holdCount: 1);
@@ -61,23 +61,23 @@ public sealed class HoldProductServiceTests
         var other = await h.AddMemberAsync("other", WallRole.Moderator);
         h.ActingUser = creator;
         var product = await Service(h).EnsureAsync(h.WallId, "Euro Holds", "Jug");
-
         Assert.True(await Service(h).CanEditAsync(product.Id));
-        h.ActingUser = other;
-        Assert.False(await Service(h).CanEditAsync(product.Id));
-        h.ActingUser = owner;
-        Assert.False(await Service(h).CanEditAsync(product.Id)); // no hold of the wall is it yet
 
+        // The wall's owner points a hold at it: they may use it, never change it for every other gym.
+        h.ActingUser = owner;
         await h.WallService.UpdateHoldAsync(holds[0].Id, new HoldEdit
         {
             X = holds[0].X, Y = holds[0].Y, Radius = holds[0].Radius, Product = FieldUpdate<Guid?>.Set(product.Id),
         });
-        Assert.True(await Service(h).CanEditAsync(product.Id));
+        Assert.False(await Service(h).CanEditAsync(product.Id));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Service(h).UpdateAsync(product.Id, "Jug", "https://evil.example/"));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Service(h).SetImageAsync(product.Id, null));
 
         h.ActingUser = other;
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Service(h).UpdateAsync(product.Id, "Jug", null));
+        Assert.False(await Service(h).CanEditAsync(product.Id));
         await MakeAppAdminAsync(h, other);
         Assert.True(await Service(h).CanEditAsync(product.Id));
+        Assert.Equal("https://example.com/jug", (await Service(h).UpdateAsync(product.Id, "Jug", "https://example.com/jug")).BuyUrl);
     }
 
     [Theory]
