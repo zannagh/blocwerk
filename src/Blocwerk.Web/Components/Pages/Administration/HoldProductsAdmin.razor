@@ -8,7 +8,8 @@
 
 @* App admins only: the shared list of hold manufacturers and products every wall picks from. Rename a manufacturer and
    merge duplicates ("EuroHolds" and "Euro Holds Ltd"): the merged one's products and holds move to the one that stays,
-   and every wall that shows them refreshes. Nothing is deleted. *@
+   and every wall that shows them refreshes. Nothing is deleted, but a merge can't be undone, so every merge is picked,
+   then confirmed with what it moves (HoldMergePicker). *@
 <div class="admin-dashboard admin-subpage">
     <div class="list-header">
         <h1>Hold products</h1>
@@ -29,8 +30,8 @@
         {
             <div class="option-group" @key="(a.Id, b.Id)">
                 <span>@a.Name (@a.ProductCount) and @b.Name (@b.ProductCount)</span>
-                <button type="button" class="apikey-btn" disabled="@busy" @onclick="() => MergeManufacturersAsync(b, a)">Keep @a.Name</button>
-                <button type="button" class="apikey-btn" disabled="@busy" @onclick="() => MergeManufacturersAsync(a, b)">Keep @b.Name</button>
+                <HoldMergePicker FromName="@b.Name" Targets="[(a.Id, a.Name)]" Busy="busy"
+                                 CountHolds="_ => Admin.CountHoldsOfManufacturerAsync(b.Id)" OnMerge="id => MergeManufacturersAsync(b, id)" />
             </div>
         }
     </div>
@@ -41,17 +42,18 @@
         @foreach (var m in manufacturers)
         {
             <div class="option-group" @key="m.Id">
-                <input class="name-input" maxlength="64" value="@m.Name" @onchange="e => RenameAsync(m, e.Value?.ToString())" />
+                <label class="visually-hidden" for="@($"rename-{m.Id:N}")">Name of @m.Name</label>
+                @* Keyed on the refused-rename count too: a refused rename re-creates the input, so it shows the stored name again. *@
+                <input @key="(m.Id, refusedRenames)" id="@($"rename-{m.Id:N}")" class="name-input" maxlength="64" value="@m.Name"
+                       disabled="@busy" @onchange="e => RenameAsync(m, e.Value?.ToString())" />
                 <span>@m.ProductCount products</span>
-                <select @onchange="e => MergeInto(m, e.Value?.ToString())" disabled="@busy">
-                    <option value="">Merge into…</option>
-                    @foreach (var other in manufacturers.Where(o => o.Id != m.Id)) { <option value="@other.Id">@other.Name</option> }
-                </select>
+                <HoldMergePicker FromName="@m.Name" Targets="@(OthersThan(m.Id))" Busy="busy"
+                                 CountHolds="_ => Admin.CountHoldsOfManufacturerAsync(m.Id)" OnMerge="id => MergeManufacturersAsync(m, id)" />
                 <button type="button" class="apikey-btn" @onclick="() => ShowProductsAsync(m)">Products</button>
             </div>
             @if (openManufacturer == m.Id)
             {
-                <HoldProductsAdminList Products="products" Busy="busy" OnMerge="MergeProductsAsync" />
+                <HoldProductsAdminList Products="products" Busy="busy" CountHolds="Admin.CountHoldsOfProductAsync" OnMerge="MergeProductsAsync" />
             }
         }
     </div>

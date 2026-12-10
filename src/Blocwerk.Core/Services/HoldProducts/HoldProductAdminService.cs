@@ -36,6 +36,19 @@ public sealed class HoldProductAdminService(
         return pairs;
     }
 
+    public async Task<int> CountHoldsOfManufacturerAsync(Guid manufacturerId)
+    {
+        await using var db = await AdminContextAsync();
+        return await db.Holds.CountAsync(h => h.HoldProductId != null
+            && db.HoldProducts.Any(p => p.Id == h.HoldProductId && p.ManufacturerId == manufacturerId));
+    }
+
+    public async Task<int> CountHoldsOfProductAsync(Guid productId)
+    {
+        await using var db = await AdminContextAsync();
+        return await db.Holds.CountAsync(h => h.HoldProductId == productId);
+    }
+
     public async Task RenameManufacturerAsync(Guid manufacturerId, string name)
     {
         var checkedName = HoldProductNames.Checked(name, HoldManufacturer.NameMaxLength, "manufacturer");

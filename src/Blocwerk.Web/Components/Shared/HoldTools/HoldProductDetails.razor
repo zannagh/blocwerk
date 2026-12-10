@@ -1,29 +1,29 @@
 @* Edits a shared hold product: its name, buy link and picture. The change shows on every wall where a hold is this
-   product. Shown only to whoever may edit it (HoldProductPicker asks the service). *@
+   product. Shown only to its creator and app admins (HoldProductPicker asks the service). *@
 @namespace Blocwerk.Web.Components.Shared.HoldTools
 
 <div class="option-bar hold-product-details">
     <span class="option-hint">@Product.Manufacturer: this product is shared by every wall that uses it.</span>
     <div class="option-group">
-        <label>Name:</label>
-        <input class="name-input" maxlength="96" @bind="name" />
+        <label for="@($"{idPrefix}-name")">Name:</label>
+        <input id="@($"{idPrefix}-name")" class="name-input" maxlength="96" @bind="draft.Name" />
     </div>
     <div class="option-group">
-        <label>Buy link:</label>
-        <input class="name-input" type="url" maxlength="512" placeholder="https://…" @bind="buyUrl" />
+        <label for="@($"{idPrefix}-url")">Buy link:</label>
+        <input id="@($"{idPrefix}-url")" class="name-input" type="url" maxlength="512" placeholder="https://…" @bind="draft.BuyUrl" />
     </div>
     <div class="option-group">
-        <label>Picture:</label>
+        <label for="@($"{idPrefix}-picture")">Picture:</label>
         @if (Product.ImageSha is { } sha)
         {
             <img class="hold-product-thumb" src="@($"/api/hold-products/{Product.Id}/image?v={sha}")" alt="@Product.Name" />
             <button type="button" class="opt-btn" disabled="@busy" @onclick="RemovePictureAsync">Remove</button>
         }
-        <SafeInputFile OnChange="UploadAsync" accept="image/jpeg,image/png,image/webp" disabled="@busy" />
+        <SafeInputFile id="@($"{idPrefix}-picture")" OnChange="UploadAsync" accept="image/jpeg,image/png,image/webp" disabled="@busy" />
     </div>
     <button type="button" class="opt-btn active" disabled="@busy" @onclick="SaveAsync">Save</button>
     @if (error is not null)
     {
-        <span class="option-hint error">@error</span>
+        <span class="option-hint error" role="alert">@error</span>
     }
 </div>

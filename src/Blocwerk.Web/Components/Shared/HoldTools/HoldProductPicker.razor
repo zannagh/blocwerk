@@ -1,48 +1,51 @@
 @* The selected hold's product in the wall editor: shows it, and sets, changes or clears it. Manufacturer and product are
    typed with the existing ones offered (a datalist): a name that matches one by its letters and digits picks it, a new one
-   adds it to the shared list. Setting the product is a pending edit of the hold (OnChanged), saved with the batch.
-   Whoever may edit the product gets "Edit product" (name, buy link, picture). *@
+   is added to the shared list right away (it stays there if the hold's edit is discarded; unused entries are harmless and
+   an app admin can merge them). Setting the product is a pending edit of the hold (OnChanged), saved with the batch.
+   Only the product's creator and app admins get "Edit product" (name, buy link, picture). *@
 @namespace Blocwerk.Web.Components.Shared.HoldTools
 
-<div class="option-group hold-product-picker">
-    <label>Product:</label>
-    @if (!editing)
+<div class="option-group hold-product-picker" role="group" aria-labelledby="@($"{idPrefix}-label")">
+    <span class="option-label" id="@($"{idPrefix}-label")">Product:</span>
+    @if (!session.Editing)
     {
         <span class="option-hint">@(current is null ? "—" : $"{current.Manufacturer} · {current.Name}")</span>
         <button type="button" class="opt-btn" @onclick="StartPicking">@(current is null ? "Set" : "Change")</button>
         @if (current is not null)
         {
-            <button type="button" class="opt-btn" @onclick="() => OnChanged.InvokeAsync(null)">Clear</button>
+            <button type="button" class="opt-btn" @onclick="ClearAsync">Clear</button>
             @if (canEdit)
             {
-                <button type="button" class="opt-btn" @onclick="() => detailsOpen = !detailsOpen">Edit product</button>
+                <button type="button" class="opt-btn" @onclick="() => session.DetailsOpen = !session.DetailsOpen">Edit product</button>
             }
         }
     }
     else
     {
-        <input class="name-input" list="@manufacturerListId" placeholder="Manufacturer" maxlength="64"
+        <label for="@($"{idPrefix}-maker")">Manufacturer</label>
+        <input id="@($"{idPrefix}-maker")" class="name-input" list="@($"{idPrefix}-makers")" maxlength="64"
                @bind="manufacturer" @bind:event="oninput" @bind:after="OnManufacturerTyped" />
-        <datalist id="@manufacturerListId">
+        <datalist id="@($"{idPrefix}-makers")">
             @foreach (var m in manufacturers) { <option value="@m.Name"></option> }
         </datalist>
-        <input class="name-input" list="@productListId" placeholder="Product" maxlength="96" @bind="product" @bind:event="oninput" />
-        <datalist id="@productListId">
+        <label for="@($"{idPrefix}-product")">Product</label>
+        <input id="@($"{idPrefix}-product")" class="name-input" list="@($"{idPrefix}-products")" maxlength="96" @bind="product" @bind:event="oninput" />
+        <datalist id="@($"{idPrefix}-products")">
             @foreach (var p in products) { <option value="@p.Name"></option> }
         </datalist>
         <button type="button" class="opt-btn active" disabled="@busy" @onclick="ApplyAsync">OK</button>
-        <button type="button" class="opt-btn" @onclick="() => editing = false">Cancel</button>
+        <button type="button" class="opt-btn" @onclick="() => session.Editing = false">Cancel</button>
         @if (MatchHint is { } hint)
         {
             <span class="option-hint">@hint</span>
         }
     }
-    @if (error is not null)
+    @if (session.Error is { } error)
     {
-        <span class="option-hint error">@error</span>
+        <span class="option-hint error" role="alert">@error</span>
     }
 </div>
-@if (detailsOpen && current is not null && canEdit)
+@if (session.DetailsOpen && current is not null && canEdit)
 {
     <HoldProductDetails Product="current" OnSaved="OnDetailsSaved" />
 }

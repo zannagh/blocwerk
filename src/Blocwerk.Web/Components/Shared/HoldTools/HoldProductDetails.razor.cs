@@ -14,8 +14,8 @@ public partial class HoldProductDetails
     /// <summary>The biggest file read from the browser; it is scaled down before it is stored.</summary>
     private const long MaxUploadBytes = 15 * 1024 * 1024;
 
-    private string name = string.Empty;
-    private string? buyUrl;
+    private readonly string idPrefix = $"hpd-{Guid.NewGuid():N}";
+    private readonly HoldProductDraft draft = new();
     private bool busy;
     private string? error;
 
@@ -30,13 +30,10 @@ public partial class HoldProductDetails
     [Parameter]
     public EventCallback<HoldProductView> OnSaved { get; set; }
 
-    protected override void OnParametersSet()
-    {
-        name = Product.Name;
-        buyUrl = Product.BuyUrl;
-    }
+    // Only when another product is shown: copying on every render threw away what was being typed (HoldProductDraft).
+    protected override void OnParametersSet() => draft.Load(Product);
 
-    private Task SaveAsync() => RunAsync(() => Products.UpdateAsync(Product.Id, name, buyUrl));
+    private Task SaveAsync() => RunAsync(() => Products.UpdateAsync(Product.Id, draft.Name, draft.BuyUrl));
 
     private Task RemovePictureAsync() => RunAsync(() => Products.SetImageAsync(Product.Id, null));
 

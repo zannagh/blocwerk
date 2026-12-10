@@ -10,19 +10,15 @@ namespace Blocwerk.Web.Components.Shared.HoldTools;
 /// <summary>The selected hold's product in the wall editor (see the markup's header).</summary>
 public partial class HoldProductPicker
 {
-    private readonly string manufacturerListId = $"hp-m-{Guid.NewGuid():N}";
-    private readonly string productListId = $"hp-p-{Guid.NewGuid():N}";
+    private readonly string idPrefix = $"hp-{Guid.NewGuid():N}";
+    private readonly HoldProductPickerSession session = new();
     private IReadOnlyList<HoldManufacturerView> manufacturers = [];
     private IReadOnlyList<HoldProductView> products = [];
     private HoldProductView? current;
-    private Guid? loadedFor;
     private bool canEdit;
-    private bool editing;
-    private bool detailsOpen;
     private bool busy;
     private string manufacturer = string.Empty;
     private string product = string.Empty;
-    private string? error;
 
     [Inject]
     private IHoldProductService Products { get; set; } = default!;
@@ -30,6 +26,10 @@ public partial class HoldProductPicker
     /// <summary>The wall whose hold is edited: creating a product needs its hold editor's rights.</summary>
     [Parameter, EditorRequired]
     public Guid WallId { get; set; }
+
+    /// <summary>The selected hold: choosing another closes what was open for this one.</summary>
+    [Parameter, EditorRequired]
+    public Guid HoldId { get; set; }
 
     /// <summary>The selected hold's product, or null.</summary>
     [Parameter]
@@ -46,25 +46,23 @@ public partial class HoldProductPicker
 
     protected override async Task OnParametersSetAsync()
     {
-        if (loadedFor == ProductId && (current is not null || ProductId is null))
+        if (!session.Follow(HoldId, ProductId))
         {
             return;
         }
 
-        loadedFor = ProductId;
-        detailsOpen = false;
         current = ProductId is { } id ? await Products.GetAsync(id) : null;
         canEdit = current is not null && await Products.CanEditAsync(current.Id);
     }
 
     private async Task StartPicking()
     {
-        error = null;
+        session.Error = null;
         manufacturer = current?.Manufacturer ?? string.Empty;
         product = current?.Name ?? string.Empty;
         manufacturers = await Products.ListManufacturersAsync();
         await OnManufacturerTyped();
-        editing = true;
+        session.Editing = true;
     }
 
     private async Task OnManufacturerTyped()
@@ -75,22 +73,29 @@ public partial class HoldProductPicker
             : [];
     }
 
+    private async Task ClearAsync()
+    {
+        session.Chose(null);
+        current = null;
+        canEdit = false;
+        await OnChanged.InvokeAsync(null);
+    }
+
     private async Task ApplyAsync()
     {
         busy = true;
-        error = null;
+        session.Error = null;
         try
         {
             var chosen = await Products.EnsureAsync(WallId, manufacturer, product);
-            editing = false;
+            session.Chose(chosen.Id);
             current = chosen;
-            loadedFor = chosen.Id;
             canEdit = await Products.CanEditAsync(chosen.Id);
             await OnChanged.InvokeAsync(chosen.Id);
         }
         catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException)
         {
-            error = ex is UnauthorizedAccessException ? "You can't add products on this wall." : ex.Message;
+            session.Error = ex is UnauthorizedAccessException ? "You can't add products on this wall." : ex.Message;
         }
         finally
         {
@@ -101,6 +106,6 @@ public partial class HoldProductPicker
     private void OnDetailsSaved(HoldProductView saved)
     {
         current = saved;
-        detailsOpen = false;
+        session.DetailsOpen = false;
     }
 }

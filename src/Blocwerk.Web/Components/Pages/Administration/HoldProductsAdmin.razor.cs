@@ -13,6 +13,7 @@ public partial class HoldProductsAdmin
     private IReadOnlyList<(HoldManufacturerView A, HoldManufacturerView B)> duplicates = [];
     private IReadOnlyList<HoldProductView> products = [];
     private Guid? openManufacturer;
+    private int refusedRenames;
     private bool busy;
     private string? message;
 
@@ -44,17 +45,16 @@ public partial class HoldProductsAdmin
             return $"Renamed to {name?.Trim()}.";
         });
 
-    private Task MergeManufacturersAsync(HoldManufacturerView from, HoldManufacturerView into) =>
+    private IReadOnlyList<(Guid Id, string Name)> OthersThan(Guid id) =>
+        [.. manufacturers.Where(m => m.Id != id).Select(m => (m.Id, m.Name))];
+
+    private Task MergeManufacturersAsync(HoldManufacturerView from, Guid intoId) =>
         RunAsync(async () =>
         {
-            var moved = await Admin.MergeManufacturersAsync(from.Id, into.Id);
-            return $"{from.Name} is now {into.Name}; {moved} holds moved to a product of it.";
+            var into = manufacturers.FirstOrDefault(m => m.Id == intoId)?.Name ?? "the other manufacturer";
+            var moved = await Admin.MergeManufacturersAsync(from.Id, intoId);
+            return $"{from.Name} is now {into}; {moved} holds moved to a product of it.";
         });
-
-    private Task MergeInto(HoldManufacturerView from, string? intoId) =>
-        Guid.TryParse(intoId, out var id) && manufacturers.FirstOrDefault(m => m.Id == id) is { } into
-            ? MergeManufacturersAsync(from, into)
-            : Task.CompletedTask;
 
     private Task MergeProductsAsync((HoldProductView From, HoldProductView Into) pair) =>
         RunAsync(async () =>
@@ -73,6 +73,9 @@ public partial class HoldProductsAdmin
         catch (InvalidOperationException ex)
         {
             message = ex.Message;
+
+            // A refused rename shows the stored name again: the name inputs are keyed on this count.
+            refusedRenames++;
         }
         finally
         {

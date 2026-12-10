@@ -1,12 +1,14 @@
 @* The Server boulder page's hold products: reads the products its holds are and hands them to the shared list
-   (BoulderHoldProducts), which the offline client draws from the holds document. Reloads only when the set changes. *@
+   (BoulderHoldProducts), which the offline client draws from the holds document. A hold that still names a merged
+   product is counted under the live product it became. Reloads only when the set changes. *@
 @using Blocwerk.Contracts.Documents
 @using Blocwerk.Core.Services.HoldProducts
 @inject IHoldProductService Products
 
-<BoulderHoldProducts Products="products" HoldProducts="ProductIds" />
+<BoulderHoldProducts Products="products" HoldProducts="@(ProductIds.Select(Live))" />
 
 @code {
+    private readonly Dictionary<Guid, Guid> live = [];
     private List<HoldsDocumentProduct> products = [];
     private HashSet<Guid> loaded = [];
 
@@ -22,15 +24,19 @@
         }
 
         loaded = wanted;
-        var views = new List<HoldsDocumentProduct>();
+        live.Clear();
+        var views = new Dictionary<Guid, HoldsDocumentProduct>();
         foreach (var id in wanted)
         {
             if (await Products.GetAsync(id) is { } v)
             {
-                views.Add(new HoldsDocumentProduct(v.Id, v.Manufacturer, v.Name, v.BuyUrl, v.ImageSha));
+                live[id] = v.Id;
+                views[v.Id] = new HoldsDocumentProduct(v.Id, v.Manufacturer, v.Name, v.BuyUrl, v.ImageSha);
             }
         }
 
-        products = views;
+        products = [.. views.Values];
     }
+
+    private Guid? Live(Guid? id) => id is { } p && live.TryGetValue(p, out var l) ? l : null;
 }
