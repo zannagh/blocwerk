@@ -7787,6 +7787,42 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/boulders/{boulderId}/confirm-review": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Signs off a boulder marked for review (\"Confirm, it still works\"): the mark is cleared and the holds stay. A boulder\nthat is not marked answers the same; a historic or archived one is a 409 (it is revised onto the current holds).",
+        "tags": [
+          "DeviceBoulderActions"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/boulders/{boulderId}/grade-proposal": {
       "get": {
         "parameters": [

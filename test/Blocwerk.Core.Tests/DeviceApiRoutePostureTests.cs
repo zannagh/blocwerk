@@ -110,6 +110,7 @@ public sealed class DeviceApiRoutePostureTests
         ("POST", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/publish"),
         ("POST", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/archive"),
         ("POST", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/unarchive"),
+        ("POST", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/confirm-review"),
         ("GET", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/grade-proposal"),
         ("POST", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/grade-proposal"),
         ("POST", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/grade-proposal/{proposalId:guid}/accept"),

@@ -12,6 +12,9 @@ namespace Blocwerk.Core.Services;
 /// <summary>Signing off a boulder marked for review without editing it.</summary>
 public partial class BoulderService
 {
+    /// <summary>The refusal for a sign-off of a historic or archived boulder: such a boulder is revised, not confirmed.</summary>
+    public const string ConfirmNotLiveMessage = "A historic or archived boulder is brought back by revising it, not by confirming it";
+
     /// <inheritdoc/>
     public async Task ConfirmReviewAsync(Guid boulderId)
     {
@@ -32,7 +35,7 @@ public partial class BoulderService
             // A historic or archived boulder is signed off by revising it onto the current holds, never by a confirm.
             if (boulder.IsHistoric || boulder.IsArchived)
             {
-                throw new InvalidOperationException("A historic or archived boulder is brought back by revising it, not by confirming it");
+                throw new InvalidOperationException(ConfirmNotLiveMessage);
             }
 
             if (!boulder.NeedsReview)

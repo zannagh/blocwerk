@@ -18,9 +18,10 @@ namespace Blocwerk.Web.Controllers;
 
 /// <summary>
 /// The web boulder page's actions for the companion app, through <see cref="IBoulderService"/>: publish a draft, archive
-/// and restore a historic boulder, the grade proposal (read, propose, accept, reject) and the variant links (Mark
-/// Variant: the parent, or the list of variants). The service's one authority rule applies as on the web: the creator,
-/// a setter or a wall admin publishes, archives, resolves proposals and links variants; anyone but the creator proposes.
+/// and restore a historic boulder, sign off a boulder marked for review, the grade proposal (read, propose, accept,
+/// reject) and the variant links (Mark Variant: the parent, or the list of variants). The service's one authority rule
+/// applies as on the web: the creator, a setter or a wall admin publishes, archives, signs off, resolves proposals and
+/// links variants; anyone but the creator proposes.
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. A wall the caller is not a member of, an unknown boulder and a boulder of
@@ -84,6 +85,19 @@ public sealed class DeviceBoulderActionsController : ControllerBase
         {
             await boulders.UnarchiveBoulderAsync(boulderId);
             return Ok(new { boulderId, isArchived = false });
+        });
+
+    /// <summary>
+    /// Signs off a boulder marked for review ("Confirm, it still works"): the mark is cleared and the holds stay. A boulder
+    /// that is not marked answers the same; a historic or archived one is a 409 (it is revised onto the current holds).
+    /// </summary>
+    [HttpPost("confirm-review")]
+    [DeviceKeyWriteRateLimit]
+    public Task<IActionResult> ConfirmReview(Guid wallId, Guid boulderId, CancellationToken ct) =>
+        RunAsync(wallId, boulderId, ct, async _ =>
+        {
+            await boulders.ConfirmReviewAsync(boulderId);
+            return Ok(new { boulderId, needsReview = false });
         });
 
     /// <summary>The open grade proposal, and whether the caller may propose or resolve one.</summary>
