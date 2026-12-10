@@ -19,7 +19,10 @@ public sealed class HoldProductDraft
     /// <summary>The typed buy link.</summary>
     public string? BuyUrl { get; set; }
 
-    /// <summary>Takes <paramref name="product"/>'s values when it is another product than the one loaded.</summary>
+    /// <summary>
+    /// Takes <paramref name="product"/>'s values when it is another product than the one loaded: the waiting proposed
+    /// change's when there is one (that is what its creator is editing), the live ones otherwise.
+    /// </summary>
     /// <param name="product">The product shown.</param>
     public void Load(HoldProductView product)
     {
@@ -28,6 +31,7 @@ public sealed class HoldProductDraft
             return;
         }
 
-        (loadedId, Name, BuyUrl) = (product.Id, product.Name, product.BuyUrl);
+        var proposal = product.Proposal is { Approval: Core.Enums.HoldApproval.Waiting } p ? p : null;
+        (loadedId, Name, BuyUrl) = (product.Id, proposal?.Name ?? product.Name, proposal is null ? product.BuyUrl : proposal.BuyUrl);
     }
 }

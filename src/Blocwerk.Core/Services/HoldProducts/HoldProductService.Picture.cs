@@ -1,0 +1,52 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Core.Services.HoldProducts;
+
+/// <summary>
+/// Serving a product picture. An approved product's picture is public; a waiting or rejected product's picture, and the
+/// picture of a proposed change, only reach the product's creator and app admins (HoldProductViewer).
+/// </summary>
+public sealed partial class HoldProductService
+{
+    public async Task<HoldProductPicture?> PictureAsync(Guid productId, bool proposed)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync();
+        if (await HoldProductQueries.ResolveAsync(db, productId) is not { } id)
+        {
+            return null;
+        }
+
+        var row = await db.HoldProducts.AsNoTracking().Where(p => p.Id == id).Select(p => new
+        {
+            p.Approval, p.CreatedByUserId, p.ProposalApproval,
+            Length = proposed ? p.ProposedImage!.Length : p.Image!.Length,
+            ContentType = proposed ? p.ProposedImageContentType : p.ImageContentType,
+            Sha = proposed ? p.ProposedImageSha256 : p.ImageSha256,
+        }).SingleAsync();
+        if (row.Sha is null || row.Length == 0 || (proposed && row.ProposalApproval != HoldApproval.Waiting))
+        {
+            return null;
+        }
+
+        var hidden = proposed || row.Approval != HoldApproval.Approved;
+        if (hidden && !(await ViewerAsync(db)).SeesAllOf(row.CreatedByUserId))
+        {
+            return null;
+        }
+
+        return new HoldProductPicture(id, row.Length, row.ContentType, row.Sha, proposed);
+    }
+
+    public async Task<byte[]?> PictureBytesAsync(HoldProductPicture picture)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync();
+        var rows = db.HoldProducts.AsNoTracking().Where(p => p.Id == picture.ProductId);
+        return picture.Proposed
+            ? await rows.Select(p => p.ProposedImage).FirstOrDefaultAsync()
+            : await rows.Select(p => p.Image).FirstOrDefaultAsync();
+    }
+}

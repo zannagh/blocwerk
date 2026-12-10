@@ -22,7 +22,7 @@ internal static class ContentHashSeed
         var video = new BetaVideo { BoulderId = boulder.Id, UploadedByUserId = h.Owner.Id, ContentType = "video/mp4", Thumbnail = bytes };
         var crop = new WallPanelCrop { WallPanelId = panel.Id, OriginalPhoto = bytes };
         var maker = new HoldManufacturer { Name = "Hashed" };
-        var product = new HoldProduct { ManufacturerId = maker.Id, Name = "Hashed", Image = bytes };
+        var product = new HoldProduct { ManufacturerId = maker.Id, Name = "Hashed", Image = bytes, ProposedImage = bytes };
         db.AddRange(user, wall, panel, reset, boulder, video, crop, maker, product);
         await db.SaveChangesAsync();
 

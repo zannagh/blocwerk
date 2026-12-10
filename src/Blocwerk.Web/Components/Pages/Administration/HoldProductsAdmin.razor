@@ -21,6 +21,11 @@
     }
 
     <div class="settings-panel">
+        <h2>Waiting for approval</h2>
+        <HoldProductApprovalQueue Reviews="queue" Busy="busy" OnApprove="ApproveAsync" OnReject="RejectAsync" />
+    </div>
+
+    <div class="settings-panel">
         <h2>Likely duplicates</h2>
         @if (duplicates.Count == 0)
         {

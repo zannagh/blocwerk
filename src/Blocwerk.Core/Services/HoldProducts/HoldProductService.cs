@@ -4,13 +4,14 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Services.HoldProducts;
 
 /// <inheritdoc />
-public sealed class HoldProductService(
+public sealed partial class HoldProductService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     ICurrentUserService currentUserService,
     IKioskContext kioskContext,
@@ -21,19 +22,27 @@ public sealed class HoldProductService(
     public async Task<IReadOnlyList<HoldManufacturerView>> ListManufacturersAsync()
     {
         await using var db = await dbContextFactory.CreateDbContextAsync();
-        return await HoldManufacturerQueries.ViewsAsync(db);
+        return await HoldManufacturerQueries.ViewsAsync(db, await ViewerAsync(db));
     }
 
     public async Task<IReadOnlyList<HoldProductView>> ListProductsAsync(Guid manufacturerId)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync();
-        return await HoldProductQueries.ViewsAsync(db, q => q.Where(p => p.ManufacturerId == manufacturerId));
+        var viewer = await ViewerAsync(db);
+        var me = viewer.UserId == Guid.Empty ? (Guid?)null : viewer.UserId;
+
+        // Offered: approved ones, and the reader's own waiting or rejected ones (an app admin is offered all).
+        return await HoldProductQueries.ViewsAsync(
+            db,
+            q => q.Where(p => p.ManufacturerId == manufacturerId
+                && (viewer.IsAppAdmin || p.Approval == HoldApproval.Approved || p.CreatedByUserId == me)),
+            viewer);
     }
 
     public async Task<HoldProductView?> GetAsync(Guid productId)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync();
-        return await HoldProductQueries.ViewAsync(db, productId);
+        return await HoldProductQueries.ViewAsync(db, productId, await ViewerAsync(db));
     }
 
     public async Task<HoldProductView> EnsureAsync(Guid wallId, string manufacturer, string product)
@@ -42,7 +51,7 @@ public sealed class HoldProductService(
         var productName = HoldProductNames.Checked(product, HoldProduct.NameMaxLength, "product");
         try
         {
-            return await TryEnsureAsync(wallId, manufacturerName, productName);
+            return await HoldProductRaces.RetryableAsync(() => TryEnsureAsync(wallId, manufacturerName, productName));
         }
         catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex))
         {
@@ -58,51 +67,6 @@ public sealed class HoldProductService(
         }
     }
 
-    public async Task<bool> CanEditAsync(Guid productId)
-    {
-        if (kioskContext.IsKiosk)
-        {
-            return false;
-        }
-
-        var user = await currentUserService.GetCurrentUserAsync();
-        await using var db = await dbContextFactory.CreateDbContextAsync();
-        var current = await HoldProductQueries.ResolveAsync(db, productId);
-        var row = current is { } id ? await db.HoldProducts.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id) : null;
-        return row is not null && await HoldProductRights.CanEditAsync(db, row, user.Id);
-    }
-
-    public Task<HoldProductView> UpdateAsync(Guid productId, string name, string? buyUrl)
-    {
-        var checkedName = HoldProductNames.Checked(name, HoldProduct.NameMaxLength, "product");
-        var url = HoldProductNames.CheckedUrl(buyUrl);
-        return EditAsync(productId, async (db, row) =>
-        {
-            var key = HoldMatchKey.Of(checkedName);
-            var taken = await db.HoldProducts.AnyAsync(p =>
-                p.Id != row.Id && p.ManufacturerId == row.ManufacturerId && p.MergedIntoId == null && p.MatchKey == key);
-            if (taken)
-            {
-                throw new UserFacingException($"This manufacturer already has a product called {checkedName}. An app admin can merge the two.");
-            }
-
-            row.Name = checkedName;
-            row.BuyUrl = url;
-        });
-    }
-
-    public Task<HoldProductView> SetImageAsync(Guid productId, byte[]? image)
-    {
-        var contentType = image is null ? null : HoldProductImage.Check(image);
-        return EditAsync(productId, (_, row) =>
-        {
-            // ImageSha256 is stamped on save (ContentHashColumn), as every served blob is.
-            row.Image = image;
-            row.ImageContentType = contentType;
-            return Task.CompletedTask;
-        });
-    }
-
     private async Task<HoldProductView> TryEnsureAsync(Guid wallId, string manufacturerName, string productName)
     {
         KioskGuard.EnsureNotKiosk(kioskContext, "Adding a hold product");
@@ -114,22 +78,29 @@ public sealed class HoldProductService(
         // The manufacturer is locked and read again before a product is added under it, so a merge running at the same
         // time cannot leave the new product under the manufacturer it just merged away (HoldProductLocks).
         await using var transaction = await db.Database.BeginTransactionAsync();
+        var admin = await AppAdminGuard.IsAppAdminAsync(db, user.Id, CancellationToken.None);
         var maker = await LiveManufacturerAsync(db, manufacturerName)
-            ?? db.HoldManufacturers.Add(new HoldManufacturer { Name = manufacturerName, CreatedByUserId = user.Id }).Entity;
+            ?? db.HoldManufacturers.Add(new HoldManufacturer
+            {
+                Name = manufacturerName, CreatedByUserId = user.Id, Approval = HoldProductEdits.ForNew(admin),
+            }).Entity;
 
         var productKey = HoldMatchKey.Of(productName);
         var product = await db.HoldProducts.FirstOrDefaultAsync(p =>
             p.ManufacturerId == maker.Id && p.MergedIntoId == null && p.MatchKey == productKey);
         if (product is null)
         {
-            product = new HoldProduct { ManufacturerId = maker.Id, Name = productName, CreatedByUserId = user.Id };
+            product = new HoldProduct
+            {
+                ManufacturerId = maker.Id, Name = productName, CreatedByUserId = user.Id, Approval = HoldProductEdits.ForNew(admin),
+            };
             db.HoldProducts.Add(product);
             await db.SaveChangesAsync();
             logger.LogInformation("Hold product {ProductId} ({Manufacturer} {Product}) added by {UserId}", product.Id, maker.Name, product.Name, user.Id);
         }
 
         await transaction.CommitAsync();
-        return (await HoldProductQueries.ViewAsync(db, product.Id))!;
+        return (await HoldProductQueries.ViewAsync(db, product.Id, new HoldProductViewer(user.Id, admin)))!;
     }
 
     /// <summary>The live manufacturer of that name, locked, following a merge that committed meanwhile; null for none.</summary>
@@ -152,22 +123,5 @@ public sealed class HoldProductService(
         }
 
         return null;
-    }
-
-    private async Task<HoldProductView> EditAsync(Guid productId, Func<BlocwerkDbContext, HoldProduct, Task> change)
-    {
-        KioskGuard.EnsureNotKiosk(kioskContext, "Editing a hold product");
-        var user = await currentUserService.GetCurrentUserAsync();
-        await using var db = await dbContextFactory.CreateDbContextAsync();
-        db.CurrentUserId = user.Id;
-        var current = await HoldProductQueries.ResolveAsync(db, productId) ?? throw new UserFacingException("That product no longer exists.");
-        var row = await db.HoldProducts.SingleAsync(p => p.Id == current);
-        await HoldProductRights.EnsureCanEditAsync(db, row, user.Id);
-
-        await change(db, row);
-        row.UpdatedAt = DateTimeOffset.UtcNow;
-        await HoldProductFeed.SaveWithResyncAsync(db, [row.Id], () => db.SaveChangesAsync(), logger);
-        logger.LogInformation("Hold product {ProductId} edited by {UserId}", row.Id, user.Id);
-        return (await HoldProductQueries.ViewAsync(db, row.Id))!;
     }
 }

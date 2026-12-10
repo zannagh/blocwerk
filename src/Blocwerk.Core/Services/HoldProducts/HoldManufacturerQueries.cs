@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services.HoldProducts;
@@ -9,11 +10,23 @@ namespace Blocwerk.Core.Services.HoldProducts;
 /// <summary>Reads of the shared manufacturers, and the look-alike test for the admins' duplicate list.</summary>
 internal static class HoldManufacturerQueries
 {
-    /// <summary>The current manufacturers with their current product counts, by name.</summary>
-    public static async Task<List<HoldManufacturerView>> ViewsAsync(BlocwerkDbContext db, CancellationToken ct = default)
+    /// <summary>
+    /// The current manufacturers with their current product counts, by name. With <paramref name="offeredTo"/>, only those
+    /// offered to that reader: approved ones, their own waiting ones and those they have a product of (see
+    /// <see cref="HoldProductViewer"/>); without, all of them (the app admins' page).
+    /// </summary>
+    public static async Task<List<HoldManufacturerView>> ViewsAsync(
+        BlocwerkDbContext db, HoldProductViewer? offeredTo = null, CancellationToken ct = default)
     {
-        var rows = await db.HoldManufacturers.AsNoTracking()
-            .Where(m => m.MergedIntoId == null)
+        var query = db.HoldManufacturers.AsNoTracking().Where(m => m.MergedIntoId == null);
+        if (offeredTo is { IsAppAdmin: false } reader)
+        {
+            var me = reader.UserId == Guid.Empty ? (Guid?)null : reader.UserId;
+            query = query.Where(m => m.Approval == HoldApproval.Approved || m.CreatedByUserId == me
+                || db.HoldProducts.Any(p => p.ManufacturerId == m.Id && p.MergedIntoId == null && p.CreatedByUserId == me));
+        }
+
+        var rows = await query
             .Select(m => new
             {
                 m.Id, m.Name, m.MatchKey,

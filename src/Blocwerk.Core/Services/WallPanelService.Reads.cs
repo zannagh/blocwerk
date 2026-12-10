@@ -231,10 +231,20 @@ public partial class WallPanelService
         // works on the live wall, and keying on wall.CurrentGeneration would drop the holds of a panel
         // left untouched by a subset promote. Full entities, no projection — the editor needs the
         // complete Hold (shape points, colour, category, material) to hand out editable clones.
-        return await db.Holds
+        var holds = await db.Holds
             .AsNoTracking()
             .Where(h => h.WallPanelId == panelId && h.Generation == panel.Generation)
             .ToListAsync();
+
+        // A hold may still name a merged product (a revert, an edit that raced the merge): the editors and the app read
+        // the live product it became, as the holds document does.
+        var live = await HoldProducts.HoldProductQueries.ResolveManyAsync(db, holds.Select(h => h.HoldProductId).OfType<Guid>());
+        foreach (var hold in holds.Where(h => h.HoldProductId is not null))
+        {
+            hold.HoldProductId = live.TryGetValue(hold.HoldProductId!.Value, out var id) ? id : null;
+        }
+
+        return holds;
     }
 
     /// <inheritdoc/>

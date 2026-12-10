@@ -57,12 +57,15 @@ public partial class HoldProductPicker
 
     private async Task StartPicking()
     {
+        var hold = HoldId;
         session.Error = null;
         manufacturer = current?.Manufacturer ?? string.Empty;
         product = current?.Name ?? string.Empty;
         manufacturers = await Products.ListManufacturersAsync();
         await OnManufacturerTyped();
-        session.Editing = true;
+
+        // Another hold was selected while the lists loaded: the fields belong to that one now, closed.
+        session.Editing = hold == HoldId;
     }
 
     private async Task OnManufacturerTyped()
@@ -83,11 +86,18 @@ public partial class HoldProductPicker
 
     private async Task ApplyAsync()
     {
+        var hold = HoldId;
         busy = true;
         session.Error = null;
         try
         {
             var chosen = await Products.EnsureAsync(WallId, manufacturer, product);
+            if (hold != HoldId)
+            {
+                // Another hold was selected while the product was saved: it is in the list now, but set on no hold.
+                return;
+            }
+
             session.Chose(chosen.Id);
             current = chosen;
             canEdit = await Products.CanEditAsync(chosen.Id);

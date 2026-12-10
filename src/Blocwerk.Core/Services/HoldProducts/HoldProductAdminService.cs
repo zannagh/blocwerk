@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Services.HoldProducts;
 
 /// <inheritdoc />
-public sealed class HoldProductAdminService(
+public sealed partial class HoldProductAdminService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     ICurrentUserService currentUserService,
     IKioskContext kioskContext,
@@ -109,7 +109,7 @@ public sealed class HoldProductAdminService(
     {
         try
         {
-            return await merge();
+            return await HoldProductRaces.RetryableAsync(merge);
         }
         catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex))
         {

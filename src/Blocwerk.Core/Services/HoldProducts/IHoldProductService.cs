@@ -32,6 +32,15 @@ public interface IHoldProductService
     /// <summary>Renames the product and sets its buy link (an absolute http or https address, or null).</summary>
     Task<HoldProductView> UpdateAsync(Guid productId, string name, string? buyUrl);
 
+    /// <summary>
+    /// The product's picture (or a proposed change's, with <paramref name="proposed"/>) as the caller may see it, without its
+    /// bytes; null when there is none or the caller may not see it (see <see cref="HoldProductViewer"/>).
+    /// </summary>
+    Task<HoldProductPicture?> PictureAsync(Guid productId, bool proposed);
+
+    /// <summary>The bytes of a picture <see cref="PictureAsync"/> found.</summary>
+    Task<byte[]?> PictureBytesAsync(HoldProductPicture picture);
+
     /// <summary>Stores the product's picture, already scaled by the upload (<see cref="HoldProductImage"/>), or clears it.</summary>
     Task<HoldProductView> SetImageAsync(Guid productId, byte[]? image);
 }

@@ -10,6 +10,10 @@
     @if (!session.Editing)
     {
         <span class="option-hint">@(current is null ? "—" : $"{current.Manufacturer} · {current.Name}")</span>
+        @if (HoldProductStatus.Of(current) is { } status)
+        {
+            <span class="option-hint hold-product-status">@status</span>
+        }
         <button type="button" class="opt-btn" @onclick="StartPicking">@(current is null ? "Set" : "Change")</button>
         @if (current is not null)
         {

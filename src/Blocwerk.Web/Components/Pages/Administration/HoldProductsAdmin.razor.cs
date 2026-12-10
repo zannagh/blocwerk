@@ -12,6 +12,7 @@ public partial class HoldProductsAdmin
     private IReadOnlyList<HoldManufacturerView> manufacturers = [];
     private IReadOnlyList<(HoldManufacturerView A, HoldManufacturerView B)> duplicates = [];
     private IReadOnlyList<HoldProductView> products = [];
+    private IReadOnlyList<HoldProductReview> queue = [];
     private Guid? openManufacturer;
     private int refusedRenames;
     private bool busy;
@@ -29,6 +30,7 @@ public partial class HoldProductsAdmin
     {
         manufacturers = await Products.ListManufacturersAsync();
         duplicates = await Admin.LikelyDuplicatesAsync();
+        queue = await Admin.ApprovalQueueAsync();
         products = openManufacturer is { } id ? await Products.ListProductsAsync(id) : [];
     }
 
@@ -61,6 +63,20 @@ public partial class HoldProductsAdmin
         {
             var moved = await Admin.MergeProductsAsync(pair.From.Id, pair.Into.Id);
             return $"{pair.From.Name} is now {pair.Into.Name}; {moved} holds moved.";
+        });
+
+    private Task ApproveAsync(HoldProductView p) =>
+        RunAsync(async () =>
+        {
+            await Admin.ApproveAsync(p.Id);
+            return $"{p.Manufacturer} · {p.Name}: approved, shared everywhere.";
+        });
+
+    private Task RejectAsync(HoldProductView p) =>
+        RunAsync(async () =>
+        {
+            await Admin.RejectAsync(p.Id);
+            return $"{p.Manufacturer} · {p.Name}: rejected.";
         });
 
     private async Task RunAsync(Func<Task<string>> change)

@@ -18,6 +18,24 @@ public interface IHoldProductAdminService
     /// <summary>How many holds (any wall, any generation) are the product: the holds a merge of it moves.</summary>
     Task<int> CountHoldsOfProductAsync(Guid productId);
 
+    /// <summary>
+    /// The products waiting for an app admin, new ones and proposed changes to approved ones, oldest first: what is
+    /// asked, who asked, and the walls using it.
+    /// </summary>
+    Task<IReadOnlyList<HoldProductReview>> ApprovalQueueAsync();
+
+    /// <summary>
+    /// Approves a waiting product (and its manufacturer, if that waits too), or applies its waiting proposed change: it is
+    /// then shared everywhere.
+    /// </summary>
+    Task ApproveAsync(Guid productId);
+
+    /// <summary>
+    /// Turns down a waiting product (hidden from everyone but its creator, who can fix it and send it again), or a proposed
+    /// change (the approved version stays).
+    /// </summary>
+    Task RejectAsync(Guid productId);
+
     /// <summary>Renames a manufacturer; refused when another current one has that name already (merge them instead).</summary>
     Task RenameManufacturerAsync(Guid manufacturerId, string name);
 

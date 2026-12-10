@@ -3,7 +3,10 @@
 @namespace Blocwerk.Web.Components.Shared.HoldTools
 
 <div class="option-bar hold-product-details">
-    <span class="option-hint">@Product.Manufacturer: this product is shared by every wall that uses it.</span>
+    <span class="option-hint">@Product.Manufacturer: this product is shared by every wall that uses it.
+        @(Product.Approval == Blocwerk.Core.Enums.HoldApproval.Approved
+            ? "A change you save waits for an app admin; until then everyone sees the approved version."
+            : "It waits for an app admin; until then only you see its picture and link.")</span>
     <div class="option-group">
         <label for="@($"{idPrefix}-name")">Name:</label>
         <input id="@($"{idPrefix}-name")" class="name-input" maxlength="96" @bind="draft.Name" />
@@ -14,7 +17,11 @@
     </div>
     <div class="option-group">
         <label for="@($"{idPrefix}-picture")">Picture:</label>
-        @if (Product.ImageSha is { } sha)
+        @if (Product.Proposal is { Approval: Blocwerk.Core.Enums.HoldApproval.Waiting, ImageSha: { } proposedSha })
+        {
+            <img class="hold-product-thumb" src="@($"/api/hold-products/{Product.Id}/image?proposed=true&v={proposedSha}")" alt="@Product.Name (proposed)" />
+        }
+        else if (Product.ImageSha is { } sha)
         {
             <img class="hold-product-thumb" src="@($"/api/hold-products/{Product.Id}/image?v={sha}")" alt="@Product.Name" />
             <button type="button" class="opt-btn" disabled="@busy" @onclick="RemovePictureAsync">Remove</button>

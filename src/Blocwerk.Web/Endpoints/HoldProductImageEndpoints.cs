@@ -2,15 +2,16 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Assets;
-using Blocwerk.Core.Data;
-using Microsoft.EntityFrameworkCore;
+using Blocwerk.Core.Services.HoldProducts;
 
 namespace Blocwerk.Web.Endpoints;
 
 /// <summary>
-/// Serves a shared hold product's picture. A product is a catalogue entry, not personal data, and the boulder pages that
-/// show it are reachable by share links, so any caller may fetch it (an API key too, for the app). A merged product's
-/// old id answers with the picture of the product it became. 404 without a picture.
+/// Serves a shared hold product's picture. An approved product's picture is catalogue data, not personal, and the boulder
+/// pages that show it are reachable by share links, so any caller may fetch it. A waiting or rejected product's picture,
+/// and a proposed change's (<c>?proposed=true</c>), reach only the product's creator and app admins; anyone else gets the
+/// same 404 as for a product without a picture. A merged product's old id answers with the product it became. The hash is
+/// the ETag either way (304s), and every answer is <c>private, no-cache</c>, so a decision is never served from a cache.
 /// </summary>
 public static class HoldProductImageEndpoints
 {
@@ -19,30 +20,24 @@ public static class HoldProductImageEndpoints
 
     public static void MapHoldProductImages(this WebApplication app)
     {
-        app.MapMethods(Route, [HttpMethods.Get, HttpMethods.Head], async (
-            Guid productId,
-            HttpContext http,
-            IDbContextFactory<BlocwerkDbContext> dbContextFactory) =>
+        app.MapMethods(Route, [HttpMethods.Get, HttpMethods.Head], (Guid productId, bool? proposed, HttpContext http, IHoldProductService products) =>
+            ServeAsync(productId, proposed == true, http, products));
+    }
+
+    /// <summary>The route's answer: the picture, a 304, or a 404 for none or one the caller may not see.</summary>
+    public static async Task<IResult> ServeAsync(Guid productId, bool proposed, HttpContext http, IHoldProductService products)
+    {
+        // Metadata first, bytes second: a browser holding this picture is answered with a 304 off the row alone.
+        if (await products.PictureAsync(productId, proposed) is not { } picture)
         {
-            await using var db = await dbContextFactory.CreateDbContextAsync();
+            return Results.NotFound();
+        }
 
-            // Metadata first, bytes second: a browser holding this picture is answered with a 304 off this row alone.
-            var image = await db.HoldProducts.AsNoTracking()
-                .Where(p => p.Id == productId)
-                .Select(p => p.MergedIntoId ?? p.Id)
-                .Join(db.HoldProducts, id => id, p => p.Id, (_, p) => new { p.Id, Length = p.Image!.Length, p.ImageContentType, p.ImageSha256 })
-                .FirstOrDefaultAsync();
-            if (image is null || image.ImageSha256 is null || image.Length == 0)
-            {
-                return Results.NotFound();
-            }
-
-            return await ImageResponse.ConditionalAsync(
-                http,
-                $"\"{ContentHash.ToHex(image.ImageSha256)}\"",
-                image.ImageContentType,
-                image.Length,
-                () => db.HoldProducts.AsNoTracking().Where(p => p.Id == image.Id).Select(p => p.Image).FirstOrDefaultAsync());
-        });
+        return await ImageResponse.ConditionalAsync(
+            http,
+            $"\"{ContentHash.ToHex(picture.Sha256)}\"",
+            picture.ContentType,
+            picture.Length,
+            () => products.PictureBytesAsync(picture));
     }
 }
