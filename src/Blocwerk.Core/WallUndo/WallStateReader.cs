@@ -38,7 +38,8 @@ internal static class WallStateReader
     /// <summary>
     /// Only what a person edits: 3D placement and measurements are rewritten by the app on its own. The pull direction is
     /// appended only when set, so the print of a hold without one is what it was before pull directions existed (stored
-    /// states compare equal).
+    /// states compare equal). The product is left out: an app admin's merge repoints holds on every wall, and that is not
+    /// an edit of this wall that should keep an earlier wall update from being undone.
     /// </summary>
     public static string Print(Hold h) => Hash(JsonSerializer.Serialize(Printed(h)));
 

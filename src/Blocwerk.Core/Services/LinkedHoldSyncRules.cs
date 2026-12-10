@@ -10,7 +10,7 @@ namespace Blocwerk.Core.Services;
 /// <summary>
 /// The pure reconciliation rule for ONE group of linked holds (the same physical hold on several panels).
 /// The physical, shared properties are name, colour, material, usage (<see cref="Hold.Category"/>), grip type and the
-/// kickboard flag, and the pull direction, which only fills gaps. Position, shape, radius and the per-panel measurements are per photograph and never touched.
+/// kickboard flag and the product, and the pull direction, which only fills gaps. Position, shape, radius and the per-panel measurements are per photograph and never touched.
 /// <para>
 /// Per property, the value of the FIRST hold in <c>ordered</c> that has a non-default one is the group's value, and every
 /// member takes it. "Default" is blank / null / Hand / not on the kickboard, so a default is filled from whichever side has a
@@ -39,6 +39,7 @@ public static class LinkedHoldSyncRules
         Sync(ordered, report, "GripType", h => h.HandType, (h, v) => h.HandType = v, v => v is not null);
         Sync(ordered, report, "Usage", h => h.Category, (h, v) => h.Category = v, v => v != HoldCategory.Hand);
         Sync(ordered, report, "Kickboard", h => h.IsOnKickboard, (h, v) => h.IsOnKickboard = v, v => v);
+        Sync(ordered, report, "Product", h => h.HoldProductId, (h, v) => h.HoldProductId = v, v => v is not null);
         SyncPull(ordered, report, photoSizes);
     }
 

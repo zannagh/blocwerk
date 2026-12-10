@@ -41,12 +41,13 @@ public partial class Hold
 
     /// <summary>
     /// Forgets what belongs to the physical hold rather than to its spot on the wall: a hold marked "changed" is
-    /// another hold, so its pull direction is unknown.
+    /// another hold, so its pull direction and product are unknown.
     /// </summary>
     public void ForgetMountedHold()
     {
         PullDx = null;
         PullDy = null;
+        HoldProductId = null;
     }
 
     /// <summary>True for a vector that can be stored as a pull direction.</summary>

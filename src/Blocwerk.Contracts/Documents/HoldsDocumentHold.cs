@@ -28,6 +28,7 @@ namespace Blocwerk.Contracts.Documents;
 /// (fractions of the panel photo's width and height). It shows the direction a climber pulls on the hold (a jug's arrow
 /// points down); only the direction means something, not the length.
 /// </param>
+/// <param name="Product">The shared hold product it is, if known: one of the document's <c>products</c>.</param>
 public sealed record HoldsDocumentHold(
     Guid Id,
     Guid? PanelId,
@@ -45,4 +46,5 @@ public sealed record HoldsDocumentHold(
     IReadOnlyList<DocumentPoint>? Shape,
     IReadOnlyList<DocumentPoint>? Control,
     IReadOnlyList<IReadOnlyList<DocumentPoint>>? Holes,
-    DocumentPoint? Pull = null);
+    DocumentPoint? Pull = null,
+    Guid? Product = null);

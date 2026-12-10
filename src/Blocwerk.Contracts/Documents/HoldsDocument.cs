@@ -8,4 +8,6 @@ namespace Blocwerk.Contracts.Documents;
 /// <param name="WallId">The wall.</param>
 /// <param name="Generation">The wall's live generation.</param>
 /// <param name="Holds">The holds, by id.</param>
-public sealed record HoldsDocument(int V, Guid WallId, int Generation, IReadOnlyList<HoldsDocumentHold> Holds);
+/// <param name="Products">The shared hold products the holds are, by id; left out when no hold has one.</param>
+public sealed record HoldsDocument(
+    int V, Guid WallId, int Generation, IReadOnlyList<HoldsDocumentHold> Holds, IReadOnlyList<HoldsDocumentProduct>? Products = null);

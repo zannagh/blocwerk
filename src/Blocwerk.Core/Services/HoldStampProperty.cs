@@ -38,6 +38,9 @@ public enum HoldStampProperty
     /// <summary>Whether the hold sits on the kickboard.</summary>
     Kickboard = 32,
 
+    /// <summary>The shared hold product (the same model of hold).</summary>
+    Product = 64,
+
     /// <summary>Every property the pipette knows how to carry.</summary>
-    All = Size | Color | Material | Category | HandType | Kickboard,
+    All = Size | Color | Material | Category | HandType | Kickboard | Product,
 }

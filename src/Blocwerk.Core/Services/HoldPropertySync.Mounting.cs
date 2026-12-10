@@ -5,11 +5,11 @@ using Blocwerk.Core.Entities;
 
 namespace Blocwerk.Core.Services;
 
-/// <summary>The live-edit propagation of what belongs to the physical hold: its pull direction.</summary>
+/// <summary>The live-edit propagation of what belongs to the physical hold: its pull direction and its product.</summary>
 public static partial class HoldPropertySync
 {
     /// <summary>
-    /// Copies the pull direction onto a linked twin when the edit changed it. The twin is on another panel photo, maybe of
+    /// Copies the product and the pull direction onto a linked twin when the edit changed them. The twin is on another panel photo, maybe of
     /// another aspect, so the vector is converted through the photos' pixel sizes (<see cref="HoldPullConversion"/>);
     /// without them it is copied as it is.
     /// </summary>
@@ -20,6 +20,18 @@ public static partial class HoldPropertySync
     /// <returns>Whether the twin changed.</returns>
     public static bool CopyChangedMounting(
         Hold before, Hold edited, Hold target, IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes = null)
+    {
+        var product = before.HoldProductId != edited.HoldProductId && target.HoldProductId != edited.HoldProductId;
+        if (product)
+        {
+            target.HoldProductId = edited.HoldProductId;
+        }
+
+        return CopyChangedPull(before, edited, target, photoSizes) | product;
+    }
+
+    private static bool CopyChangedPull(
+        Hold before, Hold edited, Hold target, IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes)
     {
         if (before.PullDx == edited.PullDx && before.PullDy == edited.PullDy)
         {

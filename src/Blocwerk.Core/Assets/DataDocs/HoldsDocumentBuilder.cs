@@ -4,6 +4,7 @@
 using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.HoldProducts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Assets.DataDocs;
@@ -34,7 +35,7 @@ internal static class HoldsDocumentBuilder
             {
                 h.Id, h.WallPanelId, h.Generation, h.X, h.Y, h.Radius, h.Color, h.Category, h.HandType, h.IsOnKickboard,
                 h.IsVirtual, Kept = h.KeptUnconfirmedGeneration != null, h.StackedOnHoldId, h.ShapePoints,
-                h.ShapeControlPoints, h.ShapeHoles, h.PullDx, h.PullDy,
+                h.ShapeControlPoints, h.ShapeHoles, h.PullDx, h.PullDy, h.HoldProductId,
             })
             .ToListAsync(ct);
 
@@ -43,6 +44,10 @@ internal static class HoldsDocumentBuilder
             return null;
         }
 
+        // A hold may still name a product that was merged (a journal revert, an edit that raced the merge): the document
+        // names the live product it became, and lists that one.
+        var live = await HoldProductQueries.ResolveManyAsync(db, holds.Select(h => h.HoldProductId).OfType<Guid>(), ct);
+        Guid? Live(Guid? id) => id is { } p && live.TryGetValue(p, out var l) ? l : null;
         var documented = holds.OrderBy(h => h.Id).Select(h => new HoldsDocumentHold(
             h.Id,
             h.WallPanelId,
@@ -60,7 +65,9 @@ internal static class HoldsDocumentBuilder
             DocumentPoints.From(h.ShapePoints),
             DocumentPoints.From(h.ShapeControlPoints),
             DocumentPoints.Rings(h.ShapeHoles),
-            DocumentPoint.Of(h.PullDx, h.PullDy))).ToList();
-        return new HoldsDocument(DataDocumentSchema.Version, wallId, generation.Value, documented);
+            DocumentPoint.Of(h.PullDx, h.PullDy),
+            Live(h.HoldProductId))).ToList();
+        var products = await HoldsDocumentProducts.ForAsync(db, documented.Select(h => h.Product), ct);
+        return new HoldsDocument(DataDocumentSchema.Version, wallId, generation.Value, documented, products);
     }
 }

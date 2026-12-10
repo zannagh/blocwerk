@@ -96,6 +96,7 @@ internal sealed class ContentHashBackfillKit : IDisposable
         await db.WallResets.IgnoreQueryFilters().ExecuteUpdateAsync(s => s.SetProperty(r => r.PreviousPhotoSha256, (byte[]?)null));
         await db.Users.IgnoreQueryFilters().ExecuteUpdateAsync(s => s.SetProperty(u => u.AvatarSha256, (byte[]?)null));
         await db.WallPanelCrops.ExecuteUpdateAsync(s => s.SetProperty(c => c.OriginalPhotoSha256, (byte[]?)null));
+        await db.HoldProducts.ExecuteUpdateAsync(s => s.SetProperty(p => p.ImageSha256, (byte[]?)null));
         await db.BetaVideos.IgnoreQueryFilters().ExecuteUpdateAsync(s => s.SetProperty(v => v.ThumbnailSha256, (byte[]?)null));
         await db.WallImages.IgnoreQueryFilters().ExecuteUpdateAsync(s => s.SetProperty(i => i.Sha256, (byte[]?)null));
         await db.WallGeometrySplats.ExecuteUpdateAsync(s => s.SetProperty(x => x.Sha256, (byte[]?)null).SetProperty(x => x.MobileSha256, (byte[]?)null));
@@ -138,6 +139,7 @@ internal sealed class ContentHashBackfillKit : IDisposable
         nameof(User) => [.. await db.Users.IgnoreQueryFilters().AsNoTracking().ToListAsync()],
         nameof(BetaVideo) => [.. await db.BetaVideos.IgnoreQueryFilters().AsNoTracking().ToListAsync()],
         nameof(WallPanelCrop) => [.. await db.WallPanelCrops.AsNoTracking().ToListAsync()],
+        nameof(HoldProduct) => [.. await db.HoldProducts.AsNoTracking().ToListAsync()],
         _ => throw new InvalidOperationException($"Add {entity.Name} to the kit."),
     };
 }

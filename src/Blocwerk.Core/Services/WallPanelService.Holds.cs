@@ -27,7 +27,8 @@ public partial class WallPanelService
         List<ShapePoint>? shapePoints = null,
         HoldMaterial? material = null,
         HoldHandType? handType = null,
-        ShapePoint? pull = null)
+        ShapePoint? pull = null,
+        Guid? productId = null)
     {
         var user = await currentUserService.GetCurrentUserAsync();
         await using var db = await dbContextFactory.CreateDbContextAsync();
@@ -74,6 +75,7 @@ public partial class WallPanelService
             NeedsReview = true,
         };
         hold.SetPull(pull);
+        hold.HoldProductId = await HoldProducts.HoldProductQueries.CurrentForHoldAsync(db, productId);
         if (category is not null)
         {
             hold.Category = category.Value;
