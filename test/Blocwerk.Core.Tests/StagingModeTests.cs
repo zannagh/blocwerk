@@ -4,6 +4,7 @@
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.Apns;
 using Blocwerk.Web;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -68,7 +69,7 @@ public class StagingModeTests
         var logger = Substitute.For<ILogger<PushNotificationService>>();
         var vapid = new VapidOptions { Subject = "mailto:a@b.c", PublicKey = "pub", PrivateKey = "priv", Suppressed = true };
         var push = new PushNotificationService(
-            new RootDbContextFactory(new DbContextOptions<BlocwerkDbContext>()), new PushSendQueue(), vapid, logger);
+            new RootDbContextFactory(new DbContextOptions<BlocwerkDbContext>()), new PushSendQueue(), vapid, new ApnsSendQueue(), new ApnsOptions(), logger);
 
         await push.NotifyCommentAsync(Guid.NewGuid(), Guid.NewGuid());
 
@@ -81,7 +82,7 @@ public class StagingModeTests
     {
         var vapid = new VapidOptions { Subject = "mailto:a@b.c", PublicKey = "pub", PrivateKey = "priv" };
         var push = new PushNotificationService(
-            new RootDbContextFactory(new DbContextOptions<BlocwerkDbContext>()), new PushSendQueue(), vapid,
+            new RootDbContextFactory(new DbContextOptions<BlocwerkDbContext>()), new PushSendQueue(), vapid, new ApnsSendQueue(), new ApnsOptions(),
             Substitute.For<ILogger<PushNotificationService>>());
 
         Assert.Equal("pub", push.PublicKey);

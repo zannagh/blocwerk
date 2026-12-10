@@ -3,9 +3,9 @@
 
 using System.Security.Cryptography;
 
-namespace Blocwerk.Authentication.Apple;
+namespace Blocwerk.Core.AppleSignIn;
 
-/// <summary>Loads the Sign in with Apple private key (a P-256 key in PKCS#8) from the text of its .p8 file.</summary>
+/// <summary>Loads an Apple private key (a P-256 key in PKCS#8: Sign in with Apple or APNs) from the text of its .p8 file.</summary>
 public static class AppleSigningKey
 {
     /// <summary>

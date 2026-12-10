@@ -15,7 +15,7 @@ internal static class WallLessEntities
     {
         // The person's account and sign-in.
         typeof(User), typeof(UserIdentity), typeof(AppleLink), typeof(AppleSignInNonce), typeof(DeviceLinkCode),
-        typeof(EmailVerificationCode), typeof(PushSubscription), typeof(RefreshToken),
+        typeof(EmailVerificationCode), typeof(PushSubscription), typeof(ApnsDevice), typeof(RefreshToken),
 
         // Their own training log and what they imported into it.
         typeof(Activity), typeof(HangboardSession), typeof(PullupSession), typeof(ExternalAscent), typeof(ExternalGym),

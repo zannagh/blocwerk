@@ -8,6 +8,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.Apns;
 using Blocwerk.Web.Components.Pages.Administration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
@@ -76,7 +77,7 @@ public class ScanRetentionWarningTests
 
         var queue = new PushSendQueue();
         var vapid = new VapidOptions { Subject = "mailto:a@b.c", PublicKey = "pub", PrivateKey = "priv" };
-        var push = new PushNotificationService(h.RootContextFactory, queue, vapid, NullLogger<PushNotificationService>.Instance);
+        var push = new PushNotificationService(h.RootContextFactory, queue, vapid, new ApnsSendQueue(), new ApnsOptions(), NullLogger<PushNotificationService>.Instance);
 
         await push.NotifyScanExpiringAsync(h.WallId, TimeSpan.FromDays(3));
 

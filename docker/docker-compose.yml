@@ -65,6 +65,11 @@ services:
       VAPID__SUBJECT: ${VAPID__SUBJECT:-}
       VAPID__PUBLICKEY: ${VAPID__PUBLICKEY:-}
       VAPID__PRIVATEKEY: ${VAPID__PRIVATEKEY:-}
+      # iPhone push (APNs). Empty = nothing is sent to Apple; see docs/runbooks/apns.md.
+      APNS__KEYID: ${APNS__KEYID:-}
+      APNS__TEAMID: ${APNS__TEAMID:-}
+      APNS__PRIVATEKEY: ${APNS__PRIVATEKEY:-}
+      APNS__TOPIC: ${APNS__TOPIC:-}
       # Deploy notices fire only on a genuine new build (MVID vs a persisted marker), so a crash/reboot
       # restart is silent. Routine deploys ping site admins only. Set this to "true" ONLY for a genuine
       # maintenance/downtime deploy, so ALL subscribed users get an "app is back online" push instead;

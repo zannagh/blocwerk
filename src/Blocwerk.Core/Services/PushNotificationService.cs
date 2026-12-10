@@ -2,13 +2,15 @@ using System.Text.Json;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services.Apns;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Services;
 
 /// <summary>
-/// Resolves recipients for domain events and enqueues Web Push sends. A singleton (it feeds the
+/// Resolves recipients for domain events and enqueues the sends: Web Push to browsers and APNs to the companion app
+/// (<c>PushNotificationService.Apns.cs</c>), each only while its keys are configured. A singleton (it feeds the
 /// shared <see cref="PushSendQueue"/>); it uses <see cref="RootDbContextFactory"/> because it lives
 /// outside any user session. See the recipient-resolution methods in the partial file.
 /// </summary>
@@ -20,19 +22,27 @@ public sealed partial class PushNotificationService : IPushNotificationService
     private readonly IDbContextFactory<BlocwerkDbContext> dbContextFactory;
     private readonly PushSendQueue queue;
     private readonly VapidOptions vapid;
+    private readonly ApnsSendQueue apnsQueue;
+    private readonly ApnsOptions apns;
     private readonly ILogger<PushNotificationService> logger;
 
     public PushNotificationService(
         RootDbContextFactory dbContextFactory,
         PushSendQueue queue,
         VapidOptions vapid,
+        ApnsSendQueue apnsQueue,
+        ApnsOptions apns,
         ILogger<PushNotificationService> logger)
     {
         this.dbContextFactory = dbContextFactory;
         this.queue = queue;
         this.vapid = vapid;
+        this.apnsQueue = apnsQueue;
+        this.apns = apns;
         this.logger = logger;
     }
+
+    private bool WebPushOn => vapid.IsConfigured && !vapid.Suppressed;
 
     public string? PublicKey => vapid.IsConfigured && !vapid.Suppressed ? vapid.PublicKey : null;
 
@@ -128,16 +138,23 @@ public sealed partial class PushNotificationService : IPushNotificationService
         await db.PushSubscriptions.Where(s => s.Endpoint == endpoint).ExecuteDeleteAsync();
     }
 
-    /// <summary>True when nothing may be sent: VAPID is unconfigured, or this is the staging copy (which logs instead).</summary>
+    /// <summary>
+    /// True when nothing may be sent: neither Web Push (VAPID) nor APNs is configured, or this is the staging copy (which
+    /// logs instead).
+    /// </summary>
     private bool IsSuppressed(string operation)
     {
-        if (vapid.Suppressed)
+        if (WebPushOn || apns.CanSend)
         {
-            logger.LogInformation("Staging: Web Push '{Operation}' suppressed, nothing is sent.", operation);
-            return true;
+            return false;
         }
 
-        return !vapid.IsConfigured;
+        if (vapid.Suppressed || apns.Suppressed)
+        {
+            logger.LogInformation("Staging: push '{Operation}' suppressed, nothing is sent.", operation);
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -175,13 +192,19 @@ public sealed partial class PushNotificationService : IPushNotificationService
             return;
         }
 
+        var ids = userIds.ToList();
         await using var db = await dbContextFactory.CreateDbContextAsync();
-        var targets = await ResolveSendTargetsAsync(db, userIds, type);
-        if (targets.Count == 0)
+        if (apns.CanSend)
+        {
+            await EnqueueApnsAsync(db, ids, payload, type);
+        }
+
+        if (!WebPushOn)
         {
             return;
         }
 
+        var targets = await ResolveSendTargetsAsync(db, ids, type);
         var json = JsonSerializer.Serialize(payload);
         foreach (var target in targets)
         {
@@ -201,19 +224,7 @@ public sealed partial class PushNotificationService : IPushNotificationService
         IEnumerable<Guid> userIds,
         NotificationType? type)
     {
-        var ids = userIds.Where(id => id != Guid.Empty).Distinct().ToList();
-        if (ids.Count == 0)
-        {
-            return [];
-        }
-
-        // No type: a notice nobody can opt out of (an empty mask filters nobody).
-        var typeValue = (int)(type ?? default);
-        var enabledUserIds = await db.Users
-            .Where(u => ids.Contains(u.Id) && u.DeletedAt == null && ((int)u.DisabledNotifications & typeValue) == 0)
-            .Select(u => u.Id)
-            .ToListAsync();
-
+        var enabledUserIds = await EnabledUserIdsAsync(db, userIds, type);
         if (enabledUserIds.Count == 0)
         {
             return [];
@@ -222,6 +233,25 @@ public sealed partial class PushNotificationService : IPushNotificationService
         return await db.PushSubscriptions
             .Where(s => enabledUserIds.Contains(s.UserId))
             .Select(s => new PushSendTarget(s.Id, s.Endpoint, s.P256dh, s.Auth))
+            .ToListAsync();
+    }
+
+    /// <summary>
+    /// The candidates who receive <paramref name="type"/>: empty and duplicate ids dropped, deleted users and anyone who
+    /// opted out removed (null: a notice nobody can opt out of). Shared by both channels.
+    /// </summary>
+    internal static async Task<List<Guid>> EnabledUserIdsAsync(BlocwerkDbContext db, IEnumerable<Guid> userIds, NotificationType? type)
+    {
+        var ids = userIds.Where(id => id != Guid.Empty).Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var typeValue = (int)(type ?? default);
+        return await db.Users
+            .Where(u => ids.Contains(u.Id) && u.DeletedAt == null && ((int)u.DisabledNotifications & typeValue) == 0)
+            .Select(u => u.Id)
             .ToListAsync();
     }
 }

@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Authentication.Apple;
+using Blocwerk.Core.AppleSignIn;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;

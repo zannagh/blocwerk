@@ -65,6 +65,30 @@ A refusal is `{ message, permanent }`. `permanent: true` means a retry can never
 - **PATCH.** A field you leave out stays as it is. `displayName: null` (or blank) resets it to the account name, and `homeWallId: null` clears the home wall. The answer is 400 for an unknown field, a `gradeScale` other than `font` or `v`, an unknown notification type, a non-boolean value, a display name over 256 characters or with invisible or text-direction characters (bidi overrides and isolates, direction marks, zero-width characters; a zero-width joiner between two emoji, as in the woman climbing, is fine; the web's save follows the same rule), or a home wall you are not a member of. A refused body changes nothing. The patch takes the per-key write limit (60, then 1 a second); the reads take the feed's.
 - **Other members.** The web page's rule applies: you see a profile when you share a wall with that person (or it is your own). Anyone else, and an unknown id, gets 404. `windowDays` is clamped to 7–365. `avatarUrl` is the web's `/api/users/{id}/avatar`, which needs no key.
 
+## Push notifications (APNs)
+
+The app's push token, so the server can send the same notices as the web's push (comments, sends and beta videos on
+your boulders, new boulders and sessions on your walls, 3D and scan notices). Which kinds arrive is the profile's
+`notifications` list (all on by default). **Device key only**, `no-store`, per-key write limit. The routes work whether or not the server has an APNs key; without one it
+stores the token and sends nothing (see `docs/runbooks/apns.md`).
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `PUT /api/v1/me/devices/apns` | `{ token, environment?: "production"\|"sandbox", instanceUrl? }` | 204; 400 `{ message }` for a token that is not 32-200 hex characters, an unknown environment, or an `instanceUrl` that is not an absolute http(s) address |
+| `DELETE /api/v1/me/devices/apns` | none | 204 (also when none was stored) |
+
+- **One token per device key.** `PUT` again whenever the token changes (Apple rotates it); the new one replaces the
+  old one. A token another key holds moves to the caller. `DELETE` on sign-out, before the key is dropped. Revoking
+  or deleting the key (web *Settings → API keys*) removes its token too.
+- **Environment.** `sandbox` for builds run from Xcode (development signing), else `production` (the default).
+- **Payload.** `aps.alert { title, body }`, `aps.sound: "default"`, `aps.thread-id` (the notice's tag), and the
+  custom keys `url` (a path on the instance, as the web uses it: `/walls/{w}`, `/walls/{w}/boulders/{b}`,
+  `/walls/{w}/update`, `/walls/{w}/3d`, `/`), `tag`, and `instance` (the `instanceUrl` the app sent, so a tap opens
+  the right instance). No badge. `apns-collapse-id` is the tag: a newer notice of the same kind about the same
+  boulder or wall replaces the older one.
+- **Privacy.** The text names only what the web's push shows (the actor's display name, the wall and boulder names).
+  A hidden account's actions are announced to nobody.
+
 ## Sign in with Apple
 
 The app can sign in with the user's Apple ID instead of the browser device link, once the Apple ID is linked to the account. The app uses `ASAuthorizationAppleIDProvider`; the server checks the identity token against Apple's public keys (`https://appleid.apple.com/auth/keys`, cached, refetched for an unknown key id at most once a minute): RS256, issuer `https://appleid.apple.com`, an audience from `AppleSignIn:AllowedAudiences` (by default only the app's bundle id `me.zannagh.blocwerk.ios`; a configured list replaces it; the web flow's Services ID, `APPLE_SIGNIN_SERVICES_ID` (else `me.zannagh.blocwerk.web`), is in `AppleSignIn:WebAudiences` and never accepted here), unexpired with a minute of skew, and its `nonce` claim the SHA-256 of a nonce this server issued. Only `sub` is used; the token's e-mail never picks an account.

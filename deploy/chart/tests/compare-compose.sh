@@ -13,7 +13,7 @@ trap 'rm -rf "$OUT"' EXIT
 helm template blocwerk "$ROOT/deploy/chart" --namespace blocwerk -f "$ROOT/deploy/chart/ci/all-on-values.yaml" > "$OUT/r.yaml"
 
 # Keys the chart takes from secrets.app (envFrom), which a render cannot list.
-APP_SECRET_KEYS="SMTP__HOST SMTP__USERNAME SMTP__PASSWORD SMTP__FROM SMTP__FROMNAME BLOCWERK__ENCRYPTIONKEY VAPID__SUBJECT VAPID__PUBLICKEY VAPID__PRIVATEKEY"
+APP_SECRET_KEYS="SMTP__HOST SMTP__USERNAME SMTP__PASSWORD SMTP__FROM SMTP__FROMNAME BLOCWERK__ENCRYPTIONKEY VAPID__SUBJECT VAPID__PUBLICKEY VAPID__PRIVATEKEY APNS__KEYID APNS__TEAMID APNS__PRIVATEKEY APNS__TOPIC"
 
 # "<service> <env|mount> <compose-only|chart-only> <name>" -> reason
 INTENDED='

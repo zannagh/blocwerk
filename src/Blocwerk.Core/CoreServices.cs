@@ -19,6 +19,7 @@ using Blocwerk.Core.Pulse;
 using Blocwerk.Core.Redetect;
 using Blocwerk.Core.Refresh;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.Apns;
 using Blocwerk.Core.Services.HybridZoom;
 using Blocwerk.Core.Services.PanelCrop;
 using Blocwerk.Core.Services.Projects;
@@ -106,6 +107,10 @@ public static class CoreServices
         builder.Services.AddSingleton<PushSendQueue>();
         builder.Services.AddSingleton<IPushNotificationService, PushNotificationService>();
         builder.Services.AddHostedService<PushSenderBackgroundService>();
+
+        // APNs, the companion app's channel behind the same notify calls (env APNS__KEYID, APNS__TEAMID,
+        // APNS__PRIVATEKEY, optional APNS__TOPIC). Without a key it stores device tokens and sends nothing.
+        builder.Services.AddApns(builder.Configuration, settings.Staging);
 
         // Fires deploy notifications once, and ONLY on a genuine new build (entry-assembly MVID vs a
         // persisted marker — a restart notifies no one). A routine deploy notifies site admins only; a
