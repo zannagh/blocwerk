@@ -54,10 +54,12 @@ public sealed partial class HoldProductService
     }
 
     /// <summary>
-    /// Reads the product, decides where the edit lands (<see cref="HoldProductEdits"/>) and saves. Approval is the row's
-    /// concurrency token: when an app admin approved (or rejected) it between the read and the save, the save does not
-    /// land and the edit is decided again on a fresh read, so a creator's edit of a product that was just approved
-    /// becomes a proposal instead of going live unreviewed.
+    /// Reads the product, decides where the edit lands (<see cref="HoldProductEdits"/>) and saves. The approval, the
+    /// proposal's state and the merge are the row's concurrency tokens: when any of them changed between the read and the
+    /// save, the save does not land and the edit is decided again on a fresh read. So a creator's edit of a product that
+    /// was just approved becomes a proposal; an edit of a proposal an admin just decided opens a new one; two edits that
+    /// both open a proposal keep each other's changes; and an edit of a product merged meanwhile goes to the product it
+    /// became (or is refused when the editor may not change that one).
     /// </summary>
     private async Task<HoldProductView> EditAsync(Guid productId, Func<BlocwerkDbContext, HoldProduct, bool, Task> change)
     {
