@@ -101,7 +101,7 @@ public sealed class WallMembersController : ControllerBase
             return Ok(new WallHoldLinksResponse(null, null, null, WallHoldLinkCount.Pairs(links)));
         }
 
-        var finalized = await LinksFinalizedAsync(wallId, ct);
+        var finalized = await WallHoldLinkCount.FinalizedAsync(contexts, wallId, ct);
         return Ok(await WallHoldLinkCount.CountAsync(panels, wallId, finalized, links));
     }
 
@@ -179,14 +179,5 @@ public sealed class WallMembersController : ControllerBase
         {
             return null;
         }
-    }
-
-    private async Task<bool> LinksFinalizedAsync(Guid wallId, CancellationToken ct)
-    {
-        await using var db = await contexts.CreateDbContextAsync(ct);
-        return await db.Walls.IgnoreQueryFilters().AsNoTracking()
-            .Where(w => w.Id == wallId)
-            .Select(w => w.LinksFinalizedGeneration == w.CurrentGeneration)
-            .FirstOrDefaultAsync(ct);
     }
 }
