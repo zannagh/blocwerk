@@ -30,7 +30,39 @@ public static class HoldPullGeometry
         var (ux, uy) = (dx / length, dy / length);
         var shaft = Math.Max(radius * 1.6, MinLength);
         var (sx, sy) = (x + (ux * radius * 1.05), y + (uy * radius * 1.05));
-        var (ex, ey) = (sx + (ux * shaft), sy + (uy * shaft));
+        return Between(sx, sy, sx + (ux * shaft), sy + (uy * shaft));
+    }
+
+    /// <summary>
+    /// The two arrows of a squeeze axis (→•←): one on each side of the hold, outside it, pointing in at it along the axis.
+    /// Null when the axis has no direction.
+    /// </summary>
+    /// <param name="x">The hold's normalized centre X.</param>
+    /// <param name="y">The hold's normalized centre Y.</param>
+    /// <param name="radius">The hold's normalized radius.</param>
+    /// <param name="dx">The axis across the photo (either direction).</param>
+    /// <param name="dy">The axis down the photo.</param>
+    /// <returns>The two arrows, in viewBox units.</returns>
+    public static (HoldPullArrowShape First, HoldPullArrowShape Second)? Squeeze(double x, double y, double radius, double dx, double dy)
+    {
+        var length = Math.Sqrt((dx * dx) + (dy * dy));
+        if (!(length > 1e-6))
+        {
+            return null;
+        }
+
+        var (ux, uy) = (dx / length, dy / length);
+        var (near, far) = (radius * 1.05, (radius * 1.05) + Math.Max(radius * 1.1, MinLength * 0.7));
+        return (
+            Between(x - (ux * far), y - (uy * far), x - (ux * near), y - (uy * near)),
+            Between(x + (ux * far), y + (uy * far), x + (ux * near), y + (uy * near)));
+    }
+
+    /// <summary>An arrow from (sx, sy) to its tip at (ex, ey), in normalized units, as viewBox units.</summary>
+    private static HoldPullArrowShape Between(double sx, double sy, double ex, double ey)
+    {
+        var shaft = Math.Sqrt(((ex - sx) * (ex - sx)) + ((ey - sy) * (ey - sy)));
+        var (ux, uy) = ((ex - sx) / shaft, (ey - sy) / shaft);
         var head = shaft * 0.38;
         var (bx, by) = (ex - (ux * head), ey - (uy * head));
         var (px, py) = (-uy * head * 0.7, ux * head * 0.7);

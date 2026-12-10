@@ -1325,7 +1325,7 @@ public partial class WallService : IWallService
         }
     }
 
-    public async Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null, Guid? productId = null)
+    public async Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null, Guid? productId = null, ShapePoint? squeeze = null)
     {
         using var op = BlocwerkMetrics.TimeOperation("Wall.AddHold", wallId);
         try
@@ -1375,6 +1375,7 @@ public partial class WallService : IWallService
                 Generation = targetGen,
             };
             hold.SetPull(pull);
+            hold.SetSqueeze(squeeze);
             hold.HoldProductId = await HoldProducts.HoldProductQueries.CurrentForHoldAsync(db, productId);
 
             db.Holds.Add(hold);
@@ -1580,6 +1581,16 @@ public partial class WallService : IWallService
                 hold.SetPull(edit.Pull.Value);
             }
 
+            if (edit.Squeeze.HasValue)
+            {
+                if (edit.Squeeze.Value is { } axis && !Hold.IsValidPull(axis))
+                {
+                    throw new UserFacingException("That squeeze axis has no direction on the photo. Draw it again.");
+                }
+
+                hold.SetSqueeze(edit.Squeeze.Value);
+            }
+
             if (edit.Product.HasValue)
             {
                 hold.HoldProductId = await HoldProducts.HoldProductQueries.CurrentForHoldAsync(db, edit.Product.Value);
@@ -1703,7 +1714,8 @@ public partial class WallService : IWallService
 
         var twinIds = component.Where(id => id != source.Id).ToList();
         var twins = await db.Holds.Where(h => twinIds.Contains(h.Id) && h.Generation == source.Generation).ToListAsync();
-        var pullEdited = before.PullDx != source.PullDx || before.PullDy != source.PullDy;
+        var pullEdited = before.PullDx != source.PullDx || before.PullDy != source.PullDy
+            || before.SqueezeDx != source.SqueezeDx || before.SqueezeDy != source.SqueezeDy;
         var sizes = pullEdited
             ? await LookOver.LookOverFrameSource.SizesAsync(db, [.. twins.Append(source).Select(h => h.WallPanelId).OfType<Guid>().Distinct()], CancellationToken.None)
             : null;

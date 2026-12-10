@@ -27,6 +27,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Revision">The hold's revision: send it back as an update's <c>expectedRevision</c>.</param>
 /// <param name="Pull">The direction a climber pulls on the hold (a jug's arrow points down), or null: an arrow's tip as an offset from the centre, like the outline. Updates keep it.</param>
 /// <param name="ProductId">The shared hold product it is (see the holds document's products), or null. Updates keep it.</param>
+/// <param name="Squeeze">The squeeze axis of a pinch (thumb towards fingers, no direction), or null: like the pull, an offset from the centre. Updates keep it.</param>
 public sealed record DevicePanelHold(
     Guid Id,
     double X,
@@ -48,7 +49,8 @@ public sealed record DevicePanelHold(
     Guid? StackedOnHoldId,
     int Revision,
     ShapePoint? Pull,
-    Guid? ProductId)
+    Guid? ProductId,
+    ShapePoint? Squeeze)
 {
     /// <summary>The view of <paramref name="hold"/>.</summary>
     public static DevicePanelHold From(Hold hold) =>
@@ -73,5 +75,6 @@ public sealed record DevicePanelHold(
             hold.StackedOnHoldId,
             hold.Revision,
             hold.GetPull(),
-            hold.HoldProductId);
+            hold.HoldProductId,
+            hold.GetSqueeze());
 }

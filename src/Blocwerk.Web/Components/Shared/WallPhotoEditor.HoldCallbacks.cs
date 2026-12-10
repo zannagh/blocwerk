@@ -35,12 +35,20 @@ public partial class WallPhotoEditor
     {
         if (!holdDownCallbacks.TryGetValue(id, out var callback))
         {
-            callback = EventCallback.Factory.Create<PointerEventArgs>(this, () =>
+            callback = EventCallback.Factory.Create<PointerEventArgs>(this, e =>
             {
-                if (CurrentHold(id) is { } hold)
+                if (CurrentHold(id) is not { } hold)
                 {
-                    StartDrag(hold);
+                    return;
                 }
+
+                if (squeezeMode && _mode == HoldTouchupTool.Pull)
+                {
+                    PressSqueeze(hold, e);
+                    return;
+                }
+
+                StartDrag(hold);
             });
             holdDownCallbacks[id] = callback;
         }

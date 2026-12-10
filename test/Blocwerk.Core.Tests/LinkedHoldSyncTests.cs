@@ -97,7 +97,7 @@ public class LinkedHoldSyncTests
     public static TheoryData<string> Properties()
     {
         var data = new TheoryData<string>();
-        foreach (var name in new[] { "Color", "Material", "Grip", "Usage", "Kickboard", "Name", "Pull" })
+        foreach (var name in new[] { "Color", "Material", "Grip", "Usage", "Kickboard", "Name", "Pull", "Squeeze" })
         {
             data.Add(name);
         }
@@ -113,6 +113,7 @@ public class LinkedHoldSyncTests
         "Usage" => e with { Category = HoldCategory.Foot },
         "Kickboard" => e with { IsOnKickboard = true },
         "Pull" => e with { Pull = FieldUpdate<ShapePoint?>.Set(new ShapePoint { Dx = 0, Dy = 0.04 }) },
+        "Squeeze" => e with { Squeeze = FieldUpdate<ShapePoint?>.Set(new ShapePoint { Dx = 0.04, Dy = 0 }) },
         _ => e with { Name = "Pinch of salt" },
     };
 
@@ -124,6 +125,7 @@ public class LinkedHoldSyncTests
         "Usage" => h.Category,
         "Kickboard" => h.IsOnKickboard,
         "Pull" => (h.PullDx, h.PullDy),
+        "Squeeze" => (h.SqueezeDx, h.SqueezeDy),
         _ => h.Name,
     };
 

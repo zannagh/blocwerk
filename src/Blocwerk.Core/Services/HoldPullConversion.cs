@@ -24,6 +24,19 @@ public static class HoldPullConversion
         target.PullDy = dy;
     }
 
+    /// <summary>
+    /// Writes <paramref name="source"/>'s squeeze axis onto <paramref name="target"/>, converted between their photos like
+    /// the pull, and stored with its one sign (<see cref="Hold.Normalised"/>): a conversion can turn it past vertical.
+    /// </summary>
+    /// <param name="source">The hold the axis comes from.</param>
+    /// <param name="target">The hold it is written to.</param>
+    /// <param name="photoSizes">Pixel sizes of panel photos by panel id; may lack either panel.</param>
+    public static void CopySqueeze(Hold source, Hold target, IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes)
+    {
+        var (dx, dy) = Convert(source.SqueezeDx, source.SqueezeDy, SizeOf(source, photoSizes), SizeOf(target, photoSizes));
+        (target.SqueezeDx, target.SqueezeDy) = Hold.Normalised(dx, dy);
+    }
+
     /// <summary>The pull vector <paramref name="dx"/>, <paramref name="dy"/> of a photo of size <paramref name="from"/>, on a photo of size <paramref name="to"/>.</summary>
     /// <param name="dx">The vector across the source photo, in its widths.</param>
     /// <param name="dy">The vector down the source photo, in its heights.</param>

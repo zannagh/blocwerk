@@ -10,7 +10,7 @@ namespace Blocwerk.Core.Services;
 /// <summary>
 /// The pure reconciliation rule for ONE group of linked holds (the same physical hold on several panels).
 /// The physical, shared properties are name, colour, material, usage (<see cref="Hold.Category"/>), grip type and the
-/// kickboard flag and the product, and the pull direction, which only fills gaps. Position, shape, radius and the per-panel measurements are per photograph and never touched.
+/// kickboard flag and the product, and the pull direction and squeeze axis, which only fill gaps. Position, shape, radius and the per-panel measurements are per photograph and never touched.
 /// <para>
 /// Per property, the value of the FIRST hold in <c>ordered</c> that has a non-default one is the group's value, and every
 /// member takes it. "Default" is blank / null / Hand / not on the kickboard, so a default is filled from whichever side has a
@@ -41,6 +41,23 @@ public static class LinkedHoldSyncRules
         Sync(ordered, report, "Kickboard", h => h.IsOnKickboard, (h, v) => h.IsOnKickboard = v, v => v);
         Sync(ordered, report, "Product", h => h.HoldProductId, (h, v) => h.HoldProductId = v, v => v is not null);
         SyncPull(ordered, report, photoSizes);
+        SyncSqueeze(ordered, report, photoSizes);
+    }
+
+    /// <summary>The squeeze axis fills the gaps only, as the pull direction does (<see cref="SyncPull"/>).</summary>
+    private static void SyncSqueeze(
+        IReadOnlyList<Hold> ordered, HoldSyncReport report, IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes)
+    {
+        if (ordered.FirstOrDefault(h => h.SqueezeDx is not null) is not { } winner)
+        {
+            return;
+        }
+
+        foreach (var hold in ordered.Where(h => h.SqueezeDx is null))
+        {
+            HoldPullConversion.CopySqueeze(winner, hold, photoSizes);
+            report.Updated("Squeeze", hold.Id);
+        }
     }
 
     /// <summary>

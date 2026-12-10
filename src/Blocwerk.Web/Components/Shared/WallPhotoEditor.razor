@@ -32,6 +32,7 @@
 <div class="photo-viewport@(_frame != null ? " bw-framed" : string.Empty) @CursorClassForMode()" @ref="_viewportRef">
 <div class="photo-editor" @ref="_containerRef"
      data-hold-drag="@(CanEdit && _mode == HoldTouchupTool.Move ? "true" : null)"
+     data-hold-squeeze="@(CanEdit && _mode == HoldTouchupTool.Pull && squeezeMode ? "true" : null)"
      data-shape-tool="@ShapeToolAttribute"
      data-hold-drag-key="@holdDragKey">
     <img src="@ResponsiveImage.Initial(EffectivePhotoUrl)" data-bw-res alt="Wall" class="wall-photo" />
@@ -45,8 +46,9 @@
          @onclick="OnSvgClick"
          @onmousedown="OnSvgMouseDown"
          @onpointermove="HandleDragMove"
+         @onpointerdown="OnSvgPointerDown"
          @onpointerup="OnSvgMouseUp"
-         @onpointercancel="OnSvgMouseUp">
+         @onpointercancel="OnSvgPointerCancel">
 
         @* Wall border *@
         @if (_showBorder && BorderPoints.Count >= 3)
@@ -1825,7 +1827,11 @@
             ClearShapeTiltSnapshot();
         }
         if (mode != HoldTouchupTool.Move) _selectedHoldId = null;
-        if (mode != HoldTouchupTool.Pull) pullHoldId = null;
+        if (mode != HoldTouchupTool.Pull)
+        {
+            pullHoldId = null;
+            squeezePress = null;
+        }
         CancelStackPick();
         if (mode != HoldTouchupTool.Shape) _shapeEditHoldId = null;
         if (mode != HoldTouchupTool.Name) _namingHoldId = null;
@@ -1858,7 +1864,7 @@
             Id = h.Id, WallId = h.WallId, X = h.X, Y = h.Y, Radius = h.Radius,
             Color = h.Color, Material = h.Material, Category = h.Category, HandType = h.HandType, IsOnKickboard = h.IsOnKickboard,
             IsAutoDetected = h.IsAutoDetected, Confidence = h.Confidence, Generation = h.Generation,
-            Name = h.Name, StackedOnHoldId = h.StackedOnHoldId, PullDx = h.PullDx, PullDy = h.PullDy, HoldProductId = h.HoldProductId,
+            Name = h.Name, StackedOnHoldId = h.StackedOnHoldId, PullDx = h.PullDx, PullDy = h.PullDy, SqueezeDx = h.SqueezeDx, SqueezeDy = h.SqueezeDy, HoldProductId = h.HoldProductId,
             ShapePoints = h.ShapePoints?.Select(sp => new ShapePoint { Dx = sp.Dx, Dy = sp.Dy }).ToList(),
             ShapeControlPoints = h.ShapeControlPoints?.Select(sp => new ShapePoint { Dx = sp.Dx, Dy = sp.Dy }).ToList(),
             ShapeHoles = ShapePoint.CloneRings(h.ShapeHoles),
@@ -2561,6 +2567,7 @@
 
     private async Task OnSvgMouseUp(EventArgs e)
     {
+        if (squeezePress is not null && e is MouseEventArgs up) { await FinishSqueezeAsync(up); return; }
         if (_alignDragHandle.HasValue) { _alignDragHandle = null; _alignSnapshot = null; return; }
         if (_shapeTiltDragging) { _shapeTiltDragging = false; return; }
         if (_draggingBorderIdx.HasValue) { _draggingBorderIdx = null; await OnBorderChanged.InvokeAsync(BorderPoints); }

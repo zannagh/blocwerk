@@ -301,6 +301,8 @@ public partial class Hold
         StackedOnHoldId = StackedOnHoldId,
         PullDx = PullDx,
         PullDy = PullDy,
+        SqueezeDx = SqueezeDx,
+        SqueezeDy = SqueezeDy,
         HoldProductId = HoldProductId,
         WidthMm = WidthMm,
         HeightMm = HeightMm,

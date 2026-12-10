@@ -40,8 +40,9 @@
             <HoldShine @key="h.Id" X="h.X" Y="h.Y" Radius="h.Radius" ShapePoints="h.Shape" ShapeHoles="h.Holes"
                        Foot="isFoot" FootScale="HoldShape.FullFoot" Color="@stroke" Smooth="true"
                        Look="@(h.Virtual || h.Kept ? "base" : null)" />
-            @* The direction a climber pulls on it, when someone drew one in the hold editor. *@
-            <HoldPullArrow X="h.X" Y="h.Y" Radius="h.Radius" Pull="h.Pull" />
+            @* The direction a climber pulls on it, and a pinch's squeeze axis, when someone drew them in the hold editor. *@
+            @* One line on purpose: whitespace between the two would be rendered, and the overlay snapshots are byte for byte. *@
+            <HoldPullArrow X="h.X" Y="h.Y" Radius="h.Radius" Pull="h.Pull" /><HoldSqueezeMark X="h.X" Y="h.Y" Radius="h.Radius" Squeeze="h.Squeeze" />
         }
         else if (drawn)
         {
