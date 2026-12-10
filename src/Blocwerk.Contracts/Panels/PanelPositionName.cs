@@ -7,6 +7,7 @@ namespace Blocwerk.Core.Refresh;
 /// <summary>
 /// A panel's name for people, from its grid position relative to the centre panel (panels have no names of their
 /// own). Columns grow to the right, rows grow downwards, like the big-update uploader's Left/Right/Up/Down slots.
+/// In Contracts so the offline client names panels as the Server does (the hold inventory).
 /// </summary>
 public static class PanelPositionName
 {

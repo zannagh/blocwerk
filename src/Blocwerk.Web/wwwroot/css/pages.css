@@ -3135,7 +3135,7 @@ html.bw-fullscreen .panel-link-dialog .panel-step-viewport {
 .update-advanced { margin-top: 4px; }
 .update-advanced > summary { cursor: pointer; padding: 8px 0; font-size: 0.9rem; color: var(--text-secondary); }
 /* "Update wall" between the Activity and Wall Settings cards: the wall's one way into an update (wall admins). */
-a.wall-update-link {
+a.wall-update-link, a.wall-inventory-link {
     display: flex; align-items: center; justify-content: center; box-sizing: border-box; text-decoration: none;
     margin-top: 12px;
 }

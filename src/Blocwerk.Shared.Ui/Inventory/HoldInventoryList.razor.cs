@@ -1,0 +1,64 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Contracts.Documents;
+using Microsoft.AspNetCore.Components;
+
+namespace Blocwerk.Shared.Ui.Inventory;
+
+/// <summary>The hold inventory list: groups the documents' holds once per new document, then sorts and filters.</summary>
+public partial class HoldInventoryList
+{
+    private HoldInventory inventory = HoldInventory.From(null, null);
+    private HoldsDocument? groupedHolds;
+    private IReadOnlyList<WallDocumentPanel>? groupedPanels;
+    private HoldInventorySort sort = HoldInventorySort.MostFirst;
+    private string manufacturer = string.Empty;
+
+    /// <summary>Gets or sets the holds document, or null when there is none.</summary>
+    [Parameter]
+    public HoldsDocument? Holds { get; set; }
+
+    /// <summary>Gets or sets the wall's live panels (the wall document's).</summary>
+    [Parameter]
+    public IReadOnlyList<WallDocumentPanel>? Panels { get; set; }
+
+    /// <summary>
+    /// Gets or sets where a wall editor sets products (the wall page, whose Edit opens the editor); null for a viewer who
+    /// may not edit holds, who gets no link.
+    /// </summary>
+    [Parameter]
+    public string? EditorHref { get; set; }
+
+    /// <summary>"1 hold", "12 holds".</summary>
+    /// <param name="count">The number.</param>
+    /// <returns>The text.</returns>
+    internal static string HoldCountText(int count) => Count(count, "hold");
+
+    /// <summary>A buy link only when it is an http or https address (the server checks it on save as well).</summary>
+    /// <param name="url">The document's link.</param>
+    /// <returns>The link, or null.</returns>
+    internal static string? SafeLink(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            ? url
+            : null;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Holds, groupedHolds) && ReferenceEquals(Panels, groupedPanels))
+        {
+            return;
+        }
+
+        groupedHolds = Holds;
+        groupedPanels = Panels;
+        inventory = HoldInventory.From(Holds, Panels);
+        if (!inventory.Manufacturers.Contains(manufacturer, StringComparer.OrdinalIgnoreCase))
+        {
+            manufacturer = string.Empty;
+        }
+    }
+
+    private static string Count(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
+}

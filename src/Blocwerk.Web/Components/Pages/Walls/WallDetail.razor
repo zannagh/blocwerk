@@ -90,6 +90,10 @@ else
                 <a class="btn-secondary wall-update-link" href="/walls/@WallId/update">Update wall</a>
             }
 
+            @* The wall's holds by product, for everyone who sees this page (a share link keeps its token). Below "Update
+               wall", which stays right under Activity. *@
+            <a class="btn-secondary wall-inventory-link" href="@InventoryHref">Hold inventory</a>
+
             @if (_isAdmin)
             {
                 <LazySettingsCard Title="Wall Settings" Reveals="wall-panels" Eager="@(_showBigUpdate || _resumePanelId is not null)">

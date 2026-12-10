@@ -1,0 +1,77 @@
+@page "/walls/{WallId:guid}/inventory"
+@page "/walls/{WallId:guid}/shared/{ShareToken}/inventory"
+@rendermode InteractiveServer
+@using Blocwerk.Core.Services.Inventory
+@using Blocwerk.Shared.Ui.Inventory
+@inject IWallHoldInventoryReader Reader
+@inject NavigationManager Navigation
+@* A wall's hold inventory, from its settings page: the live holds grouped by the shared product they are (HoldInventoryList,
+   which the offline client draws from the same documents). Read-only, for everyone who may view the wall; wall editors
+   also get a link to the wall, whose Edit sets products on holds. *@
+
+<PageTitle>Hold inventory - Blocwerk</PageTitle>
+
+<SectionContent SectionName="TopBarTitle">Hold inventory</SectionContent>
+
+<div class="hold-inventory-page">
+    <a href="@SettingsHref" class="back-link">&larr; Back to the wall's settings</a>
+    @if (read is null)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (read.Status == WallHoldInventoryStatus.BeingUpdated)
+    {
+        <p class="empty-msg">This wall is currently being updated. Please check back in a little while.</p>
+    }
+    else if (read.Status != WallHoldInventoryStatus.Shown)
+    {
+        <p class="empty-msg">Wall not found.</p>
+    }
+    else
+    {
+        <h1 class="page-title">@read.WallName: hold inventory</h1>
+        <HoldInventoryList Holds="read.Holds" Panels="read.Panels" EditorHref="@(read.CanEditHolds ? $"/walls/{WallId}" : null)" />
+    }
+</div>
+
+@code {
+    private WallHoldInventoryRead? read;
+    private (Guid Wall, string? Token)? loaded;
+
+    /// <summary>Gets or sets the wall.</summary>
+    [Parameter] public Guid WallId { get; set; }
+
+    /// <summary>Gets or sets the share link's token on the shared route, else null.</summary>
+    [Parameter] public string? ShareToken { get; set; }
+
+    private string SharedSuffix => string.IsNullOrEmpty(ShareToken) ? string.Empty : $"/shared/{Uri.EscapeDataString(ShareToken)}";
+
+    private string SettingsHref => $"/walls/{WallId}{SharedSuffix}?view=settings";
+
+    // Route data is read here, not in OnInitializedAsync: a navigation between two walls keeps this component.
+    protected override async Task OnParametersSetAsync()
+    {
+        var key = (WallId, ShareToken);
+        if (loaded == key)
+        {
+            return;
+        }
+
+        loaded = key;
+        read = null;
+        var result = await Reader.ReadAsync(WallId, ShareToken);
+        if (loaded != key)
+        {
+            return;
+        }
+
+        if (result.Status == WallHoldInventoryStatus.SignIn)
+        {
+            // As on the wall page: somebody with no share link, tablet or visit for this wall signs in first.
+            Navigation.NavigateTo($"/account/login?returnUrl={Uri.EscapeDataString($"/walls/{WallId}/inventory")}", replace: true);
+            return;
+        }
+
+        read = result;
+    }
+}

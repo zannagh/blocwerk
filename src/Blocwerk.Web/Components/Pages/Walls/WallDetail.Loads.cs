@@ -20,6 +20,11 @@ public partial class WallDetail
     private static readonly string[] CarouselViews = ["settings", "members", string.Empty, "boulders", "details"];
     private static readonly string CarouselPageViews = string.Join('|', CarouselViews);
 
+    // The settings page's "Hold inventory": its own page (WallHoldInventory), on the share link's route behind a share link.
+    private string InventoryHref => string.IsNullOrEmpty(ShareToken)
+        ? $"/walls/{WallId}/inventory"
+        : $"/walls/{WallId}/shared/{Uri.EscapeDataString(ShareToken)}/inventory";
+
     private int InitialCarouselPage
     {
         get

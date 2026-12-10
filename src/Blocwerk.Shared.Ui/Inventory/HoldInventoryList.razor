@@ -1,0 +1,83 @@
+@* A wall's hold inventory (HoldInventory): a total line, sort and manufacturer filter, then each product with its
+   picture, manufacturer and name, how many holds and on which panels, and a Buy link; last, the holds without a product.
+   Shared by the Server's inventory page and the offline client's, which both hand it the holds and wall documents. A
+   picture and a link show only where the document carries them (an approved product). *@
+
+@if (inventory.IsEmpty)
+{
+    <p class="empty-msg hold-inventory-empty">This wall has no holds yet.</p>
+}
+else
+{
+    <section class="hold-inventory" aria-label="Hold inventory">
+        <p class="hi-totals" role="status">@HoldCountText(inventory.HoldCount) · @Count(inventory.ProductCount, "product") · @Count(inventory.Manufacturers.Count, "manufacturer")</p>
+
+        @if (inventory.ProductCount > 0)
+        {
+            <div class="hi-controls">
+                <label>
+                    Sort
+                    <select class="form-input filter-select" @bind="sort" aria-label="Sort products">
+                        <option value="@HoldInventorySort.MostFirst">Most holds first</option>
+                        <option value="@HoldInventorySort.FewestFirst">Fewest holds first</option>
+                        <option value="@HoldInventorySort.Name">By name</option>
+                    </select>
+                </label>
+                @if (inventory.Manufacturers.Count > 1)
+                {
+                    <label>
+                        Manufacturer
+                        <select class="form-input filter-select" @bind="manufacturer" aria-label="Filter by manufacturer">
+                            <option value="">All manufacturers</option>
+                            @foreach (var name in inventory.Manufacturers)
+                            {
+                                <option value="@name">@name</option>
+                            }
+                        </select>
+                    </label>
+                }
+            </div>
+
+            <ul class="hi-groups">
+                @foreach (var group in inventory.Shown(manufacturer, sort))
+                {
+                    <li @key="group.Product.Id" class="hi-group">
+                        @if (group.Product.ImageSha is { } sha)
+                        {
+                            <img src="@($"/api/hold-products/{group.Product.Id}/image?v={sha}")" alt="" loading="lazy" width="56" height="56" />
+                        }
+                        else
+                        {
+                            <span class="hi-no-picture" aria-hidden="true"></span>
+                        }
+                        <div class="hi-body">
+                            <span class="hi-name">@group.Product.Manufacturer · @group.Product.Name</span>
+                            <span class="hi-count">@HoldCountText(group.Count)</span>
+                            <HoldInventoryPanelLine Panels="group.Panels" />
+                        </div>
+                        @if (SafeLink(group.Product.BuyUrl) is { } url)
+                        {
+                            <a class="hi-buy" href="@url" target="_blank" rel="noopener noreferrer nofollow">Buy</a>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (inventory.Unassigned is { } rest && string.IsNullOrEmpty(manufacturer))
+        {
+            <div class="hi-group hi-unassigned">
+                <span class="hi-no-picture" aria-hidden="true"></span>
+                <div class="hi-body">
+                    <span class="hi-name">No product yet</span>
+                    <span class="hi-count">@HoldCountText(rest.Count)</span>
+                    <HoldInventoryPanelLine Panels="rest.Panels" />
+                </div>
+                @if (!string.IsNullOrEmpty(EditorHref))
+                {
+                    <a class="hi-edit" href="@EditorHref">Set products in the wall editor</a>
+                }
+            </div>
+        }
+    </section>
+}

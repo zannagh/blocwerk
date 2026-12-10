@@ -297,6 +297,7 @@ public static class CoreServices
             services.GetRequiredService<BlocwerkSettings>().HoldDetection, services.GetRequiredService<ILogger<ImageRecognitionGate>>()));
 
         builder.Services.AddScoped<IWallService, WallService>();
+        builder.Services.AddScoped<Services.Inventory.IWallHoldInventoryReader, Services.Inventory.WallHoldInventoryReader>();
         builder.Services.AddWall3DView();
         builder.Services.AddReleaseNotes();
         builder.Services.AddMarkerPlanning();

@@ -22,11 +22,12 @@ public sealed class OfflineClientRoutesTests
     private static readonly string[] Undeclared = [string.Empty, ClientRoutes.NotOffline];
 
     [Fact]
-    public void TheViews_DeclareTheWallList_TheWallView_TheBoulderDetail_AndThe3DView_WithTheirShareTwins()
+    public void TheViews_DeclareTheWallList_TheWallView_TheBoulderDetail_The3DView_AndTheInventory_WithTheirShareTwins()
     {
         Assert.Equal(
             ["walls", "walls/{WallId:guid}", "walls/{WallId:guid}/shared/{ShareToken}", "walls/{WallId:guid}/boulders/{BoulderId:guid}",
-                "walls/{WallId:guid}/boulders/{BoulderId:guid}/shared/{ShareToken}", "walls/{WallId:guid}/3d", "walls/{WallId:guid}/shared/{ShareToken}/3d"],
+                "walls/{WallId:guid}/boulders/{BoulderId:guid}/shared/{ShareToken}", "walls/{WallId:guid}/3d", "walls/{WallId:guid}/shared/{ShareToken}/3d",
+                "walls/{WallId:guid}/inventory", "walls/{WallId:guid}/shared/{ShareToken}/inventory"],
             ClientRoutes.Declared);
         Assert.Equal("/v/", ClientRoutes.BasePath);
     }

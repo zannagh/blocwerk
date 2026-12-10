@@ -1,0 +1,43 @@
+@page "/walls/{WallId:guid}/inventory"
+@page "/walls/{WallId:guid}/shared/{ShareToken}/inventory"
+@inherits CachedWallPage
+@using Blocwerk.Shared.Ui.Inventory
+@* A wall's hold inventory from the device (the Server's WallHoldInventory, read-only): the cached holds document grouped
+   by product (HoldInventoryList, as on the Server). No link into the editor, which is not offline. Pictures load when
+   online, as on the boulder page. *@
+<PageTitle>Hold inventory - Blocwerk</PageTitle>
+
+@if (!Loaded)
+{
+    <p class="loading">Loading...</p>
+}
+else if (Wall?.Wall is not { } doc)
+{
+    <NotSaved Title="This wall is not available offline" />
+}
+else if (HiddenForUpdate)
+{
+    <WallUpdating WallName="@doc.Name" />
+}
+else
+{
+    <div class="hold-inventory-page" data-bw-wall="@WallId">
+        <a href="@ClientRoutes.WallLink(WallId, ShareToken)" class="back-link">&larr; Back to wall</a>
+        <h1 class="page-title">@doc.Name: hold inventory</h1>
+        @if (Wall.Holds is null)
+        {
+            <NotSavedNote Text="The holds of this wall are not saved on this device." />
+        }
+        else
+        {
+            <HoldInventoryList Holds="Wall.Holds" Panels="doc.Panels" />
+        }
+    </div>
+}
+
+@code {
+    /// <inheritdoc />
+    protected override void OnWallRead()
+    {
+    }
+}
