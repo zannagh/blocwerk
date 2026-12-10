@@ -197,7 +197,7 @@ public partial class WallBigUpdateService
             {
                 staged.Generation = newGen;
                 CopyCuratedFields(oldHold, staged);
-                CopyMountedFields(oldHold, staged, changed);
+                CopyMountedFields(oldHold, staged, changed, photoSizes);
                 staged.NeedsReview = changed || oldHold.NeedsReview;
                 if (move is { Outcome: HoldMoveOutcome.Suspected })
                 {

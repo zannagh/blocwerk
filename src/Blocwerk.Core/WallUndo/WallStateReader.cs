@@ -35,11 +35,21 @@ internal static class WallStateReader
     /// <summary>A short hash of a state, to see whether the wall changed since the preview.</summary>
     public static string Version(WallState state) => Hash(state.ToJson());
 
-    /// <summary>Only what a person edits: 3D placement and measurements are rewritten by the app on its own.</summary>
-    public static string Print(Hold h) => Hash(JsonSerializer.Serialize(new object?[]
+    /// <summary>
+    /// Only what a person edits: 3D placement and measurements are rewritten by the app on its own. The pull direction is
+    /// appended only when set, so the print of a hold without one is what it was before pull directions existed (stored
+    /// states compare equal).
+    /// </summary>
+    public static string Print(Hold h) => Hash(JsonSerializer.Serialize(Printed(h)));
+
+    private static object?[] Printed(Hold h)
     {
-        h.X, h.Y, h.Radius, h.ShapePoints, h.ShapeHoles, h.Name, h.Color, h.Material, h.Category, h.HandType, h.IsOnKickboard, h.StackedOnHoldId,
-    }));
+        object?[] edited =
+        [
+            h.X, h.Y, h.Radius, h.ShapePoints, h.ShapeHoles, h.Name, h.Color, h.Material, h.Category, h.HandType, h.IsOnKickboard, h.StackedOnHoldId,
+        ];
+        return h.PullDx is null && h.PullDy is null ? edited : [.. edited, h.PullDx, h.PullDy];
+    }
 
     private static string Hash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];
 }

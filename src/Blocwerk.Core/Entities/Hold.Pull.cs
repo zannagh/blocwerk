@@ -25,13 +25,18 @@ public partial class Hold
     public ShapePoint? GetPull() =>
         PullDx is { } dx && PullDy is { } dy ? new ShapePoint { Dx = dx, Dy = dy } : null;
 
-    /// <summary>Writes the pull direction; a null, zero, non-finite or overlong vector clears it.</summary>
-    /// <param name="pull">The offset from the centre to the arrow's tip.</param>
+    /// <summary>Writes the pull direction, or clears it for null.</summary>
+    /// <param name="pull">The offset from the centre to the arrow's tip, or null for none.</param>
+    /// <exception cref="ArgumentException">A zero, non-finite or overlong vector: it is refused, and the pull stays as it was.</exception>
     public void SetPull(ShapePoint? pull)
     {
-        var valid = IsValidPull(pull);
-        PullDx = valid ? pull!.Dx : null;
-        PullDy = valid ? pull!.Dy : null;
+        if (pull is not null && !IsValidPull(pull))
+        {
+            throw new ArgumentException("A pull direction needs a direction that fits on the photo.", nameof(pull));
+        }
+
+        PullDx = pull?.Dx;
+        PullDy = pull?.Dy;
     }
 
     /// <summary>

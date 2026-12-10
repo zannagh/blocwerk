@@ -126,7 +126,8 @@ public interface IWallPanelService
     /// Adds a user-placed hold to a panel during overlap confirmation, for when the matcher
     /// missed a hold the user needs to link. Creates a non-auto-detected hold at the current
     /// wall generation, flagged for review, in the panel image's normalized coordinate space,
-    /// and returns its id. Gated by <see cref="WallAdminGuard"/>.
+    /// and returns its id. Gated by <see cref="WallAdminGuard"/>. <paramref name="pull"/> is the pull direction the editor
+    /// set on the new hold before saving it.
     /// </summary>
     Task<Guid> AddPanelHoldAsync(
         Guid wallId,
@@ -138,7 +139,8 @@ public interface IWallPanelService
         HoldCategory? category = null,
         List<ShapePoint>? shapePoints = null,
         HoldMaterial? material = null,
-        HoldHandType? handType = null);
+        HoldHandType? handType = null,
+        ShapePoint? pull = null);
 
     /// <summary>
     /// Adds a user-placed hold to the in-flight big-update staged set, in the panel image's

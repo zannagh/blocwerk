@@ -53,13 +53,13 @@ public class HoldPullDirectionTests
     [InlineData(0, 0)]
     [InlineData(double.NaN, 0.01)]
     [InlineData(3, 0)]
-    public void AVectorWithoutADirection_OrOffThePhoto_IsNoPull(double dx, double dy)
+    public void AVectorWithoutADirection_OrOffThePhoto_IsRefused_AndThePullStays(double dx, double dy)
     {
         var hold = new Hold { PullDx = 0, PullDy = 0.02 };
 
-        hold.SetPull(new ShapePoint { Dx = dx, Dy = dy });
+        Assert.Throws<ArgumentException>(() => hold.SetPull(new ShapePoint { Dx = dx, Dy = dy }));
 
-        Assert.Null(hold.GetPull());
+        Assert.Equal((0.0, 0.02), (hold.PullDx, hold.PullDy));
     }
 
     [Fact]

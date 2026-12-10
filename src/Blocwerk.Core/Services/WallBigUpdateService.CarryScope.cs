@@ -81,6 +81,23 @@ public partial class WallBigUpdateService
     }
 
     /// <summary>
+    /// The staged photos' sizes plus the live photos' sizes of the panels the old holds sit on, so a carried pull
+    /// direction can be converted from the old photo to the new one. A staged size wins for a panel in both.
+    /// </summary>
+    private static async Task<IReadOnlyDictionary<Guid, (int Width, int Height)>> WithOldPhotoSizesAsync(
+        BlocwerkDbContext db, IReadOnlyDictionary<Guid, (int Width, int Height)> staged, Dictionary<Guid, Hold> oldHolds)
+    {
+        var oldPanels = oldHolds.Values.Select(h => h.WallPanelId).OfType<Guid>().Where(id => !staged.ContainsKey(id)).Distinct().ToList();
+        var merged = new Dictionary<Guid, (int Width, int Height)>(staged);
+        foreach (var (panel, size) in await LookOver.LookOverFrameSource.SizesAsync(db, oldPanels, CancellationToken.None))
+        {
+            merged.TryAdd(panel, size);
+        }
+
+        return merged;
+    }
+
+    /// <summary>
     /// The committed photos of the given panels by id. Only the live panels at re-photographed positions
     /// are ever asked for: superseded rows keep their photo as history, so reading every panel photo of
     /// the wall grew with each update (panels x generations of multi-megabyte images) on every resume.
