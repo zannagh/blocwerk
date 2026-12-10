@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
 
-/// <summary>The "your 3D wall model / photo-real view is ready" notices of the in-app glyph capture.</summary>
+/// <summary>The wall's 3D, scan and update notices: model and photo-real view ready, runner waits, scans, updates.</summary>
 public sealed partial class PushNotificationService
 {
     public Task NotifyWallModelReadyAsync(Guid wallId, Guid userId) =>
@@ -62,6 +62,20 @@ public sealed partial class PushNotificationService
                 Tag: $"wall-scan-expiring-{wallId}");
 
             await SendToUsersAsync(admins, payload, type: null);
+        });
+
+    public Task NotifyWallUpdateReadyAsync(Guid wallId) =>
+        GuardAsync(nameof(NotifyWallUpdateReadyAsync), async db =>
+        {
+            var wallName = await WallNameAsync(db, wallId);
+            var admins = await WallAdminIdsAsync(db, wallId);
+            var payload = new PushPayload(
+                Title: wallName,
+                Body: $"The update of {wallName} is ready to review.",
+                Url: $"/walls/{wallId}/update",
+                Tag: $"wall-update-{wallId}");
+
+            await SendToUsersAsync(admins, payload, NotificationType.WallUpdateReady);
         });
 
     /// <summary>The wall's owner and admins. Internal so it is unit-testable.</summary>
