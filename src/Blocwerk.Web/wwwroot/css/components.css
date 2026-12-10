@@ -894,3 +894,15 @@
     .wall-carousel-root.editing .editor-shell:not(.with-sidebar) .photo-viewport { --avail-h: 100cqh; flex-shrink: 0; }
 }
 
+
+/* The wall editor's hold product field and product details (HoldProductPicker, HoldProductDetails). */
+.hold-product-picker .name-input { max-width: 11rem; }
+.hold-product-details { flex-wrap: wrap; }
+.hold-product-thumb { width: 40px; height: 40px; object-fit: contain; border-radius: 6px; background: rgba(127, 127, 127, 0.12); }
+.hold-products-admin-list { list-style: none; margin: 0.25rem 0 0.75rem 1rem; padding: 0; display: grid; gap: 0.3rem; }
+.hold-products-admin-list li { display: flex; align-items: center; gap: 0.6rem; }
+.hold-merge-picker { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.visually-hidden {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}

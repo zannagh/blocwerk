@@ -12,6 +12,12 @@ public interface IHoldProductAdminService
     /// <summary>Pairs of current manufacturers whose names look alike (one key contains the other, or they differ by little).</summary>
     Task<IReadOnlyList<(HoldManufacturerView A, HoldManufacturerView B)>> LikelyDuplicatesAsync();
 
+    /// <summary>How many holds (any wall, any generation) are a product of the manufacturer: the holds a merge of it moves.</summary>
+    Task<int> CountHoldsOfManufacturerAsync(Guid manufacturerId);
+
+    /// <summary>How many holds (any wall, any generation) are the product: the holds a merge of it moves.</summary>
+    Task<int> CountHoldsOfProductAsync(Guid productId);
+
     /// <summary>Renames a manufacturer; refused when another current one has that name already (merge them instead).</summary>
     Task RenameManufacturerAsync(Guid manufacturerId, string name);
 

@@ -1,0 +1,33 @@
+@* One manufacturer's products on the hold products admin page: merge one into another of the same manufacturer, picked
+   and then confirmed (HoldMergePicker). *@
+@using Blocwerk.Core.Services.HoldProducts
+
+<ul class="hold-products-admin-list">
+    @foreach (var p in Products)
+    {
+        <li @key="p.Id">
+            <span>@p.Name</span>
+            @if (p.BuyUrl is { } url)
+            {
+                <a href="@url" target="_blank" rel="noopener noreferrer nofollow">link</a>
+            }
+            <HoldMergePicker FromName="@p.Name" Busy="Busy" CountHolds="_ => CountHolds(p.Id)"
+                             Targets="@([.. Products.Where(o => o.Id != p.Id).Select(o => (o.Id, o.Name))])"
+                             OnMerge="id => OnMerge.InvokeAsync((p, Products.First(o => o.Id == id)))" />
+        </li>
+    }
+</ul>
+
+@code {
+    /// <summary>The manufacturer's current products.</summary>
+    [Parameter] public IReadOnlyList<HoldProductView> Products { get; set; } = [];
+
+    /// <summary>True while a change is being saved.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>Counts the holds that are a product.</summary>
+    [Parameter, EditorRequired] public Func<Guid, Task<int>> CountHolds { get; set; } = default!;
+
+    /// <summary>Merges the first product into the second.</summary>
+    [Parameter] public EventCallback<(HoldProductView From, HoldProductView Into)> OnMerge { get; set; }
+}

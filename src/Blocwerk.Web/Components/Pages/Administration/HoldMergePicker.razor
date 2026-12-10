@@ -1,0 +1,58 @@
+@* Merge one entry of the hold products page into another: pick the target, then "Merge…", then confirm a sentence naming
+   both entries and how many holds move. Picking alone never merges (HoldMergeChoice). *@
+
+<span class="hold-merge-picker">
+    <label class="visually-hidden" for="@selectId">Merge @FromName into</label>
+    <select id="@selectId" disabled="@Busy" value="@(choice.Target?.ToString() ?? string.Empty)" @onchange="e => choice.Pick(e.Value?.ToString())">
+        <option value="">Merge into…</option>
+        @foreach (var (id, name) in Targets) { <option value="@id">@name</option> }
+    </select>
+    @if (!choice.Confirming)
+    {
+        <button type="button" class="apikey-btn" disabled="@(Busy || choice.Target is null)" @onclick="AskAsync">Merge…</button>
+    }
+    else
+    {
+        <span role="alert">Merge <strong>@FromName</strong> into <strong>@TargetName</strong>? @PlainCopy.Plural(choice.HoldCount, "hold") will move. This can't be undone.</span>
+        <button type="button" class="apikey-btn danger" disabled="@Busy" @onclick="ConfirmAsync">Merge</button>
+        <button type="button" class="apikey-btn" disabled="@Busy" @onclick="choice.Reset">Cancel</button>
+    }
+</span>
+
+@code {
+    private readonly string selectId = $"merge-{Guid.NewGuid():N}";
+    private readonly HoldMergeChoice choice = new();
+
+    /// <summary>The name of the entry that would go.</summary>
+    [Parameter, EditorRequired] public string FromName { get; set; } = string.Empty;
+
+    /// <summary>The entries it can be merged into.</summary>
+    [Parameter] public IReadOnlyList<(Guid Id, string Name)> Targets { get; set; } = [];
+
+    /// <summary>Counts the holds a merge into the given target moves.</summary>
+    [Parameter, EditorRequired] public Func<Guid, Task<int>> CountHolds { get; set; } = default!;
+
+    /// <summary>Merges into the confirmed target.</summary>
+    [Parameter] public EventCallback<Guid> OnMerge { get; set; }
+
+    /// <summary>True while a change is being saved.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    private string TargetName => Targets.FirstOrDefault(t => t.Id == choice.Target).Name ?? string.Empty;
+
+    private async Task AskAsync()
+    {
+        if (choice.Target is { } target)
+        {
+            choice.Ask(await CountHolds(target));
+        }
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (choice.Confirm() is { } target)
+        {
+            await OnMerge.InvokeAsync(target);
+        }
+    }
+}

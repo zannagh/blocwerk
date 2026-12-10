@@ -1,0 +1,49 @@
+@* The hold products a boulder's holds are: picture, manufacturer and name, how many of the boulder's holds, and where to
+   buy it. Shared by the Server's boulder page and the offline client's, which both hand it the holds document's products.
+   Draws nothing when no hold has a product. *@
+
+@if (Rows.Count > 0)
+{
+    <section class="boulder-hold-products" aria-label="Hold products">
+        <h3>Holds</h3>
+        <ul>
+            @foreach (var (product, count) in Rows)
+            {
+                <li @key="product.Id">
+                    @if (product.ImageSha is { } sha)
+                    {
+                        <img src="@($"/api/hold-products/{product.Id}/image?v={sha}")" alt="" loading="lazy" width="48" height="48" />
+                    }
+                    <span class="bhp-name">@product.Manufacturer · @product.Name</span>
+                    @if (count > 1)
+                    {
+                        <span class="bhp-count">×@count</span>
+                    }
+                    @if (product.BuyUrl is { } url)
+                    {
+                        <a href="@url" target="_blank" rel="noopener noreferrer nofollow">Buy</a>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    /// <summary>The products, from the holds document.</summary>
+    [Parameter] public IReadOnlyList<HoldsDocumentProduct>? Products { get; set; }
+
+    /// <summary>The product of each of the boulder's holds (null for a hold without one).</summary>
+    [Parameter] public IEnumerable<Guid?> HoldProducts { get; set; } = [];
+
+    private List<(HoldsDocumentProduct Product, int Count)> Rows =>
+    [
+        .. HoldProducts.OfType<Guid>()
+            .GroupBy(id => id)
+            .Select(g => (Product: Products?.FirstOrDefault(p => p.Id == g.Key), Count: g.Count()))
+            .Where(r => r.Product is not null)
+            .Select(r => (r.Product!, r.Count))
+            .OrderBy(r => r.Item1.Manufacturer, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(r => r.Item1.Name, StringComparer.OrdinalIgnoreCase),
+    ];
+}

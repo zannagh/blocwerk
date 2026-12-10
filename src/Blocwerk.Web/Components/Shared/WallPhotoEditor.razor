@@ -724,6 +724,7 @@
         (HoldStampProperty.Category, "Type"),
         (HoldStampProperty.HandType, "Sub-type"),
         (HoldStampProperty.Kickboard, "Kickboard"),
+        (HoldStampProperty.Product, "Product"),
     ];
 
     private static string StampTitle(HoldStampProperty property) => property switch
@@ -733,6 +734,7 @@
             + "the target's material cannot wear brings the sampled material with it.",
         HoldStampProperty.Category => "Hand or foot.",
         HoldStampProperty.HandType => "The hand sub-type (crimp, jug, sloper …).",
+        HoldStampProperty.Product => "The hold product (manufacturer and model): stamp it onto every hold of the same set.",
         _ => property.ToString(),
     };
 
@@ -857,6 +859,11 @@
                     <button class="opt-btn" title="Keep the suggested colour" @onclick="() => ConfirmProposedColor(sel)">Keep</button>
                 }
             </div>
+            @if (WallHoldToolsAvailable)
+            {
+                <Blocwerk.Web.Components.Shared.HoldTools.HoldProductPicker WallId="WallId" HoldId="sel.Id" ProductId="sel.HoldProductId"
+                                                                         OnChanged="id => SetSelectedProduct(sel, id)" />
+            }
             <div class="option-group"><label>Size:</label><input type="range" min="3" max="40" value="@((int)(_selectedRadius * 1000))" @oninput="OnRadiusChange" /></div>
             @ResetToCircleButton(sel)
             @StackControls(sel)
@@ -1851,7 +1858,7 @@
             Id = h.Id, WallId = h.WallId, X = h.X, Y = h.Y, Radius = h.Radius,
             Color = h.Color, Material = h.Material, Category = h.Category, HandType = h.HandType, IsOnKickboard = h.IsOnKickboard,
             IsAutoDetected = h.IsAutoDetected, Confidence = h.Confidence, Generation = h.Generation,
-            Name = h.Name, StackedOnHoldId = h.StackedOnHoldId, PullDx = h.PullDx, PullDy = h.PullDy,
+            Name = h.Name, StackedOnHoldId = h.StackedOnHoldId, PullDx = h.PullDx, PullDy = h.PullDy, HoldProductId = h.HoldProductId,
             ShapePoints = h.ShapePoints?.Select(sp => new ShapePoint { Dx = sp.Dx, Dy = sp.Dy }).ToList(),
             ShapeControlPoints = h.ShapeControlPoints?.Select(sp => new ShapePoint { Dx = sp.Dx, Dy = sp.Dy }).ToList(),
             ShapeHoles = ShapePoint.CloneRings(h.ShapeHoles),
