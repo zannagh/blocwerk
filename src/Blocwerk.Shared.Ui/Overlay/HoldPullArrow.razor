@@ -1,0 +1,34 @@
+@* A hold's pull direction: the direction a climber pulls on it (a jug's arrow points down), drawn from just outside
+   the hold in a 0-100 viewBox. Display only; strokes are non-scaling (hold-tap.css), so it keeps its weight at any
+   zoom and on the stretched viewBox. Draws nothing without a direction. *@
+
+@if (Shape is { } a)
+{
+    <g class="hold-pull" pointer-events="none">
+        @foreach (var layer in Layers)
+        {
+            <g @key="layer" class="hold-pull-@layer">
+                <line x1="@HoldShapeMarkup.F(a.X1)" y1="@HoldShapeMarkup.F(a.Y1)" x2="@HoldShapeMarkup.F(a.X2)" y2="@HoldShapeMarkup.F(a.Y2)" />
+                <polyline points="@a.HeadPoints" />
+            </g>
+        }
+    </g>
+}
+
+@code {
+    private static readonly string[] Layers = ["case", "main"];
+
+    /// <summary>The hold's normalized centre X (0..1).</summary>
+    [Parameter] public double X { get; set; }
+
+    /// <summary>The hold's normalized centre Y (0..1).</summary>
+    [Parameter] public double Y { get; set; }
+
+    /// <summary>The hold's normalized radius (0..1).</summary>
+    [Parameter] public double Radius { get; set; }
+
+    /// <summary>The pull vector (offset from the centre to the arrow's tip), or null for none.</summary>
+    [Parameter] public DocumentPoint? Pull { get; set; }
+
+    private HoldPullArrowShape? Shape => Pull is { } p ? HoldPullGeometry.Arrow(X, Y, Radius, p.Dx, p.Dy) : null;
+}

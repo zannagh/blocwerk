@@ -335,6 +335,7 @@
         }
 
         @MergeSplitOverlay
+        @PullOverlay
     </svg>
 
     @if (_isDetecting)
@@ -494,6 +495,7 @@
                     new ToolbarItem { Id = "name", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.Name, Label = "Name hold", ShortcutKey = "N", Icon = IconName, Visible = () => HoldToolsAvailable, Row = RowName },
                     new ToolbarItem { Id = "delete", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.Delete, Label = "Delete hold", ShortcutKey = "D", Icon = IconDelete, Visible = () => HoldToolsAvailable, Danger = true, Row = RowDelete },
                     new ToolbarItem { Id = "shape-tilt", Kind = ToolbarItemKind.Tool, Tool = HoldTouchupTool.ShapeTilt, Label = "Tilt hold shape", ShortcutKey = "T", Icon = IconTilt, Visible = () => HoldToolsAvailable, Row = RowShapeTilt },
+                    PullItem,
                 ],
             },
             new ToolbarGroup
@@ -1773,6 +1775,7 @@
         HoldTouchupTool.Add => "bw-cursor-crosshair",
         HoldTouchupTool.Name => "bw-cursor-help",
         HoldTouchupTool.ShapeTilt => "bw-cursor-pointer",
+        HoldTouchupTool.Pull => "bw-cursor-crosshair",
         HoldTouchupTool.Merge => "bw-cursor-pointer",
         HoldTouchupTool.MakeActual => "bw-cursor-pointer",
         HoldTouchupTool.JoinVirtual => "bw-cursor-pointer",
@@ -1815,6 +1818,7 @@
             ClearShapeTiltSnapshot();
         }
         if (mode != HoldTouchupTool.Move) _selectedHoldId = null;
+        if (mode != HoldTouchupTool.Pull) pullHoldId = null;
         CancelStackPick();
         if (mode != HoldTouchupTool.Shape) _shapeEditHoldId = null;
         if (mode != HoldTouchupTool.Name) _namingHoldId = null;
@@ -1847,7 +1851,7 @@
             Id = h.Id, WallId = h.WallId, X = h.X, Y = h.Y, Radius = h.Radius,
             Color = h.Color, Material = h.Material, Category = h.Category, HandType = h.HandType, IsOnKickboard = h.IsOnKickboard,
             IsAutoDetected = h.IsAutoDetected, Confidence = h.Confidence, Generation = h.Generation,
-            Name = h.Name, StackedOnHoldId = h.StackedOnHoldId,
+            Name = h.Name, StackedOnHoldId = h.StackedOnHoldId, PullDx = h.PullDx, PullDy = h.PullDy,
             ShapePoints = h.ShapePoints?.Select(sp => new ShapePoint { Dx = sp.Dx, Dy = sp.Dy }).ToList(),
             ShapeControlPoints = h.ShapeControlPoints?.Select(sp => new ShapePoint { Dx = sp.Dx, Dy = sp.Dy }).ToList(),
             ShapeHoles = ShapePoint.CloneRings(h.ShapeHoles),
@@ -1995,6 +1999,9 @@
                 return;
             case HoldTouchupTool.MergeHolds or HoldTouchupTool.SplitHold:
                 await OnMergeSplitHoldClickAsync(hold);
+                return;
+            case HoldTouchupTool.Pull:
+                pullHoldId = hold.Id;
                 return;
         }
     }
@@ -2491,6 +2498,12 @@
 
     private async Task OnSvgClick(MouseEventArgs e)
     {
+        if (CanEdit && _mode == HoldTouchupTool.Pull)
+        {
+            await AimPullAsync(e);
+            return;
+        }
+
         if (!CanEdit || _mode != HoldTouchupTool.Add) return;
         var pos = await JS.InvokeAsync<RelativePos>("wallEditor.getRelativePosition", _containerRef, e.ClientX, e.ClientY);
         var radius = _selectedRadius;
@@ -3022,6 +3035,7 @@
             case "n" when tools: SetMode(HoldTouchupTool.Name); return true;
             case "d" when tools: SetMode(HoldTouchupTool.Delete); return true;
             case "t" when tools: SetMode(HoldTouchupTool.ShapeTilt); return true;
+            case "w" when tools && !HoldsOnly: SetMode(HoldTouchupTool.Pull); return true;
             case "c" when tools && !HoldsOnly: SetMode(HoldTouchupTool.MarkUnchanged); return true;
             case "x" when tools && !IsStaging && !HoldsOnly: SetMode(HoldTouchupTool.MarkChanged); return true;
             case "g" when tools && IsStaging && !ManualAlignment: SetMode(HoldTouchupTool.Merge); return true;

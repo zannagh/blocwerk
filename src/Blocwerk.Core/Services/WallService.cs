@@ -1325,7 +1325,7 @@ public partial class WallService : IWallService
         }
     }
 
-    public async Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null)
+    public async Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null)
     {
         using var op = BlocwerkMetrics.TimeOperation("Wall.AddHold", wallId);
         try
@@ -1374,6 +1374,7 @@ public partial class WallService : IWallService
                 IsVirtual = isVirtual,
                 Generation = targetGen,
             };
+            hold.SetPull(pull);
 
             db.Holds.Add(hold);
             await HoldStacker.StackNewAsync(db, [hold]);
@@ -1568,6 +1569,16 @@ public partial class WallService : IWallService
             }
 
             hold.Name = edit.Name.Or(hold.Name);
+            if (edit.Pull.HasValue)
+            {
+                if (edit.Pull.Value is { } pull && !Hold.IsValidPull(pull))
+                {
+                    throw new UserFacingException("That pull direction has no direction on the photo. Draw it again.");
+                }
+
+                hold.SetPull(edit.Pull.Value);
+            }
+
             HoldRevision.EnsureCurrent(db, hold, edit);
             if (edit.StackedOn.HasValue && edit.StackedOn.Value != hold.StackedOnHoldId)
             {
@@ -1686,9 +1697,13 @@ public partial class WallService : IWallService
 
         var twinIds = component.Where(id => id != source.Id).ToList();
         var twins = await db.Holds.Where(h => twinIds.Contains(h.Id) && h.Generation == source.Generation).ToListAsync();
+        var pullEdited = before.PullDx != source.PullDx || before.PullDy != source.PullDy;
+        var sizes = pullEdited
+            ? await LookOver.LookOverFrameSource.SizesAsync(db, [.. twins.Append(source).Select(h => h.WallPanelId).OfType<Guid>().Distinct()], CancellationToken.None)
+            : null;
         foreach (var twin in twins)
         {
-            HoldPropertySync.CopyChangedAppearance(before, source, twin);
+            HoldPropertySync.CopyChangedAppearance(before, source, twin, sizes);
         }
     }
 
@@ -1706,6 +1721,7 @@ public partial class WallService : IWallService
         hold.KeptUnconfirmedGeneration = null;
         hold.NeedsReview = true;
         hold.InvalidateGlyphMeasurements();
+        hold.ForgetMountedHold();
 
         var peripheralTwinIds = await GetPeripheralTwinIdsAsync(db, hold);
         var flagged = new HashSet<Guid>(peripheralTwinIds) { hold.Id };
@@ -1721,6 +1737,7 @@ public partial class WallService : IWallService
         {
             twin.NeedsReview = true;
             twin.InvalidateGlyphMeasurements();
+            twin.ForgetMountedHold();
         }
 
         return flagged;

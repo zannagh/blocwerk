@@ -34,6 +34,8 @@ internal static class HoldRevision
         nameof(Hold.IsVirtual),
         nameof(Hold.StackedOnHoldId),
         nameof(Hold.WallPanelId),
+        nameof(Hold.PullDx),
+        nameof(Hold.PullDy),
     ];
 
     /// <summary>The message <c>UpdateHoldAsync</c> refuses a hold with that is not there (any more).</summary>

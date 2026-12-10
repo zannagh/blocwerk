@@ -74,4 +74,7 @@ public enum HoldTouchupTool
 
     /// <summary>Tap a hold that is really two holds, then draw a line across it to cut it in two.</summary>
     SplitHold,
+
+    /// <summary>Tap a hold, then tap where a climber pulls it toward: its pull direction (a jug's arrow points down).</summary>
+    Pull,
 }

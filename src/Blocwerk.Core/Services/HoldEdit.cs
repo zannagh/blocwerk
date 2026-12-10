@@ -70,6 +70,12 @@ public sealed record HoldEdit
     public FieldUpdate<Guid?> StackedOn { get; init; }
 
     /// <summary>
+    /// The pull direction (<see cref="Hold.GetPull"/>), or a <c>Set(null)</c> to clear it. Left out by every caller that
+    /// does not know it (the app's panel editor), so it is kept there.
+    /// </summary>
+    public FieldUpdate<ShapePoint?> Pull { get; init; }
+
+    /// <summary>
     /// Whether a move retires the boulders that use this hold. Big-wall panel edits pass false,
     /// because parallax between two panel photos moves a hold without anything having changed.
     /// </summary>
@@ -114,9 +120,11 @@ public sealed record HoldEdit
         bool colorStillProposed = false,
         bool resetToCircle = false,
         List<ShapePoint>? shapeControlPoints = null,
-        FieldUpdate<Guid?> stackedOn = default) => new()
+        FieldUpdate<Guid?> stackedOn = default,
+        FieldUpdate<ShapePoint?> pull = default) => new()
         {
             StackedOn = stackedOn,
+            Pull = pull,
             ShapeControlPoints = shapePoints is null ? null : shapeControlPoints,
             ColorStillProposed = colorStillProposed,
             X = x,

@@ -130,9 +130,10 @@ public interface IWallService
     /// Adds a hold to the wall. <paramref name="wallPanelId"/> is the panel the user was looking at
     /// when placing it (big walls); the hold is then stamped with that panel and the PANEL's own
     /// generation, so it renders on the right photo. Omit it — or place while an update is staged —
-    /// and the hold keeps its historical shape: no panel, wall-level generation.
+    /// and the hold keeps its historical shape: no panel, wall-level generation. <paramref name="pull"/> is the pull
+    /// direction the editor set on the new hold before saving it (<see cref="Hold.GetPull"/>).
     /// </summary>
-    Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null);
+    Task<Hold> AddHoldAsync(Guid wallId, double x, double y, double radius, string? color, HoldCategory category = HoldCategory.Hand, List<ShapePoint>? shapePoints = null, bool isVirtual = false, HoldMaterial? material = null, HoldHandType? handType = null, Guid? wallPanelId = null, ShapePoint? pull = null);
 
     /// <summary>
     /// Writes one hold. <paramref name="edit"/> carries the geometry (always written) plus a

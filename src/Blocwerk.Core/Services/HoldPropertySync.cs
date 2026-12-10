@@ -17,7 +17,7 @@ public readonly record struct HoldCentrality(Guid HoldId, int? Col, int? Row);
 /// inherit its appearance verbatim. Used by the one-time backfill, the link creator, and the live
 /// hold editor so all three converge on identical semantics.
 /// </summary>
-public static class HoldPropertySync
+public static partial class HoldPropertySync
 {
     /// <summary>
     /// Copies the appearance/identity fields — <see cref="Hold.Name"/>, <see cref="Hold.Color"/>,
@@ -89,8 +89,10 @@ public static class HoldPropertySync
     /// <param name="before">The edited hold as it was before the edit.</param>
     /// <param name="edited">The edited hold, now carrying the new values.</param>
     /// <param name="target">A linked twin.</param>
+    /// <param name="photoSizes">Pixel sizes of the panel photos by panel id, for the pull direction; null copies it as it is.</param>
     /// <returns>Whether anything on the twin changed.</returns>
-    public static bool CopyChangedAppearance(Hold before, Hold edited, Hold target)
+    public static bool CopyChangedAppearance(
+        Hold before, Hold edited, Hold target, IReadOnlyDictionary<Guid, (int Width, int Height)>? photoSizes = null)
     {
         var changed = false;
         if (before.Name != edited.Name && !string.IsNullOrWhiteSpace(edited.Name) && target.Name != edited.Name)
@@ -139,7 +141,7 @@ public static class HoldPropertySync
             changed = true;
         }
 
-        return changed;
+        return CopyChangedMounting(before, edited, target, photoSizes) | changed;
     }
 
     /// <summary>

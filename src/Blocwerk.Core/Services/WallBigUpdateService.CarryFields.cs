@@ -40,6 +40,23 @@ public partial class WallBigUpdateService
     }
 
     /// <summary>
+    /// Carries what belongs to the physical hold (its pull direction) onto a re-found twin, unless the update says it is
+    /// a <paramref name="changed"/> hold: another hold has no known pull direction.
+    /// </summary>
+    /// <remarks>The new photo may have another aspect, so the pull is converted through both photos' pixel sizes.</remarks>
+    private static void CopyMountedFields(
+        Hold from, Hold to, bool changed, IReadOnlyDictionary<Guid, (int Width, int Height)> photoSizes)
+    {
+        if (changed)
+        {
+            to.ForgetMountedHold();
+            return;
+        }
+
+        HoldPullConversion.CopyPull(from, to, photoSizes);
+    }
+
+    /// <summary>
     /// Carries the old hold's 3D placement and metric fields onto a re-found twin, following the rules in
     /// <c>Hold.Glyph.cs</c>: the same physical hold keeps its facet position, sizes, footprint, protrusion
     /// and volume placement. What the staged enrichment measured on the new photo wins, field group by
