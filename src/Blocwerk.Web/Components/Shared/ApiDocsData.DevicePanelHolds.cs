@@ -18,7 +18,7 @@ internal static partial class ApiDocsData
             null,
             "[\n  {\n    \"id\": \"<guid>\",\n    \"x\": 0.41,\n    \"y\": 0.62,\n    \"radius\": 0.012,\n    \"shapePoints\": [ { \"dx\": 0.01, \"dy\": 0 }, … ],"
                 + "\n    \"color\": \"purple\",\n    \"hasProposedColor\": false,\n    \"category\": \"Hand\",\n    \"material\": null,\n    \"handType\": \"Crimp\","
-                + "\n    \"needsReview\": false,\n    \"stackedOnHoldId\": null,\n    \"revision\": 3,\n    …\n  }\n]",
+                + "\n    \"needsReview\": false,\n    \"stackedOnHoldId\": null,\n    \"revision\": 3,\n    \"pull\": { \"dx\": 0, \"dy\": 0.03 },\n    …\n  }\n]",
             PanelHoldNotes),
         new("POST", "/api/v1/walls/{wallId}/panels/{panelId}/holds/batch", "Save the hold editor's changes: added, updated, marked changed, deleted, in that order.",
             [WallParam, EditedPanelParam],
@@ -29,7 +29,8 @@ internal static partial class ApiDocsData
             "{\n  \"savedIds\": { \"<clientId>\": \"<guid>\" },\n  \"retired\": [ { \"id\": \"<guid>\", \"name\": \"Edge Problem\" } ],\n  \"holds\": [ … ]\n}",
             PanelHoldNotes + " Per-key write limit. An update carries the hold's whole state, as the web editor sends it: colour, category, "
                 + "kickboard, material and hand type are written as sent (null clears); the outline, name and stack are kept when left out "
-                + "(resetToCircle, unstack). With keepAbsent: true only the fields sent are written: one left out is kept, an explicit "
+                + "(resetToCircle, unstack). The pull direction (pull: an arrow's tip relative to the centre, the direction a climber "
+                + "pulls on the hold, so a jug's arrow points down) is set in the web editor and kept by every update here. With keepAbsent: true only the fields sent are written: one left out is kept, an explicit "
                 + "null clears it (x, y and radius together or not at all, 400 otherwise). With expectedRevision (the hold's revision "
                 + "as read), a hold changed since is not overwritten: the rest of the batch is saved and the answer is 409 with "
                 + "saved.stale (their ids) and current (their state now); an update that changes nothing (a resend that landed) is "

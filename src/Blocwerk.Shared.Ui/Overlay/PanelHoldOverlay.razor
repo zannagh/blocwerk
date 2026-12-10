@@ -40,6 +40,8 @@
             <HoldShine @key="h.Id" X="h.X" Y="h.Y" Radius="h.Radius" ShapePoints="h.Shape" ShapeHoles="h.Holes"
                        Foot="isFoot" FootScale="HoldShape.FullFoot" Color="@stroke" Smooth="true"
                        Look="@(h.Virtual || h.Kept ? "base" : null)" />
+            @* The direction a climber pulls on it, when someone drew one in the hold editor. *@
+            <HoldPullArrow X="h.X" Y="h.Y" Radius="h.Radius" Pull="h.Pull" />
         }
         else if (drawn)
         {

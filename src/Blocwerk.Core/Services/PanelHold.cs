@@ -33,6 +33,8 @@ namespace Blocwerk.Core.Services;
 /// wall. A list of a panel's holds comes with every base before what sits on it, so an overlay draws the upper hold
 /// last and a tap meets it first.
 /// </param>
+/// <param name="PullDx">The pull direction across the photo (<see cref="Entities.Hold.PullDx"/>), or null for none.</param>
+/// <param name="PullDy">The pull direction down the photo (<see cref="Entities.Hold.PullDy"/>), or null for none.</param>
 public record PanelHold(
     Guid Id,
     double X,
@@ -44,4 +46,6 @@ public record PanelHold(
     bool IsVirtual = false,
     List<List<ShapePoint>>? ShapeHoles = null,
     bool Kept = false,
-    Guid? StackedOn = null);
+    Guid? StackedOn = null,
+    double? PullDx = null,
+    double? PullDy = null);

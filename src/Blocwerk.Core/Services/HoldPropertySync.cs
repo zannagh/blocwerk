@@ -17,7 +17,7 @@ public readonly record struct HoldCentrality(Guid HoldId, int? Col, int? Row);
 /// inherit its appearance verbatim. Used by the one-time backfill, the link creator, and the live
 /// hold editor so all three converge on identical semantics.
 /// </summary>
-public static class HoldPropertySync
+public static partial class HoldPropertySync
 {
     /// <summary>
     /// Copies the appearance/identity fields — <see cref="Hold.Name"/>, <see cref="Hold.Color"/>,
@@ -139,7 +139,7 @@ public static class HoldPropertySync
             changed = true;
         }
 
-        return changed;
+        return CopyChangedMounting(before, edited, target) | changed;
     }
 
     /// <summary>

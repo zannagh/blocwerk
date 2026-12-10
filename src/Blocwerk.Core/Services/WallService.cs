@@ -1568,6 +1568,11 @@ public partial class WallService : IWallService
             }
 
             hold.Name = edit.Name.Or(hold.Name);
+            if (edit.Pull.HasValue)
+            {
+                hold.SetPull(edit.Pull.Value);
+            }
+
             HoldRevision.EnsureCurrent(db, hold, edit);
             if (edit.StackedOn.HasValue && edit.StackedOn.Value != hold.StackedOnHoldId)
             {
@@ -1706,6 +1711,7 @@ public partial class WallService : IWallService
         hold.KeptUnconfirmedGeneration = null;
         hold.NeedsReview = true;
         hold.InvalidateGlyphMeasurements();
+        hold.ForgetMountedHold();
 
         var peripheralTwinIds = await GetPeripheralTwinIdsAsync(db, hold);
         var flagged = new HashSet<Guid>(peripheralTwinIds) { hold.Id };
@@ -1721,6 +1727,7 @@ public partial class WallService : IWallService
         {
             twin.NeedsReview = true;
             twin.InvalidateGlyphMeasurements();
+            twin.ForgetMountedHold();
         }
 
         return flagged;

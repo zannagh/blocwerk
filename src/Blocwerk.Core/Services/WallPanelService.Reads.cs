@@ -203,7 +203,7 @@ public partial class WallPanelService
             .AsNoTracking()
             .Where(h => h.WallPanelId == panelId && h.Generation == effectiveGeneration)
             .Select(h => new PanelHold(
-                h.Id, h.X, h.Y, h.Radius, h.Color, h.Category, h.ShapePoints, h.IsVirtual, h.ShapeHoles, h.KeptUnconfirmedGeneration != null, h.StackedOnHoldId))
+                h.Id, h.X, h.Y, h.Radius, h.Color, h.Category, h.ShapePoints, h.IsVirtual, h.ShapeHoles, h.KeptUnconfirmedGeneration != null, h.StackedOnHoldId, h.PullDx, h.PullDy))
             .ToListAsync();
         return HoldStackOrder.BackToFront(holds, h => h.Id, h => h.StackedOn);
     }

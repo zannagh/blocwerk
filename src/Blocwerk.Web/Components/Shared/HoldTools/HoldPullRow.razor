@@ -1,0 +1,36 @@
+@* The pull-direction tool's option row in the wall editor: what the arrow means, straight directions for the chosen
+   hold, and Clear. Every action is a callback into WallPhotoEditor.Pull.cs, which owns the working copy. *@
+@namespace Blocwerk.Web.Components.Shared.HoldTools
+
+@if (HoldLabel is null)
+{
+    <span class="option-hint">Tap a hold, then tap where a climber pulls it toward. A jug's arrow points down, an undercling's up, a sidepull's sideways.</span>
+}
+else
+{
+    <span class="option-hint">Tap where a climber pulls <strong>@HoldLabel</strong> toward, or:</span>
+    <div class="option-group">
+        <button type="button" class="opt-btn" title="Pulled down (a jug)" @onclick="() => OnDirection.InvokeAsync((0, 1))">↓</button>
+        <button type="button" class="opt-btn" title="Pulled up (an undercling)" @onclick="() => OnDirection.InvokeAsync((0, -1))">↑</button>
+        <button type="button" class="opt-btn" title="Pulled to the left (a sidepull)" @onclick="() => OnDirection.InvokeAsync((-1, 0))">←</button>
+        <button type="button" class="opt-btn" title="Pulled to the right (a sidepull)" @onclick="() => OnDirection.InvokeAsync((1, 0))">→</button>
+    </div>
+    @if (HasPull)
+    {
+        <button type="button" class="opt-btn" @onclick="OnClear">Clear</button>
+    }
+}
+
+@code {
+    /// <summary>How the chosen hold is called, or null while none is chosen.</summary>
+    [Parameter] public string? HoldLabel { get; set; }
+
+    /// <summary>True when the chosen hold already has a pull direction.</summary>
+    [Parameter] public bool HasPull { get; set; }
+
+    /// <summary>A straight direction for the chosen hold, as a vector on the photo.</summary>
+    [Parameter] public EventCallback<(double Dx, double Dy)> OnDirection { get; set; }
+
+    /// <summary>Clears the chosen hold's pull direction.</summary>
+    [Parameter] public EventCallback OnClear { get; set; }
+}

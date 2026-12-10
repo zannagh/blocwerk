@@ -10,7 +10,7 @@ using NSubstitute;
 
 namespace Blocwerk.Core.Tests;
 
-/// <summary>Linked holds keep colour, material, usage, grip type, kickboard and name in sync across panels.</summary>
+/// <summary>Linked holds keep colour, material, usage, grip type, kickboard, name and pull direction in sync across panels.</summary>
 public class LinkedHoldSyncTests
 {
     private static void MarkKickboardFoot(Hold h)
@@ -97,7 +97,7 @@ public class LinkedHoldSyncTests
     public static TheoryData<string> Properties()
     {
         var data = new TheoryData<string>();
-        foreach (var name in new[] { "Color", "Material", "Grip", "Usage", "Kickboard", "Name" })
+        foreach (var name in new[] { "Color", "Material", "Grip", "Usage", "Kickboard", "Name", "Pull" })
         {
             data.Add(name);
         }
@@ -112,6 +112,7 @@ public class LinkedHoldSyncTests
         "Grip" => e with { HandType = HoldHandType.Crimp },
         "Usage" => e with { Category = HoldCategory.Foot },
         "Kickboard" => e with { IsOnKickboard = true },
+        "Pull" => e with { Pull = FieldUpdate<ShapePoint?>.Set(new ShapePoint { Dx = 0, Dy = 0.04 }) },
         _ => e with { Name = "Pinch of salt" },
     };
 
@@ -122,6 +123,7 @@ public class LinkedHoldSyncTests
         "Grip" => h.HandType,
         "Usage" => h.Category,
         "Kickboard" => h.IsOnKickboard,
+        "Pull" => (h.PullDx, h.PullDy),
         _ => h.Name,
     };
 

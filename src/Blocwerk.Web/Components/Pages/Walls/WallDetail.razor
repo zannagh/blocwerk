@@ -1763,7 +1763,8 @@ else
                 flagBouldersOnMove: false, colorStillProposed: hold.HasProposedColor,
                 resetToCircle: changes.ResetToCircle.Contains(hold.Id),
                 shapeControlPoints: HoldOutlineSpline.CurrentControlPoints(hold),
-                stackedOn: StackedOnFor(hold, changes, savedIds)));
+                stackedOn: StackedOnFor(hold, changes, savedIds),
+                pull: FieldUpdate<ShapePoint?>.Set(hold.GetPull())));
         }
 
         foreach (var holdId in changes.MarkedChanged)
@@ -1935,7 +1936,8 @@ else
                 flagBouldersOnMove: false, colorStillProposed: hold.HasProposedColor,
                 resetToCircle: changes.ResetToCircle.Contains(hold.Id),
                 shapeControlPoints: HoldOutlineSpline.CurrentControlPoints(hold),
-                stackedOn: StackedOnFor(hold, changes, savedIds)));
+                stackedOn: StackedOnFor(hold, changes, savedIds),
+                pull: FieldUpdate<ShapePoint?>.Set(hold.GetPull())));
         }
 
         // Drafted "Mark changed" decisions arrive ONLY here when a batch handler is attached (the

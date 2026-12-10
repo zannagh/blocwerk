@@ -299,6 +299,8 @@ public partial class Hold
         KeptUnconfirmedGeneration = KeptUnconfirmedGeneration,
         AlignmentSourceHoldId = AlignmentSourceHoldId,
         StackedOnHoldId = StackedOnHoldId,
+        PullDx = PullDx,
+        PullDy = PullDy,
         WidthMm = WidthMm,
         HeightMm = HeightMm,
         AreaMm2 = AreaMm2,

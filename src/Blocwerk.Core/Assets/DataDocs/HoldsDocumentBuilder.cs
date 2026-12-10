@@ -34,7 +34,7 @@ internal static class HoldsDocumentBuilder
             {
                 h.Id, h.WallPanelId, h.Generation, h.X, h.Y, h.Radius, h.Color, h.Category, h.HandType, h.IsOnKickboard,
                 h.IsVirtual, Kept = h.KeptUnconfirmedGeneration != null, h.StackedOnHoldId, h.ShapePoints,
-                h.ShapeControlPoints, h.ShapeHoles,
+                h.ShapeControlPoints, h.ShapeHoles, h.PullDx, h.PullDy,
             })
             .ToListAsync(ct);
 
@@ -59,7 +59,8 @@ internal static class HoldsDocumentBuilder
             h.StackedOnHoldId,
             DocumentPoints.From(h.ShapePoints),
             DocumentPoints.From(h.ShapeControlPoints),
-            DocumentPoints.Rings(h.ShapeHoles))).ToList();
+            DocumentPoints.Rings(h.ShapeHoles),
+            DocumentPoint.Of(h.PullDx, h.PullDy))).ToList();
         return new HoldsDocument(DataDocumentSchema.Version, wallId, generation.Value, documented);
     }
 }

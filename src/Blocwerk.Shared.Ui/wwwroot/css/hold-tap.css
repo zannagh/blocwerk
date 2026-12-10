@@ -99,3 +99,14 @@
 @media (hover: hover) {
     .photo-picker .hold-overlay :is(circle, rect, polygon)[stroke="transparent"]:hover { stroke: rgba(255, 255, 255, 0.85); }
 }
+
+/* A hold's pull direction (HoldPullArrow.razor): a white arrow on a dark casing, in screen pixels. */
+.hold-pull line, .hold-pull polyline {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+.hold-pull-case > * { stroke: rgba(0, 0, 0, 0.65); stroke-width: 5px; }
+.hold-pull-main > * { stroke: #fff; stroke-width: 2.5px; }
