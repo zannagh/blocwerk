@@ -2057,6 +2057,7 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("character varying(96)");
 
                     b.Property<Guid?>("MergedIntoId")
+                        .IsConcurrencyToken()
                         .HasColumnType("uuid");
 
                     b.Property<string>("Name")
@@ -2065,6 +2066,7 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("character varying(96)");
 
                     b.Property<int?>("ProposalApproval")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<string>("ProposedBuyUrl")

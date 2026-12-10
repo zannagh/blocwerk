@@ -33,9 +33,13 @@ public partial class BlocwerkDbContext
             entity.HasOne<HoldProduct>().WithMany().HasForeignKey(p => p.MergedIntoId).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(p => new { p.ManufacturerId, p.MatchKey }).IsUnique().HasFilter(NotMerged);
 
-            // Whether an edit goes live or becomes a proposal is decided from the approval read before the save: a save
-            // made on an approval that changed meanwhile (an admin approved it) must not land, so it is re-decided.
+            // Where an edit lands is decided from what was read before the save: the approval (live or proposal), the
+            // proposal's state (open it from the live values, or add to the open one) and whether the row is merged. A save
+            // made on any of them changed meanwhile (an admin approved, rejected or merged it, or another edit opened the
+            // proposal) must not land, so the edit is decided again on a fresh read (HoldProductService.EditAsync).
             entity.Property(p => p.Approval).IsConcurrencyToken();
+            entity.Property(p => p.ProposalApproval).IsConcurrencyToken();
+            entity.Property(p => p.MergedIntoId).IsConcurrencyToken();
         });
 
         modelBuilder.Entity<Hold>()
