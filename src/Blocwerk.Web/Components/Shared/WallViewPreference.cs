@@ -58,6 +58,7 @@ public readonly record struct WallViewPreference(
         HoldTouchupTool.Paint,
         HoldTouchupTool.Name,
         HoldTouchupTool.Border,
+        HoldTouchupTool.Pull,
     ];
 
     /// <summary>The cookie prefs.js writes. Also listed on the privacy page.</summary>

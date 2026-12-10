@@ -902,6 +902,17 @@
             "description": "True when the hold is marked for review.",
             "type": "boolean"
           },
+          "pull": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShapePoint",
+                "description": "The direction a climber pulls on the hold (a jug's arrow points down), or null: an arrow's tip as an offset from the centre, like the outline. Updates keep it."
+              }
+            ]
+          },
           "radius": {
             "description": "Radius in photo widths.",
             "format": "double",
@@ -986,7 +997,8 @@
           "needsReview",
           "isVirtual",
           "stackedOnHoldId",
-          "revision"
+          "revision",
+          "pull"
         ],
         "type": "object"
       },

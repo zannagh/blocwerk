@@ -23,6 +23,11 @@ namespace Blocwerk.Contracts.Documents;
 /// <param name="Shape">The outer outline as offsets from the centre, if any.</param>
 /// <param name="Control">The outline's spline control points, if any.</param>
 /// <param name="Holes">The outline's hole rings, if any.</param>
+/// <param name="Pull">
+/// The pull direction, if set: the offset from the centre to an arrow's tip, in the convention of <paramref name="Shape"/>
+/// (fractions of the panel photo's width and height). It shows the direction a climber pulls on the hold (a jug's arrow
+/// points down); only the direction means something, not the length.
+/// </param>
 public sealed record HoldsDocumentHold(
     Guid Id,
     Guid? PanelId,
@@ -39,4 +44,5 @@ public sealed record HoldsDocumentHold(
     Guid? StackedOn,
     IReadOnlyList<DocumentPoint>? Shape,
     IReadOnlyList<DocumentPoint>? Control,
-    IReadOnlyList<IReadOnlyList<DocumentPoint>>? Holes);
+    IReadOnlyList<IReadOnlyList<DocumentPoint>>? Holes,
+    DocumentPoint? Pull = null);

@@ -1644,6 +1644,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<string>("ProtrusionMm")
                         .HasColumnType("text");
 
+                    b.Property<double?>("PullDx")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("PullDy")
+                        .HasColumnType("double precision");
+
                     b.Property<double>("Radius")
                         .HasColumnType("double precision");
 
