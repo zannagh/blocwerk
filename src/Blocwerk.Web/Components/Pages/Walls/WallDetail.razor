@@ -43,8 +43,8 @@ else
                   PageClasses="|||boulders-page|" PageViews="@CarouselPageViews">
         <Page1>
             @* Activity is visible to all wall members; settings/shape/API keys stay admin-only. A kiosk tablet reads
-               activity per boulder only (BoulderActivityFeed), never this wall-wide log. *@
-            <details open class="settings-panel settings-card">
+               activity per boulder only (BoulderActivityFeed), never this wall-wide log. Starts closed on every visit. *@
+            <details class="settings-panel settings-card">
                 <summary class="settings-card-summary"><h2>Activity</h2></summary>
                 <div class="settings-card-body">
                     @if (_isAnonymous)
