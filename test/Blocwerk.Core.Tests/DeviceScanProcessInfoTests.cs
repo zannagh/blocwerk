@@ -69,6 +69,19 @@ public sealed class DeviceScanProcessInfoTests
         Assert.IsType<NotFoundResult>(await Controller(p).GetScanProcess(h.WallId, scanId, p.Service, default));
     }
 
+    [Fact]
+    public async Task ARealScanAddressedThroughAnotherWallTheCallerAdministers_Is404()
+    {
+        using var h = new WallTestHarness();
+        using var p = new ScanProcessScenario(h);
+        var scanId = await p.ReceivePhotoScanAsync();
+        var other = await OtherWallAdminAsync(h);
+
+        h.ActingUser = other.Admin;
+
+        Refused(await Controller(p).GetScanProcess(other.WallId, scanId, p.Service, default), 404);
+    }
+
     private static ScanProcessInfo Info(IActionResult result) =>
         Assert.IsType<ScanProcessInfo>(Assert.IsType<OkObjectResult>(result).Value);
 
@@ -86,6 +99,18 @@ public sealed class DeviceScanProcessInfoTests
         db.Users.Add(user);
         await db.SaveChangesAsync();
         return user;
+    }
+
+    private static async Task<(User Admin, Guid WallId)> OtherWallAdminAsync(WallTestHarness h)
+    {
+        await using var db = h.CreateContext();
+        var admin = new User { Identifier = "other-admin@test", DisplayName = "Other admin" };
+        db.Users.Add(admin);
+        var wall = new Wall { Name = "Other Wall", OwnerId = admin.Id, Photo = [1, 2, 3], PhotoContentType = "image/jpeg" };
+        db.Walls.Add(wall);
+        db.WallMembers.Add(new WallMember { WallId = wall.Id, UserId = admin.Id, Role = WallRole.Admin });
+        await db.SaveChangesAsync();
+        return (admin, wall.Id);
     }
 
     private static DeviceWallAdminController Controller(ScanProcessScenario p) =>

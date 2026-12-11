@@ -24,7 +24,7 @@ public sealed class ApnsDeviceRegistry
 
     /// <summary>
     /// Saves the token for the caller's device key. False when token or instance address is not valid. Retries once after
-    /// losing a unique-index race; a second loss throws <see cref="DbUpdateException"/> (the controller answers 409).
+    /// losing a unique-index race; a second loss throws <see cref="DbUpdateException"/> (the controller answers 409); any other failed save propagates.
     /// </summary>
     public async Task<bool> RegisterAsync(
         Guid userId, Guid apiKeyId, string? token, ApnsEnvironment environment, string? instanceUrl, CancellationToken ct)
@@ -38,7 +38,7 @@ public sealed class ApnsDeviceRegistry
         {
             await SaveAsync(userId, apiKeyId, normalized, environment, instanceUrl, ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex))
         {
             // A concurrent registration of the same key or token won the unique index: apply this one over it.
             await SaveAsync(userId, apiKeyId, normalized, environment, instanceUrl, ct);

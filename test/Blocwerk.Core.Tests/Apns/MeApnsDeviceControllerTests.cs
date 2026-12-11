@@ -50,15 +50,29 @@ public sealed class MeApnsDeviceControllerTests
         var keyId = await SeedKeyAsync(h);
         await using (var db = h.CreateContext())
         {
-            // Every insert loses, as when concurrent registrations keep winning the unique index.
+            // Every insert loses, as when concurrent registrations keep winning the unique index: a rival row for the
+            // same key is written first, so the insert itself fails on the unique index.
             await db.Database.ExecuteSqlRawAsync(
-                "CREATE TRIGGER apns_collide BEFORE INSERT ON \"ApnsDevices\" BEGIN SELECT RAISE(ABORT, 'UNIQUE constraint failed'); END;");
+                "CREATE TRIGGER apns_collide BEFORE INSERT ON \"ApnsDevices\" BEGIN "
+                + "INSERT INTO \"ApnsDevices\" (\"Id\", \"UserId\", \"ApiKeyId\", \"Token\", \"Environment\", \"CreatedAtUtc\", \"LastSeenUtc\") "
+                + "VALUES (lower(hex(randomblob(16))), NEW.\"UserId\", NEW.\"ApiKeyId\", 'rival', 0, NEW.\"CreatedAtUtc\", NEW.\"LastSeenUtc\"); END;");
         }
 
         var result = await Controller(h, keyId).Register(new ApnsDeviceRequest(ApnsTestData.Token(1), null, null), default);
 
         var conflict = Assert.IsType<ConflictObjectResult>(result);
         Assert.Equal(MeApnsDeviceController.ConflictMessage, Assert.IsType<ApiErrorResponse>(conflict.Value).Message);
+    }
+
+    [Fact]
+    public async Task Put_DoesNotAnswerConflict_ForAFailureThatIsNoUniqueClash()
+    {
+        using var h = new WallTestHarness();
+        await SeedKeyAsync(h);
+
+        // A key that does not exist fails the foreign key, not the unique index.
+        await Assert.ThrowsAsync<DbUpdateException>(
+            () => Controller(h, Guid.NewGuid()).Register(new ApnsDeviceRequest(ApnsTestData.Token(1), null, null), default));
     }
 
     [Fact]
