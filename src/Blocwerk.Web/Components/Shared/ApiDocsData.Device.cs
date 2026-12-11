@@ -133,6 +133,7 @@ internal static partial class ApiDocsData
             .. DevicePasswordEndpoints,
             .. DeviceWallEndpoints,
             .. DeviceHoldLinkEndpoints,
+            .. DeviceWallTrainingEndpoints,
             .. DeviceView3DEndpoints,
             .. DeviceHoldEditingEndpoints,
             .. DeviceMediaEndpoints,

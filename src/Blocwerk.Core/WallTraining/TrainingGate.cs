@@ -10,9 +10,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.WallTraining;
 
 /// <summary>
-/// Who may use Wall Training, decided on every call: a person signed in with their own browser session. A tablet, a
-/// visitor link, an API or device key never. New work also needs the account switched on; seeing, withdrawing and
-/// deleting one's own projects does not, so a switched-off user can still take their photos back.
+/// Who may use Wall Training, decided on every call: a person in their own browser session, or with their own linked
+/// iPhone's device key (the app's <c>/api/v1/me/wall-training</c> routes; every other key is refused at the route). A
+/// tablet, a visitor link or a browser signed in with an API key never. New work also needs the account switched on;
+/// seeing, withdrawing and deleting one's own projects does not, so a switched-off user can still take their photos back.
 /// </summary>
 public sealed class TrainingGate(
     ICurrentUserService currentUser,

@@ -316,6 +316,25 @@ The creator, a setter of the boulder, or a wall admin. The body has its own shap
 - **Replay.** A retry of a create returns the boulder it made. A retry of a revise returns the boulder as it is now, and never applies an old snapshot over a newer revision.
 - **Feed.** The save writes the `boulder.changed` rows (and `activity.added` for a published boulder) that other devices and the web update from.
 
+## Wall Training
+
+The web's Wall Training pages (`/wall-training`, [wall-training.md](wall-training.md)) for the owner's own projects, through the same services (`ITrainingAccessService`, `ITrainingProjectService`, `ITrainingBundleService`) and so under the same rules: the owner only, uploads and changes only while an administrator has switched the account on, looking at, withdrawing and deleting always. **Device key only**, `no-store`; reads take the key's sync limit, writes its write limit. Another user's project, or one that is gone, is a bare 404.
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `GET /api/v1/me/wall-training` | none | `{ visible, enabled, usage: { projects, maxProjects, bytes, maxBytes } \| null, projects: [{ id, title, state, detection, createdAt, storedBytes }] }`; not visible: `usage` null, no projects |
+| `POST …/projects` | `multipart/form-data`, the file in `photo` (as the web's form) | `{ id }`. 400 `{ message }`: type, size, pixels, a duplicate, the quota. 403 `{ message }` while switched off. Detection starts in the background |
+| `GET …/projects/{id}` | none | `{ id, title, state, detection, imageWidth, imageHeight, createdAt, blurry, similar: [{ id, title }], rights, rightsMissing, statement, openLicences }` |
+| `PATCH …/projects/{id}` | `{ title }` | the project; 409 `{ message }` once it can no longer be changed |
+| `PUT …/projects/{id}/rights` | `{ source, detail, licenceName, licenceText, authorCredit, accepted }` | the project, with `rightsMissing` (null when the statement is complete) |
+| `DELETE …/projects/{id}` | none | 204; the photo and everything labelled on it go at once |
+| `GET …/projects/{id}/preview` | none | the preview JPEG (people already grey), what the editors draw on |
+| `GET …/projects/{id}/versions` | none | `[{ id, version, confirmedAt, approved, rejected, withdrawn }]` |
+| `POST …/projects/{id}/edit-again` | none | the project, a new draft; 409 when there is nothing confirmed to edit |
+| `POST …/projects/{id}/withdraw` | none | the project, withdrawn for good |
+
+`state` is `Draft`, `Confirmed` or `Withdrawn`; `detection` `Pending`, `Running`, `Done` or `Failed`; `source` `NotStated`, `OwnPhoto`, `Permission`, `OpenLicence` or `Other`. A browser signed in with an API key and every key that is not a device key still get nothing.
+
 ## Wall settings, photo and roles
 
 The native wall settings pages call the web settings card's own service calls. **Device key only**, `no-store`; reads count in the key's sync bucket, writes in its write bucket. A refusal is `{ message }`: 400 for a bad body, 403 for a member without the role, 409 for a state that does not allow it. A wall the caller is not a member of is a bare 404, the same as an unknown wall.
