@@ -207,6 +207,7 @@ Browser session or a personal key with write access.
 | Route | What |
 |---|---|
 | `POST /api/walls/{wallId}/scans/{scanId}/process` | Starts processing (body `{ "photos": [ { "file", "col", "row" } ] }`, optional: without it the manifest's `panelPhotos` with a panel are used). Also Retry for a failed scan: imports a kept result again, otherwise queues a new job. The answer does not wait for the import |
+| `GET /api/v1/walls/{wallId}/scans/{scanId}/process` | What the start panel shows (`{ scanId, photos, hasActiveModel, openUpdate, blocked, jobId }`), for the companion app: a linked device key only ([companion-api.md](companion-api.md)) |
 | `GET /api/walls/{wallId}/scans/{scanId}/job` | The current job's bundle (the zip above), to run the pipeline by hand |
 | `PUT /api/walls/{wallId}/scans/{scanId}/result` | A result zip made by hand (`Content-Type: application/zip`, raw body, at most 2 GiB), checked as above against the scan's current job. Answers `202` with `{ scanId, jobId, status, stage, refreshId }` as soon as the check passed (`status` is Importing, `refreshId` null). The import runs in the background and takes some minutes: read the scan (`GET /api/walls/{wallId}/scans/{scanId}`) until it is Imported or Processing failed. `409` before processing was started, while a runner holds the job, or once the scan is imported; `422` with the reason when the check refuses it |
 
