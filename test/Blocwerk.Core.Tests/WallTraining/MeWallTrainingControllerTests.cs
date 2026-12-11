@@ -89,7 +89,10 @@ public sealed class MeWallTrainingControllerTests
         using var h = new WallTestHarness();
         using var s = await TrainingScenario.SeedAsync(h);
         var id = await s.Projects().CreateAsync(DrawnPhoto.Jpeg());
+
+        // Another switched-on user: a switched-off one is refused (403) before the project is looked at, as on the web.
         s.ActAs(s.Admin);
+        await s.Access().SetEnabledAsync(s.Admin.Id, true);
 
         Assert.IsType<NotFoundResult>(await Controller(s).Project(id, default));
         Assert.IsType<NotFoundResult>(await Controller(s).Rename(id, new("Mine now"), default));
