@@ -381,6 +381,32 @@ The web wall page's read-only cards, from the page's own services. **Device key 
 - **Temperature.** `range` is `24h`, `7d`, `30d`, `1y` or `all` (400 otherwise). The windows and bucket widths are the web chart's (`WallTemperatureWindow`, now shared with the web panel): 120 buckets for the day and 96 for wider windows. A bucket with no readings is absent and drawn as a gap. With `all` and no readings, `from` is null and `buckets` empty.
 - **Look-over.** This is `IWallLookOverService.GetStateAsync`, the banner. While `pending` is true, admins and moderators (`canLookOver`) get the headline numbers; everyone else gets "This wall was updated recently." Update mode is `underMaintenance` in `GET /api/v1/walls/{w}/settings`, which members may read.
 
+## Wall update: review, apply and look-over
+
+The app runs the panel update's review and apply, and the look-over after it, on the same routes as a rollout script
+([automation-api.md](automation-api.md): *Panel update*, *The one review*, *Answering the cards*, *After the apply*).
+They are not `/api/v1` aliases: a device key is a personal key with write access (`IsWritablePersonalKey`), which is
+exactly what these routes admit, so the rules, the audit (`api:` change-journal batches) and the answers are the
+script's. The caller must be an admin of the wall (the look-over also admits moderators); anyone else gets 403.
+
+| Route | Use in the app |
+| --- | --- |
+| `GET /api/walls/{w}/refresh`, `GET …/refresh/{r}`, `GET …/refresh/{r}/summary` | the current run, its status, the confirm screen's numbers, `canApply` and `decisionsVersion` |
+| `GET …/refresh/{r}/review`, `POST …/review/answers`, `POST …/review/accept` | the one review: items by group and panel, answers (with `undo`), "answer all" per group |
+| `GET /api/refreshes/{r}/review/{key}/{old\|new\|model}` | the item's pictures |
+| `POST …/refresh/{r}/recheck`, `POST …/refresh/{r}/apply`, `DELETE …/refresh/{r}` | the 3D re-check, Apply with the `decisionsVersion` read, discarding the update |
+| `GET /api/walls/{w}/look-over/findings`, `…/findings/{id}/{old\|new\|model}` | the findings and their pictures |
+| `POST …/look-over/findings/{id}/answer`, `…/undo`, `POST …/look-over/finish`, the bulk routes | answering, taking back and finishing |
+
+- **Writes and retries.** These routes take no `clientRequestId`. Review answers are idempotent per key (the same answer
+  writes the same decision); Apply is guarded by `decisionsVersion` (409 with `currentDecisionsVersion` when it changed,
+  and a transient 409 while the 3D re-check holds the wall). The app re-reads before it retries.
+- **Rate limits.** They are outside the device key's sync and write buckets, as for a script.
+- **Still on the web.** The look-over's "It is this hold" (`Reassign`) and "It is here" (`Moved`) point at the photo;
+  the app opens the web look-over for them. The step-by-step review and the per-boulder choice of "use the new hold"
+  are web only too (the app moves every boulder, `newHoldBoulderIds` left out).
+- The headline state stays `GET /api/v1/walls/{w}/look-over` (*Wall activity*, above), readable by every member.
+
 ## Update mode
 
 While an admin has a wall in update mode, the web shows "This wall is currently being updated" instead of the wall, its boulders and its 3D view to everyone except that admin, including other admins, members and share links. The app and the offline client follow the same rule from their documents, so it holds offline too:
@@ -389,14 +415,15 @@ While an admin has a wall in update mode, the web shows "This wall is currently 
 - The **mine document** (`/api/v1/me/walls/{w}/mine`) carries `viewerId: guid`, the reader's own id. It is absent from an older server's document. The offline client keeps it in its marks row because it cannot derive the id from its partition label. The app already knows its user's id.
 - **Hide the wall when** `underMaintenance && maintenanceByUserId != <own user id>`. A missing own id counts as "not the admin", as on the web for a share link.
 
-## Boulder actions: publish, archive, grade proposals, variants
+## Boulder actions: publish, archive, review sign-off, grade proposals, variants
 
-The web boulder page's buttons, through `IBoulderService`. **Device key only**, `no-store`; writes count in the key's write bucket and the read in its sync bucket. A wall the caller is not a member of, an unknown boulder and a boulder of another wall answer 404. Refusals are `{ message }`. Publish, archive and the links are absolute, so a retry sets the same state again. A proposal may carry a `clientRequestId`: a queued proposal retried after a newer one then answers the current state instead of putting its older grade back. An accept names the grade the caller saw.
+The web boulder page's buttons, through `IBoulderService`. **Device key only**, `no-store`; writes count in the key's write bucket and the read in its sync bucket. A wall the caller is not a member of, an unknown boulder and a boulder of another wall answer 404. Refusals are `{ message }`. Publish, archive, the sign-off and the links are absolute, so a retry sets the same state again. A proposal may carry a `clientRequestId`: a queued proposal retried after a newer one then answers the current state instead of putting its older grade back. An accept names the grade the caller saw.
 
 | Route | Body | Who | Answer |
 | --- | --- | --- | --- |
 | `POST /api/v1/walls/{w}/boulders/{b}/publish` | none | the creator, a setter or a wall admin | the boulder `{ boulderId, wallId, name, grade, isDraft, holdCount }`; publishing a published boulder is a no-op; a draft with no holds is a 409 |
 | `POST …/{b}/archive`, `POST …/{b}/unarchive` | none | the same | `{ boulderId, isArchived }`; only a historic boulder can be archived (409 otherwise) |
+| `POST …/{b}/confirm-review` | none | the same | `{ boulderId, needsReview: false }`: the web's "Confirm, it still works" (`ConfirmReviewAsync`) clears the review mark and keeps the holds; a boulder not marked answers the same; a historic or archived boulder is a 409 (it is revised onto the current holds instead) |
 | `GET …/{b}/grade-proposal` | none | members | `{ proposal: { id, proposedGrade, proposedByUserId, proposedByName, createdAt } \| null, canPropose, canResolve }` |
 | `POST …/{b}/grade-proposal` | `{ grade, clientRequestId? }` | anyone but the creator | as `GET`; a Font or V grade (400 otherwise); a second proposal replaces the open one (one open proposal per boulder, enforced by a unique index) |
 | `POST …/{b}/grade-proposal/{id}/accept` | `{ expectedGrade }` (required) | the creator, a setter or a wall admin | as `GET`; sets the boulder's grade; a proposal changed meanwhile (another grade than `expectedGrade`) is a 409 and applies nothing; another id than the open proposal is a 404 |
@@ -450,4 +477,4 @@ The rule exists so that a leaked key can never become a permanent takeover: a ne
 - **Kiosk and visitor links.** These are unchanged. Both are cookie sessions, and a request authenticated by a key is never a kiosk.
 - **Rate limits.** The feed's per-address token bucket covers the wall catch-up, the stream and the three `/api/v1/me` routes, whoever the caller is. The boulder log counts in the device key's own sync bucket. As before, the document, image and manifest routes have no limiter for anyone.
 - **Revocation.** A revoked key is refused on its next request. An open stream ends within its 5-minute lifetime, and the reconnect is refused.
-- **Never open to a device key.** `/api/offline/*`, Blazor pages, the browser's gallery byte route (`/media/…`; the app reads gallery images as `/a/{sha}`), the panel and photo routes, 3D geometry, `/api/beta-videos/*` (the app has its `/api/v1` aliases), and the other `/api/me/*` routes.
+- **Never open to a device key.** `/api/offline/*`, Blazor pages, the browser's gallery byte route (`/media/…`; the app reads gallery images as `/a/{sha}`), the panel and photo routes (the panel update and look-over routes of *Wall update* above excepted), 3D geometry, `/api/beta-videos/*` (the app has its `/api/v1` aliases), and the other `/api/me/*` routes.

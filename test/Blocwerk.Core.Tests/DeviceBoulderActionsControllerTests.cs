@@ -58,6 +58,36 @@ public sealed class DeviceBoulderActionsControllerTests
     }
 
     [Fact]
+    public async Task TheCreator_SignsOffAMarkedBoulder_AMemberCannot_AndAHistoricOneIs409()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync();
+        var marked = await h.BoulderService.CreateBoulderAsync(h.WallId, "Marked", "6A", [new BoulderHoldInput(holds[0].Id)]);
+        var historic = await h.BoulderService.CreateBoulderAsync(h.WallId, "Old", "6A", [new BoulderHoldInput(holds[1].Id)]);
+        await using (var db = h.CreateContext())
+        {
+            await db.Boulders.Where(b => b.Id == marked.Id || b.Id == historic.Id)
+                .ExecuteUpdateAsync(u => u.SetProperty(b => b.NeedsReview, true));
+            await db.Boulders.Where(b => b.Id == historic.Id).ExecuteUpdateAsync(u => u.SetProperty(b => b.IsHistoric, true));
+        }
+
+        h.ActingUser = await h.AddMemberAsync("member@test", WallRole.Member);
+        Refused(await Controller(h).ConfirmReview(h.WallId, marked.Id, default), 403);
+        Assert.True(await NeedsReviewAsync(h, marked.Id));
+
+        h.ActingUser = h.Owner;
+        Assert.IsType<OkObjectResult>(await Controller(h).ConfirmReview(h.WallId, marked.Id, default));
+        Assert.False(await NeedsReviewAsync(h, marked.Id));
+        Assert.IsType<OkObjectResult>(await Controller(h).ConfirmReview(h.WallId, marked.Id, default)); // a retry is a no-op
+        Refused(await Controller(h).ConfirmReview(h.WallId, historic.Id, default), 409);
+        Assert.True(await NeedsReviewAsync(h, historic.Id));
+        Assert.IsType<NotFoundResult>(await Controller(h).ConfirmReview(Guid.NewGuid(), marked.Id, default));
+
+        await using var check = h.CreateContext();
+        Assert.Single(await check.BoulderHolds.Where(bh => bh.BoulderId == marked.Id).ToListAsync());
+    }
+
+    [Fact]
     public async Task AMemberProposesAGrade_TheCreatorAcceptsIt()
     {
         using var h = new WallTestHarness();
@@ -199,6 +229,12 @@ public sealed class DeviceBoulderActionsControllerTests
     {
         await using var db = h.CreateContext();
         return (await db.Boulders.SingleAsync(b => b.Id == id)).IsArchived;
+    }
+
+    private static async Task<bool> NeedsReviewAsync(WallTestHarness h, Guid id)
+    {
+        await using var db = h.CreateContext();
+        return (await db.Boulders.SingleAsync(b => b.Id == id)).NeedsReview;
     }
 
     private static DeviceGradeProposalState State(IActionResult result) =>
