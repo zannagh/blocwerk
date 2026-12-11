@@ -1,0 +1,82 @@
+@page "/administration/demo/{DemoWallId:guid}"
+@rendermode InteractiveServer
+@using Blocwerk.Authentication.Authorization
+@using Blocwerk.Core.Demo
+@using Blocwerk.Core.Enums
+@attribute [Authorize(Policy = BlocwerkPolicies.AppAdmin)]
+@inject IDemoAdminService Demos
+@inject ILogger<DemoLookOverPage> Logger
+
+<PageTitle>Demo look-over - Blocwerk</PageTitle>
+
+<div class="admin-dashboard admin-subpage">
+    <div class="list-header">
+        <h1>Look over the demo</h1>
+        @if (sheet is not null)
+        {
+            <a href="@DemoHref" class="hint">Back to the demo</a>
+        }
+    </div>
+
+    @if (sheet is null)
+    {
+        <p class="loading">@(message ?? "Loading...")</p>
+    }
+    else
+    {
+        <div class="settings-panel">
+            <p class="apikey-blurb">
+                Everything the demo copies from @sheet.SourceName that could name or show a person. Rename a name of a real
+                person; for a photo with somebody in it, use the panel's earlier photo or leave it out. Saving refreshes the
+                demo, and every later refresh keeps your choices for as long as the source shows the same name or photo.
+            </p>
+
+            <table class="demo-look-over">
+                <thead><tr><th>What</th><th>On @sheet.SourceName</th><th>In the demo</th></tr></thead>
+                <tbody>
+                    @foreach (var row in rows)
+                    {
+                        <tr>
+                            <td>@Label(row.Item)</td>
+                            @if (DemoLookOverRules.IsPhoto(row.Item.Kind))
+                            {
+                                <td>
+                                    @if (row.Item.DemoPanelId is { } panel && row.Item.Photo == DemoPhotoChoice.Keep)
+                                    {
+                                        <img src="@PanelPhoto(panel)" alt="@row.Item.Place" width="240" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="hint">@row.Item.Place</span>
+                                    }
+                                </td>
+                                <td>
+                                    <select @bind="row.Photo">
+                                        <option value="@DemoPhotoChoice.Keep">Keep</option>
+                                        @if (row.Item.Kind == DemoLookOverKind.PanelPhoto)
+                                        {
+                                            <option value="@DemoPhotoChoice.EarlierPhoto">Use the panel's earlier photo</option>
+                                        }
+                                        <option value="@DemoPhotoChoice.LeaveOut">Leave out</option>
+                                    </select>
+                                </td>
+                            }
+                            else
+                            {
+                                <td>@row.Item.Original</td>
+                                <td><input type="text" @bind="row.Replacement" placeholder="@row.Item.Original" maxlength="@DemoLookOverRules.MaxLength(row.Item.Kind)" /></td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            @if (message is not null)
+            {
+                <p class="hint" role="status">@message</p>
+            }
+
+            <button class="btn btn-primary" disabled="@busy" @onclick="SaveAsync">Save and refresh the demo</button>
+        </div>
+    }
+</div>

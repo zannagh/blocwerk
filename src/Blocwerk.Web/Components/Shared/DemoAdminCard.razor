@@ -1,0 +1,46 @@
+@* The app admin's demo card on a wall page. On a demo wall: refresh it from its source and open the look-over list.
+   On any other wall: make a demo of it, or open the one made from it. Renders nothing for anybody but an app admin;
+   that hiding is cosmetic, as IDemoAdminService checks the admin again on every call. *@
+@using Blocwerk.Core.Demo
+@inject IDemoAdminService Demos
+@inject ILogger<DemoAdminCard> Logger
+
+@if (card is { } shown)
+{
+    <div class="settings-panel demo-admin-card">
+        <h3>Demo</h3>
+        @if (shown.IsDemo)
+        {
+            <p class="apikey-blurb">
+                This is the demo wall: an anonymised copy@(shown.SourceName is { } source ? $" of {source}" : string.Empty),
+                readable by anyone through its share link. A refresh copies the source again, in place: same link, new
+                made-up climbers.
+            </p>
+            <div class="demo-admin-actions">
+                @if (shown.SourceWallId is not null)
+                {
+                    <button class="btn btn-primary" disabled="@busy" @onclick="RefreshAsync">Refresh from @shown.SourceName</button>
+                }
+                <a class="btn btn-secondary" href="@($"/administration/demo/{shown.DemoWallId}")">Look over names and photos</a>
+            </div>
+        }
+        else if (shown.DemoWallId is { } demo)
+        {
+            <p class="apikey-blurb">A demo is made from this wall.</p>
+            <a class="btn btn-secondary" href="@($"/walls/{demo}/shared/{Uri.EscapeDataString(shown.ShareToken ?? string.Empty)}")">Open the demo</a>
+        }
+        else
+        {
+            <p class="apikey-blurb">
+                Make an anonymised demo of this wall that anyone can read without an account: made-up climbers, no comments,
+                videos or gallery. Look over its names and photos before it goes live.
+            </p>
+            <button class="btn btn-primary" disabled="@busy" @onclick="CreateAsync">Create demo from this wall</button>
+        }
+
+        @if (message is not null)
+        {
+            <p class="hint" role="status">@message</p>
+        }
+    </div>
+}
