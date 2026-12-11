@@ -132,6 +132,17 @@ public sealed class WallLinksControllerTests
         AssertStatus(await Controller(h).PreviewJoin(token, kiosk, default), StatusCodes.Status403Forbidden);
     }
 
+    [Fact]
+    public async Task AnInviteToTheDemoWall_IsNotPreviewed()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var token = Link(await Controller(h).GetInvite(h.WallId)).Token;
+        await Demo.DemoWallClosureTests.MarkDemoAsync(h);
+
+        Assert.IsType<NotFoundObjectResult>(await Controller(h).PreviewJoin(token, Substitute.For<IKioskContext>(), default));
+    }
+
     private static WallLinkResponse Link(IActionResult result) =>
         Assert.IsType<WallLinkResponse>(Assert.IsType<OkObjectResult>(result).Value);
 

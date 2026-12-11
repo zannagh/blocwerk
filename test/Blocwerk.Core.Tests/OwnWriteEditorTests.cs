@@ -73,7 +73,7 @@ public sealed class OwnWriteEditorTests
         await f.Cache.GetBoulderAsync(boulder.Id);
         await f.Cache.GetWallAsync(f.WallId);
 
-        await f.Circuit.Boulders.UpdateBoulderAsync(boulder.Id, "Live, renamed", "7A");
+        await f.Circuit.Boulders.ReviseBoulderAsync(boulder.Id, null, name: "Live, renamed", grade: "7A");
 
         Assert.Equal("Live, renamed", (await f.Cache.GetBoulderAsync(boulder.Id))!.Name);
         Assert.Equal("7A", (await f.Cache.GetWallAsync(f.WallId))!.Boulders.Single(b => b.Id == boulder.Id).Grade);

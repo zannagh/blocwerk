@@ -14,7 +14,8 @@ namespace Blocwerk.Web.Controllers;
 /// <summary>
 /// How an app with no account finds the instance's demo wall: its id, name and share token, so it reads the wall on the
 /// share-token routes as any share link is read. The wall is the one <c>BLOCWERK__DEMOWALLID</c> names, and only while
-/// it is marked as a demo wall, so a wrong id never hands out a real wall's token. 404 when there is no demo.
+/// it is marked as a demo wall and has no member, so neither a wrong id nor a demo flag set on a wall people use ever
+/// hands out a real wall's token. 404 when there is no demo.
 /// </summary>
 /// <remarks>
 /// <c>[Authorize]</c> with <c>[AllowAnonymous]</c>, as the visitor routes: the route declares its authorization and admits
@@ -45,7 +46,7 @@ public sealed class DemoController(IDbContextFactory<BlocwerkDbContext> contexts
 
         await using var db = await contexts.CreateDbContextAsync(ct);
         var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking()
-            .Where(w => w.Id == wallId && w.IsDemo && w.ShareToken != null)
+            .Where(w => w.Id == wallId && w.IsDemo && w.ShareToken != null && !w.Members.Any())
             .Select(w => new { w.Id, w.Name, w.ShareToken, w.CreatedAt })
             .FirstOrDefaultAsync(ct);
         if (wall is null)

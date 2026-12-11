@@ -683,8 +683,8 @@ public class KioskEscalationTests
         Assert.NotEqual(Guid.Empty, boulder.Id);
 
         // Edit it from the tablet.
-        await boulders.UpdateBoulderAsync(
-            boulder.Id, "Kiosk Problem v2", null, [new BoulderHoldInput(holds[0].Id), new BoulderHoldInput(holds[2].Id)]);
+        await boulders.ReviseBoulderAsync(
+            boulder.Id, [new BoulderHoldInput(holds[0].Id), new BoulderHoldInput(holds[2].Id)], name: "Kiosk Problem v2");
 
         // Log an attempt from the tablet — the single most common thing a wall tablet is for.
         var attempt = await attempts.LogAttemptAsync(boulder.Id, AttemptType.Send);

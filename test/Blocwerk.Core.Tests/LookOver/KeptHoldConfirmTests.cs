@@ -93,12 +93,10 @@ public class KeptHoldConfirmTests
         var created = await Assert.ThrowsAsync<UserFacingException>(
             () => h.BoulderService.CreateBoulderAsync(k.Wall.WallId, "New line", null, With(k.FoundId, k.UnusedId)));
         Assert.Equal(BoulderService.UnconfirmedHoldMessage, created.Message);
-        await Assert.ThrowsAsync<UserFacingException>(
-            () => h.BoulderService.UpdateBoulderAsync(k.Wall.BoulderId, "Crimp line", null, With(k.UsedId, k.UnusedId)));
         await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.ReviseBoulderAsync(k.Wall.BoulderId, With(k.UsedId, k.UnusedId)));
 
         // The boulder that already uses a hold the update could not find is saved with it, and with holds that are there.
-        await h.BoulderService.UpdateBoulderAsync(k.Wall.BoulderId, "Crimp line", null, With(k.UsedId, k.FoundId));
+        await h.BoulderService.ReviseBoulderAsync(k.Wall.BoulderId, With(k.UsedId, k.FoundId));
         Assert.Equal(2, (await BoulderAsync(h, k.Wall.BoulderId)).BoulderHolds.Count);
 
         // Once somebody has confirmed the hold, it can be chosen like any other.

@@ -138,19 +138,6 @@ public partial interface IBoulderService
     Task<Dictionary<Guid, List<HoldUsageRef>>> GetHoldUsageAsync(Guid wallId);
 
     /// <summary>
-    /// Updates a boulder. Null rule arguments leave the stored rule untouched; pass an
-    /// empty string for <paramref name="footColorOnly"/> to clear the foot color rule.
-    /// </summary>
-    Task<Boulder> UpdateBoulderAsync(
-        Guid boulderId,
-        string name,
-        string? grade,
-        List<BoulderHoldInput>? holds = null,
-        bool? kickboardFootholdsOn = null,
-        bool? handsFollowFeet = null,
-        string? footColorOnly = null);
-
-    /// <summary>
     /// Remaps a historic or draft boulder onto the current hold model, optionally renaming
     /// and regrading it. Attempts, comments and grade proposals are preserved. Null rule
     /// arguments leave the stored rule untouched; pass an empty string for
@@ -1001,84 +988,6 @@ public partial class BoulderService : IBoulderService
         }
     }
 
-    public async Task<Boulder> UpdateBoulderAsync(
-        Guid boulderId,
-        string name,
-        string? grade,
-        List<BoulderHoldInput>? holds = null,
-        bool? kickboardFootholdsOn = null,
-        bool? handsFollowFeet = null,
-        string? footColorOnly = null)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Boulder.Update");
-        try
-        {
-            var user = await _currentUserService.GetCurrentUserAsync();
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = user.Id;
-            await using var wallVersion = await WallVersionLock.ShareForBoulderAsync(db, boulderId);
-
-            var boulder = await db.Boulders
-                .Include(b => b.BoulderHolds)
-                .FirstOrDefaultAsync(b => b.Id == boulderId);
-            if (boulder == null)
-            {
-                _logger.LogWarning("Update failed: boulder {BoulderId} not found for user {UserId}", boulderId, user.Id);
-                throw new InvalidOperationException("Boulder not found");
-            }
-
-            boulder.Name = name;
-            boulder.Grade = grade;
-
-            if (kickboardFootholdsOn.HasValue)
-            {
-                boulder.KickboardFootholdsOn = kickboardFootholdsOn.Value;
-            }
-
-            if (handsFollowFeet.HasValue)
-            {
-                boulder.HandsFollowFeet = handsFollowFeet.Value;
-            }
-
-            if (footColorOnly != null)
-            {
-                boulder.FootColorOnly = NormalizeFootColor(footColorOnly);
-            }
-
-            if (holds != null)
-            {
-                await EnsureHoldsOnWallAsync(db, boulder.WallId, holds);
-                await EnsureHoldsCurrentAsync(db, boulder.WallId, holds.Select(h => h.HoldId), boulder);
-                await EnsureNoUnconfirmedHoldAddedAsync(db, holds, boulder.BoulderHolds.Select(bh => bh.HoldId).ToList());
-                db.BoulderHolds.RemoveRange(boulder.BoulderHolds);
-                foreach (var h in EnforceHandsFollowFeet(holds, boulder.HandsFollowFeet))
-                {
-                    db.BoulderHolds.Add(new BoulderHold
-                    {
-                        BoulderId = boulderId,
-                        HoldId = h.HoldId,
-                        Type = h.Type,
-                        Usage = h.Usage,
-                    });
-                }
-            }
-
-            await db.SaveChangesAsync();
-            if (wallVersion is not null)
-            {
-                await wallVersion.CommitAsync();
-            }
-
-            _logger.LogInformation("Boulder {BoulderId} updated by {UserId}", boulderId, user.Id);
-            return boulder;
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
     public async Task<Boulder> ReviseBoulderAsync(
         Guid boulderId,
         List<BoulderHoldInput>? updatedHolds,
@@ -1400,6 +1309,7 @@ public partial class BoulderService : IBoulderService
             var user = await _currentUserService.GetCurrentUserAsync();
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
+            await BoulderMemberGuard.EnsureMemberAsync(db, boulderId, user.Id);
 
             var boulder = await db.Boulders.FirstOrDefaultAsync(b => b.Id == boulderId);
             if (boulder == null)

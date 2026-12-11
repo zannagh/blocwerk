@@ -63,30 +63,6 @@ public class BoulderRuleTests
     }
 
     [Fact]
-    public async Task UpdateBoulder_CoercesFootOnly_WhenHandsFollowFeet()
-    {
-        using var h = new WallTestHarness();
-        var holds = await h.SeedWallAsync(holdCount: 2);
-
-        var boulder = await h.BoulderService.CreateBoulderAsync(
-            h.WallId, "B", null, [new BoulderHoldInput(holds[0].Id)], handsFollowFeet: false);
-
-        await h.BoulderService.UpdateBoulderAsync(
-            boulder.Id,
-            "B",
-            null,
-            [new BoulderHoldInput(holds[1].Id, HoldType.Normal, HoldUsage.FootOnly)],
-            handsFollowFeet: true);
-
-        await using var check = h.CreateContext();
-        var saved = await check.Boulders
-            .Include(b => b.BoulderHolds)
-            .FirstAsync(b => b.Id == boulder.Id);
-
-        Assert.Equal(HoldUsage.HandAndFoot, Assert.Single(saved.BoulderHolds).Usage);
-    }
-
-    [Fact]
     public async Task ReviseBoulder_CoercesFootOnly_WhenHandsFollowFeet()
     {
         using var h = new WallTestHarness();
@@ -141,7 +117,7 @@ public class BoulderRuleTests
     }
 
     [Fact]
-    public async Task UpdateBoulder_ClearsFootColorRule_OnEmptyString()
+    public async Task ReviseBoulder_ClearsFootColorRule_OnEmptyString()
     {
         using var h = new WallTestHarness();
         var holds = await h.SeedWallAsync(holdCount: 1);
@@ -149,7 +125,7 @@ public class BoulderRuleTests
         var boulder = await h.BoulderService.CreateBoulderAsync(
             h.WallId, "B", null, [new BoulderHoldInput(holds[0].Id)], footColorOnly: "yellow");
 
-        await h.BoulderService.UpdateBoulderAsync(boulder.Id, "B", null, footColorOnly: string.Empty);
+        await h.BoulderService.ReviseBoulderAsync(boulder.Id, null, footColorOnly: string.Empty);
 
         await using var check = h.CreateContext();
         var saved = await check.Boulders.FirstAsync(b => b.Id == boulder.Id);
