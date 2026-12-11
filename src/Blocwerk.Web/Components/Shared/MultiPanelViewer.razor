@@ -10,7 +10,11 @@
 
 @if (_panel is null)
 {
-    <p class="empty-msg">No panels to show.</p>
+    @* Blank, not "no panels", while the first panel's holds are on their way (MultiPanelViewer.Opening.cs). *@
+    @if (!opening)
+    {
+        <p class="empty-msg">No panels to show.</p>
+    }
 }
 else
 {
@@ -306,15 +310,6 @@ else
     private string CloseUpUrl(WallPanelInfo panel) => panel.WithPhotoRevision(string.IsNullOrEmpty(ShareToken)
         ? $"/api/walls/{WallId}/panels/{panel.Id}/closeup"
         : $"/api/walls/{WallId}/panels/{panel.Id}/closeup?token={Uri.EscapeDataString(ShareToken)}");
-
-    protected override async Task OnInitializedAsync()
-    {
-        var live = LivePanels;
-        _panel = live.FirstOrDefault(p => p.Col == StartCol && p.Row == StartRow)
-                 ?? live.FirstOrDefault();
-        await LoadScanViewAsync();
-        UseHolds(_panel, _panel is null ? [] : await FetchHoldsAsync(_panel));
-    }
 
     private WallPanelInfo? Neighbour(int dCol, int dRow)
     {
