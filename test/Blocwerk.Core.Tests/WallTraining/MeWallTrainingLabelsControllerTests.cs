@@ -73,6 +73,28 @@ public sealed class MeWallTrainingLabelsControllerTests
     }
 
     [Fact]
+    public async Task AHoldTheLabelsCannotHold_Is400_AndAnAddReusingAnId400()
+    {
+        using var h = new WallTestHarness();
+        using var s = await TrainingScenario.SeedAsync(h);
+        var id = await s.DetectedAsync();
+        var draft = Answer<DeviceTrainingDraft>(await Controller(s).Draft(id, default));
+        var hold = draft.Holds[0];
+
+        var badEnum = hold with { Category = (HoldCategory)99 };
+        var longColour = hold with { Color = new string('r', TrainingDraftEdit.MaxColorLength + 1) };
+        var badGrip = hold with { HandType = (HoldHandType)99 };
+        foreach (var bad in new[] { badEnum, longColour, badGrip })
+        {
+            Assert.IsType<BadRequestObjectResult>(await Controller(s).SaveDraft(id, new(draft.Stamp, [], [bad], []), default));
+        }
+
+        var reused = Assert.IsType<BadRequestObjectResult>(await Controller(s).SaveDraft(id, new(draft.Stamp, [hold with { X = 0.9 }], [], []), default));
+        Assert.Equal(MeWallTrainingLabelsController.AddedIdTaken, Assert.IsType<ApiErrorResponse>(reused.Value).Message);
+        Assert.Equal(draft.Stamp, await s.StampAsync(id));
+    }
+
+    [Fact]
     public async Task ASaveOnAnOldStamp_Is409_AndNothingChanges()
     {
         using var h = new WallTestHarness();
@@ -130,6 +152,8 @@ public sealed class MeWallTrainingLabelsControllerTests
         Assert.IsType<NotFoundResult>(await Controller(s).Draft(id, default));
         Assert.IsType<NotFoundResult>(await Controller(s).SaveDraft(id, new(stamp, [], [], []), default));
         Assert.IsType<NotFoundResult>(await Controller(s).Check(id, default));
+        Assert.IsType<NotFoundResult>(await Controller(s).DetectAgain(id, default));
+        Assert.IsType<NotFoundResult>(await Controller(s).Confirm(id, new(stamp), default));
 
         await s.Access().SetEnabledAsync(s.Trainer.Id, false);
         s.ActAs(s.Trainer);

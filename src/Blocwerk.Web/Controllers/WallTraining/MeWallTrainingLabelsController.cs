@@ -17,8 +17,8 @@ namespace Blocwerk.Web.Controllers.WallTraining;
 /// <see cref="ITrainingDraftService"/> and <see cref="ITrainingBundleService"/> and so under the browser's rules.
 /// </summary>
 /// <remarks>
-/// A linked device key only, never cached. Another user's project, or one that is not a draft any more, is 404 on a
-/// save. A save from another page meanwhile is 409 <c>{ message }</c> (read the draft again); a refusal of the labels or
+/// A linked device key only, never cached. Another user's project is 404 on every route, and one that is not a draft
+/// any more is 404 on a save. A save from another page meanwhile is 409 <c>{ message }</c> (read the draft again); a refusal of the labels or
 /// of Confirm is 400 <c>{ message }</c>; switched off, 403.
 /// </remarks>
 [ApiController]
@@ -32,6 +32,9 @@ public sealed class MeWallTrainingLabelsController(
     ITrainingBundleService bundles,
     ILogger<MeWallTrainingLabelsController> logger) : ControllerBase
 {
+    /// <summary>The refusal of an added hold whose id a stored hold already has.</summary>
+    public const string AddedIdTaken = "A new hold has the id of a hold already labelled. Give it a new id.";
+
     /// <summary>The refusal of a save made on labels saved meanwhile from another page, as the web says it.</summary>
     public const string Stale = "The labels were saved meanwhile from another page. Load the newest labels first.";
 
@@ -65,6 +68,12 @@ public sealed class MeWallTrainingLabelsController(
                 }
 
                 var stored = draft.Labels.Holds.ToDictionary(h => h.Id);
+                if ((body.Added ?? []).Any(h => stored.ContainsKey(h.Id)))
+                {
+                    // An add would overwrite the stored hold and lose what the app does not carry (holes, stacking).
+                    return BadRequest(new ApiErrorResponse(AddedIdTaken));
+                }
+
                 var changes = new TrainingDraftChanges(
                     [.. (body.Added ?? []).Select(h => h.ToHold(projectId, null))],
                     [.. (body.Updated ?? []).Select(h => h.ToHold(projectId, stored.GetValueOrDefault(h.Id)))],
@@ -90,11 +99,20 @@ public sealed class MeWallTrainingLabelsController(
     [HttpPost("detect-again")]
     [DeviceKeyWriteRateLimit]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status409Conflict)]
     public Task<IActionResult> DetectAgain(Guid projectId, CancellationToken ct) => RunAsync(async () =>
-        await drafts.RetryDetectionAsync(projectId, ct)
+    {
+        if (await drafts.GetAsync(projectId, ct) is null)
+        {
+            return NotFound();
+        }
+
+        return await drafts.RetryDetectionAsync(projectId, ct)
             ? NoContent()
-            : Conflict(new ApiErrorResponse("Detection cannot be started again for this photo.")));
+            : Conflict(new ApiErrorResponse("Detection cannot be started again for this photo."));
+    });
 
     /// <summary>What Confirm would say now: its blocks, its warnings and the counts.</summary>
     [HttpGet("confirm-check")]
@@ -110,10 +128,13 @@ public sealed class MeWallTrainingLabelsController(
     [ProducesResponseType<DeviceTrainingConfirmed>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IActionResult> Confirm(Guid projectId, [FromBody] DeviceTrainingConfirm? body, CancellationToken ct) =>
         body?.Stamp is not { } stamp
             ? Task.FromResult<IActionResult>(BadRequest(new ApiErrorResponse("Send { stamp }.")))
-            : RunAsync(async () => Ok(new DeviceTrainingConfirmed(await bundles.ConfirmAsync(projectId, stamp, ct))));
+            : RunAsync(async () => await drafts.GetAsync(projectId, ct) is null
+                ? NotFound()
+                : Ok(new DeviceTrainingConfirmed(await bundles.ConfirmAsync(projectId, stamp, ct))));
 
     private IActionResult Saved(TrainingSaveResult result) => result.Outcome switch
     {
