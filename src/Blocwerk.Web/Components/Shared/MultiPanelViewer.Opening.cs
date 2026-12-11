@@ -80,6 +80,12 @@ public partial class MultiPanelViewer
         {
             return await FetchHoldsAsync(panel);
         }
+        catch (OperationCanceledException ex)
+        {
+            // A circuit closing mid-read ends up here; nothing is wrong.
+            Logger.LogDebug(ex, "Reading the holds of panel {PanelId} was cancelled", panel.Id);
+            return [];
+        }
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Could not read the holds of panel {PanelId}", panel.Id);

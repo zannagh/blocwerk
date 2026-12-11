@@ -104,7 +104,7 @@ public class ReplacedSameHoldUndoTests
         Assert.Contains("already carried onto that detection", refused.Message);
     }
 
-    private static async Task<(Core.Refresh.WallRefreshView View, Guid Card, Guid Detection)> ReplacedCardAsync(WallTestHarness h, RefreshScenario s)
+    internal static async Task<(Core.Refresh.WallRefreshView View, Guid Card, Guid Detection)> ReplacedCardAsync(WallTestHarness h, RefreshScenario s)
     {
         var probe = new ScriptedPresenceProbe();
         await WallRefreshNotFoundTests.ArrangeAsync(h, s, probe, targetDetected: true);

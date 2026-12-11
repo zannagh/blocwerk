@@ -31,7 +31,8 @@ internal sealed class CircuitCacheFixture : IAsyncDisposable
         Harness = new WallTestHarness(postgres);
         var connectionString = Harness.DbContextFactory.ConnectionString;
         Feed = new WallFeed(() => TestDb.Create(connectionString), NullLogger<WallFeed>.Instance);
-        Hub = new WallFeedHub(Feed, Signal, () => TestDb.Create(connectionString), NullLogger<WallFeedHub>.Instance);
+        HubFeed = new PausableWallFeed(Feed);
+        Hub = new WallFeedHub(HubFeed, Signal, () => TestDb.Create(connectionString), NullLogger<WallFeedHub>.Instance);
         Viewers = viewers?.Invoke(Harness) ?? Fake;
         Link = new WallFeedLink(wrapHub?.Invoke(Hub) ?? Hub, Feed, Viewers, NullLogger<WallFeedLink>.Instance);
         Cache = new WallCacheState(Harness.WallService, Harness.BoulderService, Commits, Link, NullLogger<WallCacheState>.Instance);
@@ -47,6 +48,9 @@ internal sealed class CircuitCacheFixture : IAsyncDisposable
     public FeedCommits Commits { get; } = new(NullLogger<FeedCommits>.Instance);
 
     public WallFeed Feed { get; }
+
+    /// <summary>Gets the feed as the hub reads it, so a test can hold its reads back.</summary>
+    public PausableWallFeed HubFeed { get; }
 
     public WallFeedHub Hub { get; }
 
@@ -132,11 +136,21 @@ internal sealed class CircuitCacheFixture : IAsyncDisposable
     }
 
     /// <summary>
-    /// Delivers a row no cache holds and waits for it. A wall subscribed before the hub's loop first ran is read whenever
-    /// that loop gets a thread; after this the hub reads the wall again only on a wake (or its 30 s safety poll), so a row
-    /// committed without a wake reaches the circuit when the test wakes the hub, not in the middle of a reload.
+    /// Completes once the circuit received (and applied to its cache) the row of this entity. Call it before the row can
+    /// be delivered.
     /// </summary>
-    public Task SettleAsync() => DeliverAsync(Row(FeedKinds.CommentAdded, audience: FeedAudience.Members));
+    public Task DeliveryOfAsync(Guid entityId, double seconds = 30)
+    {
+        var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Cache.FeedDelivered += d =>
+        {
+            if (d.Events.Any(e => e.EntityId == entityId))
+            {
+                delivered.TrySetResult();
+            }
+        };
+        return delivered.Task.WaitAsync(TimeSpan.FromSeconds(seconds));
+    }
 
     public static async Task WaitUntilAsync(Func<bool> condition, double seconds = 10)
     {
