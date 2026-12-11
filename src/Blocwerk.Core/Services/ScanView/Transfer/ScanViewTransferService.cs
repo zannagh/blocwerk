@@ -66,7 +66,7 @@ public sealed class ScanViewTransferService(
             return report;
         }
 
-        var writer = new ScanViewImportWriter(files) { BeforeCommit = BeforeCommit, DuringCommit = DuringCommit };
+        var writer = new ScanViewImportWriter(files, logger) { BeforeCommit = BeforeCommit, DuringCommit = DuringCommit };
         try
         {
             var written = await writer.WriteAsync(db, package, archive, adds, replaced, ct);
