@@ -7,14 +7,15 @@ namespace Blocwerk.Core.Assets.Manifest;
 
 /// <summary>
 /// The audience classes a manifest is built and cached for (design §6.4). Each class lists only what every caller in it
-/// may fetch through the <c>/a/</c> routes (<see cref="AssetAccessGate"/>), so the classes differ only in video
-/// thumbnails, the one kind whose grant depends on the caller.
+/// may fetch through the <c>/a/</c> routes (<see cref="AssetAccessGate"/>), so the classes differ only in the kinds
+/// whose grant depends on the caller: video thumbnails and the scan mesh.
 /// </summary>
 public enum ManifestAudience
 {
     /// <summary>
-    /// A signed-in member, setters and admins included: everything, draft boulders' thumbnails too. Members see drafts
-    /// (the boulder lists flag them for every member), so no separate setters class is needed for assets.
+    /// A signed-in member who is not a read-only guest, setters and admins included: everything, draft boulders'
+    /// thumbnails and the scan mesh too. Members see drafts (the boulder lists flag them for every member), so no
+    /// separate setters class is needed for assets.
     /// </summary>
     Member,
 
@@ -26,4 +27,7 @@ public enum ManifestAudience
     /// shared by every identity on it, so the cache holds only what the anonymous tablet itself may fetch.
     /// </summary>
     Kiosk,
+
+    /// <summary>A read-only guest of the wall: a member's list without the scan mesh, which guests may not see.</summary>
+    Guest,
 }

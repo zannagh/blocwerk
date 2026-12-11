@@ -16,7 +16,7 @@ public static class ManifestTiers
     public const string Lazy = "lazy";
 
     /// <summary>
-    /// The 3D data: textures, masks and splats. Cached by default like the rest; the one tier a user may opt out of, so a
+    /// The 3D data: textures, masks, splats and the scan mesh. Cached by default like the rest; the one tier a user may opt out of, so a
     /// client honours the opt-out by skipping this tier and nothing else. Of the splat levels a device keeps the one it
     /// renders (by <see cref="ManifestAsset.Splats"/>).
     /// </summary>

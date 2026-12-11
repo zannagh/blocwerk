@@ -13,5 +13,11 @@ public static class ManifestAssetKinds
     public const string Texture = "texture";
     public const string Mask = "mask";
     public const string Splat = "splat";
+
+    /// <summary>A piece of the wall's scan mesh. Listed for members only, never for read-only guests.</summary>
+    public const string MeshChunk = "meshChunk";
+
+    /// <summary>The scan mesh's one texture, listed with its pieces.</summary>
+    public const string MeshTexture = "meshTexture";
     public const string VideoThumbnail = "videoThumb";
 }

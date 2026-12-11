@@ -6,16 +6,20 @@ using Blocwerk.Core.Assets;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Feed;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Services.ScanView.Transfer;
 
 /// <summary>
 /// Writes the zooms and mesh an import adds: every file into the capture store first, then all rows in one transaction,
 /// with the package's ids. When anything fails, the files it stored are deleted again, so a failed import leaves neither
-/// a row nor a file and can simply be sent again.
+/// a row nor a file and can simply be sent again. An added mesh is the wall's live mesh at once, so the import writes
+/// <c>wall.manifest</c> with its rows: a cached manifest listing the previous mesh (no longer served) is rebuilt.
 /// </summary>
-internal sealed class ScanViewImportWriter(ICaptureFileStore files)
+internal sealed class ScanViewImportWriter(ICaptureFileStore files, ILogger logger)
 {
     private readonly List<string> written = [];
 
@@ -56,6 +60,12 @@ internal sealed class ScanViewImportWriter(ICaptureFileStore files)
             await db.SaveChangesAsync(ct);
             db.AddRange(rows);
             await db.SaveChangesAsync(ct);
+            if (package.Mesh is { } mesh && adds.Contains(mesh.Id))
+            {
+                await FeedBulkWrite.AppendAsync(
+                    db, "scan-view-import", [FeedBulkRows.Manifest(package.WallId, FeedAudience.Wall, FeedBulkWrite.Actor(db))], logger);
+            }
+
             if (BeforeCommit is { } hook)
             {
                 await hook();
