@@ -579,6 +579,36 @@
         },
         "type": "object"
       },
+      "DemoWallResponse": {
+        "description": "The instance's demo wall, for reading it without an account (`GET /api/v1/demo`).",
+        "properties": {
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "readToken": {
+            "description": "Its share token: send it as `?token=` on the wall's document, asset, manifest and feed routes, with no\ncredential. Read it again rather than keeping it forever: the server can replace it.",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "When the wall last changed, as far as the server's feed knows; else when it was made.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "wallId": {
+            "description": "The demo wall.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "wallId",
+          "name",
+          "readToken",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
       "DeviceBoulderActionRequests": {
         "description": "The bodies of the companion app's boulder actions.",
         "properties": {
@@ -6334,6 +6364,36 @@
         "summary": "The clip's poster frame.",
         "tags": [
           "DeviceBetaVideoPlayback"
+        ]
+      }
+    },
+    "/api/v1/demo": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoWallResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The demo wall, or 404 when this server has none.",
+        "tags": [
+          "Demo"
         ]
       }
     },
@@ -18943,6 +19003,9 @@
     },
     {
       "name": "ChangeJournalAdmin"
+    },
+    {
+      "name": "Demo"
     },
     {
       "name": "DeviceBetaVideoPlayback"

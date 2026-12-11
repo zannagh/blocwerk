@@ -13,6 +13,7 @@ public static class DeviceKeySyncRateLimit
     public static IServiceCollection AddDeviceKeySyncRateLimit(this IServiceCollection services) =>
         services
             .AddSingleton(_ => new DeviceKeySyncRateLimiter())
+            .AddSingleton(_ => new AnonymousReadRateLimiter())
             .AddSingleton(_ => new DeviceKeyWriteRateLimiter())
             .AddSingleton(_ => new DeviceKeyWallCreateRateLimiter());
 
@@ -20,4 +21,9 @@ public static class DeviceKeySyncRateLimit
     public static RouteHandlerBuilder RequireDeviceKeySyncRateLimit(this RouteHandlerBuilder route) =>
         route.AddEndpointFilter((context, next) =>
             context.HttpContext.RequestServices.GetRequiredService<DeviceKeySyncRateLimiter>().InvokeAsync(context, next));
+
+    /// <summary>Counts a caller without a credential (a share-token reader) per address (<see cref="AnonymousReadRateLimiter"/>).</summary>
+    public static RouteHandlerBuilder RequireAnonymousReadRateLimit(this RouteHandlerBuilder route) =>
+        route.AddEndpointFilter((context, next) =>
+            context.HttpContext.RequestServices.GetRequiredService<AnonymousReadRateLimiter>().InvokeAsync(context, next));
 }

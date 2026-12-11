@@ -147,6 +147,9 @@ services:
       BLOCWERK__AUTH__APIKEYLOGIN__ALLOWEDUSERIDS__0: ${APIKEYLOGIN_USER_ID:-}
       # Accounts no other user sees: comma-separated user ids (docs/hidden-accounts.md). Empty = nobody.
       BLOCWERK__HIDDENUSERIDS: ${HIDDEN_USER_IDS:-}
+      # The demo wall anyone may read without an account (GET /api/v1/demo, docs/companion-api.md): its wall id.
+      # Empty = no demo.
+      BLOCWERK__DEMOWALLID: ${DEMO_WALL_ID:-}
       # TopLogger import: off | on | listed (only the comma-separated user ids in TOPLOGGER_USERS). docs/toplogger.md.
       TOPLOGGER__MODE: ${TOPLOGGER_MODE:-off}
       TOPLOGGER__USERS: ${TOPLOGGER_USERS:-}

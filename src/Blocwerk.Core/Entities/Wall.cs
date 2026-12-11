@@ -114,6 +114,14 @@ public class Wall
     public bool ShowScanViewOnKiosk { get; set; }
 
     /// <summary>
+    /// True for the instance's demo wall: an anonymised wall anyone may read through its share token, which
+    /// <c>GET /api/v1/demo</c> hands out. <b>Default false.</b> Nobody can join it, invite to it, make visitor links
+    /// for it, pair a kiosk with it, make a wall API key for it or give it a 3D runner (<c>DemoWallGuard</c>), so nothing but the app admin's
+    /// refresh writes to it. Set only by the server, never through a wall setting.
+    /// </summary>
+    public bool IsDemo { get; set; }
+
+    /// <summary>
     /// The <see cref="CurrentGeneration"/> at which an editor declared cross-panel hold linking done,
     /// which hides the "link holds across panels" callout on the wall page. Null means never declared.
     /// </summary>

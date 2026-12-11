@@ -57,6 +57,7 @@ blocwerk:env:prod:BLOCWERK__SERVER__TRUSTEDPROXIES__0
 blocwerk:env:prod:BLOCWERK__AUTH__APIKEYLOGIN__ENABLED
 blocwerk:env:prod:BLOCWERK__AUTH__APIKEYLOGIN__ALLOWEDUSERIDS__0
 blocwerk:env:prod:BLOCWERK__HIDDENUSERIDS
+blocwerk:env:prod:BLOCWERK__DEMOWALLID
 blocwerk:env:prod:TOPLOGGER__MODE
 blocwerk:env:prod:TOPLOGGER__USERS
 blocwerk:env:prod:HOLDDETECTION__REDETECT__ENABLED

@@ -44,11 +44,13 @@ public static class AssetEndpoints
         app.MapMethods(Route, Verbs, HandleAsync)
             .RequireAuthorization(BlocwerkPolicies.WallSync)
             .DenyApiKeyPrincipalsExceptDevices()
-            .RequireDeviceKeySyncRateLimit();
+            .RequireDeviceKeySyncRateLimit()
+            .RequireAnonymousReadRateLimit();
         app.MapMethods(VariantRoute, Verbs, HandleVariantAsync)
             .RequireAuthorization(BlocwerkPolicies.WallSync)
             .DenyApiKeyPrincipalsExceptDevices()
-            .RequireDeviceKeySyncRateLimit();
+            .RequireDeviceKeySyncRateLimit()
+            .RequireAnonymousReadRateLimit();
     }
 
     internal static async Task<IResult> HandleAsync(

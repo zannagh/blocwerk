@@ -51,6 +51,17 @@ Its entries count in no number another person sees:
 
 The account's own view of these numbers includes its own entries.
 
+## App Review account
+
+Apple asks for a demo account when an app has account features. Use a hidden account for it, on a small wall of its own:
+
+1. Create the account with a username and password (`/signup`), and leave its second factor off so the reviewer can sign in on the app's password sign-in.
+2. Create a small review wall with it, with a few boulders. Never use the demo wall: that one has no members and can't be joined.
+3. Put the account's id in `BLOCWERK__HIDDENUSERIDS` and restart. Nobody else sees it, its ticks or its wall's membership.
+4. Enter the username and password only in App Store Connect.
+
+The demo wall needs no account at all: see *Demo wall* in [companion-api.md](companion-api.md).
+
 ## For developers
 
 A named EF query filter (`HiddenAccounts`) on attempts, comments, beta videos, ratings, grade proposals, setter credits, sessions and activity entries leaves the rows out for every viewer but their author, so a new list or count over these tables is covered without doing anything. Two things need care:

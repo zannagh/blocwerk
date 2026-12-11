@@ -42,11 +42,13 @@ public static class DocumentEndpoints
         app.MapMethods(Route, Verbs, HandleAsync)
             .RequireAuthorization(BlocwerkPolicies.WallSync)
             .DenyApiKeyPrincipalsExceptDevices()
-            .RequireDeviceKeySyncRateLimit();
+            .RequireDeviceKeySyncRateLimit()
+            .RequireAnonymousReadRateLimit();
         app.MapGet(IndexRoute, DataDocumentEndpoints.HandleIndexAsync)
             .RequireAuthorization(BlocwerkPolicies.WallSync)
             .DenyApiKeyPrincipalsExceptDevices()
-            .RequireDeviceKeySyncRateLimit();
+            .RequireDeviceKeySyncRateLimit()
+            .RequireAnonymousReadRateLimit();
     }
 
     internal static async Task<IResult> HandleAsync(

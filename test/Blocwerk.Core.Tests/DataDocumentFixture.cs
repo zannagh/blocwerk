@@ -67,6 +67,9 @@ internal sealed class DataDocumentFixture : IDisposable
     /// <summary>Gets or sets the device keys' sync limit the routes use (the production default unless a test sets one).</summary>
     public DeviceKeySyncRateLimiter SyncLimiter { get; set; } = new();
 
+    /// <summary>Gets or sets the share-token readers' per-address limit the routes use (the production default unless a test sets one).</summary>
+    public AnonymousReadRateLimiter AnonymousLimiter { get; set; } = new();
+
     public ICurrentUserService CurrentUser { get; }
 
     public Guid KioskKeyId { get; } = Guid.NewGuid();
@@ -209,6 +212,7 @@ internal sealed class DataDocumentFixture : IDisposable
     {
         (app as IDisposable)?.Dispose();
         SyncLimiter.Dispose();
+        AnonymousLimiter.Dispose();
         Harness.Dispose();
     }
 
@@ -265,6 +269,7 @@ internal sealed class DataDocumentFixture : IDisposable
         builder.Services.AddSingleton(KioskKeys);
         builder.Services.AddSingleton(DeviceKeys);
         builder.Services.AddSingleton(SyncLimiter);
+        builder.Services.AddSingleton(AnonymousLimiter);
         builder.Services.AddSingleton(_ => Service());
         builder.Services.AddSingleton(_ => new View3DDocumentService(
             Harness.DbContextFactory, CurrentUser, Substitute.For<IWall3DViewService>(), new View3DDocumentStore(), TimeProvider.System,

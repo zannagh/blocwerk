@@ -3006,6 +3006,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsDemo")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("JoinToken")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");

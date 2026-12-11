@@ -962,6 +962,7 @@ public partial class WallService : IWallService
             // Owner-aware admin check: a bare-owner (no explicit Admin member row) counts as admin,
             // matching the client _isAdmin gate. Everyone else is rejected exactly as before.
             await WallAdminGuard.EnsureWallAdminAsync(db, wallId, user.Id, CancellationToken.None);
+            await Access.DemoWallGuard.EnsureNotDemoAsync(db, wallId, CancellationToken.None);
 
             var wall = await db.Walls
                            .Include(w => w.Members)
@@ -1023,6 +1024,7 @@ public partial class WallService : IWallService
 
             // A guest must not hand the invite on: whoever opens it joins as a full member.
             await Access.GuestAccess.EnsureNotGuestAsync(db, wallId, user.Id);
+            await Access.DemoWallGuard.EnsureNotDemoAsync(db, wallId, CancellationToken.None);
 
             // Non-destructive: reuse an existing link so members do not silently invalidate one
             // another's invites. Only mint (and save) when the wall has never had a token. The public share token is
@@ -1052,7 +1054,7 @@ public partial class WallService : IWallService
 
         // The token is the authority, as in JoinWallAsync; only the slim row, for the signed-out Join page.
         return await db.Walls.IgnoreQueryFilters().AsNoTracking()
-            .Where(w => w.JoinToken != null && w.JoinToken == joinToken)
+            .Where(w => w.JoinToken != null && w.JoinToken == joinToken && !w.IsDemo)
             .WithoutPhotos()
             .FirstOrDefaultAsync();
     }
@@ -1072,7 +1074,8 @@ public partial class WallService : IWallService
             // enrolled into a wall they never chose.
             KioskGuard.EnsureNotKiosk(_kioskContext, db, "Joining a wall from a share link");
 
-            var wall = await db.Walls.FirstOrDefaultAsync(w => w.JoinToken != null && w.JoinToken == joinToken);
+            // The demo wall has no members by design (DemoWallGuard): its token, if one was ever made, joins nobody.
+            var wall = await db.Walls.FirstOrDefaultAsync(w => w.JoinToken != null && w.JoinToken == joinToken && !w.IsDemo);
             if (wall == null)
             {
                 _logger.LogWarning("Invalid invite token used to join by {UserId}", user.Id);

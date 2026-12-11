@@ -84,6 +84,12 @@ public class BlocwerkSettings
     public Access.HiddenAccountList HiddenAccounts { get; private set; } = Access.HiddenAccountList.None;
 
     /// <summary>
+    /// The demo wall anyone may read without an account (<c>Blocwerk:DemoWallId</c>, env <c>BLOCWERK__DEMOWALLID</c>);
+    /// null for none. See <see cref="Access.DemoWallSetting"/>.
+    /// </summary>
+    public Guid? DemoWallId { get; private set; }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="BlocwerkSettings"/> class.
     /// </summary>
     [System.Text.Json.Serialization.JsonConstructor]
@@ -118,6 +124,10 @@ public class BlocwerkSettings
         HiddenAccounts = new Access.HiddenAccountList(
             section[Access.HiddenAccountList.Key]
             ?? Environment.GetEnvironmentVariable(Access.HiddenAccountList.EnvironmentVariable));
+
+        DemoWallId = Access.DemoWallSetting.Parse(
+            section[Access.DemoWallSetting.Key]
+            ?? Environment.GetEnvironmentVariable(Access.DemoWallSetting.EnvironmentVariable));
 
         Server = new ServerSettings
         {

@@ -43,6 +43,7 @@ public sealed partial class GpuRunnerService(
         var (db, userId) = await OpenForWallAdminAsync(wallId);
         await using (db)
         {
+            await Access.DemoWallGuard.EnsureNotDemoAsync(db, wallId, CancellationToken.None);
             var max = queue.Options.MaxRunnersPerUser;
             if (await db.GpuRunners.CountAsync(r => r.OwnerUserId == userId && r.RevokedAt == null) >= max)
             {
@@ -55,7 +56,7 @@ public sealed partial class GpuRunnerService(
             db.GpuRunners.Add(runner);
 
             // Serves this wall and every wall the creator owns (they can narrow it down afterwards).
-            var owned = await db.Walls.IgnoreQueryFilters().Where(w => w.OwnerId == userId).Select(w => w.Id).ToListAsync();
+            var owned = await db.Walls.IgnoreQueryFilters().Where(w => w.OwnerId == userId && !w.IsDemo).Select(w => w.Id).ToListAsync();
             foreach (var id in owned.Append(wallId).Distinct())
             {
                 db.GpuRunnerWalls.Add(new GpuRunnerWall { RunnerId = runner.Id, WallId = id });
@@ -103,6 +104,11 @@ public sealed partial class GpuRunnerService(
         await using (db)
         {
             await WallAdminGuard.EnsureWallAdminAsync(db, wallId, userId, CancellationToken.None);
+            if (serves)
+            {
+                await Access.DemoWallGuard.EnsureNotDemoAsync(db, wallId, CancellationToken.None);
+            }
+
             var row = await db.GpuRunnerWalls.FirstOrDefaultAsync(rw => rw.RunnerId == runner.Id && rw.WallId == wallId);
             if (serves && row is null)
             {

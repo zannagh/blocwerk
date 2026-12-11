@@ -124,6 +124,20 @@ The app can also sign in with the account's login username (or its confirmed e-m
 - **Turning it off.** `DeviceSignIn:PasswordEnabled` (env `DEVICESIGNIN__PASSWORDENABLED`), on by default. Off, the route answers a bare 404 whatever the body (checked before the body is read), and the app offers the browser link and Sign in with Apple only. The web form is not affected.
 - **Account security stays on the web.** A key from this route is a device key like any other: it cannot change the password, two-factor, linked accounts or keys (*Sign-in and security* below).
 
+## Demo wall (no account)
+
+An app with no account, signed out or not yet on any wall, finds the instance's demo wall here and reads it like any share link: no key, no cookie.
+
+| Route | Who | Answer |
+| --- | --- | --- |
+| `GET /api/v1/demo` | anyone, no credential | `{ wallId, name, readToken, updatedAt }`; 404 when the server has no demo |
+
+- **Reading it.** Send `readToken` as `?token=` on `/api/walls/{wallId}/docs`, `/d/{kind}/{sha}`, `/a/{sha}`, `/manifest`, `/changes` and `/feed/stream`. The reader is an outsider, as with any share link: published boulders only, no ticks, ratings or comments of anybody, no "mine" marks.
+- **Writing.** Nothing. The token opens no write route, and the demo wall can't be joined: it has no members, no invite link, no visitor links, no kiosk and no 3D runner. `invite-link`, `rotate` and `visit-links` answer 404 as on any wall one is not on, and an old invite token answers 404 on `join`; the server refuses the same actions on the web too.
+- **Which wall.** The server's `BLOCWERK__DEMOWALLID` (Helm `web.env.BLOCWERK__DEMOWALLID`, compose `DEMO_WALL_ID`) names it, and the route answers only while that wall is marked as a demo wall. Empty means no demo.
+- **Keeping it.** Ask again on each start and on a pull to refresh rather than storing `readToken` for good: the server may replace it. `updatedAt` is the wall's last change the feed knows of (else when it was made). Cache the documents and assets by their sha as usual; the demo then also works offline once opened.
+- **Limits.** `GET /api/v1/demo` allows 30 requests a minute per address (an IPv6 caller per /64), then 429 with `Retry-After`; it is never cached (`no-store`). See *Rules* for the document and image reads.
+
 ## Walls: members, links, joining
 
 **Device key only**, `no-store`. The two reads take the feed's rate limit and the four `POST` routes the per-key write limit. These are the web wall page's member list and buttons, through the same service calls and so under the same rules.
@@ -543,6 +557,6 @@ The rule exists so that a leaked key can never become a permanent takeover: a ne
 - **Who gets in.** The `/api/v1/me` write routes use the `DeviceApiKey` policy and answer any other caller 404. The sync routes use the `WallSync` policy and the `DenyApiKeyPrincipalsExceptDevices()` filter. Both admit a device key and refuse every other key with the same bare 404 as before: a plain personal key, a wall key, a kiosk key or an installation key. The `/api/v1/me` routes (walls, changes, mine) use the `DeviceApiKey` policy, so a browser cookie does not work there either.
 - **What it sees.** The grant is unchanged. `FeedAccessGate`, `DocumentAudienceGate`, `AssetAccessGate` and `MineAccessGate` decide for the key's owner exactly as for that owner's cookie: the walls they belong to, their role's audiences (drafts only for setters), a share token as in the browser. A wall they cannot see answers 403 on the document and feed routes and 404 on the image and manifest routes.
 - **Kiosk and visitor links.** These are unchanged. Both are cookie sessions, and a request authenticated by a key is never a kiosk.
-- **Rate limits.** The feed's per-address token bucket covers the wall catch-up, the stream and the three `/api/v1/me` routes, whoever the caller is. The boulder log counts in the device key's own sync bucket. As before, the document, image and manifest routes have no limiter for anyone.
+- **Rate limits.** The feed's per-address token bucket covers the wall catch-up, the stream and the three `/api/v1/me` routes, whoever the caller is. The boulder log counts in the device key's own sync bucket. A caller with no credential (a share-token reader, the demo's included) counts in a per-address bucket on `/docs`, `/d/` and `/a/` (2000 at once, then 10 a second; 429 with `Retry-After: 1` beyond it). A signed-in person, a kiosk tablet and a visitor are not counted there.
 - **Revocation.** A revoked key is refused on its next request. An open stream ends within its 5-minute lifetime, and the reconnect is refused.
 - **Never open to a device key.** `/api/offline/*`, Blazor pages, the browser's gallery byte route (`/media/…`; the app reads gallery images as `/a/{sha}`), the panel and photo routes (the panel update and look-over routes of *Wall update* above excepted), 3D geometry, `/api/beta-videos/*` (the app has its `/api/v1` aliases), and the other `/api/me/*` routes.
