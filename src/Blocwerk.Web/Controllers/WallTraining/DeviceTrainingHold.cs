@@ -1,0 +1,73 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Text.Json.Serialization;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.WallTraining;
+
+namespace Blocwerk.Web.Controllers.WallTraining;
+
+/// <summary>
+/// One labelled hold of a training photo, as the app edits it: where and how big, its outline, colour, hand or foot,
+/// material and grip, kickboard and name. <see cref="Detected"/> and <see cref="VolumeHint"/> are read only.
+/// </summary>
+/// <param name="Id">The hold; the app's own new id for an added one.</param>
+/// <param name="X">Centre across the photo, 0..1.</param>
+/// <param name="Y">Centre down the photo, 0..1.</param>
+/// <param name="Radius">Radius in photo widths.</param>
+/// <param name="Shape">The outline as offsets from the centre; null for a circle.</param>
+/// <param name="Color">The colour key; null when not set.</param>
+/// <param name="Category"><c>Hand</c> or <c>Foot</c>.</param>
+/// <param name="Material">The material, when set.</param>
+/// <param name="HandType">The grip, when set.</param>
+/// <param name="OnKickboard">On the kickboard.</param>
+/// <param name="Name">Its name, when set.</param>
+/// <param name="Detected">The detector proposed it (a person did not add it).</param>
+/// <param name="VolumeHint">The detector called it a volume.</param>
+public sealed record DeviceTrainingHold(
+    Guid Id,
+    double X,
+    double Y,
+    double Radius,
+    List<ShapePoint>? Shape,
+    string? Color,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<HoldCategory>))] HoldCategory Category,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<HoldMaterial>))] HoldMaterial? Material,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<HoldHandType>))] HoldHandType? HandType,
+    bool OnKickboard,
+    string? Name,
+    bool Detected = false,
+    bool VolumeHint = false)
+{
+    /// <summary>The stored label, as the app reads it.</summary>
+    public static DeviceTrainingHold From(TrainingHold h) => new(
+        h.Id, h.X, h.Y, h.Radius, h.Shape, h.Color, h.Category, h.Material, h.HandType, h.OnKickboard, h.Name, h.Confidence > 0, h.VolumeHint);
+
+    /// <summary>
+    /// The hold the web editor would save: the stored label (<paramref name="stored"/>, null for an added hold) with what
+    /// the app edits laid over it, so what the app does not carry (holes, stacking) stays. A changed outline drops the
+    /// spline points it was drawn from, which no longer match it.
+    /// </summary>
+    public Hold ToHold(Guid projectId, TrainingHold? stored)
+    {
+        var hold = stored is null ? new Hold { Id = Id, WallId = projectId } : TrainingHoldMapper.ToHold(stored, projectId);
+        var reshaped = stored is not null && !SameShape(stored.Shape, Shape);
+        hold.X = X;
+        hold.Y = Y;
+        hold.Radius = Radius;
+        hold.ShapePoints = Shape?.Select(p => new ShapePoint { Dx = p.Dx, Dy = p.Dy }).ToList();
+        hold.ShapeControlPoints = reshaped ? null : hold.ShapeControlPoints;
+        hold.Color = Color;
+        hold.Category = Category;
+        hold.Material = Material;
+        hold.HandType = HandType;
+        hold.IsOnKickboard = OnKickboard;
+        hold.Name = Name;
+        return hold;
+    }
+
+    private static bool SameShape(List<ShapePoint>? a, List<ShapePoint>? b) =>
+        (a is null && b is null)
+        || (a is not null && b is not null && a.Count == b.Count && a.Zip(b).All(p => p.First.Dx == p.Second.Dx && p.First.Dy == p.Second.Dy));
+}

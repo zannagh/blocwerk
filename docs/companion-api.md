@@ -332,6 +332,12 @@ The web's Wall Training pages (`/wall-training`, [wall-training.md](wall-trainin
 | `GET …/projects/{id}/versions` | none | `[{ id, version, confirmedAt, approved, rejected, withdrawn }]` |
 | `POST …/projects/{id}/edit-again` | none | the project, a new draft; 409 when there is nothing confirmed to edit |
 | `POST …/projects/{id}/withdraw` | none | the project, withdrawn for good |
+| `GET …/projects/{id}/draft` | none | `{ stamp, detection, detectionError, editable, canRetry, unchecked: [holdId], wholeImageChecked, holds: [{ id, x, y, radius, shape, color, category, material, handType, onKickboard, name, detected, volumeHint }], areas: [{ id, kind, reason, points: [{ x, y }], needsCheck }] }` |
+| `PUT …/projects/{id}/draft` | `{ stamp, added, updated, deleted }` | `{ stamp }`; 409 `{ message }` when saved meanwhile from another page (read the draft again); 400 `{ message }` for a shape that cannot be saved. A changed hold keeps what the app does not carry (holes, stacking); a changed outline drops the spline points it was drawn from |
+| `PUT …/projects/{id}/areas` | `{ stamp, areas, wholeImageChecked }` | `{ stamp }`; replaces the areas; 409 when saved meanwhile |
+| `POST …/projects/{id}/detect-again` | none | 204; 409 `{ message }` when it cannot start again (three tries in all) |
+| `GET …/projects/{id}/confirm-check` | none | `{ blocks, warnings, holds, checkedHolds, rejected, canConfirm }` |
+| `POST …/projects/{id}/confirm` | `{ stamp }` | `{ version }`; 400 `{ message }` with the first block |
 
 `state` is `Draft`, `Confirmed` or `Withdrawn`; `detection` `Pending`, `Running`, `Done` or `Failed`; `source` `NotStated`, `OwnPhoto`, `Permission`, `OpenLicence` or `Other`. A browser signed in with an API key and every key that is not a device key still get nothing.
 
