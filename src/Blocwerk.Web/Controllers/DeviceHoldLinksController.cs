@@ -44,9 +44,9 @@ public sealed class DeviceHoldLinksController(
     /// <summary>The service's refusals of a pair that cannot be linked, answered as 400.</summary>
     private static readonly HashSet<string> BadPair =
     [
-        "A hold cannot be linked to itself.",
-        "Both holds must exist on this wall.",
-        "Linked holds must sit on two different panels.",
+        WallPanelService.LinkSelfMessage,
+        WallPanelService.LinkHoldMissingMessage,
+        WallPanelService.LinkSamePanelMessage,
     ];
 
     /// <summary>
@@ -128,9 +128,10 @@ public sealed class DeviceHoldLinksController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetWinner(Guid wallId, [FromBody] DeviceLinkedHoldWinnerRequest? body, CancellationToken ct)
     {
-        if (body is null)
+        // A body without "panel" (an empty one, a misspelled key) must not reset the setting by accident.
+        if (body is not { HasPanel: true })
         {
-            return BadRequest(new ApiErrorResponse("Send { panel: { col, row } } or { panel: null }."));
+            return BadRequest(new ApiErrorResponse(DeviceLinkedHoldWinnerRequest.Shape));
         }
 
         if (DeviceWallRefusal.UnlessAdmin(await CallerAsync(wallId, ct)) is { } refused)

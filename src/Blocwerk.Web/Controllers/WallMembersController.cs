@@ -93,16 +93,15 @@ public sealed class WallMembersController : ControllerBase
             return NotFound();
         }
 
-        var links = await panels.GetHoldLinksAsync(wallId);
         if (!caller.CanEditHolds)
         {
             // The pairs are what every member needs to count a boulder's holds as the web does; the reminder's numbers
             // stay with the admins and moderators who link holds.
+            var links = await panels.GetHoldLinksAsync(wallId);
             return Ok(new WallHoldLinksResponse(null, null, null, WallHoldLinkCount.Pairs(links)));
         }
 
-        var finalized = await WallHoldLinkCount.FinalizedAsync(contexts, wallId, ct);
-        return Ok(await WallHoldLinkCount.CountAsync(panels, wallId, finalized, links));
+        return Ok(await WallHoldLinkCount.ReadAsync(panels, contexts, wallId, ct));
     }
 
     /// <summary>Removes a member, as the members list's Remove does. Wall admins; never the owner, never oneself.</summary>

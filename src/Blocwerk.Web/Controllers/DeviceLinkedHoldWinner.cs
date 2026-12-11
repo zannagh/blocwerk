@@ -5,17 +5,6 @@ using Blocwerk.Core.Services;
 
 namespace Blocwerk.Web.Controllers;
 
-/// <summary>A panel cell of the wall's grid.</summary>
-/// <param name="Col">The grid column.</param>
-/// <param name="Row">The grid row.</param>
-public sealed record DevicePanelCell(int Col, int Row);
-
-/// <summary>A live panel that can win for linked holds.</summary>
-/// <param name="Col">The grid column.</param>
-/// <param name="Row">The grid row.</param>
-/// <param name="Number">The panel's number as the wall page counts panels (row, then column), from 1.</param>
-public sealed record DeviceLinkedHoldPanel(int Col, int Row, int Number);
-
 /// <summary>
 /// Answer of <c>GET /api/v1/walls/{wallId}/linked-hold-winner</c>: the "Panel that wins for linked holds" setting, as
 /// the wall settings page shows it.
@@ -36,7 +25,3 @@ public sealed record DeviceLinkedHoldWinner(
 
     private static DevicePanelCell? Cell((int Col, int Row)? cell) => cell is { } c ? new DevicePanelCell(c.Col, c.Row) : null;
 }
-
-/// <summary>Body of <c>PUT /api/v1/walls/{wallId}/linked-hold-winner</c>.</summary>
-/// <param name="Panel">The cell of a live panel, or null to go back to the default.</param>
-public sealed record DeviceLinkedHoldWinnerRequest(DevicePanelCell? Panel);

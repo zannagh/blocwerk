@@ -7,7 +7,3 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="HoldAId">A live hold of one panel.</param>
 /// <param name="HoldBId">A live hold of another panel of the same wall.</param>
 public sealed record DeviceHoldLinkRequest(Guid HoldAId, Guid HoldBId);
-
-/// <summary>Body of <c>PUT /api/v1/walls/{wallId}/hold-links/finalized</c>.</summary>
-/// <param name="Finalized">True hides the link reminder until the wall's next generation; false shows it again.</param>
-public sealed record DeviceHoldLinksFinalizedRequest(bool? Finalized);
