@@ -179,6 +179,7 @@ public partial class CurrentUserService
     /// authenticated".
     /// </summary>
     /// <remarks>
+    /// A suspended account is refused here too, so its open sessions end on their next request.
     /// Two rows exist in <c>Users</c> that no session may ever act as. A deletion tombstone is the
     /// scrubbed remains of somebody who left: resolving it would let any still-open tab (or a stolen
     /// cookie) set a new e-mail, name and avatar on the erased row and re-personalise it. The seeded
@@ -188,7 +189,7 @@ public partial class CurrentUserService
     /// </remarks>
     private static User EnsureLive(User? user)
     {
-        if (user is null || user.IsDeleted || GhostUser.Is(user.Id) || DemoUsers.IsDemoIdentifier(user.Identifier))
+        if (user is null || user.IsDeleted || user.IsSuspended || GhostUser.Is(user.Id) || DemoUsers.IsDemoIdentifier(user.Identifier))
         {
             throw new UnauthorizedAccessException();
         }

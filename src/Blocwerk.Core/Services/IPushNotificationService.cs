@@ -81,6 +81,14 @@ public interface IPushNotificationService
     Task NotifyScanWaitingAsync(Guid wallId, Guid userId, bool runnerOnline, int minutes);
 
     /// <summary>
+    /// Tells the wall's admins (<paramref name="wallAdminIds"/>) and the app admins (<paramref name="appAdminIds"/>) that
+    /// something was reported; the caller has left out the reporter and the person reported. Opt-out
+    /// <see cref="NotificationType.ContentReported"/>.
+    /// </summary>
+    Task NotifyContentReportedAsync(Guid wallId, IReadOnlyCollection<Guid> wallAdminIds, IReadOnlyCollection<Guid> appAdminIds) =>
+        Task.CompletedTask;
+
+    /// <summary>
     /// Broadcasts an "app back online" notice to every subscribed user who has not opted out of
     /// <see cref="NotificationType.AppOnline"/>. For use ONLY after a real downtime window.
     /// </summary>

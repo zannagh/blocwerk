@@ -154,6 +154,16 @@ public sealed class DeviceApiRoutePostureTests
         ("POST", "api/v1/me/wall-training/projects/{projectId:guid}/confirm"),
         ("POST", "api/v1/walls"),
         ("GET", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/revise-prefill"),
+        ("POST", "api/v1/reports"),
+        ("GET", "api/v1/walls/{wallId:guid}/reports"),
+        ("POST", "api/v1/walls/{wallId:guid}/reports/{reportId:guid}/dismiss"),
+        ("POST", "api/v1/walls/{wallId:guid}/reports/{reportId:guid}/remove"),
+        ("DELETE", "api/v1/walls/{wallId:guid}/comments/{commentId:guid}"),
+        ("GET", "api/v1/admin/reports"),
+        ("POST", "api/v1/admin/reports/{reportId:guid}/dismiss"),
+        ("POST", "api/v1/admin/reports/{reportId:guid}/remove"),
+        ("POST", "api/v1/admin/users/{userId:guid}/suspend"),
+        ("POST", "api/v1/admin/users/{userId:guid}/unsuspend"),
     ];
 
     public static TheoryData<string, string> Routes()

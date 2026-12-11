@@ -1,0 +1,150 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.Services;
+
+/// <summary>
+/// The admins' queues. A wall admin sees their wall's reports except those about one of the wall's admins, and never the
+/// reporter; an app admin sees every report and the reporter.
+/// </summary>
+public sealed partial class ContentReportService
+{
+    /// <summary>The answer for a report that does not exist or that the caller may not see.</summary>
+    public const string ReportNotFoundMessage = "Report not found";
+
+    /// <summary>The most reports one list returns.</summary>
+    private const int ListLimit = 200;
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ContentReportView>> ListAsync(Guid? wallId, bool openOnly, CancellationToken ct = default)
+    {
+        var user = await currentUser.GetCurrentUserAsync();
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        db.CurrentUserId = user.Id;
+        await EnsureAdminAsync(db, wallId, user.Id, ct);
+
+        var rows = await Visible(db, wallId)
+            .Where(r => !openOnly || r.Status == ReportStatus.Open)
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(ListLimit)
+            .ToListAsync(ct);
+        return await ViewsAsync(db, rows, withReporter: wallId is null, ct);
+    }
+
+    /// <inheritdoc />
+    public Task<ContentReportView> DismissAsync(Guid? wallId, Guid reportId, CancellationToken ct = default) =>
+        HandleAsync(wallId, reportId, ReportStatus.Dismissed, ct);
+
+    /// <inheritdoc />
+    public Task<ContentReportView> RemoveAsync(Guid? wallId, Guid reportId, CancellationToken ct = default) =>
+        HandleAsync(wallId, reportId, ReportStatus.Removed, ct);
+
+    private async Task<ContentReportView> HandleAsync(Guid? wallId, Guid reportId, ReportStatus outcome, CancellationToken ct)
+    {
+        var user = await currentUser.GetCurrentUserAsync();
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        db.CurrentUserId = user.Id;
+        await EnsureAdminAsync(db, wallId, user.Id, ct);
+
+        var report = await Visible(db, wallId).FirstOrDefaultAsync(r => r.Id == reportId, ct)
+                     ?? throw new InvalidOperationException(ReportNotFoundMessage);
+        var closing = new List<ContentReport> { report };
+        if (outcome == ReportStatus.Removed)
+        {
+            await RemoveContentAsync(report, user.Id, ct);
+            closing.AddRange(await db.ContentReports
+                .Where(r => r.Id != report.Id && r.TargetKind == report.TargetKind && r.TargetId == report.TargetId && r.Status == ReportStatus.Open)
+                .ToListAsync(ct));
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        foreach (var row in closing)
+        {
+            row.Status = outcome;
+            row.HandledById = user.Id;
+            row.HandledAt = now;
+        }
+
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Report {ReportId} {Outcome} by {UserId} ({Count} closed)", report.Id, outcome, user.Id, closing.Count);
+        return (await ViewsAsync(db, [report], withReporter: wallId is null, ct))[0];
+    }
+
+    /// <summary>Deletes a reported comment, clip or photo through its own service; one already gone counts as removed.</summary>
+    private async Task RemoveContentAsync(ContentReport report, Guid userId, CancellationToken ct)
+    {
+        try
+        {
+            switch (report.TargetKind)
+            {
+                case ReportTargetKind.Comment:
+                    await comments.DeleteCommentAsync(report.TargetId);
+                    break;
+                case ReportTargetKind.BetaVideo:
+                    await betaVideos.DeleteVideoAsync(report.TargetId);
+                    break;
+                case ReportTargetKind.GalleryImage:
+                    await wallImages.DeleteImageAsync(report.TargetId, userId, ct);
+                    break;
+            }
+        }
+        catch (InvalidOperationException ex) when (ex.Message is "Comment not found" or "Beta video not found" or "Wall image not found")
+        {
+            logger.LogInformation("Reported {Kind} {TargetId} was already gone", report.TargetKind, report.TargetId);
+        }
+    }
+
+    private static async Task EnsureAdminAsync(BlocwerkDbContext db, Guid? wallId, Guid userId, CancellationToken ct)
+    {
+        if (wallId is { } wall)
+        {
+            await WallAdminGuard.EnsureWallAdminAsync(db, wall, userId, ct);
+            return;
+        }
+
+        if (db.KioskWallId is not null)
+        {
+            throw new KioskRestrictedException("The installation's report queue is not available from a kiosk tablet.");
+        }
+
+        await AppAdminGuard.EnsureAppAdminAsync(db, userId, ct);
+    }
+
+    private static IQueryable<ContentReport> Visible(BlocwerkDbContext db, Guid? wallId) =>
+        wallId is { } wall ? db.ContentReports.Where(r => r.WallId == wall && !r.AppAdminsOnly) : db.ContentReports;
+
+    private static async Task<IReadOnlyList<ContentReportView>> ViewsAsync(
+        BlocwerkDbContext db, IReadOnlyList<ContentReport> rows, bool withReporter, CancellationToken ct)
+    {
+        var wallIds = rows.Select(r => r.WallId).Distinct().ToList();
+        var userIds = rows.Select(r => r.TargetUserId).OfType<Guid>().Concat(rows.Select(r => r.ReporterId)).Distinct().ToList();
+        var walls = await db.Walls.IgnoreQueryFilters().Where(w => wallIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => w.Name, ct);
+        var users = await db.Users.IgnoreQueryFilters()
+            .Where(u => userIds.Contains(u.Id))
+            .Select(u => new User { Id = u.Id, Identifier = string.Empty, DisplayName = u.DisplayName, CustomDisplayName = u.CustomDisplayName })
+            .ToDictionaryAsync(u => u.Id, ct);
+        return rows.Select(r => new ContentReportView(
+                r.Id,
+                r.WallId,
+                walls.GetValueOrDefault(r.WallId) ?? string.Empty,
+                r.TargetKind,
+                r.TargetId,
+                r.TargetUserId,
+                r.TargetUserId is { } t && users.TryGetValue(t, out var target) ? target.Name : null,
+                r.Reason,
+                r.Note,
+                r.Snapshot,
+                r.Status,
+                r.CreatedAt,
+                r.HandledAt,
+                withReporter ? r.ReporterId : null,
+                withReporter && users.TryGetValue(r.ReporterId, out var reporter) ? reporter.Name : null))
+            .ToList();
+    }
+}

@@ -30,7 +30,7 @@ internal static class AppAdminGuard
         return await db.Users
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .AnyAsync(u => u.Id == actingUserId && u.DeletedAt == null && u.Role == IdentityRole.Admin, ct);
+            .AnyAsync(u => u.Id == actingUserId && u.DeletedAt == null && u.SuspendedAt == null && u.Role == IdentityRole.Admin, ct);
     }
 
     public static async Task EnsureAppAdminAsync(

@@ -188,7 +188,7 @@ public sealed class ApiKeyLoginValidator
         var user = await db.Users
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null, ct);
+            .FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null && u.SuspendedAt == null, ct);
 
         if (user is null
             || GhostUser.IsSystemIdentifier(user.Identifier)

@@ -70,7 +70,8 @@ public sealed class PasswordCredentialCheck
     /// </summary>
     public async Task<PasswordCheckResult> CheckPasswordAsync(User? user, string password)
     {
-        if (user is null || string.IsNullOrEmpty(user.PasswordHash) || await lockout.IsLockedAsync(user.Id))
+        // A suspended account fails like a wrong password, so the answer does not tell it apart.
+        if (user is null || user.IsSuspended || string.IsNullOrEmpty(user.PasswordHash) || await lockout.IsLockedAsync(user.Id))
         {
             passwords.Verify(DummyPasswordHash, password);
             return new PasswordCheckResult(PasswordCheckOutcome.Failed);
@@ -149,7 +150,7 @@ public sealed class PasswordCredentialCheck
     private async Task<User?> LoadLiveUserAsync(Guid userId)
     {
         await using var db = await contexts.CreateDbContextAsync();
-        return await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null);
+        return await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null && u.SuspendedAt == null);
     }
 
     private async Task RecordTotpSuccessAsync(Guid userId, long matchedStep)
