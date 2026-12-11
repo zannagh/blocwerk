@@ -10450,6 +10450,42 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/scans/{scanId}/process": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "scanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What the web's \"Process this scan\" panel shows for a scan; whoever the web shows it to (the wall's owner and admins,\nadministrators of the installation).",
+        "tags": [
+          "DeviceWallAdmin"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/settings": {
       "get": {
         "parameters": [

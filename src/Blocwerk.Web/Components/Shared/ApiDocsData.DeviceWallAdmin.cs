@@ -55,6 +55,14 @@ internal static partial class ApiDocsData
             null,
             null,
             "Device key only; administrators of the installation. 409 for an upload still open."),
+        new("GET", "/api/v1/walls/{wallId}/scans/{scanId}/process", "What the web's \"Process this scan\" panel shows: the photos with their panels and why processing cannot start now.",
+            [WallParam, new("scanId", "path", "A received scan of the wall.")],
+            null,
+            "{\n  \"scanId\": \"<guid>\",\n  \"photos\": [ { \"file\": \"photos/p01.heic\", \"col\": 1, \"row\": -2 } ],"
+                + "\n  \"hasActiveModel\": true,\n  \"openUpdate\": false,\n  \"blocked\": null,\n  \"jobId\": null\n}",
+            "Device key only; the wall's owner and admins and administrators of the installation. 404 for a wall you are not a "
+                + "member of, 403 { message } for a member without the role, 404 { message } for an unknown scan. "
+                + "Start with POST /api/walls/{wallId}/scans/{scanId}/process."),
         new("DELETE", "/api/v1/walls/{wallId}", "Delete the wall for good, with its boulders, ascents and photos.",
             [WallParam],
             "{\n  \"confirmName\": \"The Attic\"\n}",

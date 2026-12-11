@@ -5,6 +5,7 @@ using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture.Scan;
+using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
@@ -18,7 +19,8 @@ namespace Blocwerk.Web.Controllers;
 /// The former "3D scan updates" switch, the scan list and the danger zone for the companion app, through the web's own
 /// service calls: <see cref="IWallUpdateModeService"/> for the mode (admins; every wall takes scans, so it always reads Scan
 /// and setting it changes nothing, kept for the released app 0.2), <see cref="IWallScanService"/> for the scan list (admins)
-/// and the removal of a received scan (administrators of the installation), <see cref="IWallService.DeleteWallAsync"/>
+/// and the removal of a received scan (administrators of the installation), <see cref="IWallScanProcessService"/> for the
+/// "Process this scan" panel (as the web), <see cref="IWallService.DeleteWallAsync"/>
 /// for deleting the wall (the owner only, with its name typed again, as the web's confirmation asks).
 /// </summary>
 /// <remarks>
@@ -107,6 +109,25 @@ public sealed class DeviceWallAdminController : ControllerBase
             await scans.DeleteAsync(wallId, scanId, ct);
             return NoContent();
         });
+    }
+
+    /// <summary>
+    /// What the web's "Process this scan" panel shows for a scan; whoever the web shows it to (the wall's owner and admins,
+    /// administrators of the installation).
+    /// </summary>
+    [HttpGet("scans/{scanId:guid}/process")]
+    [DeviceKeySyncRateLimit]
+    public async Task<IActionResult> GetScanProcess(
+        Guid wallId, Guid scanId, [FromServices] IWallScanProcessService processing, CancellationToken ct)
+    {
+        if (!await processing.MayProcessAsync(wallId, ct))
+        {
+            return await CallerAsync(wallId, ct) is { IsMember: true }
+                ? DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, DeviceWallRefusal.AdminsOnly)
+                : NotFound();
+        }
+
+        return await RunAsync(async () => Ok(await processing.GetInfoAsync(wallId, scanId, ct)));
     }
 
     /// <summary>Deletes the wall for good: the owner only, with <c>confirmName</c> equal to the wall's name.</summary>
