@@ -1,6 +1,7 @@
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Demo;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
@@ -105,6 +106,19 @@ public sealed class ApiKeyLoginValidatorTests : IDisposable
         await using (var db = factory.CreateDbContext())
         {
             db.Users.Single(u => u.Id == user.Id).LockoutUntil = DateTimeOffset.UtcNow.AddMinutes(5);
+            await db.SaveChangesAsync();
+        }
+
+        Assert.False((await Validate(CreateValidator())).Succeeded);
+    }
+
+    [Fact]
+    public async Task ADemoAccountAsOwner_IsRefused()
+    {
+        StubKey(ApiKeyScope.User, wallId: null);
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Users.Single(u => u.Id == user.Id).Identifier = $"{DemoUsers.IdentifierPrefix}{user.Id:N}";
             await db.SaveChangesAsync();
         }
 

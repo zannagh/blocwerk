@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Demo;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
@@ -89,7 +90,7 @@ public sealed class AppleWebAccounts(
         }
 
         var user = await db.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Id == userId, ct);
-        if (user is null || user.IsDeleted || GhostUser.Is(user.Id))
+        if (user is null || user.IsDeleted || GhostUser.Is(user.Id) || DemoUsers.IsDemoIdentifier(user.Identifier))
         {
             logger.LogWarning("Sign in with Apple refused: the linked account {UserId} is not live", userId);
             return (true, null);

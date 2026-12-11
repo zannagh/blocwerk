@@ -3,6 +3,7 @@
 
 using Blocwerk.Authentication.Apple;
 using Blocwerk.Core.AppleSignIn;
+using Blocwerk.Core.Demo;
 using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -136,6 +137,21 @@ public sealed class AppleWebSignInTests : IDisposable
         }
 
         Assert.Null(await harness.Web.FindOrCreateUserAsync("001.gone", null));
+    }
+
+    [Fact]
+    public async Task ASubLinkedToADemoAccount_SignsNobodyIn()
+    {
+        var made = await AddUserAsync("Mara K.", null);
+        await harness.Web.LinkAsync(made.Id, "001.demo");
+        await using (var db = harness.Db.CreateDbContext())
+        {
+            var row = await db.Users.SingleAsync(u => u.Id == made.Id);
+            row.Identifier = $"{DemoUsers.IdentifierPrefix}{made.Id:N}";
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Null(await harness.Web.FindOrCreateUserAsync("001.demo", null));
     }
 
     [Fact]

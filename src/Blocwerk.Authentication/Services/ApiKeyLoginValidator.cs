@@ -3,6 +3,7 @@ using System.Text;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Demo;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
@@ -171,7 +172,8 @@ public sealed class ApiKeyLoginValidator
 
     /// <summary>
     /// The key's owner, when that owner is somebody a browser session may be minted for: a live row
-    /// (not an erased account's tombstone), not the seeded Ghost system row, and not locked out.
+    /// (not an erased account's tombstone), not the seeded Ghost system row, not a demo wall's made-up account
+    /// (<see cref="DemoUsers"/>), and not locked out.
     /// </summary>
     private async Task<User?> LoadEligibleUserAsync(Guid userId, CancellationToken ct)
     {
@@ -190,6 +192,7 @@ public sealed class ApiKeyLoginValidator
 
         if (user is null
             || GhostUser.IsSystemIdentifier(user.Identifier)
+            || DemoUsers.IsDemoIdentifier(user.Identifier)
             || user.Identifier == PlaceholderIdentity.DeletedIdentifier(user.Id))
         {
             return null;

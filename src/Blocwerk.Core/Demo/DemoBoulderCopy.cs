@@ -8,9 +8,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Demo;
 
 /// <summary>
-/// The published boulders: name, grade, foot and match rules, styles, hold types, set date, their holds and their
-/// variants, set by pseudonyms. The free-text rule stays behind, as it can name people. Drafts, archived and historic boulders stay behind, and so does a boulder that uses a hold the live wall
-/// no longer shows. A variant whose parent stays behind becomes a boulder of its own.
+/// The published boulders: name, grade, foot and match rules, styles, hold types, set date (to the day,
+/// <see cref="DemoDates"/>), their holds and their variants, set by pseudonyms. The free-text rule stays behind, as it
+/// can name people. Drafts, archived and historic boulders stay behind, and so does a boulder that uses a hold the live
+/// wall no longer shows. A variant whose parent stays behind becomes a boulder of its own.
 /// </summary>
 internal static class DemoBoulderCopy
 {
@@ -20,10 +21,17 @@ internal static class DemoBoulderCopy
     /// <param name="demoId">The demo wall.</param>
     /// <param name="holds">The source hold id to demo hold id map.</param>
     /// <param name="people">The copy's pseudonyms.</param>
+    /// <param name="dates">The copy's times.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The source boulder id to demo boulder id map.</returns>
     public static async Task<Dictionary<Guid, Guid>> AddAsync(
-        BlocwerkDbContext db, Guid sourceId, Guid demoId, Dictionary<Guid, Guid> holds, DemoPseudonyms people, CancellationToken ct)
+        BlocwerkDbContext db,
+        Guid sourceId,
+        Guid demoId,
+        Dictionary<Guid, Guid> holds,
+        DemoPseudonyms people,
+        DemoDates dates,
+        CancellationToken ct)
     {
         var boulders = (await db.Boulders.AsNoTracking()
                 .Where(b => b.WallId == sourceId && !b.IsDraft && !b.IsArchived && !b.IsHistoric)
@@ -36,7 +44,7 @@ internal static class DemoBoulderCopy
         var map = boulders.ToDictionary(b => b.Id, _ => Guid.NewGuid());
         foreach (var boulder in boulders)
         {
-            var copy = Copy(boulder, map, demoId, people);
+            var copy = Copy(boulder, map, demoId, people, dates);
             db.Boulders.Add(copy);
             db.BoulderHolds.AddRange(boulder.BoulderHolds.Select(bh => new BoulderHold
             {
@@ -55,19 +63,20 @@ internal static class DemoBoulderCopy
         return map;
     }
 
-    private static Boulder Copy(Boulder b, Dictionary<Guid, Guid> map, Guid demoId, DemoPseudonyms people) => new()
+    private static Boulder Copy(
+        Boulder b, Dictionary<Guid, Guid> map, Guid demoId, DemoPseudonyms people, DemoDates dates) => new()
     {
         Id = map[b.Id],
         WallId = demoId,
         Name = b.Name,
         Grade = b.Grade,
         CreatedByUserId = people.For(b.CreatedByUserId),
-        CreatedAt = b.CreatedAt,
+        CreatedAt = dates.Blur(b.CreatedAt),
         KickboardFootholdsOn = b.KickboardFootholdsOn,
         HandsFollowFeet = b.HandsFollowFeet,
         FootColorOnly = b.FootColorOnly,
         NoMatch = b.NoMatch,
-        PublishedAt = b.PublishedAt,
+        PublishedAt = dates.Blur(b.PublishedAt),
         Styles = b.Styles,
         HoldTypes = b.HoldTypes,
         Generation = b.Generation,

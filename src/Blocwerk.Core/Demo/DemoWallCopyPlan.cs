@@ -8,8 +8,9 @@ namespace Blocwerk.Core.Demo;
 /// <summary>
 /// Which of a wall's tables a demo copy (<see cref="DemoWallCopy"/>) takes over and which it leaves behind on purpose.
 /// Every table that hangs off a wall is in exactly one list: a test walks the data model and fails on a new table until
-/// somebody decides which it is. Within a copied table only the columns the copy names go over, so a new column stays
-/// behind until it is added there.
+/// somebody decides which it is. Within a copied table only the columns the copy names go over (no row is cloned
+/// whole), so a new column stays behind until it is added there; the same test pins every user, text, JSON and time
+/// column of a copied table, so a new one fails it until somebody decides whether it goes over.
 /// </summary>
 public static class DemoWallCopyPlan
 {

@@ -72,7 +72,9 @@ public sealed class DemoWallCopyTests
         await using var db = h.CreateContext();
         var main = await db.Boulders.SingleAsync(b => b.WallId == result.WallId && b.Name == "Crimp line");
         var attempts = await db.Attempts.Where(a => a.BoulderId == main.Id).ToListAsync();
-        Assert.Equal([AttemptType.Attempt, AttemptType.Send], attempts.Select(a => a.Type).Order());
+        Assert.Equal(
+            [AttemptType.Attempt, AttemptType.Attempt, AttemptType.Attempt, AttemptType.Attempt, AttemptType.Send],
+            attempts.Select(a => a.Type).Order());
         Assert.Single(attempts.Select(a => a.UserId).Distinct());
         Assert.All(attempts, a => Assert.Null(a.Notes));
         var rating = await db.BoulderRatings.SingleAsync(r => r.BoulderId == main.Id);

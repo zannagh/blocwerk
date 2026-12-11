@@ -10,7 +10,8 @@ namespace Blocwerk.Core.Demo;
 /// <summary>
 /// Makes a new demo wall from a source wall: an anonymised copy anybody can read through its share token. Only what
 /// <see cref="DemoWallCopyPlan"/> lists as copied goes over: the wall's settings, its live panels, holds and links, its
-/// published boulders and their ticks and ratings, with every person replaced by a made-up climber. The demo has an
+/// published boulders and their ticks and ratings, with every person replaced by a made-up climber, every copied time
+/// cut to a shifted day (<see cref="DemoDates"/>) and every photo cleaned of metadata. The demo has an
 /// owner nobody signs in as, no member, no invite and no key, so nobody but the app admin's refresh writes to it.
 /// </summary>
 /// <remarks>
@@ -40,9 +41,10 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
         await DemoWallShell.AddSettingsAsync(db, source.Id, wall.Id, ct);
 
         var people = new DemoPseudonyms(await RealNamesAsync(db, source.Id, ct), db.IsListedAsHidden);
-        var holds = await DemoHoldCopy.AddAsync(db, source, wall.Id, ct);
-        var boulders = await DemoBoulderCopy.AddAsync(db, source.Id, wall.Id, holds, people, ct);
-        await DemoStatsCopy.AddAsync(db, boulders, people, ct);
+        var dates = new DemoDates();
+        var holds = await DemoHoldCopy.AddAsync(db, source, wall.Id, dates, ct);
+        var boulders = await DemoBoulderCopy.AddAsync(db, source.Id, wall.Id, holds, people, dates, ct);
+        await DemoStatsCopy.AddAsync(db, boulders, people, dates, ct);
         db.Users.AddRange(people.Created);
         await db.SaveChangesAsync(ct);
 

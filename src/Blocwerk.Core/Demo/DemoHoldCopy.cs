@@ -9,10 +9,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Demo;
 
 /// <summary>
-/// The live wall: one panel per cell (the newest, as the wall shows it) with its photo and that photo's hash, so the
-/// photo is found under the demo wall by its sha; the holds those panels show at the current generation, with pull,
-/// squeeze, stacking and product, but without their free-text names; and the links between them. Older generations,
-/// staged photos and who made a link stay behind.
+/// The live wall: one panel per cell (the newest, as the wall shows it) with its photo, cleaned of metadata
+/// (<see cref="DemoPhotos"/>) and found under the demo wall by the clean photo's hash; the holds those panels show at
+/// the current generation, with shape, colour, pull, squeeze, stacking, product and measured geometry; and the links
+/// between them, dated to the day (<see cref="DemoDates"/>). Only the hold columns named in <see cref="Copy"/> go over,
+/// so a new column stays behind until it is added there: free-text names, review and look-over state, detection
+/// proposals and fingerprints never do. Older generations, staged photos and who made a link stay behind.
 /// </summary>
 internal static class DemoHoldCopy
 {
@@ -20,9 +22,11 @@ internal static class DemoHoldCopy
     /// <param name="db">The copy's context.</param>
     /// <param name="source">The wall copied from.</param>
     /// <param name="demoId">The demo wall.</param>
+    /// <param name="dates">The copy's times.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The source hold id to demo hold id map.</returns>
-    public static async Task<Dictionary<Guid, Guid>> AddAsync(BlocwerkDbContext db, Wall source, Guid demoId, CancellationToken ct)
+    public static async Task<Dictionary<Guid, Guid>> AddAsync(
+        BlocwerkDbContext db, Wall source, Guid demoId, DemoDates dates, CancellationToken ct)
     {
         var livePanels = await LiveWallHolds.LoadPanelIdsAsync(db, source.Id, ct);
         var panels = await AddPanelsAsync(db, livePanels, demoId, ct);
@@ -35,22 +39,49 @@ internal static class DemoHoldCopy
             db.Holds.Add(Copy(hold, map, panels, demoId));
         }
 
-        await AddLinksAsync(db, source.Id, map, demoId, ct);
+        await AddLinksAsync(db, source.Id, map, demoId, dates, ct);
         return map;
     }
 
-    private static Hold Copy(Hold hold, Dictionary<Guid, Guid> holds, Dictionary<Guid, Guid> panels, Guid demoId)
+    private static Hold Copy(Hold h, Dictionary<Guid, Guid> holds, Dictionary<Guid, Guid> panels, Guid demoId) => new()
     {
-        var copy = hold.Clone();
-        copy.Id = holds[hold.Id];
-        copy.Revision = 0;
-        copy.Name = null;
-        copy.WallId = demoId;
-        copy.WallPanelId = hold.WallPanelId is { } panel ? panels[panel] : null;
-        copy.AlignmentSourceHoldId = null;
-        copy.StackedOnHoldId = hold.StackedOnHoldId is { } under && holds.TryGetValue(under, out var to) ? to : null;
-        return copy;
-    }
+        Id = holds[h.Id],
+        WallId = demoId,
+        WallPanelId = h.WallPanelId is { } panel ? panels[panel] : null,
+        StackedOnHoldId = h.StackedOnHoldId is { } under && holds.TryGetValue(under, out var to) ? to : null,
+        X = h.X,
+        Y = h.Y,
+        Radius = h.Radius,
+        ShapePoints = h.ShapePoints?.Select(p => new ShapePoint { Dx = p.Dx, Dy = p.Dy }).ToList(),
+        ShapeControlPoints = h.ShapeControlPoints?.Select(p => new ShapePoint { Dx = p.Dx, Dy = p.Dy }).ToList(),
+        ShapeHoles = ShapePoint.CloneRings(h.ShapeHoles),
+        Color = h.Color,
+        Material = h.Material,
+        Category = h.Category,
+        HandType = h.HandType,
+        IsOnKickboard = h.IsOnKickboard,
+        IsAutoDetected = h.IsAutoDetected,
+        Confidence = h.Confidence,
+        Generation = h.Generation,
+        IsVirtual = h.IsVirtual,
+        PullDx = h.PullDx,
+        PullDy = h.PullDy,
+        SqueezeDx = h.SqueezeDx,
+        SqueezeDy = h.SqueezeDy,
+        HoldProductId = h.HoldProductId,
+        WidthMm = h.WidthMm,
+        HeightMm = h.HeightMm,
+        AreaMm2 = h.AreaMm2,
+        FacetId = h.FacetId,
+        PlaneAMm = h.PlaneAMm,
+        PlaneBMm = h.PlaneBMm,
+        OutlineSource = h.OutlineSource,
+        OutlineConfidence = h.OutlineConfidence,
+        MetricSource = h.MetricSource,
+        FootprintMm = h.FootprintMm,
+        ProtrusionMm = h.ProtrusionMm,
+        VolumePlacementJson = h.VolumePlacementJson,
+    };
 
     private static async Task<Dictionary<Guid, Guid>> AddPanelsAsync(
         BlocwerkDbContext db, List<Guid> live, Guid demoId, CancellationToken ct)
@@ -58,14 +89,14 @@ internal static class DemoHoldCopy
         var map = new Dictionary<Guid, Guid>();
         foreach (var p in await db.WallPanels.AsNoTracking().Where(p => live.Contains(p.Id)).ToListAsync(ct))
         {
+            var photo = DemoPhotos.Clean(p.Photo);
             var copy = new WallPanel
             {
                 WallId = demoId,
                 Col = p.Col,
                 Row = p.Row,
-                Photo = p.Photo,
-                PhotoContentType = p.PhotoContentType,
-                PhotoSha256 = p.PhotoSha256,
+                Photo = photo,
+                PhotoContentType = photo is null ? null : p.PhotoContentType,
                 Generation = p.Generation,
                 PhotoRevision = p.PhotoRevision,
             };
@@ -77,7 +108,7 @@ internal static class DemoHoldCopy
     }
 
     private static async Task AddLinksAsync(
-        BlocwerkDbContext db, Guid sourceId, Dictionary<Guid, Guid> holds, Guid demoId, CancellationToken ct)
+        BlocwerkDbContext db, Guid sourceId, Dictionary<Guid, Guid> holds, Guid demoId, DemoDates dates, CancellationToken ct)
     {
         var links = await db.HoldLinks.AsNoTracking().Where(l => l.WallId == sourceId).ToListAsync(ct);
         foreach (var link in links.Where(l => holds.ContainsKey(l.HoldAId) && holds.ContainsKey(l.HoldBId)))
@@ -88,7 +119,7 @@ internal static class DemoHoldCopy
                 HoldAId = holds[link.HoldAId],
                 HoldBId = holds[link.HoldBId],
                 Kind = link.Kind,
-                CreatedAt = link.CreatedAt,
+                CreatedAt = dates.Blur(link.CreatedAt),
             });
         }
     }

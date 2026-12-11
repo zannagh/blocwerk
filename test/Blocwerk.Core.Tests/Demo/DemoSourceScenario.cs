@@ -10,8 +10,8 @@ namespace Blocwerk.Core.Tests.Demo;
 
 /// <summary>
 /// A source wall with everything a demo copy must sort out: a live panel and holds plus an older hold, a hold link,
-/// a published boulder with a variant, a draft and an archived boulder, two named climbers with ticks, ratings and a
-/// comment, a hidden account's tick, a wall key, an invite and a share token.
+/// a published boulder with a variant, a draft and an archived boulder, two named climbers with ticks (Anna's five, enough
+/// to come over under a pseudonym), ratings and a comment, a hidden account's tick, a wall key, an invite and a share token.
 /// </summary>
 internal sealed record DemoSourceScenario(
     User Anna, User Ben, User Hidden, Guid Published, Guid Variant, Guid Draft, Guid Archived, Guid LiveHold, Guid OldHold)
@@ -49,6 +49,9 @@ internal sealed record DemoSourceScenario(
 
         db.Attempts.AddRange(
             new Attempt { BoulderId = published.Id, UserId = anna.Id, Type = AttemptType.Send, Notes = "with Ben's beta" },
+            new Attempt { BoulderId = published.Id, UserId = anna.Id, Type = AttemptType.Attempt },
+            new Attempt { BoulderId = published.Id, UserId = anna.Id, Type = AttemptType.Attempt },
+            new Attempt { BoulderId = published.Id, UserId = anna.Id, Type = AttemptType.Attempt },
             new Attempt { BoulderId = published.Id, UserId = anna.Id, Type = AttemptType.Attempt },
             new Attempt { BoulderId = published.Id, UserId = hidden.Id, Type = AttemptType.Send },
             new Attempt { BoulderId = draft.Id, UserId = ben.Id, Type = AttemptType.Flash });
