@@ -51,6 +51,7 @@ public sealed partial class PanelRedetectService : IPanelRedetectService
     private readonly IHoldRefinementQueue? refinement;
     private readonly BlocwerkSettings? settings;
     private readonly IMarkerDetectionService? markers;
+    private readonly IImageRecognitionGate? recognitionGate;
 
     /// <summary>Initializes a new instance of the <see cref="PanelRedetectService"/> class.</summary>
     /// <param name="dbContextFactory">Context factory.</param>
@@ -66,6 +67,7 @@ public sealed partial class PanelRedetectService : IPanelRedetectService
     /// <param name="refinement">Refines the 3D shapes of the holds whose outline changed, in the background.</param>
     /// <param name="settings">The installation's settings: with them, re-detect only runs where it is switched on.</param>
     /// <param name="markers">Finds the printed markers on the photo that are not stored for it; without it only the stored ones are avoided.</param>
+    /// <param name="recognitionGate">The recognition gate, so a cancelled plan stops waiting for its detector slot.</param>
     public PanelRedetectService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         ICurrentUserService currentUserService,
@@ -79,8 +81,10 @@ public sealed partial class PanelRedetectService : IPanelRedetectService
         IHoldStackService? stacks = null,
         IHoldRefinementQueue? refinement = null,
         BlocwerkSettings? settings = null,
-        IMarkerDetectionService? markers = null)
+        IMarkerDetectionService? markers = null,
+        IImageRecognitionGate? recognitionGate = null)
     {
+        this.recognitionGate = recognitionGate;
         this.markers = markers;
         this.settings = settings;
         this.stacks = stacks;
@@ -220,39 +224,6 @@ public sealed partial class PanelRedetectService : IPanelRedetectService
             ?? throw new InvalidOperationException("Panel not found");
         var live = panel.Photo is not null && (await LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct)).Contains(panelId);
         return (wall, live ? panel : null);
-    }
-
-    /// <summary>
-    /// Detects and outlines on holds that are not stored. The outliner plans marker rows on the context it is given;
-    /// they belong to the ingest of the photo, not to this dry run, so the context is cleared again.
-    /// </summary>
-    private async Task<List<RedetectDetection>> DetectAsync(BlocwerkDbContext db, Wall wall, WallPanel panel, CancellationToken ct)
-    {
-        var photo = panel.Photo!;
-
-        // The detector works for seconds on the calling thread; from the editor that thread is the page's own.
-        using var recognitionWall = RecognitionWallScope.Begin(wall.Id);
-        var detected = await Task.Run(() => holdDetectionService.DetectHoldsAsync(photo), ct);
-        var fresh = detected.Select(d => new Hold
-        {
-            WallId = wall.Id,
-            WallPanelId = panel.Id,
-            X = d.X,
-            Y = d.Y,
-            Radius = d.Radius,
-            DetectedBox = HoldDetectedBox.Of(d),
-            Color = d.Color,
-            Confidence = d.Confidence,
-            IsAutoDetected = true,
-            NeedsReview = true,
-            Generation = panel.Generation,
-        }).ToList();
-        var enrichment = await holdEnrichment.EnrichSafelyAsync(
-            db, new HoldEnrichmentRequest(photo, wall, fresh, panel.Id, panel.Generation), logger);
-        db.ChangeTracker.Clear();
-        var kept = fresh.Except(enrichment.DroppedMarkerHolds).ToList();
-        var colors = await Task.Run(() => ReadColors(photo, kept), ct);
-        return [.. kept.Select((h, i) => new RedetectDetection(h, colors[i] ?? h.Color, colors[i] is not null))];
     }
 
     /// <summary>The panel's stored holds (tracked) with their boulders and links, and what a person already ruled out.</summary>

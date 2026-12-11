@@ -413,8 +413,14 @@ public partial class WallService : IWallService
 
             if (!autoDetect)
             {
-                await EnsureCenterPanelAsync(db, wall);
-                await db.SaveChangesAsync();
+                // The centre panel's photo and PhotoRevision change here: a panel crop checks and writes that revision
+                // under this lock, so the two take turns and a crop of the replaced photo cannot overwrite the new one.
+                using (await WallHoldWriteLock.AcquireAsync(wallId))
+                {
+                    await EnsureCenterPanelAsync(db, wall);
+                    await db.SaveChangesAsync();
+                }
+
                 await _activityLogService.LogAsync(wallId, null, ActivityType.WallPhotoUploaded);
                 _logger.LogInformation("Photo uploaded to wall {WallId} by {UserId} without auto-detection", wallId, user.Id);
                 return wall;
@@ -438,9 +444,14 @@ public partial class WallService : IWallService
             var enrichment = await holdEnrichment.EnrichSafelyAsync(db, new HoldEnrichmentRequest(photo, wall, newHolds), _logger);
             var kept = newHolds.Count - enrichment.DroppedMarkerHolds.Count;
 
-            await EnsureCenterPanelAsync(db, wall);
-            await HoldStacker.StackNewAsync(db, newHolds);
-            await db.SaveChangesAsync();
+            // Under the panel-crop lock, as above; detection ran outside it.
+            using (await WallHoldWriteLock.AcquireAsync(wallId))
+            {
+                await EnsureCenterPanelAsync(db, wall);
+                await HoldStacker.StackNewAsync(db, newHolds);
+                await db.SaveChangesAsync();
+            }
+
             await _activityLogService.LogAsync(wallId, null, ActivityType.WallPhotoUploaded, $"{kept} holds detected");
             _logger.LogInformation("Photo uploaded to wall {WallId} by {UserId} with {DetectedHoldCount} holds detected", wallId, user.Id, kept);
             return wall;

@@ -84,7 +84,7 @@ public sealed partial class HoldEnrichmentService : IHoldEnrichmentService
             {
                 prefetched = new EnrichmentPrefetch(await OutlineAsync(request, OutlineTargets(request), ct), await DetectMarkersAsync(db, request, ct));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 return Failed(request, ex);
             }
@@ -126,7 +126,7 @@ public sealed partial class HoldEnrichmentService : IHoldEnrichmentService
                 summary.Markers, summary.Observations, summary.DroppedMarkerHolds.Count, summary.Measured, summary.Placed);
             return summary;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             return Failed(request, ex);
         }

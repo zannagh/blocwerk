@@ -29,6 +29,9 @@ public partial class WallDetail
     private bool redetectBusy;
     private bool redetectPlanning;
 
+    // Cancelled when the page goes away: nobody is left to read the proposals. Never disposed, a run may still hold it.
+    private readonly CancellationTokenSource redetectAbort = new();
+
     [Inject]
     private IPanelRedetectService PanelRedetect { get; set; } = null!;
 
@@ -65,7 +68,7 @@ public partial class WallDetail
         {
             // Detecting and outlining a panel photo takes a minute or two; the page stays usable meanwhile.
             await ShowToast("Re-detect is looking at the photo. This takes a minute or two, the proposals open when it is done");
-            var plan = await PanelRedetect.PlanAsync(WallId, _editingPanel.Id);
+            var plan = await PanelRedetect.PlanAsync(WallId, _editingPanel.Id, redetectAbort.Token);
             if (plan.Proposals.Count > 0)
             {
                 redetectPlan = plan;
@@ -74,6 +77,10 @@ public partial class WallDetail
             {
                 await ShowToast(RedetectOutcomes.NothingToDo(plan.Summary));
             }
+        }
+        catch (OperationCanceledException) when (redetectAbort.IsCancellationRequested)
+        {
+            // The page is gone.
         }
         catch (Exception ex)
         {

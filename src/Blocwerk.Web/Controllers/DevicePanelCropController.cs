@@ -44,8 +44,7 @@ public sealed class DevicePanelCropController(
         + "and not the whole photo.";
 
     /// <summary>The refusal for a crop drawn on an older photo revision than the panel has now.</summary>
-    public const string StaleRevision =
-        "The panel photo changed since the crop was drawn on it. Read the crop again and draw it on the current photo.";
+    public const string StaleRevision = IPanelCropService.StaleRevision;
 
     /// <summary>The refusal when the panel's photo does not decode.</summary>
     public const string Unreadable = "The panel photo could not be read, so it cannot be cropped.";
@@ -107,14 +106,8 @@ public sealed class DevicePanelCropController(
             return Task.FromResult<ActionResult<PanelCropResult>>(BadRequest(new ApiErrorResponse(DevicePanelCropRequest.CropShape)));
         }
 
-        return ForAdminAsync<PanelCropResult>(wallId, ct, async () =>
-        {
-            // The rectangle is relative to the photo the app drew it on: a crop or undo since then moved the frame.
-            var state = await crops.GetStateAsync(wallId, panelId, ct) ?? throw new InvalidOperationException(PanelNotFound);
-            return state.PhotoRevision == revision
-                ? await crops.CropAsync(wallId, panelId, rect, body.ConfirmRemovals, ct)
-                : throw new InvalidOperationException(StaleRevision);
-        });
+        // The rectangle is relative to the photo the app drew it on; the service refuses it once that photo changed.
+        return ForAdminAsync<PanelCropResult>(wallId, ct, () => crops.CropAsync(wallId, panelId, rect, body.ConfirmRemovals, revision, ct));
     }
 
     /// <summary>Restores the original photo and maps the panel's holds back onto it.</summary>

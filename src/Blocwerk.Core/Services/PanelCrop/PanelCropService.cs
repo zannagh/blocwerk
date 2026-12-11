@@ -83,7 +83,7 @@ public sealed partial class PanelCropService : IPanelCropService
 
     /// <inheritdoc/>
     public async Task<PanelCropResult> CropAsync(
-        Guid wallId, Guid panelId, PanelCropRect rect, bool confirmRemovals, CancellationToken ct = default)
+        Guid wallId, Guid panelId, PanelCropRect rect, bool confirmRemovals, int? expectedPhotoRevision = null, CancellationToken ct = default)
     {
         rect.Validate();
 
@@ -91,6 +91,13 @@ public sealed partial class PanelCropService : IPanelCropService
         using var holdWrite = await WallHoldWriteLock.AcquireAsync(wallId, ct: ct);
         await using var db = await OpenAdminContextAsync(wallId, ct);
         var target = await LoadTargetAsync(db, wallId, panelId, ct);
+
+        // Read under the write lock: a crop or undo that got in first moved the frame the rectangle is relative to.
+        if (expectedPhotoRevision is { } drawnOn && target.Panel.PhotoRevision != drawnOn)
+        {
+            throw new InvalidOperationException(IPanelCropService.StaleRevision);
+        }
+
         var plan = await PlanCropAsync(db, target, rect, ct);
         if (plan.Preview.NeedsConfirmation && !confirmRemovals)
         {

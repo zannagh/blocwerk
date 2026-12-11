@@ -1598,6 +1598,7 @@ else
     public void Dispose()
     {
         _disposed = true;
+        redetectAbort.Cancel();
         Cache.Changed -= OnCacheChanged;
         StopBrowseTierWatch();
         _editLease?.Dispose();
