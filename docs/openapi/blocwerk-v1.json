@@ -704,6 +704,42 @@
         ],
         "type": "object"
       },
+      "DeviceHoldLinkRequest": {
+        "description": "Body of `POST /api/v1/walls/{wallId}/hold-links`: two holds on two panels that are the same physical hold.",
+        "properties": {
+          "holdAId": {
+            "description": "A live hold of one panel.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "holdBId": {
+            "description": "A live hold of another panel of the same wall.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holdAId",
+          "holdBId"
+        ],
+        "type": "object"
+      },
+      "DeviceHoldLinksFinalizedRequest": {
+        "description": "Body of `PUT /api/v1/walls/{wallId}/hold-links/finalized`.",
+        "properties": {
+          "finalized": {
+            "description": "True hides the link reminder until the wall's next generation; false shows it again.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "required": [
+          "finalized"
+        ],
+        "type": "object"
+      },
       "DeviceHoldPairRequest": {
         "description": "The body of the merge preview and the merge: two holds of the wall.",
         "properties": {
@@ -771,6 +807,137 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "DeviceLinkedHoldPanel": {
+        "description": "A live panel that can win for linked holds.",
+        "properties": {
+          "col": {
+            "description": "The grid column.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "number": {
+            "description": "The panel's number as the wall page counts panels (row, then column), from 1.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "row": {
+            "description": "The grid row.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "col",
+          "row",
+          "number"
+        ],
+        "type": "object"
+      },
+      "DeviceLinkedHoldWinner": {
+        "description": "Answer of `GET /api/v1/walls/{wallId}/linked-hold-winner`: the \"Panel that wins for linked holds\" setting, as\nthe wall settings page shows it.",
+        "properties": {
+          "chosen": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DevicePanelCell",
+                "description": "The stored panel while it is still one of Panels; null means the default."
+              }
+            ]
+          },
+          "default": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DevicePanelCell",
+                "description": "The panel that wins while none is chosen (the centre one); null without panels."
+              }
+            ]
+          },
+          "isStored": {
+            "description": "Whether a choice is stored at all, even one that no live panel is at any more.",
+            "type": "boolean"
+          },
+          "panels": {
+            "description": "The live panels to choose from, by row then column.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceLinkedHoldPanel"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "panels",
+          "chosen",
+          "default",
+          "isStored"
+        ],
+        "type": "object"
+      },
+      "DeviceLinkedHoldWinnerRequest": {
+        "description": "Body of `PUT /api/v1/walls/{wallId}/linked-hold-winner`.",
+        "properties": {
+          "panel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DevicePanelCell",
+                "description": "The cell of a live panel, or null to go back to the default."
+              }
+            ]
+          }
+        },
+        "required": [
+          "panel"
+        ],
+        "type": "object"
+      },
+      "DevicePanelCell": {
+        "description": "A panel cell of the wall's grid.",
+        "properties": {
+          "col": {
+            "description": "The grid column.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "row": {
+            "description": "The grid row.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "col",
+          "row"
+        ],
         "type": "object"
       },
       "DevicePanelCropRequest": {
@@ -4279,6 +4446,56 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "WallHoldLinksResponse": {
+        "description": "Answer of `GET /api/v1/walls/{wallId}/hold-links`: the wall's linked twin holds, and for admins and moderators what\nthe web wall page's \"link holds across panels\" reminder says. The reminder shows while int? WallHoldLinksResponse.PanelCount is at\nleast 2 and bool? WallHoldLinksResponse.LinksFinalized is false.",
+        "properties": {
+          "linkCount": {
+            "description": "Hold pairs linked across them, counted between the live panels' live holds only; null for a plain member.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "linksFinalized": {
+            "description": "True when an editor marked the links finished for the wall's current generation; null for a plain member.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "pairs": {
+            "description": "Every link row of the wall as `[holdAId, holdBId]`, ordered by the first id then the second: the twins\n`BoulderHoldReconciler` merges into one physical hold (older generations included, as it uses them).",
+            "items": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "panelCount": {
+            "description": "The wall's live panels; null for a plain member.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "panelCount",
+          "linkCount",
+          "linksFinalized",
+          "pairs"
+        ],
         "type": "object"
       },
       "WallLookOverState": {
@@ -8379,6 +8596,285 @@
         "tags": [
           "WallMembers"
         ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldLinkRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldLinkRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldLinkRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallHoldLinksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Links two holds of two panels as one physical hold, as the tool's \"Link hold\". Linking a pair that is linked\nalready changes nothing. 400 for a hold linked to itself, a hold not on this wall or two holds of one panel;\n409 when either hold already has a link to the other one's panel (break that one first).",
+        "tags": [
+          "DeviceHoldLinks"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/hold-links/finalized": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldLinksFinalizedRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldLinksFinalizedRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldLinksFinalizedRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallHoldLinksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "\"Finalize links\" (true): the reminder is hidden until the wall's next generation. \"Show the reminder again\" (false).\nAbsolute, so a retry sets the same state again.",
+        "tags": [
+          "DeviceHoldLinks"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/hold-links/{holdAId}/{holdBId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "holdAId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "holdBId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallHoldLinksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Breaks the link between two holds, either order, as the tool's \"Break link\". No such link is done already.",
+        "tags": [
+          "DeviceHoldLinks"
+        ]
       }
     },
     "/api/v1/walls/{wallId}/holds/merge": {
@@ -9093,6 +9589,156 @@
         "summary": "The caller leaves the wall, as the members list's Leave does. Any member but the owner. The beta clips they\nuploaded to the wall go too unless deleteBetaVideos is false.",
         "tags": [
           "WallMembers"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/linked-hold-winner": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLinkedHoldWinner"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The wall setting \"Panel that wins for linked holds\", with the panels to choose from. Wall admins.",
+        "tags": [
+          "DeviceHoldLinks"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceLinkedHoldWinnerRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceLinkedHoldWinnerRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceLinkedHoldWinnerRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceLinkedHoldWinner"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Stores the winning panel; `{ panel: null }` goes back to the default (the centre panel). Changes no hold:\nit applies the next time linked holds are brought in line. 400 for a cell no live panel is at.",
+        "tags": [
+          "DeviceHoldLinks"
         ]
       }
     },
@@ -15906,6 +16552,12 @@
       "name": "DeviceBoulders"
     },
     {
+      "name": "DeviceHoldLinks"
+    },
+    {
+      "name": "WallMembers"
+    },
+    {
       "name": "DeviceHoldTools"
     },
     {
@@ -16069,9 +16721,6 @@
     },
     {
       "name": "WallMarkers"
-    },
-    {
-      "name": "WallMembers"
     },
     {
       "name": "WallRefreshApi"
