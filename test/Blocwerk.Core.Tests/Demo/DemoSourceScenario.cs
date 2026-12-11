@@ -10,12 +10,14 @@ namespace Blocwerk.Core.Tests.Demo;
 
 /// <summary>
 /// A source wall with everything a demo copy must sort out: a live panel and holds plus an older hold, a hold link,
-/// a published boulder with a variant, a draft and an archived boulder, two named climbers with ticks (Anna's five, enough
-/// to come over under a pseudonym), ratings and a comment, a hidden account's tick, a wall key, an invite and a share token.
+/// a published boulder with a variant, a draft and an archived boulder, two named climbers with ticks (Anna's five on five
+/// days, enough to come over under a pseudonym), ratings and a comment, a hidden account's tick, a wall key, an invite and a share token.
 /// </summary>
 internal sealed record DemoSourceScenario(
     User Anna, User Ben, User Hidden, Guid Published, Guid Variant, Guid Draft, Guid Archived, Guid LiveHold, Guid OldHold)
 {
+    private static readonly DateTimeOffset Noon = new(DateTime.UtcNow.Date.AddHours(12), TimeSpan.Zero);
+
     public static async Task<DemoSourceScenario> SeedAsync(WallTestHarness h)
     {
         var holds = await h.SeedWallAsync(holdCount: 3, generation: 1);
@@ -30,7 +32,7 @@ internal sealed record DemoSourceScenario(
         await using var db = h.CreateContext();
         await RenameAsync(db, anna, "Anna Real");
         await RenameAsync(db, ben, "Ben Real");
-        var panel = new WallPanel { WallId = h.WallId, Col = 0, Row = 0, Photo = [9, 8, 7], PhotoContentType = "image/jpeg", Generation = 1 };
+        var panel = new WallPanel { WallId = h.WallId, Col = 0, Row = 0, Photo = CaptureScenario.TinyJpeg(), PhotoContentType = "image/jpeg", Generation = 1 };
         var onPanel = new Hold { WallId = h.WallId, WallPanelId = panel.Id, X = 0.5, Y = 0.5, Generation = 1, PullDx = 0.1, PullDy = 0.2 };
         var old = new Hold { WallId = h.WallId, X = 0.9, Y = 0.9, Generation = 0 };
         db.AddRange(panel, onPanel, old);
@@ -49,10 +51,10 @@ internal sealed record DemoSourceScenario(
 
         db.Attempts.AddRange(
             new Attempt { BoulderId = published.Id, UserId = anna.Id, Type = AttemptType.Send, Notes = "with Ben's beta" },
-            new Attempt { BoulderId = published.Id, UserId = anna.Id, Type = AttemptType.Attempt },
-            new Attempt { BoulderId = published.Id, UserId = anna.Id, Type = AttemptType.Attempt },
-            new Attempt { BoulderId = published.Id, UserId = anna.Id, Type = AttemptType.Attempt },
-            new Attempt { BoulderId = published.Id, UserId = anna.Id, Type = AttemptType.Attempt },
+            new Attempt { BoulderId = published.Id, UserId = anna.Id, Type = AttemptType.Attempt, Timestamp = DaysAgo(1) },
+            new Attempt { BoulderId = published.Id, UserId = anna.Id, Type = AttemptType.Attempt, Timestamp = DaysAgo(2) },
+            new Attempt { BoulderId = published.Id, UserId = anna.Id, Type = AttemptType.Attempt, Timestamp = DaysAgo(3) },
+            new Attempt { BoulderId = published.Id, UserId = anna.Id, Type = AttemptType.Attempt, Timestamp = DaysAgo(4) },
             new Attempt { BoulderId = published.Id, UserId = hidden.Id, Type = AttemptType.Send },
             new Attempt { BoulderId = draft.Id, UserId = ben.Id, Type = AttemptType.Flash });
         db.BoulderRatings.AddRange(
@@ -64,7 +66,15 @@ internal sealed record DemoSourceScenario(
     }
 
     public static Task<DemoCopyResult> CopyAsync(WallTestHarness h, Guid? sourceId = null) =>
-        new DemoWallCopy(h.RootContextFactory, NullLogger<DemoWallCopy>.Instance).CreateAsync(sourceId ?? h.WallId, CancellationToken.None);
+        Copier(h).CreateAsync(sourceId ?? h.WallId, CancellationToken.None);
+
+    public static Task<DemoCopyResult> RefreshAsync(WallTestHarness h, Guid demoWallId) =>
+        Copier(h).RefreshAsync(demoWallId, CancellationToken.None);
+
+    /// <summary>Noon UTC <paramref name="days"/> days before the run's day, so ticks on one day never straddle midnight.</summary>
+    public static DateTimeOffset DaysAgo(int days) => Noon.AddDays(-days);
+
+    private static DemoWallCopy Copier(WallTestHarness h) => new(h.RootContextFactory, NullLogger<DemoWallCopy>.Instance);
 
     private static Boulder Boulder(WallTestHarness h, User by, string name, Guid[] holds)
     {

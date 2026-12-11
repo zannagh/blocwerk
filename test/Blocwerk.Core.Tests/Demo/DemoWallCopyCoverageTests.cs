@@ -22,7 +22,7 @@ public sealed class DemoWallCopyCoverageTests
     [
         "Wall.OwnerId", "Wall.StagedByUserId", "Wall.MaintenanceByUserId", "Wall.LookOverCompletedByUserId",
         "WallPanel.StagedByUserId", "HoldLink.CreatedByUserId", "Boulder.CreatedByUserId", "BoulderSetter.UserId",
-        "Attempt.UserId", "BoulderRating.UserId",
+        "Attempt.UserId", "BoulderRating.UserId", "WallGeometryModel.CreatedByUserId",
     ];
 
     [Fact]

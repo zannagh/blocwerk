@@ -23,6 +23,10 @@ public static class DemoWallCopyPlan
 
         // The pseudonymous numbers: type, stars and time only.
         typeof(Attempt), typeof(BoulderRating),
+
+        // The 3D view and the scan view of the active model and the live panels, naming the same stored files.
+        typeof(WallGeometryModel), typeof(WallGeometryTexture), typeof(WallGeometrySplat),
+        typeof(WallScanMesh), typeof(WallScanZoom), typeof(WallScanFile),
     };
 
     /// <summary>Not copied but made new: the demo owner and the pseudonyms, with a name and nothing else.</summary>
@@ -53,8 +57,7 @@ public static class DemoWallCopyPlan
         typeof(HoldOutlineUpgradeRun), typeof(RecognitionJob), typeof(WallLookOverFinding), typeof(WallMarkerPlan),
         typeof(WallMarkerObservation), typeof(WallPanelCrop), typeof(WallTemperatureReading),
 
-        // Captures, scan view and 3D: the scan view and splat follow in the next step, by reference.
-        typeof(WallCapture), typeof(WallCapturePhoto), typeof(WallScan), typeof(WallScanZoom), typeof(WallScanMesh),
-        typeof(WallScanFile), typeof(WallGeometryModel), typeof(WallGeometryTexture), typeof(WallGeometrySplat), typeof(WallVolume),
+        // Captures and scans (their photos and videos show people), and the volumes the 3D view's editors place.
+        typeof(WallCapture), typeof(WallCapturePhoto), typeof(WallScan), typeof(WallVolume),
     };
 }
