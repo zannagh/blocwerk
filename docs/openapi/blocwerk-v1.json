@@ -724,6 +724,22 @@
         ],
         "type": "object"
       },
+      "DeviceHoldLinkSuggestions": {
+        "description": "Answer of `GET /api/v1/walls/{wallId}/hold-link-suggestions`: holds of two panel photos on the same spot of the 3D\nmodel that are not linked, closest first. Empty without a 3D model.",
+        "properties": {
+          "suggestions": {
+            "description": "The pending suggestions.",
+            "items": {
+              "$ref": "#/components/schemas/HoldLinkSuggestionView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "suggestions"
+        ],
+        "type": "object"
+      },
       "DeviceHoldLinksFinalizedRequest": {
         "description": "Body of `PUT /api/v1/walls/{wallId}/hold-links/finalized`.",
         "properties": {
@@ -2505,6 +2521,97 @@
           "Sloper",
           null
         ]
+      },
+      "HoldLinkSuggestionSide": {
+        "description": "One hold of a suggestion, where it is on its panel photo.",
+        "properties": {
+          "color": {
+            "description": "Its colour key, null when not set.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "holdId": {
+            "description": "The hold.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "panelId": {
+            "description": "Its panel photo.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "panelName": {
+            "description": "The panel's name for people (\"Right panel\").",
+            "type": "string"
+          },
+          "radius": {
+            "description": "Normalised radius on the photo.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "x": {
+            "description": "Normalised position across the photo.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "description": "Normalised position down the photo.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "holdId",
+          "panelId",
+          "panelName",
+          "x",
+          "y",
+          "radius",
+          "color"
+        ],
+        "type": "object"
+      },
+      "HoldLinkSuggestionView": {
+        "description": "A pending suggestion for the review list.",
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/HoldLinkSuggestionSide",
+            "description": "One hold."
+          },
+          "b": {
+            "$ref": "#/components/schemas/HoldLinkSuggestionSide",
+            "description": "The other hold, on another panel photo."
+          },
+          "distanceMm": {
+            "description": "How far apart they sit in 3D, mm.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "distanceMm"
+        ],
+        "type": "object"
       },
       "HoldMaterial": {
         "enum": [
@@ -8604,6 +8711,291 @@
         "summary": "Deletes one uploaded photo of the wall; the wall's own photo and retired photos are not deletable.",
         "tags": [
           "DeviceWallGallery"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/hold-link-suggestions": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceHoldLinkSuggestions"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The pending suggestions, closest first; empty when the wall has no 3D model.",
+        "tags": [
+          "DeviceHoldLinkSuggestions"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/hold-link-suggestions/link": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldLinkRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldLinkRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldLinkRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceHoldLinkSuggestions"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Links the two holds as one physical hold and drops the suggestion. Answers the suggestions still pending, or 204 when\nthe link was made but the list could not be read afterwards (read it again).",
+        "tags": [
+          "DeviceHoldLinkSuggestions"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/hold-link-suggestions/reject": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldLinkRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldLinkRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceHoldLinkRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceHoldLinkSuggestions"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "\"Not the same\": the pair is not suggested again. Answers as Link does.",
+        "tags": [
+          "DeviceHoldLinkSuggestions"
         ]
       }
     },
@@ -16592,6 +16984,9 @@
     },
     {
       "name": "WallMembers"
+    },
+    {
+      "name": "DeviceHoldLinkSuggestions"
     },
     {
       "name": "DeviceHoldTools"
