@@ -32,8 +32,8 @@ public sealed partial class MeWallTrainingController
     });
 
     /// <summary>
-    /// The services' refusals: the photo or the statement 400, switched off (or another session kind) 403, anything else a
-    /// logged 500 that never echoes the exception.
+    /// The services' refusals: the photo or the statement 400, switched off, another session kind or another refusal of
+    /// the account 403 (as the web), anything else a logged 500 that never echoes the exception.
     /// </summary>
     private async Task<IActionResult> RunAsync(Func<Task<IActionResult>> call)
     {
@@ -55,7 +55,8 @@ public sealed partial class MeWallTrainingController
         }
         catch (UserFacingException ex)
         {
-            return BadRequest(new ApiErrorResponse(ex.Message));
+            // As the web's routes answer it (WallTrainingEndpoints): refused for this account, not a bad request.
+            return StatusCode(StatusCodes.Status403Forbidden, new ApiErrorResponse(ex.Message));
         }
         catch (BadHttpRequestException)
         {
