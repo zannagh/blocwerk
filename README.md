@@ -95,6 +95,7 @@ A few things worth knowing before you run it:
 * **Signing in with a personal API key is off by default.** It exists for automation (Playwright) against an instance you control. See [`docs/api-key-login.md`](docs/api-key-login.md) before setting `BLOCWERK__AUTH__APIKEYLOGIN__ENABLED`. It also needs an allow-list of user ids, and the same page covers `Blocwerk:Server:TrustedProxies` for the forwarded-headers trust.
 * **Wall roles.** The owner and admins run a wall, moderators may edit holds, members climb, and a **guest** is read-only. Admins change roles in the wall's members list.
 * **Hidden accounts.** `BLOCWERK__HIDDENUSERIDS` (comma-separated user ids) hides accounts, such as an app store review account, from everyone but themselves. See [`docs/hidden-accounts.md`](docs/hidden-accounts.md).
+* **Demo wall.** `BLOCWERK__DEMOWALLID` names a wall marked as the demo, which anyone can read without an account (`GET /api/v1/demo`). It can't be joined or shared. See *Demo wall* in [`docs/companion-api.md`](docs/companion-api.md).
 * Wall photos, panel photos and avatars live in Postgres. Gallery uploads, beta video clips and the derived image cache live on disk, so give them volumes.
 
 <p align="center">

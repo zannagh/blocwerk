@@ -389,6 +389,10 @@ else
                     <a href="/kiosk/users">Pick yourself</a> to log attempts and comment.
                 </div>
             }
+            else if (_boulder.Wall.IsDemo)
+            {
+                <DemoSignInNotice />
+            }
             else if (_isShareGuest)
             {
                 <div class="bw-anon-notice">

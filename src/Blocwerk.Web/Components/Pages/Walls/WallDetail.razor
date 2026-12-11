@@ -479,6 +479,10 @@ else
                     {
                         <div class="bw-anon-notice">@Blocwerk.Core.Access.GuestReadOnlyException.Refusal</div>
                     }
+                    else if (_isAnonymous && _wall.IsDemo)
+                    {
+                        <DemoSignInNotice />
+                    }
                     else if (_isAnonymous)
                     {
                         <div class="bw-anon-notice">

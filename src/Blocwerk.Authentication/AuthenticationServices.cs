@@ -177,29 +177,7 @@ public static class AuthenticationServices
                 ApiKeyAuthenticationHandler.SchemeName,
                 _ => { });
 
-        app.Services.AddAuthorization(options =>
-        {
-            // A bare [Authorize] must never be satisfiable by an API-key principal. That is done
-            // by the assertion inside BuildHumanPolicy, NOT by naming schemes on the policy: a
-            // policy that names schemes also challenges every one of them, so a signed-out human
-            // got the JWT handler's bare 401 instead of the cookie handler's redirect to the
-            // login page. See BuildHumanPolicy for the full reasoning.
-            options.DefaultPolicy = BuildHumanPolicy(new AuthorizationPolicyBuilder());
-
-            // No FallbackPolicy on purpose: it would apply to every endpoint without authorization
-            // metadata, which includes the login routes and the anonymous share-token routes.
-            options.AddPolicy(BlocwerkPolicies.WallApiKey, policy => BuildApiKeyPolicy(policy, ApiKeyScope.Wall));
-            options.AddPolicy(BlocwerkPolicies.UserApiKey, policy => BuildApiKeyPolicy(policy, ApiKeyScope.User));
-            options.AddPolicy(BlocwerkPolicies.AnyApiKey, policy => BuildApiKeyPolicy(policy, null));
-            options.AddPolicy(
-                BlocwerkPolicies.InstallationApiKey,
-                policy => BuildApiKeyPolicy(policy, ApiKeyScope.Installation));
-            options.AddPolicy(BlocwerkPolicies.HumanOrUserApiKey, HumanOrPersonalApiKeyPolicy.Build(new AuthorizationPolicyBuilder()));
-            options.AddPolicy(BlocwerkPolicies.WallGalleryImage, BuildGalleryImagePolicy(new AuthorizationPolicyBuilder()));
-            options.AddPolicy(BlocwerkPolicies.WallSync, DeviceKeyPolicies.BuildWallSync(new AuthorizationPolicyBuilder()));
-            options.AddPolicy(BlocwerkPolicies.DeviceApiKey, DeviceKeyPolicies.BuildDeviceApiKey(new AuthorizationPolicyBuilder()));
-            options.AddPolicy(BlocwerkPolicies.AppAdmin, BuildAppAdminPolicy(new AuthorizationPolicyBuilder()));
-        });
+        app.Services.AddAuthorization(AddBlocwerkPolicies);
 
         app.Services.AddAntiforgery(options =>
         {
@@ -217,6 +195,35 @@ public static class AuthenticationServices
         });
 
         return app;
+    }
+
+    /// <summary>
+    /// The app's default and named authorization policies. Public so a test can evaluate a route's real policy
+    /// (the write-route walk with a share token) without starting the host.
+    /// </summary>
+    /// <param name="options">The authorization options to fill.</param>
+    public static void AddBlocwerkPolicies(AuthorizationOptions options)
+    {
+        // A bare [Authorize] must never be satisfiable by an API-key principal. That is done
+        // by the assertion inside BuildHumanPolicy, NOT by naming schemes on the policy: a
+        // policy that names schemes also challenges every one of them, so a signed-out human
+        // got the JWT handler's bare 401 instead of the cookie handler's redirect to the
+        // login page. See BuildHumanPolicy for the full reasoning.
+        options.DefaultPolicy = BuildHumanPolicy(new AuthorizationPolicyBuilder());
+
+        // No FallbackPolicy on purpose: it would apply to every endpoint without authorization
+        // metadata, which includes the login routes and the anonymous share-token routes.
+        options.AddPolicy(BlocwerkPolicies.WallApiKey, policy => BuildApiKeyPolicy(policy, ApiKeyScope.Wall));
+        options.AddPolicy(BlocwerkPolicies.UserApiKey, policy => BuildApiKeyPolicy(policy, ApiKeyScope.User));
+        options.AddPolicy(BlocwerkPolicies.AnyApiKey, policy => BuildApiKeyPolicy(policy, null));
+        options.AddPolicy(
+            BlocwerkPolicies.InstallationApiKey,
+            policy => BuildApiKeyPolicy(policy, ApiKeyScope.Installation));
+        options.AddPolicy(BlocwerkPolicies.HumanOrUserApiKey, HumanOrPersonalApiKeyPolicy.Build(new AuthorizationPolicyBuilder()));
+        options.AddPolicy(BlocwerkPolicies.WallGalleryImage, BuildGalleryImagePolicy(new AuthorizationPolicyBuilder()));
+        options.AddPolicy(BlocwerkPolicies.WallSync, DeviceKeyPolicies.BuildWallSync(new AuthorizationPolicyBuilder()));
+        options.AddPolicy(BlocwerkPolicies.DeviceApiKey, DeviceKeyPolicies.BuildDeviceApiKey(new AuthorizationPolicyBuilder()));
+        options.AddPolicy(BlocwerkPolicies.AppAdmin, BuildAppAdminPolicy(new AuthorizationPolicyBuilder()));
     }
 
     public static WebApplication ConfigureAuthenticationMiddlewares(this WebApplication app)

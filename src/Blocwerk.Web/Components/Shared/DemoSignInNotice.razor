@@ -1,0 +1,16 @@
+@* The demo wall's notice on its share link (the wall page and the boulder page) for anybody who is not one of its
+   members, which is everybody. The demo is read-only for all: signed out, the next step is signing in; signed in, it is
+   a wall of one's own. data-enhance-nav="false", as on the header's Login link, so the sign-in starts a fresh circuit. *@
+<AuthorizeView>
+    <Authorized>
+        <div class="bw-anon-notice">
+            <span>This is a demo wall with made-up climbers.</span> Create or join your own wall to log ticks.
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <div class="bw-anon-notice">
+            <span>This is a demo wall with made-up climbers.</span>
+            <a href="/account/login" data-enhance-nav="false">Sign in</a> to use Blocwerk with all features.
+        </div>
+    </NotAuthorized>
+</AuthorizeView>

@@ -46,6 +46,7 @@ public static class WallQueryExtensions
             AllowAnonymousKioskSetting = w.AllowAnonymousKioskSetting,
             AllowKioskKeyboardShortcuts = w.AllowKioskKeyboardShortcuts,
             ShowScanViewOnKiosk = w.ShowScanViewOnKiosk,
+            IsDemo = w.IsDemo,
             LinksFinalizedGeneration = w.LinksFinalizedGeneration,
             GlyphsEnabled = w.GlyphsEnabled,
             MarkerSizeMm = w.MarkerSizeMm,

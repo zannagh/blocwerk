@@ -47,6 +47,7 @@ public sealed class WallVisitService(
         // A tablet in the gym hands out nothing that outlives its session, the same rule as the invite link.
         KioskGuard.EnsureNotKiosk(kioskContext, db, "Making a visitor link");
         await EnsureMayInviteAsync(db, wallId, user, ct);
+        await DemoWallGuard.EnsureNotDemoAsync(db, wallId, ct);
 
         var now = Clock.GetUtcNow();
         var since = now - TimeSpan.FromHours(1);

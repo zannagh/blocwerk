@@ -38,6 +38,7 @@ public partial class ApiKeyService : IApiKeyService
         db.CurrentUserId = Guid.Empty;
 
         await WallAdminGuard.EnsureWallAdminAsync(db, wallId, actingUserId, ct);
+        await Access.DemoWallGuard.EnsureNotDemoAsync(db, wallId, ct);
 
         var key = await PersistAsync(db, ApiKeyScope.Wall, actingUserId, wallId, name, expiresAt, ct, allowWrite);
         logger.LogInformation(
@@ -56,6 +57,7 @@ public partial class ApiKeyService : IApiKeyService
         db.CurrentUserId = Guid.Empty;
 
         await WallAdminGuard.EnsureWallAdminAsync(db, wallId, actingUserId, ct);
+        await Access.DemoWallGuard.EnsureNotDemoAsync(db, wallId, ct);
 
         var key = await PersistAsync(db, ApiKeyScope.Kiosk, actingUserId, wallId, name, expiresAt, ct);
         logger.LogInformation("Kiosk API key {ApiKeyId} issued for wall {WallId} by {UserId}", key.Key.Id, wallId, actingUserId);
