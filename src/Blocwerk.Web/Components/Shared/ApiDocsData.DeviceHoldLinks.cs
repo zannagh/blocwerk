@@ -17,6 +17,15 @@ internal static partial class ApiDocsData
         "{\n  \"panels\": [ { \"col\": 0, \"row\": 0, \"number\": 1 }, { \"col\": 1, \"row\": 0, \"number\": 2 } ],"
         + "\n  \"chosen\": null,\n  \"default\": { \"col\": 0, \"row\": 0 },\n  \"isStored\": false\n}";
 
+    private const string SuggestionNotes =
+        "Device key only. Wall admins; moderators and members 403, anyone else 404. Answers the suggestions still pending, "
+        + "closest first; empty without a 3D model. A write answers 204 when it was done but the list could not be read after it, "
+        + "and 400 for a body without two different holds.";
+
+    private const string SuggestionsAnswer =
+        "{\n  \"suggestions\": [ {\n    \"a\": { \"holdId\": \"<guid>\", \"panelId\": \"<guid>\", \"panelName\": \"Left panel\", "
+        + "\"x\": 0.91, \"y\": 0.4, \"radius\": 0.01, \"color\": \"red\" },\n    \"b\": { … },\n    \"distanceMm\": 12.5\n  } ]\n}";
+
     private static ApiEndpointDoc[] DeviceHoldLinkEndpoints =>
     [
         new("POST", "/api/v1/walls/{wallId}/hold-links", "Link a hold of one panel with a hold of another as the same physical hold.",
@@ -47,5 +56,20 @@ internal static partial class ApiDocsData
             WinnerAnswer,
             "Device key only; per-key write limit. Wall admins. Changes no hold: it applies the next time linked holds are brought "
                 + "in line. 400 { message } for a cell no live panel is at."),
+        new("GET", "/api/v1/walls/{wallId}/hold-link-suggestions", "Holds of two photos on the same spot of the 3D model that are not linked.",
+            [WallParam],
+            null,
+            SuggestionsAnswer,
+            SuggestionNotes + " Sync limit."),
+        new("POST", "/api/v1/walls/{wallId}/hold-link-suggestions/link", "Link a suggested pair as one physical hold (the hint's Link).",
+            [WallParam],
+            "{\n  \"holdAId\": \"<hold id>\",\n  \"holdBId\": \"<hold id>\"\n}",
+            SuggestionsAnswer,
+            SuggestionNotes + " Per-key write limit. 409 { message } when the suggestion is out of date or a hold got another link meanwhile."),
+        new("POST", "/api/v1/walls/{wallId}/hold-link-suggestions/reject", "Not the same: the pair is not suggested again.",
+            [WallParam],
+            "{\n  \"holdAId\": \"<hold id>\",\n  \"holdBId\": \"<hold id>\"\n}",
+            SuggestionsAnswer,
+            SuggestionNotes + " Per-key write limit. 409 { message } when the holds are no longer on the wall."),
     ];
 }
