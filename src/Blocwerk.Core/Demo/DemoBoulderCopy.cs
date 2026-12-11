@@ -8,8 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Demo;
 
 /// <summary>
-/// The published boulders: name, grade, rules, styles, hold types, set date, their holds and their variants, set by
-/// pseudonyms. Drafts, archived and historic boulders stay behind, and so does a boulder that uses a hold the live wall
+/// The published boulders: name, grade, foot and match rules, styles, hold types, set date, their holds and their
+/// variants, set by pseudonyms. The free-text rule stays behind, as it can name people. Drafts, archived and historic boulders stay behind, and so does a boulder that uses a hold the live wall
 /// no longer shows. A variant whose parent stays behind becomes a boulder of its own.
 /// </summary>
 internal static class DemoBoulderCopy
@@ -67,7 +67,6 @@ internal static class DemoBoulderCopy
         HandsFollowFeet = b.HandsFollowFeet,
         FootColorOnly = b.FootColorOnly,
         NoMatch = b.NoMatch,
-        CustomRule = b.CustomRule,
         PublishedAt = b.PublishedAt,
         Styles = b.Styles,
         HoldTypes = b.HoldTypes,

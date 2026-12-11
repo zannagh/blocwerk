@@ -53,13 +53,15 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
         return result;
     }
 
-    /// <summary>The names of everybody on the source wall: members, setters and climbers, as shown and as signed up.</summary>
+    /// <summary>The names of everybody on the source wall: members, setters, climbers and raters, as shown and as signed up.</summary>
     private static async Task<List<string>> RealNamesAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
         var names = await db.Users.AsNoTracking()
             .Where(u => db.WallMembers.Any(m => m.WallId == wallId && m.UserId == u.Id)
                         || db.Boulders.Any(b => b.WallId == wallId && b.CreatedByUserId == u.Id)
-                        || db.Attempts.Any(a => a.UserId == u.Id && a.Boulder.WallId == wallId))
+                        || db.Attempts.Any(a => a.UserId == u.Id && a.Boulder.WallId == wallId)
+                        || db.BoulderRatings.Any(r => r.UserId == u.Id && r.Boulder.WallId == wallId)
+                        || db.BoulderSetters.Any(s => s.UserId == u.Id && s.Boulder.WallId == wallId))
             .Select(u => new { u.DisplayName, u.CustomDisplayName })
             .ToListAsync(ct);
         return [.. names.SelectMany(n => new[] { n.DisplayName, n.CustomDisplayName ?? string.Empty })];

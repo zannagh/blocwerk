@@ -35,6 +35,29 @@ public sealed class DemoWallPrivacyTests
     }
 
     [Fact]
+    public async Task AHiddenAccountsBoulder_IsCreditedToTheGhost_AndFreeTextStaysBehind()
+    {
+        using var h = new WallTestHarness();
+        var s = await DemoSourceScenario.SeedAsync(h);
+        await using (var seed = h.CreateContext())
+        {
+            var boulder = await seed.Boulders.SingleAsync(b => b.Id == s.Published);
+            boulder.CreatedByUserId = s.Hidden.Id;
+            boulder.CustomRule = "Ask Anna for the beta";
+            (await seed.Holds.SingleAsync(x => x.Id == s.LiveHold)).Name = "Ben's pinch";
+            await seed.SaveChangesAsync();
+        }
+
+        var result = await DemoSourceScenario.CopyAsync(h);
+
+        await using var db = h.CreateContext();
+        var main = await db.Boulders.SingleAsync(b => b.WallId == result.WallId && b.Name == "Crimp line");
+        Assert.Equal(GhostUser.Id, main.CreatedByUserId);
+        Assert.Null(main.CustomRule);
+        Assert.False(await db.Holds.AnyAsync(x => x.WallId == result.WallId && x.Name != null));
+    }
+
+    [Fact]
     public async Task TheDemoWall_HasNoMemberKeyInviteVisitLinkOrRunner()
     {
         using var h = new WallTestHarness();

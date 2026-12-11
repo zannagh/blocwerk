@@ -11,8 +11,8 @@ namespace Blocwerk.Core.Demo;
 /// <summary>
 /// The live wall: one panel per cell (the newest, as the wall shows it) with its photo and that photo's hash, so the
 /// photo is found under the demo wall by its sha; the holds those panels show at the current generation, with pull,
-/// squeeze, stacking and product; and the links between them. Older generations, staged photos and who made a link stay
-/// behind.
+/// squeeze, stacking and product, but without their free-text names; and the links between them. Older generations,
+/// staged photos and who made a link stay behind.
 /// </summary>
 internal static class DemoHoldCopy
 {
@@ -44,6 +44,7 @@ internal static class DemoHoldCopy
         var copy = hold.Clone();
         copy.Id = holds[hold.Id];
         copy.Revision = 0;
+        copy.Name = null;
         copy.WallId = demoId;
         copy.WallPanelId = hold.WallPanelId is { } panel ? panels[panel] : null;
         copy.AlignmentSourceHoldId = null;
