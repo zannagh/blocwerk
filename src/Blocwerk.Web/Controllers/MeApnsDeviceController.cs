@@ -4,6 +4,7 @@
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services.Apns;
 using Microsoft.AspNetCore.Authorization;
@@ -66,7 +67,7 @@ public sealed class MeApnsDeviceController : ControllerBase
         {
             return Unauthorized();
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex))
         {
             return Conflict(new ApiErrorResponse(ConflictMessage));
         }
