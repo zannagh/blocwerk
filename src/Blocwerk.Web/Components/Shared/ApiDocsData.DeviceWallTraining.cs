@@ -1,0 +1,75 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+namespace Blocwerk.Web.Components.Shared;
+
+/// <summary>The companion app's Wall Training routes in the device-key reference.</summary>
+internal static partial class ApiDocsData
+{
+    private const string TrainingNotes =
+        "Device key only. The owner's own projects, with the browser's rights: changes only while Wall Training is switched on "
+        + "for the account (403 { message } otherwise); another user's project, or one that is gone, 404.";
+
+    private const string TrainingProjectAnswer =
+        "{\n  \"id\": \"<guid>\",\n  \"title\": \"Spraywall\",\n  \"state\": \"Draft\",\n  \"detection\": \"Done\",\n  \"imageWidth\": 4032,"
+        + "\n  \"imageHeight\": 3024,\n  \"createdAt\": \"…\",\n  \"blurry\": false,\n  \"similar\": [],\n  \"rights\": { \"source\": \"OwnPhoto\", "
+        + "\"detail\": null, \"licenceName\": null, \"licenceText\": null, \"authorCredit\": null, \"accepted\": true },"
+        + "\n  \"rightsMissing\": null,\n  \"statement\": \"…\",\n  \"openLicences\": [ \"CC0\", \"CC BY\", \"CC BY-SA\" ]\n}";
+
+    private static ApiParamDoc TrainingProjectParam => new("projectId", "path", "One of your training projects.");
+
+    private static ApiEndpointDoc[] DeviceWallTrainingEndpoints =>
+    [
+        new("GET", "/api/v1/me/wall-training", "Whether you see Wall Training, may add work, your quota and your projects.",
+            [],
+            null,
+            "{\n  \"visible\": true,\n  \"enabled\": true,\n  \"usage\": { \"projects\": 1, \"maxProjects\": 100, \"bytes\": 2400000, \"maxBytes\": 2147483648 },"
+                + "\n  \"projects\": [ { \"id\": \"<guid>\", \"title\": \"Spraywall\", \"state\": \"Draft\", \"detection\": \"Done\", \"createdAt\": \"…\", \"storedBytes\": 2400000 } ]\n}",
+            TrainingNotes + " Sync limit. Not visible: usage null and no projects."),
+        new("POST", "/api/v1/me/wall-training/projects", "Upload a photo as a new project (multipart/form-data, the file in photo).",
+            [],
+            "multipart/form-data: photo",
+            "{\n  \"id\": \"<guid>\"\n}",
+            TrainingNotes + " Write limit. 400 { message } for the type, size, pixels, a duplicate or the quota. Detection starts in the background."),
+        new("GET", "/api/v1/me/wall-training/projects/{projectId}", "A project's facts, its source statement and what that still lacks.",
+            [TrainingProjectParam],
+            null,
+            TrainingProjectAnswer,
+            TrainingNotes + " Sync limit."),
+        new("PATCH", "/api/v1/me/wall-training/projects/{projectId}", "Rename a draft project.",
+            [TrainingProjectParam],
+            "{\n  \"title\": \"Spraywall\"\n}",
+            TrainingProjectAnswer,
+            TrainingNotes + " Write limit. 409 { message } once it can no longer be changed."),
+        new("PUT", "/api/v1/me/wall-training/projects/{projectId}/rights", "Say where the photo comes from.",
+            [TrainingProjectParam],
+            "{\n  \"source\": \"OpenLicence\",\n  \"detail\": null,\n  \"licenceName\": \"CC BY\",\n  \"licenceText\": \"…\",\n  \"authorCredit\": \"…\",\n  \"accepted\": true\n}",
+            TrainingProjectAnswer,
+            TrainingNotes + " Write limit. 409 { message } once it can no longer be changed."),
+        new("DELETE", "/api/v1/me/wall-training/projects/{projectId}", "Delete the photo and everything labelled on it.",
+            [TrainingProjectParam],
+            null,
+            "204",
+            TrainingNotes + " Write limit. Also while switched off."),
+        new("GET", "/api/v1/me/wall-training/projects/{projectId}/preview", "The preview JPEG (people already grey).",
+            [TrainingProjectParam],
+            null,
+            "image/jpeg",
+            TrainingNotes + " Sync limit."),
+        new("GET", "/api/v1/me/wall-training/projects/{projectId}/versions", "The confirmed versions and the administrator's decisions.",
+            [TrainingProjectParam],
+            null,
+            "[\n  { \"id\": \"<guid>\", \"version\": 1, \"confirmedAt\": \"…\", \"approved\": false, \"rejected\": false, \"withdrawn\": false }\n]",
+            TrainingNotes + " Sync limit."),
+        new("POST", "/api/v1/me/wall-training/projects/{projectId}/edit-again", "Open a new draft on a confirmed project.",
+            [TrainingProjectParam],
+            null,
+            TrainingProjectAnswer,
+            TrainingNotes + " Write limit. 409 { message } when there is nothing confirmed to edit."),
+        new("POST", "/api/v1/me/wall-training/projects/{projectId}/withdraw", "Take the photo back for good.",
+            [TrainingProjectParam],
+            null,
+            TrainingProjectAnswer,
+            TrainingNotes + " Write limit. Also while switched off."),
+    ];
+}

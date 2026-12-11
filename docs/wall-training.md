@@ -11,7 +11,8 @@ Off for everyone. An instance administrator switches a user on under **Administr
 | Switched-on user | upload, label and delete their own projects |
 | Switched-off user | look at and delete their own projects |
 | Anyone else, administrators included | not see another user's projects |
-| Kiosk tablet, visitor link, API key, linked device | nothing |
+| The owner's linked iPhone (device key) | the same as the owner in the browser, through `/api/v1/me/wall-training` ([companion-api.md](companion-api.md#wall-training)) |
+| Kiosk tablet, visitor link, a browser signed in with an API key, any other API key | nothing |
 
 ## Photos
 
