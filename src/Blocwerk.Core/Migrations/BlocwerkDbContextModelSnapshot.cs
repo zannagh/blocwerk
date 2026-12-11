@@ -203,6 +203,49 @@ namespace Blocwerk.Core.Migrations
 
                     b.ToTable("ApiKeys", (string)null);
                 });
+            modelBuilder.Entity("Blocwerk.Core.Entities.ApnsDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ApiKeyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Environment")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("InstanceUrl")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTime>("LastSeenUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApiKeyId")
+                        .IsUnique();
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ApnsDevices");
+                });
+
 
             modelBuilder.Entity("Blocwerk.Core.Entities.AppleLink", b =>
                 {
@@ -5089,6 +5132,25 @@ namespace Blocwerk.Core.Migrations
 
                     b.Navigation("Wall");
                 });
+            modelBuilder.Entity("Blocwerk.Core.Entities.ApnsDevice", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.ApiKey", "ApiKey")
+                        .WithMany()
+                        .HasForeignKey("ApiKeyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ApiKey");
+
+                    b.Navigation("User");
+                });
+
 
             modelBuilder.Entity("Blocwerk.Core.Entities.AppleLink", b =>
                 {
