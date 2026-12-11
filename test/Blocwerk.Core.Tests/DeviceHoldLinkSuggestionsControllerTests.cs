@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldLinks;
 using Blocwerk.Web.Controllers;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using static Blocwerk.Core.Tests.HoldLinkSuggestionServiceTests;
 
 namespace Blocwerk.Core.Tests;
@@ -56,6 +58,8 @@ public sealed class DeviceHoldLinkSuggestionsControllerTests
         Assert.IsType<ConflictObjectResult>(await Controller(h).Link(h.WallId, new(a, b), default));
         Assert.IsType<BadRequestObjectResult>(await Controller(h).Link(h.WallId, null, default));
         Assert.IsType<BadRequestObjectResult>(await Controller(h).Reject(h.WallId, new(a, Guid.Empty), default));
+        Assert.IsType<BadRequestObjectResult>(await Controller(h).Link(h.WallId, new(a, a), default));
+        Assert.IsType<BadRequestObjectResult>(await Controller(h).Reject(h.WallId, new(b, b), default));
         await using var db = h.CreateContext();
         Assert.Empty(db.HoldLinks);
     }
@@ -71,11 +75,31 @@ public sealed class DeviceHoldLinkSuggestionsControllerTests
 
         Assert.Equal(StatusCodes.Status403Forbidden, Assert.IsType<ObjectResult>(await Controller(h).List(h.WallId, default)).StatusCode);
         Assert.Equal(StatusCodes.Status403Forbidden, Assert.IsType<ObjectResult>(await Controller(h).Link(h.WallId, new(a, b), default)).StatusCode);
+        Assert.Equal(StatusCodes.Status403Forbidden, Assert.IsType<ObjectResult>(await Controller(h).Reject(h.WallId, new(a, b), default)).StatusCode);
 
         h.ActingUser = await MeProfileControllerTests.AddUserAsync(h, "outsider@test");
+        Assert.IsType<NotFoundResult>(await Controller(h).List(h.WallId, default));
+        Assert.IsType<NotFoundResult>(await Controller(h).Link(h.WallId, new(a, b), default));
         Assert.IsType<NotFoundResult>(await Controller(h).Reject(h.WallId, new(a, b), default));
         await using var db = h.CreateContext();
         Assert.Empty(db.HoldLinks);
+    }
+
+    [Fact]
+    public async Task AWriteThatSucceeded_Is204_WhenTheListCannotBeReadAfterIt()
+    {
+        using var h = new WallTestHarness();
+        var (a, b, _) = await SeedAsync(h, (1000, 1000), (1030, 1010));
+        var failing = Substitute.For<IHoldLinkSuggestionService>();
+        failing.ListAsync(h.WallId, Arg.Any<CancellationToken>()).Returns(Task.FromException<IReadOnlyList<HoldLinkSuggestionView>>(new InvalidOperationException("boom")));
+        var controller = new DeviceHoldLinkSuggestionsController(failing, h.DbContextFactory, h.CurrentUser, NullLogger<DeviceHoldLinkSuggestionsController>.Instance)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = DeviceKeyTestPrincipals.Device() } },
+        };
+
+        Assert.IsType<NoContentResult>(await controller.Reject(h.WallId, new(a, b), default));
+        await failing.Received(1).RejectAsync(h.WallId, a, b, Arg.Any<CancellationToken>());
+        Assert.Equal(StatusCodes.Status500InternalServerError, Assert.IsType<ObjectResult>(await controller.List(h.WallId, default)).StatusCode);
     }
 
     private static DeviceHoldLinkSuggestions Answer(IActionResult result) =>

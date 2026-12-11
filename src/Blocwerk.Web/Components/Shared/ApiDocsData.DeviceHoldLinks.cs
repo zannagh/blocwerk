@@ -19,7 +19,8 @@ internal static partial class ApiDocsData
 
     private const string SuggestionNotes =
         "Device key only. Wall admins; moderators and members 403, anyone else 404. Answers the suggestions still pending, "
-        + "closest first; empty without a 3D model.";
+        + "closest first; empty without a 3D model. A write answers 204 when it was done but the list could not be read after it, "
+        + "and 400 for a body without two different holds.";
 
     private const string SuggestionsAnswer =
         "{\n  \"suggestions\": [ {\n    \"a\": { \"holdId\": \"<guid>\", \"panelId\": \"<guid>\", \"panelName\": \"Left panel\", "
