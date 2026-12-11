@@ -1,7 +1,9 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Web.Controllers;
 
@@ -12,6 +14,27 @@ namespace Blocwerk.Web.Controllers;
 /// </summary>
 public static class WallHoldLinkCount
 {
+    /// <summary>What an editor reads at <c>GET …/hold-links</c>: the wall's links, the reminder's numbers and whether it is finalized.</summary>
+    public static async Task<WallHoldLinksResponse> ReadAsync(
+        IWallPanelService panels,
+        IDbContextFactory<BlocwerkDbContext> contexts,
+        Guid wallId,
+        CancellationToken ct)
+    {
+        var links = await panels.GetHoldLinksAsync(wallId);
+        return await CountAsync(panels, wallId, await FinalizedAsync(contexts, wallId, ct), links);
+    }
+
+    /// <summary>Whether an editor marked the links finished for the wall's current generation.</summary>
+    public static async Task<bool> FinalizedAsync(IDbContextFactory<BlocwerkDbContext> contexts, Guid wallId, CancellationToken ct)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        return await db.Walls.IgnoreQueryFilters().AsNoTracking()
+            .Where(w => w.Id == wallId)
+            .Select(w => w.LinksFinalizedGeneration == w.CurrentGeneration)
+            .FirstOrDefaultAsync(ct);
+    }
+
     /// <summary>
     /// The reminder's numbers for <paramref name="wallId"/>, read through the page's own panel service, beside the wall's
     /// <paramref name="links"/> as pairs.

@@ -103,6 +103,19 @@ public partial class WallPanelService
         return hold.Id;
     }
 
+    /// <summary>The refusal of a hold linked to itself.</summary>
+    public const string LinkSelfMessage = "A hold cannot be linked to itself.";
+
+    /// <summary>The refusal of a link naming a hold that is not on the wall.</summary>
+    public const string LinkHoldMissingMessage = "Both holds must exist on this wall.";
+
+    /// <summary>The refusal of a link between two holds of one panel (or holds without a panel).</summary>
+    public const string LinkSamePanelMessage = "Linked holds must sit on two different panels.";
+
+    /// <summary>The refusal of a link that would give a hold a second link to the other one's panel.</summary>
+    public const string LinkClashMessage =
+        "One of these holds is already linked to another hold on the other photo. Break that link first.";
+
     /// <summary>Gets or sets what runs between the link check and the write (tests: two links made at once).</summary>
     internal Func<Task>? AfterLinkCheck { get; set; }
 
@@ -111,7 +124,7 @@ public partial class WallPanelService
     {
         if (holdAId == holdBId)
         {
-            throw new InvalidOperationException("A hold cannot be linked to itself.");
+            throw new InvalidOperationException(LinkSelfMessage);
         }
 
         var user = await currentUserService.GetCurrentUserAsync();
@@ -130,14 +143,14 @@ public partial class WallPanelService
             .ToListAsync();
         if (holds.Count != 2)
         {
-            throw new InvalidOperationException("Both holds must exist on this wall.");
+            throw new InvalidOperationException(LinkHoldMissingMessage);
         }
 
         if (holds[0].WallPanelId is null
             || holds[1].WallPanelId is null
             || holds[0].WallPanelId == holds[1].WallPanelId)
         {
-            throw new InvalidOperationException("Linked holds must sit on two different panels.");
+            throw new InvalidOperationException(LinkSamePanelMessage);
         }
 
         if (!await IsNewLinkAsync(db, wallId, holdAId, holdBId))
@@ -202,8 +215,7 @@ public partial class WallPanelService
         var panelOf = await HoldLinkClash.PanelsAsync(db, existing.SelectMany(e => new[] { e.A, e.B }).Append(holdAId).Append(holdBId));
         if (HoldLinkClash.Find(existing, panelOf, holdAId, holdBId) is not null)
         {
-            throw new UserFacingException(
-                "One of these holds is already linked to another hold on the other photo. Break that link first.");
+            throw new UserFacingException(LinkClashMessage);
         }
 
         return true;

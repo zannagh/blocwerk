@@ -118,6 +118,21 @@ The app can also sign in with the account's login username (or its confirmed e-m
 
 A wall the caller is not a member of answers 404 on every wall route, as an unknown wall does. Links start with the configured server address (`Blocwerk:Server:Url`, env `SERVER__URL`) when it is set to a public address, else with the request's origin, as the web pages' own links do. A plain member gets 403 on `rotate`. A visitor link is redeemed in a browser (`/visit/{token}`), not by the app.
 
+### Linking holds across panels
+
+The web's "link holds across panels" tool, its reminder's *Finalize links*, and the wall setting *Panel that wins for linked holds*, through the same service calls (`IWallPanelService`, `ILinkedHoldWinnerService`) and so under the same rules. **Device key only**, `no-store`; writes take the per-key write limit, the read the key's sync limit. A wall the caller is not a member of is a bare 404; a member without the role gets 403 `{ message }`.
+
+| Route | Who | Body | Answer |
+| --- | --- | --- | --- |
+| `POST /api/v1/walls/{w}/hold-links` | hold editors (owner, admins, moderators) | `{ holdAId, holdBId }` | the editor's `GET …/hold-links` answer. A pair linked already changes nothing. 400 `{ message }`: a hold linked to itself, a hold not on this wall, two holds of one panel. 409 `{ message }`: either hold already has a link to the other one's panel ("Break that link first") |
+| `DELETE /api/v1/walls/{w}/hold-links/{a}/{b}` | hold editors | none | the same answer; either order; no such link is done already |
+| `PUT /api/v1/walls/{w}/hold-links/finalized` | hold editors | `{ finalized: true\|false }` | the same answer. True hides the reminder for the wall's current generation (the next wall update or a new panel photo shows it again); false is the tool's "Show the reminder again". Absolute, so a retry is harmless |
+| `GET /api/v1/walls/{w}/linked-hold-winner` | admins (the owner included) | none | `{ panels: [{ col, row, number }], chosen: { col, row }\|null, default: { col, row }\|null, isStored }`: the live panels by row then column, numbered as the wall page names them ("Panel 2/3"); `chosen` null while the default (the centre panel) wins; `isStored` also when the stored panel is gone |
+| `PUT /api/v1/walls/{w}/linked-hold-winner` | admins | `{ panel: { col, row } \| null }` | the setting as `GET`. Changes no hold: it applies the next time linked holds are brought in line (a link, a merge, a panel photo or wall update applied). 400 `{ message }` for a cell no live panel is at |
+
+- **Drawing the tool.** The holds of each panel are `GET …/panels/{p}/holds`; the links are the `pairs` of `GET …/hold-links`. The web colours a hold by its links to the other shown photo: none (blue), one (green, with the count; an arrow when its link goes to a third photo), two or more to holds of the same other photo (red, dashed: one of them is wrong, break it).
+- **Who sees the reminder.** The hold editors, while `panelCount >= 2` and not `linksFinalized`. *Finalize links* on the web is not offered on a kiosk tablet; a device key never is one.
+
 **Linked twin holds.** On a wall photographed in several panels, one physical hold can appear on two panels as two holds, linked by an editor. `pairs` lists every link row of the wall as `[holdAId, holdBId]`, ordered by the first id and then the second. Links of older generations are included, because the server's `BoulderHoldReconciler` uses them too. To count or list a boulder's holds as the web does, merge each connected group of linked ids into one hold. A boulder may name only one twin or both. `linkCount` counts only the links between live holds of live panels, so it can be smaller than the number of pairs.
 
 ## 3D view
