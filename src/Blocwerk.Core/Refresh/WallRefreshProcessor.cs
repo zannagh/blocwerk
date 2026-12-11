@@ -28,7 +28,8 @@ public sealed partial class WallRefreshProcessor(
     HoldMoves.HoldMoveOptions? moveOptions = null,
     MatchedSessionCache? matchCache = null,
     Pulse.IWallPulse? pulse = null,
-    Diagnostics.UpdateDiagnosticsSettings? diagnostics = null)
+    Diagnostics.UpdateDiagnosticsSettings? diagnostics = null,
+    IPushNotificationService? push = null)
 {
     private readonly WallRefreshLocks wallLocks = locks ?? new WallRefreshLocks();
     private readonly MatchedSessionCache matches = matchCache ?? new MatchedSessionCache();

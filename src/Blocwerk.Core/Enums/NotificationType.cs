@@ -35,4 +35,7 @@ public enum NotificationType
 
     /// <summary>A 3D wall model you started computing (in-app glyph capture) is ready.</summary>
     WallModelReady = 128,
+
+    /// <summary>A wall update (new panel photos or a scan) is ready to review: to the wall's owner and admins.</summary>
+    WallUpdateReady = 256,
 }

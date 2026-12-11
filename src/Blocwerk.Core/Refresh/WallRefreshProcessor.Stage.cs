@@ -64,6 +64,12 @@ public sealed partial class WallRefreshProcessor
             },
             ct);
 
+        // The update is ready to review: the wall's owner and admins hear about it (best-effort, never throws).
+        if (push is not null)
+        {
+            await push.NotifyWallUpdateReadyAsync(refresh.WallId);
+        }
+
         // Read back as stored: the request is cleared by comparing it with the database's own value (its precision).
         await ResummarizeAsync(await LoadAsync(refresh.Id, ct) ?? refresh, actors, ct);
     }

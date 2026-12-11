@@ -68,8 +68,8 @@ A refusal is `{ message, permanent }`. `permanent: true` means a retry can never
 ## Push notifications (APNs)
 
 The app's push token, so the server can send the same notices as the web's push (comments, sends and beta videos on
-your boulders, new boulders and sessions on your walls, 3D and scan notices). Which kinds arrive is the profile's
-`notifications` list (all on by default). **Device key only**, `no-store`, per-key write limit. The routes work whether or not the server has an APNs key; without one it
+your boulders, new boulders and sessions on your walls, 3D and scan notices, and a wall update ready to review for the
+wall's owner and admins). Which kinds arrive is the profile's `notifications` list (all on by default). **Device key only**, `no-store`, per-key write limit. The routes work whether or not the server has an APNs key; without one it
 stores the token and sends nothing (see `docs/runbooks/apns.md`).
 
 | Route | Body | Answer |

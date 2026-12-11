@@ -64,6 +64,12 @@ public interface IPushNotificationService
     Task NotifyScanExpiringAsync(Guid wallId, TimeSpan deletesIn) => Task.CompletedTask;
 
     /// <summary>
+    /// Tells the wall's owner and admins that a wall update (new panel photos, or a processed scan) is ready to review.
+    /// Nobody is left out as the actor: a background job finished it. Opt-out <see cref="NotificationType.WallUpdateReady"/>.
+    /// </summary>
+    Task NotifyWallUpdateReadyAsync(Guid wallId) => Task.CompletedTask;
+
+    /// <summary>
     /// Tells a scan's uploader that its processing still waits after <paramref name="minutes"/> minutes, and why: a runner
     /// that may process it is online but has not taken it, or none is online.
     /// </summary>

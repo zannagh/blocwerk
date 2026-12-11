@@ -39,8 +39,12 @@ internal sealed class RefreshScenario : IDisposable
             NullLogger<WallRefreshService>.Instance, Capture.Options, wallLocks: Locks);
         Processor = new WallRefreshProcessor(
             harness.RootContextFactory, actors, new PanelPhotoPicker(alignment), Capture.Files, NullLogger<WallRefreshProcessor>.Instance,
-            locks: Locks);
+            locks: Locks,
+            push: Push);
     }
+
+    /// <summary>The notices the worker sends (a substitute: nothing leaves the test).</summary>
+    public IPushNotificationService Push { get; } = Substitute.For<IPushNotificationService>();
 
     /// <summary>Wraps the services the worker gets (e.g. to make one step fail).</summary>
     public Func<WallRefreshActors, WallRefreshActors> Decorate { get; set; } = actors => actors;
