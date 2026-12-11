@@ -51,12 +51,19 @@ public sealed class ApnsProviderToken : IDisposable
         }
     }
 
-    /// <summary>Drops the kept token, so the next <see cref="Get"/> makes a fresh one.</summary>
-    public void Invalidate()
+    /// <summary>
+    /// Drops the kept token, so the next <see cref="Get"/> makes a fresh one, but only while it is still
+    /// <paramref name="stale"/>: concurrent sends refused with the same token renew it once, not each (Apple answers
+    /// TooManyProviderTokenUpdates to tokens made in quick succession).
+    /// </summary>
+    public void Invalidate(string? stale)
     {
         lock (gate)
         {
-            current = null;
+            if (current == stale)
+            {
+                current = null;
+            }
         }
     }
 

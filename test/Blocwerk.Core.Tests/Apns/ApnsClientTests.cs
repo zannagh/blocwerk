@@ -113,8 +113,23 @@ public sealed class ApnsClientTests
         var second = token.Get();
         Assert.NotEqual(first, second);
 
-        token.Invalidate();
+        token.Invalidate(second);
         Assert.NotEqual(second, token.Get());
+    }
+
+    [Fact]
+    public void ProviderToken_InvalidatedWithAStaleToken_IsKept()
+    {
+        using var token = new ApnsProviderToken(ECDsa.Create(ECCurve.NamedCurves.nistP256), "KEY1234567", "TEAM123456");
+        var stale = token.Get();
+        token.Invalidate(stale);
+        var fresh = token.Get();
+
+        // A second send refused with the old token, answered after the first renewal, must not mint a third.
+        token.Invalidate(stale);
+
+        Assert.NotEqual(stale, fresh);
+        Assert.Equal(fresh, token.Get());
     }
 
     [Fact]

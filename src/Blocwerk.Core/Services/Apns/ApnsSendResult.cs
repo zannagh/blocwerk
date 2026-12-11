@@ -3,5 +3,8 @@
 
 namespace Blocwerk.Core.Services.Apns;
 
-/// <summary>Apple's answer to one send: what it means, the HTTP status (null on a network error) and Apple's reason.</summary>
-public sealed record ApnsSendResult(ApnsOutcome Outcome, int? Status, string? Reason);
+/// <summary>
+/// Apple's answer to one send: what it means, the HTTP status (null on a network error), Apple's reason, and the provider
+/// token the request carried (null when none was sent).
+/// </summary>
+public sealed record ApnsSendResult(ApnsOutcome Outcome, int? Status, string? Reason, string? ProviderToken = null);

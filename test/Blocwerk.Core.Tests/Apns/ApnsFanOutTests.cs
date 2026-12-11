@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Text.Json;
+using Blocwerk.Core.DeviceLinks;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
@@ -73,6 +74,74 @@ public sealed class ApnsFanOutTests
         await Service(h, queue).NotifyWallModelReadyAsync(h.WallId, h.Owner.Id);
 
         Assert.Equal([ApnsTestData.Token(3)], (await DrainAsync(queue)).Select(j => j.Token));
+    }
+
+    [Fact]
+    public async Task AnIdleExpiredDeviceKey_GetsNothing()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var idleSince = DateTimeOffset.UtcNow - DeviceLinkPolicy.DeviceKeyIdleLifetime - TimeSpan.FromDays(1);
+        await using (var db = h.CreateContext())
+        {
+            var owner = await db.Users.SingleAsync(u => u.Id == h.Owner.Id);
+            var usedLongAgo = ApnsTestData.AddDeviceKey(db, owner);
+            usedLongAgo.LastUsedAt = idleSince;
+            ApnsTestData.AddDevice(db, usedLongAgo, seed: 1);
+            var neverUsed = ApnsTestData.AddDeviceKey(db, owner);
+            neverUsed.CreatedAt = idleSince;
+            ApnsTestData.AddDevice(db, neverUsed, seed: 2);
+            ApnsTestData.AddDevice(db, ApnsTestData.AddDeviceKey(db, owner), seed: 3);
+            await db.SaveChangesAsync();
+        }
+
+        var queue = new ApnsSendQueue();
+        await Service(h, queue).NotifyWallModelReadyAsync(h.WallId, h.Owner.Id);
+
+        Assert.Equal([ApnsTestData.Token(3)], (await DrainAsync(queue)).Select(j => j.Token));
+    }
+
+    [Fact]
+    public async Task AFailedApnsLookup_StillSendsTheWebPush()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        await using (var db = h.CreateContext())
+        {
+            db.PushSubscriptions.Add(new PushSubscription { UserId = h.Owner.Id, Endpoint = "https://push.test/1", P256dh = "p", Auth = "a" });
+            await db.SaveChangesAsync();
+            await db.Database.ExecuteSqlRawAsync("DROP TABLE \"ApnsDevices\"");
+        }
+
+        var webQueue = new PushSendQueue();
+        var vapid = new VapidOptions { Subject = "mailto:a@b.c", PublicKey = "pub", PrivateKey = "priv" };
+        var service = new PushNotificationService(
+            h.RootContextFactory,
+            webQueue,
+            vapid,
+            new ApnsSendQueue(),
+            ApnsTestData.ConfiguredOptions(),
+            NullLogger<PushNotificationService>.Instance);
+
+        await service.NotifyWallModelReadyAsync(h.WallId, h.Owner.Id);
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await using var sends = webQueue.ReadAllAsync(timeout.Token).GetAsyncEnumerator();
+        Assert.True(await sends.MoveNextAsync());
+        Assert.Equal("https://push.test/1", sends.Current.Endpoint);
+    }
+
+    [Fact]
+    public async Task AnAppOnlineNotice_ReachesAUserWithOnlyThePhoneApp()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var tokens = await GiveTokensAsync(h, h.Owner);
+        var queue = new ApnsSendQueue();
+
+        await Service(h, queue).NotifyAppOnlineAsync();
+
+        Assert.Equal(tokens, (await DrainAsync(queue)).Select(j => j.Token));
     }
 
     [Fact]

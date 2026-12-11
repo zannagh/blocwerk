@@ -22,7 +22,10 @@ public sealed class ApnsDeviceRegistry
         this.dbContextFactory = dbContextFactory;
     }
 
-    /// <summary>Saves the token for the caller's device key. False when token or instance address is not valid.</summary>
+    /// <summary>
+    /// Saves the token for the caller's device key. False when token or instance address is not valid. Retries once after
+    /// losing a unique-index race; a second loss throws <see cref="DbUpdateException"/> (the controller answers 409).
+    /// </summary>
     public async Task<bool> RegisterAsync(
         Guid userId, Guid apiKeyId, string? token, ApnsEnvironment environment, string? instanceUrl, CancellationToken ct)
     {

@@ -8,6 +8,7 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services.Apns;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Web.Controllers;
 
@@ -37,7 +38,10 @@ public sealed class MeApnsDeviceController : ControllerBase
         this.registry = registry;
     }
 
-    /// <summary>Stores the caller's device token. 204; 400 when it is not valid.</summary>
+    /// <summary>The 409 message when concurrent registrations kept colliding; the app tries again on its next launch.</summary>
+    public const string ConflictMessage = "Another registration of this device or token is in progress; try again.";
+
+    /// <summary>Stores the caller's device token. 204; 400 when it is not valid; 409 when it lost a race twice.</summary>
     [HttpPut]
     [DeviceKeyWriteRateLimit]
     public async Task<IActionResult> Register([FromBody] ApnsDeviceRequest body, CancellationToken ct)
@@ -61,6 +65,10 @@ public sealed class MeApnsDeviceController : ControllerBase
         catch (UnauthorizedAccessException)
         {
             return Unauthorized();
+        }
+        catch (DbUpdateException)
+        {
+            return Conflict(new ApiErrorResponse(ConflictMessage));
         }
     }
 

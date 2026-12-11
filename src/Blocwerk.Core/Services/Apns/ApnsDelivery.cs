@@ -55,10 +55,10 @@ public sealed class ApnsDelivery
                 case ApnsOutcome.Delivered:
                     return ApnsOutcome.Delivered;
                 case ApnsOutcome.Unregistered:
-                    await PruneAsync(job.DeviceId, stoppingToken);
+                    await PruneAsync(job, stoppingToken);
                     return ApnsOutcome.Unregistered;
                 case ApnsOutcome.ProviderTokenExpired when !tokenRenewed:
-                    providerToken.Invalidate();
+                    providerToken.Invalidate(result.ProviderToken);
                     tokenRenewed = true;
                     continue;
                 case ApnsOutcome.Retry when retries < RetryDelays.Count:
@@ -87,17 +87,18 @@ public sealed class ApnsDelivery
         }
     }
 
-    private async Task PruneAsync(Guid deviceId, CancellationToken ct)
+    private async Task PruneAsync(ApnsSendJob job, CancellationToken ct)
     {
         try
         {
+            // Only while the row still holds the token sent: the app may have registered a new one since.
             await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-            await db.ApnsDevices.Where(d => d.Id == deviceId).ExecuteDeleteAsync(ct);
-            logger.LogInformation("APNs token of device {DeviceId} is no longer valid; removed.", deviceId);
+            await db.ApnsDevices.Where(d => d.Id == job.DeviceId && d.Token == job.Token).ExecuteDeleteAsync(ct);
+            logger.LogInformation("APNs token of device {DeviceId} is no longer valid; removed.", job.DeviceId);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogWarning(ex, "Failed to remove the dead APNs token of device {DeviceId}.", deviceId);
+            logger.LogWarning(ex, "Failed to remove the dead APNs token of device {DeviceId}.", job.DeviceId);
         }
     }
 }

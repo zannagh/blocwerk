@@ -44,6 +44,24 @@ public sealed class MeApnsDeviceControllerTests
     }
 
     [Fact]
+    public async Task Put_AnswersConflict_WhenTheRetryCollidesToo()
+    {
+        using var h = new WallTestHarness();
+        var keyId = await SeedKeyAsync(h);
+        await using (var db = h.CreateContext())
+        {
+            // Every insert loses, as when concurrent registrations keep winning the unique index.
+            await db.Database.ExecuteSqlRawAsync(
+                "CREATE TRIGGER apns_collide BEFORE INSERT ON \"ApnsDevices\" BEGIN SELECT RAISE(ABORT, 'UNIQUE constraint failed'); END;");
+        }
+
+        var result = await Controller(h, keyId).Register(new ApnsDeviceRequest(ApnsTestData.Token(1), null, null), default);
+
+        var conflict = Assert.IsType<ConflictObjectResult>(result);
+        Assert.Equal(MeApnsDeviceController.ConflictMessage, Assert.IsType<ApiErrorResponse>(conflict.Value).Message);
+    }
+
+    [Fact]
     public async Task Delete_RemovesTheCallersToken()
     {
         using var h = new WallTestHarness();

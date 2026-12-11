@@ -196,7 +196,15 @@ public sealed partial class PushNotificationService : IPushNotificationService
         await using var db = await dbContextFactory.CreateDbContextAsync();
         if (apns.CanSend)
         {
-            await EnqueueApnsAsync(db, ids, payload, type);
+            // Its own guard: a failed APNs lookup must not cost the browsers their push for the same event.
+            try
+            {
+                await EnqueueApnsAsync(db, ids, payload, type);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "APNs fan-out for '{Tag}' failed; Web Push still goes out.", payload.Tag);
+            }
         }
 
         if (!WebPushOn)

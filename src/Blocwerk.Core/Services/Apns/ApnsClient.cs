@@ -36,21 +36,22 @@ public sealed class ApnsClient
     /// <summary>Sends one notification.</summary>
     public async Task<ApnsSendResult> SendAsync(ApnsSendJob job, CancellationToken ct)
     {
-        using var request = BuildRequest(job);
+        var bearer = providerToken.Get();
+        using var request = BuildRequest(job, bearer);
         try
         {
             using var response = await http.SendAsync(request, ct);
             if (response.IsSuccessStatusCode)
             {
-                return new ApnsSendResult(ApnsOutcome.Delivered, (int)response.StatusCode, null);
+                return new ApnsSendResult(ApnsOutcome.Delivered, (int)response.StatusCode, null, bearer);
             }
 
             var reason = await ReadReasonAsync(response, ct);
-            return new ApnsSendResult(Classify(response.StatusCode, reason), (int)response.StatusCode, reason);
+            return new ApnsSendResult(Classify(response.StatusCode, reason), (int)response.StatusCode, reason, bearer);
         }
         catch (HttpRequestException ex)
         {
-            return new ApnsSendResult(ApnsOutcome.Retry, null, ex.Message);
+            return new ApnsSendResult(ApnsOutcome.Retry, null, ex.Message, bearer);
         }
     }
 
@@ -64,7 +65,7 @@ public sealed class ApnsClient
         _ => ApnsOutcome.Dropped,
     };
 
-    private HttpRequestMessage BuildRequest(ApnsSendJob job)
+    private HttpRequestMessage BuildRequest(ApnsSendJob job, string bearer)
     {
         var host = job.Environment == ApnsEnvironment.Sandbox ? SandboxHost : ProductionHost;
         var request = new HttpRequestMessage(HttpMethod.Post, new Uri(host, $"/3/device/{job.Token}"))
@@ -73,7 +74,7 @@ public sealed class ApnsClient
             VersionPolicy = HttpVersionPolicy.RequestVersionExact,
             Content = new StringContent(job.PayloadJson, Encoding.UTF8, "application/json"),
         };
-        request.Headers.Authorization = new AuthenticationHeaderValue("bearer", providerToken.Get());
+        request.Headers.Authorization = new AuthenticationHeaderValue("bearer", bearer);
         request.Headers.TryAddWithoutValidation("apns-topic", topic);
         request.Headers.TryAddWithoutValidation("apns-push-type", "alert");
         request.Headers.TryAddWithoutValidation("apns-priority", "10");

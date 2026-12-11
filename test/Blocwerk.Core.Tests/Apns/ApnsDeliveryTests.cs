@@ -30,6 +30,25 @@ public sealed class ApnsDeliveryTests
     }
 
     [Fact]
+    public async Task ADeadOldToken_LeavesTheRowAlone_AfterTheAppRegisteredANewOne()
+    {
+        using var h = new WallTestHarness();
+        var (device, _) = await SeedTwoDevicesAsync(h);
+        var oldToken = device.Token;
+        await using (var db = h.CreateContext())
+        {
+            await db.ApnsDevices.Where(d => d.Id == device.Id).ExecuteUpdateAsync(x => x.SetProperty(d => d.Token, ApnsTestData.Token(3)));
+        }
+
+        var apple = new ScriptedApple((HttpStatusCode.Gone, "Unregistered"));
+        var outcome = await Delivery(h, apple).DeliverAsync(ApnsTestData.Job(device.Id, oldToken), CancellationToken.None);
+
+        Assert.Equal(ApnsOutcome.Unregistered, outcome);
+        await using var check = h.CreateContext();
+        Assert.Equal(ApnsTestData.Token(3), (await check.ApnsDevices.SingleAsync(d => d.Id == device.Id)).Token);
+    }
+
+    [Fact]
     public async Task AThrottledSend_IsTriedAgain_UntilItGoesThrough()
     {
         using var h = new WallTestHarness();
