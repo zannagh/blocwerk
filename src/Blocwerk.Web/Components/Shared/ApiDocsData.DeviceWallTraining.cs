@@ -71,5 +71,40 @@ internal static partial class ApiDocsData
             null,
             TrainingProjectAnswer,
             TrainingNotes + " Write limit. Also while switched off."),
+        new("GET", "/api/v1/me/wall-training/projects/{projectId}/draft", "The labels as the editor opens them, with the stamp to save against.",
+            [TrainingProjectParam],
+            null,
+            "{\n  \"stamp\": 3,\n  \"detection\": \"Done\",\n  \"detectionError\": null,\n  \"editable\": true,\n  \"canRetry\": false,"
+                + "\n  \"unchecked\": [ \"<hold id>\" ],\n  \"wholeImageChecked\": false,\n  \"holds\": [ { \"id\": \"<guid>\", \"x\": 0.3, \"y\": 0.4, "
+                + "\"radius\": 0.05, \"shape\": null, \"color\": \"red\", \"category\": \"Hand\", \"material\": null, \"handType\": null, "
+                + "\"onKickboard\": false, \"name\": null, \"detected\": true, \"volumeHint\": false } ],\n  \"areas\": []\n}",
+            TrainingNotes + " Sync limit."),
+        new("PUT", "/api/v1/me/wall-training/projects/{projectId}/draft", "Save one edit: added, changed and deleted holds.",
+            [TrainingProjectParam],
+            "{\n  \"stamp\": 3,\n  \"added\": [],\n  \"updated\": [ { … } ],\n  \"deleted\": [ \"<hold id>\" ]\n}",
+            "{\n  \"stamp\": 4\n}",
+            TrainingNotes + " Write limit. 409 { message } when the labels were saved meanwhile from another page; 400 { message } for a shape "
+                + "that cannot be saved. A changed hold keeps its holes and stacking; a changed outline drops its spline points."),
+        new("PUT", "/api/v1/me/wall-training/projects/{projectId}/areas", "Replace the areas and the whole-image statement.",
+            [TrainingProjectParam],
+            "{\n  \"stamp\": 4,\n  \"areas\": [ { \"id\": \"<guid>\", \"kind\": \"Ignore\", \"reason\": \"Person\", \"points\": [ { \"x\": 0.1, \"y\": 0.1 }, … ], "
+                + "\"needsCheck\": false } ],\n  \"wholeImageChecked\": false\n}",
+            "{\n  \"stamp\": 5\n}",
+            TrainingNotes + " Write limit. 409 { message } when saved meanwhile."),
+        new("POST", "/api/v1/me/wall-training/projects/{projectId}/detect-again", "Detect the holds again after detection failed.",
+            [TrainingProjectParam],
+            null,
+            "204",
+            TrainingNotes + " Write limit. 409 { message } when it cannot start again (at most three tries in all)."),
+        new("GET", "/api/v1/me/wall-training/projects/{projectId}/confirm-check", "What Confirm would say now.",
+            [TrainingProjectParam],
+            null,
+            "{\n  \"blocks\": [],\n  \"warnings\": [ \"…\" ],\n  \"holds\": 41,\n  \"checkedHolds\": 41,\n  \"rejected\": 3,\n  \"canConfirm\": true\n}",
+            TrainingNotes + " Sync limit."),
+        new("POST", "/api/v1/me/wall-training/projects/{projectId}/confirm", "Freeze the labels saved at the stamp as the next version.",
+            [TrainingProjectParam],
+            "{\n  \"stamp\": 5\n}",
+            "{\n  \"version\": 1\n}",
+            TrainingNotes + " Write limit. 400 { message } with the first reason it is refused (no source, nothing checked, saved meanwhile)."),
     ];
 }

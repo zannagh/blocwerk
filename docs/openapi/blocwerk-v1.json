@@ -2056,6 +2056,181 @@
         ],
         "type": "object"
       },
+      "DeviceTrainingArea": {
+        "description": "An area of a training photo: a volume, a part to leave out of training, or a part whose holds were all checked.",
+        "properties": {
+          "id": {
+            "description": "The area.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TrainingAreaKind",
+            "description": "`Volume`, `Ignore` or `Checked`."
+          },
+          "needsCheck": {
+            "description": "A checked area a later hold edit fell into: it counts again once checked anew.",
+            "type": "boolean"
+          },
+          "points": {
+            "description": "The outline, at least three points, in photo fractions.",
+            "items": {
+              "$ref": "#/components/schemas/TrainingPoint"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TrainingIgnoreReason",
+                "description": "For an ignore area: `Other`, `Person`, `Mat`, `FarWall` or `Blurred`."
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "reason",
+          "points",
+          "needsCheck"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingAreasSave": {
+        "description": "Body of `PUT …/projects/{id}/areas`: every area, and the whole-image statement, against a stamp.",
+        "properties": {
+          "areas": {
+            "description": "The areas as they should be (replaces them).",
+            "items": {
+              "$ref": "#/components/schemas/DeviceTrainingArea"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "stamp": {
+            "description": "The draft's stamp when the app read it.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "wholeImageChecked": {
+            "description": "Every hold outside the ignore areas is labelled.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stamp",
+          "areas",
+          "wholeImageChecked"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingCheck": {
+        "description": "Answer of `GET …/projects/{id}/confirm-check`: what Confirm would say now.",
+        "properties": {
+          "blocks": {
+            "description": "Why confirming is refused; empty when it may.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "canConfirm": {
+            "description": "No blocks.",
+            "type": "boolean"
+          },
+          "checkedHolds": {
+            "description": "Of those, checked.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "holds": {
+            "description": "Labelled holds.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "rejected": {
+            "description": "Detections deleted.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "warnings": {
+            "description": "What to look at first (blur, unchecked detections, a photo less than half checked).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "blocks",
+          "warnings",
+          "holds",
+          "checkedHolds",
+          "rejected",
+          "canConfirm"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingConfirm": {
+        "description": "Body of `POST …/projects/{id}/confirm`.",
+        "properties": {
+          "stamp": {
+            "description": "The draft's stamp the owner checked; labels saved since refuse the confirm.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "stamp"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingConfirmed": {
+        "description": "Answer of a confirm: the new version's number.",
+        "properties": {
+          "version": {
+            "description": "From 1.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "type": "object"
+      },
       "DeviceTrainingCreated": {
         "description": "Answer of the upload: the new project.",
         "properties": {
@@ -2067,6 +2242,245 @@
         },
         "required": [
           "id"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingDraft": {
+        "description": "Answer of `GET …/projects/{id}/draft`: the labels as the editor opens them.",
+        "properties": {
+          "areas": {
+            "description": "The areas.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceTrainingArea"
+            },
+            "type": "array"
+          },
+          "canRetry": {
+            "description": "\"Detect again\" is offered.",
+            "type": "boolean"
+          },
+          "detection": {
+            "description": "`Pending`, `Running`, `Done` or `Failed`.",
+            "type": "string"
+          },
+          "detectionError": {
+            "description": "Why detection failed, when it did.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "editable": {
+            "description": "A draft of a switched-on owner, with detection done or failed.",
+            "type": "boolean"
+          },
+          "holds": {
+            "description": "The labelled holds.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceTrainingHold"
+            },
+            "type": "array"
+          },
+          "stamp": {
+            "description": "Send it back with a save; a save from another page meanwhile makes it stale.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "unchecked": {
+            "description": "The holds not checked yet, in reading order (\"Next not checked\").",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "wholeImageChecked": {
+            "description": "The owner says every hold outside the ignore areas is labelled.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stamp",
+          "detection",
+          "detectionError",
+          "editable",
+          "canRetry",
+          "unchecked",
+          "wholeImageChecked",
+          "holds",
+          "areas"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingDraftSave": {
+        "description": "Body of `PUT …/projects/{id}/draft`: one editor save, against the stamp it was made on.",
+        "properties": {
+          "added": {
+            "description": "New holds, with the app's own ids.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceTrainingHold"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "deleted": {
+            "description": "Deleted holds.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "stamp": {
+            "description": "The draft's stamp when the app read it.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "updated": {
+            "description": "Changed holds.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceTrainingHold"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "stamp",
+          "added",
+          "updated",
+          "deleted"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingHold": {
+        "description": "One labelled hold of a training photo, as the app edits it: where and how big, its outline, colour, hand or foot,\nmaterial and grip, kickboard and name. bool DeviceTrainingHold.Detected and bool DeviceTrainingHold.VolumeHint are read only.",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/HoldCategory",
+            "description": "`Hand` or `Foot`."
+          },
+          "color": {
+            "description": "The colour key; null when not set.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "detected": {
+            "default": false,
+            "description": "The detector proposed it (a person did not add it).",
+            "type": "boolean"
+          },
+          "handType": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HoldHandType",
+                "description": "The grip, when set."
+              }
+            ]
+          },
+          "id": {
+            "description": "The hold; the app's own new id for an added one.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "material": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HoldMaterial",
+                "description": "The material, when set."
+              }
+            ]
+          },
+          "name": {
+            "description": "Its name, when set.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "onKickboard": {
+            "description": "On the kickboard.",
+            "type": "boolean"
+          },
+          "radius": {
+            "description": "Radius in photo widths.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "shape": {
+            "description": "The outline as offsets from the centre; null for a circle.",
+            "items": {
+              "$ref": "#/components/schemas/ShapePoint"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "volumeHint": {
+            "default": false,
+            "description": "The detector called it a volume.",
+            "type": "boolean"
+          },
+          "x": {
+            "description": "Centre across the photo, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "description": "Centre down the photo, 0..1.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "x",
+          "y",
+          "radius",
+          "shape",
+          "color",
+          "category",
+          "material",
+          "handType",
+          "onKickboard",
+          "name"
         ],
         "type": "object"
       },
@@ -2294,6 +2708,24 @@
           "licenceText",
           "authorCredit",
           "accepted"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingSaved": {
+        "description": "Answer of a saved draft or areas: the stamp to send with the next save.",
+        "properties": {
+          "stamp": {
+            "description": "The new stamp.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "stamp"
         ],
         "type": "object"
       },
@@ -4813,6 +5245,49 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "TrainingAreaKind": {
+        "enum": [
+          "Volume",
+          "Ignore",
+          "Checked"
+        ]
+      },
+      "TrainingIgnoreReason": {
+        "enum": [
+          "Other",
+          "Person",
+          "Mat",
+          "FarWall",
+          "Blurred",
+          null
+        ]
+      },
+      "TrainingPoint": {
+        "description": "A point on a training photo, as fractions of its width and height.",
+        "properties": {
+          "x": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "y": {
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
         "type": "object"
       },
       "TrainingSource": {
@@ -7672,6 +8147,466 @@
         "summary": "Renames a draft project (at most 200 characters); answers the project.",
         "tags": [
           "MeWallTraining"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/areas": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingAreasSave"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingAreasSave"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingAreasSave"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingSaved"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Replaces the areas and the whole-image statement.",
+        "tags": [
+          "MeWallTrainingLabels"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/confirm": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingConfirm"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingConfirm"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingConfirm"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingConfirmed"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Freezes the draft saved at the stamp into the next version; answers its number.",
+        "tags": [
+          "MeWallTrainingLabels"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/confirm-check": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingCheck"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "What Confirm would say now: its blocks, its warnings and the counts.",
+        "tags": [
+          "MeWallTrainingLabels"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/detect-again": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "\"Detect again\" after detection failed (at most three tries in all, as on the web).",
+        "tags": [
+          "MeWallTrainingLabels"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/draft": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingDraft"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The labels as the editor opens them, with the stamp to save against.",
+        "tags": [
+          "MeWallTrainingLabels"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingDraftSave"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingDraftSave"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingDraftSave"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingSaved"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "One editor save: added, changed and deleted holds. A changed hold keeps what the app does not carry (holes,\nstacking); a changed outline drops the spline points it was drawn from.",
+        "tags": [
+          "MeWallTrainingLabels"
         ]
       }
     },
@@ -18133,6 +19068,9 @@
     },
     {
       "name": "MeWallTraining"
+    },
+    {
+      "name": "MeWallTrainingLabels"
     }
   ]
 }

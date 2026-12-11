@@ -68,12 +68,19 @@ public static class TrainingDraftEdit
         return TrainingAreaRules.AfterHoldEdits(draft with { Holds = holds }, touched);
     }
 
+    /// <summary>The longest colour key a hold may carry (the palette's keys are a few letters).</summary>
+    public const int MaxColorLength = 32;
+
     private static bool Sane(Hold hold) =>
         hold.Id != Guid.Empty
         && Finite(hold.X) && Finite(hold.Y) && Finite(hold.Radius)
         && hold.X is >= -1 and <= 2 && hold.Y is >= -1 and <= 2 && hold.Radius is > 0 and <= 1
         && Ring(hold.ShapePoints) && Ring(hold.ShapeControlPoints)
         && (hold.Name is null || hold.Name.Length <= 100)
+        && (hold.Color is null || hold.Color.Length <= MaxColorLength)
+        && Enum.IsDefined(hold.Category)
+        && (hold.Material is not { } material || Enum.IsDefined(material))
+        && (hold.HandType is not { } handType || Enum.IsDefined(handType))
         && (hold.ShapeHoles is null || (hold.ShapeHoles.Count <= MaxHoles && hold.ShapeHoles.All(Ring)));
 
     private static bool Ring(List<ShapePoint>? points) =>

@@ -144,6 +144,12 @@ public sealed class DeviceApiRoutePostureTests
         ("GET", "api/v1/me/wall-training/projects/{projectId:guid}/versions"),
         ("POST", "api/v1/me/wall-training/projects/{projectId:guid}/edit-again"),
         ("POST", "api/v1/me/wall-training/projects/{projectId:guid}/withdraw"),
+        ("GET", "api/v1/me/wall-training/projects/{projectId:guid}/draft"),
+        ("PUT", "api/v1/me/wall-training/projects/{projectId:guid}/draft"),
+        ("PUT", "api/v1/me/wall-training/projects/{projectId:guid}/areas"),
+        ("POST", "api/v1/me/wall-training/projects/{projectId:guid}/detect-again"),
+        ("GET", "api/v1/me/wall-training/projects/{projectId:guid}/confirm-check"),
+        ("POST", "api/v1/me/wall-training/projects/{projectId:guid}/confirm"),
         ("POST", "api/v1/walls"),
         ("GET", "api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/revise-prefill"),
     ];
