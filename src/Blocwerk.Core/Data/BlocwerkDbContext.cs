@@ -243,6 +243,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureVisitLinks(modelBuilder);
         ConfigureDeviceLinks(modelBuilder);
         ConfigureAppleSignIn(modelBuilder);
+        ConfigureApns(modelBuilder);
         ConfigureDeviceWrites(modelBuilder);
         ConfigureWallScans(modelBuilder);
         ConfigureScanView(modelBuilder);

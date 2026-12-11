@@ -40,6 +40,7 @@ public class StagingAnonymiseTests
         Assert.Equal("Climber", user.DisplayName);
         Assert.Empty(await db.ApiKeys.ToListAsync());
         Assert.Empty(await db.PushSubscriptions.ToListAsync());
+        Assert.Empty(await db.ApnsDevices.ToListAsync());
         var identity = Assert.Single(await db.UserIdentities.ToListAsync());
         Assert.Equal(userId, identity.UserId);
         Assert.Equal("github", identity.Provider);
@@ -125,7 +126,9 @@ public class StagingAnonymiseTests
         db.Users.Add(user);
         db.Walls.Add(wall);
         db.UserIdentities.Add(new UserIdentity { UserId = user.Id, Provider = "github", ProviderUserId = "12345" });
-        db.ApiKeys.Add(new ApiKey { Name = "mine", UserId = user.Id, KeyHash = "h", Prefix = "bwk_abcd" });
+        var key = new ApiKey { Name = "mine", UserId = user.Id, KeyHash = "h", Prefix = "bwk_abcd", IsDevice = true };
+        db.ApiKeys.Add(key);
+        db.ApnsDevices.Add(new ApnsDevice { UserId = user.Id, ApiKeyId = key.Id, Token = new string('a', 64) });
         db.PushSubscriptions.Add(new PushSubscription { UserId = user.Id, Endpoint = "https://push.example/1", P256dh = "p", Auth = "a" });
         SeedNewCredentials(db, user.Id, wall.Id);
         SeedTrainingAndHealth(db, user);

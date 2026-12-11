@@ -20,7 +20,8 @@ secrets:
   # envFrom of the web container. Expected keys (all optional for the app to start, but see the notes):
   # SMTP__HOST, SMTP__USERNAME, SMTP__PASSWORD, SMTP__FROM, SMTP__FROMNAME,
   # BLOCWERK__ENCRYPTIONKEY (must never change: it decrypts existing columns), VAPID__SUBJECT, VAPID__PUBLICKEY,
-  # VAPID__PRIVATEKEY.
+  # VAPID__PRIVATEKEY, and for iPhone push APNS__KEYID, APNS__TEAMID, APNS__PRIVATEKEY (optional APNS__TOPIC; see
+  # docs/runbooks/apns.md; without them nothing is sent to Apple).
   app: blocwerk-app
   # Key POSTGRES_PASSWORD: the database password, for Postgres, the web app and the stats-reset CronJob.
   postgres: blocwerk-postgres

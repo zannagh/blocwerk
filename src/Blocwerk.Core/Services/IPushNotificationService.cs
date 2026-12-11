@@ -3,11 +3,11 @@ using Blocwerk.Core.Enums;
 namespace Blocwerk.Core.Services;
 
 /// <summary>
-/// Saves/removes browser push subscriptions and sends notifications for domain events. Recipient
-/// resolution runs inline (a fast DB query); the actual Web Push HTTP sends are drained on a
-/// background queue. Every notify method takes the acting user so the actor is never notified about
-/// their own action, and honours each recipient's opt-out mask. When VAPID is unconfigured the whole
-/// feature is a safe no-op.
+/// Saves/removes browser push subscriptions and sends notifications for domain events, to browsers (Web Push) and to
+/// the companion app (APNs). Recipient resolution runs inline (a fast DB query); the actual sends are drained on
+/// background queues. Every notify method takes the acting user so the actor is never notified about
+/// their own action, and honours each recipient's opt-out mask. A channel whose keys are not configured
+/// sends nothing; with neither configured the whole feature is a safe no-op.
 /// </summary>
 public interface IPushNotificationService
 {

@@ -101,6 +101,11 @@ services:
       VAPID__SUBJECT: ${VAPID__SUBJECT:-}
       VAPID__PUBLICKEY: ${VAPID__PUBLICKEY:-}
       VAPID__PRIVATEKEY: ${VAPID__PRIVATEKEY:-}
+      # iPhone push (APNs). Empty = nothing is sent to Apple; see docs/runbooks/apns.md.
+      APNS__KEYID: ${APNS__KEYID:-}
+      APNS__TEAMID: ${APNS__TEAMID:-}
+      APNS__PRIVATEKEY: ${APNS__PRIVATEKEY:-}
+      APNS__TOPIC: ${APNS__TOPIC:-}
       DEPLOY__MAINTENANCEWINDOW: ${DEPLOY__MAINTENANCEWINDOW:-}
       # --- 3D rollout (2026-10). Values live in .env; never put secrets here. ---
       # These only take effect while appsettings.json has no Capture / GeometryService /

@@ -159,6 +159,35 @@
         ],
         "type": "object"
       },
+      "ApnsDeviceRequest": {
+        "description": "`PUT /api/v1/me/devices/apns`: the app's device token (hex), which gateway it belongs to (`production`,\nthe default, or `sandbox` for builds run from Xcode) and the instance address as the app knows it (optional;\nechoed in every push so a tap opens the right instance).",
+        "properties": {
+          "environment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instanceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "token": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "token",
+          "environment",
+          "instanceUrl"
+        ],
+        "type": "object"
+      },
       "AppleLinkRequest": {
         "description": "Body of `POST /api/v1/me/apple`.",
         "properties": {
@@ -7227,6 +7256,56 @@
         "summary": "What the caller did on date (yyyy-MM-dd, UTC), inside the progression window or not.",
         "tags": [
           "MeActivity"
+        ]
+      }
+    },
+    "/api/v1/me/devices/apns": {
+      "delete": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Removes the caller's device token; none is a no-op. 204.",
+        "tags": [
+          "MeApnsDevice"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApnsDeviceRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApnsDeviceRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApnsDeviceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Stores the caller's device token. 204; 400 when it is not valid; 409 when it lost a race twice.",
+        "tags": [
+          "MeApnsDevice"
         ]
       }
     },
@@ -18966,6 +19045,9 @@
     },
     {
       "name": "MeActivityYears"
+    },
+    {
+      "name": "MeApnsDevice"
     },
     {
       "name": "MeApple"

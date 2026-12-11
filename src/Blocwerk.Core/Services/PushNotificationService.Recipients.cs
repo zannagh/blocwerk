@@ -5,7 +5,7 @@ namespace Blocwerk.Core.Services;
 
 /// <summary>
 /// Recipient resolution for each domain event. Every method runs through <c>GuardAsync</c>, which
-/// no-ops when VAPID is unconfigured, opens the read context and swallows any failure, then fetches
+/// no-ops when no push channel is configured, opens the read context and swallows any failure, then fetches
 /// the human-readable names and the recipient ids (always excluding the actor), builds a
 /// <see cref="PushPayload"/> with a deep-link url and a collapsing tag, and hands off to the shared
 /// fan-out.
@@ -254,7 +254,9 @@ public sealed partial class PushNotificationService
 
     private static async Task<List<Guid>> SubscribedUserIdsAsync(Data.BlocwerkDbContext db, bool adminsOnly)
     {
-        var users = db.Users.Where(u => u.DeletedAt == null && u.PushSubscriptions.Any());
+        // Anyone who can receive anything: a browser subscription or the companion app's token.
+        var users = db.Users.Where(u => u.DeletedAt == null
+            && (u.PushSubscriptions.Any() || db.ApnsDevices.Any(d => d.UserId == u.Id)));
         if (adminsOnly)
         {
             users = users.Where(u => u.Role == IdentityRole.Admin);
