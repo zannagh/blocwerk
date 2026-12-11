@@ -122,6 +122,19 @@ public class Wall
     public bool IsDemo { get; set; }
 
     /// <summary>
+    /// On a demo wall (<see cref="IsDemo"/>): the wall it is copied from, which a refresh copies again in place. Null on
+    /// every other wall, and once the source is gone. Set only by the demo copy.
+    /// </summary>
+    public Guid? DemoSourceWallId { get; set; }
+
+    /// <summary>
+    /// On a wall copied into a demo: how many days (1-7) every copied time moves back. Drawn once, at the wall's first
+    /// copy, and kept for every later copy and refresh, so comparing copies never reveals the real days. Null on a wall
+    /// never copied. Set only by the demo copy.
+    /// </summary>
+    public int? DemoDayShift { get; set; }
+
+    /// <summary>
     /// The <see cref="CurrentGeneration"/> at which an editor declared cross-panel hold linking done,
     /// which hides the "link holds across panels" callout on the wall page. Null means never declared.
     /// </summary>

@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Assets;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
@@ -24,23 +25,24 @@ internal static class DemoHoldCopy
     /// <param name="demoId">The demo wall.</param>
     /// <param name="dates">The copy's times.</param>
     /// <param name="ct">Cancellation.</param>
-    /// <returns>The source hold id to demo hold id map.</returns>
-    public static async Task<Dictionary<Guid, Guid>> AddAsync(
+    /// <returns>The source to demo maps of the copied holds and panels.</returns>
+    public static async Task<DemoLiveWall> AddAsync(
         BlocwerkDbContext db, Wall source, Guid demoId, DemoDates dates, CancellationToken ct)
     {
         var livePanels = await LiveWallHolds.LoadPanelIdsAsync(db, source.Id, ct);
         var panels = await AddPanelsAsync(db, livePanels, demoId, ct);
+        var panelIds = panels.ToDictionary(p => p.Key, p => p.Value.Id);
         var holds = await LiveWallHolds.Query(db, source.Id, source.CurrentGeneration, livePanels)
             .AsNoTracking()
             .ToListAsync(ct);
         var map = holds.ToDictionary(h => h.Id, _ => Guid.NewGuid());
         foreach (var hold in holds)
         {
-            db.Holds.Add(Copy(hold, map, panels, demoId));
+            db.Holds.Add(Copy(hold, map, panelIds, demoId));
         }
 
         await AddLinksAsync(db, source.Id, map, demoId, dates, ct);
-        return map;
+        return new DemoLiveWall(map, panels);
     }
 
     private static Hold Copy(Hold h, Dictionary<Guid, Guid> holds, Dictionary<Guid, Guid> panels, Guid demoId) => new()
@@ -83,10 +85,10 @@ internal static class DemoHoldCopy
         VolumePlacementJson = h.VolumePlacementJson,
     };
 
-    private static async Task<Dictionary<Guid, Guid>> AddPanelsAsync(
+    private static async Task<Dictionary<Guid, DemoPanel>> AddPanelsAsync(
         BlocwerkDbContext db, List<Guid> live, Guid demoId, CancellationToken ct)
     {
-        var map = new Dictionary<Guid, Guid>();
+        var map = new Dictionary<Guid, DemoPanel>();
         foreach (var p in await db.WallPanels.AsNoTracking().Where(p => live.Contains(p.Id)).ToListAsync(ct))
         {
             var photo = DemoPhotos.Clean(p.Photo);
@@ -101,7 +103,7 @@ internal static class DemoHoldCopy
                 PhotoRevision = p.PhotoRevision,
             };
             db.WallPanels.Add(copy);
-            map[p.Id] = copy.Id;
+            map[p.Id] = new DemoPanel(copy.Id, p.PhotoSha256, ContentHash.Of(photo));
         }
 
         return map;

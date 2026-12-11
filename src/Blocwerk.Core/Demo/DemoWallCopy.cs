@@ -2,70 +2,119 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Feed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Demo;
 
 /// <summary>
-/// Makes a new demo wall from a source wall: an anonymised copy anybody can read through its share token. Only what
-/// <see cref="DemoWallCopyPlan"/> lists as copied goes over: the wall's settings, its live panels, holds and links, its
-/// published boulders and their ticks and ratings, with every person replaced by a made-up climber, every copied time
-/// cut to a shifted day (<see cref="DemoDates"/>) and every photo cleaned of metadata. The demo has an
-/// owner nobody signs in as, no member, no invite and no key, so nobody but the app admin's refresh writes to it.
+/// Makes a demo wall from a source wall, or refreshes one in place: an anonymised copy anybody can read through its
+/// share token. Only what <see cref="DemoWallCopyPlan"/> lists as copied goes over (<see cref="DemoWallContent"/>): the
+/// wall's settings, its live panels, holds and links, its published boulders and their ticks and ratings, the 3D view and
+/// the scan view, with every person replaced by a made-up climber, every copied time cut to a shifted day
+/// (<see cref="DemoDates"/>) and every photo cleaned of metadata. The demo has an owner nobody signs in as, no member, no
+/// invite and no key, so nobody but the app admin's create and refresh writes to it.
 /// </summary>
 /// <remarks>
 /// It reads and writes outside any session (<see cref="RootDbContextFactory"/>), so hidden accounts' ticks and ratings
-/// are left out as for any viewer, and it saves in one go: the demo is there whole or not at all.
+/// are left out as for any viewer. Each run is one transaction: the demo is there whole or not at all, and a refresh that
+/// fails leaves the old content. Runs never overlap: one at a time in this process, and on PostgreSQL a refresh also locks
+/// the demo's wall row, so a second refresh waits and then copies again over the first one's result.
 /// </remarks>
 internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWallCopy> logger)
 {
+    /// <summary>The <c>wall.resync</c> reason readers get after a create or a refresh.</summary>
+    public const string ResyncReason = "demo-refresh";
+
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+
     /// <summary>Copies <paramref name="sourceWallId"/> into a new demo wall.</summary>
     /// <param name="sourceWallId">The wall to copy, such as The Attic.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>What was made.</returns>
     public async Task<DemoCopyResult> CreateAsync(Guid sourceWallId, CancellationToken ct)
     {
-        await using var db = contexts.CreateDbContext();
-        var source = await db.Walls.AsNoTracking().FirstOrDefaultAsync(w => w.Id == sourceWallId, ct)
-                     ?? throw new InvalidOperationException("The source wall does not exist.");
-        if (source.IsDemo)
+        await Gate.WaitAsync(ct);
+        try
         {
-            throw new InvalidOperationException("A demo wall is not copied into another demo.");
+            await using var db = contexts.CreateDbContext();
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            var source = await SourceAsync(db, sourceWallId, ct);
+            var owner = DemoUsers.Create(DemoUsers.OwnerName);
+            db.Users.Add(owner);
+            var wall = DemoWallShell.Build(source, owner.Id);
+            db.Walls.Add(wall);
+            var result = await SaveAsync(db, source, wall, ct);
+            await transaction.CommitAsync(ct);
+            Log("made", result, source.Id, 0);
+            return result;
         }
+        finally
+        {
+            Gate.Release();
+        }
+    }
 
-        var owner = DemoUsers.Create(DemoUsers.OwnerName);
-        db.Users.Add(owner);
-        var wall = DemoWallShell.Build(source, owner.Id);
-        db.Walls.Add(wall);
-        await DemoWallShell.AddSettingsAsync(db, source.Id, wall.Id, ct);
+    /// <summary>
+    /// Copies the demo's source again into the same demo wall: same id, same share token, new content, new pseudonyms
+    /// (the old ones are deleted), and one <c>wall.resync</c> so open apps and pages reload.
+    /// </summary>
+    /// <param name="demoWallId">The demo wall.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>What the demo holds now.</returns>
+    public async Task<DemoCopyResult> RefreshAsync(Guid demoWallId, CancellationToken ct)
+    {
+        await Gate.WaitAsync(ct);
+        try
+        {
+            await using var db = contexts.CreateDbContext();
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            await LockAsync(db, demoWallId, ct);
+            var wall = await db.Walls.IgnoreQueryFilters().FirstOrDefaultAsync(w => w.Id == demoWallId && w.IsDemo, ct)
+                       ?? throw new InvalidOperationException("The demo wall does not exist.");
+            var source = await SourceAsync(db, wall.DemoSourceWallId ?? throw new InvalidOperationException("The demo has no source wall."), ct);
+            var removed = await DemoWallClear.ClearAsync(db, wall.Id, wall.OwnerId, ct);
+            DemoWallShell.Apply(source, wall);
+            var result = await SaveAsync(db, source, wall, ct);
+            await transaction.CommitAsync(ct);
+            Log("refreshed", result, source.Id, removed);
+            return result;
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
 
-        var people = new DemoPseudonyms(await RealNamesAsync(db, source.Id, ct), db.IsListedAsHidden);
-        var dates = new DemoDates();
-        var holds = await DemoHoldCopy.AddAsync(db, source, wall.Id, dates, ct);
-        var boulders = await DemoBoulderCopy.AddAsync(db, source.Id, wall.Id, holds, people, dates, ct);
-        await DemoStatsCopy.AddAsync(db, boulders, people, dates, ct);
-        db.Users.AddRange(people.Created);
+    private static async Task<Wall> SourceAsync(BlocwerkDbContext db, Guid sourceWallId, CancellationToken ct)
+    {
+        var source = await db.Walls.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(w => w.Id == sourceWallId, ct)
+                     ?? throw new InvalidOperationException("The source wall does not exist.");
+        return source.IsDemo ? throw new InvalidOperationException("A demo wall is not copied into another demo.") : source;
+    }
+
+    /// <summary>Adds the content and saves it as one <c>wall.resync</c> for the demo, not a feed row per copied row.</summary>
+    private static async Task<DemoCopyResult> SaveAsync(BlocwerkDbContext db, Wall source, Wall wall, CancellationToken ct)
+    {
+        using var feed = FeedScope.Begin(wall.Id, ResyncReason);
+        var result = await DemoWallContent.AddAsync(db, source, wall, ct);
         await db.SaveChangesAsync(ct);
-
-        var result = new DemoCopyResult(wall.Id, wall.ShareToken!, holds.Count, boulders.Count, people.Created.Count);
-        logger.LogInformation(
-            "Demo wall {DemoWallId} made from {SourceWallId}: {Holds} holds, {Boulders} boulders, {People} pseudonyms",
-            result.WallId, source.Id, result.Holds, result.Boulders, result.Pseudonyms);
         return result;
     }
 
-    /// <summary>The names of everybody on the source wall: members, setters, climbers and raters, as shown and as signed up.</summary>
-    private static async Task<List<string>> RealNamesAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    private static async Task LockAsync(BlocwerkDbContext db, Guid demoWallId, CancellationToken ct)
     {
-        var names = await db.Users.AsNoTracking()
-            .Where(u => db.WallMembers.Any(m => m.WallId == wallId && m.UserId == u.Id)
-                        || db.Boulders.Any(b => b.WallId == wallId && b.CreatedByUserId == u.Id)
-                        || db.Attempts.Any(a => a.UserId == u.Id && a.Boulder.WallId == wallId)
-                        || db.BoulderRatings.Any(r => r.UserId == u.Id && r.Boulder.WallId == wallId)
-                        || db.BoulderSetters.Any(s => s.UserId == u.Id && s.Boulder.WallId == wallId))
-            .Select(u => new { u.DisplayName, u.CustomDisplayName })
-            .ToListAsync(ct);
-        return [.. names.SelectMany(n => new[] { n.DisplayName, n.CustomDisplayName ?? string.Empty })];
+        // On SQLite (the tests) a write transaction already runs alone, and the gate keeps this process to one run.
+        if (db.Database.IsNpgsql())
+        {
+            await db.Database.ExecuteSqlAsync($"SELECT 1 FROM \"Walls\" WHERE \"Id\" = {demoWallId} FOR UPDATE", ct);
+        }
     }
+
+    private void Log(string what, DemoCopyResult result, Guid sourceId, int removed) =>
+        logger.LogInformation(
+            "Demo wall {DemoWallId} {What} from {SourceWallId}: {Holds} holds, {Boulders} boulders, {People} pseudonyms ({Removed} old ones removed)",
+            result.WallId, what, sourceId, result.Holds, result.Boulders, result.Pseudonyms, removed);
 }

@@ -25,6 +25,13 @@ public sealed class DemoWallCopyColumnTests
         "Hold.ShapePoints", "Hold.ShapeControlPoints", "Hold.ShapeHoles", "Hold.Color", "Hold.FacetId",
         "Hold.MetricSource", "Hold.FootprintMm", "Hold.ProtrusionMm", "Hold.VolumePlacementJson",
         "Boulder.Name", "Boulder.Grade", "Boulder.FootColorOnly",
+
+        // The 3D and scan view: geometry, frames, cameras and the names of the stored files the demo shares.
+        "WallGeometryModel.Json", "WallGeometryModel.Source", "WallGeometryTexture.FacetId", "WallGeometryTexture.StoredPath",
+        "WallGeometryTexture.ContentType", "WallGeometryTexture.MaskStoredPath", "WallGeometryTexture.SourceMapStoredPath",
+        "WallGeometrySplat.StoredPath", "WallGeometrySplat.MobileStoredPath", "WallGeometrySplat.LodLevelsJson",
+        "WallGeometrySplat.FrameJson", "WallScanZoom.CameraJson", "WallScanFile.BoxJson", "WallScanFile.StoredPath",
+        "WallScanFile.ContentType",
     ];
 
     /// <summary>Text and JSON columns left behind: free text, tokens (the demo has its own), staging, review state.</summary>
@@ -33,7 +40,7 @@ public sealed class DemoWallCopyColumnTests
         "Wall.Description", "Wall.StagedPhotoContentType", "Wall.ShareToken", "Wall.JoinToken",
         "WallPanel.StagedPhotoContentType",
         "Hold.Name", "Hold.ProposedColor", "Hold.DiscardReason", "Hold.FingerprintJson",
-        "Boulder.CustomRule", "Attempt.Notes",
+        "Boulder.CustomRule", "Attempt.Notes", "WallGeometryModel.Notes", "WallGeometrySplat.UncleanedStoredPath",
     ];
 
     /// <summary>Times the copy takes over, each cut to a shifted day.</summary>
@@ -48,7 +55,9 @@ public sealed class DemoWallCopyColumnTests
     [
         "Wall.CreatedAt", "Wall.StagedAt", "Wall.LastResetAt", "Wall.LookOverPendingSince", "Wall.LookOverCompletedAt",
         "WallStyle.CreatedAt", "WallHoldType.CreatedAt", "WallPanel.StagedAt", "WallPanel.CreatedAt",
-        "Boulder.ArchivedAt", "BoulderSetter.CreatedAt",
+        "Boulder.ArchivedAt", "BoulderSetter.CreatedAt", "WallGeometryModel.CreatedAt", "WallGeometryModel.RetiredAt",
+        "WallGeometryModel.FilesRemovedAt", "WallGeometryTexture.CreatedAt", "WallGeometrySplat.CreatedAt",
+        "WallScanMesh.CreatedAt", "WallScanZoom.CreatedAt",
     ];
 
     [Fact]
