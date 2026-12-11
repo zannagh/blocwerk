@@ -15,8 +15,8 @@ using Microsoft.Extensions.Configuration;
 namespace Blocwerk.Core.Tests.Demo;
 
 /// <summary>
-/// <c>GET /api/v1/demo</c>: the configured wall's id, name and share token, only while that wall is marked as the demo,
-/// to anybody, rate limited per address and never cached.
+/// <c>GET /api/v1/demo</c>: the configured wall's id, name and share token, only while that wall is marked as the demo and
+/// has no member, to anybody, rate limited per address and never cached.
 /// </summary>
 public sealed class DemoControllerTests
 {
@@ -26,6 +26,7 @@ public sealed class DemoControllerTests
         using var h = new WallTestHarness();
         await h.SeedWallAsync();
         await DemoWallClosureTests.MarkDemoAsync(h);
+        await RemoveMembersAsync(h);
         var token = await ShareTokenAsync(h, "demo-token");
 
         var (result, http) = await GetAsync(h, h.WallId.ToString());
@@ -52,6 +53,30 @@ public sealed class DemoControllerTests
         Assert.IsType<NotFoundResult>((await GetAsync(h, Guid.NewGuid().ToString())).Result);
     }
 
+    [Fact]
+    public async Task ADemoFlag_OnAWallWithAMember_IsNotServed()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync();
+        await DemoWallClosureTests.MarkDemoAsync(h);
+        await ShareTokenAsync(h, "real-wall");
+
+        Assert.IsType<NotFoundResult>((await GetAsync(h, h.WallId.ToString())).Result);
+    }
+
+    [Fact]
+    public async Task ACopiedDemoWall_IsServed()
+    {
+        using var h = new WallTestHarness();
+        await DemoSourceScenario.SeedAsync(h);
+        var copy = await DemoSourceScenario.CopyAsync(h);
+
+        var body = Assert.IsType<OkObjectResult>((await GetAsync(h, copy.WallId.ToString())).Result).Value;
+
+        Assert.Equal(copy.ShareToken, Assert.IsType<DemoWallResponse>(body).ReadToken);
+        Assert.IsType<NotFoundResult>((await GetAsync(h, h.WallId.ToString())).Result);
+    }
+
     [Theory]
     [InlineData("not-a-guid")]
     [InlineData("00000000-0000-0000-0000-000000000000")]
@@ -76,6 +101,12 @@ public sealed class DemoControllerTests
         new(new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Blocwerk:DemoWallId"] = demoWallId })
             .Build());
+
+    private static async Task RemoveMembersAsync(WallTestHarness h)
+    {
+        await using var db = h.CreateContext();
+        await db.WallMembers.Where(m => m.WallId == h.WallId).ExecuteDeleteAsync();
+    }
 
     private static async Task<string?> ShareTokenAsync(WallTestHarness h, string? token)
     {

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Contracts.Assets;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Demo;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
@@ -187,7 +188,7 @@ public partial class CurrentUserService
     /// </remarks>
     private static User EnsureLive(User? user)
     {
-        if (user is null || user.IsDeleted || GhostUser.Is(user.Id))
+        if (user is null || user.IsDeleted || GhostUser.Is(user.Id) || DemoUsers.IsDemoIdentifier(user.Identifier))
         {
             throw new UnauthorizedAccessException();
         }

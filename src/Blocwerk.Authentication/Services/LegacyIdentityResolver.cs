@@ -1,4 +1,5 @@
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Demo;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
@@ -59,7 +60,8 @@ public static class LegacyIdentityResolver
     /// <summary>A row no login may ever resolve onto, whichever tier found it.</summary>
     private static bool IsSystemRow(User? user)
     {
-        return user is not null && (GhostUser.Is(user.Id) || GhostUser.IsSystemIdentifier(user.Identifier));
+        return user is not null
+            && (GhostUser.Is(user.Id) || GhostUser.IsSystemIdentifier(user.Identifier) || DemoUsers.IsDemoIdentifier(user.Identifier));
     }
 
     /// <summary>

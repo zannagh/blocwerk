@@ -111,6 +111,27 @@ public sealed class DemoWallClosureTests
         Assert.False(await check.GpuRunnerApprovals.AnyAsync());
     }
 
+    [Fact]
+    public async Task ANewRunner_ServesTheOwnersOtherWalls_ButNotADemoWallTheyOwn()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerFixture.CreateAsync(h);
+        var other = new Entities.Wall { Name = "Second", OwnerId = h.Owner.Id };
+        var demo = new Entities.Wall { Name = "Demo", OwnerId = h.Owner.Id, IsDemo = true };
+        await using (var db = h.CreateContext())
+        {
+            db.Walls.AddRange(other, demo);
+            await db.SaveChangesAsync();
+        }
+
+        var service = new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, NullLogger<GpuRunnerService>.Instance);
+        await service.CreateAsync(h.WallId, "gpu");
+
+        await using var check = h.CreateContext();
+        var served = await check.GpuRunnerWalls.Select(r => r.WallId).ToListAsync();
+        Assert.Equal(new[] { h.WallId, other.Id }.Order(), served.Order());
+    }
+
     internal static async Task MarkDemoAsync(WallTestHarness h)
     {
         await using var db = h.CreateContext();
