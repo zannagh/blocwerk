@@ -401,6 +401,7 @@ script's. The caller must be an admin of the wall (the look-over also admits mod
 - **Writes and retries.** These routes take no `clientRequestId`. Review answers are idempotent per key (the same answer
   writes the same decision); Apply is guarded by `decisionsVersion` (409 with `currentDecisionsVersion` when it changed,
   and a transient 409 while the 3D re-check holds the wall). The app re-reads before it retries.
+- **Apply is queued.** `POST …/refresh/{r}/apply` answers 202, not a finished update: the app polls `GET …/refresh/{r}` until its status is Done (or back at ReadyToApply, when the apply was refused).
 - **Rate limits.** They are outside the device key's sync and write buckets, as for a script.
 - **Still on the web.** The look-over's "It is this hold" (`Reassign`) and "It is here" (`Moved`) point at the photo;
   the app opens the web look-over for them. The step-by-step review and the per-boulder choice of "use the new hold"

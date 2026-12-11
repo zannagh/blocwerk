@@ -25,8 +25,8 @@ namespace Blocwerk.Web.Controllers;
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. A wall the caller is not a member of, an unknown boulder and a boulder of
-/// another wall answer 404. Refusals are <c>{ message }</c>. Publish, archive and the links are absolute, so a retry
-/// sets the same state again. A proposal may carry a <c>clientRequestId</c>: a queued proposal retried after a newer one
+/// another wall answer 404. Refusals are <c>{ message }</c>. Publish, archive, the sign-off and the links are absolute,
+/// so a retry sets the same state again. A proposal may carry a <c>clientRequestId</c>: a queued proposal retried after a newer one
 /// would otherwise put its older grade back. An accept names the grade the caller saw, so it never applies a proposal
 /// that changed meanwhile.
 /// </remarks>

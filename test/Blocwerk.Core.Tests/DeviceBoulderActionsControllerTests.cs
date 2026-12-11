@@ -88,6 +88,48 @@ public sealed class DeviceBoulderActionsControllerTests
     }
 
     [Fact]
+    public async Task AnArchivedBoulderThatIsNotHistoric_CannotBeSignedOff_Is409()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync();
+        var archived = await h.BoulderService.CreateBoulderAsync(h.WallId, "Archived", "6A", [new BoulderHoldInput(holds[0].Id)]);
+        await using (var db = h.CreateContext())
+        {
+            await db.Boulders.Where(b => b.Id == archived.Id)
+                .ExecuteUpdateAsync(u => u.SetProperty(b => b.NeedsReview, true).SetProperty(b => b.IsArchived, true));
+        }
+
+        Refused(await Controller(h).ConfirmReview(h.WallId, archived.Id, default), 409);
+        Assert.True(await NeedsReviewAsync(h, archived.Id));
+    }
+
+    [Fact]
+    public async Task ASetterAndAWallAdmin_WhoDidNotCreateTheBoulder_SignItOff()
+    {
+        using var h = new WallTestHarness();
+        var holds = await h.SeedWallAsync();
+        var bySetter = await h.BoulderService.CreateBoulderAsync(h.WallId, "A", "6A", [new BoulderHoldInput(holds[0].Id)]);
+        var byAdmin = await h.BoulderService.CreateBoulderAsync(h.WallId, "B", "6A", [new BoulderHoldInput(holds[1].Id)]);
+        var setter = await h.AddMemberAsync("setter@test", WallRole.Member);
+        var admin = await h.AddMemberAsync("admin@test", WallRole.Admin);
+        await using (var db = h.CreateContext())
+        {
+            db.BoulderSetters.Add(new BoulderSetter { BoulderId = bySetter.Id, UserId = setter.Id });
+            await db.SaveChangesAsync();
+            await db.Boulders.Where(b => b.Id == bySetter.Id || b.Id == byAdmin.Id)
+                .ExecuteUpdateAsync(u => u.SetProperty(b => b.NeedsReview, true));
+        }
+
+        h.ActingUser = setter;
+        Assert.IsType<OkObjectResult>(await Controller(h).ConfirmReview(h.WallId, bySetter.Id, default));
+        Assert.False(await NeedsReviewAsync(h, bySetter.Id));
+
+        h.ActingUser = admin;
+        Assert.IsType<OkObjectResult>(await Controller(h).ConfirmReview(h.WallId, byAdmin.Id, default));
+        Assert.False(await NeedsReviewAsync(h, byAdmin.Id));
+    }
+
+    [Fact]
     public async Task AMemberProposesAGrade_TheCreatorAcceptsIt()
     {
         using var h = new WallTestHarness();
