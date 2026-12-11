@@ -2056,6 +2056,375 @@
         ],
         "type": "object"
       },
+      "DeviceTrainingCreated": {
+        "description": "Answer of the upload: the new project.",
+        "properties": {
+          "id": {
+            "description": "The project.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingItem": {
+        "description": "One training project in the owner's list.",
+        "properties": {
+          "createdAt": {
+            "description": "When it was uploaded.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "detection": {
+            "description": "`Pending`, `Running`, `Done` or `Failed`.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The project.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "description": "`Draft`, `Confirmed` or `Withdrawn`.",
+            "type": "string"
+          },
+          "storedBytes": {
+            "description": "What its files take.",
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "title": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "state",
+          "detection",
+          "createdAt",
+          "storedBytes"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingOverview": {
+        "description": "Answer of `GET /api/v1/me/wall-training`: whether the caller sees Wall Training (switched on, or still holding\nprojects), whether they may add work, and their quota and projects. Not visible: no usage, no projects.",
+        "properties": {
+          "enabled": {
+            "description": "An administrator switched it on: uploads and edits are allowed.",
+            "type": "boolean"
+          },
+          "projects": {
+            "description": "The caller's projects, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceTrainingItem"
+            },
+            "type": "array"
+          },
+          "usage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceTrainingUsage",
+                "description": "The quota, while visible."
+              }
+            ]
+          },
+          "visible": {
+            "description": "Wall Training shows for this account.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "visible",
+          "enabled",
+          "usage",
+          "projects"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingProject": {
+        "description": "Answer of `GET /api/v1/me/wall-training/projects/{id}`: the project page's facts.",
+        "properties": {
+          "blurry": {
+            "description": "The photo looks blurred.",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "description": "When it was uploaded.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "detection": {
+            "description": "`Pending`, `Running`, `Done` or `Failed`.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The project.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "imageHeight": {
+            "description": "The photo's height in pixels.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "imageWidth": {
+            "description": "The photo's width in pixels.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "openLicences": {
+            "description": "The licences \"Open licence\" offers.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "rights": {
+            "$ref": "#/components/schemas/DeviceTrainingRights",
+            "description": "Where the photo comes from, as stored."
+          },
+          "rightsMissing": {
+            "description": "What the statement still lacks before confirming; null when complete.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "similar": {
+            "description": "The owner's other projects with a similar photo.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceTrainingSimilar"
+            },
+            "type": "array"
+          },
+          "state": {
+            "description": "`Draft`, `Confirmed` or `Withdrawn`.",
+            "type": "string"
+          },
+          "statement": {
+            "description": "The statement the owner ticks.",
+            "type": "string"
+          },
+          "title": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "state",
+          "detection",
+          "imageWidth",
+          "imageHeight",
+          "createdAt",
+          "blurry",
+          "similar",
+          "rights",
+          "rightsMissing",
+          "statement",
+          "openLicences"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingRights": {
+        "description": "Where a training photo comes from, as the web's \"Where is the photo from?\" form; read and written.",
+        "properties": {
+          "accepted": {
+            "description": "The statement is ticked.",
+            "type": "boolean"
+          },
+          "authorCredit": {
+            "description": "The author to credit (OpenLicence).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "detail": {
+            "description": "Who gave permission, or why it may be shared (Permission, Other).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "licenceName": {
+            "description": "One of the open licences (OpenLicence).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "licenceText": {
+            "description": "The licence text or notice (OpenLicence).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/TrainingSource",
+            "description": "`NotStated`, `OwnPhoto`, `Permission`, `OpenLicence` or `Other`."
+          }
+        },
+        "required": [
+          "source",
+          "detail",
+          "licenceName",
+          "licenceText",
+          "authorCredit",
+          "accepted"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingSimilar": {
+        "description": "Another project of the owner whose photo looks the same.",
+        "properties": {
+          "id": {
+            "description": "The project.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingTitle": {
+        "description": "Body of `PATCH /api/v1/me/wall-training/projects/{id}`: the new name.",
+        "properties": {
+          "title": {
+            "description": "At most 200 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingUsage": {
+        "description": "How much of the owner's Wall Training quota is used.",
+        "properties": {
+          "bytes": {
+            "description": "Bytes stored.",
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "maxBytes": {
+            "description": "At most this many.",
+            "format": "int64",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "maxProjects": {
+            "description": "At most this many.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "projects": {
+            "description": "Projects stored.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "projects",
+          "maxProjects",
+          "bytes",
+          "maxBytes"
+        ],
+        "type": "object"
+      },
+      "DeviceTrainingVersion": {
+        "description": "A confirmed version of a training photo's labels, and what the administrator decided.",
+        "properties": {
+          "approved": {
+            "description": "Approved for training.",
+            "type": "boolean"
+          },
+          "confirmedAt": {
+            "description": "When it was confirmed.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "The version.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "rejected": {
+            "description": "Not used.",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "Its number, from 1.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "withdrawn": {
+            "description": "Taken back by the owner.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "confirmedAt",
+          "approved",
+          "rejected",
+          "withdrawn"
+        ],
+        "type": "object"
+      },
       "EditFlushReport": {
         "description": "The answer of `POST /api/v1/maintenance/flush-edits`: how many circuits had an editor that can flush, and what\ntheir editors did. int EditFlushReport.TimedOut counts circuits that had not answered when the timeout ran out.",
         "properties": {
@@ -4445,6 +4814,16 @@
           }
         },
         "type": "object"
+      },
+      "TrainingSource": {
+        "description": "Where a training photo comes from, as its owner states it.",
+        "enum": [
+          "NotStated",
+          "OwnPhoto",
+          "Permission",
+          "OpenLicence",
+          "Other"
+        ]
       },
       "UpdateExceptionAnswer": {
         "enum": [
@@ -7048,6 +7427,557 @@
         },
         "tags": [
           "MeTraining"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingOverview"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Whether the caller sees Wall Training, may add work, their quota and their projects.",
+        "tags": [
+          "MeWallTraining"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingCreated"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "Uploads a photo as a new project: `multipart/form-data` with the file in `photo`, as the web's form. JPEG,\nPNG, WebP or HEIC within the size, pixel and quota limits; detection starts in the background.",
+        "tags": [
+          "MeWallTraining"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Removes the photo and everything labelled on it at once. Also while switched off.",
+        "tags": [
+          "MeWallTraining"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingProject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The project page's facts, the stored source statement and what it still lacks.",
+        "tags": [
+          "MeWallTraining"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingTitle"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingTitle"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingTitle"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingProject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Renames a draft project (at most 200 characters); answers the project.",
+        "tags": [
+          "MeWallTraining"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/edit-again": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingProject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "\"Edit again\": a new draft on a confirmed project; the confirmed versions stay. Answers the project.",
+        "tags": [
+          "MeWallTraining"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/preview": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {},
+              "image/jpeg": {}
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {},
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The project's preview picture (people already grey), what the web's list and editors show.",
+        "tags": [
+          "MeWallTraining"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/rights": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingRights"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingRights"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceTrainingRights"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingProject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "Stores where the photo comes from (the web's \"Where is the photo from?\"); answers the project.",
+        "tags": [
+          "MeWallTraining"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/versions": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceTrainingVersion"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The confirmed versions and what the administrator decided on each.",
+        "tags": [
+          "MeWallTraining"
+        ]
+      }
+    },
+    "/api/v1/me/wall-training/projects/{projectId}/withdraw": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTrainingProject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "summary": "\"Withdraw\": every version leaves later exports and the files go at once. Also while switched off.",
+        "tags": [
+          "MeWallTraining"
         ]
       }
     },
@@ -17200,6 +18130,9 @@
     },
     {
       "name": "WallVolumes"
+    },
+    {
+      "name": "MeWallTraining"
     }
   ]
 }
