@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Detection.Gating;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Recognition;
 using Blocwerk.Core.Redetect;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -12,9 +13,36 @@ using NSubstitute;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>A cancelled re-detect stops: it leaves the queue for the detector, and does no work after the detector.</summary>
-public class PanelRedetectCancelTests
+public sealed class PanelRedetectCancelTests : IDisposable
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    private readonly string modelFile = Path.Combine(Path.GetTempPath(), $"holds-model-{Guid.NewGuid():N}.onnx");
+
+    public PanelRedetectCancelTests() => File.WriteAllBytes(modelFile, [1, 2, 3, 4]);
+
+    public void Dispose() => File.Delete(modelFile);
+
+    [Fact]
+    public async Task CancelledWhileItsRunnerJobIsQueued_TheJobIsCancelled_AndTheAppDoesNotDetect()
+    {
+        using var h = new WallTestHarness();
+        using var f = await FakeRecognitionClaimant.FixtureAsync(h, RecognitionMode.Queue);
+        await FakeRecognitionClaimant.CreateAsync(f);
+        var panelId = await AddPanelAsync(h);
+        var detector = FakeRecognitionClaimant.Detector(f, h.HoldDetection, modelFile);
+        var service = new PanelRedetectService(
+            h.DbContextFactory, h.CurrentUser, detector, new HoldSamenessOptions(), NullLogger<PanelRedetectService>.Instance);
+        using var cancel = new CancellationTokenSource();
+
+        var plan = service.PlanAsync(h.WallId, panelId, cancel.Token);
+        var job = Assert.Single(await FakeRecognitionClaimant.QueuedAsync(f));
+        await cancel.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => plan.WaitAsync(Patience));
+        Assert.Equal(GpuJobStatus.Cancelled, (await f.RowAsync(job.Id)).Status);
+        await h.HoldDetection.DidNotReceiveWithAnyArgs().DetectHoldsAsync(default!, default);
+    }
 
     [Fact]
     public async Task CancelledWhileWaitingForADetectorSlot_ItNeverDetects()
@@ -85,6 +113,11 @@ public class PanelRedetectCancelTests
     private static async Task<Guid> SeedPanelAsync(WallTestHarness h)
     {
         await h.SeedWallAsync(holdCount: 0, generation: 0);
+        return await AddPanelAsync(h);
+    }
+
+    private static async Task<Guid> AddPanelAsync(WallTestHarness h)
+    {
         await using var db = h.CreateContext();
         var panel = new WallPanel
         {

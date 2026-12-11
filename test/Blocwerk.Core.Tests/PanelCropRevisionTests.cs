@@ -2,6 +2,8 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Services.PanelCrop;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests;
 
@@ -42,5 +44,31 @@ public class PanelCropRevisionTests
         var lost = Assert.Single(crops, c => c.IsFaulted);
         Assert.Equal(IPanelCropService.StaleRevision, lost.Exception!.InnerException!.Message);
         Assert.Equal(1, (await f.LoadPanelAsync()).PhotoRevision);
+    }
+
+    [Fact]
+    public async Task ANewPhotoUploadedBetweenTheCropsCheckAndItsSave_IsNotOverwrittenByTheCrop()
+    {
+        using var f = new PanelCropFixture();
+        await f.SeedAsync();
+        Task upload = Task.CompletedTask;
+        var racing = new RaceBeforeTransactionFactory(f.Harness.DbContextFactory.ConnectionString, _ =>
+        {
+            // The re-upload arrives after the crop checked revision 0; it gets a second to land before the crop saves.
+            upload = Task.Run(() => f.Harness.WallService.UploadPhotoAsync(
+                f.Harness.WallId, PanelCropFixture.Jpeg(200, 150), "image/jpeg", autoDetect: false));
+            Task.WhenAny(upload, Task.Delay(TimeSpan.FromSeconds(1))).Wait();
+        });
+        var crops = new PanelCropService(racing, f.Harness.CurrentUser, NullLogger<PanelCropService>.Instance);
+
+        await crops.CropAsync(f.Harness.WallId, f.PanelId, Rect, confirmRemovals: true, expectedPhotoRevision: 0);
+        await upload;
+
+        var panel = await f.LoadPanelAsync();
+        await using var db = f.Harness.CreateContext();
+        var wallPhoto = await db.Walls.Where(w => w.Id == f.Harness.WallId).Select(w => w.Photo).SingleAsync();
+        Assert.Equal(wallPhoto, panel.Photo);
+        Assert.Equal(2, panel.PhotoRevision);
+        Assert.False(await db.WallPanelCrops.AnyAsync(c => c.WallPanelId == f.PanelId));
     }
 }
