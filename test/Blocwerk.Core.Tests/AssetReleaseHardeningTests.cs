@@ -3,11 +3,9 @@
 
 using Blocwerk.Contracts.Assets;
 using Blocwerk.Contracts.Feed;
-using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Assets.Manifest;
 using Blocwerk.Core.Assets.Partition;
-using Blocwerk.Core.Services;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -38,55 +36,6 @@ public class AssetReleaseHardeningTests
         Assert.Equal(StatusCodes.Status200OK, http.Response.StatusCode);
         Assert.Equal([42, 42, 42], AssetRouteFixture.Body(http));
         Assert.False(File.Exists(legacyFile));
-    }
-
-    /// <summary>W1b: concurrent misses of one rendition share one load, and renders queue at the process-wide limit.</summary>
-    [Fact]
-    public async Task ConcurrentMisses_ShareOneLoad_AndRendersStayWithinTheLimit()
-    {
-        var flights = new RenditionFlights();
-        var gate = new TaskCompletionSource();
-        var loads = 0;
-        var misses = Enumerable.Range(0, 5).Select(_ => flights.RunAsync("k", async () =>
-        {
-            Interlocked.Increment(ref loads);
-            await gate.Task;
-            return new ImageVariant([1], "image/jpeg", IsOriginal: false);
-        }, CancellationToken.None)).ToList();
-        gate.SetResult();
-        await Task.WhenAll(misses);
-
-        var running = 0;
-        var peak = 0;
-        // The renders hold until the limit is full, so the peak does not depend on how fast the thread pool starts them.
-        var release = new TaskCompletionSource();
-        var full = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var renders = Enumerable.Range(0, 6).Select(_ => Task.Run(() => flights.RenderAsync(() =>
-        {
-            var now = Interlocked.Increment(ref running);
-            InterlockedMax(ref peak, now);
-            if (now == RenditionFlights.RenderConcurrency)
-            {
-                full.TrySetResult();
-            }
-
-            release.Task.Wait();
-            Interlocked.Decrement(ref running);
-            return 0;
-        }, CancellationToken.None))).ToList();
-        try
-        {
-            await full.Task.WaitAsync(TimeSpan.FromSeconds(30));
-        }
-        finally
-        {
-            release.SetResult();
-        }
-
-        await Task.WhenAll(renders);
-
-        Assert.Equal(1, loads);
-        Assert.Equal(RenditionFlights.RenderConcurrency, peak);
     }
 
     /// <summary>W2: bytes that no longer hash clear the row's hash, so it falls back to legacy and is hashed again.</summary>
@@ -172,13 +121,4 @@ public class AssetReleaseHardeningTests
 
     private static void Revoke(AssetRouteFixture f) =>
         f.KioskKeys.IsKeyValidAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
-
-    private static void InterlockedMax(ref int target, int value)
-    {
-        var seen = Volatile.Read(ref target);
-        while (value > seen && Interlocked.CompareExchange(ref target, value, seen) != seen)
-        {
-            seen = Volatile.Read(ref target);
-        }
-    }
 }

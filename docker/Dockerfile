@@ -2,7 +2,7 @@
 # Hold recognition (Blocwerk.Recognition.Abstractions, Blocwerk.HoldDetection) is restored from GitHub Packages, which
 # needs a token even to read. Pass it as a BuildKit secret, never as a build argument:
 #   docker buildx build -f docker/Dockerfile --secret id=github_token,env=GITHUB_TOKEN .
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
 ARG TARGETARCH
 WORKDIR /repo
 
@@ -53,7 +53,7 @@ RUN set -eu; \
     fi; \
     echo "guard: libOpenCvSharpExtern.so matches $TARGETARCH"
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS runtime
 WORKDIR /app
 
 # ffmpeg is used to scale oversized beta clips down toward the target size (see IVideoTranscoder).

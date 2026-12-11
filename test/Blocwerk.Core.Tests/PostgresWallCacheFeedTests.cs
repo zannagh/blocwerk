@@ -32,18 +32,24 @@ public sealed class PostgresWallCacheFeedTests
         await using var f = new CircuitCacheFixture(PostgresTestDatabase.Create());
         await f.StartAsync();
         await f.WarmAsync();
-        await f.SettleAsync(); // else the hub's first read may deliver the row while the reload below is in flight
         var row = f.Row(FeedKinds.HoldChanged, f.Holds[0].Id, new HoldPayload(0, null));
-        await f.CommitAsync(false, row);
-        f.Store.Walls.Evict(f.WallId);
-        f.Store.HoldSets.Evict((f.WallId, 0));
+        Task delivered;
 
-        // The reload's cursor must cover the row: on Postgres that waits for the cluster-wide horizon to pass it.
-        await PostgresHorizonWait.UntilCeilingReachesAsync(f.Harness.CreateContext, row.TxId!.Value);
-        await f.WarmAsync();
+        // Held back, no read of the hub (its first one, or a wake still queued) can deliver the row mid-reload.
+        using (await f.HubFeed.PauseReadsAsync())
+        {
+            await f.CommitAsync(false, row);
+            f.Store.Walls.Evict(f.WallId);
+            f.Store.HoldSets.Evict((f.WallId, 0));
 
-        f.Signal.Wake(new Core.Feed.FeedWake(f.WallId, row.TxId));
-        await CircuitCacheFixture.WaitUntilAsync(() => f.Deliveries.Count == 2, seconds: 20);
+            // The reload's cursor must cover the row: on Postgres that waits for the cluster-wide horizon to pass it.
+            await PostgresHorizonWait.UntilCeilingReachesAsync(f.Harness.CreateContext, row.TxId!.Value);
+            await f.WarmAsync();
+            delivered = f.DeliveryOfAsync(f.Holds[0].Id);
+            f.Signal.Wake(new Core.Feed.FeedWake(f.WallId, row.TxId));
+        }
+
+        await delivered;
 
         Assert.True(f.Store.Walls.TryPeek(f.WallId, out _));
         Assert.Equal(2, f.Store.HoldSets.Keys.Count());

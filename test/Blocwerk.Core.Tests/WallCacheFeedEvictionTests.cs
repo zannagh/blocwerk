@@ -149,14 +149,20 @@ public sealed class WallCacheFeedEvictionTests : IAsyncLifetime
     [Fact]
     public async Task AnEventTheLoadAlreadyReflects_EvictsNothing()
     {
-        await f.SettleAsync(); // else the hub's first read may deliver the row while the reload below is in flight
-        await f.CommitAsync(false, f.Row(FeedKinds.BoulderChanged, first.Id, new BoulderPayload(0, false)));
-        f.Store.Walls.Evict(f.WallId);
-        f.Store.Boulders.Evict(first.Id);
-        await f.WarmAsync(first); // reloaded after the commit: its CursorAtLoad is at or after the row
+        Task delivered;
 
-        f.Signal.Wake(new FeedWake(f.WallId, null));
-        await CircuitCacheFixture.WaitUntilAsync(() => f.Deliveries.Count == 2);
+        // Held back, no read of the hub (its first one, or a wake still queued) can deliver the row mid-reload.
+        using (await f.HubFeed.PauseReadsAsync())
+        {
+            await f.CommitAsync(false, f.Row(FeedKinds.BoulderChanged, first.Id, new BoulderPayload(0, false)));
+            f.Store.Walls.Evict(f.WallId);
+            f.Store.Boulders.Evict(first.Id);
+            await f.WarmAsync(first); // reloaded after the commit: its CursorAtLoad is at or after the row
+            delivered = f.DeliveryOfAsync(first.Id);
+            f.Signal.Wake(new FeedWake(f.WallId, null));
+        }
+
+        await delivered;
 
         Assert.True(f.Store.Walls.TryPeek(f.WallId, out _));
         Assert.True(f.Store.Boulders.TryPeek(first.Id, out _));

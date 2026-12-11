@@ -1,6 +1,6 @@
 # The Linux environment the detector half of the harness runs in: the .NET SDK plus the native libraries OpenCV
 # needs (the same list as docker/Dockerfile). The repository is mounted, not copied, so a code change needs no rebuild.
-FROM mcr.microsoft.com/dotnet/sdk:10.0
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        libtesseract5 libgtk-3-0t64 libgdk-pixbuf-2.0-0 libcairo2 libglib2.0-0t64 \

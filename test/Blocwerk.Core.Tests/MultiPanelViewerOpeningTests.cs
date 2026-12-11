@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.Web.HtmlRendering;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
 using NSubstitute;
@@ -57,12 +58,49 @@ public class MultiPanelViewerOpeningTests
     }
 
     [Fact]
-    public async Task ACancelledHoldRead_ShowsThePhotoWithoutOverlay()
+    public async Task ACancelledHoldRead_ShowsThePhotoWithoutOverlay_AndLogsOnlyAtDebug()
     {
-        var html = await RenderAsync(_ => Task.FromCanceled<IReadOnlyList<PanelHold>>(new CancellationToken(true)));
+        var logger = new CapturingLogger<MultiPanelViewer>();
+
+        var html = await RenderAsync(_ => Task.FromCanceled<IReadOnlyList<PanelHold>>(new CancellationToken(true)), logger);
 
         Assert.Contains("wall-photo", html);
         Assert.Empty(OverlayContent(html));
+        Assert.Equal(LogLevel.Debug, Assert.Single(logger.Lines).Level);
+    }
+
+    [Fact]
+    public async Task PresetHolds_ShowThePhotoWithItsOverlayAtOnce_AndTheScanZoomWhenItArrives()
+    {
+        var scan = new TaskCompletionSource<ScanViewDocument?>();
+        var scans = Substitute.For<IScanViewService>();
+        scans.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(scan.Task);
+        await using var services = Services(scans);
+        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+        var asked = false;
+        var preset = new Dictionary<Guid, IReadOnlyList<PanelHold>> { [Panel.Id] = [Hold()] };
+        var parameters = Parameters(
+            _ =>
+            {
+                asked = true;
+                return Task.FromResult<IReadOnlyList<PanelHold>>([]);
+            },
+            preset);
+
+        var root = await BeginAsync<MultiPanelViewer>(renderer, parameters);
+        var html = await HtmlAsync(renderer, root);
+
+        Assert.Contains("wall-photo", html);
+        Assert.NotEmpty(OverlayContent(html));
+        Assert.DoesNotContain("scan-zoom-layer", html);
+
+        scan.SetResult(new ScanViewDocument(1, Guid.NewGuid(), [ScanPanel()], null));
+        await root.QuiescenceTask;
+        var after = await HtmlAsync(renderer, root);
+
+        Assert.Contains("scan-zoom-layer", after);
+        Assert.NotEmpty(OverlayContent(after));
+        Assert.False(asked);
     }
 
     [Fact]
@@ -122,9 +160,11 @@ public class MultiPanelViewerOpeningTests
         Assert.Contains("No panels to show", html);
     }
 
-    private static async Task<string> RenderAsync(Func<Guid, Task<IReadOnlyList<PanelHold>>> provider)
+    private static async Task<string> RenderAsync(
+        Func<Guid, Task<IReadOnlyList<PanelHold>>> provider,
+        ILogger<MultiPanelViewer>? logger = null)
     {
-        await using var services = Services(Substitute.For<IScanViewService>());
+        await using var services = Services(Substitute.For<IScanViewService>(), logger);
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
         return await renderer.Dispatcher.InvokeAsync(async () =>
             (await renderer.RenderComponentAsync<MultiPanelViewer>(Parameters(provider))).ToHtmlString());
@@ -150,20 +190,31 @@ public class MultiPanelViewerOpeningTests
         return html;
     }
 
-    private static ParameterView Parameters(Func<Guid, Task<IReadOnlyList<PanelHold>>> provider) => ParameterView.FromDictionary(
+    private static ParameterView Parameters(
+        Func<Guid, Task<IReadOnlyList<PanelHold>>> provider,
+        IReadOnlyDictionary<Guid, IReadOnlyList<PanelHold>>? preset = null) => ParameterView.FromDictionary(
         new Dictionary<string, object?>
         {
             [nameof(MultiPanelViewer.WallId)] = Guid.NewGuid(),
             [nameof(MultiPanelViewer.Panels)] = (IReadOnlyList<WallPanelInfo>)[Panel],
             [nameof(MultiPanelViewer.HoldsProvider)] = provider,
+            [nameof(MultiPanelViewer.HoldsByPanel)] = preset,
         });
 
-    private static ServiceProvider Services(IScanViewService scans) => new ServiceCollection()
-        .AddLogging()
-        .AddSingleton(Substitute.For<IJSRuntime>())
-        .AddSingleton(new HybridZoomOptions())
-        .AddSingleton(scans)
-        .BuildServiceProvider();
+    private static ServiceProvider Services(IScanViewService scans, ILogger<MultiPanelViewer>? logger = null)
+    {
+        var services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(Substitute.For<IJSRuntime>())
+            .AddSingleton(new HybridZoomOptions())
+            .AddSingleton(scans);
+        if (logger is not null)
+        {
+            services.AddSingleton(logger);
+        }
+
+        return services.BuildServiceProvider();
+    }
 
     private static PanelHold Hold() => new(Guid.NewGuid(), 0.5, 0.5, 0.05, null, HoldCategory.Hand);
 
