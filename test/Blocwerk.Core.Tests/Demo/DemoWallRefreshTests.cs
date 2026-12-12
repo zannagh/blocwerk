@@ -93,11 +93,14 @@ public sealed class DemoWallRefreshTests
         await using var db = h.CreateContext();
         var rows = await db.WallChanges.IgnoreQueryFilters().Where(c => c.WallId == made.WallId && c.Seq > seq).ToListAsync();
 
-        // One row for everyone who views the wall; the per-user rows the new pseudonyms' ticks and ratings keep (a scope
-        // collapses the wall's rows, not a user's own) reach nobody, since no one signs in as a pseudonym.
-        var row = Assert.Single(rows, r => r.Audience == FeedAudience.Wall);
-        Assert.Equal(FeedKinds.WallResync, row.Kind);
+        // One row for everyone who views the wall. Besides it only the pseudonyms' own tick and rating rows are kept (a
+        // scope collapses the wall's rows, not a user's own), and those reach nobody: no one signs in as a pseudonym.
+        var row = Assert.Single(rows, r => r.Audience != FeedAudience.User);
+        Assert.Equal((FeedAudience.Wall, FeedKinds.WallResync), (row.Audience, row.Kind));
         Assert.Contains(DemoWallCopy.ResyncReason, row.DataJson!);
+        var pseudonyms = await DemoAccountsAsync(h);
+        pseudonyms.Remove((await db.Walls.SingleAsync(w => w.Id == made.WallId)).OwnerId);
+        Assert.All(rows.Where(r => r != row), r => Assert.Contains(r.AudienceUserId!.Value, pseudonyms));
         Assert.False(await db.WallChanges.IgnoreQueryFilters().AnyAsync(c => c.WallId == h.WallId && c.Seq > seq));
     }
 
