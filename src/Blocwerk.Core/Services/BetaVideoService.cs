@@ -62,7 +62,10 @@ public interface IBetaVideoService
     /// </summary>
     Task<string?> GetHlsDirectoryAsync(Guid videoId, string? shareToken = null);
 
-    /// <summary>Deletes a clip (row and stored file). Only its uploader may.</summary>
+    /// <summary>
+    /// Deletes a clip (row and stored file): its uploader, an admin of its wall, or an administrator of the installation
+    /// (<see cref="ModerationRights"/>).
+    /// </summary>
     Task DeleteVideoAsync(Guid videoId);
 
     /// <summary>
@@ -392,23 +395,26 @@ public class BetaVideoService : IBetaVideoService
             db.CurrentUserId = user.Id;
 
             // Grab just the stored file name (not the blob) before deleting the row, so the file
-            // on disk can be removed too.
-            var storedName = await db.BetaVideos
-                .Where(v => v.Id == videoId && v.UploadedByUserId == user.Id)
-                .Select(v => v.StoragePath)
+            // on disk can be removed too. The uploader may always; anyone else as a moderator (ModerationRights).
+            var clip = await db.BetaVideos.IgnoreQueryFilters()
+                .Where(v => v.Id == videoId)
+                .Select(v => new { v.StoragePath, v.UploadedByUserId, v.Boulder.WallId })
                 .FirstOrDefaultAsync();
+            var allowed = clip is not null
+                && (clip.UploadedByUserId == user.Id
+                    || await ModerationRights.MayRemoveAsync(db, clip.WallId, clip.UploadedByUserId, user.Id, CancellationToken.None));
 
             // The bulk delete below is invisible to the guest guard, so it asks here.
-            if (await db.BetaVideos.Where(v => v.Id == videoId).Select(v => (Guid?)v.Boulder.WallId).FirstOrDefaultAsync() is { } wallId)
+            if (allowed)
             {
-                await Access.GuestAccess.EnsureNotGuestAsync(db, wallId, user.Id);
+                await Access.GuestAccess.EnsureNotGuestAsync(db, clip!.WallId, user.Id);
             }
 
             // ExecuteDelete rather than load-then-Remove: loading the entity would pull the whole
             // clip into memory just to throw it away. It bypasses the feed interceptor, so the
             // video.deleted row is appended in the same transaction.
             var deleted = await FeedVideoBulk.DeleteAsync(
-                db, db.BetaVideos.Where(v => v.Id == videoId && v.UploadedByUserId == user.Id), logger, CancellationToken.None);
+                db, db.BetaVideos.IgnoreQueryFilters().Where(v => allowed && v.Id == videoId), logger, CancellationToken.None);
 
             if (deleted == 0)
             {
@@ -416,9 +422,9 @@ public class BetaVideoService : IBetaVideoService
                 throw new InvalidOperationException("Beta video not found");
             }
 
-            storage.Delete(storedName);
+            storage.Delete(clip!.StoragePath);
             storage.DeleteHlsDirectory(videoId);
-            logger.LogInformation("Beta video {VideoId} deleted by {UserId}", videoId, user.Id);
+            logger.LogInformation("Beta video {VideoId} by {AuthorId} deleted by {UserId}", videoId, clip.UploadedByUserId, user.Id);
         }
         catch (Exception ex)
         {

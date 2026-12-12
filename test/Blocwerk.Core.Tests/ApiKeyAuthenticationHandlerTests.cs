@@ -220,6 +220,20 @@ public sealed class ApiKeyAuthenticationHandlerTests : IDisposable
     }
 
     [Fact]
+    public async Task AKeyOfASuspendedOwner_Fails_AndWorksAgainOnceUnsuspended()
+    {
+        var key = new ApiKey { Name = "iPhone", Scope = ApiKeyScope.User, UserId = user.Id, KeyHash = "hash", Prefix = "bwk_0123", IsDevice = true };
+        apiKeyService.FindActiveAsync(ValidToken, Arg.Any<CancellationToken>()).Returns(key);
+
+        await SetSuspendedAsync(DateTimeOffset.UtcNow);
+        Assert.False((await AuthenticateAsync($"Bearer {ValidToken}")).Succeeded);
+        await apiKeyService.DidNotReceiveWithAnyArgs().MarkUsedAsync(default!, default);
+
+        await SetSuspendedAsync(null);
+        Assert.True((await AuthenticateAsync($"Bearer {ValidToken}")).Succeeded);
+    }
+
+    [Fact]
     public async Task ChallengeWritesPlain401()
     {
         var context = new DefaultHttpContext();
@@ -232,6 +246,14 @@ public sealed class ApiKeyAuthenticationHandlerTests : IDisposable
     }
 
     public void Dispose() => connection.Dispose();
+
+    private async Task SetSuspendedAsync(DateTimeOffset? at)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        var row = await db.Users.FindAsync(user.Id);
+        row!.SuspendedAt = at;
+        await db.SaveChangesAsync();
+    }
 
     private async Task<AuthenticateResult> AuthenticateAsync(string? authorizationHeader)
     {

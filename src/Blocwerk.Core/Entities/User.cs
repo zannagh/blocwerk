@@ -107,6 +107,12 @@ public class User : IEquatable<User>
     /// </summary>
     public DateTimeOffset? DeletedAt { get; set; }
 
+    /// <summary>
+    /// When an app admin suspended this account, or null for an account in good standing. A suspended account cannot
+    /// sign in by any route, and its open sessions, device keys and API keys stop working until it is unsuspended.
+    /// </summary>
+    public DateTimeOffset? SuspendedAt { get; set; }
+
     public int ProgressionWindowDays { get; set; } = 60;
 
     public ProgressionGroupBy ProgressionGroupBy { get; set; } = ProgressionGroupBy.Week;
@@ -162,6 +168,9 @@ public class User : IEquatable<User>
 
     /// <summary>True when this row is a deletion tombstone rather than a live account.</summary>
     public bool IsDeleted => DeletedAt is not null;
+
+    /// <summary>True while an app admin has this account suspended (<see cref="SuspendedAt"/>).</summary>
+    public bool IsSuspended => SuspendedAt is not null;
 
     /// <summary>True when the user has an avatar image stored (drives the avatar rendering path).</summary>
     public bool HasAvatar => AvatarImage is { Length: > 0 };

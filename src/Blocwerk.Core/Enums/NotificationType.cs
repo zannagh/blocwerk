@@ -38,4 +38,7 @@ public enum NotificationType
 
     /// <summary>A wall update (new panel photos or a scan) is ready to review: to the wall's owner and admins.</summary>
     WallUpdateReady = 256,
+
+    /// <summary>Someone reported content on a wall you administer (or anywhere, for an app admin).</summary>
+    ContentReported = 1024,
 }

@@ -11,7 +11,7 @@ namespace Blocwerk.Core.Access;
 /// <summary>
 /// The rows that are not a guest changing a wall: the app's own bookkeeping, the person's own account and training, and
 /// the few things a read-only member must still be able to do (join again, leave, withdraw kiosk consent, end an open
-/// session, open the 3D view for themselves).
+/// session, open the 3D view for themselves, report content).
 /// </summary>
 internal static class GuestWriteExemptions
 {
@@ -38,6 +38,8 @@ internal static class GuestWriteExemptions
                                     && log.Type is ActivityType.MemberLeft or ActivityType.MemberJoined
                                     && log.UserId == actor && log.BoulderId is null,
             WallVisitLink link => link.Scope == WallVisitScope.View3D && link.CreatedByUserId == actor,
+            // A guest may report what they see: a report changes no wall data.
+            ContentReport report => entry.State == EntityState.Added && report.ReporterId == actor,
             _ => false,
         };
 

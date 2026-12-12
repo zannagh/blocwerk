@@ -25,7 +25,10 @@ public interface ICommentService
     /// </summary>
     Task<(List<BoulderComment> Items, int TotalCount)> GetCommentsAsync(Guid boulderId, int page = 0, int pageSize = 10, string? shareToken = null);
 
-    /// <summary>Deletes one of the caller's own comments, on a wall the caller can still see.</summary>
+    /// <summary>
+    /// Deletes a comment: the caller's own on a wall they can still see, any comment on a wall they administer, or any
+    /// comment at all for an administrator of the installation (<see cref="ModerationRights"/>).
+    /// </summary>
     Task DeleteCommentAsync(Guid commentId);
 }
 
@@ -179,12 +182,12 @@ public class CommentService : ICommentService
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
 
-            // Own comments only, and only on a wall the caller can still see: a kiosk acting as a member stays on
-            // the tablet's wall, as every other kiosk write does.
-            var comment = await db.BoulderComments
-                .Where(c => db.Walls.Any(w => w.Id == c.Boulder.WallId))
-                .FirstOrDefaultAsync(c => c.Id == commentId && c.UserId == user.Id);
-            if (comment is null)
+            // Own comments on a wall the caller can still see, or any as a moderator: a kiosk acting as a member stays
+            // on the tablet's wall, as every other kiosk write does.
+            var comment = await db.BoulderComments.IgnoreQueryFilters()
+                .Include(c => c.Boulder)
+                .FirstOrDefaultAsync(c => c.Id == commentId);
+            if (comment is null || !await ModerationRights.MayRemoveAsync(db, comment.Boulder.WallId, comment.UserId, user.Id, CancellationToken.None))
             {
                 _logger.LogWarning("Cannot delete comment {CommentId}: not found for {UserId}", commentId, user.Id);
                 throw new InvalidOperationException("Comment not found");
@@ -193,7 +196,12 @@ public class CommentService : ICommentService
             db.BoulderComments.Remove(comment);
             await db.SaveChangesAsync();
 
-            _logger.LogInformation("Comment {CommentId} deleted by {UserId}", commentId, user.Id);
+            _logger.LogInformation(
+                "Comment {CommentId} by {AuthorId} deleted by {UserId} (moderation: {Moderation})",
+                commentId,
+                comment.UserId,
+                user.Id,
+                ModerationRights.IsModeration(comment.UserId, user.Id));
         }
         catch (Exception ex)
         {

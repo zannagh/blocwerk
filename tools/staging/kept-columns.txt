@@ -44,7 +44,7 @@ RecognitionJobs: CallerKey Error FailedRunnerIdsJson InputPath InputSha256 Kind 
 TrainingAccesses:
 UserGradeMappings: FontGrade RawGradeKey
 UserIdentities: Provider ProviderUserId
-Users: Id CreatedAt DeletedAt DisabledNotifications EmailVerified HomeWallId PreferFontGrades ProgressionGroupBy ProgressionWindowDays Role
+Users: Id CreatedAt DeletedAt DisabledNotifications EmailVerified HomeWallId PreferFontGrades ProgressionGroupBy ProgressionWindowDays Role SuspendedAt
 WallCapturePhotos: CameraGroup ContentHash ContentType MarkersJson OriginalFileName StoredPath
 WallCaptures: CoverageJson DeclarationsJson Error FollowUpJson Notes PlacementCheckJson PlanJson ScaleReferenceJson SfmJobId SolveJobId SparsePointsStoredPath SplatJobId Stage TexturesJobId TimelineJson VideoFileName VideoFramesJson VideoStoredPath
 WallChanges: DataJson Kind

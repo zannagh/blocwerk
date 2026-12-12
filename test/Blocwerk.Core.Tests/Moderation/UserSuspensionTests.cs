@@ -1,0 +1,105 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Security.Claims;
+using Blocwerk.Authentication.Services;
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests.Moderation;
+
+/// <summary>
+/// An app admin's suspension: who may suspend whom, and that a suspended account can neither sign in nor act through a
+/// session it still holds, until it is unsuspended.
+/// </summary>
+public sealed class UserSuspensionTests
+{
+    [Fact]
+    public async Task ASuspendedAccount_CannotResolveItsSession_OrPassItsPassword_UntilUnsuspended()
+    {
+        using var h = new WallTestHarness();
+        var s = await ModerationScenario.SeedAsync(h);
+        await using (var db = h.CreateContext())
+        {
+            await db.Users.Where(u => u.Id == s.Member.Id)
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.PasswordHash, h.PasswordService.Hash("climb-on")));
+        }
+
+        h.ActingUser = s.AppAdmin;
+        await Suspensions(h).SuspendAsync(s.Member.Id);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => SessionOf(h, s.Member.Id).GetCurrentUserAsync());
+        Assert.Equal(PasswordCheckOutcome.Failed, (await PasswordCheckAsync(h, s.Member.Id)).Outcome);
+
+        // A write as the suspended member fails at the session, before any service reaches the wall.
+        var comments = new CommentService(h.DbContextFactory, SessionOf(h, s.Member.Id), h.ActivityLog, NullLogger<CommentService>.Instance);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => comments.AddCommentAsync(s.BoulderId, "still here"));
+
+        await Suspensions(h).UnsuspendAsync(s.Member.Id);
+        Assert.Equal(s.Member.Id, (await SessionOf(h, s.Member.Id).GetCurrentUserAsync()).Id);
+        Assert.Equal(PasswordCheckOutcome.Passed, (await PasswordCheckAsync(h, s.Member.Id)).Outcome);
+    }
+
+    [Fact]
+    public async Task OnlyAnAppAdmin_Suspends_AndNeitherThemselvesNorAnotherAdmin()
+    {
+        using var h = new WallTestHarness();
+        var s = await ModerationScenario.SeedAsync(h);
+        var secondAdmin = await h.AddMemberAsync("second-admin@test", Enums.WallRole.Member);
+        await using (var db = h.CreateContext())
+        {
+            await db.Users.Where(u => u.Id == secondAdmin.Id)
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.Role, Enums.IdentityRole.Admin));
+        }
+
+        h.ActingUser = s.WallAdmin;
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Suspensions(h).SuspendAsync(s.Member.Id));
+
+        h.ActingUser = s.AppAdmin;
+        Assert.Equal(UserSuspensionService.SelfMessage, (await Assert.ThrowsAsync<UserFacingException>(() => Suspensions(h).SuspendAsync(s.AppAdmin.Id))).Message);
+        Assert.Equal(UserSuspensionService.AdminMessage, (await Assert.ThrowsAsync<UserFacingException>(() => Suspensions(h).SuspendAsync(secondAdmin.Id))).Message);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Suspensions(h).SuspendAsync(Guid.NewGuid()));
+
+        await using var check = h.CreateContext();
+        Assert.False(await check.Users.AnyAsync(u => u.SuspendedAt != null));
+    }
+
+    private static UserSuspensionService Suspensions(WallTestHarness h) =>
+        new(h.DbContextFactory, h.CurrentUser, NullLogger<UserSuspensionService>.Instance);
+
+    private static Task<PasswordCheckResult> PasswordCheckAsync(WallTestHarness h, Guid userId)
+    {
+        using var db = h.CreateContext();
+        var user = db.Users.AsNoTracking().Single(u => u.Id == userId);
+        var check = new PasswordCredentialCheck(
+            Substitute.For<IPasswordLoginService>(),
+            h.PasswordService,
+            Substitute.For<ILoginLockoutService>(),
+            Substitute.For<ITotpService>(),
+            h.DbContextFactory);
+        return check.CheckPasswordAsync(user, "climb-on");
+    }
+
+    // What a password session's cookie carries for the account: its exact id.
+    private static CurrentUserService SessionOf(WallTestHarness h, Guid userId)
+    {
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, "member"), new Claim(ClaimTypes.Name, "member"), new Claim("uid", userId.ToString())],
+            "Cookies"));
+        var accessor = Substitute.For<IHttpContextAccessor>();
+        accessor.HttpContext.Returns(new DefaultHttpContext { User = principal });
+        return new CurrentUserService(
+            new BlocwerkSettings(),
+            h.DbContextFactory,
+            Substitute.For<IPasswordLoginService>(),
+            Substitute.For<ITotpService>(),
+            authenticationStateProvider: null,
+            accessor: accessor);
+    }
+}

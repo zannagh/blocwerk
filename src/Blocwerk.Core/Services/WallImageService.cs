@@ -190,7 +190,10 @@ public class WallImageService : IWallImageService
             throw new InvalidOperationException("Wall image not found");
         }
 
-        await WallAdminGuard.EnsureWallAdminAsync(db, image.WallId, actingUserId, ct);
+        if (db.KioskWallId is not null || !await AppAdminGuard.IsAppAdminAsync(db, actingUserId, ct))
+        {
+            await WallAdminGuard.EnsureWallAdminAsync(db, image.WallId, actingUserId, ct);
+        }
 
         var storedName = image.StoragePath;
         db.WallImages.Remove(image);
