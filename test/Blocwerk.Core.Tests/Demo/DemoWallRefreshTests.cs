@@ -85,7 +85,8 @@ public sealed class DemoWallRefreshTests
         var made = await DemoSourceScenario.CopyAsync(h);
         var seq = await LastSeqAsync(h);
 
-        // The harness's root contexts carry no feed interceptor; production's do, so this refresh writes the feed.
+        // The harness's root contexts carry no feed interceptor; production's do, so attach it: the save must add no
+        // wall row of its own to the one the clear appends.
         ((TestRootDbContextFactory)h.RootContextFactory).Interceptors = [StructureFeedKit.Interceptor()];
 
         await DemoSourceScenario.RefreshAsync(h, made.WallId);
@@ -94,7 +95,7 @@ public sealed class DemoWallRefreshTests
         var rows = await db.WallChanges.IgnoreQueryFilters().Where(c => c.WallId == made.WallId && c.Seq > seq).ToListAsync();
 
         // One row for everyone who views the wall. Besides it only the pseudonyms' own tick and rating rows are kept (a
-        // scope collapses the wall's rows, not a user's own), and those reach nobody: no one signs in as a pseudonym.
+        // silent scope drops the wall's rows, not a user's own), and those reach nobody: no one signs in as a pseudonym.
         var row = Assert.Single(rows, r => r.Audience != FeedAudience.User);
         Assert.Equal((FeedAudience.Wall, FeedKinds.WallResync), (row.Audience, row.Kind));
         Assert.Contains(DemoWallCopy.ResyncReason, row.DataJson!);
@@ -102,6 +103,29 @@ public sealed class DemoWallRefreshTests
         pseudonyms.Remove((await db.Walls.SingleAsync(w => w.Id == made.WallId)).OwnerId);
         Assert.All(rows.Where(r => r != row), r => Assert.Contains(r.AudienceUserId!.Value, pseudonyms));
         Assert.False(await db.WallChanges.IgnoreQueryFilters().AnyAsync(c => c.WallId == h.WallId && c.Seq > seq));
+    }
+
+    [Fact]
+    public async Task ARefreshFromAnEmptiedSource_StillTellsReadersToReload()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 2, generation: 1);
+        var made = await DemoSourceScenario.CopyAsync(h);
+        await using (var seed = h.CreateContext())
+        {
+            seed.Holds.RemoveRange(await seed.Holds.Where(x => x.WallId == h.WallId).ToListAsync());
+            await seed.SaveChangesAsync();
+        }
+
+        var seq = await LastSeqAsync(h);
+        ((TestRootDbContextFactory)h.RootContextFactory).Interceptors = [StructureFeedKit.Interceptor()];
+
+        await DemoSourceScenario.RefreshAsync(h, made.WallId);
+
+        await using var db = h.CreateContext();
+        Assert.False(await db.Holds.AnyAsync(x => x.WallId == made.WallId));
+        var row = Assert.Single(await db.WallChanges.IgnoreQueryFilters().Where(c => c.WallId == made.WallId && c.Seq > seq).ToListAsync());
+        Assert.Equal((FeedAudience.Wall, FeedKinds.WallResync), (row.Audience, row.Kind));
     }
 
     [Fact]

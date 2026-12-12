@@ -2,7 +2,9 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Feed;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Demo;
 
@@ -12,7 +14,8 @@ namespace Blocwerk.Core.Demo;
 /// it is gone. The wall row, its owner, its share token and its feed stay, so readers keep their link and catch up.
 /// </summary>
 /// <remarks>
-/// Bulk deletes the feed does not see: the refresh's save writes the one <c>wall.resync</c> that tells readers to reload.
+/// Bulk deletes the feed interceptor does not see, so the clear appends the one <c>wall.resync</c> that tells readers to
+/// reload, in the refresh's transaction. It does not depend on the refill: an emptied source adds no rows at all.
 /// </remarks>
 internal static class DemoWallClear
 {
@@ -20,9 +23,19 @@ internal static class DemoWallClear
     /// <param name="db">The refresh's context, in its transaction.</param>
     /// <param name="demoId">The demo wall.</param>
     /// <param name="ownerId">The demo owner, who stays.</param>
+    /// <param name="logger">Where a failed feed append is logged.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>How many pseudonyms went.</returns>
-    public static async Task<int> ClearAsync(BlocwerkDbContext db, Guid demoId, Guid ownerId, CancellationToken ct)
+    public static Task<int> ClearAsync(BlocwerkDbContext db, Guid demoId, Guid ownerId, ILogger logger, CancellationToken ct) =>
+        FeedBulkWrite.RunAsync(
+            db,
+            "demo-clear",
+            () => DeleteAsync(db, demoId, ownerId, ct),
+            _ => [FeedRows.Resync(demoId, DemoWallCopy.ResyncReason, actorUserId: null, DateTimeOffset.UtcNow)],
+            logger,
+            ct);
+
+    private static async Task<int> DeleteAsync(BlocwerkDbContext db, Guid demoId, Guid ownerId, CancellationToken ct)
     {
         var pseudonyms = await PseudonymsAsync(db, demoId, ownerId, ct);
         await ClearBouldersAsync(db, demoId, ct);

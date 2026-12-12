@@ -46,6 +46,7 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
             db.Users.Add(owner);
             var wall = DemoWallShell.Build(source, owner.Id);
             db.Walls.Add(wall);
+            using var feed = FeedScope.Begin(wall.Id, ResyncReason);
             var result = await SaveAsync(db, source, wall, ct);
             await transaction.CommitAsync(ct);
             Log("made", result, source.Id, 0);
@@ -75,8 +76,11 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
             var wall = await db.Walls.IgnoreQueryFilters().FirstOrDefaultAsync(w => w.Id == demoWallId && w.IsDemo, ct)
                        ?? throw new InvalidOperationException("The demo wall does not exist.");
             var source = await SourceAsync(db, wall.DemoSourceWallId ?? throw new InvalidOperationException("The demo has no source wall."), ct);
-            var removed = await DemoWallClear.ClearAsync(db, wall.Id, wall.OwnerId, ct);
+            var removed = await DemoWallClear.ClearAsync(db, wall.Id, wall.OwnerId, logger, ct);
             DemoWallShell.Apply(source, wall);
+
+            // Silent: the clear has already written the refresh's one wall.resync, so the save adds no wall rows.
+            using var feed = FeedScope.BeginAccount(ResyncReason);
             var result = await SaveAsync(db, source, wall, ct);
             await transaction.CommitAsync(ct);
             Log("refreshed", result, source.Id, removed);
@@ -95,10 +99,9 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
         return source.IsDemo ? throw new InvalidOperationException("A demo wall is not copied into another demo.") : source;
     }
 
-    /// <summary>Adds the content and saves it as one <c>wall.resync</c> for the demo, not a feed row per copied row.</summary>
+    /// <summary>Adds the content and saves it, under the caller's feed scope so no feed row is written per copied row.</summary>
     private static async Task<DemoCopyResult> SaveAsync(BlocwerkDbContext db, Wall source, Wall wall, CancellationToken ct)
     {
-        using var feed = FeedScope.Begin(wall.Id, ResyncReason);
         var result = await DemoWallContent.AddAsync(db, source, wall, ct);
         await db.SaveChangesAsync(ct);
         return result;
