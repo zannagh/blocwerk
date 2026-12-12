@@ -34,6 +34,7 @@ public static class DemoWallCopyPlan
         // People and what they write, film or upload: free text names people, clips and photos show them.
         typeof(BoulderComment), typeof(BetaVideo), typeof(WallImage), typeof(GradeProposal), typeof(BoulderFavorite),
         typeof(BoulderProject), typeof(ClimbingSession), typeof(ActivityLogEntry), typeof(WallFormerGuest),
+        typeof(ContentReport),
 
         // The climbers' own records that name the wall: Health workouts, training, outdoor ticks, phones.
         typeof(Activity), typeof(HangboardSession), typeof(PullupSession), typeof(ExternalAscent), typeof(ApnsDevice),
