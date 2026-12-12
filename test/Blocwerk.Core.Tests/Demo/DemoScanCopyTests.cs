@@ -34,7 +34,8 @@ public sealed class DemoScanCopyTests
         Assert.Equal(["chunk.bwm", "mesh.webp"], (await db.WallScanFiles.Where(f => f.MeshId == mesh.Id).Select(f => f.StoredPath).ToListAsync()).Order());
         var panel = await db.WallPanels.SingleAsync(p => p.WallId == result.WallId);
         var zoom = await db.WallScanZooms.SingleAsync(z => z.Panel.WallId == result.WallId);
-        Assert.Equal((panel.Id, panel.PhotoSha256, model.Id), (zoom.PanelId, zoom.PhotoSha256, zoom.GeometryModelId));
+        Assert.Equal((panel.Id, model.Id), (zoom.PanelId, zoom.GeometryModelId));
+        Assert.Equal(panel.PhotoSha256, zoom.PhotoSha256);
         Assert.Equal("tile.webp", (await db.WallScanFiles.SingleAsync(f => f.ZoomId == zoom.Id)).StoredPath);
     }
 

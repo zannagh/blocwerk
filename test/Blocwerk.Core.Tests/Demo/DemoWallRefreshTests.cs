@@ -4,6 +4,7 @@
 using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Demo;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Demo;
@@ -84,11 +85,17 @@ public sealed class DemoWallRefreshTests
         var made = await DemoSourceScenario.CopyAsync(h);
         var seq = await LastSeqAsync(h);
 
+        // The harness's root contexts carry no feed interceptor; production's do, so this refresh writes the feed.
+        ((TestRootDbContextFactory)h.RootContextFactory).Interceptors = [StructureFeedKit.Interceptor()];
+
         await DemoSourceScenario.RefreshAsync(h, made.WallId);
 
         await using var db = h.CreateContext();
         var rows = await db.WallChanges.IgnoreQueryFilters().Where(c => c.WallId == made.WallId && c.Seq > seq).ToListAsync();
-        var row = Assert.Single(rows);
+
+        // One row for everyone who views the wall; the per-user rows the new pseudonyms' ticks and ratings keep (a scope
+        // collapses the wall's rows, not a user's own) reach nobody, since no one signs in as a pseudonym.
+        var row = Assert.Single(rows, r => r.Audience == FeedAudience.Wall);
         Assert.Equal(FeedKinds.WallResync, row.Kind);
         Assert.Contains(DemoWallCopy.ResyncReason, row.DataJson!);
         Assert.False(await db.WallChanges.IgnoreQueryFilters().AnyAsync(c => c.WallId == h.WallId && c.Seq > seq));
