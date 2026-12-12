@@ -1948,6 +1948,49 @@
         ],
         "type": "object"
       },
+      "DeviceReportRequest": {
+        "description": "The body of `POST /api/v1/reports`.",
+        "properties": {
+          "kind": {
+            "description": "Comment, BetaVideo, GalleryImage, Boulder or Person.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "description": "An optional note of at most 500 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "description": "Offensive, Sexual, Violence, Spam, PrivateData or Other.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targetId": {
+            "description": "The comment, video, gallery image, boulder or person.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "wallId": {
+            "description": "The wall; required for a person (a wall the reporter shares with them), else ignored.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "DeviceReviseBoulderRequest": {
         "description": "The companion app's revise body (`PUT /api/v1/walls/{w}/boulders/{b}`). Unlike the offline queue's full form\nsnapshot (ReviseBoulderRequest), every field is optional and a field left out (or null) keeps the\nboulder's current value, so a partial save never erases setters, rule flags, the foot colour or a draft's holds.\nClearing is explicit: `\"\"` clears the grade, foot colour or custom rule, `[]` clears the setters or hold types.",
         "properties": {
@@ -6233,6 +6276,85 @@
         ]
       }
     },
+    "/api/v1/admin/reports": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every report, newest first: `?status=open` (the default) or `all`.",
+        "tags": [
+          "DeviceAdminModeration"
+        ]
+      }
+    },
+    "/api/v1/admin/reports/{reportId}/dismiss": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reportId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Closes a report without action.",
+        "tags": [
+          "DeviceAdminModeration"
+        ]
+      }
+    },
+    "/api/v1/admin/reports/{reportId}/remove": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reportId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Removes the reported comment, clip or photo and closes the reports on it.",
+        "tags": [
+          "DeviceAdminModeration"
+        ]
+      }
+    },
     "/api/v1/admin/scan-view/export": {
       "get": {
         "parameters": [
@@ -6284,6 +6406,60 @@
         "summary": "Imports a package (the zip as the body). 200 with the report for a dry run or a done import; 409 with the report when\na real import was refused (an item that does not fit, or a write that failed and was taken back).",
         "tags": [
           "ScanViewAdmin"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{userId}/suspend": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Suspends an account: it can no longer sign in, and its sessions and keys stop working.",
+        "tags": [
+          "DeviceAdminModeration"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{userId}/unsuspend": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Lifts a suspension.",
+        "tags": [
+          "DeviceAdminModeration"
         ]
       }
     },
@@ -9094,6 +9270,62 @@
         ]
       }
     },
+    "/api/v1/reports": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceReportRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceReportRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceReportRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Files a report; a second report of the same thing while the first is open answers the first.",
+        "tags": [
+          "DeviceReports"
+        ]
+      }
+    },
     "/api/v1/runners/{runnerId}": {
       "delete": {
         "parameters": [
@@ -10568,6 +10800,42 @@
         "summary": "Sets the boulders that are variants of this one (the list replaces the stored one).",
         "tags": [
           "DeviceBoulderActions"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/comments/{commentId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "commentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Deletes a comment on the wall: the author's own, or anyone's for a wall admin.",
+        "tags": [
+          "DeviceWallModeration"
         ]
       }
     },
@@ -13250,6 +13518,112 @@
         "summary": "Uploads the photo as the raw body (image/jpeg, image/png or image/heic).",
         "tags": [
           "DeviceWallPhoto"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/reports": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The wall's reports, newest first: `?status=open` (the default) or `all`.",
+        "tags": [
+          "DeviceWallModeration"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/reports/{reportId}/dismiss": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "reportId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Closes a report without action.",
+        "tags": [
+          "DeviceWallModeration"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/reports/{reportId}/remove": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "reportId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Removes the reported comment, clip or photo and closes the reports on it.",
+        "tags": [
+          "DeviceWallModeration"
         ]
       }
     },
@@ -19008,6 +19382,9 @@
       "name": "Demo"
     },
     {
+      "name": "DeviceAdminModeration"
+    },
+    {
       "name": "DeviceBetaVideoPlayback"
     },
     {
@@ -19047,6 +19424,9 @@
       "name": "DevicePanelRedetect"
     },
     {
+      "name": "DeviceReports"
+    },
+    {
       "name": "DeviceRevisePrefill"
     },
     {
@@ -19063,6 +19443,9 @@
     },
     {
       "name": "DeviceWallGalleryReads"
+    },
+    {
+      "name": "DeviceWallModeration"
     },
     {
       "name": "DeviceWallPhoto"
