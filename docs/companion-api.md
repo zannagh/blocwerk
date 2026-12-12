@@ -68,8 +68,8 @@ A refusal is `{ message, permanent }`. `permanent: true` means a retry can never
 ## Push notifications (APNs)
 
 The app's push token, so the server can send the same notices as the web's push (comments, sends and beta videos on
-your boulders, new boulders and sessions on your walls, 3D and scan notices, and a wall update ready to review for the
-wall's owner and admins). Which kinds arrive is the profile's `notifications` list (all on by default). **Device key only**, `no-store`, per-key write limit. The routes work whether or not the server has an APNs key; without one it
+your boulders, new boulders and sessions on your walls, 3D and scan notices, a wall update ready to review for the
+wall's owner and admins, and reports for the wall's admins and the app admins). Which kinds arrive is the profile's `notifications` list (all on by default). **Device key only**, `no-store`, per-key write limit. The routes work whether or not the server has an APNs key; without one it
 stores the token and sends nothing (see `docs/runbooks/apns.md`).
 
 | Route | Body | Answer |
@@ -250,7 +250,7 @@ The app adds and removes media through the web's own upload code, as the key's o
 | `DELETE /api/v1/walls/{w}/gallery/{imageId}` | wall admins | an uploaded photo of that wall (the wall photo and retired photos are not deletable) |
 | `GET /api/v1/walls/{w}/boulders/{b}/beta-videos` | members | the boulder page's beta carousel, newest first: `[{ id, uploadedByUserId, uploaderName, createdAt, contentType, sizeBytes, encodingStatus, thumbnailSha, videoUrl, hlsUrl, thumbnailUrl, mine }]` |
 | `POST /api/v1/walls/{w}/boulders/{b}/beta-videos?clientRequestId=` | members | one clip, multipart with a `file` part (a video type) and an optional `thumbnail` part, as the boulder page sends it |
-| `DELETE /api/v1/walls/{w}/boulders/{b}/beta-videos/{videoId}` | the uploader | their own clip |
+| `DELETE /api/v1/walls/{w}/boulders/{b}/beta-videos/{videoId}` | the uploader, or a wall admin | their own clip, or any clip on a wall they administer |
 | `GET /api/v1/beta-videos/{id}`, `/thumbnail`, `/hls/{*path}` | members | the web's own playback handlers for `/api/beta-videos/{id}…`: the file with range requests, the poster frame, the HLS ladder |
 
 - **The same pipeline.** A gallery photo goes through the camera's pipeline (`WallImageIntake`, shared with `/api/walls/{w}/images`):
@@ -525,6 +525,40 @@ The web boulder page's buttons, through `IBoulderService`. **Device key only**, 
 - **Why not in the `boulders` document.** That document deliberately carries no user id, because share links read it too. These fields are one wall's people, so they are served to members here instead.
 - **Fields.** `canEdit` is the web's rule: the creator, one of the setters, or a wall admin. `hasBetaVideo` counts any clip, as the web filter does. Every boulder a member sees is listed, drafts and the archive included.
 - **Refresh.** Read it again on the feed's `boulder.changed`, `video.added` and `video.deleted` rows.
+
+## Reports and moderation
+
+Anyone with an account can report a comment, beta video, gallery photo, boulder or person they can see. Reports reach the wall's admins and the app admins at once. Wall admins can remove any comment or beta video on their wall, and app admins can suspend an account. **Device key only**, `no-store`; writes take the per-key write bucket, reads the sync bucket.
+
+| Route | Who | What |
+| --- | --- | --- |
+| `POST /api/v1/reports` | anyone who can see it (guests too) | `{ kind, targetId, wallId?, reason, note? }`, answered 201 `{ id, status }` |
+| `GET /api/v1/walls/{w}/reports?status=open\|all` | wall admins (owner or Admin) | the wall's reports, newest first, as below, without the reporter |
+| `POST /api/v1/walls/{w}/reports/{reportId}/dismiss` | wall admins | closes the report without action; answers the report |
+| `POST /api/v1/walls/{w}/reports/{reportId}/remove` | wall admins | deletes the reported comment, clip or photo and closes every open report on it; answers the report |
+| `DELETE /api/v1/walls/{w}/comments/{commentId}` | the author, or a wall admin | deletes a comment on the wall: 204 |
+| `DELETE /api/v1/walls/{w}/boulders/{b}/beta-videos/{videoId}` | the uploader, or a wall admin | as under *Gallery and beta videos*; wall admins may now delete anyone's clip |
+| `GET /api/v1/admin/reports?status=open\|all` | app admins | every report, with `reporterId` and `reporterName` |
+| `POST /api/v1/admin/reports/{reportId}/dismiss`, `/remove` | app admins | as the wall routes, on any wall |
+| `POST /api/v1/admin/users/{userId}/suspend`, `/unsuspend` | app admins | 204 |
+
+- **Filing.**
+  - `kind` is `Comment`, `BetaVideo`, `GalleryImage`, `Boulder` or `Person`; `reason` is `Offensive`, `Sexual`, `Violence`, `Spam`, `PrivateData` or `Other` (names only, any case).
+  - `wallId` is required for a `Person` (a wall you share with them) and ignored otherwise. `note` is at most 500 characters.
+  - The server keeps a snapshot of the text (comment, clip file name, photo caption, boulder name and rule, display name), so the report reads the same after an edit or a removal.
+  - Reporting the same thing again while your report is open answers that report.
+  - Refusals: 400 for a bad body or your own content; 404 for something you cannot see (another wall, the demo wall); 403 from a kiosk tablet; 429 after 20 reports in 24 hours.
+- **The demo.** The signed-out demo has no account, so it has no report route: the app offers a mail to info@blocwerk.app with the boulder's link instead.
+- **Who is told.**
+  - A push of the new type `ContentReported` goes to the wall's owner and admins and to the app admins. It can be switched off like the others (the profile's `notifications`). The reporter and the person reported are left out.
+  - The push names only the wall. Its `url` is `/walls/{w}/reports` for wall admins and `/administration/reports` for app admins.
+  - When the server has mail, the operator also gets an e-mail.
+  - A report about one of the wall's own admins (or its owner) goes to the app admins only and never shows in the wall's queue.
+- **Anonymity.** Wall admins never see who reported. App admins do, to notice misuse of the button.
+- **The report.** `{ id, wallId, wallName, kind, targetId, targetUserId, targetUserName, reason, note, snapshot, status: "Open"|"Removed"|"Dismissed", createdAt, handledAt, reporterId, reporterName }`. `reporterId` and `reporterName` are null on the wall routes.
+- **Remove.** For a comment, clip or photo, the content is deleted through its usual path (feed rows included); content already gone counts as removed. For a boulder or a person nothing is deleted: edit or delete the boulder, or remove the member (`DELETE /api/v1/walls/{w}/members/{userId}`, then rotate the invite link), then mark the report removed.
+- **Refusals.** A wall the caller is not a member of is a 404. A member without the role gets 403 `{ message }`. A report the caller may not see (another wall's, or one about a wall admin on the wall routes) is a 404.
+- **Suspension.** A suspended account cannot sign in by any route (web, password, Apple, device link). Its open sessions end on their next request. Its device and API keys answer 401 until it is unsuspended, kiosk keys it minted included. Nothing is deleted. App admins cannot suspend themselves or another app admin (400).
 
 ## Sign-in and security
 
