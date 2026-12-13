@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Linq.Expressions;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -9,7 +10,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Runners;
 
-/// <summary>Cancelling jobs: by an admin, by a retrain, by photo retention, by a revoke, and when runners are turned off.</summary>
+/// <summary>Cancelling jobs: by an admin, by a retrain, by photo retention, by a revoke or suspension, and when runners are turned off.</summary>
 public sealed partial class GpuJobQueue
 {
     /// <summary>
@@ -144,15 +145,26 @@ public sealed partial class GpuJobQueue
     }
 
     /// <summary>Requeues whatever a revoked runner held, right away and at no cost (its key already stopped working).</summary>
-    public async Task ReleaseRunnerAsync(Guid runnerId, CancellationToken ct)
+    public Task ReleaseRunnerAsync(Guid runnerId, CancellationToken ct) =>
+        ReleaseHeldAsync(j => j.ClaimedByRunnerId == runnerId, "the 3D runner was revoked", ct);
+
+    /// <summary>
+    /// Requeues whatever the runners of a suspended account held, as <see cref="ReleaseRunnerAsync"/> does: the suspension
+    /// already took those runners out of <see cref="ActiveRunners"/>, so they can neither finish nor give the jobs back.
+    /// </summary>
+    public Task ReleaseOwnerRunnersAsync(Guid ownerUserId, CancellationToken ct) =>
+        ReleaseHeldAsync(j => j.ClaimedByRunner!.OwnerUserId == ownerUserId, "the 3D runner's owner was suspended", ct);
+
+    private async Task ReleaseHeldAsync(Expression<Func<GpuJob, bool>> heldBy, string why, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
         var held = await db.GpuJobs.AsNoTracking()
-            .Where(j => j.ClaimedByRunnerId == runnerId && (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running))
+            .Where(heldBy)
+            .Where(j => j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running)
             .ToListAsync(ct);
         foreach (var job in held)
         {
-            await ReleaseAsync(db, job, ReleaseKind.Free, "the 3D runner was revoked", ct);
+            await ReleaseAsync(db, job, ReleaseKind.Free, why, ct);
         }
     }
 

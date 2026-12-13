@@ -6,6 +6,7 @@ using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Runners;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -70,8 +71,34 @@ public sealed class UserSuspensionTests
         Assert.False(await check.Users.AnyAsync(u => u.SuspendedAt != null));
     }
 
-    private static UserSuspensionService Suspensions(WallTestHarness h) =>
-        new(h.DbContextFactory, h.CurrentUser, NullLogger<UserSuspensionService>.Instance);
+    [Fact]
+    public async Task Suspending_RequeuesTheJobsTheirRunnerHadClaimed()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerFixture.CreateAsync(h);
+        var appAdmin = new User { Identifier = "app-admin@test", DisplayName = "App Admin", Role = Enums.IdentityRole.Admin };
+        await using (var seed = h.CreateContext())
+        {
+            seed.Users.Add(appAdmin);
+            await seed.SaveChangesAsync();
+        }
+
+        var created = await new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, NullLogger<GpuRunnerService>.Instance)
+            .CreateAsync(h.WallId, "gpu");
+        var runner = (await f.Queue.AuthenticateAsync(created.Key, CancellationToken.None))!;
+        var job = await f.AddJobAsync(h.WallId);
+        await f.Queue.TryClaimAsync(runner, null, CancellationToken.None);
+
+        h.ActingUser = appAdmin;
+        await Suspensions(h, f.Queue).SuspendAsync(h.Owner.Id);
+
+        await using var db = h.CreateContext();
+        var row = await db.GpuJobs.SingleAsync(j => j.Id == job.Id);
+        Assert.Equal((GpuJobStatus.Queued, (Guid?)null), (row.Status, row.ClaimedByRunnerId));
+    }
+
+    private static UserSuspensionService Suspensions(WallTestHarness h, GpuJobQueue? queue = null) =>
+        new(h.DbContextFactory, h.CurrentUser, NullLogger<UserSuspensionService>.Instance, queue);
 
     private static Task<PasswordCheckResult> PasswordCheckAsync(WallTestHarness h, Guid userId)
     {

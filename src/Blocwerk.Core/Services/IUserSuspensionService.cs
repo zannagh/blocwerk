@@ -5,8 +5,9 @@ namespace Blocwerk.Core.Services;
 
 /// <summary>
 /// An app admin's suspension of an account (<see cref="Entities.User.SuspendedAt"/>). While suspended, the account
-/// cannot sign in by any route (OAuth, password, Apple, device link), its open sessions end on their next request, and
-/// its device and API keys authenticate as nobody. Unsuspending restores all of it; nothing is deleted.
+/// cannot sign in by any route (OAuth, password, Apple, device link), its open sessions end on their next request, its
+/// device and API keys authenticate as nobody, and the jobs its 3D runners had claimed go back to the queue.
+/// Unsuspending restores the account; nothing is deleted.
 /// </summary>
 public interface IUserSuspensionService
 {
