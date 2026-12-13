@@ -123,7 +123,8 @@ public class Wall
 
     /// <summary>
     /// On a demo wall (<see cref="IsDemo"/>): the wall it is copied from, which a refresh copies again in place. Null on
-    /// every other wall, and once the source is gone. Set only by the demo copy.
+    /// every other wall. Not a foreign key: deleting the source leaves it as it is, and a refresh then fails with "The
+    /// source wall does not exist." while the demo keeps what it last copied. Set only by the demo copy.
     /// </summary>
     public Guid? DemoSourceWallId { get; set; }
 

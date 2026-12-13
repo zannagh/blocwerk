@@ -10,7 +10,8 @@ namespace Blocwerk.Core.Demo;
 /// <summary>
 /// The 3D view: the source wall's active geometry model (its geometry, size and frame), with its wall textures and its
 /// photo-real scene, by reference: the demo's rows name the same stored files, so no byte is copied, and the capture
-/// sweep keeps a file while any row names it. Older and retired models, who made the model, its notes and what it was
+/// sweep keeps a file while any row names it. A scan-pipeline model's web mesh is named after the source model's id, which
+/// the copy records (<see cref="WallGeometryModel.ScanMeshModelId"/>). Older and retired models, who made the model, its notes and what it was
 /// derived from stay behind, and so does the scene's uncleaned copy, which the view never shows.
 /// </summary>
 internal static class DemoModelCopy
@@ -41,6 +42,7 @@ internal static class DemoModelCopy
             ReprojRmsPx = model.ReprojRmsPx,
             PlanRevision = model.PlanRevision,
             FrameSource = model.FrameSource,
+            ScanMeshModelId = model.ScanMeshModelId ?? model.Id,
         };
         db.WallGeometryModels.Add(copy);
         foreach (var t in await db.WallGeometryTextures.AsNoTracking().Where(t => t.GeometryModelId == model.Id).ToListAsync(ct))

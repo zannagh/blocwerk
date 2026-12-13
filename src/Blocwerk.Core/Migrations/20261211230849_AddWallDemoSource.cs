@@ -22,6 +22,12 @@ namespace Blocwerk.Core.Migrations
                 table: "Walls",
                 type: "uuid",
                 nullable: true);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "ScanMeshModelId",
+                table: "WallGeometryModels",
+                type: "uuid",
+                nullable: true);
         }
 
         /// <inheritdoc />
@@ -34,6 +40,10 @@ namespace Blocwerk.Core.Migrations
             migrationBuilder.DropColumn(
                 name: "DemoSourceWallId",
                 table: "Walls");
+
+            migrationBuilder.DropColumn(
+                name: "ScanMeshModelId",
+                table: "WallGeometryModels");
         }
     }
 }

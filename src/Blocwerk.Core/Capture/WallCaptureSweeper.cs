@@ -275,9 +275,10 @@ public sealed class WallCaptureSweeper(
         // The zoom tiles and mesh pieces of the scan imagery behind the photo viewer.
         var scanView = await db.WallScanFiles.Select(f => f.StoredPath).ToListAsync(ct);
 
-        // The web mesh texture of a version imported from the scan pipeline (experimental): named after its model.
+        // The web mesh texture of a version imported from the scan pipeline (experimental): named after its model, or the
+        // model a demo copy shares it with.
         var meshTextures = (await db.WallGeometryModels.Where(m => m.Source == ScanImport.ScanPipelineImporter.Source)
-            .Select(m => m.Id).ToListAsync(ct)).Select(ScanImport.ScanMeshFiles.TextureName);
+            .Select(m => m.ScanMeshModelId ?? m.Id).ToListAsync(ct)).Select(ScanImport.ScanMeshFiles.TextureName);
         return new HashSet<string>(
             photos.Concat(textures).Concat(masks).Concat(sourceMaps).Concat(videos).Concat(sparse).Concat(splats).Concat(gpu)
                 .Concat(recognition).Concat(refreshVideos).Concat(scanView).Concat(meshTextures),

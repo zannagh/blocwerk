@@ -73,4 +73,11 @@ public class WallGeometryModel
     /// geometry stays, so it can still be activated, but only as a geometry. Null while it keeps its files.
     /// </summary>
     public DateTimeOffset? FilesRemovedAt { get; set; }
+
+    /// <summary>
+    /// For a model from the scan pipeline: the model whose id its stored web mesh is named after
+    /// (<c>ScanMeshFiles</c>), when that is another model's. A demo copy names its source's, as it shares the source's
+    /// files. Null: the model's own id. Not a foreign key: once that model and its files are gone, the copy shows no mesh.
+    /// </summary>
+    public Guid? ScanMeshModelId { get; set; }
 }

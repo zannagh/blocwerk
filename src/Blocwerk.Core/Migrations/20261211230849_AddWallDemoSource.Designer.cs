@@ -3459,6 +3459,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("RetiredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("ScanMeshModelId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("SchemaVersion")
                         .HasColumnType("integer");
 

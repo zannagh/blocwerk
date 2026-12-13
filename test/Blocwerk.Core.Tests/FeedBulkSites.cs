@@ -183,7 +183,8 @@ internal static class FeedBulkSites
         return
         [
             .. cleared.Select(c => Resync(clear, c.Entity, c.Count, reason)),
-            Excluded(clear, typeof(User), 1, "the demo's old made-up climbers: nobody signs in as one, and the clear's resync covers their names"),
+            Excluded(clear, typeof(Activity), 1, "the pseudonyms' and the Ghost's user-private training activity on the demo (FeedCoverage: excluded)"),
+            Excluded(clear, typeof(User), 1,"the demo's old made-up climbers: nobody signs in as one, and the clear's resync covers their names"),
             Excluded("Demo/DemoDates.cs", typeof(Wall), 1, "Wall.DemoDayShift only (an unseen column) on the source wall"),
         ];
     }

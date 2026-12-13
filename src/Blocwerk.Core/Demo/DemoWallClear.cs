@@ -12,6 +12,8 @@ namespace Blocwerk.Core.Demo;
 /// Empties a demo wall for a refresh in place: everything a copy adds (<see cref="DemoWallCopyPlan.Copied"/> but the wall
 /// row itself) goes, children first, and so do the made-up climbers the old content named, which hang off no wall once
 /// it is gone. The wall row, its owner, its share token and its feed stay, so readers keep their link and catch up.
+/// Copied ticks carry no activity, but the start-up backfill groups them into ones of their own; those go with the ticks,
+/// as a pseudonym with an activity left could not be deleted.
 /// </summary>
 /// <remarks>
 /// Bulk deletes the feed interceptor does not see, so the clear appends the one <c>wall.resync</c> that tells readers to
@@ -38,7 +40,10 @@ internal static class DemoWallClear
     private static async Task<int> DeleteAsync(BlocwerkDbContext db, Guid demoId, Guid ownerId, CancellationToken ct)
     {
         var pseudonyms = await PseudonymsAsync(db, demoId, ownerId, ct);
+        var activities = await db.Attempts.Where(a => a.Boulder.WallId == demoId && a.ActivityId != null)
+            .Select(a => a.ActivityId!.Value).Distinct().ToListAsync(ct);
         await ClearBouldersAsync(db, demoId, ct);
+        await ClearActivitiesAsync(db, activities, ct);
         await ClearScanAsync(db, demoId, ct);
         await db.HoldLinks.Where(l => l.WallId == demoId).ExecuteDeleteAsync(ct);
         await db.Holds.Where(h => h.WallId == demoId).ExecuteUpdateAsync(s => s.SetProperty(h => h.StackedOnHoldId, (Guid?)null), ct);
@@ -72,6 +77,19 @@ internal static class DemoWallClear
         await db.Boulders.Where(b => b.WallId == demoId).ExecuteUpdateAsync(s => s.SetProperty(b => b.ParentBoulderId, (Guid?)null), ct);
         await db.Boulders.Where(b => b.WallId == demoId).ExecuteDeleteAsync(ct);
     }
+
+    /// <summary>
+    /// The activities the demo's ticks were grouped into, once no event names them any more (the Ghost's ticks on the demo
+    /// can share one with its ticks elsewhere, which then stays).
+    /// </summary>
+    private static Task ClearActivitiesAsync(BlocwerkDbContext db, List<Guid> activities, CancellationToken ct) =>
+        db.Activities.Where(x => activities.Contains(x.Id)
+                                 && !db.Attempts.Any(a => a.ActivityId == x.Id)
+                                 && !db.HangboardSessions.Any(h => h.ActivityId == x.Id)
+                                 && !db.PullupSessions.Any(p => p.ActivityId == x.Id)
+                                 && !db.ExternalAscents.Any(e => e.ActivityId == x.Id)
+                                 && !db.ClimbingSessions.Any(c => c.ActivityId == x.Id))
+            .ExecuteDeleteAsync(ct);
 
     private static async Task ClearScanAsync(BlocwerkDbContext db, Guid demoId, CancellationToken ct)
     {

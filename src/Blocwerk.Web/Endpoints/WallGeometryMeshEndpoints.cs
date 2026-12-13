@@ -36,18 +36,18 @@ public static class WallGeometryMeshEndpoints
 
     private static Task<IResult> GltfAsync(
         Guid wallId, Guid modelId, [FromQuery] string? token, ClaimsPrincipal user, HttpContext http, CancellationToken ct) =>
-        ServeAsync(wallId, modelId, token, user, http.RequestServices, ScanMeshFiles.GltfName(modelId), "model/gltf+json", ct);
+        ServeAsync(wallId, modelId, token, user, http.RequestServices, ScanMeshFiles.GltfName, "model/gltf+json", ct);
 
     private static Task<IResult> TextureAsync(
         Guid wallId, Guid modelId, [FromQuery] string? token, ClaimsPrincipal user, HttpContext http, CancellationToken ct) =>
-        ServeAsync(wallId, modelId, token, user, http.RequestServices, ScanMeshFiles.TextureName(modelId), "image/jpeg", ct);
+        ServeAsync(wallId, modelId, token, user, http.RequestServices, ScanMeshFiles.TextureName, "image/jpeg", ct);
 
     private static Task<IResult> BufferAsync(
         Guid wallId, Guid modelId, [FromQuery] string? token, ClaimsPrincipal user, HttpContext http, CancellationToken ct) =>
-        ServeAsync(wallId, modelId, token, user, http.RequestServices, ScanMeshFiles.BufferName(modelId), "application/octet-stream", ct);
+        ServeAsync(wallId, modelId, token, user, http.RequestServices, ScanMeshFiles.BufferName, "application/octet-stream", ct);
 
     private static async Task<IResult> ServeAsync(
-        Guid wallId, Guid modelId, string? token, ClaimsPrincipal user, IServiceProvider services, string name, string contentType, CancellationToken ct)
+        Guid wallId, Guid modelId, string? token, ClaimsPrincipal user, IServiceProvider services, Func<Guid, string> name, string contentType, CancellationToken ct)
     {
         var factory = services.GetRequiredService<IDbContextFactory<BlocwerkDbContext>>();
         if (user.IsApiKeyPrincipal()
@@ -64,12 +64,12 @@ public static class WallGeometryMeshEndpoints
         }
 
         await using var db = await factory.CreateDbContextAsync(ct);
-        if (!await db.WallGeometryModels.AnyAsync(m => m.Id == modelId && m.WallId == wallId, ct))
+        if (await ScanMeshModels.StoredIdAsync(db, wallId, modelId, ct) is not { } id)
         {
             return Results.NotFound();
         }
 
-        var path = services.GetRequiredService<ICaptureFileStore>().ResolvePhysicalPath(name);
+        var path = services.GetRequiredService<ICaptureFileStore>().ResolvePhysicalPath(name(id));
         return path is not null && File.Exists(path) ? Results.File(path, contentType) : Results.NotFound();
     }
 }
