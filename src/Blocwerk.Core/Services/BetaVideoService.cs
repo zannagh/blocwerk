@@ -404,8 +404,8 @@ public class BetaVideoService : IBetaVideoService
                 && (clip.UploadedByUserId == user.Id
                     || await ModerationRights.MayRemoveAsync(db, clip.WallId, clip.UploadedByUserId, user.Id, CancellationToken.None));
 
-            // The bulk delete below is invisible to the guest guard, so it asks here.
-            if (allowed)
+            // The bulk delete below is invisible to the guest guard, so it asks here (an app admin's removal is exempt).
+            if (allowed && !db.GuestWritesAllowed)
             {
                 await Access.GuestAccess.EnsureNotGuestAsync(db, clip!.WallId, user.Id);
             }

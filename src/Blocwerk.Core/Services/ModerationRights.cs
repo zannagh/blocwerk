@@ -8,7 +8,8 @@ namespace Blocwerk.Core.Services;
 
 /// <summary>
 /// Who may remove a comment or beta video: its author on a wall they can still see, any admin (or the owner) of that
-/// wall, and an administrator of the installation. A kiosk tablet stays on its own wall: there, only the first two count.
+/// wall, and an administrator of the installation (also on a wall where they are a guest). A kiosk tablet stays on its
+/// own wall: there, only the first two count.
 /// </summary>
 internal static class ModerationRights
 {
@@ -27,7 +28,15 @@ internal static class ModerationRights
             return true;
         }
 
-        return db.KioskWallId is null && await AppAdminGuard.IsAppAdminAsync(db, actorId, ct);
+        if (db.KioskWallId is not null || !await AppAdminGuard.IsAppAdminAsync(db, actorId, ct))
+        {
+            return false;
+        }
+
+        // The app-admin right decided it, and it outranks a guest membership of the wall: the removal passes the guest
+        // guard on this context.
+        db.GuestWritesAllowed = true;
+        return true;
     }
 
     /// <summary>True when the actor removes someone else's content as an admin, not their own.</summary>

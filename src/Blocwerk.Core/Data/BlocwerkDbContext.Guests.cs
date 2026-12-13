@@ -12,8 +12,8 @@ public partial class BlocwerkDbContext
     public ActingUser? ActingUser { get; set; }
 
     /// <summary>
-    /// Set by the few flows that change a guest's wall rows on purpose: leaving the wall, and erasing or merging an
-    /// account.
+    /// Set by the few flows that change a guest's wall rows on purpose: leaving the wall, erasing or merging an
+    /// account, and an app admin's moderation (handling a report, removing reported content).
     /// </summary>
     internal bool GuestWritesAllowed { get; set; }
 }

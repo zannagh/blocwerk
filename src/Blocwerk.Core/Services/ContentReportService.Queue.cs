@@ -10,8 +10,8 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Services;
 
 /// <summary>
-/// The admins' queues. A wall admin sees their wall's reports except those about one of the wall's admins, and never the
-/// reporter; an app admin sees every report and the reporter.
+/// The admins' queues. A wall admin sees their wall's reports except those filed about one of the wall's admins and those
+/// about themselves, and never the reporter; an app admin sees every report and the reporter.
 /// </summary>
 public sealed partial class ContentReportService
 {
@@ -29,7 +29,7 @@ public sealed partial class ContentReportService
         db.CurrentUserId = user.Id;
         await EnsureAdminAsync(db, wallId, user.Id, ct);
 
-        var rows = await Visible(db, wallId)
+        var rows = await Visible(db, wallId, user.Id)
             .Where(r => !openOnly || r.Status == ReportStatus.Open)
             .OrderByDescending(r => r.CreatedAt)
             .Take(ListLimit)
@@ -52,7 +52,10 @@ public sealed partial class ContentReportService
         db.CurrentUserId = user.Id;
         await EnsureAdminAsync(db, wallId, user.Id, ct);
 
-        var report = await Visible(db, wallId).FirstOrDefaultAsync(r => r.Id == reportId, ct)
+        // An app admin moderates every wall, also one where they are a guest member.
+        db.GuestWritesAllowed = wallId is null;
+
+        var report = await Visible(db, wallId, user.Id).FirstOrDefaultAsync(r => r.Id == reportId, ct)
                      ?? throw new InvalidOperationException(ReportNotFoundMessage);
         var closing = new List<ContentReport> { report };
         if (outcome == ReportStatus.Removed)
@@ -116,8 +119,14 @@ public sealed partial class ContentReportService
         await AppAdminGuard.EnsureAppAdminAsync(db, userId, ct);
     }
 
-    private static IQueryable<ContentReport> Visible(BlocwerkDbContext db, Guid? wallId) =>
-        wallId is { } wall ? db.ContentReports.Where(r => r.WallId == wall && !r.AppAdminsOnly) : db.ContentReports;
+    /// <summary>
+    /// A wall's queue leaves out the reports only app admins see, and every report about the viewer: whoever was
+    /// promoted to the wall's admins after being reported never reads or handles that report.
+    /// </summary>
+    private static IQueryable<ContentReport> Visible(BlocwerkDbContext db, Guid? wallId, Guid viewerId) =>
+        wallId is { } wall
+            ? db.ContentReports.Where(r => r.WallId == wall && !r.AppAdminsOnly && r.TargetUserId != viewerId)
+            : db.ContentReports;
 
     private static async Task<IReadOnlyList<ContentReportView>> ViewsAsync(
         BlocwerkDbContext db, IReadOnlyList<ContentReport> rows, bool withReporter, CancellationToken ct)

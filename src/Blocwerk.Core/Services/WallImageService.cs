@@ -194,6 +194,11 @@ public class WallImageService : IWallImageService
         {
             await WallAdminGuard.EnsureWallAdminAsync(db, image.WallId, actingUserId, ct);
         }
+        else
+        {
+            // An app admin's removal, also on a wall where they are a guest.
+            db.GuestWritesAllowed = true;
+        }
 
         var storedName = image.StoragePath;
         db.WallImages.Remove(image);
