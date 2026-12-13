@@ -265,16 +265,16 @@ public class ScanViewTransferTests
         Assert.Equal(1024L * 1024 * 1024, limit.MaxRequestBodySize);
     }
 
-    private static async Task<ScanViewerScenario> AppliedAsync()
+    internal static async Task<ScanViewerScenario> AppliedAsync(PostgresTestDatabase? postgres = null)
     {
-        var s = await ScanViewerScenario.CreateAsync();
+        var s = await ScanViewerScenario.CreateAsync(postgres);
         await s.StageAsync(PhotoA);
         await s.ImportAsync(new ViewerFolderBuilder(PhotoA).Write(s.Folder));
         await s.ApplyAsync();
         return s;
     }
 
-    private static async Task<byte[]> ExportAsync(ScanViewerScenario s)
+    internal static async Task<byte[]> ExportAsync(ScanViewerScenario s)
     {
         using var zip = new MemoryStream();
         var package = await (await ServiceAsync(s)).ExportAsync(s.WallId, zip, default);
@@ -284,7 +284,7 @@ public class ScanViewTransferTests
     }
 
     /// <summary>The target as the journal replay leaves it: the same panels, no scan view rows or files.</summary>
-    private static async Task ForgetScanViewAsync(ScanViewerScenario s)
+    internal static async Task ForgetScanViewAsync(ScanViewerScenario s)
     {
         await using (var db = s.Harness.CreateContext())
         {
@@ -343,7 +343,7 @@ public class ScanViewTransferTests
         return stream.ToArray();
     }
 
-    private static async Task<ScanViewTransferService> ServiceAsync(ScanViewerScenario s)
+    internal static async Task<ScanViewTransferService> ServiceAsync(ScanViewerScenario s)
     {
         var admin = new User { Identifier = $"admin-{Guid.NewGuid():N}@test", DisplayName = "Admin", Role = IdentityRole.Admin };
         await using var db = s.Harness.CreateContext();

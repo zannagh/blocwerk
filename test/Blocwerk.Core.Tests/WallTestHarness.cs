@@ -295,9 +295,12 @@ public sealed class TestRootDbContextFactory : RootDbContextFactory
     /// <summary>The hidden accounts every context of this factory hides.</summary>
     public Guid[] HiddenAccountIds { get; set; } = [];
 
+    /// <summary>Gets or sets the interceptors every context of this factory carries, none unless a test attaches the feed.</summary>
+    public Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] Interceptors { get; set; } = [];
+
     public override BlocwerkDbContext CreateDbContext()
     {
-        var context = TestDb.Create(connectionString);
+        var context = TestDb.Create(connectionString, Interceptors);
         context.HiddenAccountIds = HiddenAccountIds;
         return context;
     }

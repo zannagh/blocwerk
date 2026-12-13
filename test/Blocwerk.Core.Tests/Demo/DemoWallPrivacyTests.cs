@@ -133,6 +133,7 @@ public sealed class DemoWallPrivacyTests
         ids.AddRange(await db.BoulderSetters.Where(x => boulders.Contains(x.BoulderId)).Select(x => (Guid?)x.UserId).ToListAsync());
         ids.AddRange(await db.Attempts.Where(x => boulders.Contains(x.BoulderId)).Select(x => (Guid?)x.UserId).ToListAsync());
         ids.AddRange(await db.BoulderRatings.Where(x => boulders.Contains(x.BoulderId)).Select(x => (Guid?)x.UserId).ToListAsync());
+        ids.AddRange(await db.WallGeometryModels.Where(m => m.WallId == wallId).Select(m => m.CreatedByUserId).ToListAsync());
         return [.. ids.OfType<Guid>().Distinct()];
     }
 }

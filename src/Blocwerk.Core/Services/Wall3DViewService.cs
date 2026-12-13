@@ -143,17 +143,8 @@ public sealed partial class Wall3DViewService(
     }
 
     /// <summary>The active version's imported scan mesh (experimental), or null.</summary>
-    private async Task<string?> ScanMeshUrlAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
-    {
-        if (files is null)
-        {
-            return null;
-        }
-
-        var modelId = await db.WallGeometryModels.Where(m => m.WallId == wallId && m.IsActive && m.Source == ScanPipelineImporter.Source)
-            .Select(m => (Guid?)m.Id).FirstOrDefaultAsync(ct);
-        return modelId is { } id && ScanMeshFiles.Exists(files, id) ? ScanMeshFiles.GltfUrl(wallId, id) : null;
-    }
+    private Task<string?> ScanMeshUrlAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
+        files is null ? Task.FromResult<string?>(null) : ScanMeshModels.ActiveGltfUrlAsync(db, files, wallId, ct);
 
     /// <summary>The ladder, smallest first, then the full scene; rows without a ladder offer the legacy mobile copy.</summary>
     private static List<Wall3DSplatLevel> SplatLevels(Guid wallId, WallGeometrySplat splat, string? shareToken)

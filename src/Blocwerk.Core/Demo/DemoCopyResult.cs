@@ -3,7 +3,7 @@
 
 namespace Blocwerk.Core.Demo;
 
-/// <summary>A demo wall just made by <see cref="DemoWallCopy"/>.</summary>
+/// <summary>A demo wall just made or refreshed by <see cref="DemoWallCopy"/>.</summary>
 /// <param name="WallId">The demo wall.</param>
 /// <param name="ShareToken">Its read token.</param>
 /// <param name="Holds">Holds copied.</param>

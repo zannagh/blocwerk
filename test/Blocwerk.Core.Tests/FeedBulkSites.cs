@@ -41,6 +41,7 @@ internal static class FeedBulkSites
         .. Health(),
         .. Workflow(),
         .. Gpu(),
+        .. Demo(),
     ];
 
     private static IEnumerable<FeedBulkSite> Handled() =>
@@ -167,6 +168,26 @@ internal static class FeedBulkSites
         Excluded("Visits/View3DSessionStore.cs", typeof(WallVisitLink), 2, "3D view link redemption and expiry cleanup, never in the feed"),
         Excluded("Services/Membership/WallMembershipEnd.cs", typeof(WallVisitLink), 1, "a departing member's visitor links, never in the feed"),
     ];
+
+    private static IEnumerable<FeedBulkSite> Demo()
+    {
+        const string clear = "Demo/DemoWallClear.cs";
+        const string reason = "a demo refresh empties the wall: one wall.resync, appended by the clear in the refresh's transaction";
+        (Type Entity, int Count)[] cleared =
+        [
+            (typeof(Attempt), 1), (typeof(BoulderRating), 1), (typeof(BoulderSetter), 1), (typeof(BoulderHold), 1),
+            (typeof(Boulder), 2), (typeof(HoldLink), 1), (typeof(Hold), 2), (typeof(WallPanel), 1), (typeof(WallSegment), 1),
+            (typeof(WallStyle), 1), (typeof(WallHoldType), 1), (typeof(WallGeometryTexture), 1), (typeof(WallGeometrySplat), 1),
+            (typeof(WallGeometryModel), 1),
+        ];
+        return
+        [
+            .. cleared.Select(c => Resync(clear, c.Entity, c.Count, reason)),
+            Excluded(clear, typeof(Activity), 2, "the pseudonyms' and the Ghost's user-private training activity on the demo, deleted or moved off it (FeedCoverage: excluded)"),
+            Excluded(clear, typeof(User), 1, "the demo's old made-up climbers: nobody signs in as one, and the clear's resync covers their names"),
+            Excluded("Demo/DemoDates.cs", typeof(Wall), 1, "Wall.DemoDayShift only (an unseen column) on the source wall"),
+        ];
+    }
 
     private static FeedBulkSite Rows(string file, Type? entity, int count, string reason) => Site(file, entity, count, FeedBulkHandling.Rows, reason);
 

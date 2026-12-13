@@ -10,8 +10,9 @@ namespace Blocwerk.Core.Demo;
 
 /// <summary>
 /// The demo wall itself and its settings: shape, photo (cleaned of metadata, <see cref="DemoPhotos"/>), angles, styles
-/// and hold types. A fresh row owned by the demo owner, marked as the demo, with a share token for reading and no
-/// invite. Staging, look-over, maintenance and kiosk state and the description stay behind.
+/// and hold types. A fresh row owned by the demo owner, marked as the demo and linked to its source, with a share token
+/// for reading and no invite; a refresh sets the same settings again on the same row. Staging, look-over, maintenance
+/// and kiosk state and the description stay behind.
 /// </summary>
 internal static class DemoWallShell
 {
@@ -24,26 +25,34 @@ internal static class DemoWallShell
     /// <returns>The wall row.</returns>
     public static Wall Build(Wall source, Guid ownerId)
     {
+        var wall = new Wall { Name = string.Empty, OwnerId = ownerId, IsDemo = true, ShareToken = WallTokens.Create() };
+        Apply(source, wall);
+        return wall;
+    }
+
+    /// <summary>
+    /// Sets the demo's copied settings from <paramref name="source"/>, on a new demo or in place on a refresh; the demo's
+    /// id, owner and share token stay as they are.
+    /// </summary>
+    /// <param name="source">The wall copied from.</param>
+    /// <param name="wall">The demo wall.</param>
+    public static void Apply(Wall source, Wall wall)
+    {
         var photo = DemoPhotos.Clean(source.Photo);
-        return new Wall
-        {
-            Name = Clip(source.Name, 256 - NameSuffix.Length) + NameSuffix,
-            OwnerId = ownerId,
-            IsDemo = true,
-            ShareToken = WallTokens.Create(),
-            Photo = photo,
-            PhotoContentType = photo is null ? null : source.PhotoContentType,
-            Angle = source.Angle,
-            BorderPoints = source.BorderPoints?.Select(p => new ShapePoint { Dx = p.Dx, Dy = p.Dy }).ToList(),
-            CurrentGeneration = source.CurrentGeneration,
-            LinksFinalizedGeneration = source.LinksFinalizedGeneration,
-            LinkedHoldWinnerCol = source.LinkedHoldWinnerCol,
-            LinkedHoldWinnerRow = source.LinkedHoldWinnerRow,
-            LinkedHoldSyncVersion = source.LinkedHoldSyncVersion,
-            GlyphsEnabled = source.GlyphsEnabled,
-            MarkerSizeMm = source.MarkerSizeMm,
-            VolumesHaveFlatSides = source.VolumesHaveFlatSides,
-        };
+        wall.Name = Clip(source.Name, 256 - NameSuffix.Length) + NameSuffix;
+        wall.DemoSourceWallId = source.Id;
+        wall.Photo = photo;
+        wall.PhotoContentType = photo is null ? null : source.PhotoContentType;
+        wall.Angle = source.Angle;
+        wall.BorderPoints = source.BorderPoints?.Select(p => new ShapePoint { Dx = p.Dx, Dy = p.Dy }).ToList();
+        wall.CurrentGeneration = source.CurrentGeneration;
+        wall.LinksFinalizedGeneration = source.LinksFinalizedGeneration;
+        wall.LinkedHoldWinnerCol = source.LinkedHoldWinnerCol;
+        wall.LinkedHoldWinnerRow = source.LinkedHoldWinnerRow;
+        wall.LinkedHoldSyncVersion = source.LinkedHoldSyncVersion;
+        wall.GlyphsEnabled = source.GlyphsEnabled;
+        wall.MarkerSizeMm = source.MarkerSizeMm;
+        wall.VolumesHaveFlatSides = source.VolumesHaveFlatSides;
     }
 
     /// <summary>Adds the source wall's segments, styles and hold types to the demo wall.</summary>

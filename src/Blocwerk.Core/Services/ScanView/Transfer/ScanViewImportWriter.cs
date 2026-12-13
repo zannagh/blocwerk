@@ -4,10 +4,12 @@
 using System.IO.Compression;
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Capture;
+using Blocwerk.Core.Capture.Corrections;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
+using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -26,7 +28,10 @@ internal sealed class ScanViewImportWriter(ICaptureFileStore files, ILogger logg
     /// <summary>Gets a value indicating whether the commit was attempted: after that, a failure no longer deletes the files.</summary>
     public bool CommitAttempted { get; private set; }
 
-    /// <summary>Gets the stored names of the replaced zooms' files, deleted once the import committed.</summary>
+    /// <summary>
+    /// Gets the stored names of the replaced zooms' files that no other row (a demo copy's) still names, deleted once the
+    /// import committed.
+    /// </summary>
     public List<string> ReplacedFiles { get; } = [];
 
     /// <summary>Gets the replaced files that could not be deleted after the commit (left to the orphan sweep).</summary>
@@ -54,12 +59,17 @@ internal sealed class ScanViewImportWriter(ICaptureFileStore files, ILogger logg
             var rows = await RowsAsync(db, package, zip, adds, ct);
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
+            // First the wall row, as a demo copy of this wall takes it: a copy that has read this wall's file rows commits
+            // its own, which name the same files, before the check below decides a file is no longer named.
+            await WallVersionLock.TakeAsync(db, package.WallId, ct);
+
             // The package wins over another zoom for the same photo: removed first (its file rows cascade), in this transaction.
-            ReplacedFiles.AddRange(await db.WallScanFiles.Where(f => f.ZoomId != null && replacedZooms.Contains(f.ZoomId.Value)).Select(f => f.StoredPath).ToListAsync(ct));
+            var replaced = await db.WallScanFiles.Where(f => f.ZoomId != null && replacedZooms.Contains(f.ZoomId.Value)).Select(f => f.StoredPath).ToListAsync(ct);
             db.WallScanZooms.RemoveRange(await db.WallScanZooms.Where(z => replacedZooms.Contains(z.Id)).ToListAsync(ct));
             await db.SaveChangesAsync(ct);
             db.AddRange(rows);
             await db.SaveChangesAsync(ct);
+            ReplacedFiles.AddRange(await SharedCaptureFiles.UnreferencedScanFilesAsync(db, replaced, ct));
             if (package.Mesh is { } mesh && adds.Contains(mesh.Id))
             {
                 await FeedBulkWrite.AppendAsync(

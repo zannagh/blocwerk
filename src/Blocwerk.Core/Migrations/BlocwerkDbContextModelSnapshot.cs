@@ -3057,6 +3057,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("CurrentGeneration")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("DemoDayShift")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("DemoSourceWallId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Description")
                         .HasMaxLength(1024)
                         .HasColumnType("character varying(1024)");
@@ -3510,6 +3516,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<DateTimeOffset?>("RetiredAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ScanMeshModelId")
+                        .HasColumnType("uuid");
 
                     b.Property<int>("SchemaVersion")
                         .HasColumnType("integer");

@@ -54,6 +54,26 @@ public static class WallVersionLock
         await transaction.CommitAsync(ct);
     }
 
+    /// <summary>
+    /// As <see cref="TakeAsync"/> for the wall of a geometry model, inside the caller's open transaction: a swap of the
+    /// model's texture or view rows takes it before it decides which old files no row names, as a demo copy of the wall
+    /// takes it before it reads those rows to copy them.
+    /// </summary>
+    public static async Task TakeForModelAsync(BlocwerkDbContext db, Guid modelId, CancellationToken ct)
+    {
+        if (!db.Database.IsNpgsql())
+        {
+            return;
+        }
+
+        var wallId = await db.WallGeometryModels.IgnoreQueryFilters().Where(m => m.Id == modelId)
+            .Select(m => (Guid?)m.WallId).FirstOrDefaultAsync(ct);
+        if (wallId is { } id)
+        {
+            await TakeAsync(db, id, ct);
+        }
+    }
+
     /// <summary>Takes the wall for an undo inside its open transaction: waits for running saves and keeps new ones out.</summary>
     public static Task TakeAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
         db.Database.IsNpgsql()
