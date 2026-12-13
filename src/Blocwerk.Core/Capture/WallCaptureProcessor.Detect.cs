@@ -5,7 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Capture;
 
-/// <summary>Stage 1: markers for every photo that has none recorded yet (uploads normally detect already).</summary>
+/// <summary>
+/// Stage 1: markers for every photo that has none recorded yet (uploads normally detect already). On a wall with
+/// printed markers switched off nothing is looked for: the photo is recorded as showing none.
+/// </summary>
 public sealed partial class WallCaptureProcessor
 {
     private async Task DetectMarkersAsync(CaptureRun run, CancellationToken ct)
@@ -14,6 +17,15 @@ public sealed partial class WallCaptureProcessor
         var pending = (await LoadPhotosAsync(captureId, ct)).Where(p => p.MarkersJson is null).ToList();
         if (run.Capture.SolveJobId is not null || run.Capture.SfmJobId is not null || pending.Count == 0)
         {
+            return;
+        }
+
+        if (!await HasMarkersAsync(run.Capture.WallId, ct))
+        {
+            var ids = pending.Select(p => p.Id).ToList();
+            await using var off = dbContextFactory.CreateDbContext();
+            await off.WallCapturePhotos.Where(p => ids.Contains(p.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.MarkersJson, "[]"), ct);
             return;
         }
 
@@ -33,5 +45,11 @@ public sealed partial class WallCaptureProcessor
                 .Where(p => p.Id == pending[i].Id)
                 .ExecuteUpdateAsync(s => s.SetProperty(p => p.MarkersJson, markersJson), ct);
         }
+    }
+
+    private async Task<bool> HasMarkersAsync(Guid wallId, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        return await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.GlyphsEnabled).FirstOrDefaultAsync(ct);
     }
 }

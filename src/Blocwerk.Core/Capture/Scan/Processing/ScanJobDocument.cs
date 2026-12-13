@@ -19,7 +19,9 @@ namespace Blocwerk.Core.Capture.Scan.Processing;
 /// <param name="Photos">The panel photos for the update.</param>
 /// <param name="RequestedBy">The admin who started it.</param>
 /// <param name="RequestedAt">When.</param>
-/// <param name="PlaceByMarkers">Run the pipeline with <c>--place-by-markers</c>.</param>
+/// <param name="PlaceByMarkers">The scan is placed by the markers; all that runners without <c>options.placement</c> read.</param>
+/// <param name="WallMarkers">The wall's printed-markers setting.</param>
+/// <param name="Holds">The wall's holds, to place the scan by; null in a job written before they were sent.</param>
 public sealed record ScanJobDocument(
     Guid JobId,
     Guid ScanId,
@@ -29,7 +31,9 @@ public sealed record ScanJobDocument(
     IReadOnlyList<ScanJobPhoto> Photos,
     Guid RequestedBy,
     DateTimeOffset RequestedAt,
-    bool PlaceByMarkers = true)
+    bool PlaceByMarkers = true,
+    bool WallMarkers = true,
+    ScanJobHolds? Holds = null)
 {
     public const string Schema = "blocwerk-scan-job/1";
     public const string FileName = "job.json";
@@ -48,7 +52,11 @@ public sealed record ScanJobDocument(
         }).ToArray()),
         ["requestedBy"] = RequestedBy.ToString(),
         ["requestedAt"] = RequestedAt.ToString("O", CultureInfo.InvariantCulture),
-        ["options"] = new JsonObject { ["placeByMarkers"] = PlaceByMarkers },
+        ["options"] = new JsonObject
+        {
+            ["placement"] = ScanJobPlacement.Auto, ["wallMarkers"] = WallMarkers, ["placeByMarkers"] = PlaceByMarkers,
+        },
+        ["holds"] = Holds?.ToJson(),
     }.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
 
     /// <summary>Reads a <c>job.json</c> the server wrote; throws <see cref="InvalidDataException"/> when it is not one.</summary>
@@ -74,7 +82,9 @@ public sealed record ScanJobDocument(
                 photos,
                 Guid.Parse((string)root["requestedBy"]!),
                 DateTimeOffset.Parse((string)root["requestedAt"]!, CultureInfo.InvariantCulture),
-                (bool?)root["options"]?["placeByMarkers"] ?? true);
+                (bool?)root["options"]?["placeByMarkers"] ?? true,
+                (bool?)root["options"]?["wallMarkers"] ?? true,
+                ScanJobHolds.Parse(root["holds"]));
         }
         catch (Exception ex) when (ex is JsonException or FormatException or InvalidOperationException or NullReferenceException or ArgumentException)
         {

@@ -61,7 +61,7 @@ public sealed partial class WallScanProcessService
         // A new run for an imported scan only gets here when its update was discarded (BlockedAsync refuses any other).
         var chosen = ScanJobPhotos.Choose(manifest, photos);
         await EnsurePhotosFitPanelsAsync(db, wallId, chosen, ct);
-        var job = await BuildJobAsync(wallId, scanId, model!, chosen, db.CurrentUserId, ct);
+        var job = await BuildJobAsync(db, wallId, scanId, model!, chosen, ct);
         try
         {
             db.GpuJobs.Add(queue.PrepareScanJob(job));
@@ -115,13 +115,25 @@ public sealed partial class WallScanProcessService
         }
     }
 
-    /// <summary>The job with its bundle written to the store (not saved yet).</summary>
+    /// <summary>
+    /// The job with its bundle written to the store (not saved yet). Refused up front when it would be placed by holds
+    /// and the wall has too few of them for that.
+    /// </summary>
     private async Task<GpuJob> BuildJobAsync(
-        Guid wallId, Guid scanId, WallGeometryModel model, IReadOnlyList<ScanJobPhoto> photos, Guid userId, CancellationToken ct)
+        BlocwerkDbContext db, Guid wallId, Guid scanId, WallGeometryModel model, IReadOnlyList<ScanJobPhoto> photos, CancellationToken ct)
     {
+        var wallMarkers = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.GlyphsEnabled).FirstAsync(ct);
+        var holds = await ScanJobHolds.LoadAsync(db, wallId, ct);
+        var byMarkers = ScanJobPlacement.ByMarkers(wallMarkers, model.Json);
+        if (!byMarkers && holds.Items.Count < ScanJobPlacement.MinHolds)
+        {
+            throw new ScanUploadException(ScanUploadException.Conflict, ScanJobPlacement.TooFewHolds(holds.Items.Count));
+        }
+
         var jobId = Guid.NewGuid();
         var document = new ScanJobDocument(
-            jobId, scanId, wallId, model.Id, ScanJobBundle.ModelSha256(model.Json), photos, userId, DateTimeOffset.UtcNow);
+            jobId, scanId, wallId, model.Id, ScanJobBundle.ModelSha256(model.Json), photos, db.CurrentUserId, DateTimeOffset.UtcNow,
+            byMarkers, wallMarkers, holds);
         var (stored, bytes, sha) = await ScanJobBundle.StoreAsync(files, document, model.Json, ct);
         new ScanJobFiles(files).Keep(document);
         return new GpuJob

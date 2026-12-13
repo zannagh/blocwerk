@@ -139,6 +139,11 @@ internal sealed class SwitchableMarkerDetector : IMarkerDetectionService
 {
     public int[] Ids { get; set; } = [0, 1, 2, 6, 7, 12];
 
-    public Task<MarkerDetectionResult> DetectAsync(byte[] image, MarkerDetectionOptions? options, CancellationToken ct) =>
-        new FakeMarkerDetectionService(Ids).DetectAsync(image, options, ct);
+    public int Calls { get; private set; }
+
+    public Task<MarkerDetectionResult> DetectAsync(byte[] image, MarkerDetectionOptions? options, CancellationToken ct)
+    {
+        Calls++;
+        return new FakeMarkerDetectionService(Ids).DetectAsync(image, options, ct);
+    }
 }

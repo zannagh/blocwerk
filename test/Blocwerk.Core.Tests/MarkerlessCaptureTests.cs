@@ -1,4 +1,4 @@
-// <copyright file="MarkerlessCaptureTests.cs" company="Blocwerk">
+﻿// <copyright file="MarkerlessCaptureTests.cs" company="Blocwerk">
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
@@ -101,6 +101,24 @@ public class MarkerlessCaptureTests
         Assert.DoesNotContain(s.Client.MultipartSubmissions, m => m.Kind == MarkerlessCaptureSupport.SolveKind);
         Assert.Equal(["splat"], s.SplatClient.MultipartSubmissions.Select(m => m.Kind));
         Assert.Equal(WallGeometryFrameSource.Markers, (await db.WallGeometryModels.SingleAsync()).FrameSource);
+    }
+
+    [Fact]
+    public async Task WallWithMarkersSwitchedOff_IsNotSearchedForMarkers_AndMeasuredFromFeatures()
+    {
+        using var h = new WallTestHarness();
+        var detector = new SwitchableMarkerDetector();
+        using var s = MarkerlessFixture.Scenario(h, detector);
+        s.Client.GeometryJson = MarkerlessFixture.FeatureDoc(anchored: false, gravityKnown: false);
+        var captureId = await MarkerlessFixture.StartAsync(s);
+
+        await s.Processor.ProcessAsync(captureId, CancellationToken.None);
+
+        await using var db = h.CreateContext();
+        var capture = await db.WallCaptures.SingleAsync();
+        Assert.Equal((WallCaptureStatus.Succeeded, WallCaptureGeometryMode.Features), (capture.Status, capture.GeometryMode));
+        Assert.Equal(0, detector.Calls);
+        Assert.All(await db.WallCapturePhotos.ToListAsync(), p => Assert.Equal("[]", p.MarkersJson));
     }
 
     [Fact]

@@ -15,7 +15,8 @@ namespace Blocwerk.Core.Tests.Scan.Processing;
 /// <summary>A <see cref="ScanScenario"/> with the runner queue and the scan processing service over the same store.</summary>
 internal sealed class ScanProcessScenario : IDisposable
 {
-    public const string ModelJson = "{\"segments\":[]}";
+    /// <summary>A model with one sheet, so a wall with its markers on is placed by them and needs no holds.</summary>
+    public const string ModelJson = "{\"segments\":[],\"markers\":[{}]}";
 
     public ScanProcessScenario(
         WallTestHarness harness, IKioskContext? kiosk = null, GpuRunnerOptions? options = null, ScanUploadOptions? uploads = null)
@@ -51,6 +52,7 @@ internal sealed class ScanProcessScenario : IDisposable
         {
             await using var db = Harness.CreateContext();
             db.WallGeometryModels.Add(new WallGeometryModel { WallId = Harness.WallId, Json = ModelJson, Source = "test", IsActive = true });
+            (await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == Harness.WallId)).GlyphsEnabled = true;
             await db.SaveChangesAsync();
         }
 
