@@ -538,7 +538,7 @@ Anyone with an account can report a comment, beta video, gallery photo, boulder 
 | `POST /api/v1/walls/{w}/reports/{reportId}/remove` | wall admins | deletes the reported comment, clip or photo and closes every open report on it; answers the report |
 | `DELETE /api/v1/walls/{w}/comments/{commentId}` | the author, or a wall admin | deletes a comment on the wall: 204 |
 | `DELETE /api/v1/walls/{w}/boulders/{b}/beta-videos/{videoId}` | the uploader, or a wall admin | as under *Gallery and beta videos*; wall admins may now delete anyone's clip |
-| `GET /api/v1/admin/reports?status=open\|all` | app admins | every report, with `reporterId` and `reporterName` |
+| `GET /api/v1/admin/reports?status=open\|all` | app admins | every report except those about the caller, with `reporterId` and `reporterName` |
 | `POST /api/v1/admin/reports/{reportId}/dismiss`, `/remove` | app admins | as the wall routes, on any wall (also one where they are a guest) |
 | `POST /api/v1/admin/users/{userId}/suspend`, `/unsuspend` | app admins | 204 |
 
@@ -554,13 +554,13 @@ Anyone with an account can report a comment, beta video, gallery photo, boulder 
   - The push names only the wall. Its `url` is `/walls/{w}/reports` for wall admins and `/administration/reports` for app admins.
   - When the server has mail, the operator also gets an e-mail.
   - A report about one of the wall's own admins (or its owner) goes to the app admins only and never shows in the wall's queue.
-  - A report about you never shows in your wall queue, even when you became the wall's admin after it was filed.
+  - A report about you never shows in your queue, the wall's or the installation's, even when you became an admin after it was filed. A report about the only app admin therefore waits in the installation queue until there is another app admin (or, if the report is not about one of the wall's admins, a wall admin handles it).
 - **Anonymity.** Wall admins never see who reported. App admins do, to notice misuse of the button.
 - **The report.** `{ id, wallId, wallName, kind, targetId, targetUserId, targetUserName, reason, note, snapshot, status: "Open"|"Removed"|"Dismissed", createdAt, handledAt, reporterId, reporterName }`. `reporterId` and `reporterName` are null on the wall routes.
 - **Remove.** For a comment, clip or photo, the content is deleted through its usual path (feed rows included); content already gone counts as removed. For a boulder or a person nothing is deleted: edit or delete the boulder, or remove the member (`DELETE /api/v1/walls/{w}/members/{userId}`, then rotate the invite link), then mark the report removed.
-- **Refusals.** A wall the caller is not a member of is a 404. A member without the role gets 403 `{ message }`. A report the caller may not see (another wall's, or on the wall routes one about a wall admin or about the caller) is a 404.
-- **Account erasure.** Reports stay, as the wall's moderation history. The erased person's notes as a reporter are blanked, and so is the snapshot of a report about them as a person or about a clip of theirs.
-- **Suspension.** A suspended account cannot sign in by any route (web, password, Apple, device link). Its open sessions end on their next request. Its device and API keys answer 401 until it is unsuspended, and its GPU and scan runners get no jobs. Kiosk tablets are the exception: a kiosk key belongs to its wall (it passes to the wall's owner when the account that minted it is erased), so a tablet registered with it keeps working and a new one can still register. Revoke the key to turn them off. Nothing is deleted. App admins cannot suspend themselves or another app admin (400).
+- **Refusals.** A wall the caller is not a member of is a 404. A member without the role gets 403 `{ message }`. A report the caller may not see (one about the caller, another wall's, or on the wall routes one about a wall admin) is a 404.
+- **Account erasure.** Reports stay, as the wall's moderation history. The erased person's notes as a reporter are blanked, and so is the snapshot of a report about them as a person, about a clip of theirs, or about anything of theirs a report already removed.
+- **Suspension.** A suspended account cannot sign in by any route (web, password, Apple, device link). Its open sessions end on their next request. Its device and API keys answer 401 until it is unsuspended, and its GPU and scan runners get no jobs; jobs they had already claimed go back to the queue at once. Kiosk tablets are the exception: a kiosk key belongs to its wall (it passes to the wall's owner when the account that minted it is erased), so a tablet registered with it keeps working and a new one can still register. Revoke the key to turn them off. Nothing is deleted. App admins cannot suspend themselves or another app admin (400).
 
 ## Sign-in and security
 
