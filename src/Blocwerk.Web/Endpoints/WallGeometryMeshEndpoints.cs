@@ -34,7 +34,7 @@ public static class WallGeometryMeshEndpoints
             .DenyApiKeyPrincipals();
     }
 
-    private static Task<IResult> GltfAsync(
+    internal static Task<IResult> GltfAsync(
         Guid wallId, Guid modelId, [FromQuery] string? token, ClaimsPrincipal user, HttpContext http, CancellationToken ct) =>
         ServeAsync(wallId, modelId, token, user, http.RequestServices, ScanMeshFiles.GltfName, "model/gltf+json", ct);
 

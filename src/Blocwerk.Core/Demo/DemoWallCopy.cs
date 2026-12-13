@@ -4,6 +4,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Feed;
+using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -21,7 +22,9 @@ namespace Blocwerk.Core.Demo;
 /// It reads and writes outside any session (<see cref="RootDbContextFactory"/>), so hidden accounts' ticks and ratings
 /// are left out as for any viewer. Each run is one transaction: the demo is there whole or not at all, and a refresh that
 /// fails leaves the old content. Runs never overlap: one at a time in this process, and on PostgreSQL a refresh also locks
-/// the demo's wall row, so a second refresh waits and then copies again over the first one's result.
+/// the demo's wall row, so a second refresh waits and then copies again over the first one's result. Both a create and a
+/// refresh lock the source's wall row first (source before demo): a scan view import on the source takes the same lock
+/// before it deletes files no row names, so it never deletes one the copy is about to name.
 /// </remarks>
 internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWallCopy> logger)
 {
@@ -41,6 +44,7 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
         {
             await using var db = contexts.CreateDbContext();
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            await WallVersionLock.TakeAsync(db, sourceWallId, ct);
             var source = await SourceAsync(db, sourceWallId, ct);
             var owner = DemoUsers.Create(DemoUsers.OwnerName);
             db.Users.Add(owner);
@@ -72,7 +76,14 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
         {
             await using var db = contexts.CreateDbContext();
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
-            await LockAsync(db, demoWallId, ct);
+            var sourceId = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == demoWallId && w.IsDemo)
+                .Select(w => w.DemoSourceWallId).FirstOrDefaultAsync(ct);
+            if (sourceId is { } locked)
+            {
+                await WallVersionLock.TakeAsync(db, locked, ct);
+            }
+
+            await WallVersionLock.TakeAsync(db, demoWallId, ct);
             var wall = await db.Walls.IgnoreQueryFilters().FirstOrDefaultAsync(w => w.Id == demoWallId && w.IsDemo, ct)
                        ?? throw new InvalidOperationException("The demo wall does not exist.");
             var source = await SourceAsync(db, wall.DemoSourceWallId ?? throw new InvalidOperationException("The demo has no source wall."), ct);
@@ -105,15 +116,6 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
         var result = await DemoWallContent.AddAsync(db, source, wall, ct);
         await db.SaveChangesAsync(ct);
         return result;
-    }
-
-    private static async Task LockAsync(BlocwerkDbContext db, Guid demoWallId, CancellationToken ct)
-    {
-        // On SQLite (the tests) a write transaction already runs alone, and the gate keeps this process to one run.
-        if (db.Database.IsNpgsql())
-        {
-            await db.Database.ExecuteSqlAsync($"SELECT 1 FROM \"Walls\" WHERE \"Id\" = {demoWallId} FOR UPDATE", ct);
-        }
     }
 
     private void Log(string what, DemoCopyResult result, Guid sourceId, int removed) =>

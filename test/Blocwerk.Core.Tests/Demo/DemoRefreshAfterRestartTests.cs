@@ -3,6 +3,9 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Demo;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -35,6 +38,30 @@ public sealed class DemoRefreshAfterRestartTests
     }
 
     [Fact]
+    public async Task AGhostActivityThatAlsoGroupsATickElsewhere_Stays_AndMovesOffTheDemo()
+    {
+        using var h = new WallTestHarness();
+        var scenario = await DemoSourceScenario.SeedAsync(h);
+        await GhostTickAsync(h, scenario.Published, activityId: null);
+        var made = await DemoSourceScenario.CopyAsync(h);
+        await ActivityBackfill.RunIfNeededAsync(h.RootContextFactory, NullLogger.Instance);
+        Guid shared;
+        await using (var read = h.CreateContext())
+        {
+            shared = await read.Activities.IgnoreQueryFilters()
+                .Where(x => x.WallId == made.WallId && x.UserId == GhostUser.Id).Select(x => x.Id).SingleAsync();
+        }
+
+        await GhostTickAsync(h, scenario.Published, shared);
+
+        await DemoSourceScenario.RefreshAsync(h, made.WallId);
+
+        await using var db = h.CreateContext();
+        var kept = await db.Activities.IgnoreQueryFilters().SingleAsync(x => x.Id == shared);
+        Assert.Equal(h.WallId, kept.WallId);
+    }
+
+    [Fact]
     public async Task ARefreshOfADemoWhoseSourceIsDeleted_FailsAndKeepsTheSourcesId()
     {
         using var h = new WallTestHarness();
@@ -49,6 +76,13 @@ public sealed class DemoRefreshAfterRestartTests
         var demo = await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == made.WallId);
         Assert.Equal(h.WallId, demo.DemoSourceWallId);
         Assert.Equal(made.Holds, await db.Holds.CountAsync(x => x.WallId == made.WallId));
+    }
+
+    private static async Task GhostTickAsync(WallTestHarness h, Guid boulderId, Guid? activityId)
+    {
+        await using var db = h.CreateContext();
+        db.Attempts.Add(new Attempt { BoulderId = boulderId, UserId = GhostUser.Id, Type = AttemptType.Attempt, ActivityId = activityId });
+        await db.SaveChangesAsync();
     }
 
     private static async Task<List<Guid>> DemoActivityUsersAsync(WallTestHarness h, Guid demoId)

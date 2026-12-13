@@ -43,7 +43,7 @@ internal static class DemoWallClear
         var activities = await db.Attempts.Where(a => a.Boulder.WallId == demoId && a.ActivityId != null)
             .Select(a => a.ActivityId!.Value).Distinct().ToListAsync(ct);
         await ClearBouldersAsync(db, demoId, ct);
-        await ClearActivitiesAsync(db, activities, ct);
+        await ClearActivitiesAsync(db, demoId, activities, ct);
         await ClearScanAsync(db, demoId, ct);
         await db.HoldLinks.Where(l => l.WallId == demoId).ExecuteDeleteAsync(ct);
         await db.Holds.Where(h => h.WallId == demoId).ExecuteUpdateAsync(s => s.SetProperty(h => h.StackedOnHoldId, (Guid?)null), ct);
@@ -79,17 +79,27 @@ internal static class DemoWallClear
     }
 
     /// <summary>
-    /// The activities the demo's ticks were grouped into, once no event names them any more (the Ghost's ticks on the demo
-    /// can share one with its ticks elsewhere, which then stays).
+    /// The activities the demo's ticks were grouped into, once no event names them any more. The Ghost's ticks on the demo
+    /// can share one with its ticks elsewhere: that one stays, and takes the wall of its earliest tick left (or none, as
+    /// a deleted wall would leave it) in place of the demo.
     /// </summary>
-    private static Task ClearActivitiesAsync(BlocwerkDbContext db, List<Guid> activities, CancellationToken ct) =>
-        db.Activities.Where(x => activities.Contains(x.Id)
-                                 && !db.Attempts.Any(a => a.ActivityId == x.Id)
-                                 && !db.HangboardSessions.Any(h => h.ActivityId == x.Id)
-                                 && !db.PullupSessions.Any(p => p.ActivityId == x.Id)
-                                 && !db.ExternalAscents.Any(e => e.ActivityId == x.Id)
-                                 && !db.ClimbingSessions.Any(c => c.ActivityId == x.Id))
+    private static async Task ClearActivitiesAsync(BlocwerkDbContext db, Guid demoId, List<Guid> activities, CancellationToken ct)
+    {
+        await db.Activities.Where(x => activities.Contains(x.Id)
+                                       && !db.Attempts.Any(a => a.ActivityId == x.Id)
+                                       && !db.HangboardSessions.Any(h => h.ActivityId == x.Id)
+                                       && !db.PullupSessions.Any(p => p.ActivityId == x.Id)
+                                       && !db.ExternalAscents.Any(e => e.ActivityId == x.Id)
+                                       && !db.ClimbingSessions.Any(c => c.ActivityId == x.Id))
             .ExecuteDeleteAsync(ct);
+        await db.Activities.Where(x => activities.Contains(x.Id) && x.WallId == demoId)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(
+                    x => x.WallId,
+                    x => db.Attempts.Where(a => a.ActivityId == x.Id).OrderBy(a => a.Timestamp)
+                        .Select(a => (Guid?)a.Boulder.WallId).FirstOrDefault()),
+                ct);
+    }
 
     private static async Task ClearScanAsync(BlocwerkDbContext db, Guid demoId, CancellationToken ct)
     {

@@ -5,6 +5,7 @@ using Blocwerk.Core.Capture.Corrections;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Capture.ScanImport.Viewer;
@@ -30,6 +31,11 @@ internal static class ScanViewerStore
     public static async Task<List<string>> ReplaceAsync(BlocwerkDbContext db, List<object> rows, Guid sessionId, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        // The wall row before the session row, as a promote takes them; and as a demo copy of this wall takes it, so a copy
+        // that has read this wall's file rows commits its own before the check below decides a file is no longer named.
+        var wallId = await db.WallUpdateSessions.Where(s => s.Id == sessionId).Select(s => s.WallId).FirstOrDefaultAsync(ct);
+        await WallVersionLock.TakeAsync(db, wallId, ct);
         await EnsureOpenAsync(db, sessionId, ct);
         var zoomIds = new List<Guid>();
         foreach (var zoom in rows.OfType<WallScanZoom>())

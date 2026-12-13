@@ -9,6 +9,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
+using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -57,6 +58,10 @@ internal sealed class ScanViewImportWriter(ICaptureFileStore files, ILogger logg
         {
             var rows = await RowsAsync(db, package, zip, adds, ct);
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+            // First the wall row, as a demo copy of this wall takes it: a copy that has read this wall's file rows commits
+            // its own, which name the same files, before the check below decides a file is no longer named.
+            await WallVersionLock.TakeAsync(db, package.WallId, ct);
 
             // The package wins over another zoom for the same photo: removed first (its file rows cascade), in this transaction.
             var replaced = await db.WallScanFiles.Where(f => f.ZoomId != null && replacedZooms.Contains(f.ZoomId.Value)).Select(f => f.StoredPath).ToListAsync(ct);
