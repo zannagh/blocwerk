@@ -1,0 +1,131 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.Services;
+
+/// <summary>Files reports and fans them out; the queues are in <c>ContentReportService.Queue.cs</c>.</summary>
+public sealed partial class ContentReportService(
+    IDbContextFactory<BlocwerkDbContext> contexts,
+    ICurrentUserService currentUser,
+    ICommentService comments,
+    IBetaVideoService betaVideos,
+    IWallImageService wallImages,
+    ILogger<ContentReportService> logger,
+    IPushNotificationService? push = null,
+    IEmailSender? mail = null,
+    IKioskContext? kiosk = null) : IContentReportService
+{
+    /// <summary>How many reports one account may file in 24 hours.</summary>
+    public const int DailyLimit = 20;
+
+    /// <summary>The refusal of a report on the reporter's own content.</summary>
+    public const string OwnContentMessage = "You can't report your own content.";
+
+    /// <summary>The refusal of a note that is too long.</summary>
+    public const string NoteTooLongMessage = "The note can be at most 500 characters.";
+
+    /// <inheritdoc />
+    public async Task<ContentReport> FileAsync(ContentReportRequest request, CancellationToken ct = default)
+    {
+        if (kiosk is { IsKiosk: true })
+        {
+            throw new KioskRestrictedException("Reporting is not available from a kiosk tablet.");
+        }
+
+        var note = Validate(request);
+        var user = await currentUser.GetCurrentUserAsync();
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        db.CurrentUserId = user.Id;
+
+        var target = await ContentReportTargets.FindAsync(db, request, ct)
+                     ?? throw new InvalidOperationException("Content not found");
+        if (target.UserId == user.Id)
+        {
+            throw new UserFacingException(OwnContentMessage);
+        }
+
+        if (await OpenReportOrLimitAsync(db, user.Id, request, ct) is { } existing)
+        {
+            return existing;
+        }
+
+        var wallAdmins = await PushNotificationService.WallAdminIdsAsync(db, target.WallId);
+        var report = new ContentReport
+        {
+            ReporterId = user.Id,
+            WallId = target.WallId,
+            TargetKind = request.Kind,
+            TargetId = request.TargetId,
+            TargetUserId = target.UserId,
+            Reason = request.Reason,
+            Note = note,
+            Snapshot = ContentReportTargets.Clip(target.Snapshot),
+            AppAdminsOnly = target.UserId is { } author && wallAdmins.Contains(author),
+        };
+        db.ContentReports.Add(report);
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Report {ReportId} filed on {Kind} {TargetId} of wall {WallId}", report.Id, report.TargetKind, report.TargetId, report.WallId);
+
+        await NotifyAsync(db, report, report.AppAdminsOnly ? [] : wallAdmins, user, ct);
+        return report;
+    }
+
+    /// <summary>The app admins: live, unsuspended accounts with the installation's admin role.</summary>
+    internal static Task<List<Guid>> AppAdminIdsAsync(BlocwerkDbContext db, CancellationToken ct) =>
+        db.Users.IgnoreQueryFilters()
+            .Where(u => u.Role == IdentityRole.Admin && u.DeletedAt == null && u.SuspendedAt == null)
+            .Select(u => u.Id)
+            .ToListAsync(ct);
+
+    /// <summary>The reporter's open report on the same thing, or null; throws past the daily limit.</summary>
+    private static async Task<ContentReport?> OpenReportOrLimitAsync(BlocwerkDbContext db, Guid reporterId, ContentReportRequest request, CancellationToken ct)
+    {
+        var existing = await db.ContentReports.FirstOrDefaultAsync(
+            r => r.ReporterId == reporterId && r.TargetKind == request.Kind && r.TargetId == request.TargetId && r.Status == ReportStatus.Open,
+            ct);
+        if (existing is not null)
+        {
+            return existing;
+        }
+
+        var since = DateTimeOffset.UtcNow.AddDays(-1);
+        return await db.ContentReports.CountAsync(r => r.ReporterId == reporterId && r.CreatedAt > since, ct) >= DailyLimit
+            ? throw new ContentReportLimitException()
+            : null;
+    }
+
+    private static string? Validate(ContentReportRequest request)
+    {
+        if (!Enum.IsDefined(request.Kind) || !Enum.IsDefined(request.Reason) || request.TargetId == Guid.Empty)
+        {
+            throw new UserFacingException("kind, targetId and reason must name something that can be reported.");
+        }
+
+        var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+        return note is { Length: > ContentReport.NoteMaxLength } ? throw new UserFacingException(NoteTooLongMessage) : note;
+    }
+
+    private async Task NotifyAsync(BlocwerkDbContext db, ContentReport report, List<Guid> wallAdmins, User reporter, CancellationToken ct)
+    {
+        var appAdmins = await AppAdminIdsAsync(db, ct);
+        var toWall = wallAdmins.Where(id => id != reporter.Id && id != report.TargetUserId).ToList();
+        var toApp = appAdmins.Where(id => id != reporter.Id && id != report.TargetUserId && !toWall.Contains(id)).ToList();
+        if (push is not null)
+        {
+            await push.NotifyContentReportedAsync(report.WallId, toWall, toApp);
+        }
+
+        if (mail is { IsConfigured: true })
+        {
+            var wallName = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == report.WallId).Select(w => w.Name).FirstOrDefaultAsync(ct);
+            await ContentReportMail.SendAsync(mail, report, wallName ?? string.Empty, reporter.Name, logger, ct);
+        }
+    }
+}

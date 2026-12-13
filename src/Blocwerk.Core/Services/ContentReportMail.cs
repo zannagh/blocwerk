@@ -1,0 +1,49 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Net;
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Entities;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.Services;
+
+/// <summary>
+/// The e-mail a report sends to the operator (<see cref="BlocwerkContact.Email"/>), the backstop for the 24-hour
+/// promise. Best effort: a failed send is logged and never fails the report.
+/// </summary>
+internal static class ContentReportMail
+{
+    public static async Task SendAsync(
+        IEmailSender mail,
+        ContentReport report,
+        string wallName,
+        string reporterName,
+        ILogger logger,
+        CancellationToken ct)
+    {
+        var subject = $"Blocwerk report: {report.TargetKind} on {wallName}";
+        var lines = new[]
+        {
+            $"Wall: {wallName} ({report.WallId})",
+            $"What: {report.TargetKind} {report.TargetId}",
+            $"Reason: {report.Reason}",
+            $"Note: {report.Note ?? "-"}",
+            $"Content: {report.Snapshot ?? "-"}",
+            $"Reported by: {reporterName} ({report.ReporterId})",
+            report.AppAdminsOnly ? "About one of the wall's admins: only app admins see it." : "The wall's admins were told too.",
+            "Please handle it within 24 hours.",
+        };
+        var text = string.Join("\n", lines);
+        var html = string.Join("<br>", lines.Select(WebUtility.HtmlEncode));
+        try
+        {
+            await mail.SendAsync(BlocwerkContact.Email, subject, html, text, ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "The e-mail for report {ReportId} could not be sent", report.Id);
+        }
+    }
+}

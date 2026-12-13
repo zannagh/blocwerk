@@ -17,6 +17,7 @@ public static class FeedCoverage
     public static IReadOnlyDictionary<Type, string> ReviewedExcluded { get; } = new Dictionary<Type, string>
     {
         [typeof(ApiKey)] = "credentials, managed on the owner's settings page; no wall view shows them",
+        [typeof(ContentReport)] = "moderation queue for admins, read on demand; no wall view shows it",
         [typeof(WallVisitLink)] = "one-time visitor links: only their hash is stored, and no wall view lists them",
         [typeof(WallFormerGuest)] = "who left a wall as a guest, read only when they join again; no view shows it",
         [typeof(GpuJob)] = "job queue (GpuJobQueue); progress goes through IWallPulse, results land on mapped rows",

@@ -75,10 +75,10 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
         // DeletedAt == null: a key whose owner has erased their account authenticates as nobody. The
         // deletion drops that person's keys and hands the wall's keys to the wall's new owner, so
         // this should never match — which is exactly why it fails loudly rather than silently
-        // acting as a tombstone.
+        // acting as a tombstone. A suspended owner's keys authenticate as nobody too, until the account is unsuspended.
         var identifier = await db.Users
             .IgnoreQueryFilters()
-            .Where(u => u.Id == key.UserId && u.DeletedAt == null)
+            .Where(u => u.Id == key.UserId && u.DeletedAt == null && u.SuspendedAt == null)
             .Select(u => u.Identifier)
             .FirstOrDefaultAsync(Context.RequestAborted);
 

@@ -231,7 +231,7 @@ public sealed class AppleSignInService(
             return null;
         }
 
-        var live = await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == userId && u.DeletedAt == null, ct);
+        var live = await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == userId && u.DeletedAt == null && u.SuspendedAt == null, ct);
         return live ? userId : null;
     }
 

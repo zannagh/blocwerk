@@ -88,6 +88,11 @@ internal static class FeedBulkSites
         Excluded(Erase, typeof(ClimbingSession), 1, "user-private check-ins (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(WallFormerGuest), 1, "who left a wall as a guest; no wall view shows it (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(ApiKey), 2, "credentials: wall keys handed to the owner, user keys deleted; no wall view shows them"),
+        Excluded(
+            Core + "Services/ContentReportErasure.cs",
+            typeof(ContentReport),
+            2,
+            "the erased person's report notes and snapshots blanked; reports reach admins' queues, never the feed (FeedCoverage: excluded)"),
         Resync(Core + "Services/AccountDeletionService.Ownership.cs", typeof(Wall), 2, "ownership transfer and maintenance release; " + ErasedWalls),
         Resync(Merge, typeof(Attempt), 1, MergedWalls),
         Resync(Merge, typeof(ActivityLogEntry), 2, MergedWalls),

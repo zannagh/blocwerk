@@ -258,7 +258,7 @@ public sealed partial class PushNotificationService : IPushNotificationService
 
         var typeValue = (int)(type ?? default);
         return await db.Users
-            .Where(u => ids.Contains(u.Id) && u.DeletedAt == null && ((int)u.DisabledNotifications & typeValue) == 0)
+            .Where(u => ids.Contains(u.Id) && u.DeletedAt == null && u.SuspendedAt == null && ((int)u.DisabledNotifications & typeValue) == 0)
             .Select(u => u.Id)
             .ToListAsync();
     }

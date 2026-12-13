@@ -59,9 +59,10 @@ public interface IWallImageService
         CancellationToken ct = default);
 
     /// <summary>
-    /// Deletes an uploaded image and its stored file. The acting user must administer the wall.
+    /// Deletes an uploaded image and its stored file. The acting user must administer the wall, or the installation
+    /// (not from a kiosk tablet), to remove a reported photo.
     /// </summary>
-    /// <exception cref="UnauthorizedAccessException">The acting user does not administer the wall.</exception>
+    /// <exception cref="UnauthorizedAccessException">The acting user administers neither.</exception>
     Task DeleteImageAsync(Guid imageId, Guid actingUserId, CancellationToken ct = default);
 
     /// <summary>
