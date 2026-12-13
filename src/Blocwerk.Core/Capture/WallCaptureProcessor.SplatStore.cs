@@ -5,6 +5,7 @@ using System.Text;
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Compute;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -82,16 +83,7 @@ public sealed partial class WallCaptureProcessor
                 return false;
             }
 
-            await using var db = dbContextFactory.CreateDbContext();
-
-            // Tracked, so the new row's model navigation is fixed up and the feed writes this wall's wall.manifest.
-            await db.WallGeometryModels.FindAsync([row.GeometryModelId], ct);
-            var old = await db.WallGeometrySplats.Where(s => s.GeometryModelId == row.GeometryModelId).ToListAsync(ct);
-            db.WallGeometrySplats.RemoveRange(old);
-            db.WallGeometrySplats.Add(row);
-            await db.SaveChangesAsync(ct);
-            var shared = await Corrections.SharedCaptureFiles.ReferencedAsync(db, ct);
-            foreach (var file in old.SelectMany(SplatLodLadder.Files).OfType<string>().Where(f => !shared.Contains(f)))
+            foreach (var file in await ReplaceViewRowAsync(row, ct))
             {
                 files.Delete(file);
             }
@@ -105,6 +97,28 @@ public sealed partial class WallCaptureProcessor
             "Stored the photo-real view of model {ModelId} ({Bytes} bytes, alignment residual {Residual})",
             row.GeometryModelId, row.SizeBytes, CaptureSplatDocuments.ResidualText(row.FrameJson));
         return true;
+    }
+
+    /// <summary>
+    /// Puts <paramref name="row"/> in place of the model's view rows in one transaction that holds the model's wall row
+    /// (PostgreSQL), so a demo copy that has read the old rows commits its own first and keeps their files named. Returns
+    /// the old files no row names, for deleting after the commit; the new files were written before.
+    /// </summary>
+    private async Task<List<string>> ReplaceViewRowAsync(WallGeometrySplat row, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await WallVersionLock.TakeForModelAsync(db, row.GeometryModelId, ct);
+
+        // Tracked, so the new row's model navigation is fixed up and the feed writes this wall's wall.manifest.
+        await db.WallGeometryModels.FindAsync([row.GeometryModelId], ct);
+        var old = await db.WallGeometrySplats.Where(s => s.GeometryModelId == row.GeometryModelId).ToListAsync(ct);
+        db.WallGeometrySplats.RemoveRange(old);
+        db.WallGeometrySplats.Add(row);
+        await db.SaveChangesAsync(ct);
+        var shared = await Corrections.SharedCaptureFiles.ReferencedAsync(db, ct);
+        await transaction.CommitAsync(ct);
+        return [.. old.SelectMany(SplatLodLadder.Files).OfType<string>().Where(f => !shared.Contains(f))];
     }
 
     /// <summary>

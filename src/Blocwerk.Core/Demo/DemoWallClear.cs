@@ -80,8 +80,8 @@ internal static class DemoWallClear
 
     /// <summary>
     /// The activities the demo's ticks were grouped into, once no event names them any more. The Ghost's ticks on the demo
-    /// can share one with its ticks elsewhere: that one stays, and takes the wall of its earliest tick left (or none, as
-    /// a deleted wall would leave it) in place of the demo.
+    /// can share one with its ticks elsewhere: that one stays, and takes the wall of its earliest tick left (the lowest id
+    /// among ticks at the same time; none, as a deleted wall would leave it) in place of the demo.
     /// </summary>
     private static async Task ClearActivitiesAsync(BlocwerkDbContext db, Guid demoId, List<Guid> activities, CancellationToken ct)
     {
@@ -96,7 +96,7 @@ internal static class DemoWallClear
             .ExecuteUpdateAsync(
                 s => s.SetProperty(
                     x => x.WallId,
-                    x => db.Attempts.Where(a => a.ActivityId == x.Id).OrderBy(a => a.Timestamp)
+                    x => db.Attempts.Where(a => a.ActivityId == x.Id).OrderBy(a => a.Timestamp).ThenBy(a => a.Id)
                         .Select(a => (Guid?)a.Boulder.WallId).FirstOrDefault()),
                 ct);
     }

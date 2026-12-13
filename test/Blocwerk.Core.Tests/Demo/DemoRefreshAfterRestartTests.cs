@@ -41,6 +41,32 @@ public sealed class DemoRefreshAfterRestartTests
     public async Task AGhostActivityThatAlsoGroupsATickElsewhere_Stays_AndMovesOffTheDemo()
     {
         using var h = new WallTestHarness();
+        await GhostActivityMovesOffTheDemoAsync(h);
+    }
+
+    [Fact]
+    public async Task ARefreshOfADemoWhoseSourceIsDeleted_FailsAndKeepsTheSourcesId()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 2, generation: 1);
+        var made = await DemoSourceScenario.CopyAsync(h);
+        await h.WallService.DeleteWallAsync(h.WallId);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => DemoSourceScenario.RefreshAsync(h, made.WallId));
+
+        Assert.Equal("The source wall does not exist.", error.Message);
+        await using var db = h.CreateContext();
+        var demo = await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == made.WallId);
+        Assert.Equal(h.WallId, demo.DemoSourceWallId);
+        Assert.Equal(made.Holds, await db.Holds.CountAsync(x => x.WallId == made.WallId));
+    }
+
+    /// <summary>
+    /// The Ghost ticks on the source, the copy and the backfill group the demo's tick into an activity, and a later tick
+    /// on the source joins it: the refresh keeps that activity and moves it to the source wall.
+    /// </summary>
+    internal static async Task GhostActivityMovesOffTheDemoAsync(WallTestHarness h)
+    {
         var scenario = await DemoSourceScenario.SeedAsync(h);
         await GhostTickAsync(h, scenario.Published, activityId: null);
         var made = await DemoSourceScenario.CopyAsync(h);
@@ -59,23 +85,6 @@ public sealed class DemoRefreshAfterRestartTests
         await using var db = h.CreateContext();
         var kept = await db.Activities.IgnoreQueryFilters().SingleAsync(x => x.Id == shared);
         Assert.Equal(h.WallId, kept.WallId);
-    }
-
-    [Fact]
-    public async Task ARefreshOfADemoWhoseSourceIsDeleted_FailsAndKeepsTheSourcesId()
-    {
-        using var h = new WallTestHarness();
-        await h.SeedWallAsync(holdCount: 2, generation: 1);
-        var made = await DemoSourceScenario.CopyAsync(h);
-        await h.WallService.DeleteWallAsync(h.WallId);
-
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => DemoSourceScenario.RefreshAsync(h, made.WallId));
-
-        Assert.Equal("The source wall does not exist.", error.Message);
-        await using var db = h.CreateContext();
-        var demo = await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == made.WallId);
-        Assert.Equal(h.WallId, demo.DemoSourceWallId);
-        Assert.Equal(made.Holds, await db.Holds.CountAsync(x => x.WallId == made.WallId));
     }
 
     private static async Task GhostTickAsync(WallTestHarness h, Guid boulderId, Guid? activityId)
