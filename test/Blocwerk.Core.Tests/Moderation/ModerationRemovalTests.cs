@@ -5,6 +5,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests.Moderation;
 
@@ -113,6 +114,32 @@ public sealed class ModerationRemovalTests
 
         await using var check = h.CreateContext();
         Assert.False(await check.WallImages.AnyAsync(i => i.Id == image.Id));
+    }
+
+    [Fact]
+    public async Task AnAppAdminWhoIsAGuestOfTheWall_DeletesAClipAndAPhoto()
+    {
+        using var h = new WallTestHarness();
+        var s = await ModerationScenario.SeedAsync(h);
+        h.ActingUser = s.Member;
+        var clip = await h.BetaVideoService.AddVideoAsync(s.BoulderId, Clip, "video/mp4", null, "member.mp4");
+        var image = new WallImage { WallId = h.WallId, StoragePath = "guest.jpg", ContentType = "image/jpeg", Caption = "rude" };
+        await using (var db = h.CreateContext())
+        {
+            db.WallImages.Add(image);
+            db.WallMembers.Add(new WallMember { WallId = h.WallId, UserId = s.AppAdmin.Id, Role = WallRole.Guest });
+            await db.SaveChangesAsync();
+        }
+
+        // As in the app, every context of the session knows its user, so the guest guard applies to the photo's delete.
+        h.ActingUser = s.AppAdmin;
+        var images = new WallImageService(new SessionUserContextFactory(h), h.WallImageStorage, NullLogger<WallImageService>.Instance);
+        await h.BetaVideoService.DeleteVideoAsync(clip.Id);
+        await images.DeleteImageAsync(image.Id, s.AppAdmin.Id);
+
+        await using var check = h.CreateContext();
+        Assert.False(await check.BetaVideos.IgnoreQueryFilters().AnyAsync(v => v.Id == clip.Id));
+        Assert.False(await check.WallImages.IgnoreQueryFilters().AnyAsync(i => i.Id == image.Id));
     }
 
     [Fact]
