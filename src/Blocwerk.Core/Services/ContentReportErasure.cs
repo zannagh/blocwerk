@@ -15,8 +15,9 @@ internal static class ContentReportErasure
 {
     /// <summary>
     /// Blanks the notes the person wrote as a reporter, and the snapshots that are about them: their name on a report
-    /// about them as a person, and the file name of a beta clip of theirs (the clip itself is erased). The text of a
-    /// comment or boulder stays in its snapshot, as the comment and the boulder themselves stay on the wall.
+    /// about them as a person, the file name of a beta clip of theirs (the clip itself is erased), and the snapshot of
+    /// anything of theirs a report already had removed, where the snapshot is the only copy left. The text of a comment
+    /// or boulder still on the wall stays in its snapshot, as the comment and the boulder themselves stay.
     /// </summary>
     /// <param name="db">The erasure's context, inside its transaction.</param>
     /// <param name="userId">The account being erased.</param>
@@ -30,7 +31,8 @@ internal static class ContentReportErasure
 
         await db.ContentReports
             .Where(r => r.TargetUserId == userId && r.Snapshot != null
-                        && (r.TargetKind == ReportTargetKind.Person || r.TargetKind == ReportTargetKind.BetaVideo))
+                        && (r.TargetKind == ReportTargetKind.Person || r.TargetKind == ReportTargetKind.BetaVideo
+                            || r.Status == ReportStatus.Removed))
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Snapshot, (string?)null), ct);
     }
 }

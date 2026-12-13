@@ -56,6 +56,47 @@ public sealed class ContentReportErasureTests
         Assert.NotEqual("member@test", view.ReporterName);
     }
 
+    [Fact]
+    public async Task ErasingTheAuthor_BlanksTheSnapshotOfACommentAReportAlreadyRemoved()
+    {
+        using var h = new WallTestHarness();
+        var s = await ModerationScenario.SeedAsync(h);
+        var kept = await ContentReportFilingTests.CommentByAsync(h, s.BoulderId, s.Member.Id);
+        h.ActingUser = h.Owner;
+        var reports = ModerationScenario.Reports(h);
+        var removed = await reports.FileAsync(ModerationScenario.About(s.CommentId));
+        var open = await reports.FileAsync(ModerationScenario.About(kept));
+        h.ActingUser = s.WallAdmin;
+        await reports.RemoveAsync(h.WallId, removed.Id);
+
+        await EraseAsync(h, s.Member);
+
+        await using var db = h.CreateContext();
+        var rows = await db.ContentReports.IgnoreQueryFilters().ToDictionaryAsync(r => r.Id);
+        Assert.Equal((ReportStatus.Removed, (string?)null), (rows[removed.Id].Status, rows[removed.Id].Snapshot));
+        Assert.Equal(open.Snapshot, rows[open.Id].Snapshot);
+        Assert.NotNull(rows[open.Id].Snapshot);
+    }
+
+    [Fact]
+    public async Task ErasingTheUploader_BlanksTheClipsFileNameInTheSnapshot()
+    {
+        using var h = new WallTestHarness();
+        var s = await ModerationScenario.SeedAsync(h);
+        h.ActingUser = s.Member;
+        var clip = await h.BetaVideoService.AddVideoAsync(s.BoulderId, [0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70], "video/mp4", null, "member.mp4");
+        h.ActingUser = h.Owner;
+        var report = await ModerationScenario.Reports(h).FileAsync(
+            new ContentReportRequest(ReportTargetKind.BetaVideo, clip.Id, null, ReportReason.Offensive, null));
+        Assert.Equal("member.mp4", report.Snapshot);
+
+        await EraseAsync(h, s.Member);
+
+        await using var db = h.CreateContext();
+        var row = await db.ContentReports.IgnoreQueryFilters().SingleAsync(r => r.Id == report.Id);
+        Assert.Equal((null, s.Member.Id), (row.Snapshot, row.TargetUserId));
+    }
+
     private static async Task EraseAsync(WallTestHarness h, Entities.User user)
     {
         h.ActingUser = user;
