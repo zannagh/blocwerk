@@ -9,8 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// What a runner may hold and for how long: nothing when its owner is deleted, the Ghost or locked out; one claim at a
-/// time; never past the wall-clock cap however often it heartbeats; a few free shutdowns, then they cost; an approval
+/// What a runner may hold and for how long: nothing when its owner is deleted, the Ghost, locked out or suspended; one
+/// claim at a time; never past the wall-clock cap however often it heartbeats; a few free shutdowns, then they cost; an approval
 /// that lapses with its approver's admin right; and a sweep that cannot overwrite an upload that won the race.
 /// </summary>
 public class GpuRunnerHardeningTests
@@ -18,8 +18,9 @@ public class GpuRunnerHardeningTests
     [Theory]
     [InlineData("deleted")]
     [InlineData("locked")]
+    [InlineData("suspended")]
     [InlineData("ghost")]
-    public async Task Runner_OfADeletedLockedOutOrGhostOwner_IsRefused(string state)
+    public async Task Runner_OfADeletedLockedOutSuspendedOrGhostOwner_IsRefused(string state)
     {
         using var h = new WallTestHarness();
         using var f = await RunnerFixture.CreateAsync(h);
@@ -145,6 +146,7 @@ public class GpuRunnerHardeningTests
             DisplayName = state,
             DeletedAt = state == "deleted" ? f.Clock.GetUtcNow() : null,
             LockoutUntil = state == "locked" ? f.Clock.GetUtcNow() + TimeSpan.FromHours(1) : null,
+            SuspendedAt = state == "suspended" ? f.Clock.GetUtcNow() : null,
         };
         await using var db = h.CreateContext();
         db.Users.Add(user);
