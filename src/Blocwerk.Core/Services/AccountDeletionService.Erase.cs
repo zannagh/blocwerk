@@ -87,6 +87,9 @@ public partial class AccountDeletionService
         await db.WallFormerGuests.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
 
         await EraseFreeTextAsync(db, userId, ct);
+
+        // Reports stay as their walls' moderation history; the notes and snapshots about the person go.
+        await ContentReportErasure.EraseAsync(db, userId, ct);
     }
 
     /// <summary>
