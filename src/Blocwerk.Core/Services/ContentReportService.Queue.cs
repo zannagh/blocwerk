@@ -11,7 +11,7 @@ namespace Blocwerk.Core.Services;
 
 /// <summary>
 /// The admins' queues. A wall admin sees their wall's reports except those filed about one of the wall's admins and those
-/// about themselves, and never the reporter; an app admin sees every report and the reporter.
+/// about themselves, and never the reporter; an app admin sees every report but those about themselves, with the reporter.
 /// </summary>
 public sealed partial class ContentReportService
 {
@@ -120,13 +120,15 @@ public sealed partial class ContentReportService
     }
 
     /// <summary>
-    /// A wall's queue leaves out the reports only app admins see, and every report about the viewer: whoever was
-    /// promoted to the wall's admins after being reported never reads or handles that report.
+    /// A wall's queue leaves out the reports only app admins see. Every queue leaves out the reports about the viewer:
+    /// whoever was promoted to the wall's admins after being reported, or is an app admin, never reads or handles them
+    /// (a report about the only app admin then waits for another one).
     /// </summary>
-    private static IQueryable<ContentReport> Visible(BlocwerkDbContext db, Guid? wallId, Guid viewerId) =>
-        wallId is { } wall
-            ? db.ContentReports.Where(r => r.WallId == wall && !r.AppAdminsOnly && r.TargetUserId != viewerId)
-            : db.ContentReports;
+    private static IQueryable<ContentReport> Visible(BlocwerkDbContext db, Guid? wallId, Guid viewerId)
+    {
+        var notAboutViewer = db.ContentReports.Where(r => r.TargetUserId == null || r.TargetUserId != viewerId);
+        return wallId is { } wall ? notAboutViewer.Where(r => r.WallId == wall && !r.AppAdminsOnly) : notAboutViewer;
+    }
 
     private static async Task<IReadOnlyList<ContentReportView>> ViewsAsync(
         BlocwerkDbContext db, IReadOnlyList<ContentReport> rows, bool withReporter, CancellationToken ct)

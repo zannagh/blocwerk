@@ -10,8 +10,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>
-/// The installation's moderation for app admins in the app: every report (with the reporter), dismissing or acting on
-/// one, and suspending or unsuspending an account (<see cref="IUserSuspensionService"/>).
+/// The installation's moderation for app admins in the app: every report but those about the caller (with the reporter),
+/// dismissing or acting on one, and suspending or unsuspending an account (<see cref="IUserSuspensionService"/>).
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. The services decide the role against the database; anyone else gets 403
@@ -25,7 +25,7 @@ namespace Blocwerk.Web.Controllers;
 [Produces("application/json")]
 public sealed class DeviceAdminModerationController(IContentReportService reports, IUserSuspensionService suspensions) : ControllerBase
 {
-    /// <summary>Every report, newest first: <c>?status=open</c> (the default) or <c>all</c>.</summary>
+    /// <summary>Every report except those about the caller, newest first: <c>?status=open</c> (the default) or <c>all</c>.</summary>
     [HttpGet("reports")]
     [DeviceKeySyncRateLimit]
     public async Task<IActionResult> List([FromQuery] string? status, CancellationToken ct)

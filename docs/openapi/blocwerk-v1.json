@@ -6295,7 +6295,7 @@
             "description": "OK"
           }
         },
-        "summary": "Every report, newest first: `?status=open` (the default) or `all`.",
+        "summary": "Every report except those about the caller, newest first: `?status=open` (the default) or `all`.",
         "tags": [
           "DeviceAdminModeration"
         ]

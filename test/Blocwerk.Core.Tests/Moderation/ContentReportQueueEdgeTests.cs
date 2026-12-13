@@ -4,13 +4,14 @@
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Moderation;
 
 /// <summary>
 /// The queues when roles change after a report was filed: a member promoted to wall admin never handles a report about
-/// themselves, and an app admin who is a guest of the wall still moderates it.
+/// themselves, nor does a reported app admin, and an app admin who is a guest of the wall still moderates it.
 /// </summary>
 public sealed class ContentReportQueueEdgeTests
 {
@@ -60,6 +61,33 @@ public sealed class ContentReportQueueEdgeTests
         await Assert.ThrowsAsync<GuestReadOnlyException>(() => ModerationScenario.Comments(h).AddCommentAsync(s.BoulderId, "hi"));
         await using var check = h.CreateContext();
         Assert.False(await check.BoulderComments.IgnoreQueryFilters().AnyAsync(c => c.Id == ownersComment));
+    }
+
+    [Fact]
+    public async Task AReportedAppAdmin_NeitherSeesNorHandlesTheReport_AnotherAppAdminDoes()
+    {
+        using var h = new WallTestHarness();
+        var s = await ModerationScenario.SeedAsync(h);
+        var second = new User { Identifier = "second-app-admin@test", DisplayName = "Second", Role = IdentityRole.Admin };
+        await using (var db = h.CreateContext())
+        {
+            db.Users.Add(second);
+            db.WallMembers.Add(new WallMember { WallId = h.WallId, UserId = s.AppAdmin.Id, Role = WallRole.Member });
+            await db.SaveChangesAsync();
+        }
+
+        h.ActingUser = s.Member;
+        var report = await ModerationScenario.Reports(h).FileAsync(
+            new ContentReportRequest(ReportTargetKind.Person, s.AppAdmin.Id, h.WallId, ReportReason.Spam, null));
+
+        h.ActingUser = s.AppAdmin;
+        var reports = ModerationScenario.Reports(h);
+        Assert.DoesNotContain(await reports.ListAsync(null, openOnly: false), v => v.Id == report.Id);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => reports.DismissAsync(null, report.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => reports.RemoveAsync(null, report.Id));
+
+        h.ActingUser = second;
+        Assert.Equal(ReportStatus.Dismissed, (await ModerationScenario.Reports(h).DismissAsync(null, report.Id)).Status);
     }
 
     private static async Task SetRoleAsync(WallTestHarness h, Guid userId, WallRole role)
