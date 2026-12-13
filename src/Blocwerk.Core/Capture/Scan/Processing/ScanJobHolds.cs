@@ -13,14 +13,14 @@ namespace Blocwerk.Core.Capture.Scan.Processing;
 /// <param name="Items">The holds.</param>
 public sealed record ScanJobHolds(int Generation, IReadOnlyList<ScanJobHold> Items)
 {
-    /// <summary>The live holds (virtual and to-be-reviewed ones too) that have a facet position.</summary>
+    /// <summary>The live holds (to-be-reviewed ones too, virtual ones not: nothing to see) that have a facet position.</summary>
     internal static async Task<ScanJobHolds> LoadAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
         // The caller has checked the admin, who may be a site admin the wall's own filter does not know.
         var generation = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.CurrentGeneration).FirstAsync(ct);
         var live = LiveWallHolds.Query(db, wallId, generation, await LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct));
         var items = await live.AsNoTracking()
-            .Where(h => h.FacetId != null && h.FacetId != "" && h.PlaneAMm != null && h.PlaneBMm != null)
+            .Where(h => !h.IsVirtual && h.FacetId != null && h.FacetId != "" && h.PlaneAMm != null && h.PlaneBMm != null)
             .OrderBy(h => h.Id)
             .Select(h => new ScanJobHold(h.Id, h.FacetId!, h.PlaneAMm!.Value, h.PlaneBMm!.Value, h.WidthMm, h.HeightMm))
             .ToListAsync(ct);

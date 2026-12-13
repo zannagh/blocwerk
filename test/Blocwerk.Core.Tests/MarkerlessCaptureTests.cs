@@ -1,4 +1,4 @@
-﻿// <copyright file="MarkerlessCaptureTests.cs" company="Blocwerk">
+// <copyright file="MarkerlessCaptureTests.cs" company="Blocwerk">
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
@@ -104,21 +104,21 @@ public class MarkerlessCaptureTests
     }
 
     [Fact]
-    public async Task WallWithMarkersSwitchedOff_IsNotSearchedForMarkers_AndMeasuredFromFeatures()
+    public async Task WallWithMarkersSwitchedOff_StillGetsTheMarkerSolveFromPhotosWithMarkers()
     {
+        // The switch is off by default, also on walls that do have sheets: detection does not depend on it.
         using var h = new WallTestHarness();
-        var detector = new SwitchableMarkerDetector();
-        using var s = MarkerlessFixture.Scenario(h, detector);
-        s.Client.GeometryJson = MarkerlessFixture.FeatureDoc(anchored: false, gravityKnown: false);
-        var captureId = await MarkerlessFixture.StartAsync(s);
+        using var s = MarkerlessFixture.Scenario(h, new SwitchableMarkerDetector());
+        var captureId = await s.StartCaptureAsync(wallMarkers: false);
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
         await using var db = h.CreateContext();
+        Assert.False((await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == h.WallId)).GlyphsEnabled);
         var capture = await db.WallCaptures.SingleAsync();
-        Assert.Equal((WallCaptureStatus.Succeeded, WallCaptureGeometryMode.Features), (capture.Status, capture.GeometryMode));
-        Assert.Equal(0, detector.Calls);
-        Assert.All(await db.WallCapturePhotos.ToListAsync(), p => Assert.Equal("[]", p.MarkersJson));
+        Assert.Equal((WallCaptureStatus.Succeeded, WallCaptureGeometryMode.Markers), (capture.Status, capture.GeometryMode));
+        Assert.Equal(["solve"], s.Client.JsonSubmissions.Select(j => j.Kind));
+        Assert.Equal(WallGeometryFrameSource.Markers, (await db.WallGeometryModels.SingleAsync()).FrameSource);
     }
 
     [Fact]

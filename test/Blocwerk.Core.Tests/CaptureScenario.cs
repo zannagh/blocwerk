@@ -104,10 +104,11 @@ internal sealed class CaptureScenario : IDisposable
 
     /// <summary>A glyph wall with a started capture of <paramref name="photos"/> distinct photos.</summary>
     public async Task<Guid> StartCaptureAsync(
-        int photos = 2, string levelPairs = "14-15", IReadOnlyCollection<int>? leaveEmpty = null, Func<Guid, Task>? beforeStart = null)
+        int photos = 2, string levelPairs = "14-15", IReadOnlyCollection<int>? leaveEmpty = null, Func<Guid, Task>? beforeStart = null,
+        bool wallMarkers = true)
     {
         await Harness.SeedWallAsync(holdCount: 0);
-        await WallGlyphSettingsTests.Service(Harness).SetGlyphSettingsAsync(Harness.WallId, true, 125);
+        await WallGlyphSettingsTests.Service(Harness).SetGlyphSettingsAsync(Harness.WallId, wallMarkers, 125);
         var draft = await Service.CreateDraftAsync(Harness.WallId);
         for (var i = 0; i < photos; i++)
         {

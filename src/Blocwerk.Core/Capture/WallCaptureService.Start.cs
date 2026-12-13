@@ -105,9 +105,7 @@ public sealed partial class WallCaptureService
     {
         var photos = await db.WallCapturePhotos.AsNoTracking().Where(p => p.CaptureId == capture.Id).ToListAsync();
         var withMarkers = photos.Where(p => CaptureComputeDocuments.UsableMarkers(layout, p.MarkersJson).Count > 0).ToList();
-        // With printed markers switched off no photo is searched, so there is nothing to wait for.
-        var detected = photos.All(p => p.MarkersJson is not null)
-            || !await db.Walls.IgnoreQueryFilters().Where(w => w.Id == capture.WallId).Select(w => w.GlyphsEnabled).FirstOrDefaultAsync();
+        var detected = photos.All(p => p.MarkersJson is not null);
 
         // Without (enough) markers the capture is measured from photo features: the declarations table and level
         // pairs belong to the marker solve, so they are neither needed nor checked then. A wall admin may force either.

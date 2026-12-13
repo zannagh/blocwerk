@@ -13,12 +13,20 @@ namespace Blocwerk.Core.Tests.Scan.Processing;
 /// <summary>How a scan job asks to be placed: the wall's marker setting, the holds it sends and the start's refusal.</summary>
 public class ScanProcessPlacementTests
 {
-    private const string NoSheets = "{\"segments\":[],\"markers\":[]}";
+    /// <summary>Main wall "5a" (the reference), "5b" in its plane, and "6" at a right angle to it.</summary>
+    private const string Facets =
+        "\"world\":{\"referenceFacet\":\"5a\"},\"segments\":[{\"facets\":["
+        + "{\"id\":\"5a\",\"origin\":[0,0,0],\"u\":[1,0,0],\"v\":[0,0,1]},"
+        + "{\"id\":\"5b\",\"origin\":[3000,-10,0],\"u\":[1,0,0],\"v\":[0,0,1]},"
+        + "{\"id\":\"6\",\"origin\":[0,0,0],\"u\":[0,1,0],\"v\":[0,0,1]}]}]";
+
+    private const string Sheets = "{" + Facets + ",\"markers\":[{}]}";
+    private const string NoSheets = "{" + Facets + ",\"markers\":[]}";
     private static readonly CancellationToken None = CancellationToken.None;
 
     [Theory]
-    [InlineData(true, ScanProcessScenario.ModelJson, true)]
-    [InlineData(false, ScanProcessScenario.ModelJson, false)]
+    [InlineData(true, Sheets, true)]
+    [InlineData(false, Sheets, false)]
     [InlineData(true, NoSheets, false)]
     public async Task Start_SendsTheModeAndTheMarkerSetting(bool wallMarkers, string model, bool byMarkers)
     {
@@ -42,14 +50,15 @@ public class ScanProcessPlacementTests
         using var h = new WallTestHarness();
         using var p = new ScanProcessScenario(h);
         var scanId = await p.ReceivePhotoScanAsync();
-        var generation = await SetWallAsync(h, wallMarkers: true, ScanProcessScenario.ModelJson, holds: 0);
+        var generation = await SetWallAsync(h, wallMarkers: true, Sheets, holds: 0);
         var measured = Positioned(h, generation, x => (x.WidthMm, x.HeightMm) = (61, 44));
-        var unmeasured = Positioned(h, generation, x => (x.IsVirtual, x.NeedsReview) = (true, true));
+        var unmeasured = Positioned(h, generation, x => x.NeedsReview = true);
         await using (var db = h.CreateContext())
         {
             db.Holds.AddRange(
                 measured, unmeasured, Positioned(h, generation, x => x.FacetId = null),
-                Positioned(h, generation, x => x.PlaneBMm = null), Positioned(h, generation - 1));
+                Positioned(h, generation, x => x.PlaneBMm = null), Positioned(h, generation, x => x.IsVirtual = true),
+                Positioned(h, generation - 1));
             await db.SaveChangesAsync();
         }
 
@@ -68,19 +77,48 @@ public class ScanProcessPlacementTests
         Assert.Equal(document.Holds!.Items, ScanJobDocument.Parse(document.ToJson()).Holds!.Items);
     }
 
-    [Fact]
-    public async Task Start_IsRefused_WhenPlacedByHoldsAndTheWallHasTooFew()
+    [Theory]
+    [InlineData(false, Sheets, "Printed markers are switched off for this wall")]
+    [InlineData(true, NoSheets, "The wall's 3D model has no marker sheets")]
+    public async Task Start_IsRefused_WhenPlacedByHoldsAndTheWallHasTooFew(bool wallMarkers, string model, string why)
     {
         using var h = new WallTestHarness();
         using var p = new ScanProcessScenario(h);
         var scanId = await p.ReceivePhotoScanAsync();
-        await SetWallAsync(h, wallMarkers: false, ScanProcessScenario.ModelJson, holds: ScanJobPlacement.MinHolds - 1);
+        await SetWallAsync(h, wallMarkers, model, holds: ScanJobPlacement.MinHolds - 1);
 
         var refused = await Assert.ThrowsAsync<ScanUploadException>(() => p.Service.StartAsync(h.WallId, scanId, null, None));
 
-        Assert.Equal((ScanUploadException.Conflict, ScanJobPlacement.TooFewHolds(ScanJobPlacement.MinHolds - 1)), (refused.StatusCode, refused.Message));
+        Assert.Equal(ScanUploadException.Conflict, refused.StatusCode);
+        Assert.StartsWith(why, refused.Message);
+        Assert.Contains("there are 11, 11 of them on the main wall", refused.Message);
         Assert.Empty(p.StoredZips());
         Assert.Equal(WallCaptureStatus.Received, (await p.CaptureAsync(scanId)).Status);
+    }
+
+    [Theory]
+    [InlineData(8, "5b", 4, "6", true)]
+    [InlineData(7, "6", 5, "6", false)]
+    [InlineData(11, "5a", 1, "gone", false)]
+    public async Task Start_CountsTheHoldsAsTheRunnerDoes(int onMain, string other, int rest, string restFacet, bool starts)
+    {
+        using var h = new WallTestHarness();
+        using var p = new ScanProcessScenario(h);
+        var scanId = await p.ReceivePhotoScanAsync();
+        var generation = await SetWallAsync(h, wallMarkers: false, Sheets, holds: 0);
+        await using (var db = h.CreateContext())
+        {
+            // "5b" lies in the main wall's plane, "6" does not, "gone" is no facet of the model.
+            var first = other == "6" ? "5a" : other;
+            db.Holds.AddRange(Enumerable.Range(0, onMain).Select(_ => Positioned(h, generation, x => x.FacetId = first)));
+            db.Holds.AddRange(Enumerable.Range(0, rest).Select(_ => Positioned(h, generation, x => x.FacetId = restFacet)));
+            await db.SaveChangesAsync();
+        }
+
+        var refused = await Record.ExceptionAsync(() => p.Service.StartAsync(h.WallId, scanId, null, None));
+
+        Assert.Equal(starts, refused is null);
+        Assert.True(refused is null or ScanUploadException);
     }
 
     [Fact]

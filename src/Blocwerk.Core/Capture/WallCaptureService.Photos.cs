@@ -52,10 +52,7 @@ public sealed partial class WallCaptureService
             var layout = await DraftLayoutAsync(db, capture);
             var focalPx = CapturePlanLayoutCheck.FocalPx(exif.Focal35mm, width, height);
             using var recognitionWall = RecognitionWallScope.Begin(capture.WallId);
-            // Printed markers switched off: nothing is looked for (the processor records the photo as showing none).
-            var markers = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == capture.WallId).Select(w => w.GlyphsEnabled).FirstOrDefaultAsync(ct)
-                ? await CaptureMarkerDetection.DetectOrNullAsync(markerDetection, clean, layout, focalPx, logger, ct)
-                : null;
+            var markers = await CaptureMarkerDetection.DetectOrNullAsync(markerDetection, clean, layout, focalPx, logger, ct);
             var photo = new WallCapturePhoto
             {
                 CaptureId = capture.Id,

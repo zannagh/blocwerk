@@ -124,10 +124,11 @@ public sealed partial class WallScanProcessService
     {
         var wallMarkers = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.GlyphsEnabled).FirstAsync(ct);
         var holds = await ScanJobHolds.LoadAsync(db, wallId, ct);
-        var byMarkers = ScanJobPlacement.ByMarkers(wallMarkers, model.Json);
-        if (!byMarkers && holds.Items.Count < ScanJobPlacement.MinHolds)
+        var read = ScanJobModel.Read(model.Json);
+        var byMarkers = ScanJobPlacement.ByMarkers(wallMarkers, read);
+        if (!byMarkers && ScanJobPlacement.HoldsRefusal(wallMarkers, read, holds) is { } refusal)
         {
-            throw new ScanUploadException(ScanUploadException.Conflict, ScanJobPlacement.TooFewHolds(holds.Items.Count));
+            throw new ScanUploadException(ScanUploadException.Conflict, refusal);
         }
 
         var jobId = Guid.NewGuid();

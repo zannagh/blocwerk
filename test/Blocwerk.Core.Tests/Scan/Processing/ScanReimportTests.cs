@@ -121,7 +121,7 @@ public class ScanReimportTests
         // The wall's model changed since: the kept result no longer fits, so processing means a new run on the PC.
         await using (var db = h.CreateContext())
         {
-            await db.WallGeometryModels.IgnoreQueryFilters().Where(m => m.WallId == s.Wall.WallId).ExecuteUpdateAsync(x => x.SetProperty(m => m.Json, "{ }"));
+            await db.WallGeometryModels.IgnoreQueryFilters().Where(m => m.WallId == s.Wall.WallId).ExecuteUpdateAsync(x => x.SetProperty(m => m.Json, ScanImportScenario.ModelWithFacet + " "));
         }
 
         var start = () => s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, None);

@@ -98,9 +98,10 @@ model.json      the wall's active 3D model (the WallGeometryDocument JSON, as st
 | `options.placement` | `markers`, `holds` or `auto`; the server writes `auto`: by markers when `wallMarkers` is true and the model has sheets, by holds otherwise |
 | `options.wallMarkers` | the wall's printed-markers setting |
 | `options.placeByMarkers` | true when `auto` comes out as markers. For runners that do not read `placement`; they cannot place a scan by holds |
-| `holds` | the wall's current `generation` and its live holds that have a position on the model (virtual and to-be-reviewed ones too): `facet`, `aMm`/`bMm` in model millimetres along the facet's u/v from its origin, `widthMm`/`heightMm` or null |
+| `holds` | the wall's current `generation` and its live holds that have a position on the model (to-be-reviewed ones too, virtual ones not): `facet`, `aMm`/`bMm` in model millimetres along the facet's u/v from its origin, `widthMm`/`heightMm` or null |
 
-Start is refused when the scan would be placed by holds and fewer than 12 holds have such a position.
+Start is refused when the scan would be placed by holds and fewer than 12 of them sit on a facet of the model, or
+fewer than 8 on the main wall (the reference facet and those in its plane), as the runner counts.
 
 The photos are checked against the wall's panels when processing starts: each must be on one of the wall's live panels,
 and every live panel needs a photo (the update replaces every panel's picture). A package photo may be HEIC or JPEG;

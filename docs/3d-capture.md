@@ -3,8 +3,7 @@
 Operator reference for the server's 3D capture, its compute services and 3D runners.
 
 The app no longer offers printed markers: a wall is measured from its photos. A wall that already has markers
-switched on keeps using them, so some of what follows still names them. With the switch off, capture photos are not searched
-for markers and the wall is measured from the photos' features.
+switched on keeps using them, so some of what follows still names them.
 
 ## Retention
 
