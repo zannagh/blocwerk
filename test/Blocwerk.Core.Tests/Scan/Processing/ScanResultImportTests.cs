@@ -89,7 +89,7 @@ public class ScanResultImportTests
         using var s = await ScanImportScenario.CreateAsync(h);
         await using (var db = h.CreateContext())
         {
-            await db.WallGeometryModels.IgnoreQueryFilters().Where(m => m.WallId == s.Wall.WallId).ExecuteUpdateAsync(x => x.SetProperty(m => m.Json, "{ }"));
+            await db.WallGeometryModels.IgnoreQueryFilters().Where(m => m.WallId == s.Wall.WallId).ExecuteUpdateAsync(x => x.SetProperty(m => m.Json, ScanImportScenario.ModelWithFacet + " "));
         }
 
         var failed = await s.Service.UploadResultAsync(s.Wall.WallId, s.ScanId, s.ResultZip(), None);

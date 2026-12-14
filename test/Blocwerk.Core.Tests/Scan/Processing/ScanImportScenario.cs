@@ -43,6 +43,9 @@ internal sealed class ScanImportScenario : IDisposable
             harness.DbContextFactory, harness.CurrentUser, Files, Queue, NullLogger<WallScanProcessService>.Instance, resultImporter: Importer);
     }
 
+    public const string ModelWithFacet =
+        "{\"segments\":[{\"facets\":[{\"id\":\"0\",\"origin\":[0,0,0],\"u\":[1,0,0],\"v\":[0,0,1]}]}]}";
+
     public WallTestHarness Harness { get; }
 
     public ScanUpdateWall Wall { get; }
@@ -69,6 +72,7 @@ internal sealed class ScanImportScenario : IDisposable
         var scenario = new ScanImportScenario(harness, wall);
         scenario.Actors.Actors = new WallRefreshActors(null!, null!, wall.Service, wall.Sessions, null);
         await scenario.SeedScanAsync();
+        await scenario.GiveTheModelItsFacetAsync();
         if (!start)
         {
             return scenario;
@@ -105,6 +109,15 @@ internal sealed class ScanImportScenario : IDisposable
         {
             Directory.Delete(storeDir, recursive: true);
         }
+    }
+
+    /// <summary>Facet "0", which the wall's holds sit on: a start by holds counts the holds on the model's facets.</summary>
+    private async Task GiveTheModelItsFacetAsync()
+    {
+        await using var db = Harness.CreateContext();
+        (await db.WallGeometryModels.IgnoreQueryFilters().SingleAsync(m => m.Id == Wall.ModelId)).Json =
+            ModelWithFacet;
+        await db.SaveChangesAsync();
     }
 
     private async Task SeedScanAsync()

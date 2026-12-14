@@ -104,6 +104,24 @@ public class MarkerlessCaptureTests
     }
 
     [Fact]
+    public async Task WallWithMarkersSwitchedOff_StillGetsTheMarkerSolveFromPhotosWithMarkers()
+    {
+        // The switch is off by default, also on walls that do have sheets: detection does not depend on it.
+        using var h = new WallTestHarness();
+        using var s = MarkerlessFixture.Scenario(h, new SwitchableMarkerDetector());
+        var captureId = await s.StartCaptureAsync(wallMarkers: false);
+
+        await s.Processor.ProcessAsync(captureId, CancellationToken.None);
+
+        await using var db = h.CreateContext();
+        Assert.False((await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == h.WallId)).GlyphsEnabled);
+        var capture = await db.WallCaptures.SingleAsync();
+        Assert.Equal((WallCaptureStatus.Succeeded, WallCaptureGeometryMode.Markers), (capture.Status, capture.GeometryMode));
+        Assert.Equal(["solve"], s.Client.JsonSubmissions.Select(j => j.Kind));
+        Assert.Equal(WallGeometryFrameSource.Markers, (await db.WallGeometryModels.SingleAsync()).FrameSource);
+    }
+
+    [Fact]
     public async Task WithoutTheSfmServices_CapturesWithoutMarkersAreRefusedAsBefore()
     {
         using var h = new WallTestHarness();
