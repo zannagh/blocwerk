@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Scan.Processing;
@@ -38,6 +39,46 @@ public sealed class ScanCreateProposalTests : IDisposable
         Assert.Equal((false, WallGeometryFrameSource.Features, 3000.0, 2651.6), (model.IsActive, model.FrameSource, model.WidthMm, model.HeightMm));
         Assert.Null(await ActiveModelAsync(h, s.Wall.WallId));
         Assert.Equal((true, (DateTimeOffset?)null), (job.ResultPath is not null, job.InstalledAt));
+    }
+
+    [Fact]
+    public async Task APendingProposal_CannotBeActivatedFromTheModelHistory()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h, start: false);
+        var (jobId, _) = await UploadCreateResultAsync(s);
+        var proposed = await ProposedModelAsync(h, jobId);
+
+        await Assert.ThrowsAsync<UserFacingException>(() => WallGlyphSettingsTests.Service(h).ActivateGeometryAsync(proposed.Id));
+
+        Assert.Null(await ActiveModelAsync(h, s.Wall.WallId));
+    }
+
+    [Fact]
+    public async Task AProposalAnEarlierJobOfTheScanLeftBehind_IsReplacedByTheNewOne()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h, start: false);
+        var (jobId, _) = await UploadCreateResultAsync(s, beforeUpload: async () =>
+        {
+            await using var db = h.CreateContext();
+            var job = await db.GpuJobs.IgnoreQueryFilters().AsNoTracking().SingleAsync(j => j.CaptureId == s.ScanId);
+            var earlier = Guid.NewGuid();
+            job.Id = earlier;
+            job.Status = GpuJobStatus.Failed;
+            db.GpuJobs.Add(job);
+            db.WallGeometryModels.Add(new WallGeometryModel
+            {
+                WallId = s.Wall.WallId, Json = ScanCreatedModelSample.With(_ => { }), SchemaVersion = 1, Source = ScanResultImporter.ProposalSource(earlier),
+                CreatedByUserId = h.Owner.Id, IsActive = false, FrameSource = WallGeometryFrameSource.Features,
+            });
+            await db.SaveChangesAsync();
+        });
+
+        await using var check = h.CreateContext();
+        var sources = await check.WallGeometryModels.IgnoreQueryFilters()
+            .Where(m => m.WallId == s.Wall.WallId && !m.IsActive && m.Source.StartsWith("scan job ")).Select(m => m.Source).ToListAsync();
+        Assert.Equal([ScanResultImporter.ProposalSource(jobId)], sources);
     }
 
     [Theory]
