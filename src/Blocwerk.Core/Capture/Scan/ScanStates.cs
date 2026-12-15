@@ -13,11 +13,11 @@ public static class ScanStates
 {
     /// <summary>The package is complete: received, or any processing state after it.</summary>
     public static bool IsReceived(WallCaptureStatus status) =>
-        status is >= WallCaptureStatus.Received and <= WallCaptureStatus.ProcessingFailed;
+        status is >= WallCaptureStatus.Received and <= WallCaptureStatus.ProcessingFailed or WallCaptureStatus.ModelProposed;
 
-    /// <summary>Counts against the wall's waiting scans: received, or on its way to an update.</summary>
+    /// <summary>Counts against the wall's waiting scans: received, on its way to an update, or its proposed model waits.</summary>
     public static bool IsWaiting(WallCaptureStatus status) =>
-        status is >= WallCaptureStatus.Received and <= WallCaptureStatus.Importing;
+        status is >= WallCaptureStatus.Received and <= WallCaptureStatus.Importing or WallCaptureStatus.ModelProposed;
 
     /// <summary>Processing may start (or start again): received and never processed, or failed.</summary>
     public static bool MayStart(WallCaptureStatus status) =>
@@ -40,6 +40,7 @@ public static class ScanStates
         WallCaptureStatus.Importing => "Preparing the update",
         WallCaptureStatus.Imported => "Update ready for review",
         WallCaptureStatus.ProcessingFailed => "Processing failed",
+        WallCaptureStatus.ModelProposed => Processing.ScanResultImporter.ProposedStage,
         _ => "Uploading",
     };
 }

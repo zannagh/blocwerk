@@ -16,13 +16,14 @@ namespace Blocwerk.Core.Capture.Scan;
 public sealed partial class WallScanService
 {
     /// <summary>
-    /// A scan that takes room under the limits: received, or queued, processing or importing (<see cref="ScanStates.IsWaiting"/>).
+    /// A scan that takes room under the limits: received, or queued, processing or importing, or its proposed model waits
+    /// (<see cref="ScanStates.IsWaiting"/>).
     /// An imported or failed scan leaves this set, so a wall is not blocked by scans already turned into updates (a failed
     /// one still counts against its uploader's bytes).
     /// </summary>
     internal static readonly Expression<Func<WallCapture, bool>> Waiting =
         c => c.GeometryMode == WallCaptureGeometryMode.Device
-             && c.Status >= WallCaptureStatus.Received && c.Status <= WallCaptureStatus.Importing;
+             && ((c.Status >= WallCaptureStatus.Received && c.Status <= WallCaptureStatus.Importing) || c.Status == WallCaptureStatus.ModelProposed);
 
     /// <summary>409 when the wall holds its share of waiting scans, or the user's window would go over with <paramref name="bytes"/>.</summary>
     private async Task EnsureUnderQuotaAsync(BlocwerkDbContext db, Guid wallId, Guid userId, long bytes, CancellationToken ct)

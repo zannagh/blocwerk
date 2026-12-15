@@ -38,6 +38,9 @@ public sealed partial class WallScanProcessService(
     /// <summary>Why a scan of a wall without a model is refused while <see cref="ScanUploadOptions.CreateEnabled"/> is off.</summary>
     public const string NoModelRefusal = "The wall has no 3D model yet; scans can only update walls that have one.";
 
+    /// <summary>Why nothing else starts on a wall while a scan's proposed 3D model waits.</summary>
+    public const string ProposalWaitsRefusal = "A scan's proposed 3D model of this wall waits for confirmation; confirm or discard it first.";
+
     private const string Action = "Processing an iPhone scan";
 
     public async Task<bool> MayProcessAsync(Guid wallId, CancellationToken ct)
@@ -73,6 +76,11 @@ public sealed partial class WallScanProcessService(
     /// </summary>
     internal async Task<string?> BlockedAsync(BlocwerkDbContext db, WallCapture capture, bool hasModel, CancellationToken ct)
     {
+        if (capture.Status == WallCaptureStatus.ModelProposed)
+        {
+            return ProposalWaitsRefusal;
+        }
+
         if (capture.Status == WallCaptureStatus.Imported)
         {
             if (await ImportedBlockAsync(db, capture, ct) is { } imported)
@@ -106,6 +114,11 @@ public sealed partial class WallScanProcessService(
         if (await others.AnyAsync(c => c.Status >= WallCaptureStatus.ProcessingQueued && c.Status <= WallCaptureStatus.Importing, ct))
         {
             return "Another scan of this wall is being processed. Wait until its update is open.";
+        }
+
+        if (await others.AnyAsync(c => c.Status == WallCaptureStatus.ModelProposed, ct))
+        {
+            return ProposalWaitsRefusal;
         }
 
         var max = (uploadOptions ?? new ScanUploadOptions()).MaxWaitingScansPerWall;
