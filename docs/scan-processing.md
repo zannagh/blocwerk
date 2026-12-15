@@ -64,7 +64,7 @@ Stored on the scan's capture (`WallCaptureStatus`), with a line of text in its `
 | 14 | Importing | A result was accepted; the update is being prepared |
 | 15 | Imported | The update review is open on the wall (`/walls/{wallId}/update`) |
 | 16 | Processing failed | `Stage` says why; the scan (and a result that passed the check) is kept; Retry starts again |
-| 17 | Model proposed | A create job's model waits as the wall's proposed model, for a person to look at |
+| 17 | Model proposed | A create job's model waits as the wall's proposed model; confirm or discard it |
 
 Received, queued, processing and importing scans, and a scan whose proposed model waits, count against the wall's limit
 of waiting scans (`MaxWaitingPerWall`); imported and failed ones do not. While a proposal waits, no other scan of the wall
@@ -219,10 +219,18 @@ geometry by the same validator as an upload, `world.frameSource` `features`, no 
 result (the result is dropped). Otherwise it is stored as an inactive model with `Source` `scan job <jobId>`, and the scan
 goes to Model proposed. The result stays with the job.
 
-A person then looks at the proposal; reading, confirming and discarding it come with the app's routes.
+A person who may process the wall's scans then reads the proposal and either:
+
+- **confirms** it, giving only the main surface's angle (0 to 90; default the measured tilt, rounded) and which unsure
+  pieces belong to the wall (each kept one becomes a segment of its own; the others are dropped). The wall takes the
+  angle, a wall without segments gets one per surface (bound to the model's segments), the model becomes active, and the
+  kept result is imported as the update of that model, as after any scan. Refused (409) when the wall got another model
+  meanwhile or another update is open; the proposal then stays;
+- or **discards** it ("scan again"): the proposed model is deleted, the wall stays without one, and the scan is
+  Processing failed with its result kept, so Retry proposes it again.
 
 A create result whose wall got a model meanwhile is refused with the result kept, and so is one that arrives while
-another scan's proposal waits.
+another scan's proposal waits. The routes are in [companion-api.md](companion-api.md) (`…/proposed-model`).
 
 Imports run one at a time on the whole installation: a single background worker takes the delivered results in turn
 (`ScanResultImportWorker`), each in its own scope. A second delivered scan waits in Importing until the first is done;

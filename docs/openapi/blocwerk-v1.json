@@ -5029,6 +5029,318 @@
         },
         "type": "object"
       },
+      "ScanImportOutcome": {
+        "description": "What an import of a scan job's result did.",
+        "properties": {
+          "jobId": {
+            "description": "The job whose result it was.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "refreshId": {
+            "description": "The update run it opened; null when nothing was imported now.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "scanId": {
+            "description": "The scan.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "stage": {
+            "description": "The scan's line (the reason, when it failed).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/WallCaptureStatus",
+            "description": "The scan's state after it (WallCaptureStatus.Imported or WallCaptureStatus.ProcessingFailed)."
+          }
+        },
+        "required": [
+          "scanId",
+          "jobId",
+          "status",
+          "stage",
+          "refreshId"
+        ],
+        "type": "object"
+      },
+      "ScanModelConfirmation": {
+        "description": "What a person decided on a scan's proposed 3D model; nothing else of it can be changed here.",
+        "properties": {
+          "angleDeg": {
+            "description": "The main surface's angle from vertical, 0 to 90; null keeps the measured one (rounded).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "keepUnsure": {
+            "description": "The ids of the unsure pieces that are part of the wall; any other unsure piece is dropped.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          }
+        },
+        "required": [
+          "angleDeg",
+          "keepUnsure"
+        ],
+        "type": "object"
+      },
+      "ScanModelProposal": {
+        "description": "A wall's first 3D model as a scan proposed it, for the person who confirms it. Lengths are mm in the model's front view:\nx along the main wall from its left edge, z up from its bottom edge.",
+        "properties": {
+          "angleDeg": {
+            "description": "The main surface's measured tilt from vertical, rounded into 0 to 90: what confirming without an angle keeps.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "edges": {
+            "description": "What ends each surface's outline; an unsure edge is where the scan stops.",
+            "items": {
+              "$ref": "#/components/schemas/ScanProposalEdge"
+            },
+            "type": "array"
+          },
+          "facets": {
+            "description": "The surfaces that are part of the wall, the main one first.",
+            "items": {
+              "$ref": "#/components/schemas/ScanProposalFacet"
+            },
+            "type": "array"
+          },
+          "heightMm": {
+            "description": "Height of the kept surfaces' front view.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "jobId": {
+            "description": "The job that made it.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "modelId": {
+            "description": "The proposed (not yet active) model.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "scanId": {
+            "description": "The scan it was made from.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "unsure": {
+            "description": "Surfaces the scan is not sure belong to the wall: confirm keeps only those named.",
+            "items": {
+              "$ref": "#/components/schemas/ScanProposalFacet"
+            },
+            "type": "array"
+          },
+          "warnings": {
+            "description": "Plain lines about doubts in the scan.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "widthMm": {
+            "description": "Width of the kept surfaces' front view.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "scanId",
+          "jobId",
+          "modelId",
+          "widthMm",
+          "heightMm",
+          "angleDeg",
+          "facets",
+          "unsure",
+          "edges",
+          "warnings"
+        ],
+        "type": "object"
+      },
+      "ScanProposalEdge": {
+        "description": "A stretch of a surface's outline and what ends the surface there.",
+        "properties": {
+          "facet": {
+            "description": "The surface's id.",
+            "type": "string"
+          },
+          "fromMm": {
+            "description": "One end in the front view, [x, z].",
+            "items": {
+              "format": "double",
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "type": "array"
+          },
+          "kind": {
+            "description": "`fold`, `plainSurface`, `depthJump` or `coverageEnd` (the scan stops here).",
+            "type": "string"
+          },
+          "neighbour": {
+            "description": "The surface on the other side of a fold, when the model has it.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sure": {
+            "description": "False only for `coverageEnd`: the wall may go on there.",
+            "type": "boolean"
+          },
+          "toMm": {
+            "description": "The other end.",
+            "items": {
+              "format": "double",
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "facet",
+          "fromMm",
+          "toMm",
+          "kind",
+          "sure",
+          "neighbour"
+        ],
+        "type": "object"
+      },
+      "ScanProposalFacet": {
+        "description": "A surface of a proposed model.",
+        "properties": {
+          "angleDeg": {
+            "description": "Measured tilt from vertical (positive leans over the climber).",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "areaM2": {
+            "description": "For an unsure piece: its area; else null.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "frontMm": {
+            "description": "Its outline in the front view, [x, z] per corner.",
+            "items": {
+              "items": {
+                "format": "double",
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                "type": [
+                  "number",
+                  "string"
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "heightMm": {
+            "description": "Its own height in its plane.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The facet's id; for an unsure piece the id to name when keeping it.",
+            "type": "string"
+          },
+          "name": {
+            "description": "\"Main surface\", \"Kickboard\", \"Surface 2\"; for an unsure piece why it is unsure.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "For an unsure piece: why the scan is not sure; else null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "widthMm": {
+            "description": "Its own width in its plane.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "yawDeg": {
+            "description": "Turn about the vertical against the main surface, counter-clockwise seen from above.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "angleDeg",
+          "yawDeg",
+          "widthMm",
+          "heightMm",
+          "frontMm",
+          "reason",
+          "areaM2"
+        ],
+        "type": "object"
+      },
       "SessionProjectRequest": {
         "description": "Body of `PUT /api/v1/me/sessions/{id}/project`.",
         "properties": {
@@ -5510,6 +5822,10 @@
           }
         },
         "type": "object"
+      },
+      "WallCaptureStatus": {
+        "description": "Lifecycle of a WallCapture. Stored as its integer value; never renumber.",
+        "type": "integer"
       },
       "WallHoldLinksResponse": {
         "description": "Answer of `GET /api/v1/walls/{wallId}/hold-links`: the wall's linked twin holds, and for admins and moderators what\nthe web wall page's \"link holds across panels\" reminder says. The reminder shows while int? WallHoldLinksResponse.PanelCount is at\nleast 2 and bool? WallHoldLinksResponse.LinksFinalized is false.",
@@ -13938,6 +14254,172 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/scans/{scanId}/proposed-model": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "scanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanModelProposal"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The proposal: outline and surfaces in a front view, unsure pieces, outline edges and warnings. 409 when none waits.",
+        "tags": [
+          "DeviceScanProposal"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/scans/{scanId}/proposed-model/confirm": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "scanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ScanModelConfirmation"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ScanModelConfirmation"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ScanModelConfirmation"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanImportOutcome"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanImportOutcome"
+                }
+              }
+            },
+            "description": "Accepted"
+          }
+        },
+        "summary": "Confirms the proposal (body optional): it becomes the wall's model and the scan's update is prepared from it, as after\nany scan. 202 while that runs in the background, 200 once it is done.",
+        "tags": [
+          "DeviceScanProposal"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/scans/{scanId}/proposed-model/discard": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "scanId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Discards the proposal (\"scan again\"): the wall keeps no model, the scan fails with its result kept.",
+        "tags": [
+          "DeviceScanProposal"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/settings": {
       "get": {
         "parameters": [
@@ -19431,6 +19913,9 @@
     },
     {
       "name": "DeviceRunners"
+    },
+    {
+      "name": "DeviceScanProposal"
     },
     {
       "name": "DeviceView3D"
