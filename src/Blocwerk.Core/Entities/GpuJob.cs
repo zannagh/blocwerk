@@ -29,7 +29,10 @@ public class GpuJob
     [ForeignKey(nameof(CaptureId))]
     public WallCapture Capture { get; set; } = null!;
 
-    /// <summary>The geometry model the finished splat is installed on.</summary>
+    /// <summary>
+    /// The geometry model the finished splat is installed on; for a scan job the wall's model it was started with. Empty
+    /// when there is none: a scan job in create mode, for a wall without a 3D model.
+    /// </summary>
     public Guid GeometryModelId { get; set; }
 
     public SplatQuality Quality { get; set; } = SplatQuality.High;

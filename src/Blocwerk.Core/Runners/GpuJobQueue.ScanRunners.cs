@@ -53,7 +53,7 @@ public sealed partial class GpuJobQueue
             .Where(rw => rw.WallId == job.WallId && rw.RunnerId != exceptRunnerId && !failed.Contains(rw.RunnerId)
                          && rw.Runner.LastSeenAt >= online && rw.Runner.Paused != true && !busy.Any(j => j.ClaimedByRunnerId == rw.RunnerId))
             .Select(rw => rw.Runner.Capabilities).ToListAsync(ct);
-        return capabilities.Any(c => RunnerCapabilities.Allows(c, GpuJobKind.ProcessScan));
+        return capabilities.Any(c => RunnerCapabilities.AllowsJob(c, job));
     }
 
     /// <summary>
@@ -69,9 +69,10 @@ public sealed partial class GpuJobQueue
             return null;
         }
 
+        var creates = RunnerCapabilities.Has(runner.Capabilities, RunnerCapabilities.ProcessScanCreate);
         var jobs = await db.GpuJobs.AsNoTracking()
             .Where(j => j.Status == GpuJobStatus.Queued && j.Kind == GpuJobKind.ProcessScan && !served.Contains(j.WallId)
-                        && (maxBundleBytes == null || j.BundleBytes <= maxBundleBytes))
+                        && (creates || j.GeometryModelId != Guid.Empty) && (maxBundleBytes == null || j.BundleBytes <= maxBundleBytes))
             .OrderBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
         var mayTake = new List<GpuJob>();
         foreach (var job in jobs)
@@ -88,8 +89,9 @@ public sealed partial class GpuJobQueue
 
     /// <summary>
     /// The waiting line of a queued scan job, counting only the runners that may take it (the wall's own and the
-    /// installation's that process scans). With none online the scan's uploader is told once after
-    /// <see cref="ScanRunnerWaitNotice"/>; this is where waking a runner on demand will hook in.
+    /// installation's that process scans, and for a create job those that also make a wall's first model). With none
+    /// online the scan's uploader is told once after <see cref="ScanRunnerWaitNotice"/>; this is where waking a runner on
+    /// demand will hook in.
     /// </summary>
     private async Task<string> ScanWaitingStageAsync(BlocwerkDbContext db, GpuJob job, CancellationToken ct)
     {
@@ -97,7 +99,7 @@ public sealed partial class GpuJobQueue
         var own = Assignments(db).Where(rw => rw.WallId == job.WallId).Select(rw => rw.Runner);
         var runners = await own.Union(InstallationRunners(db)).Where(r => r.LastSeenAt >= online)
             .Select(r => new { r.Id, r.Capabilities, Paused = r.Paused == true }).ToListAsync(ct);
-        var able = runners.Where(r => RunnerCapabilities.Allows(r.Capabilities, GpuJobKind.ProcessScan)).ToList();
+        var able = runners.Where(r => RunnerCapabilities.AllowsJob(r.Capabilities, job)).ToList();
         var ids = able.Where(r => !r.Paused).Select(r => r.Id).ToList();
         var busy = await db.GpuJobs.CountAsync(
             j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && j.ClaimedByRunnerId != null && ids.Contains(j.ClaimedByRunnerId.Value), ct);

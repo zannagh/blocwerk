@@ -116,7 +116,8 @@ public sealed partial class GpuJobQueue
     /// The queued jobs this runner is offered: splat jobs unless it advertises only <c>textures</c>, and textures jobs only
     /// when it advertises <c>textures</c> and has the memory the job needs, hold detection jobs only when it advertises
     /// <c>detect-holds</c>, splat prepare / finish jobs only when it names <c>splat-prepare</c> / <c>splat-finish</c> and its
-    /// memory budget covers the job's. A runner without capabilities (an older version) never sees any of those.
+    /// memory budget covers the job's; scan jobs only when it names <c>process-scan</c>, and scan create jobs only when it
+    /// names <c>process-scan-create</c> too. A runner without capabilities (an older version) never sees any of those.
     /// </summary>
     private static IQueryable<GpuJob> OfferedKinds(IQueryable<GpuJob> queued, GpuRunner runner)
     {
@@ -127,6 +128,7 @@ public sealed partial class GpuJobQueue
         var prepare = RunnerCapabilities.Allows(runner.Capabilities, GpuJobKind.SplatPrepare);
         var finish = RunnerCapabilities.Allows(runner.Capabilities, GpuJobKind.SplatFinish);
         var scans = RunnerCapabilities.Allows(runner.Capabilities, GpuJobKind.ProcessScan);
+        var creates = RunnerCapabilities.Has(runner.Capabilities, RunnerCapabilities.ProcessScanCreate);
         var memory = runner.TexturesMemoryMb ?? 0;
         var budget = runner.MemoryBudgetMb ?? 0;
         return queued.Where(j => (splat && j.Kind == GpuJobKind.Splat)
@@ -135,12 +137,12 @@ public sealed partial class GpuJobQueue
                                  || (panels && j.Kind == GpuJobKind.RegisterPanels)
                                  || (prepare && j.Kind == GpuJobKind.SplatPrepare && (j.RequiredMemoryMb ?? 0) <= budget)
                                  || (finish && j.Kind == GpuJobKind.SplatFinish && (j.RequiredMemoryMb ?? 0) <= budget)
-                                 || (scans && j.Kind == GpuJobKind.ProcessScan));
+                                 || (scans && j.Kind == GpuJobKind.ProcessScan && (creates || j.GeometryModelId != Guid.Empty)));
     }
 
     /// <summary>Whether a runner with these reported facts could take <paramref name="job"/> (quality, kind, memory).</summary>
     internal static bool Able(GpuJob job, string? maxQuality, string? capabilities, int? texturesMemoryMb, int? memoryBudgetMb) =>
-        RunnerCapabilities.Allows(capabilities, job.Kind)
+        RunnerCapabilities.AllowsJob(capabilities, job)
         && job.Kind switch
         {
             GpuJobKind.Textures => (job.RequiredMemoryMb ?? 0) <= (texturesMemoryMb ?? 0),

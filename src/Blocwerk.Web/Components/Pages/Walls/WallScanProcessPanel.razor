@@ -27,6 +27,10 @@
             </div>
         }
         <p class="field-hint">(0, 0) is the wall's centre panel; columns count to the right, rows downwards.</p>
+        @if (!_info.HasActiveModel)
+        {
+            <p class="field-hint">This wall has no 3D model yet: processing makes its first one from this scan.</p>
+        }
         @if (_info.Blocked is not null)
         {
             <p class="field-hint" role="status"><strong>@_info.Blocked</strong></p>

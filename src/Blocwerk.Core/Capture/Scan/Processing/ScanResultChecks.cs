@@ -14,11 +14,26 @@ namespace Blocwerk.Core.Capture.Scan.Processing;
 /// </summary>
 public static class ScanResultChecks
 {
-    /// <summary><c>result.json</c> answers this job, of this scan, on this model.</summary>
+    /// <summary>Where a create job's result carries the model it made (<c>model.sha256</c> is that entry's hash).</summary>
+    public const string CreatedModelFile = "place/model.json";
+
+    /// <summary>
+    /// <c>result.json</c> answers this job, of this scan, on this model. A create job's result names no model id (its model is
+    /// new) and gives the hash of the model it made, which must be its listed <see cref="CreatedModelFile"/>.
+    /// </summary>
     public static void MatchJob(ScanResultDocument result, ScanJobDocument job)
     {
         Require(result.JobId == job.JobId, $"result.json is for job {result.JobId}, not for this scan's job {job.JobId}.");
         Require(result.ScanId == job.ScanId, $"result.json is for scan {result.ScanId}, not for scan {job.ScanId}.");
+        if (job.IsCreate)
+        {
+            Require(result.ModelId is null, "result.json names a 3D model id, but this job makes the wall's first model; leave model.id out.");
+            Require(
+                result.Files.Any(f => f.Name == CreatedModelFile && f.Sha256 == result.ModelSha256),
+                $"result.json's model.sha256 is not the SHA-256 of {CreatedModelFile} in its files; a create job's result carries the model it made there.");
+            return;
+        }
+
         Require(
             result.ModelId == job.ModelId && result.ModelSha256 == job.ModelSha256,
             "result.json names another 3D model than the job (model id or SHA-256 differ); process with the job's model.json.");
@@ -29,6 +44,7 @@ public static class ScanResultChecks
     {
         if (name == ScanJobDocument.ModelFile)
         {
+            Require(!job.IsCreate, "The result has a model.json copy, but this job makes the wall's first model and its bundle has none.");
             Require(
                 Convert.ToHexStringLower(SHA256.HashData(bytes)) == job.ModelSha256,
                 "model.json in the result is not the model this job was made with (its SHA-256 differs); pack the job's own model.json, byte for byte.");

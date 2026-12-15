@@ -11,7 +11,9 @@ namespace Blocwerk.Core.Capture.Scan.Processing;
 
 /// <summary>
 /// Start: the job's bundle (<c>job.json</c> and the active model) is written, then the job and the scan's new state are
-/// saved together in one transaction, so neither exists without the other.
+/// saved together in one transaction, so neither exists without the other. On a wall without an active model the job is a
+/// create job (<see cref="ScanJobDocument.IsCreate"/>): no model, no holds, and only a runner that makes a wall's first
+/// model from a scan takes it.
 /// </summary>
 public sealed partial class WallScanProcessService
 {
@@ -41,12 +43,12 @@ public sealed partial class WallScanProcessService
     {
         var (capture, manifest) = await LoadAsync(db, wallId, scanId, ct);
         var model = await db.WallGeometryModels.AsNoTracking().FirstOrDefaultAsync(m => m.WallId == wallId && m.IsActive, ct);
-        if (await BlockedAsync(db, capture, model is not null, ct) is { } reason)
+        if (await BlockedAsync(db, capture, ct) is { } reason)
         {
             throw new ScanUploadException(ScanUploadException.Conflict, reason);
         }
 
-        if (await KeptResultAsync(db, capture, model!, manifest, photos, ct) is { } kept)
+        if (await KeptResultAsync(db, capture, model, manifest, photos, ct) is { } kept)
         {
             logger.LogInformation("Scan {ScanId} on wall {WallId}: {What} imports the kept result of job {JobId}", scanId, wallId, capture.Status, kept);
             await ReopenKeptAsync(db, capture, kept, ct);
@@ -61,7 +63,9 @@ public sealed partial class WallScanProcessService
         // A new run for an imported scan only gets here when its update was discarded (BlockedAsync refuses any other).
         var chosen = ScanJobPhotos.Choose(manifest, photos);
         await EnsurePhotosFitPanelsAsync(db, wallId, chosen, ct);
-        var job = await BuildJobAsync(db, wallId, scanId, model!, chosen, ct);
+        var job = model is null
+            ? await BuildCreateJobAsync(db, wallId, scanId, chosen, ct)
+            : await BuildJobAsync(db, wallId, scanId, model, chosen, ct);
         try
         {
             db.GpuJobs.Add(queue.PrepareScanJob(job));
@@ -84,17 +88,17 @@ public sealed partial class WallScanProcessService
         queue.WakeRunners();
         logger.LogInformation(
             "Scan {ScanId} on wall {WallId}: processing queued as GPU job {JobId} by user {UserId} ({Photos} photos, model {ModelId})",
-            scanId, wallId, job.Id, db.CurrentUserId, chosen.Count, model!.Id);
+            scanId, wallId, job.Id, db.CurrentUserId, chosen.Count, model?.Id.ToString() ?? "none: creates the first");
         return (job.Id, false);
     }
 
     /// <summary>
     /// The job of a failed scan whose checked result is still kept (its import failed, not its run), or of an imported scan
-    /// whose update was discarded (checked by the caller), when the wall's model and the chosen photos are still the job's;
-    /// null when a new run is needed.
+    /// whose update was discarded (checked by the caller), when the wall's model (or, for a create job, still none) and the
+    /// chosen photos are still the job's; null when a new run is needed.
     /// </summary>
     private async Task<Guid?> KeptResultAsync(
-        BlocwerkDbContext db, WallCapture capture, WallGeometryModel model, ScanManifest manifest, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct)
+        BlocwerkDbContext db, WallCapture capture, WallGeometryModel? model, ScanManifest manifest, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct)
     {
         if (resultImporter is null || capture.Status is not (WallCaptureStatus.ProcessingFailed or WallCaptureStatus.Imported)
             || await LatestJobAsync(db, capture.Id, ct) is not { Status: GpuJobStatus.Succeeded, ResultPath: not null } job
@@ -107,7 +111,10 @@ public sealed partial class WallScanProcessService
         {
             var document = new ScanJobFiles(files).Read(job);
             var samePhotos = photos is null || ScanJobPhotos.Choose(manifest, photos).SequenceEqual(document.Photos);
-            return samePhotos && document.ModelId == model.Id && document.ModelSha256 == ScanJobBundle.ModelSha256(model.Json) ? job.Id : null;
+            var sameModel = model is null
+                ? document.IsCreate
+                : document.ModelId == model.Id && document.ModelSha256 == ScanJobBundle.ModelSha256(model.Json);
+            return samePhotos && sameModel ? job.Id : null;
         }
         catch (InvalidDataException)
         {
@@ -135,14 +142,31 @@ public sealed partial class WallScanProcessService
         var document = new ScanJobDocument(
             jobId, scanId, wallId, model.Id, ScanJobBundle.ModelSha256(model.Json), photos, db.CurrentUserId, DateTimeOffset.UtcNow,
             byMarkers, wallMarkers, holds);
-        var (stored, bytes, sha) = await ScanJobBundle.StoreAsync(files, document, model.Json, ct);
+        return await StoreJobAsync(document, model.Json, model.Id, ct);
+    }
+
+    /// <summary>A create job for a wall without a model, with its bundle (<c>job.json</c> alone) written to the store.</summary>
+    private async Task<GpuJob> BuildCreateJobAsync(
+        BlocwerkDbContext db, Guid wallId, Guid scanId, IReadOnlyList<ScanJobPhoto> photos, CancellationToken ct)
+    {
+        var document = ScanJobDocument.Create(Guid.NewGuid(), scanId, wallId, photos, db.CurrentUserId, DateTimeOffset.UtcNow);
+        return await StoreJobAsync(document, null, Guid.Empty, ct);
+    }
+
+    /// <summary>
+    /// Writes the job's bundle, keeps its <c>job.json</c> with the scan and answers the job (not saved yet). A create job has
+    /// no model: its <see cref="GpuJob.GeometryModelId"/> is empty, which is what keeps it from runners that cannot create.
+    /// </summary>
+    private async Task<GpuJob> StoreJobAsync(ScanJobDocument document, string? modelJson, Guid modelId, CancellationToken ct)
+    {
+        var (stored, bytes, sha) = await ScanJobBundle.StoreAsync(files, document, modelJson, ct);
         new ScanJobFiles(files).Keep(document);
         return new GpuJob
         {
-            Id = jobId,
-            WallId = wallId,
-            CaptureId = scanId,
-            GeometryModelId = model.Id,
+            Id = document.JobId,
+            WallId = document.WallId,
+            CaptureId = document.ScanId,
+            GeometryModelId = modelId,
             Kind = GpuJobKind.ProcessScan,
 
             // Any runner's quality cap takes it; the quality means nothing to a scan.

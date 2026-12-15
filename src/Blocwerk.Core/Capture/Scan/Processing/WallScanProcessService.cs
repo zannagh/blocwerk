@@ -58,16 +58,16 @@ public sealed partial class WallScanProcessService(
         var openUpdate = await HasOpenUpdateAsync(db, wallId, ct);
         var job = await LatestJobAsync(db, scanId, ct);
         return new ScanProcessInfo(
-            scanId, ScanJobPhotos.Offered(manifest), hasModel, openUpdate, await BlockedAsync(db, capture, hasModel, ct), job?.Id);
+            scanId, ScanJobPhotos.Offered(manifest), hasModel, openUpdate, await BlockedAsync(db, capture, ct), job?.Id);
     }
 
     /// <summary>
     /// Why processing of <paramref name="capture"/> cannot start, or null: it is not received, failed, or imported with its
-    /// update discarded (<see cref="ImportedBlockAsync"/>), the wall has no
-    /// active model, another update of the wall is open, another scan of the wall is on its way to one (only one update can
-    /// be open), or a failed scan would go back over the wall's waiting scans.
+    /// update discarded (<see cref="ImportedBlockAsync"/>), another update of the wall is open, another scan of the wall is
+    /// on its way to one (only one update can be open), or a failed scan would go back over the wall's waiting scans. A
+    /// wall without an active model is no reason: its scan runs as a create job.
     /// </summary>
-    internal async Task<string?> BlockedAsync(BlocwerkDbContext db, WallCapture capture, bool hasModel, CancellationToken ct)
+    internal async Task<string?> BlockedAsync(BlocwerkDbContext db, WallCapture capture, CancellationToken ct)
     {
         if (capture.Status == WallCaptureStatus.Imported)
         {
@@ -85,11 +85,6 @@ public sealed partial class WallScanProcessService(
         if (RawGone(capture.Id) && await LatestJobAsync(db, capture.Id, ct) is not { Status: GpuJobStatus.Succeeded, ResultPath: not null })
         {
             return RawGoneRefusal;
-        }
-
-        if (!hasModel)
-        {
-            return "The wall has no 3D model yet; scans can only update walls that have one.";
         }
 
         if (await HasOpenUpdateAsync(db, capture.WallId, ct))
