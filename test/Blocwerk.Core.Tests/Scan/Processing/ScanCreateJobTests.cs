@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Entities;
+using Microsoft.Extensions.Configuration;
 
 namespace Blocwerk.Core.Tests.Scan.Processing;
 
@@ -69,8 +70,8 @@ public class ScanCreateJobTests
         Assert.True(ScanUploadOptions.Bind(Config("true")).CreateEnabled);
     }
 
-    private static Microsoft.Extensions.Configuration.IConfiguration Config(string? value) =>
-        new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+    private static IConfiguration Config(string? value) =>
+        new ConfigurationBuilder()
             .AddInMemoryCollection(value is null ? [] : [new KeyValuePair<string, string?>("Blocwerk:Scan:CreateEnabled", value)])
             .Build();
 
