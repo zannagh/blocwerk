@@ -25,7 +25,13 @@ internal sealed class ScanResultZip(ScanJobDocument job)
 
     public Func<JsonObject, JsonObject> Result { get; set; } = r => r;
 
-    /// <summary>The pipeline output the importer reads for the job's photos (camera, ortho frame, poses).</summary>
+    /// <summary>What a create job's result carries as the model it made (<see cref="ScanResultChecks.CreatedModelFile"/>).</summary>
+    public static readonly byte[] CreatedModel = Encoding.UTF8.GetBytes("{\"segments\":[],\"world\":{\"frameSource\":\"features\"}}");
+
+    /// <summary>
+    /// The pipeline output the importer reads for the job's photos (camera, ortho frame, poses); for a create job also the
+    /// model it made.
+    /// </summary>
     public static ScanResultZip Pipeline(ScanJobDocument job)
     {
         var zip = new ScanResultZip(job);
@@ -40,6 +46,11 @@ internal sealed class ScanResultZip(ScanJobDocument job)
 
         zip.Files["photos/photos.json"] = Encoding.UTF8.GetBytes(new JsonObject { ["photos"] = cameras }.ToJsonString());
         zip.Files["ortho/facets-world.json"] = Encoding.UTF8.GetBytes("""{"model_to_world": [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]]}""");
+        if (job.IsCreate)
+        {
+            zip.Files[ScanResultChecks.CreatedModelFile] = CreatedModel;
+        }
+
         zip.Files["poses.json"] = Encoding.UTF8.GetBytes($$"""{"scanId": "{{job.ScanId.ToString().ToUpperInvariant()}}", "frames": []}""");
         return zip;
     }
@@ -75,7 +86,9 @@ internal sealed class ScanResultZip(ScanJobDocument job)
             ["schema"] = ScanResultDocument.Schema,
             ["jobId"] = job.JobId.ToString().ToUpperInvariant(),
             ["scanId"] = job.ScanId.ToString().ToUpperInvariant(),
-            ["model"] = new JsonObject { ["id"] = job.ModelId.ToString(), ["sha256"] = job.ModelSha256 },
+            ["model"] = job.IsCreate
+                ? new JsonObject { ["sha256"] = Sha(CreatedModel) }
+                : new JsonObject { ["id"] = job.ModelId.ToString(), ["sha256"] = job.ModelSha256 },
             ["pipelineVersion"] = "scan-process test",
             ["files"] = new JsonArray(listed.ToArray()),
         });

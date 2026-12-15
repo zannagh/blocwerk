@@ -29,6 +29,9 @@ public sealed partial class ScanResultImporter(
     public const string ImportingStage = "Preparing the update";
     public const string ImportedStage = "Update ready for review";
 
+    /// <summary>Why a create job's result is not imported yet: making the wall's first model from it comes later.</summary>
+    public const string CreateNotYetRefusal = "Making a wall's first 3D model from a scan's result is not available on this server yet.";
+
     private readonly ScanJobFiles jobFiles = new(files);
 
     /// <summary>
@@ -125,7 +128,11 @@ public sealed partial class ScanResultImporter(
         return await importer.ImportAsync(job.WallId, folder, photos, scope.Actors.BigUpdate, document.RequestedBy, ct, heldScanLock: job.CaptureId);
     }
 
-    /// <summary>The admin who started the job still administers the wall, and the wall's active model is still the job's.</summary>
+    /// <summary>
+    /// The admin who started the job still administers the wall, and the wall's active model is still the job's. A create
+    /// job's result needs the wall still without a model; taking it as the wall's first model is not built yet, so it then
+    /// fails with the result kept.
+    /// </summary>
     private static async Task EnsureStillValidAsync(BlocwerkDbContext db, Guid wallId, ScanJobDocument document, CancellationToken ct)
     {
         if (!(await WallAdminGuard.IsWallAdminAsync(db, wallId, document.RequestedBy, ct)
@@ -135,6 +142,13 @@ public sealed partial class ScanResultImporter(
         }
 
         var model = await db.WallGeometryModels.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(m => m.WallId == wallId && m.IsActive, ct);
+        if (document.IsCreate)
+        {
+            throw new UserFacingException(model is null
+                ? CreateNotYetRefusal
+                : "The wall got a 3D model since processing started; process the scan again to update it.");
+        }
+
         if (model is null || model.Id != document.ModelId || ScanJobBundle.ModelSha256(model.Json) != document.ModelSha256)
         {
             throw new UserFacingException("The wall's 3D model changed since processing started; process the scan again.");

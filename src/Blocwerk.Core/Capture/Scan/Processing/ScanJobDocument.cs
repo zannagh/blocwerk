@@ -9,25 +9,26 @@ namespace Blocwerk.Core.Capture.Scan.Processing;
 
 /// <summary>
 /// A scan job's <c>job.json</c> (schema <see cref="Schema"/>, <c>docs/scan-processing.md</c>): what to process, with which
-/// model and photos, and who asked for it (the import acts as that person).
+/// model and photos, and who asked for it (the import acts as that person). An update job names the wall's model; a create
+/// job (<see cref="IsCreate"/>, for a wall without a model) names none and carries no holds.
 /// </summary>
 /// <param name="JobId">The job.</param>
 /// <param name="ScanId">The scan (the package's <c>scanId</c>).</param>
 /// <param name="WallId">The wall.</param>
-/// <param name="ModelId">The wall's active model when the job started.</param>
-/// <param name="ModelSha256">The SHA-256 of <c>model.json</c> in the bundle.</param>
+/// <param name="ModelId">The wall's active model when the job started; null in a create job.</param>
+/// <param name="ModelSha256">The SHA-256 of <c>model.json</c> in the bundle; null in a create job.</param>
 /// <param name="Photos">The panel photos for the update.</param>
 /// <param name="RequestedBy">The admin who started it.</param>
 /// <param name="RequestedAt">When.</param>
 /// <param name="PlaceByMarkers">The scan is placed by the markers; all that runners without <c>options.placement</c> read.</param>
 /// <param name="WallMarkers">The wall's printed-markers setting.</param>
-/// <param name="Holds">The wall's holds, to place the scan by; null in a job written before they were sent.</param>
+/// <param name="Holds">The wall's holds, to place the scan by; null in a job written before they were sent, and in a create job.</param>
 public sealed record ScanJobDocument(
     Guid JobId,
     Guid ScanId,
     Guid WallId,
-    Guid ModelId,
-    string ModelSha256,
+    Guid? ModelId,
+    string? ModelSha256,
     IReadOnlyList<ScanJobPhoto> Photos,
     Guid RequestedBy,
     DateTimeOffset RequestedAt,
@@ -39,25 +40,52 @@ public sealed record ScanJobDocument(
     public const string FileName = "job.json";
     public const string ModelFile = "model.json";
 
-    public string ToJson() => new JsonObject
+    /// <summary>The <c>mode</c> of a job that makes a wall's first model from the scan.</summary>
+    public const string CreateMode = "create";
+
+    /// <summary>Whether this is a create job: it has no model to place, the runner makes the first one.</summary>
+    public bool IsCreate => ModelId is null;
+
+    /// <summary>A create job for a wall without a model: no model, no holds, no placement options.</summary>
+    public static ScanJobDocument Create(
+        Guid jobId, Guid scanId, Guid wallId, IReadOnlyList<ScanJobPhoto> photos, Guid requestedBy, DateTimeOffset requestedAt) =>
+        new(jobId, scanId, wallId, null, null, photos, requestedBy, requestedAt);
+
+    public string ToJson()
     {
-        ["schema"] = Schema,
-        ["jobId"] = JobId.ToString(),
-        ["scanId"] = ScanId.ToString(),
-        ["wallId"] = WallId.ToString(),
-        ["model"] = new JsonObject { ["id"] = ModelId.ToString(), ["file"] = ModelFile, ["sha256"] = ModelSha256 },
-        ["photos"] = new JsonArray(Photos.Select(p => (JsonNode)new JsonObject
+        var root = new JsonObject
+        {
+            ["schema"] = Schema,
+            ["jobId"] = JobId.ToString(),
+            ["scanId"] = ScanId.ToString(),
+            ["wallId"] = WallId.ToString(),
+        };
+        if (IsCreate)
+        {
+            root["mode"] = CreateMode;
+        }
+        else
+        {
+            root["model"] = new JsonObject { ["id"] = ModelId.ToString(), ["file"] = ModelFile, ["sha256"] = ModelSha256 };
+        }
+
+        root["photos"] = new JsonArray(Photos.Select(p => (JsonNode)new JsonObject
         {
             ["file"] = p.File, ["name"] = p.Name, ["col"] = p.Col, ["row"] = p.Row,
-        }).ToArray()),
-        ["requestedBy"] = RequestedBy.ToString(),
-        ["requestedAt"] = RequestedAt.ToString("O", CultureInfo.InvariantCulture),
-        ["options"] = new JsonObject
+        }).ToArray());
+        root["requestedBy"] = RequestedBy.ToString();
+        root["requestedAt"] = RequestedAt.ToString("O", CultureInfo.InvariantCulture);
+        if (!IsCreate)
         {
-            ["placement"] = ScanJobPlacement.Auto, ["wallMarkers"] = WallMarkers, ["placeByMarkers"] = PlaceByMarkers,
-        },
-        ["holds"] = Holds?.ToJson(),
-    }.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+            root["options"] = new JsonObject
+            {
+                ["placement"] = ScanJobPlacement.Auto, ["wallMarkers"] = WallMarkers, ["placeByMarkers"] = PlaceByMarkers,
+            };
+            root["holds"] = Holds?.ToJson();
+        }
+
+        return root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+    }
 
     /// <summary>Reads a <c>job.json</c> the server wrote; throws <see cref="InvalidDataException"/> when it is not one.</summary>
     public static ScanJobDocument Parse(string json)
@@ -70,15 +98,21 @@ public sealed record ScanJobDocument(
                 throw new InvalidDataException("job.json has an unknown schema.");
             }
 
-            var model = root["model"]!.AsObject();
+            var create = ReadMode(root);
+            var model = root["model"] as JsonObject;
+            if (create ? model is not null || root.ContainsKey("holds") : model is null)
+            {
+                throw new InvalidDataException(create ? "job.json of a create job names a model or holds." : "job.json has no model.");
+            }
+
             var photos = root["photos"]!.AsArray().Select(p => new ScanJobPhoto(
                 (string)p!["file"]!, (string)p["name"]!, (int)p["col"]!, (int)p["row"]!)).ToList();
             return new ScanJobDocument(
                 Guid.Parse((string)root["jobId"]!),
                 Guid.Parse((string)root["scanId"]!),
                 Guid.Parse((string)root["wallId"]!),
-                Guid.Parse((string)model["id"]!),
-                (string)model["sha256"]!,
+                model is null ? null : Guid.Parse((string)model["id"]!),
+                model is null ? null : (string)model["sha256"]!,
                 photos,
                 Guid.Parse((string)root["requestedBy"]!),
                 DateTimeOffset.Parse((string)root["requestedAt"]!, CultureInfo.InvariantCulture),
@@ -91,4 +125,12 @@ public sealed record ScanJobDocument(
             throw new InvalidDataException("job.json cannot be read.", ex);
         }
     }
+
+    /// <summary>Whether <c>mode</c> says create; absent or null is an update, any other value is refused.</summary>
+    private static bool ReadMode(JsonObject root) => root["mode"] switch
+    {
+        null => false,
+        JsonValue v when v.TryGetValue<string>(out var mode) && mode == CreateMode => true,
+        _ => throw new InvalidDataException("job.json has an unknown mode."),
+    };
 }

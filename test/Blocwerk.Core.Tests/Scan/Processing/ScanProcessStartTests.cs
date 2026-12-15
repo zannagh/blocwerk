@@ -67,13 +67,13 @@ public class ScanProcessStartTests
     }
 
     [Fact]
-    public async Task Start_IsRefused_WithoutAnActiveModel_AndWhileAnotherUpdateIsOpen()
+    public async Task Start_WithCreateOn_IsNotBlockedWithoutAnActiveModel_ButIsWhileAnotherUpdateIsOpen()
     {
         using var h = new WallTestHarness();
-        using var p = new ScanProcessScenario(h);
+        using var p = new ScanProcessScenario(h, uploads: new ScanUploadOptions { CreateEnabled = true });
         var scanId = await p.ReceivePhotoScanAsync(withModel: false);
 
-        var noModel = await Assert.ThrowsAsync<ScanUploadException>(() => p.Service.StartAsync(h.WallId, scanId, null, None));
+        var noModel = await p.Service.GetInfoAsync(h.WallId, scanId, None);
         await using (var db = h.CreateContext())
         {
             db.WallGeometryModels.Add(new WallGeometryModel { WallId = h.WallId, Json = "{}", Source = "test", IsActive = true });
@@ -84,8 +84,8 @@ public class ScanProcessStartTests
         var open = await Assert.ThrowsAsync<ScanUploadException>(() => p.Service.StartAsync(h.WallId, scanId, null, None));
         var info = await p.Service.GetInfoAsync(h.WallId, scanId, None);
 
-        Assert.Equal((ScanUploadException.Conflict, ScanUploadException.Conflict), (noModel.StatusCode, open.StatusCode));
-        Assert.Contains("no 3D model", noModel.Message);
+        Assert.Equal((false, (string?)null), (noModel.HasActiveModel, noModel.Blocked));
+        Assert.Equal(ScanUploadException.Conflict, open.StatusCode);
         Assert.Equal("Another update of this wall is open. Finish or discard it first.", open.Message);
         Assert.Equal((true, true, open.Message), (info.HasActiveModel, info.OpenUpdate, info.Blocked));
         Assert.Equal(WallCaptureStatus.Received, (await p.CaptureAsync(scanId)).Status);

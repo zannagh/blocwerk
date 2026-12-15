@@ -35,6 +35,9 @@ public sealed partial class WallScanProcessService(
     /// <summary>The scan's stage while its kept result is imported again.</summary>
     public const string ReimportStage = "Importing the kept result again";
 
+    /// <summary>Why a scan of a wall without a model is refused while <see cref="ScanUploadOptions.CreateEnabled"/> is off.</summary>
+    public const string NoModelRefusal = "The wall has no 3D model yet; scans can only update walls that have one.";
+
     private const string Action = "Processing an iPhone scan";
 
     public async Task<bool> MayProcessAsync(Guid wallId, CancellationToken ct)
@@ -63,9 +66,10 @@ public sealed partial class WallScanProcessService(
 
     /// <summary>
     /// Why processing of <paramref name="capture"/> cannot start, or null: it is not received, failed, or imported with its
-    /// update discarded (<see cref="ImportedBlockAsync"/>), the wall has no
-    /// active model, another update of the wall is open, another scan of the wall is on its way to one (only one update can
-    /// be open), or a failed scan would go back over the wall's waiting scans.
+    /// update discarded (<see cref="ImportedBlockAsync"/>), the wall has no active model (unless
+    /// <see cref="ScanUploadOptions.CreateEnabled"/> lets its scan run as a create job), another update of the wall is open,
+    /// another scan of the wall is on its way to one (only one update can be open), or a failed scan would go back over the
+    /// wall's waiting scans.
     /// </summary>
     internal async Task<string?> BlockedAsync(BlocwerkDbContext db, WallCapture capture, bool hasModel, CancellationToken ct)
     {
@@ -87,9 +91,9 @@ public sealed partial class WallScanProcessService(
             return RawGoneRefusal;
         }
 
-        if (!hasModel)
+        if (!hasModel && !(uploadOptions?.CreateEnabled ?? false))
         {
-            return "The wall has no 3D model yet; scans can only update walls that have one.";
+            return NoModelRefusal;
         }
 
         if (await HasOpenUpdateAsync(db, capture.WallId, ct))

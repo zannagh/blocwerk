@@ -36,13 +36,21 @@ The rule is `ScanRunnerRule` in the server.
 **Self-hosting with one runner for every wall** (for example one PC with a GPU): sign in as a site admin, create a runner
 under your own account (Runners page) and put its `bwr_` key only on that machine; share it with other walls (a site
 admin's action); assign it to your own walls. It then processes your walls' scans as their own runner and every other
-wall's scans as the fallback. Its runner client must advertise `process-scan`.
+wall's scans as the fallback. Its runner client must advertise `process-scan`, and `process-scan-create` as well to take
+create jobs (below).
 
 While a scan job waits with no runner that may take it online, its line says so ("none online"), the server logs
 `Scan job … waits: no runner that may process it is online` at every sweep, and after 15 minutes the scan's uploader is
 told once. This is the place where waking a sleeping runner on demand will hook in.
 
-Only walls with an active 3D model can process scans today: the job carries that model, the result is placed on it.
+A wall with an active 3D model gets an **update job**: the job carries that model, and the result is placed on it. A wall
+without one is refused ("The wall has no 3D model yet") unless the instance setting `Blocwerk:Scan:CreateEnabled` (`SCAN__CREATEENABLED`,
+default `false`) is `true`; switch it on once a runner advertises `process-scan-create` and the import takes a create job's
+result. With it on, such a wall gets a **create job** (`mode: "create"`): the job carries no model and no holds, and the runner makes the
+wall's first model from the scan. A create job is a `process-scan` job, but it is offered only to a runner that also
+advertises `process-scan-create`; a runner from before create jobs (only `process-scan`) never gets one, and still takes
+update jobs. The queue knows a create job by its empty model id. Taking a create job's result as the wall's first model is
+not built yet: its import fails with the result kept, so Retry can import it once it is.
 
 ## Scan states
 
@@ -67,7 +75,7 @@ bundle with the existing `GET /api/runners/jobs/{jobId}/bundle`. It is a small z
 
 ```
 job.json
-model.json      the wall's active 3D model (the WallGeometryDocument JSON, as stored), for --wall-model
+model.json      the wall's active 3D model (the WallGeometryDocument JSON, as stored), for --wall-model; not in a create job
 ```
 
 ### job.json
@@ -92,7 +100,8 @@ model.json      the wall's active 3D model (the WallGeometryDocument JSON, as st
 |---|---|
 | `schema` | `blocwerk-scan-job/1` |
 | `jobId`, `scanId`, `wallId` | ids (uuid strings). `scanId` is the package's `scanId` |
-| `model` | the active model at the time of the start; the result must name the same `id` and `sha256` |
+| `mode` | absent in an update job; `create` in a create job, which has no `model`, `options` or `holds` |
+| `model` | the active model at the time of the start; the result must name the same `id` and `sha256`. Absent in a create job |
 | `photos[]` | the package's panel photos chosen for the update: `file` the package name, `name` the file name without folder and extension (unique, compared without case), `col`/`row` the panel ((0, 0) the centre panel, columns right, rows down). May be empty |
 | `requestedBy` | the user id of the admin who pressed the button; the import acts as this person |
 | `options.placement` | `markers`, `holds` or `auto`; the server writes `auto`: by markers when `wallMarkers` is true and the model has sheets, by holds otherwise |
@@ -173,11 +182,11 @@ Folders (entries ending in `/`) are allowed and ignored. Anything else refuses t
 |---|---|
 | `schema` | not `blocwerk-scan-result/1` |
 | `jobId`, `scanId` | not the job's (a result uploaded by hand must name the job shown on the scan) |
-| `model.id`, `model.sha256` | not the job's model |
+| `model.id`, `model.sha256` | not the job's model. In a create job's result: `model.id` is given (the model is new and has no id yet), or `model.sha256` is not the listed hash of `place/model.json` |
 | `pipelineVersion` | missing or longer than 200 characters |
 | `files[]` | an entry of the zip (other than `result.json`, folders and the optional bundle copies) is not listed, a listed file is not in the zip, a name is listed twice, or a size or hash does not match |
 | `job.json` copy | present and not the job's (other job or scan id, or photo names other than the job's) |
-| `model.json` copy | present and its bytes are not the job's model (SHA-256 other than `model.sha256` in job.json) |
+| `model.json` copy | present and its bytes are not the job's model (SHA-256 other than `model.sha256` in job.json); in a create job's result, present at all |
 | photos | the job has photos and one of them has no `photos/<name>.jpg`, or there is no `photos/photos.json` (a job without photos needs neither) |
 
 Ids (`jobId`, `scanId`, model `id`, `poses.json`'s `scanId`) are compared as uuids, so upper and lower case are the same.
@@ -192,7 +201,8 @@ changes nothing (fix it and upload again); a runner's refused result fails the j
 1. The scan goes to Importing; the zip is unpacked to a temporary folder in the capture store.
 2. The import runs as the admin in `requestedBy`, through the same services as a hand-made update. It is refused, and
    the scan goes to Processing failed with the reason, when that person no longer administers the wall, the wall's
-   active model is not the job's model any more ("the wall's 3D model changed; process again"), or another update of
+   active model is not the job's model any more ("the wall's 3D model changed; process again"), a create job's wall got
+   a model meanwhile ("process the scan again to update it"), or another update of
    the wall is open ("finish or discard it, then retry"; the result is kept, and Retry imports it again without a new
    run).
 3. On success the scan is Imported and the wall's update review is open. Delivering the same result again changes nothing.

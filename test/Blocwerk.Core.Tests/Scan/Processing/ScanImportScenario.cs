@@ -40,7 +40,8 @@ internal sealed class ScanImportScenario : IDisposable
             new ScanPointCloud(harness.DbContextFactory, Files));
         Importer = new ScanResultImporter(harness.DbContextFactory, Files, Actors, update, NullLogger<ScanResultImporter>.Instance);
         Service = new WallScanProcessService(
-            harness.DbContextFactory, harness.CurrentUser, Files, Queue, NullLogger<WallScanProcessService>.Instance, resultImporter: Importer);
+            harness.DbContextFactory, harness.CurrentUser, Files, Queue, NullLogger<WallScanProcessService>.Instance,
+            uploadOptions: new ScanUploadOptions { CreateEnabled = true }, resultImporter: Importer);
     }
 
     public const string ModelWithFacet =

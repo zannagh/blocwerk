@@ -10,16 +10,17 @@ namespace Blocwerk.Core.Capture.Scan.Processing;
 
 /// <summary>
 /// The bundle of a scan job (<see cref="Entities.GpuJobKind.ProcessScan"/>): a small zip of <c>job.json</c> and the wall's
-/// model (<c>model.json</c>). The scan's files are not in it; the runner fetches them one by one.
+/// model (<c>model.json</c>); a create job's bundle is <c>job.json</c> alone. The scan's files are not in it; the runner
+/// fetches them one by one.
 /// </summary>
 public static class ScanJobBundle
 {
     /// <summary>The SHA-256 (lowercase hex) of the model as it goes into the bundle.</summary>
     public static string ModelSha256(string modelJson) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(modelJson)));
 
-    /// <summary>Writes the bundle into the store; returns its stored name, size and SHA-256.</summary>
+    /// <summary>Writes the bundle into the store (without <c>model.json</c> when there is no model); returns its stored name, size and SHA-256.</summary>
     public static async Task<(string Stored, long Bytes, string Sha256)> StoreAsync(
-        ICaptureFileStore files, ScanJobDocument job, string modelJson, CancellationToken ct)
+        ICaptureFileStore files, ScanJobDocument job, string? modelJson, CancellationToken ct)
     {
         var stored = await files.SaveWithAsync(
             ".zip",
@@ -27,7 +28,11 @@ public static class ScanJobBundle
             {
                 using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
                 Write(zip, ScanJobDocument.FileName, job.ToJson());
-                Write(zip, ScanJobDocument.ModelFile, modelJson);
+                if (modelJson is not null)
+                {
+                    Write(zip, ScanJobDocument.ModelFile, modelJson);
+                }
+
                 return Task.CompletedTask;
             },
             ct);

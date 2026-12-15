@@ -39,8 +39,16 @@ public static class RunnerCapabilities
     /// </summary>
     public const string ProcessScan = "process-scan";
 
+    /// <summary>
+    /// Also takes scan jobs in create mode (a wall without a 3D model: the runner makes its first model from the scan). Not a
+    /// kind of its own: a create job is a <see cref="ProcessScan"/> job, offered only to a runner that names both, so a runner
+    /// from before create jobs never gets one.
+    /// </summary>
+    public const string ProcessScanCreate = "process-scan-create";
+
     /// <summary>The names a hello may list: the 3D kinds and the recognition kinds (runner protocol 1.2).</summary>
-    private static readonly string[] Known = [Splat, Textures, DetectHolds, RegisterPanels, SplatPrepare, SplatFinish, ProcessScan, .. RecognitionKinds.All];
+    private static readonly string[] Known =
+        [Splat, Textures, DetectHolds, RegisterPanels, SplatPrepare, SplatFinish, ProcessScan, ProcessScanCreate, .. RecognitionKinds.All];
 
     /// <summary>
     /// The stored form of a hello's list: known names only (with <paramref name="recognitionOnly"/>, as for the instance
@@ -70,6 +78,19 @@ public static class RunnerCapabilities
         GpuJobKind.ProcessScan => Has(stored, ProcessScan),
         _ => stored is null || Has(stored, Splat),
     };
+
+    /// <summary>
+    /// Whether a runner with this stored list may claim <paramref name="job"/>: its kind, and for a scan create job
+    /// (<see cref="IsScanCreate"/>) also <see cref="ProcessScanCreate"/>.
+    /// </summary>
+    public static bool AllowsJob(string? stored, GpuJob job) =>
+        Allows(stored, job.Kind) && (!IsScanCreate(job) || Has(stored, ProcessScanCreate));
+
+    /// <summary>
+    /// Whether <paramref name="job"/> is a scan job in create mode: it has no model to place (<see cref="GpuJob.GeometryModelId"/>
+    /// is empty, as for a job without a model elsewhere).
+    /// </summary>
+    public static bool IsScanCreate(GpuJob job) => job.Kind == GpuJobKind.ProcessScan && job.GeometryModelId == Guid.Empty;
 
     /// <summary>Whether the stored list names <paramref name="capability"/>.</summary>
     public static bool Has(string? stored, string capability) =>

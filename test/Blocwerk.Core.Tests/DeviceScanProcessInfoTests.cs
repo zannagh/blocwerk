@@ -40,14 +40,14 @@ public sealed class DeviceScanProcessInfoTests
     }
 
     [Fact]
-    public async Task AWallAdmin_AndASiteAdminWhoIsNoMember_ReadIt_AndSeeWhyItIsBlocked()
+    public async Task AWallAdmin_AndASiteAdminWhoIsNoMember_ReadIt_AndAWallWithoutAModelIsNotBlockedWithCreateOn()
     {
         using var h = new WallTestHarness();
-        using var p = new ScanProcessScenario(h);
+        using var p = new ScanProcessScenario(h, uploads: new Blocwerk.Core.Capture.Scan.ScanUploadOptions { CreateEnabled = true });
         var scanId = await p.ReceivePhotoScanAsync(withModel: false);
 
         h.ActingUser = await h.AddMemberAsync("admin@test", WallRole.Admin);
-        Assert.Contains("no 3D model", Info(await Controller(p).GetScanProcess(h.WallId, scanId, p.Service, default)).Blocked);
+        Assert.Null(Info(await Controller(p).GetScanProcess(h.WallId, scanId, p.Service, default)).Blocked);
         h.ActingUser = await OutsiderAsync(h, IdentityRole.Admin);
         Assert.False(Info(await Controller(p).GetScanProcess(h.WallId, scanId, p.Service, default)).HasActiveModel);
     }

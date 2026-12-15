@@ -23,8 +23,8 @@ internal static class ScanJobSeed
         [Depth] = [137, 80, 78, 71, 1, 2, 3],
     };
 
-    /// <summary>Seeds the scan and queues its job on <paramref name="wallId"/>.</summary>
-    public static async Task<GpuJob> AddAsync(RunnerFixture f, Guid wallId)
+    /// <summary>Seeds the scan and queues its job on <paramref name="wallId"/> (with <paramref name="create"/>, a create job: no model).</summary>
+    public static async Task<GpuJob> AddAsync(RunnerFixture f, Guid wallId, bool create = false)
     {
         f.Clock.Advance(TimeSpan.FromSeconds(1));
         var scanId = Guid.NewGuid();
@@ -60,7 +60,7 @@ internal static class ScanJobSeed
         return await f.Queue.EnqueueAsync(
             new GpuJob
             {
-                WallId = wallId, CaptureId = scanId, GeometryModelId = Guid.NewGuid(), Kind = GpuJobKind.ProcessScan, Quality = SplatQuality.Draft,
+                WallId = wallId, CaptureId = scanId, GeometryModelId = create ? Guid.Empty : Guid.NewGuid(), Kind = GpuJobKind.ProcessScan, Quality = SplatQuality.Draft,
                 BundlePath = bundle, BundleBytes = 3, BundleSha256 = Sha([1, 2, 3]), PreparedPath = bundle,
             },
             CancellationToken.None);
