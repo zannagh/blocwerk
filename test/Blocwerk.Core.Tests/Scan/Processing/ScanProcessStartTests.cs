@@ -67,10 +67,10 @@ public class ScanProcessStartTests
     }
 
     [Fact]
-    public async Task Start_IsNotBlockedWithoutAnActiveModel_ButIsWhileAnotherUpdateIsOpen()
+    public async Task Start_WithCreateOn_IsNotBlockedWithoutAnActiveModel_ButIsWhileAnotherUpdateIsOpen()
     {
         using var h = new WallTestHarness();
-        using var p = new ScanProcessScenario(h);
+        using var p = new ScanProcessScenario(h, uploads: new ScanUploadOptions { CreateEnabled = true });
         var scanId = await p.ReceivePhotoScanAsync(withModel: false);
 
         var noModel = await p.Service.GetInfoAsync(h.WallId, scanId, None);

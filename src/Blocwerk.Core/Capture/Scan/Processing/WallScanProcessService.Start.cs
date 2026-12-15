@@ -43,7 +43,7 @@ public sealed partial class WallScanProcessService
     {
         var (capture, manifest) = await LoadAsync(db, wallId, scanId, ct);
         var model = await db.WallGeometryModels.AsNoTracking().FirstOrDefaultAsync(m => m.WallId == wallId && m.IsActive, ct);
-        if (await BlockedAsync(db, capture, ct) is { } reason)
+        if (await BlockedAsync(db, capture, model is not null, ct) is { } reason)
         {
             throw new ScanUploadException(ScanUploadException.Conflict, reason);
         }

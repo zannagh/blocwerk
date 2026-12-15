@@ -3,6 +3,7 @@
 
 using System.IO.Compression;
 using System.Text.Json.Nodes;
+using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Entities;
 
@@ -20,7 +21,7 @@ public class ScanCreateJobTests
     public async Task Start_OnAWallWithoutAModel_QueuesACreateJob_WhoseBundleIsJobJsonAlone()
     {
         using var h = new WallTestHarness();
-        using var p = new ScanProcessScenario(h);
+        using var p = new ScanProcessScenario(h, uploads: new ScanUploadOptions { CreateEnabled = true });
         var scanId = await p.ReceivePhotoScanAsync(withModel: false);
 
         var jobId = await p.Service.StartAsync(h.WallId, scanId, null, None);
@@ -39,6 +40,39 @@ public class ScanCreateJobTests
         Assert.Equal([new ScanJobPhoto(ScanPhotoPackage.Placed, "p01", 1, -2)], document.Photos);
         Assert.Equal(WallCaptureStatus.ProcessingQueued, (await p.CaptureAsync(scanId)).Status);
     }
+
+    [Fact]
+    public async Task Start_OnAWallWithoutAModel_IsRefusedWhileCreateIsOff_AndNothingIsQueued()
+    {
+        using var h = new WallTestHarness();
+        using var p = new ScanProcessScenario(h);
+        var scanId = await p.ReceivePhotoScanAsync(withModel: false);
+
+        var refused = await Assert.ThrowsAsync<ScanUploadException>(() => p.Service.StartAsync(h.WallId, scanId, null, None));
+        var info = await p.Service.GetInfoAsync(h.WallId, scanId, None);
+
+        Assert.Equal(ScanUploadException.Conflict, refused.StatusCode);
+        Assert.Equal(WallScanProcessService.NoModelRefusal, refused.Message);
+        Assert.Contains("no 3D model", refused.Message);
+        Assert.Equal((false, WallScanProcessService.NoModelRefusal), (info.HasActiveModel, info.Blocked));
+        Assert.Equal(WallCaptureStatus.Received, (await p.CaptureAsync(scanId)).Status);
+        await using var db = h.CreateContext();
+        Assert.Empty(db.GpuJobs);
+    }
+
+    [Fact]
+    public void CreateEnabled_IsOffByDefault_AndOnlyATrueSettingSwitchesItOn()
+    {
+        Assert.False(new ScanUploadOptions().CreateEnabled);
+        Assert.False(ScanUploadOptions.Bind(Config(null)).CreateEnabled);
+        Assert.False(ScanUploadOptions.Bind(Config("yes")).CreateEnabled);
+        Assert.True(ScanUploadOptions.Bind(Config("true")).CreateEnabled);
+    }
+
+    private static Microsoft.Extensions.Configuration.IConfiguration Config(string? value) =>
+        new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+            .AddInMemoryCollection(value is null ? [] : [new KeyValuePair<string, string?>("Blocwerk:Scan:CreateEnabled", value)])
+            .Build();
 
     [Fact]
     public async Task Start_OnAWallWithAModel_StillQueuesAnUpdateJob()
@@ -74,6 +108,7 @@ public class ScanCreateJobTests
     [InlineData("unknown-mode", "unknown mode")]
     [InlineData("create-with-model", "names a model or holds")]
     [InlineData("create-with-holds", "names a model or holds")]
+    [InlineData("create-with-null-holds", "names a model or holds")]
     [InlineData("update-without-model", "has no model")]
     public void AJobJsonThatBreaksTheModeRules_IsRefused(string spoil, string reason)
     {
@@ -85,6 +120,7 @@ public class ScanCreateJobTests
             case "unknown-mode": json["mode"] = "rebuild"; break;
             case "create-with-model": json["model"] = model; break;
             case "create-with-holds": json["holds"] = new JsonObject { ["generation"] = 1, ["items"] = new JsonArray() }; break;
+            case "create-with-null-holds": json["holds"] = null; break;
             default: json.Remove("mode"); break;
         }
 

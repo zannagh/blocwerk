@@ -51,6 +51,14 @@ public sealed class ScanUploadOptions
     /// </summary>
     public long MinFreeDiskBytes { get; init; } = 10L * 1024 * 1024 * 1024;
 
+    /// <summary>
+    /// Whether a scan of a wall without a 3D model may be processed, as a create job that makes the wall's first model. Setting
+    /// <c>Blocwerk:Scan:CreateEnabled</c> / <c>SCAN__CREATEENABLED</c> (<c>true</c>); default false: such a scan is refused
+    /// ("The wall has no 3D model yet"). Switch it on once a runner advertises <c>process-scan-create</c> and the import takes a
+    /// create job's result.
+    /// </summary>
+    public bool CreateEnabled { get; init; }
+
     /// <summary>The defaults, with each limit read from configuration when set.</summary>
     public static ScanUploadOptions Bind(IConfiguration? configuration)
     {
@@ -63,6 +71,7 @@ public sealed class ScanUploadOptions
             MaxBytesPerUser = ReadInt(configuration, "MaxGbPerUser", 1, 10_000) is { } gb ? gb * 1024L * 1024 * 1024 : defaults.MaxBytesPerUser,
             UserWindow = ReadInt(configuration, "UserWindowDays", 1, 365) is { } days ? TimeSpan.FromDays(days) : defaults.UserWindow,
             MinFreeDiskBytes = ReadMinFreeDiskGb(configuration) is { } free ? free * 1024L * 1024 * 1024 : defaults.MinFreeDiskBytes,
+            CreateEnabled = bool.TryParse(Read(configuration, "CreateEnabled"), out var create) && create,
         };
     }
 

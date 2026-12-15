@@ -44,7 +44,9 @@ While a scan job waits with no runner that may take it online, its line says so 
 told once. This is the place where waking a sleeping runner on demand will hook in.
 
 A wall with an active 3D model gets an **update job**: the job carries that model, and the result is placed on it. A wall
-without one gets a **create job** (`mode: "create"`): the job carries no model and no holds, and the runner makes the
+without one is refused ("The wall has no 3D model yet") unless the instance setting `Blocwerk:Scan:CreateEnabled` (`SCAN__CREATEENABLED`,
+default `false`) is `true`; switch it on once a runner advertises `process-scan-create` and the import takes a create job's
+result. With it on, such a wall gets a **create job** (`mode: "create"`): the job carries no model and no holds, and the runner makes the
 wall's first model from the scan. A create job is a `process-scan` job, but it is offered only to a runner that also
 advertises `process-scan-create`; a runner from before create jobs (only `process-scan`) never gets one, and still takes
 update jobs. The queue knows a create job by its empty model id. Taking a create job's result as the wall's first model is

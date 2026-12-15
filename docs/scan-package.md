@@ -68,6 +68,7 @@ kept. The scan's wall is the URL's; a manifest without `wallId` is stored withou
 | `UserWindowDays` / `SCAN__USERWINDOWDAYS` | 30 | 1–365 |
 | `MaxWaitingPerWall` / `SCAN__MAXWAITINGPERWALL` | 3 | 1–100 |
 | `MinFreeDiskGb` / `SCAN__MINFREEDISKGB` | 10 (GiB) | 0 or more; anything else stops the start |
+| `CreateEnabled` / `SCAN__CREATEENABLED` | false | `true` lets a wall without a 3D model process a scan as a create job (see [scan processing](scan-processing.md)); anything else keeps refusing it |
 
 ## Hosting
 

@@ -100,7 +100,7 @@ public sealed record ScanJobDocument(
 
             var create = ReadMode(root);
             var model = root["model"] as JsonObject;
-            if (create ? model is not null || root["holds"] is not null : model is null)
+            if (create ? model is not null || root.ContainsKey("holds") : model is null)
             {
                 throw new InvalidDataException(create ? "job.json of a create job names a model or holds." : "job.json has no model.");
             }

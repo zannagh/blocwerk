@@ -40,10 +40,10 @@ public sealed class DeviceScanProcessInfoTests
     }
 
     [Fact]
-    public async Task AWallAdmin_AndASiteAdminWhoIsNoMember_ReadIt_AndAWallWithoutAModelIsNotBlocked()
+    public async Task AWallAdmin_AndASiteAdminWhoIsNoMember_ReadIt_AndAWallWithoutAModelIsNotBlockedWithCreateOn()
     {
         using var h = new WallTestHarness();
-        using var p = new ScanProcessScenario(h);
+        using var p = new ScanProcessScenario(h, uploads: new Blocwerk.Core.Capture.Scan.ScanUploadOptions { CreateEnabled = true });
         var scanId = await p.ReceivePhotoScanAsync(withModel: false);
 
         h.ActingUser = await h.AddMemberAsync("admin@test", WallRole.Admin);
