@@ -10,9 +10,11 @@ on:
       - staging
   workflow_dispatch:
 
+# A new push to a PR cancels its older run. Runs on main, staging and releases are never cancelled: each one may push an
+# image or a prerelease. (A run waiting behind a running one is still replaced by a newer one, as GitHub queues one.)
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
