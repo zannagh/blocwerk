@@ -66,7 +66,8 @@ public sealed partial class WallCaptureProcessor
 
     /// <summary>
     /// Makes <paramref name="row"/> the model's view (the old one and its files go), unless <paramref name="guard"/> (run
-    /// under the lock) says no: then the row's files are deleted and false returned. They are deleted too when the swap throws.
+    /// under the lock) says no: then the row's files are deleted and false returned. They are deleted too when the swap throws
+    /// before the commit is attempted; once it is, they stay (the row may be live, and an orphan is swept later).
     /// </summary>
     private async Task<bool> SwapViewAsync(WallGeometrySplat row, Func<Task<bool>>? guard, CancellationToken ct)
     {
@@ -79,12 +80,13 @@ public sealed partial class WallCaptureProcessor
                 return false;
             }
 
+            var committing = false;
             List<string> replaced;
             try
             {
-                replaced = await ReplaceViewRowAsync(row, ct);
+                replaced = await ReplaceViewRowAsync(row, () => committing = true, ct);
             }
-            catch
+            catch when (!committing)
             {
                 // Nothing names the new files: without this they stay until the orphan sweep.
                 DeleteNewViewFiles(row);
@@ -119,8 +121,9 @@ public sealed partial class WallCaptureProcessor
     /// Puts <paramref name="row"/> in place of the model's view rows in one transaction that holds the model's wall row
     /// (PostgreSQL), so a demo copy that has read the old rows commits its own first and keeps their files named. Returns
     /// the old files no row names, for deleting after the commit; the new files were written before.
+    /// <paramref name="committing"/> runs right before the commit is attempted.
     /// </summary>
-    private async Task<List<string>> ReplaceViewRowAsync(WallGeometrySplat row, CancellationToken ct)
+    private async Task<List<string>> ReplaceViewRowAsync(WallGeometrySplat row, Action committing, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -133,6 +136,7 @@ public sealed partial class WallCaptureProcessor
         db.WallGeometrySplats.Add(row);
         await db.SaveChangesAsync(ct);
         var shared = await Corrections.SharedCaptureFiles.ReferencedAsync(db, ct);
+        committing();
         await transaction.CommitAsync(ct);
         return [.. old.SelectMany(SplatLodLadder.Files).OfType<string>().Where(f => !shared.Contains(f))];
     }
