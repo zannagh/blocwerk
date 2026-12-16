@@ -29,8 +29,8 @@ public sealed partial class ScanResultImporter(
     public const string ImportingStage = "Preparing the update";
     public const string ImportedStage = "Update ready for review";
 
-    /// <summary>Why a create job's result is not imported yet: making the wall's first model from it comes later.</summary>
-    public const string CreateNotYetRefusal = "Making a wall's first 3D model from a scan's result is not available on this server yet.";
+    /// <summary>The scan's stage while the 3D model it made waits for a person to confirm it.</summary>
+    public const string ProposedStage = "3D model ready to confirm";
 
     private readonly ScanJobFiles jobFiles = new(files);
 
@@ -87,12 +87,17 @@ public sealed partial class ScanResultImporter(
         try
         {
             var refreshId = await RunImportAsync(db, job, stored, folder, actingUserId, ct);
+            if (refreshId is null)
+            {
+                return await ProposedAsync(db, capture, job);
+            }
+
             capture.Status = WallCaptureStatus.Imported;
             capture.Stage = ImportedStage;
             job.InstalledAt = DateTimeOffset.UtcNow;
             job.Error = null;
             await db.SaveChangesAsync(CancellationToken.None);
-            jobFiles.RecordRun(capture.Id, job.Id, refreshId);
+            jobFiles.RecordRun(capture.Id, job.Id, refreshId.Value);
             logger.LogInformation("Scan {ScanId}: result of job {JobId} imported, update run {RefreshId}", capture.Id, job.Id, refreshId);
             return new ScanImportOutcome(capture.Id, job.Id, capture.Status, capture.Stage, refreshId);
         }
@@ -109,7 +114,8 @@ public sealed partial class ScanResultImporter(
         }
     }
 
-    private async Task<Guid> RunImportAsync(BlocwerkDbContext db, GpuJob job, string stored, string folder, Guid? actingUserId, CancellationToken ct)
+    /// <summary>The update run the result opened, or null when it proposed the wall's first model instead.</summary>
+    private async Task<Guid?> RunImportAsync(BlocwerkDbContext db, GpuJob job, string stored, string folder, Guid? actingUserId, CancellationToken ct)
     {
         var document = jobFiles.Read(job);
         if (actingUserId is { } acting && acting != document.RequestedBy)
@@ -118,9 +124,15 @@ public sealed partial class ScanResultImporter(
             jobFiles.Keep(document);
         }
 
-        await EnsureStillValidAsync(db, job.WallId, document, ct);
+        var propose = await EnsureStillValidAsync(db, job, document, ct);
         var path = files.ResolvePhysicalPath(stored) is { } p && File.Exists(p) ? p : throw new InvalidDataException("The result file is gone.");
         await ScanResultUnpacker.UnpackAsync(path, folder, document, ct);
+        if (propose)
+        {
+            await ProposeAsync(db, job, folder, document.RequestedBy, ct);
+            return null;
+        }
+
         var photos = document.Photos.ToDictionary(p => p.Name, p => (p.Col, p.Row), StringComparer.Ordinal);
         await using var scope = await actors.CreateAsync(document.RequestedBy, ct);
         // This import holds the scan's lock for its whole run (the stuck-import sweep reads it); the cloud store must not take
@@ -130,11 +142,12 @@ public sealed partial class ScanResultImporter(
 
     /// <summary>
     /// The admin who started the job still administers the wall, and the wall's active model is still the job's. A create
-    /// job's result needs the wall still without a model; taking it as the wall's first model is not built yet, so it then
-    /// fails with the result kept.
+    /// job's result is proposed as the wall's first model while the wall has none (true), and imported as an update once a
+    /// person confirmed that proposal (its model is then the active one).
     /// </summary>
-    private static async Task EnsureStillValidAsync(BlocwerkDbContext db, Guid wallId, ScanJobDocument document, CancellationToken ct)
+    private static async Task<bool> EnsureStillValidAsync(BlocwerkDbContext db, GpuJob job, ScanJobDocument document, CancellationToken ct)
     {
+        var wallId = job.WallId;
         if (!(await WallAdminGuard.IsWallAdminAsync(db, wallId, document.RequestedBy, ct)
               || await AppAdminGuard.IsAppAdminAsync(db, document.RequestedBy, ct)))
         {
@@ -144,14 +157,18 @@ public sealed partial class ScanResultImporter(
         var model = await db.WallGeometryModels.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(m => m.WallId == wallId && m.IsActive, ct);
         if (document.IsCreate)
         {
-            throw new UserFacingException(model is null
-                ? CreateNotYetRefusal
-                : "The wall got a 3D model since processing started; process the scan again to update it.");
+            return model is null
+                ? await EnsureNoOtherProposalAsync(db, job, ct)
+                : model.Source == ProposalSource(job.Id)
+                    ? false
+                    : throw new UserFacingException(GotAModelRefusal);
         }
 
         if (model is null || model.Id != document.ModelId || ScanJobBundle.ModelSha256(model.Json) != document.ModelSha256)
         {
             throw new UserFacingException("The wall's 3D model changed since processing started; process the scan again.");
         }
+
+        return false;
     }
 }

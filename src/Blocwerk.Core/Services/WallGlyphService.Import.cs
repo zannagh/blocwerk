@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Capture.Corrections;
+using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Feed;
@@ -111,6 +112,11 @@ public partial class WallGlyphService
             if (await CaptureRedoMarks.AnyOnWallAsync(db, wallId))
             {
                 throw new UserFacingException(CaptureRedoMarks.BusyMessage + " Activate this model once that is done.");
+            }
+
+            if (await ScanResultImporter.IsPendingProposalAsync(db, model))
+            {
+                throw new UserFacingException("This model is a scan's proposal; confirm the scan's proposed model to use it.");
             }
 
             WallGeometryDocument document;

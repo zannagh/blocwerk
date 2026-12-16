@@ -65,4 +65,10 @@ public enum WallCaptureStatus
 
     /// <summary>Processing or the import failed; the stage says why. The scan (and a checked result) is kept for a retry.</summary>
     ProcessingFailed = 16,
+
+    /// <summary>
+    /// A scan of a wall without a 3D model made one, stored as the wall's proposed model (inactive). A person confirms it
+    /// (it becomes active and the scan's update is prepared) or discards it (the scan fails, its result kept for a retry).
+    /// </summary>
+    ModelProposed = 17,
 }

@@ -49,8 +49,8 @@ default `false`) is `true`; switch it on once a runner advertises `process-scan-
 result. With it on, such a wall gets a **create job** (`mode: "create"`): the job carries no model and no holds, and the runner makes the
 wall's first model from the scan. A create job is a `process-scan` job, but it is offered only to a runner that also
 advertises `process-scan-create`; a runner from before create jobs (only `process-scan`) never gets one, and still takes
-update jobs. The queue knows a create job by its empty model id. Taking a create job's result as the wall's first model is
-not built yet: its import fails with the result kept, so Retry can import it once it is.
+update jobs. The queue knows a create job by its empty model id. A create job's result becomes the wall's **proposed**
+model, which a person confirms before anything else is imported (below, "A wall's first model from a scan").
 
 ## Scan states
 
@@ -64,9 +64,11 @@ Stored on the scan's capture (`WallCaptureStatus`), with a line of text in its `
 | 14 | Importing | A result was accepted; the update is being prepared |
 | 15 | Imported | The update review is open on the wall (`/walls/{wallId}/update`) |
 | 16 | Processing failed | `Stage` says why; the scan (and a result that passed the check) is kept; Retry starts again |
+| 17 | Model proposed | A create job's model waits as the wall's proposed model, for a person to look at |
 
-Received, queued, processing and importing scans count against the wall's limit of waiting scans
-(`MaxWaitingPerWall`); imported and failed ones do not.
+Received, queued, processing and importing scans, and a scan whose proposed model waits, count against the wall's limit
+of waiting scans (`MaxWaitingPerWall`); imported and failed ones do not. While a proposal waits, no other scan of the wall
+starts processing.
 
 ## The job bundle (server to runner)
 
@@ -206,6 +208,21 @@ changes nothing (fix it and upload again); a runner's refused result fails the j
    the wall is open ("finish or discard it, then retry"; the result is kept, and Retry imports it again without a new
    run).
 3. On success the scan is Imported and the wall's update review is open. Delivering the same result again changes nothing.
+
+### A wall's first model from a scan
+
+A create job's result on a wall that still has no active model is not imported as an update. Its `place/model.json`
+(the listed entry `model.sha256` names; also accepted as an exported row `{"Json": "…"}`) is checked: a usable wall
+geometry by the same validator as an upload, `world.frameSource` `features`, no markers, and a well-formed scan report
+(`quality.scan`: `unsure` pieces each with a facet whose id is new, and `edges` naming a kept facet, two-number ends, a
+`kind` of `fold`, `plainSurface`, `depthJump` or `coverageEnd`, and `sure`). A model that fails is refused like any bad
+result (the result is dropped). Otherwise it is stored as an inactive model with `Source` `scan job <jobId>`, and the scan
+goes to Model proposed. The result stays with the job.
+
+A person then looks at the proposal; reading, confirming and discarding it come with the app's routes.
+
+A create result whose wall got a model meanwhile is refused with the result kept, and so is one that arrives while
+another scan's proposal waits.
 
 Imports run one at a time on the whole installation: a single background worker takes the delivered results in turn
 (`ScanResultImportWorker`), each in its own scope. A second delivered scan waits in Importing until the first is done;

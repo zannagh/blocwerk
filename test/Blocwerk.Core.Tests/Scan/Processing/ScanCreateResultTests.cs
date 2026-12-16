@@ -3,15 +3,13 @@
 
 using System.Text;
 using Blocwerk.Core.Capture.Scan.Processing;
-using Blocwerk.Core.Entities;
-using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Scan.Processing;
 
 /// <summary>
 /// A create job's result: it names no model id, and its <c>model.sha256</c> is the listed hash of the model it made
-/// (<c>place/model.json</c>). An update job's result still names the job's model. Taking a create result as the wall's
-/// first model is not built yet: its import fails with the result kept.
+/// (<c>place/model.json</c>). An update job's result still names the job's model. What becomes of a create result is in
+/// <see cref="ScanCreateProposalTests"/>.
 /// </summary>
 public sealed class ScanCreateResultTests : IDisposable
 {
@@ -73,34 +71,6 @@ public sealed class ScanCreateResultTests : IDisposable
         var refused = await Assert.ThrowsAsync<InvalidDataException>(() => ScanResultUnpacker.UnpackAsync(zip.Write(Zip()), Out(), update, None));
 
         Assert.StartsWith("result.json names another 3D model than the job", refused.Message);
-    }
-
-    [Fact]
-    public async Task ACreateResultsImport_FailsWithTheResultKept_AndIsRefusedOnceTheWallHasAModel()
-    {
-        using var h = new WallTestHarness();
-        using var s = await ScanImportScenario.CreateAsync(h, start: false);
-        await SetModelActiveAsync(h, s.Wall.ModelId, false);
-        var jobId = await s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, None);
-        var job = new ScanJobFiles(s.Files).Read(await s.JobAsync());
-        Assert.True(job.IsCreate);
-
-        var zip = ScanResultZip.Pipeline(job);
-        var outcome = await s.Service.UploadResultAsync(
-            s.Wall.WallId, s.ScanId, File.OpenRead(zip.Write(Path.Combine(dir, "upload.zip"))), None);
-        await SetModelActiveAsync(h, s.Wall.ModelId, true);
-        var again = await s.Importer.ImportAsync(jobId, None, h.Owner.Id);
-
-        Assert.Equal(WallCaptureStatus.ProcessingFailed, outcome.Status);
-        Assert.Contains(ScanResultImporter.CreateNotYetRefusal, outcome.Stage);
-        Assert.NotNull((await s.JobAsync()).ResultPath);
-        Assert.Contains("The wall got a 3D model since processing started", again.Stage);
-    }
-
-    private static async Task SetModelActiveAsync(WallTestHarness h, Guid modelId, bool active)
-    {
-        await using var db = h.CreateContext();
-        await db.WallGeometryModels.IgnoreQueryFilters().Where(m => m.Id == modelId).ExecuteUpdateAsync(x => x.SetProperty(m => m.IsActive, active));
     }
 
     private string Zip() => Path.Combine(dir, $"{Guid.NewGuid():N}.zip");

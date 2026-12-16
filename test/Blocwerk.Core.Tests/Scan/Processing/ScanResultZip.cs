@@ -26,7 +26,7 @@ internal sealed class ScanResultZip(ScanJobDocument job)
     public Func<JsonObject, JsonObject> Result { get; set; } = r => r;
 
     /// <summary>What a create job's result carries as the model it made (<see cref="ScanResultChecks.CreatedModelFile"/>).</summary>
-    public static readonly byte[] CreatedModel = Encoding.UTF8.GetBytes("{\"segments\":[],\"world\":{\"frameSource\":\"features\"}}");
+    public static readonly byte[] CreatedModel = Encoding.UTF8.GetBytes(ScanCreatedModelSample.Json);
 
     /// <summary>
     /// The pipeline output the importer reads for the job's photos (camera, ortho frame, poses); for a create job also the
@@ -87,7 +87,7 @@ internal sealed class ScanResultZip(ScanJobDocument job)
             ["jobId"] = job.JobId.ToString().ToUpperInvariant(),
             ["scanId"] = job.ScanId.ToString().ToUpperInvariant(),
             ["model"] = job.IsCreate
-                ? new JsonObject { ["sha256"] = Sha(CreatedModel) }
+                ? new JsonObject { ["sha256"] = Sha(Files.GetValueOrDefault(ScanResultChecks.CreatedModelFile, CreatedModel)) }
                 : new JsonObject { ["id"] = job.ModelId.ToString(), ["sha256"] = job.ModelSha256 },
             ["pipelineVersion"] = "scan-process test",
             ["files"] = new JsonArray(listed.ToArray()),
