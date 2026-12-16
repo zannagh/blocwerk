@@ -1,0 +1,101 @@
+@* The deployment's own 3D runner: read-only (configuration manages it; RUNNERS__DEPLOYMENT__*), and, on a wall's runner
+   panel, the wall admin's switch that keeps it away from the wall. Hiding the switch is cosmetic: the settings update
+   re-checks wall admin against the database. *@
+@using Blocwerk.Core.Runners
+@using Blocwerk.Core.Services
+@inject GpuJobQueue Queue
+@inject IWallService WallService
+@inject Blocwerk.Web.State.WallCacheState Cache
+@inject ILogger<DeploymentRunnerCard> Logger
+
+@if (state is not null)
+{
+    <div class="gpu-runner-row deployment-runner-row">
+        <span class="gpu-runner-name">@state.Name</span>
+        <span class="hint">@StateLabel(state) · this server's own runner, set up by its operator (not editable here)</span>
+    </div>
+}
+
+@if (WallId is not null && loaded)
+{
+    <p class="hint">
+        @if (state is null)
+        {
+            <text>This server has no runner of its own right now. If its operator adds one, it trains this wall's 3D
+            jobs (photo-real views and scans) whenever none of this wall's own or approved runners can, unless you
+            turn that off here.</text>
+        }
+        else
+        {
+            <text>This server's own runner trains this wall's 3D jobs (photo-real views and scans) whenever none of
+            this wall's own or approved runners can take them. This wall's capture photos and scans then go to that
+            machine, which the server's operator runs.</text>
+        }
+    </p>
+
+    @if (message is not null)
+    {
+        <div class="wall-kiosk-pair-ok" role="status">@message</div>
+    }
+
+    <label class="checkbox-label">
+        <input type="checkbox" checked="@optedOut" disabled="@busy" @onchange="e => SetAsync(e.Value is true)" />
+        Never use this server's own runner for this wall
+    </label>
+}
+
+@code {
+    /// <summary>The wall whose switch is shown (a wall admin's runner panel), or null for the read-only row alone.</summary>
+    [Parameter]
+    public Guid? WallId { get; set; }
+
+    private DeploymentRunnerState? state;
+    private bool optedOut;
+    private bool loaded;
+    private bool busy;
+    private string? message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        state = await Queue.DeploymentRunnerStateAsync(CancellationToken.None);
+        if (WallId is { } wallId)
+        {
+            // A wall the caller cannot read shows no switch rather than a wrong one.
+            optedOut = (await Cache.GetWallAsync(wallId))?.DeploymentRunnerOptOut ?? false;
+            loaded = true;
+        }
+    }
+
+    private static string StateLabel(DeploymentRunnerState runner) =>
+        !runner.Online ? "offline" : runner.Paused ? "paused" : runner.Busy ? "online, busy" : "online, idle";
+
+    private async Task SetAsync(bool optOut)
+    {
+        if (busy || WallId is not { } wallId)
+        {
+            return;
+        }
+
+        busy = true;
+        message = null;
+        try
+        {
+            await WallService.UpdateSettingsAsync(wallId, new WallSettingsUpdate(DeploymentRunnerOptOut: optOut));
+            optedOut = optOut;
+            message = optOut
+                ? "Saved: this server's own runner no longer takes this wall's 3D jobs. A job it is running now goes back to the queue."
+                : "Saved: this server's own runner may take this wall's 3D jobs when no other runner can.";
+        }
+        catch (Exception ex)
+        {
+            // Leave the box showing the state that actually holds, not the change that failed.
+            optedOut = !optOut;
+            Logger.LogError(ex, "Could not change the deployment runner setting for wall {WallId}.", wallId);
+            message = "Could not change this setting. Nothing was saved. Please try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
