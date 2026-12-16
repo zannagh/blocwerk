@@ -65,6 +65,12 @@ public interface IProgressionService
     /// Members with no data appear with a null grade and zero score/volume. Ordered by score descending.
     /// </summary>
     Task<IReadOnlyList<WallLeaderboardEntry>> GetWallLeaderboardAsync(Guid wallId);
+
+    /// <summary>
+    /// The demo wall's leaderboard for any reader, share link included: its made-up climbers, as the members' board is
+    /// scored. Empty for any wall that is not the demo.
+    /// </summary>
+    Task<IReadOnlyList<WallLeaderboardEntry>> GetDemoLeaderboardAsync(Guid wallId, CancellationToken ct);
 }
 
 public record UserProgression(

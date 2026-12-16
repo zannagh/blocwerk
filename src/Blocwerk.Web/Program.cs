@@ -474,6 +474,9 @@ public static class Program
         // The working-data documents beside them (/api/walls/{w}/d/view3d/{sha}, design §6.5); same posture.
         app.MapWallDocuments();
 
+        // The demo wall's 3D view and leaderboard for a share link (/api/walls/{w}/view3d, /leaderboard); the demo only.
+        app.MapShareWallReads();
+
         // Their manifest per wall and the device's cache partition (design §6.4, §6.6).
         app.MapAssetManifest();
 

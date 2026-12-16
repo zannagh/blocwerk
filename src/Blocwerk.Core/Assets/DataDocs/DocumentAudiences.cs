@@ -26,12 +26,15 @@ public static class DocumentAudiences
     /// True for the wall's members and setters only: the wall page's list rows carry the rating (and the detail page the
     /// ascent history) only for a member (<c>BoulderFeedbackService.GetBoulderListAsync</c>); its anonymous branch, which
     /// a share-link viewer takes signed in or not and a resting kiosk takes too, shows no rating and no sends. The kiosk
-    /// class is every identity on the tablet, so it gets none even acting as a member, as with drafts.
+    /// class is every identity on the tablet, so it gets none even acting as a member, as with drafts. The one widening
+    /// is the demo wall (<paramref name="demoWall"/>): it has no members, and its ticks and ratings are the made-up
+    /// climbers', so a share link reads its counts and stars there (and on no other wall); a kiosk still gets none.
     /// </summary>
-    public static bool SeesStats(DocumentAudience audience) => audience is DocumentAudience.Setters or DocumentAudience.Members;
+    public static bool SeesStats(DocumentAudience audience, bool demoWall = false) =>
+        audience is DocumentAudience.Setters or DocumentAudience.Members || (demoWall && audience is DocumentAudience.Outsider);
 
     /// <summary>
-    /// True for the same classes as <see cref="SeesStats"/>: the reader's own ticks and favourites
+    /// True for the members and setters only, as <see cref="SeesStats"/> on any wall: the reader's own ticks and favourites
     /// (<c>/api/me/walls/{w}/mine</c>), which the wall page shows only on its member branch. A share link and a kiosk
     /// tablet never get them, signed in or acting as a member.
     /// </summary>

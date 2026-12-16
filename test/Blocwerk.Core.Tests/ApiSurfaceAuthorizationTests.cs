@@ -47,6 +47,8 @@ public class ApiSurfaceAuthorizationTests
         ManifestEndpoints.ManifestRoute,
         FeedEndpoints.WallChangesRoute,
         FeedEndpoints.StreamRoute,
+        ShareWallReadEndpoints.View3DRoute,
+        ShareWallReadEndpoints.LeaderboardRoute,
     ];
 
     [Fact]
@@ -454,6 +456,9 @@ public class ApiSurfaceAuthorizationTests
 
         // The working-data documents beside them (/d/{kind}/{sha}) and the data documents' index (/docs).
         app.MapWallDocuments();
+
+        // The demo wall's 3D view and leaderboard for a share link.
+        app.MapShareWallReads();
 
         // Their manifest sits under /api/walls too; the partition route under /api/me, outside the prefixes.
         app.MapAssetManifest();
