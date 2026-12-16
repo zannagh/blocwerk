@@ -58,7 +58,8 @@ public sealed partial class GpuJobQueue(
 
     /// <summary>
     /// The runner a bearer key names, or null (unknown, malformed, revoked, or its owner deleted, the Ghost or locked
-    /// out). A key not shaped like a <c>bwr_</c> key can only name the instance runner. Stamps last-seen.
+    /// out). A key not shaped like a <c>bwr_</c> key can only name the instance or the deployment runner, and only such a key
+    /// names the deployment runner. Stamps last-seen.
     /// </summary>
     public async Task<GpuRunner?> AuthenticateAsync(string? token, CancellationToken ct)
     {
@@ -71,7 +72,7 @@ public sealed partial class GpuJobQueue(
         var hash = GpuRunnerTokens.Hash(token!);
         await using var db = dbContextFactory.CreateDbContext();
         var runner = await db.GpuRunners.FirstOrDefaultAsync(r => r.KeyHash == hash, ct);
-        if (runner is null || (instanceKey && runner.Scope != RunnerScope.Instance)
+        if (runner is null || (instanceKey ? runner.Scope == RunnerScope.Owned : runner.Scope == RunnerScope.Deployment)
             || !GpuRunnerTokens.HashEquals(runner.KeyHash, hash) || runner.RevokedAt is not null
             || !await ActiveRunners(db).AnyAsync(r => r.Id == runner.Id, ct))
         {

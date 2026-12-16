@@ -58,6 +58,10 @@ public static class CaptureServices
         services.AddSingleton<Recognition.RecognitionQueue>();
         services.AddHostedService<Recognition.RecognitionSweepWorker>();
         services.AddSingleton<Recognition.RecognitionModelCatalog>();
+
+        // The deployment's own 3D runner, before the instance runner (see DeploymentRunnerRegistration).
+        services.AddSingleton(sp => Runners.DeploymentRunnerOptions.Bind(sp.GetService<IConfiguration>()));
+        services.AddHostedService<Runners.DeploymentRunnerRegistration>();
         services.AddHostedService<Recognition.InstanceRunnerRegistration>();
         services.AddSingleton<Runners.RunnerClaimDispatcher>();
 
