@@ -134,5 +134,5 @@ public class GpuRunnerServiceTests
     }
 
     private static GpuRunnerService Service(WallTestHarness h, RunnerFixture f, IKioskContext? kiosk = null) =>
-        new(h.DbContextFactory, h.CurrentUser, f.Queue, NullLogger<GpuRunnerService>.Instance, kiosk);
+        new(h.DbContextFactory, h.CurrentUser, f.Queue, f.NewRecognitionQueue(), NullLogger<GpuRunnerService>.Instance, kiosk);
 }

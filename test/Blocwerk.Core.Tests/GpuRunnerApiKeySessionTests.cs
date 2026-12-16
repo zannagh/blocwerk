@@ -74,6 +74,6 @@ public class GpuRunnerApiKeySessionTests
     {
         var session = Substitute.For<IApiKeySessionContext>();
         session.IsApiKeySession.Returns(keySession);
-        return new(h.DbContextFactory, h.CurrentUser, f.Queue, NullLogger<GpuRunnerService>.Instance, apiKeySession: session);
+        return new(h.DbContextFactory, h.CurrentUser, f.Queue, f.NewRecognitionQueue(), NullLogger<GpuRunnerService>.Instance, apiKeySession: session);
     }
 }

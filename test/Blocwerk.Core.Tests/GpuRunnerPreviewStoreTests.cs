@@ -22,7 +22,7 @@ public class GpuRunnerPreviewStoreTests
                 "CREATE TRIGGER refuse_view BEFORE INSERT ON WallGeometrySplats BEGIN SELECT RAISE(ABORT, 'refused'); END");
         }
 
-        Assert.Equal(RunnerJobOutcome.Ok, await f.PreviewAsync(8000));
+        Assert.Equal(RunnerJobOutcome.Ok, await f.PreviewAsync(10000));
         await Assert.ThrowsAnyAsync<DbUpdateException>(f.InstallPreviewAsync);
 
         Assert.NotEmpty(before);
@@ -35,8 +35,8 @@ public class GpuRunnerPreviewStoreTests
         using var h = new WallTestHarness();
         using var f = await RunnerCaptureFlow.StartAsync(h);
         var (root, before) = await InstallFirstViewAsync(f);
-        Assert.Equal(RunnerJobOutcome.Ok, await f.PreviewAsync(8000));
-        h.RootContextFactory.Interceptors = [new RefuseCommitInterceptor()];
+        Assert.Equal(RunnerJobOutcome.Ok, await f.PreviewAsync(10000));
+        ((TestRootDbContextFactory)h.RootContextFactory).Interceptors = [new RefuseCommitInterceptor()];
 
         await Assert.ThrowsAsync<IOException>(f.InstallPreviewAsync);
 
