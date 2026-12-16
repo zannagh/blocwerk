@@ -156,6 +156,7 @@ public static class CoreServices
         builder.Services.AddSingleton<KioskAnonymousSettingThrottle>();
         builder.Services.AddScoped<IBoulderService, BoulderService>();
         builder.Services.AddScoped<Demo.DemoWallCopy>();
+        builder.Services.AddScoped<Demo.IDemoAdminService, Demo.DemoAdminService>();
         builder.Services.AddScoped<IWallStyleService, WallStyleService>();
         builder.Services.AddScoped<IWallHoldTypeService, WallHoldTypeService>();
         builder.Services.AddScoped<Services.HoldProducts.IHoldProductService, Services.HoldProducts.HoldProductService>();

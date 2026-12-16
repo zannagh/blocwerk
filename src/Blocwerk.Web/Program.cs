@@ -504,6 +504,9 @@ public static class Program
         // Wall Training's photo upload and previews (see WallTrainingEndpoints).
         app.MapWallTraining();
 
+        // The app admin's demo routes: make, refresh and look over a demo wall (see DemoAdminEndpoints).
+        app.MapDemoAdmin();
+
         // A capture draft's optional walk-along video (photo-real view only), streamed to disk.
         app.MapCaptureVideoUpload();
 
