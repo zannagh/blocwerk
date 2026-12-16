@@ -44,16 +44,19 @@ While a scan job waits with no runner that may take it online, its line says so 
 told once.
 
 **Waking the scan computer (optional, off by default).** With `RUNNERS__WAKE__ENABLED=true` and `RUNNERS__WAKE__URL` set
-(token in `RUNNERS__WAKE__TOKEN`, from a secret), a waiting scan job that no runner online may take, whose wall's own
-runners cannot take it either, makes the server post one wake for the installation (not per job) to that URL:
+(token in `RUNNERS__WAKE__TOKEN`, from a secret; the URL must be https unless `RUNNERS__WAKE__ALLOWHTTP=true`, else waking
+stays off and the server logs why), a waiting scan job that no runner online may take, whose wall's own
+runners cannot take it either, and while no installation runner is online at all, makes the server post one wake for the installation (not per job) to that URL:
 `{ "action": "wake", "instance", "requestId", "reason": "process-scan", "jobs" }` with a bearer token. A 2xx accepts it;
 a network error or 5xx is tried again after 30 s and 2 min (`RETRIES`, default 3 tries, `TIMEOUTSECONDS` 10 each); a
 4xx is not. Only an installation runner seen within the last 30 days is woken. The job's line says "Starting the scan
 computer…"; if no runner calls within `BOOTMINUTES` (10), the wake failed: a cool-down of `COOLDOWNMINUTES` (30), the
-line "The scan computer did not start; trying again in … minutes.", one push to the uploader, a warning in the log, and
+line "The scan computer did not start; trying again in … minutes.", one push to the uploader of each scan that waited
+through it, a warning in the log, and
 from the second failure in a row a warning for site admins on the runner overview. Once a wake this server made brought
 a runner up and it has had nothing queued, claimed or running for `IDLEMINUTES` (10), the server posts
-`{ "action": "release", "requestId" }`; it never releases a computer that was on already or a wake it did not store.
+`{ "action": "release", "instance", "requestId" }` (a release that must be tried again is dropped once the runner has work
+again); "nothing" counts every job and recognition job an installation runner may take or holds. It never releases a computer that was on already or a wake it did not store.
 The receiver decides about power. `KINDS` (default `process-scan`) lists the waking job kinds; only scan jobs wake so far.
 
 A wall with an active 3D model gets an **update job**: the job carries that model, and the result is placed on it. A wall

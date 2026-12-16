@@ -9,8 +9,9 @@ namespace Blocwerk.Core.Runners;
 /// <summary>
 /// Waking the installation's scan computer on demand, from <c>Blocwerk:Runners:Wake:*</c> or <c>RUNNERS__WAKE__*</c>
 /// (<c>ENABLED</c>, <c>URL</c>, <c>TOKEN</c>, <c>TIMEOUTSECONDS</c>, <c>RETRIES</c>, <c>BOOTMINUTES</c>, <c>IDLEMINUTES</c>,
-/// <c>COOLDOWNMINUTES</c>, <c>KINDS</c>). Off by default: then nothing is woken or released. The token comes from a secret,
-/// never from a values file.
+/// <c>COOLDOWNMINUTES</c>, <c>KINDS</c>, <c>ALLOWHTTP</c>). Off by default: then nothing is woken or released. The token comes
+/// from a secret, never from a values file. The URL must be https unless <c>ALLOWHTTP</c> is true (a hook inside a private
+/// network); any other URL is refused and waking stays off.
 /// </summary>
 public sealed class RunnerWakeOptions
 {
@@ -44,8 +45,17 @@ public sealed class RunnerWakeOptions
     /// <summary>The job kinds that wake (wire names, as <see cref="RunnerCapabilities.KindName"/>).</summary>
     public IReadOnlyList<string> Kinds { get; init; } = [RunnerCapabilities.ProcessScan];
 
-    /// <summary>Whether waking is on and has a hook to call.</summary>
-    public bool Active => Enabled && Url is not null;
+    /// <summary>Whether a plain http hook is allowed (the token then travels unencrypted).</summary>
+    public bool AllowHttp { get; init; }
+
+    /// <summary>Why the configured URL is refused while waking is enabled, or null.</summary>
+    public string? ConfigurationError => !Enabled ? null
+        : Url is null ? "RUNNERS__WAKE__URL is missing or not an absolute http(s) URL"
+        : Url.Scheme == Uri.UriSchemeHttp && !AllowHttp ? "RUNNERS__WAKE__URL is plain http; use https or set RUNNERS__WAKE__ALLOWHTTP=true"
+        : null;
+
+    /// <summary>Whether waking is on and has a usable hook to call.</summary>
+    public bool Active => Enabled && Url is not null && ConfigurationError is null;
 
     /// <summary>The delay before try <paramref name="next"/> (1-based; the first goes at once).</summary>
     public static TimeSpan DelayBefore(int next) =>
@@ -54,6 +64,9 @@ public sealed class RunnerWakeOptions
     /// <summary>Whether a queued job of <paramref name="kind"/> wakes the scan computer.</summary>
     public bool Wakes(Entities.GpuJobKind kind) => Active && Kinds.Contains(RunnerCapabilities.KindName(kind));
 
+    /// <summary>Reads the options from <paramref name="configuration"/>, else from the <c>RUNNERS__WAKE__*</c> environment; out-of-range values keep the defaults.</summary>
+    /// <param name="configuration">The app configuration, or null.</param>
+    /// <returns>The options.</returns>
     public static RunnerWakeOptions Bind(IConfiguration? configuration)
     {
         var d = new RunnerWakeOptions();
@@ -61,6 +74,7 @@ public sealed class RunnerWakeOptions
         return new RunnerWakeOptions
         {
             Enabled = bool.TryParse(Read(configuration, "Enabled"), out var enabled) && enabled,
+            AllowHttp = bool.TryParse(Read(configuration, "AllowHttp"), out var allowHttp) && allowHttp,
             Url = Uri.TryCreate(Read(configuration, "Url"), UriKind.Absolute, out var url) && url.Scheme is "http" or "https" ? url : null,
             Token = Read(configuration, "Token") is { Length: > 0 } token ? token : null,
             Timeout = Int(configuration, "TimeoutSeconds", 1, 300) is { } secs ? TimeSpan.FromSeconds(secs) : d.Timeout,

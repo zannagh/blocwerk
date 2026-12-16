@@ -9,7 +9,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Runners;
 
-/// <summary>DI registration of the scan computer's wake: the hook when <c>RUNNERS__WAKE__ENABLED</c> is on with a URL, else nothing.</summary>
+/// <summary>
+/// DI registration of the scan computer's wake: the hook when <c>RUNNERS__WAKE__ENABLED</c> is on with a usable URL, else
+/// <see cref="NoRunnerWaker"/> (a refused URL is logged as an error).
+/// </summary>
 public static class RunnerWakeServices
 {
     public static void Register(IServiceCollection services)
@@ -19,18 +22,27 @@ public static class RunnerWakeServices
         services.AddSingleton<IRunnerWaker>(sp =>
         {
             var options = sp.GetRequiredService<RunnerWakeOptions>();
+            if (options.ConfigurationError is { } error)
+            {
+                sp.GetRequiredService<ILogger<HttpRunnerWaker>>().LogError("Waking the scan computer is off: {Error}", error);
+            }
+
             if (!options.Active)
             {
                 return new NoRunnerWaker();
             }
 
             var hook = new RunnerWakeHook(
-                sp.GetRequiredService<IHttpClientFactory>().CreateClient(RunnerWakeHook.HttpClientName),
+                sp.GetRequiredService<IHttpClientFactory>(),
                 options,
                 sp.GetRequiredService<BlocwerkSettings>().Server.Url,
                 sp.GetRequiredService<ILogger<RunnerWakeHook>>());
             return new HttpRunnerWaker(
-                sp.GetRequiredService<RootDbContextFactory>(), options, hook, sp.GetRequiredService<ILogger<HttpRunnerWaker>>());
+                sp.GetRequiredService<RootDbContextFactory>(),
+                options,
+                hook,
+                sp.GetRequiredService<ILogger<HttpRunnerWaker>>(),
+                sp.GetService<TimeProvider>());
         });
     }
 }

@@ -11,7 +11,7 @@ namespace Blocwerk.Core.Runners;
 /// Posts one wake or release call to the configured hook (<see cref="RunnerWakeOptions.Url"/>) with the bearer token, and
 /// says how it went. Never throws for the hook's sake: an unreachable hook is a <see cref="RunnerWakeCallResult.Retry"/>.
 /// </summary>
-public sealed class RunnerWakeHook(HttpClient http, RunnerWakeOptions options, string instance, ILogger<RunnerWakeHook> logger)
+public sealed class RunnerWakeHook(IHttpClientFactory clients, RunnerWakeOptions options, string instance, ILogger<RunnerWakeHook> logger)
 {
     /// <summary>The name of the hook's <see cref="HttpClient"/>.</summary>
     public const string HttpClientName = "runner-wake";
@@ -20,7 +20,10 @@ public sealed class RunnerWakeHook(HttpClient http, RunnerWakeOptions options, s
     public Task<RunnerWakeCallResult> WakeAsync(Guid requestId, string reason, int jobs, CancellationToken ct) =>
         PostAsync(new Dictionary<string, object> { ["action"] = "wake", ["instance"] = instance, ["requestId"] = requestId, ["reason"] = reason, ["jobs"] = jobs }, ct);
 
-    /// <summary>Tells the hook that this server no longer needs the scan computer it woke for <paramref name="requestId"/>.</summary>
+    /// <summary>
+    /// Tells the hook that this server no longer needs the scan computer it woke for <paramref name="requestId"/>. The body
+    /// names the instance as the wake does, so a hook serving several servers knows whose release it is.
+    /// </summary>
     public Task<RunnerWakeCallResult> ReleaseAsync(Guid requestId, CancellationToken ct) =>
         PostAsync(new Dictionary<string, object> { ["action"] = "release", ["instance"] = instance, ["requestId"] = requestId }, ct);
 
@@ -34,6 +37,9 @@ public sealed class RunnerWakeHook(HttpClient http, RunnerWakeOptions options, s
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
 
+        // A client per call; each try has its own timeout (above), so the client's own is off.
+        var http = clients.CreateClient(HttpClientName);
+        http.Timeout = Timeout.InfiniteTimeSpan;
         try
         {
             using var response = await http.SendAsync(request, timeout.Token);
