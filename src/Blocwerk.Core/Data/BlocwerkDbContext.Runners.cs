@@ -22,6 +22,9 @@ public partial class BlocwerkDbContext
 
     public DbSet<GpuRunnerFailure> GpuRunnerFailures => Set<GpuRunnerFailure>();
 
+    /// <summary>The wake of the installation's scan computer (one row, <see cref="RunnerWakeState.SingletonId"/>).</summary>
+    public DbSet<RunnerWakeState> RunnerWakeStates => Set<RunnerWakeState>();
+
     /// <remarks>
     /// Satellites hang off their principals with <c>WithMany()</c> (repo convention). Deleting a
     /// wall cascades its runner assignments and jobs; deleting a runner cascades its assignments and
