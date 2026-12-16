@@ -1,7 +1,8 @@
 // The wall editor's pull directions on a crowded wall (Pam's Busy wall): a press on a hold's centre dot and a drag set
 // its direction, with a thin arrow following the pointer, and leave the chosen hold as it was; while a hold is chosen a
 // tap anywhere, on another hold too, aims it and never chooses that other hold; Escape lets go. Real finger input
-// (Chromium's protocol) drags, taps right after and pinches. BW_SHOT_DIR=<dir> also writes the screenshots of the wall
+// (Chromium's protocol) drags, taps right after and pinches; a short finger drag is not also a tap, and a swipe off
+// the dots still scrolls the page. BW_SHOT_DIR=<dir> also writes the screenshots of the wall
 // (the default view, the Pull tool, the missing-information overlay) for a before/after comparison.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 
@@ -221,4 +222,50 @@ test('a real finger drags a direction, a quick tap after it lands, and a second 
     await page.waitForTimeout(300);
     await expect(page.locator('.batch-save')).toContainText('(1)');
     await page.locator('.batch-discard').click();
+});
+
+test('a short finger drag is not also a tap on the dragged hold', async ({ page, world, browserName }) => {
+    test.skip(browserName !== 'chromium', 'real touch input needs the Chromium protocol');
+    await openEditor(page, world);
+    await pickPull(page);
+    const touch = await fingers(page);
+    await touch.tap(await centre(dot(page, 3)));
+    await expect(chosenDot(page, 3)).toHaveCount(1);
+
+    // Just past the 12 px a direction needs, still inside the browser's tap slop: the browser also sends a click on
+    // hold 5, which would aim hold 3 at it. Only hold 5's direction is written, and hold 3 stays chosen.
+    await touch.drag(await centre(dot(page, 5)), 13, 0, 2);
+    await touch.detach();
+    await expect(page.locator('.batch-save')).toContainText('(1)');
+    await page.waitForTimeout(600);
+    await expect(page.locator('.batch-save')).toContainText('(1)');
+    await expect(chosenDot(page, 3)).toHaveCount(1);
+    await page.locator('.batch-discard').click();
+});
+
+test('a finger swipe that starts off the dots is left to the browser to scroll', async ({ page, world, browserName }) => {
+    test.skip(browserName !== 'chromium', 'real touch input needs the Chromium protocol');
+    await openEditor(page, world);
+    await pickPull(page);
+    const box = await page.locator('.editing .photo-viewport').boundingBox();
+
+    // Every touchmove as the page left it: cancelled or not, and whether the browser still let it be cancelled (it
+    // stops once it scrolls). The editor fits the window here, so there is nothing for the scroll to move.
+    await page.evaluate(() => {
+        window.__moves = [];
+        window.addEventListener('touchmove', e => {
+            window.__moves.push({ prevented: e.defaultPrevented, cancelable: e.cancelable });
+        });
+    });
+
+    // The photo's left edge, left of every hold, low on the screen: a swipe up from there.
+    const from = { x: box.x + (box.width * 0.015), y: Math.min(box.y + box.height - 10, 880) };
+    const touch = await fingers(page);
+    await touch.drag(from, 0, -200, 10);
+    await touch.detach();
+    const moves = await page.evaluate(() => window.__moves);
+    expect(moves.length).toBeGreaterThan(0);
+    expect(moves.filter(m => m.prevented)).toEqual([]);
+    expect(moves.some(m => !m.cancelable)).toBe(true);
+    await expect(page.locator('.batch-save')).toHaveCount(0);
 });
