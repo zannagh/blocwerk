@@ -156,6 +156,8 @@ public sealed class HoldPullMarksTests
         Assert.Contains("class=\"hold-missing-mark\"", calm);
         Assert.Contains("class=\"hold-missing-mark strong\"", strong);
         Assert.Contains("pointer-events=\"none\"", calm);
+        Assert.Contains("role=\"img\" aria-label=\"No colour set\"", calm);
+        Assert.Contains("aria-label=\"Missing information\"", strong);
 
         // On the circle's upper left: 50 - 2·√½.
         Assert.Contains("cx=\"48.59\"", calm);

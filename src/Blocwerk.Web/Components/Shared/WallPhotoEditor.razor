@@ -222,7 +222,7 @@
                colour, amber while the missing-information overlay is on and looks for this hold. Never a ring around
                the hold: on a crowded wall those hid the holds around them. Layered over whatever the current tool
                draws with pointer-events off, so the hold stays tappable and editable in place. *@
-            @if (!_showUsage && (HoldCompleteness.IsIncomplete(hold, _incompleteCriteria) || HoldCompleteness.MissingColor(hold)))
+            @if (HoldCompleteness.IsIncomplete(hold, _incompleteCriteria) || HoldCompleteness.MissingColor(hold))
             {
                 var markShape = hold.ShapePoints.AsDocumentRing();
                 <HoldMissingMark HoldId="hold.Id" X="hold.X" Y="hold.Y" Radius="r / 100" Foot="isFoot && markShape is null" Shape="markShape"

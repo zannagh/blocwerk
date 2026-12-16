@@ -4,7 +4,7 @@
    left. Calm (a hollow light ring) for a hold without a colour; amber (Strong) while the missing-information overlay is
    on and the hold is one it looks for. It replaces the loud pink outline and the big ring with a "?" badge, which on a
    crowded wall hid the holds around them. Sized by HoldBadgeGeometry, so it keeps its size on screen; pointer-events
-   off, so the hold under it stays tappable. *@
+   off, so the hold under it stays tappable (and so no tooltip: it is named for assistive technology instead). *@
 
 @{
     var (ux, uy) = (-Math.Sqrt(0.5), -Math.Sqrt(0.5));
@@ -13,9 +13,7 @@
 }
 <circle class="hold-missing-mark@(Strong ? " strong" : string.Empty)" data-hold="@HoldId"
         cx="@HoldShapeMarkup.F((X * 100) + (ux * reach))" cy="@HoldShapeMarkup.F((Y * 100) + (uy * reach))" r="@HoldShapeMarkup.F(r)"
-        pointer-events="none">
-    <title>@(Strong ? "Missing information" : "No colour set")</title>
-</circle>
+        pointer-events="none" role="img" aria-label="@(Strong ? "Missing information" : "No colour set")" />
 
 @code {
     /// <summary>The hold, rendered as data-hold so a hold drag carries the mark along.</summary>
