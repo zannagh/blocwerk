@@ -10,7 +10,8 @@
  * Mouse, pen and finger alike. A claimed press stops at the dot (preventDefault: no compatibility mouse events, so no
  * mouse pan or long-press lens), and the viewport's touch recogniser (viewport-gestures.js) asks ownsTouch() and stands
  * down; the dots take touch-action: none (components.css), so the browser does not scroll either. A second finger
- * cancels the drag and becomes the usual pinch. The click that ends a drag is swallowed.
+ * cancels the drag and becomes the usual pinch. The click that ends a mouse or pen drag is swallowed, and only inside
+ * the drag's svg: a finger drag ends without one, so the next tap (on Done, say) must go through.
  *
  * A mouse or pen over a hold that has a direction shows its arrow: the editor renders it hidden ([data-pull-for]) and
  * this marks the hovered one .is-hover.
@@ -28,7 +29,8 @@ window.wallPullDrag = (function () {
     const editors = new Map();
     let drag = null;
     let hover = null;
-    let swallowClickUntil = 0;
+    /** After a mouse or pen drag, the click that ends it: { svg, until }. */
+    let swallow = null;
 
     function dotOf(target) {
         return target && target.closest ? target.closest('[data-pull-dot]') : null;
@@ -189,7 +191,10 @@ window.wallPullDrag = (function () {
             return;
         }
 
-        swallowClickUntil = performance.now() + 500;
+        if (e.pointerType !== 'touch') {
+            swallow = { svg: d.svg, until: performance.now() + 500 };
+        }
+
         const pointer = { x: e.clientX, y: e.clientY };
         if (!window.bwPullGeometry.pullFromDrag(d.centre, pointer)) {
             return;
@@ -201,8 +206,9 @@ window.wallPullDrag = (function () {
     }
 
     function onClick(e) {
-        if (swallowClickUntil && performance.now() < swallowClickUntil) {
-            swallowClickUntil = 0;
+        const s = swallow;
+        swallow = null;
+        if (s && performance.now() < s.until && s.svg.contains(e.target)) {
             e.stopPropagation();
             e.preventDefault();
         }
