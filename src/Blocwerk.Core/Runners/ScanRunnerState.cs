@@ -12,6 +12,9 @@ public enum ScanRunnerState
     /// <summary>An able, unpaused runner of the wall or the installation was seen in the online window.</summary>
     Online,
 
+    /// <summary>Able runners are online but each is busy with another job; the scan starts when one is done.</summary>
+    Busy,
+
     /// <summary>
     /// None is online, but the scan computer will be switched on for the job. Never returned yet: waking a runner on demand
     /// does not exist (see <c>GpuJobQueue.ScanRunnerAvailabilityAsync</c> for the place it lights up).

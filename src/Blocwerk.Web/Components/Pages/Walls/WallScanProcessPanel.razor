@@ -36,7 +36,7 @@
         {
             <p class="field-hint" role="status"><strong>@_info.Blocked</strong></p>
         }
-        @if (_info.Runner.Message is { } runnerNotice)
+        @if (_info.Blocked is null && _info.Runner.Message is { } runnerNotice)
         {
             <p class="field-hint wall-scan-runner" role="status" data-runner-state="@_info.Runner.State">@runnerNotice</p>
         }

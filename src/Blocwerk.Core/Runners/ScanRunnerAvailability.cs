@@ -24,11 +24,17 @@ public sealed record ScanRunnerAvailability(ScanRunnerState State, ScanRunnerNon
     /// <summary>Told when no runner can make a wall's first 3D model.</summary>
     public const string NoCreateRunnerText = "No scan computer can make a wall's first 3D model yet. The scan waits in the queue until one can.";
 
+    /// <summary>Told when every able scan computer that is online has another job.</summary>
+    public const string BusyText = "The scan computer is busy with another job. Your scan starts when it is done.";
+
     /// <summary>Told when the scan computer is off and will be switched on for the job.</summary>
     public const string WillWakeText = "The scan computer is off. It will be switched on; processing usually starts within a few minutes.";
 
     /// <summary>A runner is online: nothing to tell.</summary>
     public static ScanRunnerAvailability Online(DateTimeOffset? lastSeenAt) => new(ScanRunnerState.Online, null, null, lastSeenAt);
+
+    /// <summary>Every able runner online is busy with another job.</summary>
+    public static ScanRunnerAvailability Busy(DateTimeOffset? lastSeenAt) => new(ScanRunnerState.Busy, null, BusyText, lastSeenAt);
 
     /// <summary>No runner can take the scan now.</summary>
     public static ScanRunnerAvailability None(ScanRunnerNoneReason reason, DateTimeOffset? lastSeenAt) => new(
@@ -47,7 +53,7 @@ public sealed record ScanRunnerAvailability(ScanRunnerState State, ScanRunnerNon
 
     /// <summary>
     /// The state for the runners of a wall's scans (its own and the installation's): <see cref="ScanRunnerState.Online"/>
-    /// when an able, unpaused one was seen since <paramref name="onlineSince"/>; else <see cref="ScanRunnerState.None"/>,
+    /// when an able, unpaused, idle one was seen since <paramref name="onlineSince"/>; <see cref="ScanRunnerState.Busy"/> when those are all busy; else <see cref="ScanRunnerState.None"/>,
     /// because the online ones are paused, because for a create scan none can make a first model, or because none is online.
     /// </summary>
     internal static ScanRunnerAvailability Evaluate(IReadOnlyCollection<ScanRunnerFacts> runners, bool isCreate, DateTimeOffset onlineSince)
@@ -56,9 +62,15 @@ public sealed record ScanRunnerAvailability(ScanRunnerState State, ScanRunnerNon
                                       && (!isCreate || RunnerCapabilities.Has(r.Capabilities, RunnerCapabilities.ProcessScanCreate))).ToList();
         var lastSeen = able.Max(r => r.LastSeenAt);
         var online = able.Where(r => r.LastSeenAt >= onlineSince).ToList();
-        if (online.Any(r => !r.Paused))
+        var unpaused = online.Where(r => !r.Paused).ToList();
+        if (unpaused.Any(r => !r.Busy))
         {
             return Online(lastSeen);
+        }
+
+        if (unpaused.Count > 0)
+        {
+            return Busy(lastSeen);
         }
 
         if (online.Count > 0)

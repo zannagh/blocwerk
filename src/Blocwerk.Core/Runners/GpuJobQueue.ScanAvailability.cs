@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Runners;
@@ -27,7 +28,12 @@ public sealed partial class GpuJobQueue
     private async Task<List<ScanRunnerFacts>> ScanRunnerFactsAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
         var own = Assignments(db).Where(rw => rw.WallId == wallId).Select(rw => rw.Runner);
-        return await own.Union(InstallationRunners(db))
-            .Select(r => new ScanRunnerFacts(r.Id, r.Capabilities, r.Paused == true, r.LastSeenAt)).ToListAsync(ct);
+        var facts = await own.Union(InstallationRunners(db))
+            .Select(r => new ScanRunnerFacts(r.Id, r.Capabilities, r.Paused == true, r.LastSeenAt, false)).ToListAsync(ct);
+        var ids = facts.Select(f => f.Id).ToList();
+        var busy = await db.GpuJobs
+            .Where(j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && j.ClaimedByRunnerId != null && ids.Contains(j.ClaimedByRunnerId.Value))
+            .Select(j => j.ClaimedByRunnerId!.Value).Distinct().ToListAsync(ct);
+        return facts.Select(f => busy.Contains(f.Id) ? f with { Busy = true } : f).ToList();
     }
 }

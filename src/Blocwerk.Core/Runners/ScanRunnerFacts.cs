@@ -8,4 +8,5 @@ namespace Blocwerk.Core.Runners;
 /// <param name="Capabilities">Its stored capability list.</param>
 /// <param name="Paused">Its owner paused it.</param>
 /// <param name="LastSeenAt">When it last called, or null.</param>
-internal sealed record ScanRunnerFacts(Guid Id, string? Capabilities, bool Paused, DateTimeOffset? LastSeenAt);
+/// <param name="Busy">It holds another job now (claimed or running).</param>
+internal sealed record ScanRunnerFacts(Guid Id, string? Capabilities, bool Paused, DateTimeOffset? LastSeenAt, bool Busy = false);

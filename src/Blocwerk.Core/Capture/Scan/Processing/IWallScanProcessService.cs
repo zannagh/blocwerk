@@ -29,6 +29,12 @@ public interface IWallScanProcessService
     /// </summary>
     Task<Guid> StartAsync(Guid wallId, Guid scanId, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct);
 
+    /// <summary>
+    /// As <see cref="StartAsync"/>, with the runner notice for the job it queued (null when nothing was queued or the notice
+    /// could not be read: the start itself never fails for it).
+    /// </summary>
+    Task<ScanStartOutcome> StartWithRunnerAsync(Guid wallId, Guid scanId, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct);
+
     /// <summary>The path of the scan's current job bundle and the job's id, to run the pipeline by hand.</summary>
     Task<(string Path, Guid JobId)> JobBundleAsync(Guid wallId, Guid scanId, CancellationToken ct);
 

@@ -133,6 +133,46 @@ public class ScanRunnerAvailabilityTests
         Assert.Equal("waiting for a 3D runner (1 online)", await StageAsync(h, job.Id));
     }
 
+    [Fact]
+    public async Task AnAbleRunnerOnline_ThatHoldsAnotherJob_IsBusy_AndTheSweepsLineSaysTheSame()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerFixture.CreateAsync(h);
+        var (runner, _) = await f.AddRunnerAsync("own", walls: h.WallId);
+        await ScanJobSeed.CanProcessScansAsync(h, runner);
+        var splat = await f.AddJobAsync(h.WallId);
+        Assert.Equal(splat.Id, (await f.Queue.TryClaimAsync(runner, null, None))?.Id);
+        var job = await ScanJobSeed.AddAsync(f, h.WallId);
+
+        var answer = await AskAsync(f, create: false);
+        await f.Queue.SweepAsync(None);
+
+        Assert.Equal((ScanRunnerState.Busy, ScanRunnerAvailability.BusyText), (answer.State, answer.Message));
+        Assert.Equal("The scan computer is busy with another job. Your scan starts when it is done.", await StageAsync(h, job.Id));
+    }
+
+    [Theory]
+    [InlineData(false, true, ScanRunnerAvailability.PausedText)]
+    [InlineData(true, false, ScanRunnerAvailability.NoCreateRunnerText)]
+    public async Task ThePausedAndNoCreateRunnerLines_OfTheSweep_AreTheSameWordsAsTheNotice(bool create, bool paused, string text)
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerFixture.CreateAsync(h);
+        var (runner, _) = await f.AddRunnerAsync("own", walls: h.WallId);
+        await ScanJobSeed.CanProcessScansAsync(h, runner);
+        if (paused)
+        {
+            await using var db = h.CreateContext();
+            await db.GpuRunners.Where(r => r.Id == runner.Id).ExecuteUpdateAsync(s => s.SetProperty(r => r.Paused, true));
+        }
+
+        var job = await ScanJobSeed.AddAsync(f, h.WallId, create);
+        await f.Queue.SweepAsync(None);
+
+        Assert.Equal(text, (await AskAsync(f, create)).Message);
+        Assert.Equal(text, await StageAsync(h, job.Id));
+    }
+
     private static async Task<ScanRunnerAvailability> AskAsync(RunnerFixture f, bool create)
     {
         await using var db = f.Harness.CreateContext();
