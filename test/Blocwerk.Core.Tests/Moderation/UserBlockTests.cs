@@ -6,6 +6,7 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Moderation;
 
@@ -122,8 +123,35 @@ public sealed class UserBlockTests
         Assert.Contains(h.Owner.Id, await PushNotificationService.BoulderTargetRecipientsAsync(db, s.BoulderId, s.WallAdmin.Id));
     }
 
-    private static UserBlockService Blocks(WallTestHarness h) =>
-        new(new SessionUserContextFactory(h), h.CurrentUser, ModerationScenario.Reports(h), NullLogger<UserBlockService>.Instance);
+    [Fact]
+    public async Task BlockingSeveralPeople_SendsTheAppAdminsOneNoticeAnHour_AndListsEveryBlock()
+    {
+        using var h = new WallTestHarness();
+        var s = await ModerationScenario.SeedAsync(h);
+        var third = await h.AddMemberAsync("third@test", WallRole.Member);
+        var push = Substitute.For<IPushNotificationService>();
+        var blocks = Blocks(h, push);
+
+        h.ActingUser = h.Owner;
+        await blocks.BlockAsync(s.Member.Id);
+        await blocks.BlockAsync(s.WallAdmin.Id);
+        await push.ReceivedWithAnyArgs(1).NotifyContentReportedAsync(default, default!, default!);
+
+        // Blocks of an earlier hour do not hold the next notice back.
+        await using (var db = h.CreateContext())
+        {
+            await db.ContentReports.ExecuteUpdateAsync(u => u.SetProperty(r => r.CreatedAt, DateTimeOffset.UtcNow.AddHours(-2)));
+        }
+
+        await blocks.BlockAsync(third.Id);
+        await push.ReceivedWithAnyArgs(2).NotifyContentReportedAsync(default, default!, default!);
+
+        h.ActingUser = s.AppAdmin;
+        Assert.Equal(3, (await ModerationScenario.Reports(h).ListAsync(null, openOnly: true)).Count);
+    }
+
+    private static UserBlockService Blocks(WallTestHarness h, IPushNotificationService? push = null) =>
+        new(new SessionUserContextFactory(h), h.CurrentUser, ModerationScenario.Reports(h, push), NullLogger<UserBlockService>.Instance);
 
     private static CommentService SessionComments(WallTestHarness h) =>
         new(new SessionUserContextFactory(h), h.CurrentUser, h.ActivityLog, NullLogger<CommentService>.Instance);

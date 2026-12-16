@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Services;
 
-/// <summary>The note to the app admins that a person blocked another.</summary>
+/// <summary>
+/// The note to the app admins that a person blocked another. Each block is listed, but a person's blocks send the admins
+/// one push and mail per hour of the clock at most: the first block of the hour does, the rest of that hour are only listed.
+/// </summary>
 public sealed partial class ContentReportService
 {
     /// <inheritdoc />
@@ -34,6 +38,8 @@ public sealed partial class ContentReportService
             return existing;
         }
 
+        var noticed = await BlockedThisHourAsync(db, user.Id, ct);
+
         // App admins only: a block is not something the wall's admins need to act on.
         var report = new ContentReport
         {
@@ -50,7 +56,19 @@ public sealed partial class ContentReportService
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Block of {UserId} filed as report {ReportId}", blockedUserId, report.Id);
 
-        await NotifyAsync(db, report, [], user, ct);
+        if (!noticed)
+        {
+            await NotifyAsync(db, report, [], user, ct);
+        }
+
         return report;
+    }
+
+    /// <summary>True when <paramref name="userId"/> blocked someone else in this hour of the clock already.</summary>
+    private static Task<bool> BlockedThisHourAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var hour = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, 0, 0, TimeSpan.Zero);
+        return db.ContentReports.AnyAsync(r => r.ReporterId == userId && r.Reason == ReportReason.Blocked && r.CreatedAt >= hour, ct);
     }
 }
