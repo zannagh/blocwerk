@@ -27,7 +27,7 @@ jobs:
     name: Determine Jobs
     outputs:
       has_code_changes: ${{ steps.check_changes.outputs.has_code_changes }}
-      should_push_image: ${{ github.event_name != 'pull_request' && (github.event_name == 'release' || github.event_name == 'workflow_dispatch' || steps.check_changes.outputs.has_code_changes == 'true') }}
+      should_push_image: ${{ github.event_name != 'pull_request' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch') || steps.check_changes.outputs.has_code_changes == 'true') }}
       should_create_prerelease: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.check_changes.outputs.has_code_changes == 'true' }}
       is_release: ${{ github.event_name == 'release' }}
       # True only on a push to main whose exact tree a green PR run of this workflow already built and tested (see the
@@ -425,15 +425,11 @@ jobs:
     permissions:
       contents: read
       packages: write
-    env:
-      HELM_VERSION: v4.3.0
     steps:
       - uses: actions/checkout@v4
 
       - name: Set up Helm
-        uses: azure/setup-helm@v4
-        with:
-          version: ${{ env.HELM_VERSION }}
+        uses: ./.github/actions/setup-helm
 
       - name: Version from the release tag
         id: version
@@ -472,6 +468,9 @@ jobs:
             fi
           done
           echo "$IMAGE exists for linux/amd64 and linux/arm64"
+
+      - name: Lint the chart
+        run: helm lint deploy/chart
 
       - name: Package and push
         env:
