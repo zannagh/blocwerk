@@ -7689,6 +7689,74 @@
         ]
       }
     },
+    "/api/v1/me/blocks": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The people the caller blocked, newest first: `[{ userId, name, blockedAt }]`.",
+        "tags": [
+          "MeBlocks"
+        ]
+      }
+    },
+    "/api/v1/me/blocks/{userId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Lifts a block.",
+        "tags": [
+          "MeBlocks"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Blocks a person; answers the block.",
+        "tags": [
+          "MeBlocks"
+        ]
+      }
+    },
     "/api/v1/me/changes": {
       "get": {
         "parameters": [
@@ -19986,6 +20054,9 @@
     },
     {
       "name": "MeAttempts"
+    },
+    {
+      "name": "MeBlocks"
     },
     {
       "name": "MeBoulderMarks"
