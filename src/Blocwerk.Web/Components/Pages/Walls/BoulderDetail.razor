@@ -504,13 +504,13 @@ else
         <div class="boulder-wide-col">
         <div class="boulder-wide-group">
         <BoulderComments @ref="_commentList" BoulderId="BoulderId" WallId="WallId" ShareToken="@ShareToken"
-                         CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous" ReadOnly="_isGuest" />
+                         CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous" ReadOnly="_isGuest" CanModerate="CanModerate" />
         </div>
 
         <div class="boulder-wide-group">
         <BoulderBetaVideos @ref="_betaVideos" BoulderId="BoulderId" WallId="WallId" CurrentUserId="_currentUserId"
                            IsAnonymous="_isAnonymous" ShareToken="@ShareToken" ReadOnly="_isGuest"
-                           Uploaded="OnBetaVideoUploaded" />
+                           CanModerate="CanModerate" Uploaded="OnBetaVideoUploaded" />
 
         <BoulderVariantsCard WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" />
         <BoulderVariantActions Boulder="_boulder" CanEdit="CanManageBoulder" IsAnonymous="ReadOnlyViewer" />
@@ -636,6 +636,11 @@ else
     /// </summary>
     private bool CanManageBoulder => !ReadOnlyViewer && (_isCreator || _isSetter || _isAdmin);
     private bool _isAdmin;
+
+    // An administrator of the installation, on their own device: may remove anyone's comment or clip, as a wall admin may.
+    private bool _isAppAdmin;
+
+    private bool CanModerate => _isAdmin || _isAppAdmin;
     private bool _isSetter;
     private bool _showHistoric;
 
@@ -1232,6 +1237,7 @@ else
         _isCreator = false;
         _isSetter = false;
         _isAdmin = false;
+        _isAppAdmin = false;
         _showHistoric = false;
         _historicGeneration = null;
         (_livePhotoSha, _historicPhotoSha) = (null, null);
@@ -1287,6 +1293,7 @@ else
             {
                 var user = await CurrentUserService.GetCurrentUserAsync();
                 _currentUserId = user.Id;
+                _isAppAdmin = user.Role == IdentityRole.Admin && !KioskContext.IsKiosk;
                 await LoadBoulder();
             }
             catch (UnauthorizedAccessException)

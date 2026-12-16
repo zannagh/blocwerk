@@ -33,7 +33,7 @@
                                 HasAvatar="comment.Author.HasAvatar" CssClass="avatar-sm" />
                     <span class="comment-author">@comment.Author.Name</span>
                     <span class="comment-time"><LocalTime Value="@comment.CreatedAt" Format="LocalTimeFormat.Relative" /></span>
-                    @if (!ReadOnly && CurrentUserId != Guid.Empty && comment.OwnerId == CurrentUserId)
+                    @if (CanDelete(comment.OwnerId))
                     {
                         <button class="delete-btn" @onclick="() => DeleteAsync(comment.Id)" title="Delete comment" aria-label="Delete comment">&times;</button>
                     }
@@ -76,6 +76,9 @@
     // A read-only guest: everything shows, nothing offers a write.
     [Parameter] public bool ReadOnly { get; set; }
 
+    /// <summary>A wall admin or an administrator of the installation: may delete anyone's comment here.</summary>
+    [Parameter] public bool CanModerate { get; set; }
+
     /// <summary>Set on a share-link route. Share routes are not live, as everywhere else on the boulder page.</summary>
     [Parameter] public string? ShareToken { get; set; }
 
@@ -101,6 +104,10 @@
             : LeafFeed.Open(Cache, new LeafScope(WallId, BoulderId, CommentList.Kinds), InvokeAsync, ApplyAsync, logger: Logger);
         await LoadAsync();
     }
+
+    // Own comments, or any as a moderator (the service checks both: ModerationRights).
+    private bool CanDelete(Guid? ownerId) =>
+        CurrentUserId != Guid.Empty && (CanModerate || (!ReadOnly && ownerId == CurrentUserId));
 
     /// <summary>Re-reads the loaded window (every "load more" page so far).</summary>
     public Task ReloadAsync() => LoadAsync();
