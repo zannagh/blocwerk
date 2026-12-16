@@ -84,20 +84,8 @@ jobs:
             exit 0
           fi
 
-          DOCS_PATTERN='\.(md|yaml|yml|html)$'
-          HAS_CODE=false
-
-          while IFS= read -r file; do
-            if [[ -n "$file" && "$file" =~ ^\.github/workflows/ ]]; then
-              HAS_CODE=true
-              break
-            fi
-            if [[ -n "$file" && ! "$file" =~ $DOCS_PATTERN ]]; then
-              HAS_CODE=true
-              break
-            fi
-          done <<< "$(git diff --name-only HEAD~1 HEAD)"
-
+          # Assigned first, so a failing script fails the step (bash -e).
+          HAS_CODE="$(build/push-has-code.sh HEAD)"
           echo "has_code_changes=$HAS_CODE" >> "$GITHUB_OUTPUT"
 
       # Verdict only: matches on the tree alone, records no version. The image and prerelease below still get this
