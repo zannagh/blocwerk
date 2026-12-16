@@ -37,7 +37,7 @@ public static class ScanPlacementWords
     /// <summary>"Placed by the holds, accuracy about 11.5 mm: good", or for a create job's scan the reference line.</summary>
     public static string Summary(ScanPlacementReport report)
     {
-        if (report.Grade == ScanPlacementReport.Reference || report.Method == ScanPlacementReport.Scan)
+        if (report.Method == ScanPlacementReport.Scan)
         {
             return "Reference scan: the wall's 3D model was made from it.";
         }

@@ -43,6 +43,9 @@ public class ScanPlacementWordsTests
         Assert.Equal(
             "Reference scan: the wall's 3D model was made from it.",
             ScanPlacementWords.Summary(new ScanPlacementReport("scan", null, "reference", [], [], null)));
+        Assert.Equal(
+            "Placed by the holds, accuracy about 9 mm: reference.",
+            ScanPlacementWords.Summary(new ScanPlacementReport("holds", 9, "reference", [], [], null)));
         var larger = new ScanPlacementReport("markers", null, "fair", [], [], new ScanSizeVsModel(1.008, null, null));
         Assert.Equal("Placed by the marker sheets: fair.", ScanPlacementWords.Summary(larger));
         Assert.Null(ScanPlacementWords.WarningLine(larger));

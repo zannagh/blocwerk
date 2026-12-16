@@ -71,7 +71,6 @@ public class ScanPlacementReportTests
     [InlineData("""{ "method": "holds", "grade": "good", "accuracyMm": "12" }""", "result.json's placement.accuracyMm is not a number.")]
     [InlineData("""{ "method": "holds", "grade": "good", "warnings": "size-unpinned" }""", "result.json's placement.warnings is not a list of strings.")]
     [InlineData("""{ "method": "holds", "grade": "good", "tips": [1] }""", "result.json's placement.tips is not a list of strings.")]
-    [InlineData("""{ "method": "holds", "grade": "good", "tips": [""] }""", "result.json's placement.tips has an empty entry")]
     [InlineData("""{ "method": "holds", "grade": "good", "sizeVsModel": 1 }""", "result.json's placement.sizeVsModel is not an object.")]
     [InlineData("""{ "method": "holds", "grade": "good", "sizeVsModel": {} }""", "result.json's placement.sizeVsModel.scale is missing or not above 0.")]
     [InlineData("""{ "method": "holds", "grade": "good", "sizeVsModel": { "scale": 0 } }""", "result.json's placement.sizeVsModel.scale is missing")]
@@ -85,14 +84,25 @@ public class ScanPlacementReportTests
     }
 
     [Fact]
-    public void TooManyCodes_AreRefused()
+    public void TooManyCodes_AreCut_ToTheFirstOnes()
     {
-        var warnings = new JsonArray(Enumerable.Range(0, ScanPlacementReport.MaxCodes + 1).Select(i => (JsonNode)JsonValue.Create($"w{i}")).ToArray());
+        var warnings = new JsonArray(Enumerable.Range(0, ScanPlacementReport.MaxCodes + 5).Select(i => (JsonNode)JsonValue.Create($"w{i}")).ToArray());
         var block = new JsonObject { ["method"] = "holds", ["grade"] = "poor", ["warnings"] = warnings };
 
-        var refused = Assert.Throws<InvalidDataException>(() => ScanPlacementReport.Parse(block));
+        var report = ScanPlacementReport.Parse(block)!;
 
-        Assert.Equal($"result.json's placement.warnings has more than {ScanPlacementReport.MaxCodes} entries.", refused.Message);
+        Assert.Equal(Enumerable.Range(0, ScanPlacementReport.MaxCodes).Select(i => $"w{i}"), report.Warnings);
+    }
+
+    [Fact]
+    public void BlankAndOverlongCodes_AreCleaned_NotRefused()
+    {
+        var long81 = new string('x', ScanPlacementReport.MaxCodeLength + 1);
+        var block = new JsonObject { ["method"] = "holds", ["grade"] = "good", ["tips"] = new JsonArray("", "  ", "keep", long81) };
+
+        var report = ScanPlacementReport.Parse(block)!;
+
+        Assert.Equal(["keep", new string('x', ScanPlacementReport.MaxCodeLength - 1) + "…"], report.Tips);
     }
 
     [Theory]

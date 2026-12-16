@@ -136,11 +136,16 @@ public sealed record ScanPlacementReport(
             return [];
         }
 
-        var codes = node[key] is JsonArray array ? array.Select(c => c is JsonValue v && v.TryGetValue<string>(out var s) ? s : null).ToList() : null;
-        Require(codes is not null && codes.All(c => c is not null), $"result.json's placement.{key} is not a list of strings.");
-        Require(codes!.Count <= MaxCodes, $"result.json's placement.{key} has more than {MaxCodes} entries.");
-        Require(codes.All(c => c!.Length is > 0 and <= MaxCodeLength), $"result.json's placement.{key} has an empty entry or one longer than {MaxCodeLength} characters.");
-        return codes!;
+        // Information only: never refuse a result over it. Clean it instead.
+        var array = node[key] as JsonArray ?? throw new InvalidDataException($"result.json's placement.{key} is not a list of strings.");
+        var codes = array.Select(c => c is JsonValue v && v.TryGetValue<string>(out var s) ? s : null).ToList();
+        Require(codes.All(c => c is not null), $"result.json's placement.{key} is not a list of strings.");
+        return codes
+            .Select(c => c!.Trim())
+            .Where(c => c.Length > 0)
+            .Take(MaxCodes)
+            .Select(c => c.Length <= MaxCodeLength ? c : string.Concat(c.AsSpan(0, MaxCodeLength - 1), "…"))
+            .ToList();
     }
 
     private static double? OptionalNumber(JsonObject node, string key, string what)

@@ -214,7 +214,7 @@ changes nothing (fix it and upload again); a runner's refused result fails the j
 | `method` | required: `holds` or `markers` in an update, `scan` in a create job |
 | `grade` | required: `good`, `fair`, `poor` or `reference` (a create job's scan) |
 | `accuracyMm` | a number of at least 0, or absent or null |
-| `warnings`, `tips` | lists of short codes, or absent or null; at most 20 each, each 1 to 80 characters. Unknown codes are kept |
+| `warnings`, `tips` | lists of short codes, or absent or null; information only, so they never refuse a result: blank entries are dropped, the first 20 are kept and entries over 80 characters are cut with an ellipsis. Unknown codes are kept |
 | `sizeVsModel` | absent or null (not measured, or a create job), or `scale` above 0 with `widthMm` and `heightMm` each null or a pair `[stored, scan]` |
 
 On a successful import the report is kept with the scan; a later result of the same scan replaces it, and one without a
