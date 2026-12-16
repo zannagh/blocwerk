@@ -225,9 +225,11 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          # On main and staging the moving tag (latest, staging) is set after the push, by the step below the build,
+          # unless the run has no version tag to point it from (see the last line): then it is pushed here, as before.
           tags: |
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' || github.event_name == 'release' }}
-            type=raw,value=staging,enable=${{ github.ref == 'refs/heads/staging' }}
+            type=raw,value=latest,enable=${{ github.event_name == 'release' || (github.ref == 'refs/heads/main' && !contains(steps.version.outputs.semVer, '-')) }}
+            type=raw,value=staging,enable=${{ github.ref == 'refs/heads/staging' && !contains(steps.version.outputs.semVer, '-') }}
             # A plain X.Y.Z is the release's tag, which the release's Helm chart points at: only a release run pushes it.
             # Elsewhere GitVersion gives X.Y.Z-N (main) or X.Y.Z-label.N, but a run on a commit that already carries
             # the release tag would compute the plain X.Y.Z too and overwrite the release image.
@@ -246,6 +248,25 @@ jobs:
           # The restore in docker/Dockerfile reads the GitHub Packages feed with it (a BuildKit secret, not in any layer).
           secrets: |
             github_token=${{ secrets.GITHUB_TOKEN }}
+
+      # Builds of several pushes run in parallel and may finish out of order: only the branch tip's image becomes latest
+      # (main) or staging. A run whose commit is no longer the tip keeps just its version tag.
+      - name: Move the branch tag to this image if it is the tip
+        if: >-
+          needs.determine-jobs.outputs.should_push_image == 'true' && github.event_name != 'release'
+          && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging')
+          && contains(steps.version.outputs.semVer, '-')
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          VERSION: ${{ steps.version.outputs.semVer }}
+          MOVING_TAG: ${{ github.ref == 'refs/heads/main' && 'latest' || 'staging' }}
+        run: |
+          tip="$(git ls-remote origin "$GITHUB_REF" | cut -f1)"
+          if [[ "$tip" != "$GITHUB_SHA" ]]; then
+            echo "::notice title=moving tag::$GITHUB_REF is now at $tip, not $GITHUB_SHA: $MOVING_TAG stays where it is"
+            exit 0
+          fi
+          docker buildx imagetools create --tag "$IMAGE:$MOVING_TAG" "$IMAGE:$VERSION"
 
       - name: Save Docker tarball
         if: needs.determine-jobs.outputs.is_release == 'true'
