@@ -97,6 +97,43 @@ public class RunnerWakeGuardTests
     }
 
     [Fact]
+    public async Task AScanTheWallsOwnRunnerTakes_DoesNotKeepTheComputerOn()
+    {
+        using var rig = await WakeRig.CreateAsync();
+        var runner = await rig.AddInstallationRunnerAsync(TimeSpan.FromDays(2));
+        var first = await ScanJobSeed.AddAsync(rig.Fixture, rig.Harness.WallId);
+        await rig.SweepAsync();
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(1));
+        await rig.SetJobAsync(first, GpuJobStatus.Succeeded);
+        var (own, _) = await rig.Fixture.AddRunnerAsync("own", walls: rig.Harness.WallId);
+        await ScanJobSeed.CanProcessScansAsync(rig.Harness, own);
+        await ScanJobSeed.AddAsync(rig.Fixture, rig.Harness.WallId);
+
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(11), runner, own);
+
+        Assert.Single(rig.Hook.Of("release"));
+    }
+
+    [Fact]
+    public async Task AWakeInFlight_KeepsItsLine_AndTheOrdinaryPushAway_WhenARunnerThatCannotTakeTheScanComesOnline()
+    {
+        var d = WakeRig.DefaultOptions;
+        using var rig = await WakeRig.CreateAsync(
+            new RunnerWakeOptions { Enabled = true, Url = d.Url, Token = d.Token, Timeout = d.Timeout, BootTime = TimeSpan.FromMinutes(20) });
+        await rig.AddInstallationRunnerAsync(TimeSpan.FromDays(2));
+        var admin = await ScanRunnerSet.UserAsync(rig.Harness, "second-admin", IdentityRole.Admin);
+        var (splatOnly, _) = await rig.Fixture.AddRunnerAsync("splat only", shared: true, online: false, ownerId: admin.Id);
+        var job = await ScanJobSeed.AddAsync(rig.Fixture, rig.Harness.WallId);
+        await rig.SweepAsync();
+        Assert.Single(rig.Hook.Of("wake"));
+
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(16), splatOnly);
+
+        Assert.Equal("Starting the scan computer (for 16 minutes)…", await rig.StageAsync(job));
+        await rig.Fixture.Push.DidNotReceiveWithAnyArgs().NotifyScanWaitingAsync(default, default, default, default);
+    }
+
+    [Fact]
     public async Task OnlyScansThatWaitedThroughTheFailedWake_AreTold()
     {
         using var rig = await WakeRig.CreateAsync();

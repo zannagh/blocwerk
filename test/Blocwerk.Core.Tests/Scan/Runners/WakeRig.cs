@@ -81,13 +81,17 @@ internal sealed class WakeRig : IDisposable
 
     public Task SweepAsync() => SweepAfterAsync(TimeSpan.Zero);
 
-    /// <summary>Sweeps every 15 s for <paramref name="span"/>, <paramref name="runner"/> (default: the installation's) calling each time.</summary>
-    public async Task StaysOnlineAsync(TimeSpan span, GpuRunner? runner = null)
+    /// <summary>Sweeps every 15 s for <paramref name="span"/>, <paramref name="runners"/> (default: the installation's) calling each time.</summary>
+    public async Task StaysOnlineAsync(TimeSpan span, params GpuRunner[] runners)
     {
         for (var at = TimeSpan.Zero; at < span; at += TimeSpan.FromSeconds(15))
         {
             Fixture.Clock.Advance(TimeSpan.FromSeconds(15));
-            await Fixture.MarkOnlineAsync(runner ?? Runner!, Fixture.Clock.GetUtcNow());
+            foreach (var runner in runners.Length > 0 ? runners : [Runner!])
+            {
+                await Fixture.MarkOnlineAsync(runner, Fixture.Clock.GetUtcNow());
+            }
+
             await Fixture.Queue.SweepAsync(CancellationToken.None);
         }
     }
