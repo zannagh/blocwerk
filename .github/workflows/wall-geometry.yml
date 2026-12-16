@@ -25,9 +25,11 @@ on:
       - '.github/workflows/wall-geometry.yml'
   workflow_dispatch:
 
+# Only PR runs share a group, so a new push to a PR cancels its older run. Every other run gets its own group and is
+# never cancelled or held back; the jobs that publish serialise per ref with their own job-level group instead.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -64,6 +66,10 @@ jobs:
   publish:
     name: Build & publish
     needs: [test]
+    # One publish at a time per ref; a running one is never cancelled.
+    concurrency:
+      group: ${{ github.workflow }}-publish-${{ github.ref }}
+      cancel-in-progress: false
     if: github.event_name != 'pull_request'
     runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').wall-geometry-publish || 'ubuntu-latest' }}
     steps:
