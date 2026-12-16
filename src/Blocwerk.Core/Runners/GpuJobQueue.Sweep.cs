@@ -243,10 +243,8 @@ public sealed partial class GpuJobQueue
         var markerless = await MarkerlessCapturesAsync(db, waiting, ct);
 
         // Paused runners are online but take no work: they only change "none online" into "paused".
-        var own = await Assignments(db).Where(rw => walls.Contains(rw.WallId) && rw.Runner.LastSeenAt >= online)
-            .Select(rw => new { rw.WallId, rw.RunnerId, rw.Runner.MaxQuality, rw.Runner.Capabilities, rw.Runner.TexturesMemoryMb, rw.Runner.MemoryBudgetMb, Paused = rw.Runner.Paused == true }).ToListAsync(ct);
-        var shared = await Approvals(db).Where(a => walls.Contains(a.WallId) && a.Runner.LastSeenAt >= online)
-            .Select(a => new { a.WallId, a.RunnerId, a.Runner.MaxQuality, a.Runner.Capabilities, a.Runner.TexturesMemoryMb, a.Runner.MemoryBudgetMb, Paused = a.Runner.Paused == true }).ToListAsync(ct);
+        var serving = await ServingRunners(db).Where(s => walls.Contains(s.WallId) && s.Runner.LastSeenAt >= online)
+            .Select(s => new { s.WallId, RunnerId = s.Runner.Id, s.Runner.MaxQuality, s.Runner.Capabilities, s.Runner.TexturesMemoryMb, s.Runner.MemoryBudgetMb, Paused = s.Runner.Paused == true }).ToListAsync(ct);
         var busy = (await db.GpuJobs.AsNoTracking()
                 .Where(j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && j.ClaimedByRunnerId != null)
                 .Select(j => j.ClaimedByRunnerId!.Value).ToListAsync(ct))
@@ -259,7 +257,7 @@ public sealed partial class GpuJobQueue
                 continue;
             }
 
-            var candidates = own.Concat(shared)
+            var candidates = serving
                 .Where(o => o.WallId == job.WallId && Able(job, o.MaxQuality, o.Capabilities, o.TexturesMemoryMb, o.MemoryBudgetMb)).ToList();
             var able = candidates.Where(o => !o.Paused).Select(o => o.RunnerId).Distinct().ToList();
             var paused = candidates.Where(o => o.Paused).Select(o => o.RunnerId).Distinct().Count();

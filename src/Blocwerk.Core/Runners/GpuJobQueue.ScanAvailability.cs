@@ -29,7 +29,7 @@ public sealed partial class GpuJobQueue
     private async Task<List<ScanRunnerFacts>> ScanRunnerFactsAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
         var own = Assignments(db).Where(rw => rw.WallId == wallId).Select(rw => rw.Runner);
-        var facts = await own.Union(InstallationRunners(db))
+        var facts = await own.Union(ScanFallbackRunners(db, wallId))
             .Select(r => new ScanRunnerFacts(r.Id, r.Capabilities, r.Paused == true, r.LastSeenAt, false)).ToListAsync(ct);
         var ids = facts.Select(f => f.Id).ToList();
         var busy = await db.GpuJobs

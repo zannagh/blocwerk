@@ -59,6 +59,34 @@ internal static class DeploymentRunnerSupport
         return await db.GpuJobs.AsNoTracking().SingleAsync(j => j.Id == jobId);
     }
 
+    /// <summary>Registers the deployment runner, online now (or seen <paramref name="ago"/>) with <paramref name="capabilities"/>.</summary>
+    public static async Task<GpuRunner> OnlineAsync(RunnerFixture f, string capabilities = "splat", TimeSpan? ago = null)
+    {
+        var runner = (await RegisterAsync(f, Enabled()))!;
+        var seen = f.Clock.GetUtcNow() - (ago ?? TimeSpan.Zero);
+        await using var db = f.Harness.CreateContext();
+        await db.GpuRunners.Where(r => r.Id == runner.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Capabilities, capabilities).SetProperty(r => r.LastSeenAt, seen));
+        runner.Capabilities = capabilities;
+        runner.LastSeenAt = seen;
+        return runner;
+    }
+
+    /// <summary>The wall's admins opt <paramref name="wallId"/> out of the deployment runner.</summary>
+    public static async Task OptOutAsync(RunnerFixture f, Guid wallId)
+    {
+        await using var db = f.Harness.CreateContext();
+        await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId)
+            .ExecuteUpdateAsync(s => s.SetProperty(w => w.DeploymentRunnerOptOut, true));
+    }
+
+    /// <summary>Pauses <paramref name="runner"/> (as its hello would).</summary>
+    public static async Task PauseAsync(RunnerFixture f, GpuRunner runner)
+    {
+        await using var db = f.Harness.CreateContext();
+        await db.GpuRunners.Where(r => r.Id == runner.Id).ExecuteUpdateAsync(s => s.SetProperty(r => r.Paused, true));
+    }
+
     /// <summary>The row of <paramref name="scope"/>, or null.</summary>
     public static async Task<GpuRunner?> RowAsync(RunnerFixture f, RunnerScope scope)
     {
