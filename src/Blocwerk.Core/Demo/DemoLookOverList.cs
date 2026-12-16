@@ -12,9 +12,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Demo;
 
 /// <summary>
-/// The look-over list: every free text a copy of <paramref name="source"/> takes over (the wall's, segments', styles',
-/// hold types' and published boulders' names) and every photo (the wall's and each live panel's), read from the source as
-/// the next refresh copies it, each with the choice stored for it.
+/// The look-over list: every free text a copy of the source wall takes over (the wall's, segments', styles', hold types'
+/// and published boulders' names) and every photo (the wall's and each live panel's, with the panel's earlier photo), read
+/// from the source as the next refresh copies it, each with the choice stored for it.
 /// </summary>
 internal static class DemoLookOverList
 {
@@ -41,17 +41,25 @@ internal static class DemoLookOverList
 
         var live = await LiveWallHolds.LoadPanelIdsAsync(db, source.Id, ct);
         var panels = await db.WallPanels.AsNoTracking()
-            .Where(p => live.Contains(p.Id) && p.Photo != null && p.PhotoSha256 != null)
-            .OrderBy(p => p.Row).ThenBy(p => p.Col)
-            .Select(p => new { p.Col, p.Row, p.PhotoSha256 })
+            .Where(p => p.WallId == source.Id && p.Photo != null && p.PhotoSha256 != null)
+            .Select(p => new { p.Id, p.Col, p.Row, p.Generation, Sha = p.PhotoSha256 })
             .ToListAsync(ct);
         var demoPanels = await db.WallPanels.AsNoTracking().Where(p => p.WallId == demoId)
             .Select(p => new { p.Id, p.Col, p.Row }).ToListAsync(ct);
-        foreach (var p in panels)
+        foreach (var p in panels.Where(p => live.Contains(p.Id)).OrderBy(p => p.Row).ThenBy(p => p.Col))
         {
             var place = string.Create(CultureInfo.InvariantCulture, $"Panel {p.Col + 1}, {p.Row + 1}");
             var demoPanel = demoPanels.FirstOrDefault(d => d.Col == p.Col && d.Row == p.Row)?.Id;
-            items.Add(Photo(DemoLookOverKind.PanelPhoto, ContentHash.ToHex(p.PhotoSha256)!, place, demoPanel, choices));
+
+            // The earlier photo chosen before, else the cell's newest older one: listed so the admin sees what it shows.
+            var sha = ContentHash.ToHex(p.Sha)!;
+            var earlier = choices.GetValueOrDefault((DemoLookOverKind.PanelPhoto, sha)) is { Photo: DemoPhotoChoice.EarlierPhoto, Replacement: { } chosen }
+                ? chosen
+                : panels
+                    .Where(e => e.Id != p.Id && e.Col == p.Col && e.Row == p.Row && e.Generation <= p.Generation)
+                    .OrderByDescending(e => e.Generation).ThenBy(e => e.Id)
+                    .Select(e => ContentHash.ToHex(e.Sha)).FirstOrDefault();
+            items.Add(Photo(DemoLookOverKind.PanelPhoto, sha, place, demoPanel, choices) with { EarlierSha = earlier });
         }
 
         return items;

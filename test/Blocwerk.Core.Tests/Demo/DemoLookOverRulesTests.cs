@@ -14,7 +14,7 @@ public sealed class DemoLookOverRulesTests
         new(DemoLookOverKind.WallName, "Attic", null, DemoPhotoChoice.Keep, null, null),
         new(DemoLookOverKind.SegmentName, "Anna's slab", null, DemoPhotoChoice.Keep, null, null),
         new(DemoLookOverKind.WallPhoto, "ab", null, DemoPhotoChoice.Keep, "Wall photo", null),
-        new(DemoLookOverKind.PanelPhoto, "cd", null, DemoPhotoChoice.Keep, "Panel 1, 1", Guid.NewGuid()),
+        new(DemoLookOverKind.PanelPhoto, "cd", null, DemoPhotoChoice.Keep, "Panel 1, 1", Guid.NewGuid(), "ef"),
     ];
 
     [Fact]

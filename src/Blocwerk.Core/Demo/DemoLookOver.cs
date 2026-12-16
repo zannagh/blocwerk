@@ -45,4 +45,17 @@ internal sealed class DemoLookOver
     /// <returns>The admin's choice, or <see cref="DemoPhotoChoice.Keep"/>.</returns>
     public DemoPhotoChoice Photo(DemoLookOverKind kind, byte[]? sha) =>
         ContentHash.ToHex(sha) is { } hex && choices.TryGetValue((kind, hex), out var c) ? c.Photo : DemoPhotoChoice.Keep;
+
+    /// <summary>
+    /// The hash of the earlier photo the admin was shown and chose for the panel photo hashed <paramref name="sha"/>
+    /// (<see cref="DemoPhotoChoice.EarlierPhoto"/>), or null: then the panel shows no photo.
+    /// </summary>
+    /// <param name="sha">The live panel photo's hash.</param>
+    /// <returns>The chosen photo's hash, or null.</returns>
+    public byte[]? EarlierPhoto(byte[]? sha) =>
+        ContentHash.ToHex(sha) is { } hex
+        && choices.TryGetValue((DemoLookOverKind.PanelPhoto, hex), out var c)
+        && c is { Photo: DemoPhotoChoice.EarlierPhoto, Replacement: { } chosen }
+            ? Convert.FromHexString(chosen)
+            : null;
 }

@@ -23,11 +23,25 @@ internal static class DemoScanViewCopy
     /// <param name="sourceId">The wall copied from.</param>
     /// <param name="panels">The copied panels.</param>
     /// <param name="model">The source and demo active model, or null when none was copied.</param>
+    /// <param name="untextured">
+    /// None of it: the mesh is textured from every photo, and each zoom is rendered from that mesh, so a photo the admin
+    /// withheld could show through any of them.
+    /// </param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>A task that completes once the rows are added.</returns>
     public static async Task AddAsync(
-        BlocwerkDbContext db, Guid sourceId, IReadOnlyDictionary<Guid, DemoPanel> panels, (Guid Source, Guid Demo)? model, CancellationToken ct)
+        BlocwerkDbContext db,
+        Guid sourceId,
+        IReadOnlyDictionary<Guid, DemoPanel> panels,
+        (Guid Source, Guid Demo)? model,
+        bool untextured,
+        CancellationToken ct)
     {
+        if (untextured)
+        {
+            return;
+        }
+
         if (model is { } m)
         {
             await AddMeshAsync(db, sourceId, m.Demo, ct);

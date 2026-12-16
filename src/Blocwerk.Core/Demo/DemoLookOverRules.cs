@@ -8,8 +8,8 @@ namespace Blocwerk.Core.Demo;
 
 /// <summary>
 /// What a look-over save may say: only about a name or photo on the list, a name only a new name that fits where it goes
-/// (and, for styles and hold types, one no other of the wall's takes), a photo only one of its choices (the wall's own
-/// photo has no earlier one). A refusal is an <see cref="ArgumentException"/> with words for the admin.
+/// (and, for styles and hold types, one no other of the wall's takes), a photo only one of its choices (the earlier photo
+/// only where the list shows one). A refusal is an <see cref="ArgumentException"/> with words for the admin.
 /// </summary>
 public static class DemoLookOverRules
 {
@@ -35,15 +35,11 @@ public static class DemoLookOverRules
     /// <param name="edits">The admin's decisions.</param>
     public static void Check(IReadOnlyList<DemoLookOverItem> items, IReadOnlyList<DemoLookOverEdit> edits)
     {
-        var listed = items.Select(i => (i.Kind, i.Original)).ToHashSet();
         foreach (var edit in edits)
         {
-            if (!listed.Contains((edit.Kind, edit.Original)))
-            {
-                throw new ArgumentException("Something on the list changed meanwhile: load the list again.");
-            }
-
-            CheckOne(edit);
+            var item = items.FirstOrDefault(i => i.Kind == edit.Kind && i.Original == edit.Original)
+                       ?? throw new ArgumentException("Something on the list changed meanwhile: load the list again.");
+            CheckOne(edit, item);
         }
 
         var renamed = items.Select(i => edits.LastOrDefault(e => e.Kind == i.Kind && e.Original == i.Original) is { } e
@@ -62,7 +58,7 @@ public static class DemoLookOverRules
     public static string? Clean(string? replacement) =>
         string.IsNullOrWhiteSpace(replacement) ? null : replacement.Trim();
 
-    private static void CheckOne(DemoLookOverEdit edit)
+    private static void CheckOne(DemoLookOverEdit edit, DemoLookOverItem item)
     {
         if (IsPhoto(edit.Kind))
         {
@@ -71,9 +67,10 @@ public static class DemoLookOverRules
                 throw new ArgumentException("A photo is kept, replaced by the panel's earlier photo, or left out.");
             }
 
-            if (edit.Kind == DemoLookOverKind.WallPhoto && edit.Photo == DemoPhotoChoice.EarlierPhoto)
+            // Only the earlier photo the list shows: none for the wall's own photo or a panel with no older one.
+            if (edit.Photo == DemoPhotoChoice.EarlierPhoto && item.EarlierSha is null)
             {
-                throw new ArgumentException("The wall's own photo has no earlier one: keep it or leave it out.");
+                throw new ArgumentException("There is no earlier photo of this to use: keep it or leave it out.");
             }
 
             return;

@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Demo;
@@ -30,10 +31,14 @@ internal static class DemoWallContent
         var live = await DemoHoldCopy.AddAsync(db, source, wall.Id, dates, lookOver, ct);
         var boulders = await DemoBoulderCopy.AddAsync(db, source.Id, wall.Id, live.Holds, people, dates, lookOver, ct);
         await DemoStatsCopy.AddAsync(db, boulders, people, dates, ct);
-        var model = await DemoModelCopy.AddAsync(db, source.Id, wall.Id, ct);
-        await DemoScanViewCopy.AddAsync(db, source.Id, live.Panels, model, ct);
+
+        // Textures, splats and scan imagery are made from all the photos together and not tracked per photo, so a photo
+        // the admin left out or replaced takes all of them out: the 3D view shows untextured geometry only.
+        var untextured = live.PhotoWithheld || lookOver.Photo(DemoLookOverKind.WallPhoto, source.PhotoSha256) != DemoPhotoChoice.Keep;
+        var model = await DemoModelCopy.AddAsync(db, source.Id, wall.Id, untextured, ct);
+        await DemoScanViewCopy.AddAsync(db, source.Id, live.Panels, model, untextured, ct);
         db.Users.AddRange(people.Created);
-        return new DemoCopyResult(wall.Id, wall.ShareToken!, live.Holds.Count, boulders.Count, people.Created.Count);
+        return new DemoCopyResult(wall.Id, wall.ShareToken, live.Holds.Count, boulders.Count, people.Created.Count);
     }
 
     /// <summary>The names of everybody on the source wall: members, setters, climbers and raters, as shown and as signed up.</summary>

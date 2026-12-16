@@ -11,6 +11,11 @@ namespace Blocwerk.Core.Demo;
 /// <param name="Replacement">The admin's rename, or null.</param>
 /// <param name="Photo">The admin's choice for a photo; <see cref="DemoPhotoChoice.Keep"/> for a name.</param>
 /// <param name="Place">Where a photo is, such as "Panel 2, 1"; null for a name.</param>
-/// <param name="DemoPanelId">The demo panel at that place, to show its photo; null for a name or the wall's photo.</param>
+/// <param name="DemoPanelId">The demo panel at that place; null for a name or the wall's photo.</param>
+/// <param name="EarlierSha">
+/// For a panel photo: the hash (hex) of the cell's earlier photo, the one <see cref="DemoPhotoChoice.EarlierPhoto"/> shows,
+/// so the admin sees it before choosing it; null when there is none.
+/// </param>
 public sealed record DemoLookOverItem(
-    DemoLookOverKind Kind, string Original, string? Replacement, DemoPhotoChoice Photo, string? Place, Guid? DemoPanelId);
+    DemoLookOverKind Kind, string Original, string? Replacement, DemoPhotoChoice Photo, string? Place, Guid? DemoPanelId,
+    string? EarlierSha = null);
