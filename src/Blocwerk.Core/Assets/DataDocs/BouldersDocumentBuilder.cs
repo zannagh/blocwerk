@@ -17,7 +17,7 @@ namespace Blocwerk.Core.Assets.DataDocs;
 /// <see cref="BoulderSetterNames.Describe"/> renders on the pages, so an erased or Ghost creator reads as the placeholder;
 /// no user id is written. The people the bylines name are returned beside the document (never in it), so a rename of a
 /// setter who left the wall still rebuilds it. Stats are wall-wide counts (<see cref="BoulderStatsCounts"/>), never the
-/// reader's own marks, and only for the classes that see them online (<see cref="DocumentAudiences.SeesStats"/>); the
+/// reader's own marks, and only for the classes that see them online (<see cref="DocumentAudiences.SeesStats"/>: a share link too, on the demo wall); the
 /// others get <see cref="BoulderStatsCounts.None"/>.
 /// </summary>
 internal static class BouldersDocumentBuilder
@@ -26,7 +26,11 @@ internal static class BouldersDocumentBuilder
     public static async Task<(BouldersDocument Document, IReadOnlyCollection<Guid> People)?> BuildAsync(
         BlocwerkDbContext db, Guid wallId, DocumentAudience audience, CancellationToken ct)
     {
-        if (!await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId, ct))
+        var demoWall = await db.Walls.IgnoreQueryFilters().AsNoTracking()
+            .Where(w => w.Id == wallId)
+            .Select(w => (bool?)w.IsDemo)
+            .SingleOrDefaultAsync(ct);
+        if (demoWall is null)
         {
             return null;
         }
@@ -48,7 +52,7 @@ internal static class BouldersDocumentBuilder
             .ToLookup(h => h.BoulderId, h => new BouldersDocumentHold(h.HoldId, h.Type.ToString(), h.Usage.ToString()));
         var setters = await BoulderSetterNames.LoadForWallAsync(db, wallId, includeDrafts: drafts);
         var setterIds = await db.BoulderSetters.AsNoTracking().Where(s => ids.Contains(s.BoulderId)).Select(s => s.UserId).ToListAsync(ct);
-        var stats = DocumentAudiences.SeesStats(audience) ? await BoulderStatsCounts.LoadAsync(db, ids, ct) : [];
+        var stats = DocumentAudiences.SeesStats(audience, demoWall.Value) ? await BoulderStatsCounts.LoadAsync(db, ids, ct) : [];
 
         var hidden = (await db.HiddenUserIds().ToListAsync(ct)).ToHashSet();
         var styles = await WallStyleQueries.CatalogAsync(db, wallId, ct);
