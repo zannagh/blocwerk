@@ -17177,6 +17177,36 @@
         ]
       }
     },
+    "/api/walls/{wallId}/leaderboard": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "token",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "ShareWallReadEndpoints"
+        ]
+      }
+    },
     "/api/walls/{wallId}/look-over": {
       "get": {
         "parameters": [
@@ -19866,6 +19896,44 @@
           "WallUpdateShapes"
         ]
       }
+    },
+    "/api/walls/{wallId}/view3d": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "token",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "boulder",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "ShareWallReadEndpoints"
+        ]
+      }
     }
   },
   "tags": [
@@ -19877,6 +19945,9 @@
     },
     {
       "name": "DataDocumentEndpoints"
+    },
+    {
+      "name": "ShareWallReadEndpoints"
     },
     {
       "name": "ManifestEndpoints"

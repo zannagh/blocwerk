@@ -8,7 +8,6 @@ using Blocwerk.Core.Demo;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Geometry.View3D;
 using Blocwerk.Core.Services;
-using Blocwerk.Web.Controllers;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -59,17 +58,16 @@ public sealed class ShareWallReadEndpointsTests
     }
 
     [Fact]
-    public async Task TheDemosToken_ReadsTheMadeUpBoard_WithNoAvatarOrVolume()
+    public async Task TheDemosToken_ReadsTheMadeUpBoard_WithNoIdAvatarOrVolume()
     {
         using var rig = await Rig.CreateAsync();
 
-        var ok = Assert.IsType<Ok<List<DeviceLeaderboardEntry>>>(await rig.LeaderboardAsync(rig.Demo.WallId, rig.Demo.ShareToken));
+        var ok = Assert.IsType<Ok<List<ShareLeaderboardEntry>>>(await rig.LeaderboardAsync(rig.Demo.WallId, rig.Demo.ShareToken));
 
         var entry = Assert.Single(ok.Value!);
         Assert.Equal("6B", entry.HardestSendGrade);
-        Assert.Null(entry.AvatarUrl);
-        Assert.Equal(0, entry.VolumeMinutes);
         var json = JsonSerializer.Serialize(ok.Value);
+        Assert.Equal(new[] { "Name", "HardestSendGrade", "HardestSendScore", "Score" }, JsonDocument.Parse(json).RootElement[0].EnumerateObject().Select(p => p.Name));
         Assert.DoesNotContain("Anna", json);
         Assert.DoesNotContain("Ben", json);
     }

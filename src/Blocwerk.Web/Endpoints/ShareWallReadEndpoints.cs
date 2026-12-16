@@ -21,7 +21,7 @@ namespace Blocwerk.Web.Endpoints;
 /// <list type="bullet">
 /// <item><c>view3d</c>: whether the demo's 3D view opens, and the web's share-link 3D page to open in a web view.</item>
 /// <item><c>leaderboard</c>: the demo's made-up climbers (<see cref="IProgressionService.GetDemoLeaderboardAsync"/>), with
-/// no avatar and no volume.</item>
+/// no user id, avatar or volume.</item>
 /// </list>
 /// </summary>
 /// <remarks>
@@ -90,7 +90,7 @@ public static class ShareWallReadEndpoints
 
         var entries = await progression.GetDemoLeaderboardAsync(wallId, ct);
         return Results.Ok(entries
-            .Select(e => new DeviceLeaderboardEntry(e.UserId, e.DisplayName, null, e.HardestSendGrade, e.HardestSendScore, e.Score, e.VolumeMinutes))
+            .Select(e => new ShareLeaderboardEntry(e.DisplayName, e.HardestSendGrade, e.HardestSendScore, e.Score))
             .ToList());
     }
 
