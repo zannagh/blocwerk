@@ -6,6 +6,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Recognition;
 using Blocwerk.Core.Runners;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -17,7 +18,8 @@ public sealed class UserSuspensionService(
     IDbContextFactory<BlocwerkDbContext> contexts,
     ICurrentUserService currentUser,
     ILogger<UserSuspensionService> logger,
-    GpuJobQueue? queue = null) : IUserSuspensionService
+    GpuJobQueue queue,
+    RecognitionQueue recognition) : IUserSuspensionService
 {
     /// <summary>The refusal of suspending one's own account.</summary>
     public const string SelfMessage = "You can't suspend your own account.";
@@ -50,10 +52,8 @@ public sealed class UserSuspensionService(
         }
 
         // Their runners stopped counting as active, so jobs they had claimed would wait out the lease: requeue them now.
-        if (queue is not null)
-        {
-            await queue.ReleaseOwnerRunnersAsync(userId, ct);
-        }
+        await queue.ReleaseOwnerRunnersAsync(userId, ct);
+        await recognition.ReleaseOwnerRunnersAsync(userId, ct);
     }
 
     /// <inheritdoc />

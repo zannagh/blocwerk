@@ -26,7 +26,7 @@ public class RunnerApiPauseTests
         using var f = await RunnerFixture.CreateAsync(h);
         await using var host = await RunnerApiTestHost.StartAsync(f);
         var (runner, key) = await f.AddRunnerAsync("gpu", walls: h.WallId);
-        var service = new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, NullLogger<GpuRunnerService>.Instance, null);
+        var service = new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, f.NewRecognitionQueue(), NullLogger<GpuRunnerService>.Instance, null);
 
         Assert.Equal(HttpStatusCode.OK, (await host.PostJsonAsync($"{Api}/hello", key, "{\"gpuName\":\"RTX\",\"paused\":true}")).StatusCode);
         Assert.True(await PausedAsync(h, runner.Id));
@@ -102,7 +102,7 @@ public class RunnerApiPauseTests
         using var f = await RunnerFixture.CreateAsync(h);
         await using var host = await RunnerApiTestHost.StartAsync(f);
         var (runner, key) = await f.AddRunnerAsync("gpu", walls: h.WallId);
-        var service = new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, NullLogger<GpuRunnerService>.Instance, null);
+        var service = new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, f.NewRecognitionQueue(), NullLogger<GpuRunnerService>.Instance, null);
 
         var hello = await host.PostJsonAsync($"{Api}/hello", key, "{\"paused\":true}");
         Assert.Contains("\"pauseAware\":true", await hello.Content.ReadAsStringAsync());

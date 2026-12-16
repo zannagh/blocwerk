@@ -36,13 +36,14 @@ public sealed class DeviceModerationControllerTests
     public async Task TheWallQueue_IsForItsAdmins_AndTheInstallationQueueForAppAdmins()
     {
         using var h = new WallTestHarness();
+        using var f = RunnerFixture.WithoutWall(h);
         var s = await ModerationScenario.SeedAsync(h);
         h.ActingUser = h.Owner;
         await ModerationScenario.Reports(h).FileAsync(ModerationScenario.About(s.CommentId));
 
         h.ActingUser = s.Member;
         AssertStatus(StatusCodes.Status403Forbidden, await WallController(h).List(h.WallId, null, default));
-        AssertStatus(StatusCodes.Status403Forbidden, await AdminController(h).List(null, default));
+        AssertStatus(StatusCodes.Status403Forbidden, await AdminController(h, f).List(null, default));
 
         h.ActingUser = s.WallAdmin;
         var listed = Assert.IsType<OkObjectResult>(await WallController(h).List(h.WallId, "open", default));
@@ -51,11 +52,11 @@ public sealed class DeviceModerationControllerTests
         AssertStatus(StatusCodes.Status400BadRequest, await WallController(h).List(h.WallId, "closed", default));
 
         h.ActingUser = s.AppAdmin;
-        var all = Assert.IsType<OkObjectResult>(await AdminController(h).List("all", default));
+        var all = Assert.IsType<OkObjectResult>(await AdminController(h, f).List("all", default));
         Assert.Equal(h.Owner.Id, Assert.Single(Assert.IsAssignableFrom<IEnumerable<DeviceContentReport>>(all.Value)).ReporterId);
-        Assert.IsType<NoContentResult>(await AdminController(h).Suspend(s.Member.Id, default));
-        AssertStatus(StatusCodes.Status400BadRequest, await AdminController(h).Suspend(s.AppAdmin.Id, default));
-        AssertStatus(StatusCodes.Status404NotFound, await AdminController(h).Unsuspend(Guid.NewGuid(), default));
+        Assert.IsType<NoContentResult>(await AdminController(h, f).Suspend(s.Member.Id, default));
+        AssertStatus(StatusCodes.Status400BadRequest, await AdminController(h, f).Suspend(s.AppAdmin.Id, default));
+        AssertStatus(StatusCodes.Status404NotFound, await AdminController(h, f).Unsuspend(Guid.NewGuid(), default));
     }
 
     [Fact]
@@ -82,10 +83,10 @@ public sealed class DeviceModerationControllerTests
     private static DeviceWallModerationController WallController(WallTestHarness h) =>
         WithContext(new DeviceWallModerationController(h.DbContextFactory, h.CurrentUser, ModerationScenario.Reports(h), ModerationScenario.Comments(h)));
 
-    private static DeviceAdminModerationController AdminController(WallTestHarness h) =>
+    private static DeviceAdminModerationController AdminController(WallTestHarness h, RunnerFixture f) =>
         WithContext(new DeviceAdminModerationController(
             ModerationScenario.Reports(h),
-            new UserSuspensionService(h.DbContextFactory, h.CurrentUser, Microsoft.Extensions.Logging.Abstractions.NullLogger<UserSuspensionService>.Instance)));
+            new UserSuspensionService(h.DbContextFactory, h.CurrentUser, Microsoft.Extensions.Logging.Abstractions.NullLogger<UserSuspensionService>.Instance, f.Queue, f.NewRecognitionQueue())));
 
     private static DeviceReportsController ReportsController(IContentReportService reports) => WithContext(new DeviceReportsController(reports));
 

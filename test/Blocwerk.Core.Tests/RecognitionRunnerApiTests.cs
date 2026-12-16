@@ -98,7 +98,7 @@ public class RecognitionRunnerApiTests
 
         var progress = new JobProgressReader(h.RootContextFactory, clock: r.Clock, runnerQueue: r.Runners.Queue);
         var overview = await new GpuRunnerOverviewService(h.DbContextFactory, h.CurrentUser, r.Runners.Queue, progress, null, r.Clock).GetAsync(default);
-        var all = await new GpuRunnerService(h.DbContextFactory, h.CurrentUser, r.Runners.Queue, NullLogger<GpuRunnerService>.Instance).ListAllAsync();
+        var all = await new GpuRunnerService(h.DbContextFactory, h.CurrentUser, r.Runners.Queue, r.Queue, NullLogger<GpuRunnerService>.Instance).ListAllAsync();
 
         Assert.Equal(["mine"], overview.Runners.Select(x => x.Name));
         Assert.Equal(["mine"], all.Select(x => x.Name));

@@ -25,6 +25,7 @@ public sealed class UserSuspensionTests
     public async Task ASuspendedAccount_CannotResolveItsSession_OrPassItsPassword_UntilUnsuspended()
     {
         using var h = new WallTestHarness();
+        using var f = RunnerFixture.WithoutWall(h);
         var s = await ModerationScenario.SeedAsync(h);
         await using (var db = h.CreateContext())
         {
@@ -33,7 +34,7 @@ public sealed class UserSuspensionTests
         }
 
         h.ActingUser = s.AppAdmin;
-        await Suspensions(h).SuspendAsync(s.Member.Id);
+        await Suspensions(h, f).SuspendAsync(s.Member.Id);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => SessionOf(h, s.Member.Id).GetCurrentUserAsync());
         Assert.Equal(PasswordCheckOutcome.Failed, (await PasswordCheckAsync(h, s.Member.Id)).Outcome);
@@ -42,7 +43,7 @@ public sealed class UserSuspensionTests
         var comments = new CommentService(h.DbContextFactory, SessionOf(h, s.Member.Id), h.ActivityLog, NullLogger<CommentService>.Instance);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => comments.AddCommentAsync(s.BoulderId, "still here"));
 
-        await Suspensions(h).UnsuspendAsync(s.Member.Id);
+        await Suspensions(h, f).UnsuspendAsync(s.Member.Id);
         Assert.Equal(s.Member.Id, (await SessionOf(h, s.Member.Id).GetCurrentUserAsync()).Id);
         Assert.Equal(PasswordCheckOutcome.Passed, (await PasswordCheckAsync(h, s.Member.Id)).Outcome);
     }
@@ -51,6 +52,7 @@ public sealed class UserSuspensionTests
     public async Task OnlyAnAppAdmin_Suspends_AndNeitherThemselvesNorAnotherAdmin()
     {
         using var h = new WallTestHarness();
+        using var f = RunnerFixture.WithoutWall(h);
         var s = await ModerationScenario.SeedAsync(h);
         var secondAdmin = await h.AddMemberAsync("second-admin@test", Enums.WallRole.Member);
         await using (var db = h.CreateContext())
@@ -60,12 +62,12 @@ public sealed class UserSuspensionTests
         }
 
         h.ActingUser = s.WallAdmin;
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Suspensions(h).SuspendAsync(s.Member.Id));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Suspensions(h, f).SuspendAsync(s.Member.Id));
 
         h.ActingUser = s.AppAdmin;
-        Assert.Equal(UserSuspensionService.SelfMessage, (await Assert.ThrowsAsync<UserFacingException>(() => Suspensions(h).SuspendAsync(s.AppAdmin.Id))).Message);
-        Assert.Equal(UserSuspensionService.AdminMessage, (await Assert.ThrowsAsync<UserFacingException>(() => Suspensions(h).SuspendAsync(secondAdmin.Id))).Message);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Suspensions(h).SuspendAsync(Guid.NewGuid()));
+        Assert.Equal(UserSuspensionService.SelfMessage, (await Assert.ThrowsAsync<UserFacingException>(() => Suspensions(h, f).SuspendAsync(s.AppAdmin.Id))).Message);
+        Assert.Equal(UserSuspensionService.AdminMessage, (await Assert.ThrowsAsync<UserFacingException>(() => Suspensions(h, f).SuspendAsync(secondAdmin.Id))).Message);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Suspensions(h, f).SuspendAsync(Guid.NewGuid()));
 
         await using var check = h.CreateContext();
         Assert.False(await check.Users.AnyAsync(u => u.SuspendedAt != null));
@@ -83,22 +85,22 @@ public sealed class UserSuspensionTests
             await seed.SaveChangesAsync();
         }
 
-        var created = await new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, NullLogger<GpuRunnerService>.Instance)
+        var created = await new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, f.NewRecognitionQueue(), NullLogger<GpuRunnerService>.Instance)
             .CreateAsync(h.WallId, "gpu");
         var runner = (await f.Queue.AuthenticateAsync(created.Key, CancellationToken.None))!;
         var job = await f.AddJobAsync(h.WallId);
         await f.Queue.TryClaimAsync(runner, null, CancellationToken.None);
 
         h.ActingUser = appAdmin;
-        await Suspensions(h, f.Queue).SuspendAsync(h.Owner.Id);
+        await Suspensions(h, f).SuspendAsync(h.Owner.Id);
 
         await using var db = h.CreateContext();
         var row = await db.GpuJobs.SingleAsync(j => j.Id == job.Id);
         Assert.Equal((GpuJobStatus.Queued, (Guid?)null), (row.Status, row.ClaimedByRunnerId));
     }
 
-    private static UserSuspensionService Suspensions(WallTestHarness h, GpuJobQueue? queue = null) =>
-        new(h.DbContextFactory, h.CurrentUser, NullLogger<UserSuspensionService>.Instance, queue);
+    private static UserSuspensionService Suspensions(WallTestHarness h, RunnerFixture f) =>
+        new(h.DbContextFactory, h.CurrentUser, NullLogger<UserSuspensionService>.Instance, f.Queue, f.NewRecognitionQueue());
 
     private static Task<PasswordCheckResult> PasswordCheckAsync(WallTestHarness h, Guid userId)
     {

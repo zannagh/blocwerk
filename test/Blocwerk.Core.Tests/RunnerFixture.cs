@@ -33,6 +33,11 @@ internal sealed class RunnerFixture : IDisposable
 
     public WallTestHarness Harness { get; }
 
+    /// <summary>A recognition queue over this fixture's store, clock and runner queue.</summary>
+    public Recognition.RecognitionQueue NewRecognitionQueue() => new(
+        Harness.RootContextFactory, Files, new Recognition.RecognitionQueueOptions(), Queue, new GpuJobSignal(),
+        new Recognition.RecognitionWaiters(), NullLogger<Recognition.RecognitionQueue>.Instance, Clock);
+
     /// <summary>Gets the push notifications the queue sends (a substitute).</summary>
     public Services.IPushNotificationService Push { get; } = NSubstitute.Substitute.For<Services.IPushNotificationService>();
 
@@ -62,6 +67,9 @@ internal sealed class RunnerFixture : IDisposable
         await harness.SeedWallAsync(holdCount: 0);
         return new RunnerFixture(harness, options, waker);
     }
+
+    /// <summary>A fixture whose wall the test seeds itself (only the queue and its files are wanted).</summary>
+    public static RunnerFixture WithoutWall(WallTestHarness harness) => new(harness, null, null);
 
     /// <summary>A minimal valid 3DGS PLY (the slim columns the runner uploads) with <paramref name="count"/> splats.</summary>
     public static byte[] SlimPly(int count = 3) => [.. PlyHeader(count), .. new byte[count * SlimColumns * 4]];

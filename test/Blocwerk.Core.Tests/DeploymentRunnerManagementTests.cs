@@ -87,7 +87,7 @@ public class DeploymentRunnerManagementTests
         Assert.Equal(status, Assert.IsAssignableFrom<ObjectResult>(result).StatusCode);
 
     private static GpuRunnerService Service(RunnerFixture f) =>
-        new(f.Harness.DbContextFactory, f.Harness.CurrentUser, f.Queue, NullLogger<GpuRunnerService>.Instance, null);
+        new(f.Harness.DbContextFactory, f.Harness.CurrentUser, f.Queue, f.NewRecognitionQueue(), NullLogger<GpuRunnerService>.Instance, null);
 
     private static DeviceWallRunnersController Wall(RunnerFixture f) =>
         new(Service(f), f.Harness.DbContextFactory, f.Harness.CurrentUser) { ControllerContext = DeviceContext() };
