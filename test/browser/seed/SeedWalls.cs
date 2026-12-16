@@ -32,6 +32,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>updateReady</b>: Quinn's wall with a prepared update to review (<see cref="SeedUpdateReady"/>).</item>
 /// <item><b>undo</b>: Uma's wall after an update that can be undone (<see cref="SeedUndo"/>).</item>
 /// <item><b>look</b>: Lou's wall with a look-over open (<see cref="SeedLookOver"/>).</item>
+/// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions (<see cref="SeedBusyWall"/>).</item>
 /// </list>
 /// </summary>
 internal sealed class SeedWalls
@@ -122,6 +123,9 @@ internal sealed class SeedWalls
         var lou = AddUser("lou@browser.test", "Lou");
         var look = AddWall("Look", lou, panels: 1, seed: 140);
         SeedLookOver.Add(db, look.Wall, db.WallPanels.Local.Single(p => p.WallId == look.Wall.Id), lou.Id);
+        var pam = AddUser("pam@browser.test", "Pam");
+        var busy = AddWall("Busy", pam, panels: 1, seed: 160);
+        SeedBusyWall.Add(db, busy.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == busy.Wall.Id));
         var (tara, tess) = SeedWallTraining();
         await SeedTraining.AddAsync(db, settings, tess.Id);
         var quinn = AddUser("quinn@browser.test", "Quinn");
@@ -160,6 +164,7 @@ internal sealed class SeedWalls
                 ["lou"] = new(lou.Id, lou.DisplayName),
                 ["quinn"] = new(quinn.Id, quinn.DisplayName),
                 ["remy"] = new(remy.Id, remy.DisplayName),
+                ["pam"] = new(pam.Id, pam.DisplayName),
             },
             new Dictionary<string, SeededWall>
             {
@@ -179,6 +184,7 @@ internal sealed class SeedWalls
                 ["modelTwo"] = new(modelTwo.Wall.Id, modelTwo.Shas, null, null, null, null),
                 ["undo"] = new(undo.Wall.Id, undo.Shas, null, null, null, null),
                 ["look"] = new(look.Wall.Id, look.Shas, null, null, null, null),
+                ["busy"] = new(busy.Wall.Id, busy.Shas, null, null, null, null),
                 ["updateReady"] = new(updateReady.Wall.Id, updateReady.Shas, null, null, null, null, Kiosk: updateReadyKiosk),
             },
             kioskToken,
