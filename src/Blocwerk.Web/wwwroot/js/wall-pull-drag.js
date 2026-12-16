@@ -9,9 +9,10 @@
  *
  * Mouse, pen and finger alike. A claimed press stops at the dot (preventDefault: no compatibility mouse events, so no
  * mouse pan or long-press lens), and the viewport's touch recogniser (viewport-gestures.js) asks ownsTouch() and stands
- * down; the dots take touch-action: none (components.css), so the browser does not scroll either. A second finger
- * cancels the drag and becomes the usual pinch. The click that ends a mouse or pen drag is swallowed, and only inside
- * the drag's svg: a finger drag ends without one, so the next tap (on Done, say) must go through.
+ * down; the dots take touch-action: none (components.css) and a drag cancels its touchmoves, so the browser does not
+ * scroll either (Chromium computes touch-action: none on the svg dot, yet scrolled and cancelled the drag). A second
+ * finger cancels the drag and becomes the usual pinch. The click that ends a mouse or pen drag is swallowed, and only
+ * inside the drag's svg: a finger drag ends without one, so the next tap (on Done, say) must go through.
  *
  * A mouse or pen over a hold that has a direction shows its arrow: the editor renders it hidden ([data-pull-for]) and
  * this marks the hovered one .is-hover.
@@ -242,9 +243,17 @@ window.wallPullDrag = (function () {
         }
     }
 
+    /** A finger dragging a direction never scrolls the page: touch-action on an svg dot is not honoured everywhere. */
+    function onTouchMove(e) {
+        if (drag && e.cancelable) {
+            e.preventDefault();
+        }
+    }
+
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('pointerover', onOver, true);
     document.addEventListener('click', onClick, true);
+    document.addEventListener('touchmove', onTouchMove, { capture: true, passive: false });
 
     return {
         /** Registers the editor rendered with data-hold-drag-key="key". */
