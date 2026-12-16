@@ -31,6 +31,8 @@ public sealed class ProhibitedWordListTests
     [InlineData("ｗｈｏｒｅ")]
     [InlineData("wh\u200Bore")]
     [InlineData("wh\u00ADore and more")]
+    [InlineData("nig\u034Fger")]
+    [InlineData("wh\uFE0Fo\u034Fre")]
     [InlineData("\U0001D430\U0001D421\U0001D428\U0001D42B\U0001D41E")]
     public void ARefusedWord_IsFoundAsAWholeWord_IgnoringCaseAndPunctuation(string text) =>
         Assert.False(ProhibitedWordList.Current.Allows(text));

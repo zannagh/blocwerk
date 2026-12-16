@@ -14,8 +14,8 @@ namespace Blocwerk.Core.Moderation;
 /// (<c>prohibited-words.txt</c>) plus the operator's own (<c>Blocwerk:ProhibitedWords</c>, env
 /// <c>BLOCWERK__PROHIBITEDWORDS</c>, comma-separated). Matched as whole words, ignoring case, after compatibility
 /// normalisation (full-width and styled letters read as plain ones) and with format characters (zero-width spaces, soft
-/// hyphens) taken out. A hit refuses the write with <see cref="Message"/>; nothing is rewritten, and text already stored
-/// is left alone.
+/// hyphens) and combining marks (grapheme joiners, variation selectors) taken out. A hit refuses the write with
+/// <see cref="Message"/>; nothing is rewritten, and text already stored is left alone.
 /// </summary>
 public sealed class ProhibitedWordList
 {
@@ -97,14 +97,15 @@ public sealed class ProhibitedWordList
     public bool Allows(string? text) =>
         string.IsNullOrEmpty(text) || !Words(Clean(text)).Any(words.Contains);
 
-    // Full-width and styled letters as plain ones, and no zero-width or other format characters that split a word.
+    // Full-width and styled letters as plain ones, and no zero-width or other format characters or leftover combining
+    // marks (a grapheme joiner, a variation selector) that split a word. NFKC has already composed the accented letters.
     private static string Clean(string text)
     {
         var normalized = text.Normalize(NormalizationForm.FormKC);
         var builder = new StringBuilder(normalized.Length);
         foreach (var c in normalized)
         {
-            if (char.GetUnicodeCategory(c) != UnicodeCategory.Format)
+            if (char.GetUnicodeCategory(c) is not (UnicodeCategory.Format or UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark))
             {
                 builder.Append(c);
             }
