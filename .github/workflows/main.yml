@@ -207,10 +207,16 @@ jobs:
       - name: Set up QEMU
         if: needs.determine-jobs.outputs.should_push_image == 'true'
         uses: docker/setup-qemu-action@v3
+        with:
+          # binfmt from Google's Docker Hub mirror, for the same reason as BuildKit below.
+          image: mirror.gcr.io/tonistiigi/binfmt:latest
 
       - name: Set up Docker Buildx
         if: needs.determine-jobs.outputs.should_push_image == 'true'
         uses: docker/setup-buildx-action@v3
+        with:
+          # BuildKit from Google's Docker Hub mirror: Docker Hub rate-limits anonymous pulls from shared runners.
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
 
       - name: Login to GHCR
         if: needs.determine-jobs.outputs.should_push_image == 'true'
