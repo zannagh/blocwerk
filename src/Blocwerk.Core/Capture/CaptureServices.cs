@@ -48,6 +48,7 @@ public static class CaptureServices
         services.AddSingleton(sp => Runners.GpuRunnerOptions.Bind(sp.GetService<IConfiguration>()));
         services.AddSingleton<Runners.GpuJobSignal>();
         services.AddSingleton<Runners.IOnDemandComputeLauncher, Runners.NoOnDemandComputeLauncher>();
+        Runners.RunnerWakeServices.Register(services);
         services.AddSingleton<Runners.GpuJobQueue>();
         services.AddHostedService<Runners.GpuJobSweepWorker>();
 

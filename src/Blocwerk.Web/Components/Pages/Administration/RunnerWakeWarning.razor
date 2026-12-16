@@ -1,0 +1,16 @@
+@using Blocwerk.Core.Runners
+@inject IRunnerWaker Waker
+
+@* Shown to site admins on the runner overview (Runners.razor wraps it in the AppAdmin policy): switching the
+   installation's scan computer on failed several times in a row. Nothing when waking is off or works. *@
+@if (warning is not null)
+{
+    <div class="error-msg">@warning</div>
+}
+
+@code {
+    private string? warning;
+
+    protected override async Task OnInitializedAsync() =>
+        warning = RunnerWakeTexts.AdminWarning(await Waker.StatusAsync(CancellationToken.None));
+}

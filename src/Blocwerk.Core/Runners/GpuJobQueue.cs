@@ -35,7 +35,8 @@ public sealed partial class GpuJobQueue(
     Pulse.IWallPulse? pulse = null,
     Services.IPushNotificationService? notifications = null,
     IOnDemandComputeLauncher? onDemand = null,
-    Capture.Scan.Processing.ScanResultHandoff? scanResults = null)
+    Capture.Scan.Processing.ScanResultHandoff? scanResults = null,
+    IRunnerWaker? waker = null)
 {
     /// <summary>nvidia-smi's total of a "12 GB" card is 12282 MB; 98 % of 12 GB, like the worker's own ultra gate.</summary>
     public const int UltraMinVramMb = 12042;

@@ -64,9 +64,10 @@ public sealed partial class GpuJobQueue
 
     /// <summary>
     /// Pushes the capture's creator, once per job: only the update that stamps <see cref="GpuJob.NoRunnerNotifiedAt"/> sends
-    /// it. A scan job says what happened (<paramref name="scanRunnerOnline"/>: a runner is online but did not take it).
+    /// it. A scan job says what happened (<paramref name="scanRunnerOnline"/>: a runner is online but did not take it;
+    /// <paramref name="wakeFailed"/>: the scan computer was woken for it but did not start).
     /// </summary>
-    private async Task NotifyNoRunnerOnceAsync(BlocwerkDbContext db, GpuJob job, bool? scanRunnerOnline, CancellationToken ct)
+    private async Task NotifyNoRunnerOnceAsync(BlocwerkDbContext db, GpuJob job, bool? scanRunnerOnline, CancellationToken ct, bool wakeFailed = false)
     {
         if (notifications is null || job.NoRunnerNotifiedAt is not null)
         {
@@ -86,6 +87,12 @@ public sealed partial class GpuJobQueue
         if (creator is { } userId)
         {
             logger.LogInformation("GPU job {JobId}: no 3D runner for a day; telling user {UserId}", job.Id, userId);
+            if (wakeFailed)
+            {
+                await notifications.NotifyScanWakeFailedAsync(job.WallId, userId);
+                return;
+            }
+
             if (scanRunnerOnline is { } online)
             {
                 await notifications.NotifyScanWaitingAsync(job.WallId, userId, online, (int)ScanRunnerWaitNotice.TotalMinutes);

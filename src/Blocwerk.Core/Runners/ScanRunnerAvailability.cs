@@ -48,7 +48,7 @@ public sealed record ScanRunnerAvailability(ScanRunnerState State, ScanRunnerNon
         },
         lastSeenAt);
 
-    /// <summary>The scan computer is off and will be woken. Nothing returns this until waking exists.</summary>
+    /// <summary>The scan computer is off and will be woken (<see cref="IRunnerWaker"/>).</summary>
     public static ScanRunnerAvailability WillWake(DateTimeOffset? lastSeenAt) => new(ScanRunnerState.WillWake, null, WillWakeText, lastSeenAt);
 
     /// <summary>
