@@ -4,7 +4,6 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Runners;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -31,15 +30,9 @@ public sealed class InstanceRunnerRegistration(
     public async Task ApplyAsync(CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
-        var row = await db.GpuRunners.FirstOrDefaultAsync(r => r.Scope == RunnerScope.Instance, ct);
         if ((options.InstanceKeyHash ?? KeyFileHash()) is not { } hash)
         {
-            if (row is { RevokedAt: null })
-            {
-                row.RevokedAt = DateTimeOffset.UtcNow;
-                await db.SaveChangesAsync(ct);
-            }
-
+            await ConfiguredRunnerRow.RevokeAsync(db, RunnerScope.Instance, forgetKey: false, ct);
             if (options.InstanceKeyRefused is { } why)
             {
                 logger.LogWarning("RECOGNITION__INSTANCEKEY is refused ({Why}): no instance recognition runner", why);
@@ -52,15 +45,7 @@ public sealed class InstanceRunnerRegistration(
             return;
         }
 
-        if (row is null)
-        {
-            row = new GpuRunner { Name = RunnerName, Scope = RunnerScope.Instance, KeyHash = hash, KeyPrefix = "instance" };
-            db.GpuRunners.Add(row);
-        }
-
-        row.KeyHash = hash;
-        row.RevokedAt = null;
-        await db.SaveChangesAsync(ct);
+        var row = await ConfiguredRunnerRow.KeyAsync(db, RunnerScope.Instance, RunnerName, "instance", hash, ct);
         logger.LogInformation("Instance recognition runner {RunnerId} is ready for its key", row.Id);
     }
 
