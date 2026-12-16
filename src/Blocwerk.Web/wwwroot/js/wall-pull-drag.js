@@ -1,0 +1,258 @@
+/*
+ * Setting a hold's pull direction in the wall editor (WallPhotoEditor, Pull tool), handled in the browser.
+ *
+ * In the Pull tool every hold has a small dot at its centre ([data-pull-dot], cx/cy in the 0..100 viewBox). A press on
+ * a dot and a drag set that hold's direction: while the pointer moves, a thin arrow from the centre to the pointer is
+ * drawn into <g data-pull-layer> (which Blazor renders empty and never fills), and on release the server hears once,
+ * as the vector from the centre to the release point (CommitPullDrag). A release near the centre sets nothing. A press
+ * that never moves is left alone, so its click reaches the editor as a tap on the hold.
+ *
+ * Mouse, pen and finger alike. A claimed press stops at the dot (preventDefault: no compatibility mouse events, so no
+ * mouse pan or long-press lens), and the viewport's touch recogniser (viewport-gestures.js) asks ownsTouch() and stands
+ * down; the dots take touch-action: none (components.css), so the browser does not scroll either. A second finger
+ * cancels the drag and becomes the usual pinch. The click that ends a drag is swallowed.
+ *
+ * A mouse or pen over a hold that has a direction shows its arrow: the editor renders it hidden ([data-pull-for]) and
+ * this marks the hovered one .is-hover.
+ *
+ * An editor takes part by rendering data-hold-drag-key on its .photo-editor and registering a .NET reference under
+ * that key (the same key as wall-hold-drag.js).
+ */
+window.wallPullDrag = (function () {
+    'use strict';
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    /** Client pixels the pointer must travel before a press counts as a drag, not a tap. */
+    const START_PX = 4;
+    const editors = new Map();
+    let drag = null;
+    let hover = null;
+    let swallowClickUntil = 0;
+
+    function dotOf(target) {
+        return target && target.closest ? target.closest('[data-pull-dot]') : null;
+    }
+
+    function toClient(svg, x, y) {
+        const m = svg.getScreenCTM();
+        const pt = svg.createSVGPoint();
+        pt.x = x;
+        pt.y = y;
+        const p = m ? pt.matrixTransform(m) : pt;
+        return { x: p.x, y: p.y };
+    }
+
+    function toViewBox(svg, point) {
+        const m = svg.getScreenCTM();
+        const pt = svg.createSVGPoint();
+        pt.x = point.x;
+        pt.y = point.y;
+        const p = m ? pt.matrixTransform(m.inverse()) : pt;
+        return [p.x, p.y];
+    }
+
+    function layer(svg) {
+        return svg.querySelector('g[data-pull-layer]');
+    }
+
+    function clear(svg) {
+        const g = svg ? layer(svg) : null;
+        while (g && g.firstChild) {
+            g.removeChild(g.firstChild);
+        }
+    }
+
+    function draw(d) {
+        d.frame = 0;
+        const g = layer(d.svg);
+        const a = window.bwPullGeometry.arrow(d.centre, d.pointer);
+        clear(d.svg);
+        if (!g || !a) {
+            return;
+        }
+
+        const shaft = a.shaft.map(function (p) { return toViewBox(d.svg, { x: p[0], y: p[1] }); });
+        const head = a.head.map(function (p) { return toViewBox(d.svg, { x: p[0], y: p[1] }).join(','); }).join(' ');
+        for (const part of ['case', 'main']) {
+            const group = document.createElementNS(SVG_NS, 'g');
+            group.setAttribute('class', 'hold-pull-' + part);
+            const line = document.createElementNS(SVG_NS, 'line');
+            line.setAttribute('x1', shaft[0][0]);
+            line.setAttribute('y1', shaft[0][1]);
+            line.setAttribute('x2', shaft[1][0]);
+            line.setAttribute('y2', shaft[1][1]);
+            const tip = document.createElementNS(SVG_NS, 'polyline');
+            tip.setAttribute('points', head);
+            group.appendChild(line);
+            group.appendChild(tip);
+            g.appendChild(group);
+        }
+    }
+
+    function listen(on) {
+        const change = on ? window.addEventListener : window.removeEventListener;
+        change.call(window, 'pointermove', onMove, true);
+        change.call(window, 'pointerup', onUp, true);
+        change.call(window, 'pointercancel', onCancel, true);
+    }
+
+    function finish() {
+        const d = drag;
+        drag = null;
+        listen(false);
+        if (d.frame) {
+            cancelAnimationFrame(d.frame);
+        }
+
+        try {
+            d.target.releasePointerCapture(d.pointerId);
+        } catch (_) { /* never captured, or already released */ }
+        clear(d.svg);
+        return d;
+    }
+
+    function onCancel() {
+        if (drag) {
+            finish();
+        }
+    }
+
+    function onDown(e) {
+        if (drag) {
+            // A second finger: this is a pinch, the drag is dropped.
+            if (e.pointerId !== drag.pointerId) {
+                onCancel();
+            }
+
+            return;
+        }
+
+        if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) {
+            return;
+        }
+
+        const dot = dotOf(e.target);
+        const container = dot ? dot.closest('.photo-editor[data-hold-drag-key]') : null;
+        const editor = container ? editors.get(container.getAttribute('data-hold-drag-key')) : null;
+        if (!editor || !dot.ownerSVGElement) {
+            return;
+        }
+
+        e.stopPropagation();
+        if (e.cancelable) {
+            e.preventDefault();
+        }
+
+        const svg = dot.ownerSVGElement;
+        const cx = Number(dot.getAttribute('cx'));
+        const cy = Number(dot.getAttribute('cy'));
+        drag = {
+            pointerId: e.pointerId, id: dot.getAttribute('data-pull-dot'), target: dot, svg: svg, editor: editor,
+            cx: cx, cy: cy, centre: toClient(svg, cx, cy), start: { x: e.clientX, y: e.clientY },
+            pointer: { x: e.clientX, y: e.clientY }, moved: false, frame: 0
+        };
+        try {
+            dot.setPointerCapture(e.pointerId);
+        } catch (_) { /* a synthetic pointer cannot be captured */ }
+        listen(true);
+    }
+
+    function onMove(e) {
+        const d = drag;
+        if (!d || e.pointerId !== d.pointerId) {
+            return;
+        }
+
+        if (!d.moved && Math.hypot(e.clientX - d.start.x, e.clientY - d.start.y) < START_PX) {
+            return;
+        }
+
+        d.moved = true;
+        d.pointer = { x: e.clientX, y: e.clientY };
+        if (e.cancelable) {
+            e.preventDefault();
+        }
+
+        if (!d.frame) {
+            d.frame = requestAnimationFrame(function () { draw(d); });
+        }
+    }
+
+    function onUp(e) {
+        if (!drag || e.pointerId !== drag.pointerId) {
+            return;
+        }
+
+        const d = finish();
+        if (!d.moved) {
+            return;
+        }
+
+        swallowClickUntil = performance.now() + 500;
+        const pointer = { x: e.clientX, y: e.clientY };
+        if (!window.bwPullGeometry.pullFromDrag(d.centre, pointer)) {
+            return;
+        }
+
+        const end = toViewBox(d.svg, pointer);
+        d.editor.invokeMethodAsync('CommitPullDrag', d.id, (end[0] - d.cx) / 100, (end[1] - d.cy) / 100)
+            .catch(function () { /* circuit gone */ });
+    }
+
+    function onClick(e) {
+        if (swallowClickUntil && performance.now() < swallowClickUntil) {
+            swallowClickUntil = 0;
+            e.stopPropagation();
+            e.preventDefault();
+        }
+    }
+
+    function hoveredId(target) {
+        const el = target && target.closest ? target.closest('[data-pull-dot], [data-hold]') : null;
+        if (!el || !el.ownerSVGElement || !el.ownerSVGElement.querySelector('[data-pull-layer]')) {
+            return null;
+        }
+
+        return el.getAttribute('data-pull-dot') || el.getAttribute('data-hold');
+    }
+
+    function onOver(e) {
+        if (e.pointerType === 'touch') {
+            return;
+        }
+
+        const id = hoveredId(e.target);
+        if (hover && (hover.id !== id || !hover.el.isConnected)) {
+            hover.el.classList.remove('is-hover');
+            hover = null;
+        }
+
+        const svg = id ? e.target.ownerSVGElement : null;
+        const el = svg ? svg.querySelector('[data-pull-for="' + id + '"]') : null;
+        if (el && !hover) {
+            el.classList.add('is-hover');
+            hover = { id: id, el: el };
+        }
+    }
+
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('pointerover', onOver, true);
+    document.addEventListener('click', onClick, true);
+
+    return {
+        /** Registers the editor rendered with data-hold-drag-key="key". */
+        register: function (key, dotnetRef) {
+            editors.set(key, dotnetRef);
+        },
+
+        unregister: function (key) {
+            editors.delete(key);
+        },
+
+        /** For viewport-gestures.js: true when this touch is a pull drag, so the viewport must neither pan nor zoom. */
+        ownsTouch: function (e) {
+            return !!drag || (!!e && e.touches && e.touches.length === 1 && !!dotOf(e.target));
+        }
+    };
+})();

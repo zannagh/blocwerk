@@ -24,7 +24,7 @@ public partial class WallPhotoEditor
     {
         if (!holdClickCallbacks.TryGetValue(id, out var callback))
         {
-            callback = EventCallback.Factory.Create<MouseEventArgs>(this, () => CurrentHold(id) is { } hold ? OnHoldClick(hold) : Task.CompletedTask);
+            callback = EventCallback.Factory.Create<MouseEventArgs>(this, e => CurrentHold(id) is { } hold ? OnHoldClick(hold, e) : Task.CompletedTask);
             holdClickCallbacks[id] = callback;
         }
 

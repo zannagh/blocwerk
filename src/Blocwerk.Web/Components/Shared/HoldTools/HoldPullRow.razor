@@ -21,11 +21,11 @@
 }
 else if (HoldLabel is null)
 {
-    <span class="option-hint">Tap a hold, then tap where a climber pulls it toward. A jug's arrow points down, an undercling's up, a sidepull's sideways.</span>
+    <span class="option-hint">Press on a hold's centre dot and drag toward where a climber pulls it, or tap a hold first. A jug pulls down, an undercling up, a sidepull sideways.</span>
 }
 else
 {
-    <span class="option-hint">Tap where a climber pulls <strong>@HoldLabel</strong> toward, or:</span>
+    <span class="option-hint">Tap where a climber pulls <strong>@HoldLabel</strong> toward (other holds included), or:</span>
     <div class="option-group">
         <button type="button" class="opt-btn" title="Pulled down (a jug)" @onclick="() => OnDirection.InvokeAsync((0, 1))">↓</button>
         <button type="button" class="opt-btn" title="Pulled up (an undercling)" @onclick="() => OnDirection.InvokeAsync((0, -1))">↑</button>
@@ -36,6 +36,7 @@ else
     {
         <button type="button" class="opt-btn" @onclick="OnClear">Clear</button>
     }
+    <button type="button" class="opt-btn" title="Let go of this hold (Esc)" @onclick="OnDone">Done</button>
 }
 
 @code {
@@ -50,6 +51,9 @@ else
 
     /// <summary>Clears the chosen hold's pull direction.</summary>
     [Parameter] public EventCallback OnClear { get; set; }
+
+    /// <summary>Lets go of the chosen hold, as Escape does.</summary>
+    [Parameter] public EventCallback OnDone { get; set; }
 
     /// <summary>True in Squeeze mode.</summary>
     [Parameter] public bool Squeeze { get; set; }

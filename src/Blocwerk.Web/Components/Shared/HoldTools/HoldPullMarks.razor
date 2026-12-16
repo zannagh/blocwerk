@@ -1,0 +1,98 @@
+@* The Pull tool's marks in the wall editor, quiet enough for a crowded wall:
+     * a tiny notch on the outline of every hold with a direction, pointing that way;
+     * the full arrow (small and thin) only for the chosen hold, and for the one under a mouse or pen
+       (rendered hidden with data-pull-for; wall-pull-drag.js shows the hovered one);
+     * with Dots, a small dot at every hold's centre: a press there and a drag set the direction
+       (wall-pull-drag.js, which draws the arrow that follows the pointer into data-pull-layer and
+       commits on release). A tap on a dot is a tap on its hold.
+   Sizes are in viewBox units times Scale (the editor's 1 / zoom), so the marks keep their size on screen. *@
+@namespace Blocwerk.Web.Components.Shared.HoldTools
+@using Blocwerk.Shared.Ui.Overlay
+
+<g class="hold-pull-marks">
+    @foreach (var mark in Marks)
+    {
+        if (mark.Id != ChosenId && Notch(mark) is { } points)
+        {
+            <polygon class="hold-pull-notch" points="@points" pointer-events="none" />
+        }
+    }
+
+    @* The hidden arrows and the dots each get a group of their own: both are keyed by the hold's id, and keys must be
+       unique among siblings. *@
+    <g>
+        @foreach (var mark in Marks)
+        {
+            if (mark.Id != ChosenId && mark.Pull is not null)
+            {
+                <HoldPullArrow @key="mark.Id" X="mark.X" Y="mark.Y" Radius="mark.Radius" Pull="mark.Pull" Thin="true" data-pull-for="@mark.Id" />
+            }
+        }
+    </g>
+
+    @if (Marks.FirstOrDefault(m => m.Id == ChosenId) is { Pull: not null } chosen)
+    {
+        <HoldPullArrow X="chosen.X" Y="chosen.Y" Radius="chosen.Radius" Pull="chosen.Pull" Thin="true" data-pull-chosen="@chosen.Id" />
+    }
+
+    @if (Dots)
+    {
+        <g>
+            @foreach (var mark in Marks)
+            {
+                var (cx, cy) = (F(mark.X * 100), F(mark.Y * 100));
+                <g @key="mark.Id">
+                    <circle class="hold-pull-dot@(mark.Id == ChosenId ? " chosen" : string.Empty)" cx="@cx" cy="@cy" r="@F(0.42 * Scale)"
+                            pointer-events="none" />
+                    <circle data-pull-dot="@mark.Id" cx="@cx" cy="@cy" r="@F(HitRadius(mark))" fill="transparent"
+                            style="cursor: grab" @onclick="DotClick(mark.Id)" @onclick:stopPropagation="true">
+                        <title>Drag to set the pull direction</title>
+                    </circle>
+                </g>
+            }
+        </g>
+    }
+
+    <g class="hold-pull thin" data-pull-layer pointer-events="none"></g>
+</g>
+
+@code {
+    /// <summary>The holds on the overlay, in drawing order.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<HoldPullMark> Marks { get; set; } = [];
+
+    /// <summary>The chosen hold, or null.</summary>
+    [Parameter] public Guid? ChosenId { get; set; }
+
+    /// <summary>The editor's handle scale (1 / zoom).</summary>
+    [Parameter] public double Scale { get; set; } = 1.0;
+
+    /// <summary>True to draw the centre dots a direction is dragged from (Pull, not Squeeze).</summary>
+    [Parameter] public bool Dots { get; set; }
+
+    /// <summary>The click callback of a hold, by id: a tap on its dot is a tap on the hold.</summary>
+    [Parameter, EditorRequired] public Func<Guid, EventCallback<MouseEventArgs>> DotClick { get; set; } = default!;
+
+    private string? Notch(HoldPullMark mark)
+    {
+        if (mark.Pull is not { } p)
+        {
+            return null;
+        }
+
+        var length = Math.Sqrt((p.Dx * p.Dx) + (p.Dy * p.Dy));
+        if (!(length > 1e-9))
+        {
+            return null;
+        }
+
+        var reach = HoldOutlineReach.Along(mark.Shape, mark.Radius, mark.Foot, p.Dx / length, p.Dy / length);
+        return HoldPullGeometry.Notch(mark.X, mark.Y, reach, p.Dx, p.Dy, 0.9 * Scale);
+    }
+
+    // A finger-sized target where the hold leaves room for one, never wider than most of the hold, so it does not
+    // cover a neighbour; never smaller than the dot itself.
+    private double HitRadius(HoldPullMark mark) =>
+        Math.Max(Math.Min(1.6 * Scale, mark.Radius * 100 * 0.85), 0.9 * Scale);
+
+    private static string F(double value) => HoldShapeMarkup.F(value);
+}

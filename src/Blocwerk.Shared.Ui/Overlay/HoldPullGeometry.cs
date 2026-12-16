@@ -58,6 +58,34 @@ public static class HoldPullGeometry
             Between(x + (ux * far), y + (uy * far), x + (ux * near), y + (uy * near)));
     }
 
+    /// <summary>
+    /// The notch that shows a hold's direction without its arrow: a small wedge whose base sits on the outline and whose
+    /// tip points along the pull vector, as SVG polygon points in viewBox units. Null when the vector has no direction.
+    /// </summary>
+    /// <param name="x">The hold's normalized centre X.</param>
+    /// <param name="y">The hold's normalized centre Y.</param>
+    /// <param name="reach">How far the outline is from the centre that way, normalized (<see cref="HoldOutlineReach"/>).</param>
+    /// <param name="dx">The pull vector across the photo.</param>
+    /// <param name="dy">The pull vector down the photo.</param>
+    /// <param name="size">The wedge's height in viewBox units (the editor keeps it a constant size on screen).</param>
+    /// <returns>The wedge: one base corner, the tip, the other base corner.</returns>
+    public static string? Notch(double x, double y, double reach, double dx, double dy, double size)
+    {
+        var length = Math.Sqrt((dx * dx) + (dy * dy));
+        if (!(length > 1e-6))
+        {
+            return null;
+        }
+
+        var (ux, uy) = (dx / length, dy / length);
+        var (cx, cy, r) = (x * 100, y * 100, reach * 100);
+        var (bx, by) = (cx + (ux * (r - (size * 0.25))), cy + (uy * (r - (size * 0.25))));
+        var (tx, ty) = (cx + (ux * (r + size)), cy + (uy * (r + size)));
+        var (px, py) = (-uy * size * 0.6, ux * size * 0.6);
+        return $"{HoldShapeMarkup.F(bx + px)},{HoldShapeMarkup.F(by + py)} {HoldShapeMarkup.F(tx)},{HoldShapeMarkup.F(ty)} "
+            + $"{HoldShapeMarkup.F(bx - px)},{HoldShapeMarkup.F(by - py)}";
+    }
+
     /// <summary>An arrow from (sx, sy) to its tip at (ex, ey), in normalized units, as viewBox units.</summary>
     private static HoldPullArrowShape Between(double sx, double sy, double ex, double ey)
     {

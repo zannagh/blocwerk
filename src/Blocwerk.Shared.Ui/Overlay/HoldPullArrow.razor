@@ -1,10 +1,11 @@
 @* A hold's pull direction: the direction a climber pulls on it (a jug's arrow points down), drawn from just outside
    the hold in a 0-100 viewBox. Display only; strokes are non-scaling (hold-tap.css), so it keeps its weight at any
-   zoom and on the stretched viewBox. Draws nothing without a direction. *@
+   zoom and on the stretched viewBox. Draws nothing without a direction. Thin draws the wall editor's small, thin
+   variant; any other attribute (data-*) lands on the outer group. *@
 
 @if (Shape is { } a)
 {
-    <g class="hold-pull" pointer-events="none">
+    <g class="hold-pull@(Thin ? " thin" : string.Empty)" pointer-events="none" @attributes="Attributes">
         @foreach (var layer in Layers)
         {
             <g @key="layer" class="hold-pull-@layer">
@@ -29,6 +30,12 @@
 
     /// <summary>The pull vector (offset from the centre to the arrow's tip), or null for none.</summary>
     [Parameter] public DocumentPoint? Pull { get; set; }
+
+    /// <summary>The wall editor's small, thin arrow instead of the viewing pages' bold one.</summary>
+    [Parameter] public bool Thin { get; set; }
+
+    /// <summary>Further attributes for the outer group, such as the editor's data-pull-for.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private HoldPullArrowShape? Shape => Pull is { } p ? HoldPullGeometry.Arrow(X, Y, Radius, p.Dx, p.Dy) : null;
 }

@@ -4,6 +4,7 @@
 using Blocwerk.Contracts.Documents;
 using Blocwerk.Shared.Ui.Overlay;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Web.Components.Shared.HoldTools;
 using Blocwerk.Web.Components.Shared.Toolbar;
 using Microsoft.AspNetCore.Components;
@@ -13,8 +14,9 @@ using Microsoft.JSInterop;
 namespace Blocwerk.Web.Components.Shared;
 
 /// <summary>
-/// The pull-direction tool: tap a hold, then tap where a climber pulls it toward (or pick a straight direction). The
-/// arrow is a pending edit of the working copy, saved with the batch like every other change and undone with it.
+/// The pull-direction tool: press on a hold's centre dot and drag toward where a climber pulls it, or tap a hold and then
+/// tap where it is pulled toward (or pick a straight direction). The direction is a pending edit of the working copy,
+/// saved with the batch like every other change and undone with it.
 /// </summary>
 public partial class WallPhotoEditor
 {
@@ -58,11 +60,15 @@ public partial class WallPhotoEditor
         builder.AddComponentParameter(9, nameof(HoldPullRow.OnSqueezeMode), EventCallback.Factory.Create<bool>(this, on => (squeezeMode, squeezePress, squeezeHint) = (on, null, null)));
         builder.AddComponentParameter(11, nameof(HoldPullRow.SqueezeHint), squeezeHint);
         builder.AddComponentParameter(10, nameof(HoldPullRow.OnClearSqueeze), EventCallback.Factory.Create(this, ClearSqueeze));
+        builder.AddComponentParameter(12, nameof(HoldPullRow.OnDone), EventCallback.Factory.Create(this, () => (pullHoldId, squeezeHint) = (null, null)));
         builder.CloseComponent();
         builder.CloseElement();
     };
 
-    /// <summary>While the tool is on: every hold's arrow, and a ring around the hold being aimed.</summary>
+    /// <summary>
+    /// While the tool is on: a notch on every hold with a direction, the thin arrow of the chosen hold (and of a hovered
+    /// one), the centre dots a direction is dragged from, every squeeze axis, and a ring around the chosen hold.
+    /// </summary>
     private RenderFragment PullOverlay => builder =>
     {
         if (!CanEdit || _mode != HoldTouchupTool.Pull)
@@ -70,16 +76,13 @@ public partial class WallPhotoEditor
             return;
         }
 
-        foreach (var hold in Holds.Where(h => h.PullDx is not null))
-        {
-            builder.OpenComponent<HoldPullArrow>(0);
-            builder.AddComponentParameter(1, nameof(HoldPullArrow.X), hold.X);
-            builder.AddComponentParameter(2, nameof(HoldPullArrow.Y), hold.Y);
-            builder.AddComponentParameter(3, nameof(HoldPullArrow.Radius), hold.Radius);
-            builder.AddComponentParameter(4, nameof(HoldPullArrow.Pull), DocumentPoint.Of(hold.PullDx, hold.PullDy));
-            builder.SetKey(hold.Id);
-            builder.CloseComponent();
-        }
+        builder.OpenComponent<HoldPullMarks>(0);
+        builder.AddComponentParameter(1, nameof(HoldPullMarks.Marks), PullMarks());
+        builder.AddComponentParameter(2, nameof(HoldPullMarks.ChosenId), pullHoldId);
+        builder.AddComponentParameter(3, nameof(HoldPullMarks.Scale), HandleScale);
+        builder.AddComponentParameter(4, nameof(HoldPullMarks.Dots), !squeezeMode);
+        builder.AddComponentParameter(5, nameof(HoldPullMarks.DotClick), (Func<Guid, EventCallback<MouseEventArgs>>)HoldClickCallback);
+        builder.CloseComponent();
 
         foreach (var hold in Holds.Where(h => h.SqueezeDx is not null))
         {
@@ -106,6 +109,39 @@ public partial class WallPhotoEditor
         }
     };
 
+    /// <summary>The holds on the overlay as the Pull tool's marks see them: the ones drawn, at their drawn size.</summary>
+    private List<HoldPullMark> PullMarks() =>
+    [
+        .. Holds.Where(h => h.KeptUnconfirmedGeneration is null || ShowKeptHolds).Select(h =>
+        {
+            var foot = h.Category == HoldCategory.Foot;
+            var shape = h.ShapePoints.AsDocumentRing();
+            return new HoldPullMark(
+                h.Id, h.X, h.Y, foot ? h.Radius * HoldShape.CompactFoot : h.Radius, foot && shape is null, shape,
+                DocumentPoint.Of(h.PullDx, h.PullDy));
+        }),
+    ];
+
+    /// <summary>
+    /// A tap in the Pull tool, on a hold (<paramref name="tapped"/>) or on the bare photo (null). While a hold is chosen
+    /// the tap aims it, wherever it lands; otherwise a tap on a hold chooses it (<see cref="PullTapRouting"/>).
+    /// </summary>
+    private async Task OnPullTapAsync(Hold? tapped, MouseEventArgs e)
+    {
+        switch (PullTapRouting.Route(PullHold?.Id, tapped?.Id, squeezeMode))
+        {
+            case PullTap.Choose:
+                pullHoldId = tapped!.Id;
+
+                // As in every other tool, the tap that picks a hold also reveals its name.
+                _revealNameHoldId = _revealNameHoldId == tapped.Id ? null : tapped.Id;
+                break;
+            case PullTap.Aim:
+                await AimPullAsync(e);
+                break;
+        }
+    }
+
     /// <summary>A tap on the photo aims the chosen hold at it: the arrow runs from the hold toward the tap.</summary>
     private async Task AimPullAsync(MouseEventArgs e)
     {
@@ -115,7 +151,33 @@ public partial class WallPhotoEditor
         }
 
         var pos = await JS.InvokeAsync<RelativePos>("wallEditor.getRelativePosition", _containerRef, e.ClientX, e.ClientY);
-        WritePull(hold, pos.X - hold.X, pos.Y - hold.Y);
+        if (PullTapRouting.AimAt(hold.X, hold.Y, hold.Radius, pos.X, pos.Y) is { } aim)
+        {
+            WritePull(hold, aim.Dx, aim.Dy);
+        }
+    }
+
+    /// <summary>
+    /// The end of a drag from a hold's centre dot, which ran in the browser (wall-pull-drag.js): chooses that hold and
+    /// points it from its centre toward where the pointer was let go.
+    /// </summary>
+    /// <param name="holdId">The hold, as rendered in <c>data-pull-dot</c>.</param>
+    /// <param name="dx">From the centre to the release point, across the photo (0..1).</param>
+    /// <param name="dy">The same, down the photo.</param>
+    /// <returns>False when nothing was written.</returns>
+    [JSInvokable]
+    public async Task<bool> CommitPullDrag(string holdId, double dx, double dy)
+    {
+        if (!CanEdit || _mode != HoldTouchupTool.Pull || squeezeMode || !Guid.TryParse(holdId, out var id)
+            || CurrentHold(id) is not { } hold || !double.IsFinite(dx) || !double.IsFinite(dy))
+        {
+            return false;
+        }
+
+        pullHoldId = hold.Id;
+        var written = WritePull(hold, dx, dy);
+        await InvokeAsync(StateHasChanged);
+        return written;
     }
 
     /// <summary>A press on a hold in Squeeze mode starts the drag across it (thumb side first).</summary>
@@ -207,12 +269,12 @@ public partial class WallPhotoEditor
         _updatedHoldIds.Add(hold.Id);
     }
 
-    private void WritePull(Hold hold, double dx, double dy)
+    private bool WritePull(Hold hold, double dx, double dy)
     {
         var length = Math.Sqrt((dx * dx) + (dy * dy));
         if (!(length > 1e-6))
         {
-            return;
+            return false;
         }
 
         var radius = Math.Max(hold.Radius, 0.005);
@@ -220,5 +282,6 @@ public partial class WallPhotoEditor
         TakeSnapshot();
         hold.SetPull(new ShapePoint { Dx = dx * scale, Dy = dy * scale });
         _updatedHoldIds.Add(hold.Id);
+        return true;
     }
 }

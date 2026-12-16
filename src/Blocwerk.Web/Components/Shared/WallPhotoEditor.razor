@@ -218,23 +218,15 @@
                 </g>
             }
 
-            @* Missing-information overlay: a badge on holds with no colour, or hand holds with no
-               sub-type. Deliberately NOT a mode — it is layered over whatever the current tool draws
-               with pointer-events off, so the holds it badges stay tappable and editable in place
-               (Select/Move + the selected-hold option bar). *@
-            @if (HoldCompleteness.IsIncomplete(hold, _incompleteCriteria))
+            @* Missing information, quietly: a small dot on the outline (HoldMissingMark), calm for a hold with no
+               colour, amber while the missing-information overlay is on and looks for this hold. Never a ring around
+               the hold: on a crowded wall those hid the holds around them. Layered over whatever the current tool
+               draws with pointer-events off, so the hold stays tappable and editable in place. *@
+            @if (!_showUsage && (HoldCompleteness.IsIncomplete(hold, _incompleteCriteria) || HoldCompleteness.MissingColor(hold)))
             {
-                var ibr = HoldBadgeGeometry.Radius(HandleScale);
-                var (idx, idy) = HoldBadgeGeometry.Offset(r, ibr, -1, 1);
-                <g pointer-events="none" data-hold="@hold.Id">
-                    <circle cx="@F(hold.X * 100)" cy="@F(hold.Y * 100)" r="@F(r + 0.8 * HandleScale)"
-                            fill="none" stroke="#ffb300" stroke-width="@F(0.35 * HandleScale)" opacity="0.95" />
-                    <circle cx="@F(hold.X * 100 + idx)" cy="@F(hold.Y * 100 + idy)" r="@F(ibr)"
-                            fill="#ffb300" stroke="white" stroke-width="@F(ibr * 0.15)" />
-                    <text x="@F(hold.X * 100 + idx)" y="@F(hold.Y * 100 + idy)"
-                          text-anchor="middle" dominant-baseline="central"
-                          font-size="@F(ibr * 1.45)" font-weight="700" fill="#1a1a1a">?</text>
-                </g>
+                var markShape = hold.ShapePoints.AsDocumentRing();
+                <HoldMissingMark HoldId="hold.Id" X="hold.X" Y="hold.Y" Radius="r / 100" Foot="isFoot && markShape is null" Shape="markShape"
+                                 Scale="HandleScale" Strong="HoldCompleteness.IsIncomplete(hold, _incompleteCriteria)" />
             }
 
             @* Off the hold in hand: its option bar already says "Suggested" with a Keep button, and the
@@ -1642,6 +1634,7 @@
                 holdDragRef = DotNetObjectReference.Create(this);
                 await JS.InvokeVoidAsync("wallHoldDrag.register", holdDragKey, holdDragRef);
                 await JS.InvokeVoidAsync("wallShapeDrag.register", holdDragKey, holdDragRef);
+                await JS.InvokeVoidAsync("wallPullDrag.register", holdDragKey, holdDragRef);
             }
 
             await JS.InvokeVoidAsync("bwViewport.setupScroll", _viewportRef, _zoomState.Reference);
@@ -1699,6 +1692,7 @@
             {
                 await JS.InvokeVoidAsync("wallHoldDrag.unregister", holdDragKey);
                 await JS.InvokeVoidAsync("wallShapeDrag.unregister", holdDragKey);
+                await JS.InvokeVoidAsync("wallPullDrag.unregister", holdDragKey);
             }
             catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException)
             {
@@ -1920,11 +1914,18 @@
 
     private int UnusedHoldCount => Holds.Count(h => UsageFor(h.Id).Count == 0);
 
-    private async Task OnHoldClick(Hold hold)
+    private async Task OnHoldClick(Hold hold, MouseEventArgs e)
     {
         // A hold is waiting for the hold it sits on: this tap names it.
         if (TryPickBase(hold))
         {
+            return;
+        }
+
+        // The Pull tool routes every tap itself: while a hold is chosen, a tap on another hold aims the chosen one.
+        if (_mode == HoldTouchupTool.Pull && !_showUsage)
+        {
+            await OnPullTapAsync(hold, e);
             return;
         }
 
@@ -2012,9 +2013,6 @@
                 return;
             case HoldTouchupTool.MergeHolds or HoldTouchupTool.SplitHold:
                 await OnMergeSplitHoldClickAsync(hold);
-                return;
-            case HoldTouchupTool.Pull:
-                pullHoldId = hold.Id;
                 return;
         }
     }
@@ -2513,7 +2511,7 @@
     {
         if (CanEdit && _mode == HoldTouchupTool.Pull)
         {
-            await AimPullAsync(e);
+            await OnPullTapAsync(null, e);
             return;
         }
 
@@ -2962,10 +2960,13 @@
 
     private static string GetCssColor(string? c) => HoldPalette.Hex(c);
 
+    // A hold with no colour is drawn neutral, not in the palette's loud fallback pink (which also read as a pink hold):
+    // its HoldMissingMark says what is missing.
     private static string GetHoldFillColor(Hold h, bool sel) =>
-        sel ? "rgba(255,255,255,0.4)" : HoldPalette.Fill(h.Color);
+        sel ? "rgba(255,255,255,0.4)" : HoldCompleteness.MissingColor(h) ? "rgba(255,255,255,0.1)" : HoldPalette.Fill(h.Color);
 
-    private static string GetHoldStrokeColor(Hold h) => HoldPalette.Hex(h.Color);
+    private static string GetHoldStrokeColor(Hold h) =>
+        HoldCompleteness.MissingColor(h) ? "rgba(255,255,255,0.75)" : HoldPalette.Hex(h.Color);
     private record RelativePos(double X, double Y);
 
     // ---- keyboard shortcuts (canonical keymap: Components/Pages/Help/KeyboardShortcuts.razor) ----
@@ -3125,6 +3126,7 @@
                || _markChangedHoldId.HasValue
                || pendingDeleteHoldId.HasValue
                || HasMergeSplitSubMode
+               || pullHoldId.HasValue
                || (_mode == HoldTouchupTool.ShapeTilt && _shapeTiltHoldId.HasValue));
 
     /// <summary>
@@ -3195,6 +3197,13 @@
         if (pendingDeleteHoldId.HasValue)
         {
             pendingDeleteHoldId = null;
+            return;
+        }
+
+        if (pullHoldId.HasValue)
+        {
+            pullHoldId = null;
+            squeezeHint = null;
             return;
         }
 

@@ -190,6 +190,21 @@
 .photo-editor[data-hold-squeeze] .hold-overlay polygon,
 .photo-editor[data-hold-squeeze] .hold-overlay path,
 .photo-editor[data-hold-squeeze] .hold-overlay rect { touch-action: none; }
+/* Pull tool (wall-pull-drag.js): a finger or pen on a hold's centre dot drags its direction instead of scrolling. */
+.photo-editor .hold-overlay [data-pull-dot] { touch-action: none; }
+/* Pull tool marks (HoldPullMarks.razor): the centre dot, white on a dark edge (yellow on the chosen hold), and the notch
+   on the outline of a hold with a direction. Strokes in screen pixels, so they stay fine at any zoom. */
+.hold-pull-dot { fill: rgba(255, 255, 255, 0.92); stroke: rgba(0, 0, 0, 0.6); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.hold-pull-dot.chosen { fill: #ffd700; }
+.hold-pull-notch {
+    fill: #fff; stroke: rgba(0, 0, 0, 0.6); stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+}
+/* Missing information (HoldMissingMark.razor): a small dot on the outline. Calm for a hold with no colour, amber while
+   the missing-information overlay looks for it. */
+.hold-missing-mark {
+    fill: rgba(20, 20, 24, 0.55); stroke: rgba(255, 255, 255, 0.85); stroke-width: 1.25px; vector-effect: non-scaling-stroke;
+}
+.hold-missing-mark.strong { fill: #ffb300; stroke: rgba(0, 0, 0, 0.55); }
 /* Shape tool (wall-shape-drag.js): a finger or pen on a point handle drags it, and with the eraser or brush a press
    anywhere on the photo erases or paints, instead of the browser scrolling (and firing pointercancel). Two fingers
    still pinch and pan: viewport-gestures.js does that in script. Scoped by [data-shape-tool], which is only set
