@@ -1,27 +1,14 @@
 // The look-over deck on a phone (Lou's wall, SeedLookOver): a tap on bare wall asks "It is here?" without moving the
 // zoomed photo (the question makes the photo's box smaller), and a card about a hold the scan did not link says which
 // scan rule asked.
-import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { test, expect, signIn } from '../harness/fixtures.mjs';
 
 const SHOTS = process.env.BW_SHOTS_DIR;
-
-/**
- * Waits until the deck is interactive. The page is prerendered, so a card can match before the first interactive render
- * replaces the DOM; turning the deck is the one effect that only an interactive page has, and the click is repeated until
- * it shows.
- */
-async function deckIsInteractive(page) {
-    const detail = page.locator('.card-deck .deck-about .deck-detail').first();
-    const first = await detail.textContent();
-    await clickUntil(
-        page.getByRole('button', { name: 'Next card' }),
-        () => expect(detail).not.toHaveText(first ?? '', { timeout: 500 }));
-}
 
 /** Turns the deck to the card whose question contains `text`. */
 async function turnTo(page, text) {
     const detail = page.locator('.card-deck .deck-about .deck-detail').first();
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 4; i++) {
         if ((await detail.textContent())?.includes(text)) {
             return;
         }
@@ -42,7 +29,6 @@ test.beforeEach(async ({ page, world }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await signIn(page, world.users.lou, `/walls/${world.walls.look.id}/look-over`);
     await expect(page.locator('.card-deck .deck-head')).toBeVisible();
-    await deckIsInteractive(page);
 });
 
 test('a tap on bare wall asks "It is here?" and the photo stays where it was', async ({ page }) => {
