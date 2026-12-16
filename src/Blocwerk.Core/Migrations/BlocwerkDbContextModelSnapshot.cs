@@ -938,6 +938,41 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("DeletedExternalAscents", (string)null);
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.DemoLookOverChoice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DemoWallId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Original")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<int>("Photo")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Replacement")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DemoWallId", "Kind", "Original")
+                        .IsUnique();
+
+                    b.ToTable("DemoLookOverChoices");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.DeviceLinkCode", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5579,6 +5614,15 @@ namespace Blocwerk.Core.Migrations
                     b.HasOne("Blocwerk.Core.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.DemoLookOverChoice", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Wall", null)
+                        .WithMany()
+                        .HasForeignKey("DemoWallId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

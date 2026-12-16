@@ -48,10 +48,10 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
             var source = await SourceAsync(db, sourceWallId, ct);
             var owner = DemoUsers.Create(DemoUsers.OwnerName);
             db.Users.Add(owner);
-            var wall = DemoWallShell.Build(source, owner.Id);
+            var wall = DemoWallShell.Build(source, owner.Id, DemoLookOver.None);
             db.Walls.Add(wall);
             using var feed = FeedScope.Begin(wall.Id, ResyncReason);
-            var result = await SaveAsync(db, source, wall, ct);
+            var result = await SaveAsync(db, source, wall, DemoLookOver.None, ct);
             await transaction.CommitAsync(ct);
             Log("made", result, source.Id, 0);
             return result;
@@ -88,11 +88,12 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
                        ?? throw new InvalidOperationException("The demo wall does not exist.");
             var source = await SourceAsync(db, wall.DemoSourceWallId ?? throw new InvalidOperationException("The demo has no source wall."), ct);
             var removed = await DemoWallClear.ClearAsync(db, wall.Id, wall.OwnerId, logger, ct);
-            DemoWallShell.Apply(source, wall);
+            var lookOver = await DemoLookOver.LoadAsync(db, wall.Id, ct);
+            DemoWallShell.Apply(source, wall, lookOver);
 
             // Silent: the clear has already written the refresh's one wall.resync, so the save adds no wall rows.
             using var feed = FeedScope.BeginAccount(ResyncReason);
-            var result = await SaveAsync(db, source, wall, ct);
+            var result = await SaveAsync(db, source, wall, lookOver, ct);
             await transaction.CommitAsync(ct);
             Log("refreshed", result, source.Id, removed);
             return result;
@@ -111,9 +112,10 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
     }
 
     /// <summary>Adds the content and saves it, under the caller's feed scope so no feed row is written per copied row.</summary>
-    private static async Task<DemoCopyResult> SaveAsync(BlocwerkDbContext db, Wall source, Wall wall, CancellationToken ct)
+    private static async Task<DemoCopyResult> SaveAsync(
+        BlocwerkDbContext db, Wall source, Wall wall, DemoLookOver lookOver, CancellationToken ct)
     {
-        var result = await DemoWallContent.AddAsync(db, source, wall, ct);
+        var result = await DemoWallContent.AddAsync(db, source, wall, lookOver, ct);
         await db.SaveChangesAsync(ct);
         return result;
     }

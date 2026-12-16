@@ -18,15 +18,17 @@ internal static class DemoWallContent
     /// <param name="db">The copy's context.</param>
     /// <param name="source">The wall copied from.</param>
     /// <param name="wall">The demo wall, empty.</param>
+    /// <param name="lookOver">The app admin's choices for names and photos.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>What was added.</returns>
-    public static async Task<DemoCopyResult> AddAsync(BlocwerkDbContext db, Wall source, Wall wall, CancellationToken ct)
+    public static async Task<DemoCopyResult> AddAsync(
+        BlocwerkDbContext db, Wall source, Wall wall, DemoLookOver lookOver, CancellationToken ct)
     {
-        await DemoWallShell.AddSettingsAsync(db, source.Id, wall.Id, ct);
+        await DemoWallShell.AddSettingsAsync(db, source.Id, wall.Id, lookOver, ct);
         var people = new DemoPseudonyms(await RealNamesAsync(db, source.Id, ct), db.IsListedAsHidden);
         var dates = await DemoDates.ForSourceAsync(db, source.Id, ct);
-        var live = await DemoHoldCopy.AddAsync(db, source, wall.Id, dates, ct);
-        var boulders = await DemoBoulderCopy.AddAsync(db, source.Id, wall.Id, live.Holds, people, dates, ct);
+        var live = await DemoHoldCopy.AddAsync(db, source, wall.Id, dates, lookOver, ct);
+        var boulders = await DemoBoulderCopy.AddAsync(db, source.Id, wall.Id, live.Holds, people, dates, lookOver, ct);
         await DemoStatsCopy.AddAsync(db, boulders, people, dates, ct);
         var model = await DemoModelCopy.AddAsync(db, source.Id, wall.Id, ct);
         await DemoScanViewCopy.AddAsync(db, source.Id, live.Panels, model, ct);

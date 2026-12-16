@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Demo;
@@ -22,6 +23,7 @@ internal static class DemoBoulderCopy
     /// <param name="holds">The source hold id to demo hold id map.</param>
     /// <param name="people">The copy's pseudonyms.</param>
     /// <param name="dates">The copy's times.</param>
+    /// <param name="lookOver">The app admin's choices; a boulder takes its renamed name.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The source boulder id to demo boulder id map.</returns>
     public static async Task<Dictionary<Guid, Guid>> AddAsync(
@@ -31,6 +33,7 @@ internal static class DemoBoulderCopy
         Dictionary<Guid, Guid> holds,
         DemoPseudonyms people,
         DemoDates dates,
+        DemoLookOver lookOver,
         CancellationToken ct)
     {
         var boulders = (await db.Boulders.AsNoTracking()
@@ -44,7 +47,7 @@ internal static class DemoBoulderCopy
         var map = boulders.ToDictionary(b => b.Id, _ => Guid.NewGuid());
         foreach (var boulder in boulders)
         {
-            var copy = Copy(boulder, map, demoId, people, dates);
+            var copy = Copy(boulder, map, demoId, people, dates, lookOver);
             db.Boulders.Add(copy);
             db.BoulderHolds.AddRange(boulder.BoulderHolds.Select(bh => new BoulderHold
             {
@@ -64,11 +67,11 @@ internal static class DemoBoulderCopy
     }
 
     private static Boulder Copy(
-        Boulder b, Dictionary<Guid, Guid> map, Guid demoId, DemoPseudonyms people, DemoDates dates) => new()
+        Boulder b, Dictionary<Guid, Guid> map, Guid demoId, DemoPseudonyms people, DemoDates dates, DemoLookOver lookOver) => new()
     {
         Id = map[b.Id],
         WallId = demoId,
-        Name = b.Name,
+        Name = lookOver.Name(DemoLookOverKind.BoulderName, b.Name),
         Grade = b.Grade,
         CreatedByUserId = people.For(b.CreatedByUserId),
         CreatedAt = dates.Blur(b.CreatedAt),

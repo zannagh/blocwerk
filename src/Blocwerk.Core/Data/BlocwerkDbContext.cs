@@ -238,6 +238,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureReplayKeys(modelBuilder);
         ConfigurePanelCrops(modelBuilder);
         ConfigureLookOver(modelBuilder);
+        ConfigureDemoLookOver(modelBuilder);
         ConfigureCaptureDetections(modelBuilder);
         ConfigureFeed(modelBuilder);
         ConfigureVisitLinks(modelBuilder);
