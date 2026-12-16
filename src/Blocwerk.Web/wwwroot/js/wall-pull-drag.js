@@ -9,10 +9,12 @@
  *
  * Mouse, pen and finger alike. A claimed press stops at the dot (preventDefault: no compatibility mouse events, so no
  * mouse pan or long-press lens), and the viewport's touch recogniser (viewport-gestures.js) asks ownsTouch() and stands
- * down; the dots take touch-action: none (components.css) and a drag cancels its touchmoves, so the browser does not
- * scroll either (Chromium computes touch-action: none on the svg dot, yet scrolled and cancelled the drag). A second
- * finger cancels the drag and becomes the usual pinch. The click that ends a mouse or pen drag is swallowed, and only
- * inside the drag's svg: a finger drag ends without one, so the next tap (on Done, say) must go through.
+ * down; the dots take touch-action: none (components.css) and a drag cancels its touchmoves (a listener on the svg,
+ * only while the drag runs), so the browser does not scroll either (Chromium computes touch-action: none on the svg
+ * dot, yet scrolled and cancelled the drag). A second finger cancels the drag and becomes the usual pinch. The click
+ * that ends a drag is swallowed, only inside the drag's svg and only the next click: a mouse or pen drag always ends
+ * in one; a finger drag only when it stayed within the browser's tap slop, so its window is short and the next tap
+ * (on Done, say) goes through.
  *
  * A mouse or pen over a hold that has a direction shows its arrow: the editor renders it hidden ([data-pull-for]) and
  * this marks the hovered one .is-hover.
@@ -27,10 +29,14 @@ window.wallPullDrag = (function () {
 
     /** Client pixels the pointer must travel before a press counts as a drag, not a tap. */
     const START_PX = 4;
+
+    /** How long the click that may end a drag is waited for: a mouse or pen drag ends in one, a finger drag rarely. */
+    const SWALLOW_MS = 500;
+    const SWALLOW_TOUCH_MS = 350;
     const editors = new Map();
     let drag = null;
     let hover = null;
-    /** After a mouse or pen drag, the click that ends it: { svg, until }. */
+    /** After a drag, the click that may end it: { svg, until }. */
     let swallow = null;
 
     function dotOf(target) {
@@ -93,17 +99,22 @@ window.wallPullDrag = (function () {
         }
     }
 
-    function listen(on) {
+    function listen(on, svg) {
         const change = on ? window.addEventListener : window.removeEventListener;
         change.call(window, 'pointermove', onMove, true);
         change.call(window, 'pointerup', onUp, true);
         change.call(window, 'pointercancel', onCancel, true);
+        if (on) {
+            svg.addEventListener('touchmove', onTouchMove, { passive: false });
+        } else {
+            svg.removeEventListener('touchmove', onTouchMove, { passive: false });
+        }
     }
 
     function finish() {
         const d = drag;
         drag = null;
-        listen(false);
+        listen(false, d.svg);
         if (d.frame) {
             cancelAnimationFrame(d.frame);
         }
@@ -158,7 +169,7 @@ window.wallPullDrag = (function () {
         try {
             dot.setPointerCapture(e.pointerId);
         } catch (_) { /* a synthetic pointer cannot be captured */ }
-        listen(true);
+        listen(true, svg);
     }
 
     function onMove(e) {
@@ -192,9 +203,8 @@ window.wallPullDrag = (function () {
             return;
         }
 
-        if (e.pointerType !== 'touch') {
-            swallow = { svg: d.svg, until: performance.now() + 500 };
-        }
+        const wait = e.pointerType === 'touch' ? SWALLOW_TOUCH_MS : SWALLOW_MS;
+        swallow = { svg: d.svg, until: performance.now() + wait };
 
         const pointer = { x: e.clientX, y: e.clientY };
         if (!window.bwPullGeometry.pullFromDrag(d.centre, pointer)) {
@@ -243,7 +253,10 @@ window.wallPullDrag = (function () {
         }
     }
 
-    /** A finger dragging a direction never scrolls the page: touch-action on an svg dot is not honoured everywhere. */
+    /**
+     * A finger dragging a direction never scrolls the page: touch-action on an svg dot is not honoured everywhere.
+     * Listens on the drag's svg only and only while it runs, so a scroll anywhere else never waits for this script.
+     */
     function onTouchMove(e) {
         if (drag && e.cancelable) {
             e.preventDefault();
@@ -253,7 +266,6 @@ window.wallPullDrag = (function () {
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('pointerover', onOver, true);
     document.addEventListener('click', onClick, true);
-    document.addEventListener('touchmove', onTouchMove, { capture: true, passive: false });
 
     return {
         /** Registers the editor rendered with data-hold-drag-key="key". */
@@ -262,6 +274,10 @@ window.wallPullDrag = (function () {
         },
 
         unregister: function (key) {
+            if (drag && drag.editor === editors.get(key)) {
+                finish();
+            }
+
             editors.delete(key);
         },
 
