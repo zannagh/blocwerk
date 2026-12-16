@@ -62,7 +62,8 @@ jobs:
           # code) and deploy/chart/.
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             # Assigned first, so a failing git diff fails the step (bash -e) instead of reading as "no code".
-            changed="$(git diff --name-only HEAD^1 HEAD)"
+            # --no-renames lists both paths of a move, so moving code into docs/ still counts as a code change.
+            changed="$(git diff --name-only --no-renames HEAD^1 HEAD)"
             HAS_CODE=false
             while IFS= read -r file; do
               if [[ -z "$file" || "$file" =~ \.md$ || "$file" =~ ^deploy/chart/ ]]; then
@@ -289,6 +290,8 @@ jobs:
     name: Core Tests (${{ matrix.shard }}/3)
     needs: [determine-jobs]
     if: needs.determine-jobs.outputs.run_tests == 'true' && github.event_name == 'pull_request'
+    # A hang must never stall the run: a shard takes well under 15 min.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
