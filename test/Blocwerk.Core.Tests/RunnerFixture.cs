@@ -63,6 +63,9 @@ internal sealed class RunnerFixture : IDisposable
         return new RunnerFixture(harness, options, waker);
     }
 
+    /// <summary>A fixture whose wall the test seeds itself (only the queue and its files are wanted).</summary>
+    public static RunnerFixture WithoutWall(WallTestHarness harness) => new(harness, null, null);
+
     /// <summary>A minimal valid 3DGS PLY (the slim columns the runner uploads) with <paramref name="count"/> splats.</summary>
     public static byte[] SlimPly(int count = 3) => [.. PlyHeader(count), .. new byte[count * SlimColumns * 4]];
 
