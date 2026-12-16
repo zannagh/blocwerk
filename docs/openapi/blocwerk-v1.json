@@ -5072,7 +5072,8 @@
         "type": "object"
       },
       "ScanModelConfirmation": {
-        "description": "What a person decided on a scan's proposed 3D model; nothing else of it can be changed here.",
+        "additionalProperties": false,
+        "description": "What a person decided on a scan's proposed 3D model; nothing else of it can be changed here: a body with any other member\n(a misspelled `angleDeg`, say) is refused with 400 instead of confirming with the measured angle.",
         "properties": {
           "angleDeg": {
             "description": "The main surface's angle from vertical, 0 to 90; null keeps the measured one (rounded).",
