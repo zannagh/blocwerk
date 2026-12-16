@@ -94,6 +94,8 @@ UPDATE "AppleLinks" SET "LinkedFrom" = NULL WHERE "LinkedFrom" IS NOT NULL;
 UPDATE "GpuJobs" SET "ClaimToken" = NULL WHERE "ClaimToken" IS NOT NULL;
 UPDATE "RecognitionJobs" SET "ClaimToken" = NULL WHERE "ClaimToken" IS NOT NULL;
 
+-- The app admin's demo look-over keys on the source's real names and photo hashes.
+DELETE FROM "DemoLookOverChoices";
 DELETE FROM "TrainingBundles";
 DELETE FROM "TrainingProjects";
 DELETE FROM "TrainingExports";
