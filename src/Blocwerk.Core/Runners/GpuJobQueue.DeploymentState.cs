@@ -19,7 +19,8 @@ public sealed partial class GpuJobQueue
                 r.Name,
                 r.LastSeenAt >= online,
                 r.Paused == true,
-                db.GpuJobs.Any(j => j.ClaimedByRunnerId == r.Id && (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running)),
+                db.GpuJobs.Any(j => j.ClaimedByRunnerId == r.Id && (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running))
+                || db.RecognitionJobs.Any(j => j.ClaimedByRunnerId == r.Id && (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running)),
                 r.LastSeenAt))
             .FirstOrDefaultAsync(ct);
     }

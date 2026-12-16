@@ -67,9 +67,13 @@ public sealed partial class GpuJobQueue
         var online = Now - options.OnlineWindow;
         var failed = GpuJobFailedRunners.Parse(job.FailedRunnerIdsJson);
         var busy = db.GpuJobs.Where(j => j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running);
+
+        // A runner holds one job at a time, a recognition job included (RunnerClaimDispatcher).
+        var recognizing = db.RecognitionJobs.Where(j => j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running);
         var capabilities = await Assignments(db)
             .Where(rw => rw.WallId == job.WallId && rw.RunnerId != exceptRunnerId && !failed.Contains(rw.RunnerId)
-                         && rw.Runner.LastSeenAt >= online && rw.Runner.Paused != true && !busy.Any(j => j.ClaimedByRunnerId == rw.RunnerId))
+                         && rw.Runner.LastSeenAt >= online && rw.Runner.Paused != true && !busy.Any(j => j.ClaimedByRunnerId == rw.RunnerId)
+                         && !recognizing.Any(j => j.ClaimedByRunnerId == rw.RunnerId))
             .Select(rw => rw.Runner.Capabilities).ToListAsync(ct);
         return capabilities.Any(c => RunnerCapabilities.AllowsJob(c, job));
     }
