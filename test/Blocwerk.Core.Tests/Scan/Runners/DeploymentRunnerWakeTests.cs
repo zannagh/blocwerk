@@ -51,6 +51,24 @@ public class DeploymentRunnerWakeTests
     }
 
     [Fact]
+    public async Task ABusyDeploymentRunner_OnAServedWall_KeepsTheScanComputerAsleep_AndTakesTheScanNext()
+    {
+        using var rig = await WakeRig.CreateAsync();
+        await rig.AddInstallationRunnerAsync(TimeSpan.FromDays(2));
+        var deployment = await OnlineAsync(rig.Fixture, "splat,process-scan");
+        var splat = await rig.Fixture.AddJobAsync(rig.Harness.WallId);
+        Assert.Equal(splat.Id, (await rig.Fixture.Queue.TryClaimAsync(deployment, null, CancellationToken.None))?.Id);
+        var scan = await ScanJobSeed.AddAsync(rig.Fixture, rig.Harness.WallId);
+
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(2), deployment);
+        Assert.Empty(rig.Hook.Calls);
+
+        await rig.SetJobAsync(splat, GpuJobStatus.Succeeded, deployment);
+        Assert.Equal(scan.Id, (await rig.Fixture.Queue.TryClaimAsync(deployment, null, CancellationToken.None))?.Id);
+        Assert.Empty(rig.Hook.Calls);
+    }
+
+    [Fact]
     public async Task TheDeploymentRunnersCalls_DoNotAnswerTheWake()
     {
         using var rig = await WakeRig.CreateAsync();
