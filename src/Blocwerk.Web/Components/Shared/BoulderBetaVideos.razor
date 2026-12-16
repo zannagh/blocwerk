@@ -43,7 +43,7 @@
                 </label>
             }
 
-            @foreach (var video in _videos ?? [])
+            @foreach (var video in (_videos ?? []).Where(v => !_reported.Contains(v.Id)))
             {
                 @* A wrapper (not a nested button) so the uploader's delete affordance can sit over the
                    tile without producing invalid <button>-inside-<button> markup. *@
@@ -185,6 +185,7 @@
 
     private readonly string _inputId = $"bw-beta-file-{Guid.NewGuid():N}";
 
+    private readonly HashSet<Guid> _reported = [];
     private List<BetaVideoInfo>? _videos;
     private BetaVideoInfo? _playing;
     private ElementReference _playerRef;
@@ -276,6 +277,7 @@
     // The reporter stops seeing it at once; the report is with the admins.
     private void HideReported(Guid videoId)
     {
+        _reported.Add(videoId); // kept, so a reload does not bring it back
         _videos?.RemoveAll(v => v.Id == videoId);
         StateHasChanged();
     }

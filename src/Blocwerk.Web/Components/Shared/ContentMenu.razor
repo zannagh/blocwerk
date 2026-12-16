@@ -1,8 +1,11 @@
 @inject IUserBlockService Blocks
+@inject IKioskContext KioskContext
 
 @* The "more" menu on other people's content: Report, and Block when the content has an author. A native details
    disclosure, so it opens and closes from the keyboard and reads as a button with an expanded state. *@
 
+@if (!KioskContext.IsKiosk)
+{
 <details class="content-menu">
     <summary class="content-menu-button" aria-label="@MenuLabel" title="@MenuLabel">&hellip;</summary>
     <div class="content-menu-items" role="group" aria-label="@MenuLabel">
@@ -16,13 +19,14 @@
         }
     </div>
 </details>
+}
 @if (error != null)
 {
     <span class="field-error" role="alert">@error</span>
 }
 @if (reporting)
 {
-    <ReportDialog Kind="Kind" TargetId="TargetId" WallId="WallId" AuthorId="AuthorId" AuthorName="@AuthorName"
+    <ReportDialog Kind="Kind" TargetId="reportTarget" WallId="WallId" AuthorId="AuthorId" AuthorName="@AuthorName"
                   OnReported="OnReported" OnBlocked="OnBlocked" OnClose="CloseReport" />
 }
 
@@ -50,6 +54,7 @@
     /// <summary>Raised after the author was unblocked.</summary>
     [Parameter] public EventCallback OnUnblocked { get; set; }
 
+    private Guid reportTarget;
     private bool reporting;
     private bool busy;
     private string? error;
@@ -58,6 +63,7 @@
 
     private void OpenReport()
     {
+        reportTarget = TargetId; // frozen while the dialog is open
         reporting = true;
     }
 

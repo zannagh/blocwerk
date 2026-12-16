@@ -363,6 +363,8 @@ else
                                 @if (_blockedIds.Contains(member.UserId))
                                 {
                                     <span class="member-role blocked-badge" title="You blocked this person">Blocked</span>
+                                    <button type="button" class="btn-secondary" aria-label="@($"Unblock {member.User?.Name}")"
+                                            @onclick="() => UnblockMemberAsync(member.UserId)">Unblock</button>
                                 }
                                 @if (member.IsHidden)
                                 {
@@ -1480,6 +1482,20 @@ else
         {
             _blockedIds = [];
         }
+    }
+
+    private async Task UnblockMemberAsync(Guid userId)
+    {
+        try
+        {
+            await BlockService.UnblockAsync(userId);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KioskRestrictedException)
+        {
+            Serilog.Log.Warning(ex, "Unblocking {UserId} failed", userId);
+        }
+
+        await LoadBlockedIdsAsync();
     }
 
     private async Task LoadKioskConsent()

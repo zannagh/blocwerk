@@ -25,7 +25,7 @@
 
     @if (_loaded)
     {
-        @foreach (var comment in _list.Rows)
+        @foreach (var comment in _list.Rows.Where(c => !_reported.Contains(c.Id)))
         {
             <div class="comment-row" @key="comment.Id">
                 <div class="comment-header">
@@ -47,7 +47,7 @@
                 <p class="comment-text">@comment.Text</p>
             </div>
         }
-        @if (_list.Rows.Count == 0)
+        @if (_list.Rows.All(c => _reported.Contains(c.Id)))
         {
             <p class="empty-msg">No comments yet.</p>
         }
@@ -79,6 +79,7 @@
     /// <summary>Set on a share-link route. Share routes are not live, as everywhere else on the boulder page.</summary>
     [Parameter] public string? ShareToken { get; set; }
 
+    private readonly HashSet<Guid> _reported = [];
     private CommentList _list = new();
     private LeafFeed? _feed;
     private (Guid Wall, Guid Boulder, string? Token)? _key;
@@ -168,6 +169,7 @@
     // The reporter stops seeing it at once; the report is with the admins.
     private void HideReported(Guid commentId)
     {
+        _reported.Add(commentId); // kept, so a reload does not bring it back
         _list.Drop(commentId);
         StateHasChanged();
     }

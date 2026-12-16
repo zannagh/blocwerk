@@ -89,9 +89,9 @@ public sealed class ReportAndBlockMarkupTests
     public async Task BlockedPeople_ListsEachWithALabelledUnblock_OrSaysNoneAreBlocked()
     {
         var blocks = Substitute.For<IUserBlockService>();
-        blocks.ListAsync(Arg.Any<CancellationToken>()).Returns(
-            [new BlockedPerson(Guid.NewGuid(), "Pia", DateTimeOffset.UtcNow)],
-            []);
+        IReadOnlyList<BlockedPerson> first = [new BlockedPerson(Guid.NewGuid(), "Pia", DateTimeOffset.UtcNow)];
+        IReadOnlyList<BlockedPerson> second = [];
+        blocks.ListAsync(Arg.Any<CancellationToken>()).Returns(first, second);
 
         var listed = await RenderAsync<ProfileBlockedPeople>([], blocks);
         var empty = await RenderAsync<ProfileBlockedPeople>([], blocks);
@@ -120,6 +120,7 @@ public sealed class ReportAndBlockMarkupTests
             .AddSingleton(Substitute.For<IContentReportService>())
             .AddSingleton(blocks ?? Substitute.For<IUserBlockService>())
             .AddSingleton(Substitute.For<IJSRuntime>())
+            .AddSingleton(Substitute.For<Blocwerk.Core.Abstractions.IKioskContext>())
             .BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
         return await renderer.Dispatcher.InvokeAsync(async () =>

@@ -36,14 +36,19 @@
             </div>
         </form>
     }
-    else
-    {
-        <p role="status">Thanks. We review every report within 24 hours. It is hidden for you now.</p>
-        @if (blocked)
+    <div role="status" aria-live="polite" tabindex="-1" @ref="statusRef">
+        @if (reported)
         {
-            <p role="status">@AuthorName is blocked. You can undo it under Profile, Blocked people.</p>
+            <p>Thanks. We review every report within 24 hours.</p>
+            @if (blocked)
+            {
+                <p>@AuthorName is blocked. You can undo it under Profile, Blocked people.</p>
+            }
         }
-        else if (AuthorId is not null)
+    </div>
+    @if (reported)
+    {
+        @if (!blocked && AuthorId is not null)
         {
             @if (error != null)
             {
@@ -80,6 +85,8 @@
     /// <summary>Raised when the dialog goes away.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
 
+    private ElementReference statusRef;
+    private bool focusStatus;
     private ReportReason? picked;
     private string note = string.Empty;
     private string? error;
@@ -98,7 +105,17 @@
         {
             await Reports.FileAsync(new ContentReportRequest(Kind, TargetId, WallId, reason, note));
             reported = true;
+            focusStatus = true;
         });
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusStatus)
+        {
+            focusStatus = false;
+            await statusRef.FocusAsync();
+        }
     }
 
     private Task BlockAsync() => RunAsync(async () =>
