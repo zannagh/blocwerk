@@ -1,6 +1,7 @@
 @* Header card: avatar, name, role and — for the viewer's own profile — the avatar controls and
    the display-name editor. Extracted from Profile.razor unchanged in behaviour. *@
 @inject ICurrentUserService CurrentUserService
+@inject IUserBlockService Blocks
 
 <div class="profile-card">
     @if (IsSelf)
@@ -37,6 +38,16 @@
         <UserAvatar UserId="Target.Id" Name="@Target.Name" HasAvatar="Target.HasAvatar" />
     }
     <h1>@Target.Name</h1>
+    @if (!IsSelf)
+    {
+        <ContentMenu Kind="ReportTargetKind.Person" TargetId="Target.Id" WallId="ReportWallId" AuthorId="Target.Id"
+                     AuthorName="@Target.Name" Blocked="blocked"
+                     OnBlocked="() => SetBlocked(true)" OnUnblocked="() => SetBlocked(false)" />
+        @if (blocked)
+        {
+            <span class="member-role blocked-badge">Blocked</span>
+        }
+    }
     <span class="role-badge">@Target.Role</span>
     <p class="member-since">Member since <LocalTime Value="@Target.CreatedAt" Format="LocalTimeFormat.MonthYear" /></p>
     @if (IsSelf && avatarError != null)
@@ -76,6 +87,10 @@
     [Parameter]
     public bool IsSelf { get; set; }
 
+    /// <summary>A wall the viewer and this person share, so a report can name where it happened; none hides Report.</summary>
+    [Parameter]
+    public Guid? ReportWallId { get; set; }
+
     /// <summary>Raised after a save so the page can reload the viewer and re-render every pane.</summary>
     [Parameter]
     public EventCallback OnSelfChanged { get; set; }
@@ -84,6 +99,7 @@
     // so this only caps what may be streamed in, not what is persisted.
     private const long MaxAvatarUploadBytes = 30L * 1024 * 1024;
 
+    private bool blocked;
     private string nameInput = string.Empty;
     private bool savingName;
     private string? nameError;
@@ -93,6 +109,23 @@
     // The page hands us a fresh User instance after every reload; resync the input only then, so a
     // re-render triggered by a sibling pane never clobbers what is being typed.
     private User? syncedFor;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!IsSelf)
+        {
+            try
+            {
+                blocked = (await Blocks.ListAsync()).Any(b => b.UserId == Target.Id);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or KioskRestrictedException)
+            {
+                // A kiosk tablet has no block list; the menu's own calls say so if it is used.
+            }
+        }
+    }
+
+    private void SetBlocked(bool value) => blocked = value;
 
     protected override void OnParametersSet()
     {

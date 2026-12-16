@@ -88,6 +88,14 @@
                                        border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff;
                                        font-size: 1rem; line-height: 1; cursor: pointer;">&times;</button>
                     }
+                    else if (CanReport(video))
+                    {
+                        <div style="position: absolute; top: 6px; right: 6px;">
+                            <ContentMenu Kind="ReportTargetKind.BetaVideo" TargetId="video.Id" WallId="WallId"
+                                         AuthorId="video.UploadedByUserId" AuthorName="@video.UploaderName"
+                                         OnReported="() => HideReported(video.Id)" OnBlocked="LoadAsync" />
+                        </div>
+                    }
                 </div>
             }
 
@@ -258,6 +266,18 @@
             // The viewer navigated away before playback could start; there is no player left.
             Logger.LogDebug(ex, "Beta video attach/autoplay skipped: circuit disconnected");
         }
+    }
+
+    // Another member's clip, for a signed-in member (not a guest, share link or kiosk tablet).
+    private bool CanReport(BetaVideoInfo video) =>
+        !ReadOnly && !IsAnonymous && CurrentUserId != Guid.Empty && string.IsNullOrEmpty(ShareToken)
+        && video.UploadedByUserId != CurrentUserId;
+
+    // The reporter stops seeing it at once; the report is with the admins.
+    private void HideReported(Guid videoId)
+    {
+        _videos?.RemoveAll(v => v.Id == videoId);
+        StateHasChanged();
     }
 
     private async Task LoadAsync()

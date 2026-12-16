@@ -30,7 +30,7 @@
         @* Another member's profile: identity and progression only — no settings, no tabs. *@
         <div class="profile-columns">
             <div class="profile-side">
-                <ProfileIdentityCard Target="_target" IsSelf="false" />
+                <ProfileIdentityCard Target="_target" IsSelf="false" ReportWallId="WallQuery" />
             </div>
             <div class="profile-main">
                 <ProfileProgressionPane TargetUserId="_target.Id" IsSelf="false" />
@@ -106,6 +106,10 @@
                         }
 
                         <ProfilePreferencesPane Viewer="_target" MyWalls="_myWalls" />
+                        @if (!KioskContext.IsKiosk)
+                        {
+                            <ProfileBlockedPeople />
+                        }
                         break;
                 }
             </div>

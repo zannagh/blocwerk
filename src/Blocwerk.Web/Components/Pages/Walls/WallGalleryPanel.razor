@@ -68,6 +68,12 @@
                 &middot; @FormatSize(selected.SizeBytes)
             </span>
 
+            @if (CanReport(selected))
+            {
+                <ContentMenu Kind="ReportTargetKind.GalleryImage" TargetId="selected.Id" WallId="WallId"
+                             OnReported="HideReportedAsync" />
+            }
+
             @if (CanDelete(selected))
             {
                 @if (confirmingDelete)
@@ -201,6 +207,26 @@
 
     private bool CanDelete(WallGalleryItem item) =>
         IsAdmin && CurrentUserId != Guid.Empty && item.Source == WallGallerySource.Uploaded;
+
+    // An uploaded snapshot has no author to block; the wall's own photos are the wall's.
+    private bool CanReport(WallGalleryItem item) =>
+        CurrentUserId != Guid.Empty && string.IsNullOrEmpty(ShareToken) && item.Source == WallGallerySource.Uploaded;
+
+    // The reporter stops seeing the photo at once; the report is with the admins.
+    private async Task HideReportedAsync()
+    {
+        if (Selected is not { } reported)
+        {
+            return;
+        }
+
+        items.Remove(reported);
+        selectedIndex = items.Count == 0 ? -1 : Math.Min(selectedIndex, items.Count - 1);
+        if (Selected is null)
+        {
+            await (feed?.ReleaseAsync() ?? Task.CompletedTask);
+        }
+    }
 
     private async Task Delete()
     {

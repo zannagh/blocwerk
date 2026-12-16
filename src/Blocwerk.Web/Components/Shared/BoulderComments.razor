@@ -37,6 +37,12 @@
                     {
                         <button class="delete-btn" @onclick="() => DeleteAsync(comment.Id)" title="Delete comment" aria-label="Delete comment">&times;</button>
                     }
+                    else if (CanReport(comment))
+                    {
+                        <ContentMenu Kind="ReportTargetKind.Comment" TargetId="comment.Id" WallId="WallId"
+                                     AuthorId="comment.OwnerId" AuthorName="@comment.Author.Name"
+                                     OnReported="() => HideReported(comment.Id)" OnBlocked="LoadAsync" />
+                    }
                 </div>
                 <p class="comment-text">@comment.Text</p>
             </div>
@@ -152,6 +158,18 @@
 
         _loaded = true;
         await InvokeAsync(StateHasChanged);
+    }
+
+    // Another member's comment, for a signed-in member (not a guest, share link or kiosk tablet).
+    private bool CanReport(CommentRow comment) =>
+        !ReadOnly && !IsAnonymous && CurrentUserId != Guid.Empty && string.IsNullOrEmpty(ShareToken)
+        && comment.OwnerId is { } owner && owner != CurrentUserId && owner != Guid.Empty;
+
+    // The reporter stops seeing it at once; the report is with the admins.
+    private void HideReported(Guid commentId)
+    {
+        _list.Drop(commentId);
+        StateHasChanged();
     }
 
     private async Task DeleteAsync(Guid commentId)

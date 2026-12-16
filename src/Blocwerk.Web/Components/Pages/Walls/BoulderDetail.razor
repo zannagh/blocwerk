@@ -88,6 +88,10 @@ else
                     @* Only when the wall has a measured 3D model: flips the view between the photos and the
                        inline 3D view with this boulder's holds highlighted. *@
                     <WallViewToggle WallId="WallId" Pill="true" Show3D="_show3D" Show3DChanged="SetShow3DAsync" />
+                    @if (!_isAnonymous && !_isGuest && string.IsNullOrEmpty(ShareToken) && _boulder.CreatedByUserId != _currentUserId)
+                    {
+                        <ContentMenu Kind="ReportTargetKind.Boulder" TargetId="BoulderId" WallId="WallId" OnReported="LeaveReportedBoulder" />
+                    }
                 </div>
             </div>
 
@@ -647,6 +651,9 @@ else
     private BoulderActivityFeed? _activityFeed;
     private BoulderComments? _commentList;
     private BoulderBetaVideos? _betaVideos;
+
+    // A reported boulder drops out of the reporter's view: back to the list, the report is with the admins.
+    private void LeaveReportedBoulder() => Navigation.NavigateTo($"/walls/{WallId}?view=boulders");
     private List<Hold>? _wallHolds;
 
     // Normalized wall-region rectangle the photo view is framed to (null = show the whole photo).
