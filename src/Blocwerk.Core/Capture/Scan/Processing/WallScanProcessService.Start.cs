@@ -94,7 +94,7 @@ public sealed partial class WallScanProcessService
 
     /// <summary>
     /// The job of a failed scan whose checked result is still kept (its import failed, not its run), or of an imported scan
-    /// whose update was discarded (checked by the caller), when the wall's model (or, for a create job, still none) and the
+    /// whose update was discarded (checked by the caller), when the wall's model (for a create job: still none, or the model it proposed) and the
     /// chosen photos are still the job's; null when a new run is needed.
     /// </summary>
     private async Task<Guid?> KeptResultAsync(
@@ -113,6 +113,7 @@ public sealed partial class WallScanProcessService
             var samePhotos = photos is null || ScanJobPhotos.Choose(manifest, photos).SequenceEqual(document.Photos);
             var sameModel = model is null
                 ? document.IsCreate
+                : document.IsCreate ? model.Source == ScanResultImporter.ProposalSource(job.Id)
                 : document.ModelId == model.Id && document.ModelSha256 == ScanJobBundle.ModelSha256(model.Json);
             return samePhotos && sameModel ? job.Id : null;
         }

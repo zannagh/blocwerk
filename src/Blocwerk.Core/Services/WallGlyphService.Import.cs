@@ -191,13 +191,18 @@ public partial class WallGlyphService
     /// follows in the same transaction — equally all-or-nothing, and deterministic.
     /// </remarks>
     internal static async Task SwapActiveModelAsync(
-        BlocwerkDbContext db, Guid wallId, WallGeometryDocument document, Guid? keep, Action activate)
+        BlocwerkDbContext db, Guid wallId, WallGeometryDocument document, Guid? keep, Action activate, string? refuseIfOtherActive = null)
     {
         using var feedScope = FeedScope.Begin(wallId, "glyph-import");
         await using var transaction = await db.Database.BeginTransactionAsync();
         var active = await db.WallGeometryModels
             .Where(m => m.WallId == wallId && m.IsActive && m.Id != keep)
             .ToListAsync();
+        if (refuseIfOtherActive is not null && active.Count > 0)
+        {
+            throw new UserFacingException(refuseIfOtherActive);
+        }
+
         var now = DateTimeOffset.UtcNow;
         foreach (var previous in active)
         {

@@ -3,14 +3,15 @@
 
 using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Geometry;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Scan.Processing;
 
 /// <summary>
-/// A create job's result on a wall without a model is checked and stored as the wall's proposed model, and the scan waits;
-/// nothing is imported yet. A bad model refuses the result.
+/// A create job's result on a wall without a model is stored as the wall's proposed model and waits; confirming it (angle,
+/// unsure pieces) activates it and imports the scan as the update of that model; discarding it leaves the wall as it was.
 /// </summary>
 public sealed class ScanCreateProposalTests : IDisposable
 {
@@ -81,6 +82,82 @@ public sealed class ScanCreateProposalTests : IDisposable
         Assert.Equal([ScanResultImporter.ProposalSource(jobId)], sources);
     }
 
+    [Fact]
+    public async Task TheProposal_ShowsTheSurfaces_TheUnsurePiece_TheEdgesWithTheirKinds_AndTheWarnings()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h, start: false);
+        var (jobId, _) = await UploadCreateResultAsync(s);
+
+        var proposal = await s.Service.GetProposalAsync(s.Wall.WallId, s.ScanId, None);
+
+        Assert.Equal((jobId, 3000.0, 2651.6, 30), (proposal.JobId, proposal.WidthMm, proposal.HeightMm, proposal.AngleDeg));
+        Assert.Equal(["Main surface", "Kickboard"], proposal.Facets.Select(f => f.Name));
+        Assert.Equal(new[] { 3000.0, 2251.6 }, proposal.Facets[0].FrontMm[2]);
+        Assert.Equal(("u0", "not joined to the wall", 2.0), (proposal.Unsure[0].Id, proposal.Unsure[0].Reason, proposal.Unsure[0].AreaM2));
+        Assert.Equal(["fold", "coverageEnd", "plainSurface", "depthJump", "plainSurface"], proposal.Edges.Select(e => e.Kind));
+        Assert.Equal([true, false, true, true, true], proposal.Edges.Select(e => e.Sure));
+        Assert.Equal(new[] { 3000.0, 2251.6 }, proposal.Edges[1].ToMm);
+        Assert.Equal(2, proposal.Warnings.Count);
+    }
+
+    [Fact]
+    public async Task Confirming_WithAnAngleAndAKeptPiece_ActivatesTheModel_WritesTheSegments_AndImportsTheScan()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h, start: false);
+        var (jobId, _) = await UploadCreateResultAsync(s);
+
+        var outcome = await s.Service.ConfirmProposalAsync(s.Wall.WallId, s.ScanId, new ScanModelConfirmation(35, ["u0"]), None);
+
+        await using var db = h.CreateContext();
+        var active = await ActiveModelAsync(h, s.Wall.WallId);
+        var document = WallGeometryDocument.Parse(active!.Json);
+        var segments = await db.WallSegments.Where(x => x.WallId == s.Wall.WallId).OrderBy(x => x.SortOrder).ToListAsync();
+        Assert.Equal((WallCaptureStatus.Imported, true), (outcome.Status, outcome.RefreshId is not null));
+        Assert.Equal(ScanResultImporter.ProposalSource(jobId), active.Source);
+        Assert.Equal((35.0, 3), (document.Segments[0].DeclaredAngleDeg, document.Segments.Count));
+        Assert.Equal(35, (await db.Walls.FirstAsync(w => w.Id == s.Wall.WallId)).Angle);
+        Assert.Equal(["Main surface", "Kickboard", "Surface 2"], segments.Select(x => x.Name));
+        Assert.Equal([35, 0, 0], segments.Select(x => x.Angle));
+        Assert.Equal([0, 0, -60], segments.Select(x => x.Yaw));
+        Assert.Equal([30.2, 0.4, 0.0], segments.Select(x => x.MeasuredAngle ?? -1));
+        Assert.NotNull((await s.JobAsync()).InstalledAt);
+    }
+
+    [Fact]
+    public async Task Confirming_WithoutEdits_KeepsTheMeasuredAngle_AndDropsTheUnsurePiece()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h, start: false);
+        await UploadCreateResultAsync(s);
+
+        await s.Service.ConfirmProposalAsync(s.Wall.WallId, s.ScanId, new ScanModelConfirmation(null, null), None);
+
+        await using var db = h.CreateContext();
+        var document = WallGeometryDocument.Parse((await ActiveModelAsync(h, s.Wall.WallId))!.Json);
+        Assert.Equal((2, (double?)null), (document.Segments.Count, document.Segments[0].DeclaredAngleDeg));
+        Assert.Equal(30, (await db.Walls.FirstAsync(w => w.Id == s.Wall.WallId)).Angle);
+        Assert.Equal(2, await db.WallSegments.CountAsync(x => x.WallId == s.Wall.WallId));
+    }
+
+    [Fact]
+    public async Task Discarding_DeletesTheProposal_AndRetryProposesTheKeptResultAgain()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h, start: false);
+        var (jobId, _) = await UploadCreateResultAsync(s);
+
+        await s.Service.DiscardProposalAsync(s.Wall.WallId, s.ScanId, None);
+        var discarded = await s.CaptureAsync();
+        var gone = await ProposalCountAsync(h, jobId);
+        await s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, None);
+
+        Assert.Equal((WallCaptureStatus.ProcessingFailed, WallScanProcessService.DiscardedStage, 0), (discarded.Status, discarded.Stage, gone));
+        Assert.Equal((WallCaptureStatus.ModelProposed, 1), ((await s.CaptureAsync()).Status, await ProposalCountAsync(h, jobId)));
+        Assert.Null(await ActiveModelAsync(h, s.Wall.WallId));
+    }
+
     [Theory]
     [InlineData("markers", "lists markers")]
     [InlineData("marker-frame", "is not framed by the scan")]
@@ -115,6 +192,22 @@ public sealed class ScanCreateProposalTests : IDisposable
     }
 
     [Fact]
+    public async Task AWallThatGotAModelWhileItsProposalWaited_RefusesTheConfirmation()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h, start: false);
+        await UploadCreateResultAsync(s);
+        await SetModelActiveAsync(h, s.Wall.ModelId, true);
+
+        var refused = await Assert.ThrowsAsync<UserFacingException>(
+            () => s.Service.ConfirmProposalAsync(s.Wall.WallId, s.ScanId, new ScanModelConfirmation(null, null), None));
+
+        Assert.Equal(ScanResultImporter.GotAModelRefusal, refused.Message);
+        Assert.Equal(WallCaptureStatus.ModelProposed, (await s.CaptureAsync()).Status);
+        Assert.Equal(s.Wall.ModelId, (await ActiveModelAsync(h, s.Wall.WallId))!.Id);
+    }
+
+    [Fact]
     public async Task AnotherScansProposalWaiting_KeepsTheResultForLater()
     {
         using var h = new WallTestHarness();
@@ -133,6 +226,22 @@ public sealed class ScanCreateProposalTests : IDisposable
         Assert.Equal(WallCaptureStatus.ProcessingFailed, outcome.Status);
         Assert.Contains(WallScanProcessService.ProposalWaitsRefusal, outcome.Stage);
         Assert.NotNull((await s.JobAsync()).ResultPath);
+    }
+
+    [Theory]
+    [InlineData(95, null, "angleDeg must be from 0 to 90.")]
+    [InlineData(null, "u7", "\"u7\" is not one of the proposal's unsure pieces.")]
+    public async Task AConfirmationBeyondTheAllowedEdits_Is400(int? angle, string? keep, string reason)
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h, start: false);
+        await UploadCreateResultAsync(s);
+
+        var refused = await Assert.ThrowsAsync<Capture.Scan.ScanUploadException>(() => s.Service.ConfirmProposalAsync(
+            s.Wall.WallId, s.ScanId, new ScanModelConfirmation(angle, keep is null ? null : [keep]), None));
+
+        Assert.Equal((400, reason), (refused.StatusCode, refused.Message));
+        Assert.Null(await ActiveModelAsync(h, s.Wall.WallId));
     }
 
     [Fact]

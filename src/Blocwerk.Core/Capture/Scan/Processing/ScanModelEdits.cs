@@ -2,13 +2,14 @@
 // See License in the project root for license information.
 
 using System.Text.Json.Nodes;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Geometry;
 
 namespace Blocwerk.Core.Capture.Scan.Processing;
 
 /// <summary>
 /// The only edits the confirmation of a scan-made model allows: the main surface's angle, and which unsure pieces belong to
-/// the wall (a kept piece becomes a segment of its own); and the model's front view (x along the main wall, z up).
+/// the wall (a kept piece becomes a segment of its own). Also the segments a wall without any gets from the model.
 /// </summary>
 public static class ScanModelEdits
 {
@@ -46,6 +47,30 @@ public static class ScanModelEdits
 
         return root.ToJsonString();
     }
+
+    /// <summary>
+    /// One segment per model segment, bound to it (<see cref="WallSegment.MarkerSegmentIndex"/>), in the model's order: the
+    /// main one with <paramref name="mainAngle"/>, the others with their measured tilt and yaw.
+    /// </summary>
+    public static List<WallSegment> Segments(Guid wallId, WallGeometryDocument document, int mainAngle) =>
+        document.Segments.Select((s, i) =>
+        {
+            var facet = s.Facets.FirstOrDefault();
+            return new WallSegment
+            {
+                WallId = wallId,
+                Name = Clip(s.Name ?? $"Surface {s.Index}", 64),
+                Angle = i == 0 ? mainAngle : Degrees(s.MeasuredAngleDeg ?? facet?.MeasuredAngleDeg, 0, 90),
+                Yaw = i == 0 ? 0 : Degrees(facet?.YawDeg, -90, 90),
+                Kind = WallSegmentKind.Wall,
+                SortOrder = i,
+                MarkerSegmentIndex = s.Index,
+            };
+        }).ToList();
+
+    /// <summary>The main surface's measured tilt, rounded into the wall's angle range (0 to 90).</summary>
+    public static int SuggestedAngle(WallGeometryDocument document) =>
+        Degrees(document.Segments.FirstOrDefault() is { } main ? main.MeasuredAngleDeg ?? main.Facets.FirstOrDefault()?.MeasuredAngleDeg : null, 0, 90);
 
     /// <summary>
     /// The facet's outline seen from the front (model x along the main wall, z up; mm): its <c>outlineMm</c>, else its

@@ -32,4 +32,17 @@ public interface IWallScanProcessService
     /// refused), then imported. Refused (409) while a runner holds the job or before processing was started.
     /// </summary>
     Task<ScanImportOutcome> UploadResultAsync(Guid wallId, Guid scanId, Stream body, CancellationToken ct);
+
+    /// <summary>The 3D model the scan proposed as the wall's first; 409 when none waits.</summary>
+    Task<ScanModelProposal> GetProposalAsync(Guid wallId, Guid scanId, CancellationToken ct);
+
+    /// <summary>
+    /// Confirms the scan's proposed model with the allowed edits (400 for an angle out of range or an unknown unsure piece):
+    /// it becomes the wall's active model and the scan's update is prepared from its kept result. 409 when none waits, the
+    /// wall got another model meanwhile, or another update of the wall is open.
+    /// </summary>
+    Task<ScanImportOutcome> ConfirmProposalAsync(Guid wallId, Guid scanId, ScanModelConfirmation confirmation, CancellationToken ct);
+
+    /// <summary>Discards the scan's proposed model; the wall stays without one and the scan fails with its result kept.</summary>
+    Task DiscardProposalAsync(Guid wallId, Guid scanId, CancellationToken ct);
 }
