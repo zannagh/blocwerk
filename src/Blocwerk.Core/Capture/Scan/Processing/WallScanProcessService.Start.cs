@@ -20,7 +20,31 @@ public sealed partial class WallScanProcessService
     /// <summary>Tests only: runs just before the job and the scan's state are saved.</summary>
     internal Func<Task>? BeforeSave { get; set; }
 
-    public async Task<Guid> StartAsync(Guid wallId, Guid scanId, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct)
+    public async Task<Guid> StartAsync(Guid wallId, Guid scanId, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct) =>
+        (await StartCoreAsync(wallId, scanId, photos, ct)).JobId;
+
+    public async Task<ScanStartOutcome> StartWithRunnerAsync(
+        Guid wallId, Guid scanId, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct)
+    {
+        var started = await StartCoreAsync(wallId, scanId, photos, ct);
+        if (started.Reimport)
+        {
+            return new ScanStartOutcome(started.JobId, null);
+        }
+
+        try
+        {
+            return new ScanStartOutcome(started.JobId, await RunnerAvailabilityAsync(wallId, ct));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Scan {ScanId} on wall {WallId}: the job {JobId} is queued, but the runner notice could not be read", scanId, wallId, started.JobId);
+            return new ScanStartOutcome(started.JobId, null);
+        }
+    }
+
+    private async Task<(Guid JobId, bool Reimport)> StartCoreAsync(
+        Guid wallId, Guid scanId, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct)
     {
         var db = await OpenForAdminAsync(wallId, ct);
         (Guid JobId, bool Reimport) started;
@@ -35,7 +59,7 @@ public sealed partial class WallScanProcessService
             await ImportResultAsync(started.JobId, actingUserId);
         }
 
-        return started.JobId;
+        return started;
     }
 
     private async Task<(Guid JobId, bool Reimport)> StartLockedAsync(

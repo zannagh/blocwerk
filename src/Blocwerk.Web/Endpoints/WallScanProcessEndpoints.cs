@@ -71,7 +71,8 @@ public static class WallScanProcessEndpoints
             var body = http.Request.ContentLength is > 0
                 ? await http.Request.ReadFromJsonAsync<ScanProcessRequest>(ct)
                 : null;
-            return new { jobId = await processing.StartAsync(wallId, scanId, body?.Photos, ct) };
+            var started = await processing.StartWithRunnerAsync(wallId, scanId, body?.Photos, ct);
+            return new { jobId = started.JobId, runner = started.Runner };
         });
 
     internal static async Task<IResult> RunAsync<T>(Func<Task<T>> action, Func<T, IResult>? answer = null)

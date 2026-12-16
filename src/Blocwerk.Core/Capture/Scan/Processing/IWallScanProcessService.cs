@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Runners;
+
 namespace Blocwerk.Core.Capture.Scan.Processing;
 
 /// <summary>
@@ -16,6 +18,9 @@ public interface IWallScanProcessService
     /// <summary>What the start dialog shows for the scan.</summary>
     Task<ScanProcessInfo> GetInfoAsync(Guid wallId, Guid scanId, CancellationToken ct);
 
+    /// <summary>Whether a scan computer can process a scan of the wall now (a create scan when the wall has no model).</summary>
+    Task<ScanRunnerAvailability> RunnerAvailabilityAsync(Guid wallId, CancellationToken ct);
+
     /// <summary>
     /// Queues the scan's processing job with the chosen photos (null: the manifest's photos that have a panel); returns the
     /// job's id. Refused (409) unless the scan is received or failed, the wall has an active model and no other update is open.
@@ -23,6 +28,12 @@ public interface IWallScanProcessService
     /// when the model and the photos are still the job's; its job's id is returned.
     /// </summary>
     Task<Guid> StartAsync(Guid wallId, Guid scanId, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct);
+
+    /// <summary>
+    /// As <see cref="StartAsync"/>, with the runner notice for the job it queued (null when nothing was queued or the notice
+    /// could not be read: the start itself never fails for it).
+    /// </summary>
+    Task<ScanStartOutcome> StartWithRunnerAsync(Guid wallId, Guid scanId, IReadOnlyList<ScanPanelPhoto>? photos, CancellationToken ct);
 
     /// <summary>The path of the scan's current job bundle and the job's id, to run the pipeline by hand.</summary>
     Task<(string Path, Guid JobId)> JobBundleAsync(Guid wallId, Guid scanId, CancellationToken ct);
