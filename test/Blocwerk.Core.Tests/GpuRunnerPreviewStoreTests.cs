@@ -38,9 +38,9 @@ public class GpuRunnerPreviewStoreTests
         Assert.Equal(RunnerJobOutcome.Ok, await f.PreviewAsync(10000));
         ((TestRootDbContextFactory)h.RootContextFactory).Interceptors = [new RefuseCommitInterceptor()];
 
-        await Assert.ThrowsAsync<IOException>(f.InstallPreviewAsync);
+        await Assert.ThrowsAsync<InvalidOperationException>(f.InstallPreviewAsync);
 
-        // The commit may have gone through: a row can name the new files, so they stay.
+        // Not an IOException: the install turns those into a dropped preview. The commit may have gone through: a row can name the new files, so they stay.
         Assert.True(ViewFiles(root).Length > before.Length);
         Assert.Subset(ViewFiles(root).ToHashSet(), before.ToHashSet());
     }

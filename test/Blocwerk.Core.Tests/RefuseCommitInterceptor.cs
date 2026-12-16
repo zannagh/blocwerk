@@ -11,5 +11,5 @@ internal sealed class RefuseCommitInterceptor : DbTransactionInterceptor
 {
     public override ValueTask<InterceptionResult> TransactionCommittingAsync(
         DbTransaction transaction, TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default) =>
-        throw new IOException("connection lost during commit");
+        throw new InvalidOperationException("connection lost during commit");
 }
