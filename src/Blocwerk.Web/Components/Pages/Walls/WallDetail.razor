@@ -315,6 +315,12 @@ else
                 }
                 }
 
+                @* The app admin's demo card: renders nothing for anybody else, and the service checks the admin again. *@
+                @if (!_isAnonymous && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+                {
+                    <DemoAdminCard WallId="WallId" />
+                }
+
                 @* Deleting the wall is a card of its own at the very bottom, collapsed, far from every update control. Only the
                    owner can delete a wall (WallService.DeleteWallAsync), so only the owner sees it; other admins leave instead. *@
                 @if (_isAdmin && _wall.OwnerId == _currentUserId && !_showBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
