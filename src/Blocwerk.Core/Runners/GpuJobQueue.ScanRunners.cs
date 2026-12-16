@@ -18,21 +18,38 @@ public sealed partial class GpuJobQueue
     /// <summary>How long a scan job waits with no runner that may take it before the scan's uploader is told.</summary>
     internal static readonly TimeSpan ScanRunnerWaitNotice = TimeSpan.FromMinutes(15);
 
-    /// <summary>Active owned runners a site admin shared whose owner is a site admin: the installation's scan fallback.</summary>
+    /// <summary>
+    /// The installation's scan fallback: active owned runners a site admin shared whose owner is a site admin, and the
+    /// deployment runner (which still stays away from a wall that opted out: <see cref="ScanFallbackRunners"/>).
+    /// </summary>
     internal IQueryable<GpuRunner> InstallationRunners(BlocwerkDbContext db) =>
-        ActiveRunners(db).Where(r => r.Scope == RunnerScope.Owned && r.SharedWithOtherWalls
-                                     && db.Users.IgnoreQueryFilters().Any(u => u.Id == r.OwnerUserId && u.DeletedAt == null && u.Role == IdentityRole.Admin));
+        ActiveRunners(db).Where(r => r.Scope == RunnerScope.Deployment
+                                     || (r.Scope == RunnerScope.Owned && r.SharedWithOtherWalls
+                                         && db.Users.IgnoreQueryFilters().Any(u => u.Id == r.OwnerUserId && u.DeletedAt == null && u.Role == IdentityRole.Admin)));
+
+    /// <summary>The installation runners that are a fallback for <paramref name="wallId"/>'s scans (honours the wall's opt-out).</summary>
+    internal IQueryable<GpuRunner> ScanFallbackRunners(BlocwerkDbContext db, Guid wallId)
+    {
+        var served = DeploymentServedWalls(db);
+        return InstallationRunners(db).Where(r => r.Scope != RunnerScope.Deployment || served.Contains(wallId));
+    }
 
     /// <summary>The runner's role for <paramref name="wallId"/>'s scans.</summary>
     internal async Task<ScanRunnerRole> ScanRoleAsync(BlocwerkDbContext db, Guid runnerId, Guid wallId, CancellationToken ct)
     {
-        var facts = await ActiveRunners(db).Where(r => r.Id == runnerId && r.Scope == RunnerScope.Owned)
+        var facts = await ActiveRunners(db).Where(r => r.Id == runnerId && (r.Scope == RunnerScope.Owned || r.Scope == RunnerScope.Deployment))
             .Select(r => new
             {
+                r.Scope,
                 r.SharedWithOtherWalls,
                 OwnerIsSiteAdmin = db.Users.IgnoreQueryFilters().Any(u => u.Id == r.OwnerUserId && u.DeletedAt == null && u.Role == IdentityRole.Admin),
             })
             .FirstOrDefaultAsync(ct);
+        if (facts?.Scope == RunnerScope.Deployment)
+        {
+            return await ScanFallbackRunners(db, wallId).AnyAsync(r => r.Id == runnerId, ct) ? ScanRunnerRole.Fallback : ScanRunnerRole.None;
+        }
+
         return facts is null
             ? ScanRunnerRole.None
             : ScanRunnerRule.RoleOf(
@@ -70,8 +87,11 @@ public sealed partial class GpuJobQueue
         }
 
         var creates = RunnerCapabilities.Has(runner.Capabilities, RunnerCapabilities.ProcessScanCreate);
+        var anyWall = runner.Scope != RunnerScope.Deployment;
+        var fallbackFor = DeploymentServedWalls(db);
         var jobs = await db.GpuJobs.AsNoTracking()
             .Where(j => j.Status == GpuJobStatus.Queued && j.Kind == GpuJobKind.ProcessScan && !served.Contains(j.WallId)
+                        && (anyWall || fallbackFor.Contains(j.WallId))
                         && (creates || j.GeometryModelId != Guid.Empty) && (maxBundleBytes == null || j.BundleBytes <= maxBundleBytes))
             .OrderBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
         var mayTake = new List<GpuJob>();
@@ -120,7 +140,8 @@ public sealed partial class GpuJobQueue
                 job.Id, job.WallId, (int)(Now - job.CreatedAt).TotalMinutes, ids.Count, busy);
         }
 
-        if (availability.Reason == ScanRunnerNoneReason.NoRunner && await WakeStageAsync(db, job, ct) is { } waking)
+        var forWake = ScanRunnerAvailability.Evaluate(await ForWakeAsync(db, facts, c => RunnerCapabilities.AllowsJob(c, job), ct), RunnerCapabilities.IsScanCreate(job), online);
+        if (forWake.Reason == ScanRunnerNoneReason.NoRunner && await WakeStageAsync(db, job, ct) is { } waking)
         {
             // Waking decides what the uploader is told: a push only when the scan computer did not start.
             return waking;

@@ -56,10 +56,34 @@ public sealed partial class GpuJobQueue
                 || db.WallMembers.Any(m => m.WallId == a.WallId && m.UserId == a.ApprovedByUserId && m.Role == WallRole.Admin)));
     }
 
-    /// <summary>Whether the runner may (still) train a job of this wall: as the wall's own runner, or shared and approved.</summary>
-    internal async Task<bool> MayServeAsync(BlocwerkDbContext db, Guid runnerId, Guid wallId, CancellationToken ct) =>
-        await Assignments(db).AnyAsync(rw => rw.RunnerId == runnerId && rw.WallId == wallId, ct)
-        || await Approvals(db).AnyAsync(a => a.RunnerId == runnerId && a.WallId == wallId, ct);
+    /// <summary>The walls the deployment runner serves: every wall whose admins did not opt it out.</summary>
+    internal static IQueryable<Guid> DeploymentServedWalls(BlocwerkDbContext db) =>
+        db.Walls.IgnoreQueryFilters().Where(w => !w.DeploymentRunnerOptOut).Select(w => w.Id);
+
+    /// <summary>
+    /// Every runner that serves a wall, one row per (wall, runner): the wall's own runners (<see cref="Assignments"/>),
+    /// the shared ones its admin approved (<see cref="Approvals"/>), and the deployment runner unless the wall opted out.
+    /// The one rule behind every "may this runner work for this wall" question but the scans' (<see cref="ScanRunnerRule"/>).
+    /// </summary>
+    internal IQueryable<ServingRunner> ServingRunners(BlocwerkDbContext db)
+    {
+        var assignments = Assignments(db);
+        var approvals = Approvals(db);
+        return from w in db.Walls.IgnoreQueryFilters()
+               from r in ActiveRunners(db)
+               where assignments.Any(rw => rw.RunnerId == r.Id && rw.WallId == w.Id)
+                     || approvals.Any(a => a.RunnerId == r.Id && a.WallId == w.Id)
+                     || (r.Scope == RunnerScope.Deployment && !w.DeploymentRunnerOptOut)
+               select new ServingRunner { WallId = w.Id, Runner = r };
+    }
+
+    /// <summary>The runners that serve <paramref name="wallId"/> (<see cref="ServingRunners(BlocwerkDbContext)"/>).</summary>
+    internal IQueryable<GpuRunner> ServingRunners(BlocwerkDbContext db, Guid wallId) =>
+        ServingRunners(db).Where(s => s.WallId == wallId).Select(s => s.Runner);
+
+    /// <summary>Whether the runner may (still) train a job of this wall (<see cref="ServingRunners(BlocwerkDbContext, Guid)"/>).</summary>
+    internal Task<bool> MayServeAsync(BlocwerkDbContext db, Guid runnerId, Guid wallId, CancellationToken ct) =>
+        ServingRunners(db, wallId).AnyAsync(r => r.Id == runnerId, ct);
 
     /// <summary>
     /// Re-checks a held job's eligibility; when it is lost, the claim goes back to the queue (free: the runner did

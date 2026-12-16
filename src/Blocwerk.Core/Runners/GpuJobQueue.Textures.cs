@@ -38,9 +38,7 @@ public sealed partial class GpuJobQueue
     {
         await using var db = dbContextFactory.CreateDbContext();
         var online = Now - options.OnlineWindow;
-        var own = await Assignments(db).Where(rw => rw.WallId == wallId).Select(rw => rw.Runner).ToListAsync(ct);
-        var shared = await Approvals(db).Where(a => a.WallId == wallId).Select(a => a.Runner).ToListAsync(ct);
-        var able = own.Concat(shared).DistinctBy(r => r.Id)
+        var able = (await ServingRunners(db, wallId).ToListAsync(ct))
             .Where(r => r.LastSeenAt >= online && RunnerCapabilities.Has(r.Capabilities, RunnerCapabilities.Textures)
                         && (r.TexturesMemoryMb ?? 0) >= requiredMb)
             .ToList();

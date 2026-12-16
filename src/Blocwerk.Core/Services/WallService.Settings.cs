@@ -109,5 +109,10 @@ public partial class WallService
         {
             wall.ShowScanViewOnKiosk = scanView;
         }
+
+        if (update.DeploymentRunnerOptOut is { } optOut)
+        {
+            wall.DeploymentRunnerOptOut = optOut;
+        }
     }
 }

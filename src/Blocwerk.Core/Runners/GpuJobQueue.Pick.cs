@@ -37,9 +37,15 @@ public sealed partial class GpuJobQueue
 
         var own = await queued.Where(j => served.Contains(j.WallId)).OrderBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
         var ownPick = await FirstNotLeftToOthersAsync(db, runner.Id, own, ct);
-        if (ownPick is not null || !runner.SharedWithOtherWalls)
+        if (ownPick is not null || runner.Scope == RunnerScope.Deployment)
         {
-            return ownPick;
+            // The deployment runner serves no wall as its own: it goes last, after the walls' own and approved runners.
+            return ownPick ?? await PickForDeploymentAsync(db, runner, queued, served, maxBundleBytes, ct);
+        }
+
+        if (!runner.SharedWithOtherWalls)
+        {
+            return null;
         }
 
         // A scan of another wall only as the installation's fallback (ScanRunnerRule), never through a wall's approval.
@@ -91,26 +97,22 @@ public sealed partial class GpuJobQueue
     }
 
     /// <summary>
-    /// Whether a runner that did not fail <paramref name="job"/>, may train it (its wall's own or an approved one) at its
-    /// quality, is online and holds no claim right now.
+    /// Whether a runner that did not fail <paramref name="job"/>, may train it (<see cref="ServingRunners(BlocwerkDbContext, Guid)"/>,
+    /// for a scan the wall's own and <see cref="ScanFallbackRunners"/>) at its quality, is online and holds no claim right now.
     /// </summary>
     private async Task<bool> AnotherRunnerIdleAsync(BlocwerkDbContext db, GpuJob job, IReadOnlyList<Guid> failed, CancellationToken ct)
     {
         var online = Now - options.OnlineWindow;
         var busy = db.GpuJobs.Where(j => j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running);
-        var own = await Assignments(db)
-            .Where(rw => rw.WallId == job.WallId && rw.Runner.LastSeenAt >= online && rw.Runner.Paused != true && !failed.Contains(rw.RunnerId)
-                         && !busy.Any(j => j.ClaimedByRunnerId == rw.RunnerId))
-            .Select(rw => new { rw.Runner.MaxQuality, rw.Runner.Capabilities, rw.Runner.TexturesMemoryMb, rw.Runner.MemoryBudgetMb }).ToListAsync(ct);
 
         // A scan is never processed through a wall's approval of a shared runner, only by the installation's (ScanRunnerRule).
-        var helpers = job.Kind == GpuJobKind.ProcessScan
-            ? InstallationRunners(db)
-            : Approvals(db).Where(a => a.WallId == job.WallId).Select(a => a.Runner);
-        var shared = await helpers
+        var candidates = job.Kind == GpuJobKind.ProcessScan
+            ? Assignments(db).Where(rw => rw.WallId == job.WallId).Select(rw => rw.Runner).Union(ScanFallbackRunners(db, job.WallId))
+            : ServingRunners(db, job.WallId);
+        var idle = await candidates
             .Where(r => r.LastSeenAt >= online && r.Paused != true && !failed.Contains(r.Id) && !busy.Any(j => j.ClaimedByRunnerId == r.Id))
             .Select(r => new { r.MaxQuality, r.Capabilities, r.TexturesMemoryMb, r.MemoryBudgetMb }).ToListAsync(ct);
-        return own.Concat(shared).Any(r => Able(job, r.MaxQuality, r.Capabilities, r.TexturesMemoryMb, r.MemoryBudgetMb));
+        return idle.Any(r => Able(job, r.MaxQuality, r.Capabilities, r.TexturesMemoryMb, r.MemoryBudgetMb));
     }
 
     /// <summary>

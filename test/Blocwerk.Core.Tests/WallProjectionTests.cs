@@ -34,6 +34,7 @@ public class WallProjectionTests
         full.AllowAnonymousKioskSetting = true;
         full.AllowKioskKeyboardShortcuts = true;
         full.ShowScanViewOnKiosk = true;
+        full.DeploymentRunnerOptOut = true;
         full.IsDemo = true;
         full.LinksFinalizedGeneration = 3;
         full.GlyphsEnabled = true;

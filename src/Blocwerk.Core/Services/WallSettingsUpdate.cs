@@ -14,6 +14,7 @@ namespace Blocwerk.Core.Services;
 /// <param name="AllowAnonymousKiosk">Anonymous kiosk setting on or off, or null.</param>
 /// <param name="AllowKioskKeyboardShortcuts">Kiosk keyboard shortcuts on or off, or null.</param>
 /// <param name="ShowScanViewOnKiosk">The scan view on the wall's kiosk on or off, or null.</param>
+/// <param name="DeploymentRunnerOptOut">Whether the deployment's own 3D runner stays away from the wall, or null.</param>
 public sealed record WallSettingsUpdate(
     string? Name = null,
     string? Description = null,
@@ -21,7 +22,8 @@ public sealed record WallSettingsUpdate(
     bool? UnderMaintenance = null,
     bool? AllowAnonymousKiosk = null,
     bool? AllowKioskKeyboardShortcuts = null,
-    bool? ShowScanViewOnKiosk = null)
+    bool? ShowScanViewOnKiosk = null,
+    bool? DeploymentRunnerOptOut = null)
 {
     /// <summary>True when the update touches a kiosk permission, which a kiosk session may never change.</summary>
     public bool ChangesKiosk => AllowAnonymousKiosk is not null || AllowKioskKeyboardShortcuts is not null || ShowScanViewOnKiosk is not null;

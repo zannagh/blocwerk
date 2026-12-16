@@ -37,7 +37,7 @@ public sealed partial class JobProgressReader
             .ToList();
     }
 
-    /// <summary>The walls whose online runners (own or approved shared ones) are all paused; a wall with none is not one.</summary>
+    /// <summary>The walls whose online serving runners (<c>GpuJobQueue.ServingRunners</c>) are all paused; a wall with none is not one.</summary>
     private async Task<HashSet<Guid>> WallsWithOnlyPausedRunnersAsync(
         BlocwerkDbContext db, List<Guid> walls, DateTimeOffset online, CancellationToken ct)
     {
@@ -46,14 +46,10 @@ public sealed partial class JobProgressReader
             return [];
         }
 
-        var own = await runnerQueue!.Assignments(db)
-            .Where(rw => walls.Contains(rw.WallId) && rw.Runner.LastSeenAt >= online)
-            .Select(rw => new { rw.WallId, Paused = rw.Runner.Paused == true })
+        var serving = await runnerQueue!.ServingRunners(db)
+            .Where(s => walls.Contains(s.WallId) && s.Runner.LastSeenAt >= online)
+            .Select(s => new { s.WallId, Paused = s.Runner.Paused == true })
             .ToListAsync(ct);
-        var shared = await runnerQueue.Approvals(db)
-            .Where(a => walls.Contains(a.WallId) && a.Runner.LastSeenAt >= online)
-            .Select(a => new { a.WallId, Paused = a.Runner.Paused == true })
-            .ToListAsync(ct);
-        return own.Concat(shared).GroupBy(r => r.WallId).Where(g => g.All(r => r.Paused)).Select(g => g.Key).ToHashSet();
+        return serving.GroupBy(r => r.WallId).Where(g => g.All(r => r.Paused)).Select(g => g.Key).ToHashSet();
     }
 }

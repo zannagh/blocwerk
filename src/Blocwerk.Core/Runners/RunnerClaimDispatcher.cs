@@ -9,8 +9,8 @@ namespace Blocwerk.Core.Runners;
 
 /// <summary>
 /// The claim long-poll over both queues (runner protocol 1.2): a job the runner still holds first (re-attach after a
-/// restart), then a recognition job (only for a runner that advertises a recognition kind), then a GPU job. The instance
-/// runner never gets a GPU job, nor does any runner with <see cref="GpuRunnerMode.Off"/>. A runner holds at most one job of
+/// restart), then a recognition job (only for a runner that advertises a recognition kind), then a GPU job (for an owned
+/// runner and the deployment runner). The instance runner never gets a GPU job, nor does any runner with <see cref="GpuRunnerMode.Off"/>. A runner holds at most one job of
 /// either queue at a time: while it holds one in either, it claims nothing new in the other, and its claims are serialized
 /// per runner so two processes on one key cannot each take a job from a different queue.
 /// </summary>
@@ -68,10 +68,11 @@ public sealed class RunnerClaimDispatcher(GpuJobQueue gpuQueue, RecognitionQueue
 
     private async Task<RunnerClaim?> ClaimForRunnerAsync(GpuRunner runner, RunnerClaimRequest? request, CancellationToken ct)
     {
-        var gpu = runner.Scope == RunnerScope.Owned && gpuQueue.Options.Mode != GpuRunnerMode.Off;
+        var takesGpu = runner.Scope is RunnerScope.Owned or RunnerScope.Deployment;
+        var gpu = takesGpu && gpuQueue.Options.Mode != GpuRunnerMode.Off;
 
         // A held GPU job only comes back (re-attach) while GPU work is on; with runners off the runner waits it out.
-        if (runner.Scope == RunnerScope.Owned && await gpuQueue.HoldsClaimAsync(runner.Id, ct))
+        if (takesGpu && await gpuQueue.HoldsClaimAsync(runner.Id, ct))
         {
             return gpu ? await gpuQueue.ClaimOnceAsync(runner, request, ct) : null;
         }

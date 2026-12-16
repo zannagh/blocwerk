@@ -14,7 +14,7 @@ namespace Blocwerk.Core.Runners;
 /// ultra) when it serves the job's wall as the wall's OWN runner (see <see cref="GpuJobQueue.Assignments"/>), or when
 /// a site admin shared it, the wall's admin approved THIS runner (<see cref="GpuJobQueue.Approvals"/>) and no own
 /// runner of the wall that could train it is online. Own jobs come first, then shared ones; oldest first within each
-/// (<see cref="GpuJobQueue.PickAsync"/>). A runner holds at most one claim at a time; after a restart it gets that one
+/// (<see cref="GpuJobQueue.PickAsync"/>). The deployment runner comes last (<see cref="GpuJobQueue.PickForDeploymentAsync"/>). A runner holds at most one claim at a time; after a restart it gets that one
 /// back (<see cref="GpuJobQueue.ReattachAsync"/>).
 /// </summary>
 public sealed partial class GpuJobQueue
@@ -95,17 +95,15 @@ public sealed partial class GpuJobQueue
 
     /// <summary>
     /// Whether the <see cref="GpuRunnerMode.Auto"/> mode sends this wall's photo-real view to a runner: one that may
-    /// train it at this quality is online now (the wall's own, or a shared one the wall approved).
+    /// train it at this quality is online now (<see cref="ServingRunners(BlocwerkDbContext, Guid)"/>).
     /// </summary>
     public async Task<bool> HasEligibleRunnerOnlineAsync(Guid wallId, SplatQuality quality, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
         var online = Now - options.OnlineWindow;
-        var own = await Assignments(db).Where(rw => rw.WallId == wallId && rw.Runner.LastSeenAt >= online && rw.Runner.Paused != true)
-            .Select(rw => rw.Runner.MaxQuality).ToListAsync(ct);
-        var shared = await Approvals(db).Where(a => a.WallId == wallId && a.Runner.LastSeenAt >= online && a.Runner.Paused != true)
-            .Select(a => a.Runner.MaxQuality).ToListAsync(ct);
-        return own.Concat(shared).Any(q => QualityCap(q, null) >= quality);
+        var qualities = await ServingRunners(db, wallId).Where(r => r.LastSeenAt >= online && r.Paused != true)
+            .Select(r => r.MaxQuality).ToListAsync(ct);
+        return qualities.Any(q => QualityCap(q, null) >= quality);
     }
 
     /// <summary>Whether some runner that may serve this wall reports <see cref="SplatQuality.Ultra"/> (online or not).</summary>
@@ -113,8 +111,7 @@ public sealed partial class GpuJobQueue
     {
         await using var db = dbContextFactory.CreateDbContext();
         var ultra = CaptureSplatDocuments.QualityName(SplatQuality.Ultra);
-        return await Assignments(db).AnyAsync(rw => rw.WallId == wallId && rw.Runner.MaxQuality == ultra, ct)
-               || await Approvals(db).AnyAsync(a => a.WallId == wallId && a.Runner.MaxQuality == ultra, ct);
+        return await ServingRunners(db, wallId).AnyAsync(r => r.MaxQuality == ultra, ct);
     }
 
     /// <summary>A runner that claims is not paused (any more), whatever its last hello said.</summary>

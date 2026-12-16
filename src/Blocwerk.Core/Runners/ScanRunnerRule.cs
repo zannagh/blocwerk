@@ -7,8 +7,8 @@ namespace Blocwerk.Core.Runners;
 /// Which runner may process a wall's scan (<see cref="Entities.GpuJobKind.ProcessScan"/>), in one place
 /// (<c>docs/scan-processing.md</c>, "Who may do what"). A scan shows the inside of a home or a gym, so a runner gets it only
 /// as the wall's own (assigned by one of the wall's admins) or as the installation's fallback (owned AND shared by a site
-/// admin). A wall's approval of a shared runner counts for nothing here, and a runner shared by a user who is no site admin
-/// never gets a scan. The fallback waits while an own runner that can process scans is online, not paused and idle.
+/// admin, or the deployment runner unless the wall opted out of it). A wall's approval of a shared runner counts for
+/// nothing here, and a runner shared by a user who is no site admin never gets a scan. The fallback waits while an own runner that can process scans is online, not paused and idle.
 /// </summary>
 public static class ScanRunnerRule
 {

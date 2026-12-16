@@ -50,13 +50,10 @@ public sealed partial class GpuJobQueue
     /// <summary>Since when no runner that could take the job called: its creation, or the last call of such a runner.</summary>
     private async Task<DateTimeOffset> WithoutRunnerSinceAsync(BlocwerkDbContext db, GpuJob job, CancellationToken ct)
     {
-        var own = await Assignments(db).Where(rw => rw.WallId == job.WallId)
-            .Select(rw => new { rw.Runner.LastSeenAt, rw.Runner.MaxQuality, rw.Runner.Capabilities, rw.Runner.TexturesMemoryMb, rw.Runner.MemoryBudgetMb })
+        var serving = await ServingRunners(db, job.WallId)
+            .Select(r => new { r.LastSeenAt, r.MaxQuality, r.Capabilities, r.TexturesMemoryMb, r.MemoryBudgetMb })
             .ToListAsync(ct);
-        var shared = await Approvals(db).Where(a => a.WallId == job.WallId)
-            .Select(a => new { a.Runner.LastSeenAt, a.Runner.MaxQuality, a.Runner.Capabilities, a.Runner.TexturesMemoryMb, a.Runner.MemoryBudgetMb })
-            .ToListAsync(ct);
-        var seen = own.Concat(shared)
+        var seen = serving
             .Where(r => r.LastSeenAt is not null && Able(job, r.MaxQuality, r.Capabilities, r.TexturesMemoryMb, r.MemoryBudgetMb))
             .Select(r => r.LastSeenAt!.Value).DefaultIfEmpty(job.CreatedAt).Max();
         return seen > job.CreatedAt ? seen : job.CreatedAt;

@@ -17,6 +17,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="AllowAnonymousKiosk">Anonymous kiosk setting on or off, or null.</param>
 /// <param name="AllowKioskKeyboardShortcuts">Kiosk keyboard shortcuts on or off, or null.</param>
 /// <param name="ShowScanViewOnKiosk">The scan view on the wall's kiosk on or off, or null.</param>
+/// <param name="DeploymentRunnerOptOut">Whether the deployment's own 3D runner stays away from the wall, or null.</param>
 public sealed record WallSettingsPatch(
     string? Name,
     string? Description,
@@ -24,7 +25,8 @@ public sealed record WallSettingsPatch(
     bool? UnderMaintenance,
     bool? AllowAnonymousKiosk,
     bool? AllowKioskKeyboardShortcuts,
-    bool? ShowScanViewOnKiosk)
+    bool? ShowScanViewOnKiosk,
+    bool? DeploymentRunnerOptOut)
 {
     /// <summary>The longest wall name the database stores.</summary>
     public const int MaxNameLength = 256;
@@ -43,7 +45,7 @@ public sealed record WallSettingsPatch(
             return (null, "The body must be a JSON object.");
         }
 
-        var patch = new WallSettingsPatch(null, null, null, null, null, null, null);
+        var patch = new WallSettingsPatch(null, null, null, null, null, null, null, null);
         foreach (var property in body.EnumerateObject())
         {
             if (property.Value.ValueKind == JsonValueKind.Null)
@@ -70,7 +72,7 @@ public sealed record WallSettingsPatch(
 
     private static bool IsKnown(string name) =>
         name is "name" or "description" or "angle" or "underMaintenance" or "allowAnonymousKiosk" or "allowKioskKeyboardShortcuts"
-            or "showScanViewOnKiosk";
+            or "showScanViewOnKiosk" or "deploymentRunnerOptOut";
 
     private static (WallSettingsPatch? Patch, string? Error) Apply(WallSettingsPatch patch, JsonProperty property) =>
         property.Name switch
@@ -84,6 +86,7 @@ public sealed record WallSettingsPatch(
             "allowAnonymousKiosk" => Flag(property.Value, "allowAnonymousKiosk", v => patch with { AllowAnonymousKiosk = v }),
             "allowKioskKeyboardShortcuts" => Flag(property.Value, "allowKioskKeyboardShortcuts", v => patch with { AllowKioskKeyboardShortcuts = v }),
             "showScanViewOnKiosk" => Flag(property.Value, "showScanViewOnKiosk", v => patch with { ShowScanViewOnKiosk = v }),
+            "deploymentRunnerOptOut" => Flag(property.Value, "deploymentRunnerOptOut", v => patch with { DeploymentRunnerOptOut = v }),
             _ => (null, $"Unknown field '{property.Name}'."),
         };
 

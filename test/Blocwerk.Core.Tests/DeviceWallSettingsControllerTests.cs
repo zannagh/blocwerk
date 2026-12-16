@@ -31,6 +31,7 @@ public sealed class DeviceWallSettingsControllerTests
         var settings = Settings(await Controller(h).GetSettings(h.WallId, default));
 
         Assert.Equal(("Test Wall", "Moderator", h.Owner.Id, 0, false), (settings.Name, settings.MyRole, settings.OwnerId, settings.Angle, settings.UnderMaintenance));
+        Assert.Null(settings.DeploymentRunnerOptOut);
         h.ActingUser = await OutsiderAsync(h);
         Assert.IsType<NotFoundResult>(await Controller(h).GetSettings(h.WallId, default));
     }
@@ -43,11 +44,12 @@ public sealed class DeviceWallSettingsControllerTests
         await Controller(h).PatchSettings(h.WallId, Json("""{ "description": "Board", "angle": 40 }"""), default);
 
         var after = Settings(await Controller(h).PatchSettings(h.WallId, Json("""
-            { "name": "Attic", "underMaintenance": true, "allowAnonymousKiosk": true, "allowKioskKeyboardShortcuts": true, "showScanViewOnKiosk": true, "description": null }
+            { "name": "Attic", "underMaintenance": true, "allowAnonymousKiosk": true, "allowKioskKeyboardShortcuts": true, "showScanViewOnKiosk": true, "deploymentRunnerOptOut": true, "description": null }
             """), default));
 
         Assert.Equal(("Attic", "Board", 40, true, true, true), (after.Name, after.Description, after.Angle, after.UnderMaintenance, after.AllowAnonymousKiosk, after.AllowKioskKeyboardShortcuts));
         Assert.True(after.ShowScanViewOnKiosk);
+        Assert.True(after.DeploymentRunnerOptOut);
         var cleared = Settings(await Controller(h).PatchSettings(h.WallId, Json("""{ "description": "" }"""), default));
         Assert.Null(cleared.Description);
         Assert.Equal(("Attic", 40), (cleared.Name, cleared.Angle));
