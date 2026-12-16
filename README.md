@@ -147,7 +147,7 @@ Versioning is handled by [GitVersion](https://gitversion.net/) and the images ar
 
 * **Prereleases** are created automatically on every push to `main` that changes code. Commits prefixed `ci:`, `docs:`, `build:` or `chore:` are skipped.
 * **Releases** are created manually through GitHub Releases.
-* Both push `ghcr.io/zannagh/blocwerk` tagged with the version, and `latest` from `main` and releases.
+* Only a release pushes the plain version tag (`ghcr.io/zannagh/blocwerk:0.1.1`), which the release's Helm chart points at. Pushes to `main` push the prerelease version (`0.1.2-17`); both push `latest`, and `staging` pushes `staging`.
 * Versions look like `0.1.1` for releases and `0.1.2-17` for prereleases.
 
 Production pulls new images by polling GHCR on a schedule rather than exposing an inbound webhook, and it waits on `/health/ready-to-deploy` so a deploy never lands in the middle of somebody's wall update.
