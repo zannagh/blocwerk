@@ -382,19 +382,20 @@ jobs:
   # `playwright install --with-deps` pulled those from apt, and stalled or failing mirrors kept the tests from running.
   # The image tag must match @playwright/test in test/browser/package.json, or the preinstalled browsers do not fit.
   browser-tests:
-    name: Browser Tests (non-blocking, ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
+    name: Browser Tests (non-blocking, ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.project == 'webkit' && 3 || 2 }})
     needs: [determine-jobs]
     # Jobs per engine, in parallel: both engines in one job outgrew its 40 min. Each engine is split by test file
-    # (Playwright --shard); every shard job starts its own app, Postgres and seeded world. WebKit is the slower engine.
+    # (Playwright --shard): webkit, the slower engine, in 3 jobs, chromium in 2. Every shard job starts its own app,
+    # Postgres and seeded world. A push to main runs chromium only; PRs and releases run both engines.
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { project: chromium, shard: 1, shards: 2 }
-          - { project: chromium, shard: 2, shards: 2 }
-          - { project: webkit, shard: 1, shards: 3 }
-          - { project: webkit, shard: 2, shards: 3 }
-          - { project: webkit, shard: 3, shards: 3 }
+        project: [chromium, webkit]
+        shard: [1, 2, 3]
+        exclude:
+          - project: chromium
+            shard: 3
+          - project: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'webkit' || 'none' }}
     if: needs.determine-jobs.outputs.run_tests == 'true'
     runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').browser-tests || 'ubuntu-latest' }}
     continue-on-error: true
@@ -406,6 +407,7 @@ jobs:
       packages: read
     env:
       NuGetPackageSourceCredentials_zannagh: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
+      SHARDS: ${{ matrix.project == 'webkit' && 3 || 2 }}
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
     services:
@@ -453,7 +455,7 @@ jobs:
           CI: "true"
           BW_BROWSER_PG: postgres://postgres:blocwerk@postgres:5432/bw_browser_ci
           BW_BROWSER_PG_SERVICE: postgres
-        run: npm test -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
+        run: npm test -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ env.SHARDS }}
 
       # Retries hide a flaky test from the result (playwright.config.mjs: one retry in CI); name each one here instead.
       # Per shard: each shard's report holds its own files, and every annotation names the engine.
@@ -466,7 +468,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-tests-report-${{ matrix.project }}-${{ matrix.shard }}-of-${{ matrix.shards }}
+          name: browser-tests-report-${{ matrix.project }}-${{ matrix.shard }}-of-${{ env.SHARDS }}
           path: |
             test/browser/playwright-report
             test/browser/test-results
