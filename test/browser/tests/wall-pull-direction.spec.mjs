@@ -1,6 +1,7 @@
 // The wall editor's pull directions on a crowded wall (Pam's Busy wall): a press on a hold's centre dot and a drag set
-// its direction, with a thin arrow following the pointer; while a hold is chosen a tap anywhere, on another hold too,
-// aims it and never chooses that other hold; Escape lets go. BW_SHOT_DIR=<dir> also writes the screenshots of the wall
+// its direction, with a thin arrow following the pointer, and leave the chosen hold as it was; while a hold is chosen a
+// tap anywhere, on another hold too, aims it and never chooses that other hold; Escape lets go. Real finger input
+// (Chromium's protocol) drags, taps right after and pinches. BW_SHOT_DIR=<dir> also writes the screenshots of the wall
 // (the default view, the Pull tool, the missing-information overlay) for a before/after comparison.
 import { test, expect, signIn, clickUntil, leaveEditors } from '../harness/fixtures.mjs';
 
@@ -33,9 +34,45 @@ const dot = (page, i) => page.locator('.editing [data-pull-dot]').nth(i);
 /** The visible dot of the i-th hold, when it is drawn as the chosen one (each hold's dots share a group). */
 const chosenDot = (page, i) => dot(page, i).locator('xpath=..').locator('.hold-pull-dot.chosen');
 
-/** The chosen hold's thin arrow as its shaft's direction (x2 - x1, y2 - y1) in viewBox units. */
-const chosenArrow = page => page.locator('.editing [data-pull-chosen] .hold-pull-main line').evaluate(l => ({
+/** A thin arrow as its shaft's direction (x2 - x1, y2 - y1) in viewBox units. */
+const shaft = arrow => arrow.locator('.hold-pull-main line').evaluate(l => ({
     dx: l.x2.baseVal.value - l.x1.baseVal.value, dy: l.y2.baseVal.value - l.y1.baseVal.value,
+}));
+
+/** The chosen hold's arrow. */
+const chosenArrow = page => shaft(page.locator('.editing [data-pull-chosen]'));
+
+/** The i-th hold's arrow while it is not chosen (rendered hidden until hovered). */
+const holdArrow = async (page, i) => shaft(page.locator(`.editing [data-pull-for="${await dot(page, i).getAttribute('data-pull-dot')}"]`));
+
+/** Fingers on the page through Chromium's protocol: real touch events, so pointer, touch and click all follow. */
+const fingers = async page => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    const send = (type, ...points) => cdp.send('Input.dispatchTouchEvent', {
+        type, touchPoints: points.map((p, id) => ({ x: p.x, y: p.y, id })),
+    });
+    return {
+        send,
+        tap: async p => {
+            await send('touchStart', p);
+            await send('touchEnd');
+        },
+        drag: async (from, dx, dy, steps = 6) => {
+            await send('touchStart', from);
+            for (let s = 1; s <= steps; s++) {
+                await send('touchMove', { x: from.x + (dx * s / steps), y: from.y + (dy * s / steps) });
+                await page.waitForTimeout(16);
+            }
+            await send('touchEnd');
+        },
+        detach: () => cdp.detach(),
+    };
+};
+
+/** The photo's zoom and scroll, which a drag on a dot must leave alone. */
+const viewportState = page => page.locator('.editing .photo-viewport').evaluate(v => ({
+    zoom: Number(v.firstElementChild.style.getPropertyValue('--zoom') || 1), left: v.scrollLeft, top: v.scrollTop,
 }));
 
 test('screenshots of the busy wall', async ({ page, world }, info) => {
@@ -74,9 +111,17 @@ test('a drag from a hold\'s dot sets its direction, with an arrow that follows',
 
     await expect(page.locator('.editing [data-pull-layer] line')).toHaveCount(0);
     await expect(page.locator('.batch-save')).toContainText('(1)');
-    const arrow = await chosenArrow(page);
+    const arrow = await holdArrow(page, 1);
     expect(arrow.dx).toBeGreaterThan(0);
     expect(Math.abs(arrow.dy)).toBeLessThan(arrow.dx / 3);
+
+    // The drag chose nothing: the next tap on another hold chooses that hold, and the dragged one keeps its direction.
+    await expect(page.locator('.editing [data-pull-chosen]')).toHaveCount(0);
+    const other = await centre(dot(page, 12));
+    await page.mouse.click(other.x, other.y);
+    await expect(chosenDot(page, 12)).toHaveCount(1);
+    await expect(page.locator('.batch-save')).toContainText('(1)');
+    expect(await holdArrow(page, 1)).toEqual(arrow);
     await page.locator('.batch-discard').click();
 });
 
@@ -95,7 +140,7 @@ test('a pen or a finger drag sets the direction too', async ({ page, world }) =>
             window.dispatchEvent(new PointerEvent('pointerup', { ...base, clientX: from.x, clientY: from.y - 60 }));
         }, { from, pointerType });
         await expect(page.locator('.batch-save')).toContainText(`(${i + 1})`);
-        const arrow = await chosenArrow(page);
+        const arrow = await holdArrow(page, pointerType === 'pen' ? 2 : 4);
         expect(arrow.dy).toBeLessThan(0);
         expect(Math.abs(arrow.dx)).toBeLessThan(-arrow.dy / 3);
     }
@@ -130,5 +175,47 @@ test('while a hold is chosen, a tap on another hold aims it and Escape lets go',
     await expect(hint).toContainText('Tap where');
     await expect(chosenDot(page, 12)).toHaveCount(1);
     await expect(page.locator('.editing [data-pull-chosen]')).toHaveCount(0);
+    await page.locator('.batch-discard').click();
+});
+
+test('a real finger drags a direction, a quick tap after it lands, and a second finger cancels', async ({ page, world, browserName }) => {
+    test.skip(browserName !== 'chromium', 'real touch input needs the Chromium protocol');
+    await openEditor(page, world);
+    await pickPull(page);
+    const hint = page.locator('.bw-toolbar-row .option-hint').first();
+    const touch = await fingers(page);
+
+    // A tap chooses hold 3; a finger drag on hold 6 sets that one's direction, chooses nothing and moves no photo.
+    await touch.tap(await centre(dot(page, 3)));
+    await expect(chosenDot(page, 3)).toHaveCount(1);
+    const before = await viewportState(page);
+    await touch.drag(await centre(dot(page, 6)), 0, -60);
+
+    // Right away, a tap on Done lets go of hold 3: the drag swallowed no tap.
+    await touch.tap(await centre(page.getByTitle('Let go of this hold (Esc)')));
+    await expect(hint).toContainText('Press on a hold');
+    await expect(page.locator('.batch-save')).toContainText('(1)');
+    const arrow = await holdArrow(page, 6);
+    expect(arrow.dy).toBeLessThan(0);
+    expect(Math.abs(arrow.dx)).toBeLessThan(-arrow.dy / 3);
+    expect(await viewportState(page)).toEqual(before);
+
+    // A second finger while dragging hold 8: the drag is dropped and the two fingers pinch the photo.
+    const from = await centre(dot(page, 8));
+    const moved = { x: from.x + 30, y: from.y };
+    await touch.send('touchStart', from);
+    await touch.send('touchMove', moved);
+    await expect(page.locator('.editing [data-pull-layer] line')).toHaveCount(2);
+    await touch.send('touchStart', moved, { x: from.x + 30, y: from.y + 60 });
+    for (let s = 1; s <= 6; s++) {
+        await touch.send('touchMove', { x: from.x + 30, y: from.y - (s * 15) }, { x: from.x + 30, y: from.y + 60 + (s * 15) });
+        await page.waitForTimeout(16);
+    }
+    await touch.send('touchEnd');
+    await touch.detach();
+    await expect(page.locator('.editing [data-pull-layer] line')).toHaveCount(0);
+    expect((await viewportState(page)).zoom).toBeGreaterThan(before.zoom);
+    await page.waitForTimeout(300);
+    await expect(page.locator('.batch-save')).toContainText('(1)');
     await page.locator('.batch-discard').click();
 });
