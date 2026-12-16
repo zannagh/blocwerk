@@ -56,6 +56,23 @@ public sealed class DemoLookOverPhotoTests
     }
 
     [Fact]
+    public async Task ANewSourcePhoto_IsLeftOutOnARefresh_UntilTheAdminKeepsIt()
+    {
+        using var h = new WallTestHarness();
+        var (_, demos) = await DemoAdminScenario.SeedAsync(h);
+        var made = await demos.CreateAsync(h.WallId, CancellationToken.None);
+        var item = (await demos.LookOverAsync(made.WallId, CancellationToken.None)).Items.Single(i => i.Kind == DemoLookOverKind.PanelPhoto);
+        Assert.True(item.New);
+
+        await demos.RefreshAsync(made.WallId, CancellationToken.None);
+        Assert.Null(await DemoPanelShaAsync(h, made.WallId));
+
+        await demos.SaveLookOverAsync(made.WallId, [new DemoLookOverEdit(DemoLookOverKind.PanelPhoto, item.Original, null, DemoPhotoChoice.Keep)], CancellationToken.None);
+        Assert.NotNull(await DemoPanelShaAsync(h, made.WallId));
+        Assert.False((await demos.LookOverAsync(made.WallId, CancellationToken.None)).Items.Single(i => i.Kind == DemoLookOverKind.PanelPhoto).New);
+    }
+
+    [Fact]
     public async Task TheEarlierPhoto_IsRefused_WhereTheListShowsNone()
     {
         using var h = new WallTestHarness();

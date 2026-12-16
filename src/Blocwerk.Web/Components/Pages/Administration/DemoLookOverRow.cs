@@ -19,9 +19,9 @@ public sealed class DemoLookOverRow(DemoLookOverItem item)
     /// <summary>What the admin chose for a photo.</summary>
     public DemoPhotoChoice Photo { get; set; } = item.Photo;
 
-    /// <summary>Whether the admin changed the row since it was loaded.</summary>
+    /// <summary>Whether the row is to be saved: changed since it was loaded, or a new photo (saving confirms its choice).</summary>
     public bool Changed =>
-        Photo != Item.Photo || DemoLookOverRules.Clean(Replacement) != DemoLookOverRules.Clean(Item.Replacement);
+        Item.New || Photo != Item.Photo || DemoLookOverRules.Clean(Replacement) != DemoLookOverRules.Clean(Item.Replacement);
 
     /// <summary>The row as a decision to save.</summary>
     /// <returns>The edit.</returns>

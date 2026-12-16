@@ -58,7 +58,7 @@ internal sealed class DemoAdminService(RootDbContextFactory contexts, ICurrentUs
             // Not live: nobody reads it before the admin's first look-over is saved.
             return await copy.CreateAsync(sourceWallId, live: false, ct);
         }
-        catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex))
+        catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex) && IsSecondDemo(ex))
         {
             throw new InvalidOperationException("This wall has a demo already: refresh it instead.", ex);
         }
@@ -133,6 +133,13 @@ internal sealed class DemoAdminService(RootDbContextFactory contexts, ICurrentUs
             },
             ct);
 
+    /// <summary>
+    /// Whether the unique violation is on <c>IX_Walls_DemoSourceWallId</c>: PostgreSQL names the index, SQLite the column
+    /// ("Walls.DemoSourceWallId"); both messages carry the column's name, and no other unique index does.
+    /// </summary>
+    private static bool IsSecondDemo(DbUpdateException ex) =>
+        ex.InnerException?.Message.Contains(nameof(Wall.DemoSourceWallId), StringComparison.Ordinal) == true;
+
     private static (byte[] Bytes, string ContentType)? Cleaned(byte[]? photo, string? contentType) =>
         DemoPhotos.Clean(photo) is { } clean ? (clean, contentType ?? "image/jpeg") : null;
 
@@ -159,7 +166,7 @@ internal sealed class DemoAdminService(RootDbContextFactory contexts, ICurrentUs
             var name = edit.Photo == DemoPhotoChoice.EarlierPhoto
                 ? items.First(i => i.Kind == edit.Kind && i.Original == edit.Original).EarlierSha
                 : DemoLookOverRules.Clean(edit.Replacement);
-            if (name is null && edit.Photo == DemoPhotoChoice.Keep)
+            if (name is null && edit.Photo == DemoPhotoChoice.Keep && !DemoLookOverRules.IsPhoto(edit.Kind))
             {
                 if (row is not null)
                 {

@@ -40,7 +40,7 @@
                     @foreach (var row in rows)
                     {
                         <tr>
-                            <td>@Label(row.Item)</td>
+                            <td>@Label(row.Item)@(row.Item.New ? " (new: left out until you save)" : string.Empty)</td>
                             @if (DemoLookOverRules.IsPhoto(row.Item.Kind))
                             {
                                 <td><img src="@PhotoUrl(row.Item.Original)" alt="@row.Item.Place" width="240" loading="lazy" /></td>

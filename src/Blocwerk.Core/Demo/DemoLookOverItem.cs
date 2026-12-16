@@ -16,6 +16,8 @@ namespace Blocwerk.Core.Demo;
 /// For a panel photo: the hash (hex) of the cell's earlier photo, the one <see cref="DemoPhotoChoice.EarlierPhoto"/> shows,
 /// so the admin sees it before choosing it; null when there is none.
 /// </param>
+/// <param name="New">A photo the admin has not looked over yet: the demo leaves it out until they save a choice.</param>
 public sealed record DemoLookOverItem(
     DemoLookOverKind Kind, string Original, string? Replacement, DemoPhotoChoice Photo, string? Place, Guid? DemoPanelId,
-    string? EarlierSha = null);
+    string? EarlierSha = null,
+    bool New = false);

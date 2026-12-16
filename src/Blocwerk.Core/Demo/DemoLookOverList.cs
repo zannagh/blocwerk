@@ -67,7 +67,9 @@ internal static class DemoLookOverList
 
     private static DemoLookOverItem Photo(
         DemoLookOverKind kind, string sha, string place, Guid? demoPanel, Dictionary<(DemoLookOverKind, string), DemoLookOverChoice> choices) =>
-        new(kind, sha, null, choices.GetValueOrDefault((kind, sha))?.Photo ?? DemoPhotoChoice.Keep, place, demoPanel);
+        choices.GetValueOrDefault((kind, sha)) is { } choice
+            ? new(kind, sha, null, choice.Photo, place, demoPanel)
+            : new(kind, sha, null, DemoPhotoChoice.LeaveOut, place, demoPanel, New: true);
 
     private static async Task<List<(DemoLookOverKind Kind, string Name)>> NamesAsync(BlocwerkDbContext db, Wall source, CancellationToken ct)
     {
