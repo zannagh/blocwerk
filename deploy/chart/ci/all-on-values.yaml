@@ -41,3 +41,10 @@ splatCpu:
   env:
     SPLAT_TIMEOUT_S: "14400"
     MAX_PHOTOS: "640"
+runners:
+  wake:
+    enabled: true
+    url: https://wake.example/hook
+    secret:
+      name: blocwerk-wake
+      key: token

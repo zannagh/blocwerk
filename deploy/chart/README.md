@@ -88,6 +88,50 @@ The in-cluster form of `docker/prod/autodeploy.sh` (ArgoCD hooks; `helm upgrade`
 The gate pods are the only ones with a kube API token (get/list pods in the namespace); with a NetworkPolicy, they
 need egress to the API server.
 
+## Optional: power management for a runner machine
+
+If your runner machine is switched off when nobody needs it, Blocwerk can ask for it to be switched on when a job
+is waiting, and say so again when it is no longer needed. A wake happens only for the job kinds in `kinds` (default
+`process-scan`) and only when no shared instance runner is online at all. This is off by default; with
+`runners.wake.enabled: false` nothing is rendered and nothing is called. You provide a small webhook; the chart only
+points Blocwerk at it:
+
+```yaml
+runners:
+  wake:
+    enabled: true
+    url: https://power.example.net/blocwerk
+    secret: {name: blocwerk-wake, key: token}   # an existing Secret; the token is never set in values
+    # timeoutSeconds: 10, retries: 3, bootMinutes: 10, idleMinutes: 10, cooldownMinutes: 30,
+    # kinds: ["process-scan"], allowHttp: false
+```
+
+The render fails when it is enabled without `url` or `secret`. The token reaches the pod only as a `secretKeyRef`
+(`RUNNERS__WAKE__TOKEN`); the other values become `RUNNERS__WAKE__*` variables of the web pod.
+
+**The webhook contract.** Blocwerk sends `POST` with a JSON body and `Authorization: Bearer <token>`:
+
+- Wake: `{"action": "wake", "instance": "...", "requestId": "...", "reason": "...", "jobs": ...}`
+- Release: `{"action": "release", "instance": "...", "requestId": "..."}`
+
+Any 2xx answer means accepted. Each try has its own timeout (`timeoutSeconds`). On a network error or a 5xx answer
+Blocwerk tries up to 3 times, at 0 s, 30 s and 2 min; a 4xx answer is not tried again. A wake that is not followed by a
+runner calling within `bootMinutes` counts as failed, and no new wake is made for `cooldownMinutes`. A release is sent
+only for a wake Blocwerk itself requested, and only once the machine has had nothing to do for `idleMinutes`. The URL
+must be https unless `allowHttp` is true (a trusted network only).
+
+A neutral example hook (any small web service or serverless function will do; the command is whatever switches your
+machine on or off):
+
+```sh
+#!/bin/sh
+# Called with the request body on stdin; the web server in front of it has already checked the bearer token.
+case "$(jq -r .action)" in
+  wake)    /usr/local/bin/power-on-machine ;;
+  release) /usr/local/bin/power-off-machine ;;
+esac
+```
+
 ## Tests
 
 `tests/chart-test.sh` (lint, render every `ci/*-values.yaml`, kubeconform, the rules above) and
