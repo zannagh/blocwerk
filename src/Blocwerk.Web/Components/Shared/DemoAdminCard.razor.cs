@@ -6,9 +6,16 @@ using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Shared;
 
-/// <summary>The app admin's demo card: its state, and the create and refresh buttons.</summary>
+/// <summary>The app admin's demo card on a source wall: its state, and the create and refresh buttons.</summary>
 public partial class DemoAdminCard
 {
+    private const string NotLive =
+        "A demo is made from this wall. Nobody can read it yet: look over its names and photos and save, and it goes live.";
+
+    private const string Live =
+        "A demo of this wall is live: an anonymised copy anyone can read through its share link. A refresh copies this "
+        + "wall again, in place: same link, new made-up climbers.";
+
     private DemoCard? card;
     private bool busy;
     private string? message;
@@ -31,12 +38,12 @@ public partial class DemoAdminCard
     {
         var made = await Demos.CreateAsync(WallId, CancellationToken.None);
         card = await Demos.CardAsync(WallId, CancellationToken.None);
-        return $"Demo made: {made.Boulders} boulders, {made.Holds} holds, {made.Pseudonyms} made-up climbers. Look it over before it goes live.";
+        return $"Demo made: {made.Boulders} boulders, {made.Holds} holds, {made.Pseudonyms} made-up climbers. Look it over to put it live.";
     });
 
-    private Task RefreshAsync() => RunAsync(async () =>
+    private Task RefreshAsync(Guid demoWallId) => RunAsync(async () =>
     {
-        var done = await Demos.RefreshAsync(WallId, CancellationToken.None);
+        var done = await Demos.RefreshAsync(demoWallId, CancellationToken.None);
         return $"Refreshed: {done.Boulders} boulders, {done.Holds} holds, {done.Pseudonyms} made-up climbers.";
     });
 

@@ -9,7 +9,7 @@ namespace Blocwerk.Web.Components.Pages.Administration;
 
 /// <summary>
 /// The app admin's look-over of a demo wall: every copied name with a box for a new name, every copied photo with keep,
-/// the panel's earlier photo, or leave out. Saving stores the choices and refreshes the demo.
+/// the panel's earlier photo (shown too), or leave out. Saving stores the choices and refreshes the demo.
 /// </summary>
 public partial class DemoLookOverPage
 {
@@ -21,10 +21,6 @@ public partial class DemoLookOverPage
     /// <summary>The demo wall.</summary>
     [Parameter]
     public Guid DemoWallId { get; set; }
-
-    private string DemoHref => sheet is null
-        ? "/"
-        : $"/walls/{sheet.DemoWallId}/shared/{Uri.EscapeDataString(sheet.ShareToken)}";
 
     /// <inheritdoc />
     protected override Task OnParametersSetAsync() => LoadAsync();
@@ -40,8 +36,7 @@ public partial class DemoLookOverPage
         _ => item.Place ?? "Panel photo",
     };
 
-    private string PanelPhoto(Guid panelId) =>
-        $"/api/walls/{sheet!.DemoWallId}/panels/{panelId}/photo?token={Uri.EscapeDataString(sheet.ShareToken)}&w=480";
+    private string PhotoUrl(string sha) => $"/api/admin/demo/{DemoWallId}/photo/{sha}";
 
     private async Task LoadAsync()
     {

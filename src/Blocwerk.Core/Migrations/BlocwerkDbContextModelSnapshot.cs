@@ -3271,6 +3271,10 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DemoSourceWallId")
+                        .IsUnique()
+                        .HasFilter("\"DemoSourceWallId\" IS NOT NULL");
+
                     b.HasIndex("JoinToken")
                         .IsUnique()
                         .HasFilter("\"JoinToken\" IS NOT NULL");

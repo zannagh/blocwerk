@@ -10,7 +10,7 @@ namespace Blocwerk.Web.Endpoints;
 
 /// <summary>
 /// The app admin's demo routes, behind the demo card on the wall page: make a demo from a wall, refresh it in place, and
-/// read or save its look-over list. Signed-in app admins only (<see cref="BlocwerkPolicies.AppAdmin"/>), never an API key:
+/// read or save its look-over list with its photos. Signed-in app admins only (<see cref="BlocwerkPolicies.AppAdmin"/>), never an API key:
 /// the routes sit outside the API-key prefixes and refuse a key principal anyway, and the service checks the admin again.
 /// </summary>
 /// <remarks>
@@ -27,6 +27,9 @@ public static class DemoAdminEndpoints
 
     /// <summary>The demo's look-over list (GET) and the admin's decisions on it (PUT).</summary>
     public const string LookOverRoute = "/api/admin/demo/{demoWallId:guid}/look-over";
+
+    /// <summary>A photo on the look-over list, by its hash, as the demo would show it.</summary>
+    public const string PhotoRoute = "/api/admin/demo/{demoWallId:guid}/photo/{sha}";
 
     public static void MapDemoAdmin(this WebApplication app)
     {
@@ -46,6 +49,26 @@ public static class DemoAdminEndpoints
                 RunAsync(() => demos.SaveLookOverAsync(demoWallId, edits, ct)))
             .RequireAuthorization(BlocwerkPolicies.AppAdmin)
             .DenyApiKeyPrincipals();
+        app.MapGet(PhotoRoute, (Guid demoWallId, string sha, [FromServices] IDemoAdminService demos, CancellationToken ct) =>
+                PhotoAsync(() => demos.PhotoAsync(demoWallId, sha, ct)))
+            .RequireAuthorization(BlocwerkPolicies.AppAdmin)
+            .DenyApiKeyPrincipals();
+    }
+
+    internal static async Task<IResult> PhotoAsync(Func<Task<(byte[] Bytes, string ContentType)?>> action)
+    {
+        try
+        {
+            return await action() is { } photo ? Results.File(photo.Bytes, photo.ContentType) : Results.NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Results.Forbid();
+        }
+        catch (InvalidOperationException)
+        {
+            return Results.NotFound();
+        }
     }
 
     internal static async Task<IResult> RunAsync<T>(Func<Task<T>> action)

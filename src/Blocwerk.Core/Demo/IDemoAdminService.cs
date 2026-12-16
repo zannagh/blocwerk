@@ -21,7 +21,10 @@ public interface IDemoAdminService
     /// <returns>The card.</returns>
     Task<DemoCard> CardAsync(Guid wallId, CancellationToken ct);
 
-    /// <summary>Makes a demo of <paramref name="sourceWallId"/>; refused when one exists already.</summary>
+    /// <summary>
+    /// Makes a demo of <paramref name="sourceWallId"/>; refused when one exists already. Nobody reads it (it has no share
+    /// token) until its first look-over is saved.
+    /// </summary>
     /// <param name="sourceWallId">The wall to copy.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The new demo.</returns>
@@ -41,11 +44,22 @@ public interface IDemoAdminService
 
     /// <summary>
     /// Stores the admin's decisions (each replaces the one stored for the same name or photo; a name with no new name and
-    /// a kept photo remove it) and refreshes the demo so they show.
+    /// a kept photo remove it) and refreshes the demo so they show, in one transaction: a failed refresh stores nothing.
+    /// The first save puts the demo live (gives it its share token).
     /// </summary>
     /// <param name="demoWallId">The demo wall.</param>
     /// <param name="edits">The decisions.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>What the demo holds now.</returns>
     Task<DemoCopyResult> SaveLookOverAsync(Guid demoWallId, IReadOnlyList<DemoLookOverEdit> edits, CancellationToken ct);
+
+    /// <summary>
+    /// A photo on the look-over list, cleaned as the demo would show it: the source wall's photo or any of its panels'
+    /// (an earlier one included) with the hash <paramref name="sha"/>.
+    /// </summary>
+    /// <param name="demoWallId">The demo wall.</param>
+    /// <param name="sha">The photo's hash in hex.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The photo, or null for none.</returns>
+    Task<(byte[] Bytes, string ContentType)?> PhotoAsync(Guid demoWallId, string sha, CancellationToken ct);
 }

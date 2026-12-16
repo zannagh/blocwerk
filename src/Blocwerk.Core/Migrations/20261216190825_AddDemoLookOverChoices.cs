@@ -39,11 +39,22 @@ namespace Blocwerk.Core.Migrations
                 table: "DemoLookOverChoices",
                 columns: new[] { "DemoWallId", "Kind", "Original" },
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Walls_DemoSourceWallId",
+                table: "Walls",
+                column: "DemoSourceWallId",
+                unique: true,
+                filter: "\"DemoSourceWallId\" IS NOT NULL");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropIndex(
+                name: "IX_Walls_DemoSourceWallId",
+                table: "Walls");
+
             migrationBuilder.DropTable(
                 name: "DemoLookOverChoices");
         }

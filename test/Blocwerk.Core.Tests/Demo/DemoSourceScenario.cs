@@ -66,7 +66,7 @@ internal sealed record DemoSourceScenario(
     }
 
     public static Task<DemoCopyResult> CopyAsync(WallTestHarness h, Guid? sourceId = null) =>
-        Copier(h).CreateAsync(sourceId ?? h.WallId, CancellationToken.None);
+        Copier(h).CreateAsync(sourceId ?? h.WallId, live: true, CancellationToken.None);
 
     public static Task<DemoCopyResult> RefreshAsync(WallTestHarness h, Guid demoWallId) =>
         Copier(h).RefreshAsync(demoWallId, CancellationToken.None);

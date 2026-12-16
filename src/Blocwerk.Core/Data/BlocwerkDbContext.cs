@@ -690,6 +690,11 @@ public partial class BlocwerkDbContext : DbContext
                 .IsUnique()
                 .HasFilter("\"JoinToken\" IS NOT NULL");
 
+            // One demo per wall: a second create racing the first fails here even across processes.
+            entity.HasIndex(w => w.DemoSourceWallId)
+                .IsUnique()
+                .HasFilter("\"DemoSourceWallId\" IS NOT NULL");
+
             entity.Property(w => w.BorderPoints)
                 .HasConversion(
                     v => v == null ? null : JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),

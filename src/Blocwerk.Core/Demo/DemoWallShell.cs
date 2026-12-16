@@ -23,11 +23,12 @@ internal static class DemoWallShell
     /// <summary>The new demo wall, unsaved.</summary>
     /// <param name="source">The wall copied from.</param>
     /// <param name="ownerId">The demo owner.</param>
+    /// <param name="live">Whether it gets its share token at once; else it is read by nobody until it gets one.</param>
     /// <param name="lookOver">The app admin's choices.</param>
     /// <returns>The wall row.</returns>
-    public static Wall Build(Wall source, Guid ownerId, DemoLookOver lookOver)
+    public static Wall Build(Wall source, Guid ownerId, bool live, DemoLookOver lookOver)
     {
-        var wall = new Wall { Name = string.Empty, OwnerId = ownerId, IsDemo = true, ShareToken = WallTokens.Create() };
+        var wall = new Wall { Name = string.Empty, OwnerId = ownerId, IsDemo = true, ShareToken = live ? WallTokens.Create() : null };
         Apply(source, wall, lookOver);
         return wall;
     }

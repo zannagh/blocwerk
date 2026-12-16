@@ -16,15 +16,17 @@ public class PostgresDemoSourceLockTests
     private static readonly byte[] Photo = [1, 2, 3];
 
     [PostgresFact]
-    public async Task ASecondDemoCreate_WaitsForTheSourceWall()
+    public async Task ASecondDemoCreate_WaitsForTheSourceWall_ThenIsRefused()
     {
         using var h = new WallTestHarness(PostgresTestDatabase.Create());
         await DemoSourceScenario.SeedAsync(h);
 
-        // The first copy draws the source's day shift, a write to its row that would wait on its own; the second one only reads.
+        // The first copy draws the source's day shift, a write to its row that would wait on its own; the second one only
+        // reads, under the lock, that the wall has its demo.
         await DemoSourceScenario.CopyAsync(h);
 
-        await PostgresWallLockAssert.WaitsForTheWallAsync(h, h.WallId, () => DemoSourceScenario.CopyAsync(h));
+        await PostgresWallLockAssert.WaitsForTheWallAsync(
+            h, h.WallId, () => Assert.ThrowsAsync<InvalidOperationException>(() => DemoSourceScenario.CopyAsync(h)));
     }
 
     [PostgresFact]
