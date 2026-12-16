@@ -25,7 +25,7 @@ internal static class WriteRouteTable
     public static readonly string[] MappingFiles =
     [
         "BetaVideoUploadEndpoint.cs", "CaptureVideoUploadEndpoint.cs", "ChangeJournalDevEndpoints.cs",
-        "DevScanImportEndpoints.cs", "DevWallUpdateEndpoints.cs", "PhotoRealDiagnosticsEndpoints.cs", "RunnerApiEndpoints.cs",
+        "DemoAdminEndpoints.cs", "DevScanImportEndpoints.cs", "DevWallUpdateEndpoints.cs", "PhotoRealDiagnosticsEndpoints.cs", "RunnerApiEndpoints.cs",
         "StorageProbeEndpoints.cs", "WallRefreshUploadEndpoint.cs", "WallScanEndpoints.cs", "WallScanProcessEndpoints.cs",
         "WallTrainingEndpoints.cs",
     ];
