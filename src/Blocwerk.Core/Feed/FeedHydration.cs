@@ -35,7 +35,8 @@ public static class FeedHydration
         var boulders = await CommentBouldersAsync(db, rows, cancellationToken);
         var facts = await FeedKioskFacts.LoadAsync(db, rows, kiosk, cancellationToken);
         var hidden = await FeedHiddenAccounts.LoadAsync(db, rows, cancellationToken);
-        return new FeedHydrated(authors, content, boulders, facts) { Hidden = hidden };
+        var blocks = await FeedBlocks.LoadAsync(db, rows, cancellationToken);
+        return new FeedHydrated(authors, content, boulders, facts) { Hidden = hidden, Blocks = blocks };
     }
 
     private static async Task<IReadOnlyDictionary<Guid, FeedAuthor>> AuthorsAsync(

@@ -28,6 +28,9 @@ public sealed class FeedHydrated
     /// <summary>The read's people who are hidden accounts (<see cref="FeedHiddenAccounts"/>).</summary>
     public IReadOnlySet<Guid> Hidden { get; init; } = new HashSet<Guid>();
 
+    /// <summary>The blocks of the read's people, as (blocker, blocked) pairs (<see cref="FeedBlocks"/>).</summary>
+    public IReadOnlySet<(Guid Blocker, Guid Blocked)> Blocks { get; init; } = new HashSet<(Guid, Guid)>();
+
     /// <summary>Gets the user rows by id; an id missing here has no row any more.</summary>
     public IReadOnlyDictionary<Guid, FeedAuthor> Authors { get; }
 
