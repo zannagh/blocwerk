@@ -140,7 +140,8 @@ public sealed partial class GpuJobQueue
                 job.Id, job.WallId, (int)(Now - job.CreatedAt).TotalMinutes, ids.Count, busy);
         }
 
-        if (availability.Reason == ScanRunnerNoneReason.NoRunner && await WakeStageAsync(db, job, ct) is { } waking)
+        var forWake = ScanRunnerAvailability.Evaluate(await ForWakeAsync(db, facts, c => RunnerCapabilities.AllowsJob(c, job), ct), RunnerCapabilities.IsScanCreate(job), online);
+        if (forWake.Reason == ScanRunnerNoneReason.NoRunner && await WakeStageAsync(db, job, ct) is { } waking)
         {
             // Waking decides what the uploader is told: a push only when the scan computer did not start.
             return waking;

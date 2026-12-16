@@ -16,12 +16,15 @@ public sealed partial class GpuJobQueue
     /// </summary>
     public async Task<ScanRunnerAvailability> ScanRunnerAvailabilityAsync(BlocwerkDbContext db, Guid wallId, bool isCreate, CancellationToken ct)
     {
-        var availability = ScanRunnerAvailability.Evaluate(await ScanRunnerFactsAsync(db, wallId, ct), isCreate, Now - options.OnlineWindow);
+        var online = Now - options.OnlineWindow;
+        var facts = await ScanRunnerFactsAsync(db, wallId, ct);
+        var availability = ScanRunnerAvailability.Evaluate(facts, isCreate, online);
 
-        // None online, but the installation's scan computer will be switched on: waking is on and not cooling down, and an
-        // installation runner that could take the scan called within WakeSeenWithin.
-        return availability.Reason == ScanRunnerNoneReason.NoRunner && await WillWakeAsync(db, isCreate, ct)
-            ? ScanRunnerAvailability.WillWake(availability.LastSeenAt)
+        // None online that can take it (a paused or unable deployment runner does not count), but the installation's scan
+        // computer will be switched on: waking is on and not cooling down, and one that could take the scan called within WakeSeenWithin.
+        var forWake = ScanRunnerAvailability.Evaluate(await ForWakeAsync(db, facts, ScanAble(isCreate), ct), isCreate, online);
+        return forWake.Reason == ScanRunnerNoneReason.NoRunner && await WillWakeAsync(db, isCreate, ct)
+            ? ScanRunnerAvailability.WillWake(forWake.LastSeenAt)
             : availability;
     }
 

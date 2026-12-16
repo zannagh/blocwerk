@@ -31,7 +31,7 @@ public sealed class DeviceWallSettingsControllerTests
         var settings = Settings(await Controller(h).GetSettings(h.WallId, default));
 
         Assert.Equal(("Test Wall", "Moderator", h.Owner.Id, 0, false), (settings.Name, settings.MyRole, settings.OwnerId, settings.Angle, settings.UnderMaintenance));
-        Assert.False(settings.DeploymentRunnerOptOut);
+        Assert.Null(settings.DeploymentRunnerOptOut);
         h.ActingUser = await OutsiderAsync(h);
         Assert.IsType<NotFoundResult>(await Controller(h).GetSettings(h.WallId, default));
     }

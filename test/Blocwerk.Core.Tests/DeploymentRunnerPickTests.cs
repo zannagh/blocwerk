@@ -53,6 +53,37 @@ public class DeploymentRunnerPickTests
     }
 
     [Fact]
+    public async Task AnOwnRunnerThatDownloadsLessThanTheBundle_DoesNotHoldTheDeploymentRunnerBack()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerFixture.CreateAsync(h);
+        var (own, _) = await f.AddRunnerAsync("own", walls: h.WallId);
+        var deployment = await OnlineAsync(f);
+        var job = await f.AddJobAsync(h.WallId);
+
+        Assert.Null(await f.Queue.TryClaimRequestAsync(own, new RunnerClaimRequest(null, MaxBundleBytes: 1), None));
+
+        Assert.Equal(job.Id, (await f.Queue.TryClaimAsync(deployment, null, None))?.Id);
+    }
+
+    [Fact]
+    public async Task ASharedRunnerThatHoldsBackForTheWallsBusyOwnRunner_DoesNotHoldTheDeploymentRunnerBack()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerFixture.CreateAsync(h);
+        var own = await PreferredAsync(f, "own");
+        var shared = await PreferredAsync(f, "shared");
+        var deployment = await OnlineAsync(f);
+        var held = await f.AddJobAsync(h.WallId);
+        Assert.Equal(held.Id, (await f.Queue.TryClaimAsync(own, null, None))?.Id);
+        var job = await f.AddJobAsync(h.WallId);
+
+        Assert.Null(await f.Queue.TryClaimAsync(shared, null, None));
+
+        Assert.Equal(job.Id, (await f.Queue.TryClaimAsync(deployment, null, None))?.Id);
+    }
+
+    [Fact]
     public async Task AnOptedOutWall_IsNeverServed_NotEvenWithNoOtherRunner()
     {
         using var h = new WallTestHarness();

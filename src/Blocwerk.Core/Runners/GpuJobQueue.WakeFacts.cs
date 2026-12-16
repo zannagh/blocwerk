@@ -15,20 +15,16 @@ public sealed partial class GpuJobQueue
     private readonly ConcurrentDictionary<Guid, long?> bundleLimits = new();
 
     /// <summary>
-    /// The installation runners' facts: when one that may take a waiting job of a waking kind last called (only such a call
+    /// The scan computers' facts (<see cref="ScanComputers"/>; the deployment runner never stands in for one): when one that may take a waiting job of a waking kind last called (only such a call
     /// answers a wake); how many queued jobs of any kind, recognition included, one of them may take; and whether any of
-    /// them holds a job. Scans go to them as the fallback; other jobs only on a wall they serve or that approved them, and
-    /// for the deployment runner on every wall that did not opt out of it (as are its scans). A job
+    /// them holds a job. Scans go to them as the fallback; other jobs only on a wall they serve or that approved them. A job
     /// the pick would not give the runner (over its bundle limit, one it failed lately, a scan its wall's own runner takes)
     /// does not keep it on.
     /// </summary>
     private async Task<RunnerWakeFacts> WakeFactsAsync(BlocwerkDbContext db, List<GpuJobKind> kinds, CancellationToken ct)
     {
-        var runners = await InstallationRunners(db)
-            .Select(r => new { r.Id, r.Capabilities, r.LastSeenAt, Deployment = r.Scope == RunnerScope.Deployment }).ToListAsync(ct);
+        var runners = await ScanComputers(db).Select(r => new { r.Id, r.Capabilities, r.LastSeenAt }).ToListAsync(ct);
         var ids = runners.Select(r => r.Id).ToList();
-        var deployment = runners.Where(r => r.Deployment).Select(r => r.Id).ToHashSet();
-        var optedOut = (await db.Walls.IgnoreQueryFilters().Where(w => w.DeploymentRunnerOptOut).Select(w => w.Id).ToListAsync(ct)).ToHashSet();
         var busy = await db.GpuJobs.AnyAsync(
                        j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && j.ClaimedByRunnerId != null && ids.Contains(j.ClaimedByRunnerId.Value), ct)
                    || await db.RecognitionJobs.AnyAsync(
@@ -49,10 +45,7 @@ public sealed partial class GpuJobQueue
         var recognition = await db.RecognitionJobs.AsNoTracking().Where(j => j.Status == GpuJobStatus.Queued).Select(j => j.Kind).ToListAsync(ct);
 
         bool Able(Guid id, string? capabilities, GpuJob job) =>
-            RunnerCapabilities.AllowsJob(capabilities, job)
-            && (deployment.Contains(id)
-                ? !optedOut.Contains(job.WallId)
-                : job.Kind == GpuJobKind.ProcessScan || serves.Contains((id, job.WallId)));
+            RunnerCapabilities.AllowsJob(capabilities, job) && (job.Kind == GpuJobKind.ProcessScan || serves.Contains((id, job.WallId)));
 
         // Answering a wake needs only the ability; keeping the runner on needs a job the pick would give it now.
         bool MayTake(Guid id, string? capabilities, GpuJob job) =>

@@ -15,7 +15,9 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="AllowAnonymousKiosk">True when the wall's kiosk may set boulders without anybody picked.</param>
 /// <param name="AllowKioskKeyboardShortcuts">True when the wall's kiosk takes keyboard shortcuts.</param>
 /// <param name="ShowScanViewOnKiosk">True when the wall's kiosk shows the scan view (zoom and 3D magnifier).</param>
-/// <param name="DeploymentRunnerOptOut">True when the deployment's own 3D runner never works for the wall.</param>
+/// <param name="DeploymentRunnerOptOut">
+/// True when the deployment's own 3D runner never works for the wall; null for a caller who is no admin of the wall.
+/// </param>
 /// <param name="UnderMaintenanceByMe">
 /// True while the wall is in update mode and the caller is the admin who turned it on. The web shows the wall only to
 /// that admin; everyone else, other admins included, gets "This wall is currently being updated".
@@ -33,4 +35,4 @@ public sealed record DeviceWallSettingsResponse(
     bool AllowKioskKeyboardShortcuts,
     bool ShowScanViewOnKiosk,
     bool UnderMaintenanceByMe,
-    bool DeploymentRunnerOptOut);
+    bool? DeploymentRunnerOptOut);

@@ -31,22 +31,35 @@ public sealed partial class GpuJobQueue
             return null;
         }
 
-        var preferred = await PreferredRunnersIdleAsync(db, candidates.Select(j => j.WallId).Distinct().ToList(), ct);
-        var eligible = candidates.Where(j => Rank(
-            false, true, true,
-            preferred.Any(o => o.WallId == j.WallId && Able(j, o.Runner.MaxQuality, o.Runner.Capabilities, o.Runner.TexturesMemoryMb, o.Runner.MemoryBudgetMb)
-                               && !GpuJobFailedRunners.Contains(j, o.Runner.Id))) is not null).ToList();
+        var preferred = await PreferredTakeAsync(db, candidates, ct);
+        var eligible = candidates.Where(j => Rank(false, true, true, preferred.Contains(j.Id)) is not null).ToList();
         return await FirstNotLeftToOthersAsync(db, runner.Id, eligible, ct);
     }
 
-    /// <summary>The walls' own and approved shared runners (not the deployment runner) that are online, not paused and idle.</summary>
-    private async Task<List<ServingRunner>> PreferredRunnersIdleAsync(BlocwerkDbContext db, List<Guid> walls, CancellationToken ct)
+    /// <summary>
+    /// The candidates an own or approved shared runner of their wall would be given now, by the same rules as its own pick:
+    /// it is online, not paused and idle, able (kind, quality, memory), within the bundle size it downloads and did not fail
+    /// the job; and a shared runner only where no own runner of the wall that could train the job is online (busy or not).
+    /// </summary>
+    private async Task<HashSet<Guid>> PreferredTakeAsync(BlocwerkDbContext db, List<GpuJob> candidates, CancellationToken ct)
     {
+        var walls = candidates.Select(j => j.WallId).Distinct().ToList();
         var online = Now - options.OnlineWindow;
-        var busy = db.GpuJobs.Where(j => j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running);
-        return await ServingRunners(db)
-            .Where(s => walls.Contains(s.WallId) && s.Runner.Scope != RunnerScope.Deployment && s.Runner.LastSeenAt >= online
-                        && s.Runner.Paused != true && !busy.Any(j => j.ClaimedByRunnerId == s.Runner.Id))
-            .AsNoTracking().ToListAsync(ct);
+        var own = await Assignments(db).Where(rw => walls.Contains(rw.WallId) && rw.Runner.LastSeenAt >= online && rw.Runner.Paused != true)
+            .Select(rw => new ServingRunner { WallId = rw.WallId, Runner = rw.Runner }).AsNoTracking().ToListAsync(ct);
+        var shared = await Approvals(db).Where(a => walls.Contains(a.WallId) && a.Runner.LastSeenAt >= online && a.Runner.Paused != true)
+            .Select(a => new ServingRunner { WallId = a.WallId, Runner = a.Runner }).AsNoTracking().ToListAsync(ct);
+        var ids = own.Concat(shared).Select(s => s.Runner.Id).ToList();
+        var busy = (await db.GpuJobs.Where(j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && ids.Contains(j.ClaimedByRunnerId!.Value))
+            .Select(j => j.ClaimedByRunnerId!.Value).ToListAsync(ct)).ToHashSet();
+
+        bool Trains(GpuJob job, ServingRunner s) =>
+            s.WallId == job.WallId && !GpuJobFailedRunners.Contains(job, s.Runner.Id)
+            && Able(job, s.Runner.MaxQuality, s.Runner.Capabilities, s.Runner.TexturesMemoryMb, s.Runner.MemoryBudgetMb);
+        bool TakesNow(GpuJob job, ServingRunner s) =>
+            Trains(job, s) && !busy.Contains(s.Runner.Id) && !(bundleLimits.TryGetValue(s.Runner.Id, out var limit) && job.BundleBytes > limit);
+
+        return candidates.Where(j => own.Any(o => TakesNow(j, o)) || (!own.Any(o => Trains(j, o)) && shared.Any(r => TakesNow(j, r))))
+            .Select(j => j.Id).ToHashSet();
     }
 }

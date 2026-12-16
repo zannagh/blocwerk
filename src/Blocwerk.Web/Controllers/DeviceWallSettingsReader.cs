@@ -59,6 +59,6 @@ public sealed class DeviceWallSettingsReader(
             wall.AllowKioskKeyboardShortcuts,
             wall.ShowScanViewOnKiosk,
             wall.UnderMaintenance && wall.MaintenanceByUserId == caller.UserId,
-            wall.DeploymentRunnerOptOut);
+            caller.IsAdmin ? wall.DeploymentRunnerOptOut : null);
     }
 }

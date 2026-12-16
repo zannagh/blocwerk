@@ -386,7 +386,7 @@ The native wall settings pages call the web settings card's own service calls. *
 
 | Route | Who | Body | Answer |
 | --- | --- | --- | --- |
-| `GET /api/v1/walls/{w}/settings` | members | none | `{ name, description, angle, underMaintenance, myRole: "Member"\|"Moderator"\|"Admin"\|"Guest", ownerId, photoSha, panelCount, allowAnonymousKiosk, allowKioskKeyboardShortcuts, showScanViewOnKiosk, underMaintenanceByMe, deploymentRunnerOptOut }` |
+| `GET /api/v1/walls/{w}/settings` | members | none | `{ name, description, angle, underMaintenance, myRole: "Member"\|"Moderator"\|"Admin"\|"Guest", ownerId, photoSha, panelCount, allowAnonymousKiosk, allowKioskKeyboardShortcuts, showScanViewOnKiosk, underMaintenanceByMe, deploymentRunnerOptOut }` (`deploymentRunnerOptOut` is `null` unless the caller is an admin of the wall) |
 | `PATCH /api/v1/walls/{w}/settings` | admins (the owner included) | any of `{ name, description, angle, underMaintenance, allowAnonymousKiosk, allowKioskKeyboardShortcuts, showScanViewOnKiosk, deploymentRunnerOptOut }` | the settings, as `GET` |
 | `PUT /api/v1/walls/{w}/photo?clientRequestId=&autoDetect=true` | admins | the raw photo: `image/jpeg`, `image/png` or `image/heic` | `{ photoSha }` |
 | `PUT /api/v1/walls/{w}/members/{userId}/role` | admins | `{ role: "Member"\|"Moderator"\|"Admin"\|"Guest" }` | `{ userId, role }`; 403 for the owner's role and for taking your own admin role away. See [Guests](#guests) |
