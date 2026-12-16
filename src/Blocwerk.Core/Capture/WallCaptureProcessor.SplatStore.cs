@@ -66,7 +66,7 @@ public sealed partial class WallCaptureProcessor
 
     /// <summary>
     /// Makes <paramref name="row"/> the model's view (the old one and its files go), unless <paramref name="guard"/> (run
-    /// under the lock) says no: then the row's files are deleted and false returned.
+    /// under the lock) says no: then the row's files are deleted and false returned. They are deleted too when the swap throws.
     /// </summary>
     private async Task<bool> SwapViewAsync(WallGeometrySplat row, Func<Task<bool>>? guard, CancellationToken ct)
     {
@@ -75,15 +75,23 @@ public sealed partial class WallCaptureProcessor
         {
             if (guard is not null && !await guard())
             {
-                foreach (var file in SplatLodLadder.Files(row).OfType<string>())
-                {
-                    files.Delete(file);
-                }
-
+                DeleteNewViewFiles(row);
                 return false;
             }
 
-            foreach (var file in await ReplaceViewRowAsync(row, ct))
+            List<string> replaced;
+            try
+            {
+                replaced = await ReplaceViewRowAsync(row, ct);
+            }
+            catch
+            {
+                // Nothing names the new files: without this they stay until the orphan sweep.
+                DeleteNewViewFiles(row);
+                throw;
+            }
+
+            foreach (var file in replaced)
             {
                 files.Delete(file);
             }
@@ -97,6 +105,14 @@ public sealed partial class WallCaptureProcessor
             "Stored the photo-real view of model {ModelId} ({Bytes} bytes, alignment residual {Residual})",
             row.GeometryModelId, row.SizeBytes, CaptureSplatDocuments.ResidualText(row.FrameJson));
         return true;
+    }
+
+    private void DeleteNewViewFiles(WallGeometrySplat row)
+    {
+        foreach (var file in SplatLodLadder.Files(row).OfType<string>())
+        {
+            files.Delete(file);
+        }
     }
 
     /// <summary>
