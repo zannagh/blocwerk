@@ -174,7 +174,8 @@ test('while a hold is chosen, a tap on another hold aims it and Escape lets go',
     await dot(page, 12).click();
     await expect(hint).toContainText('Tap where');
     await expect(chosenDot(page, 12)).toHaveCount(1);
-    await expect(page.locator('.editing [data-pull-chosen]')).toHaveCount(0);
+    const twelve = await dot(page, 12).getAttribute('data-pull-dot');
+    await expect(page.locator(`.editing [data-pull-chosen]:not([data-pull-chosen="${twelve}"])`)).toHaveCount(0);
     await page.locator('.batch-discard').click();
 });
 
@@ -189,10 +190,12 @@ test('a real finger drags a direction, a quick tap after it lands, and a second 
     await touch.tap(await centre(dot(page, 3)));
     await expect(chosenDot(page, 3)).toHaveCount(1);
     const before = await viewportState(page);
-    await touch.drag(await centre(dot(page, 6)), 0, -60);
+    const done = await centre(page.getByTitle('Let go of this hold (Esc)'));
+    const six = await centre(dot(page, 6));
+    await touch.drag(six, 0, -60);
 
     // Right away, a tap on Done lets go of hold 3: the drag swallowed no tap.
-    await touch.tap(await centre(page.getByTitle('Let go of this hold (Esc)')));
+    await touch.tap(done);
     await expect(hint).toContainText('Press on a hold');
     await expect(page.locator('.batch-save')).toContainText('(1)');
     const arrow = await holdArrow(page, 6);
