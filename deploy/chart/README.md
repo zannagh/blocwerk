@@ -49,9 +49,10 @@ ingresses for the dashboard, backups, and every Secret (referenced by name in `s
 - **Publishing:** a GitHub release `vX.Y.Z` (not a prerelease) runs `.github/workflows/main.yml`: its build job pushes
   the image `ghcr.io/zannagh/blocwerk:X.Y.Z` for amd64 and arm64, then its publish-chart job checks that image exists
   for both and pushes chart `X.Y.Z`. If the build fails, no chart is published. Only a release run pushes a plain
-  `X.Y.Z` image tag; pushes to main push `X.Y.Z-N` and `latest`, staging `X.Y.Z-preview.N` and `staging`. The package `charts/blocwerk` is private on its first push; make it public once in its
-  settings (no API exists for that); until then the job's last step (anonymous pull) warns but does not fail. The
-  chart can also be installed from git (`deploy/chart` at the release tag), which needs no package at all.
+  `X.Y.Z` image tag; pushes to main push `X.Y.Z-N` and `latest`, staging `X.Y.Z-preview.N` and `staging`.
+  The package `charts/blocwerk` is private on its first push; make it public once in its settings (no API exists for
+  that); until then the job's last step (anonymous pull) warns but does not fail. The chart can also be installed from
+  git (`deploy/chart` at the release tag), which needs no package at all.
 
 ## Recognition worker
 

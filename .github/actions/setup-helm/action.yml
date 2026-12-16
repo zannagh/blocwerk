@@ -1,0 +1,9 @@
+name: Set up Helm
+description: Installs the Helm version the chart workflows share.
+
+runs:
+  using: composite
+  steps:
+    - uses: azure/setup-helm@v4
+      with:
+        version: v4.3.0
