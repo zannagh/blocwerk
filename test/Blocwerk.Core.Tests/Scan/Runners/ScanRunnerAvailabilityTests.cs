@@ -112,7 +112,7 @@ public class ScanRunnerAvailabilityTests
         var info = await p.Service.GetInfoAsync(h.WallId, scanId, None);
         var jobId = await p.Service.StartAsync(h.WallId, scanId, null, None);
 
-        Assert.Equal((ScanRunnerState.None, (string?)null), (info.Runner.State, info.Blocked));
+        Assert.Equal((ScanRunnerState.None, (string?)null), (info.Runner!.State, info.Blocked));
         Assert.Equal(info.Runner, await p.Service.RunnerAvailabilityAsync(h.WallId, None));
         Assert.Equal(GpuJobStatus.Queued, (await p.JobAsync(jobId)).Status);
     }
@@ -149,6 +149,25 @@ public class ScanRunnerAvailabilityTests
 
         Assert.Equal((ScanRunnerState.Busy, ScanRunnerAvailability.BusyText), (answer.State, answer.Message));
         Assert.Equal("The scan computer is busy with another job. Your scan starts when it is done.", await StageAsync(h, job.Id));
+    }
+
+    [Fact]
+    public async Task ARunnerThatHoldsARecognitionJob_IsBusy_Too()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerFixture.CreateAsync(h);
+        var (runner, _) = await f.AddRunnerAsync("own", walls: h.WallId);
+        await ScanJobSeed.CanProcessScansAsync(h, runner);
+        await using (var db = h.CreateContext())
+        {
+            db.RecognitionJobs.Add(new RecognitionJob
+            {
+                Kind = "hold-detection", WallId = h.WallId, InputSha256 = "00", Status = GpuJobStatus.Running, ClaimedByRunnerId = runner.Id,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(ScanRunnerState.Busy, (await AskAsync(f, create: false)).State);
     }
 
     [Theory]

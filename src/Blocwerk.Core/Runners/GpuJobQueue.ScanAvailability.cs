@@ -34,6 +34,11 @@ public sealed partial class GpuJobQueue
         var busy = await db.GpuJobs
             .Where(j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && j.ClaimedByRunnerId != null && ids.Contains(j.ClaimedByRunnerId.Value))
             .Select(j => j.ClaimedByRunnerId!.Value).Distinct().ToListAsync(ct);
+
+        // A runner holds one job at a time, a recognition job included (RunnerClaimDispatcher).
+        busy.AddRange(await db.RecognitionJobs
+            .Where(j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && j.ClaimedByRunnerId != null && ids.Contains(j.ClaimedByRunnerId.Value))
+            .Select(j => j.ClaimedByRunnerId!.Value).Distinct().ToListAsync(ct));
         return facts.Select(f => busy.Contains(f.Id) ? f with { Busy = true } : f).ToList();
     }
 }

@@ -6,6 +6,7 @@ using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Runners;
 using Blocwerk.Core.Tests.Scan;
 using Blocwerk.Core.Tests.Scan.Processing;
 using Blocwerk.Web.Controllers;
@@ -39,6 +40,35 @@ public sealed class DeviceScanProcessInfoTests
         Assert.Equal(["state", "reason", "message", "lastSeenAt"], json.RootElement.GetProperty("runner").EnumerateObject().Select(e => e.Name));
         Assert.Equal("None", json.RootElement.GetProperty("runner").GetProperty("state").GetString());
         Assert.Equal(["file", "col", "row"], json.RootElement.GetProperty("photos")[0].EnumerateObject().Select(e => e.Name));
+    }
+
+    [Fact]
+    public async Task WhileTheScansOwnJobIsClaimed_TheRunnerNoticeIsNull_NotBusyWithAnotherJob()
+    {
+        using var h = new WallTestHarness();
+        using var p = new ScanProcessScenario(h);
+        var scanId = await p.ReceivePhotoScanAsync();
+        await p.Service.StartAsync(h.WallId, scanId, null, default);
+        var runner = new GpuRunner
+        {
+            Name = "own", OwnerUserId = h.Owner.Id, KeyHash = Guid.NewGuid().ToString("N"), KeyPrefix = "bwr_x",
+            Capabilities = "splat,process-scan", LastSeenAt = p.Clock.GetUtcNow(),
+        };
+        await using (var db = h.CreateContext())
+        {
+            db.GpuRunners.Add(runner);
+            db.GpuRunnerWalls.Add(new GpuRunnerWall { RunnerId = runner.Id, WallId = h.WallId });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(ScanRunnerState.Online, Info(await Controller(p).GetScanProcess(h.WallId, scanId, p.Service, default)).Runner!.State);
+        Assert.NotNull(await p.Queue.TryClaimAsync(runner, null, default));
+
+        var info = Info(await Controller(p).GetScanProcess(h.WallId, scanId, p.Service, default));
+
+        Assert.Null(info.Runner);
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(info, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("runner").ValueKind);
     }
 
     [Fact]
