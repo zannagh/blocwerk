@@ -96,14 +96,17 @@ public sealed partial class GpuJobQueue
     private async Task<string> ScanWaitingStageAsync(BlocwerkDbContext db, GpuJob job, CancellationToken ct)
     {
         var online = Now - options.OnlineWindow;
-        var own = Assignments(db).Where(rw => rw.WallId == job.WallId).Select(rw => rw.Runner);
-        var runners = await own.Union(InstallationRunners(db)).Where(r => r.LastSeenAt >= online)
-            .Select(r => new { r.Id, r.Capabilities, Paused = r.Paused == true }).ToListAsync(ct);
+        var facts = await ScanRunnerFactsAsync(db, job.WallId, ct);
+        var runners = facts.Where(r => r.LastSeenAt >= online).ToList();
         var able = runners.Where(r => RunnerCapabilities.AllowsJob(r.Capabilities, job)).ToList();
         var ids = able.Where(r => !r.Paused).Select(r => r.Id).ToList();
         var busy = await db.GpuJobs.CountAsync(
             j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && j.ClaimedByRunnerId != null && ids.Contains(j.ClaimedByRunnerId.Value), ct);
-        var stage = WaitingStage(job.Quality, ids.Count, busy, able.Count(r => r.Paused), GpuJobKind.ProcessScan);
+
+        // The same words as the start dialog and the API; with a runner online the line counts them as for any job.
+        var availability = ScanRunnerAvailability.Evaluate(facts, RunnerCapabilities.IsScanCreate(job), online);
+        var stage = availability.Message
+                    ?? WaitingStage(job.Quality, ids.Count, busy, able.Count(r => r.Paused), GpuJobKind.ProcessScan);
         if (ids.Count == 0)
         {
             logger.LogInformation("Scan job {JobId} of wall {WallId} waits: no runner that may process it is online", job.Id, job.WallId);
