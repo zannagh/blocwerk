@@ -138,6 +138,14 @@ public sealed class DemoAdminServiceTests
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
+    [Theory]
+    [InlineData("UNIQUE constraint failed: Walls.DemoSourceWallId", true)]
+    [InlineData("23505: duplicate key value violates unique constraint \"IX_Walls_DemoSourceWallId\"", true)]
+    [InlineData("UNIQUE constraint failed: Walls.ShareToken", false)]
+    [InlineData("23505: duplicate key value violates unique constraint \"IX_Users_Identifier\"", false)]
+    public void OnlyAClashOnTheOneDemoIndex_ReadsAsASecondDemo(string message, bool secondDemo) =>
+        Assert.Equal(secondDemo, Core.Demo.DemoAdminService.IsSecondDemo(new DbUpdateException("Save failed.", new InvalidOperationException(message))));
+
     [Fact]
     public async Task TwoSavesAtOnce_BothLand_AsOneChoice()
     {

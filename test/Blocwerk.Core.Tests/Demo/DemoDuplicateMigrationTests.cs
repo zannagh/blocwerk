@@ -19,6 +19,7 @@ public sealed class DemoDuplicateMigrationTests
     public async Task OnSqlite_TheOldestDemoStays_TheOthersAreDetached()
     {
         using var h = new WallTestHarness();
+        await h.SeedWallAsync();
         Guid[] demos;
         await using (var db = h.CreateContext())
         {

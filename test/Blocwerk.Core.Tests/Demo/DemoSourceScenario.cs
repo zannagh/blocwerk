@@ -68,11 +68,30 @@ internal sealed record DemoSourceScenario(
     public static Task<DemoCopyResult> CopyAsync(WallTestHarness h, Guid? sourceId = null) =>
         Copier(h).CreateAsync(sourceId ?? h.WallId, live: true, CancellationToken.None);
 
+    /// <summary>
+    /// A refresh as after a look-over that kept every photo: the copy tests are about what comes over, not about the
+    /// default for a photo nobody looked over (left out; <see cref="DemoLookOverPhotoTests"/> covers that through the
+    /// admin service). The keep choices are stored inside the refresh, under its lock, so refreshes at once never race.
+    /// </summary>
     public static Task<DemoCopyResult> RefreshAsync(WallTestHarness h, Guid demoWallId) =>
-        Copier(h).RefreshAsync(demoWallId, CancellationToken.None);
+        Copier(h).RefreshAsync(demoWallId, KeepEveryPhotoAsync, CancellationToken.None);
 
     /// <summary>Noon UTC <paramref name="days"/> days before the run's day, so ticks on one day never straddle midnight.</summary>
     public static DateTimeOffset DaysAgo(int days) => Noon.AddDays(-days);
+
+    private static async Task KeepEveryPhotoAsync(Data.BlocwerkDbContext db, Wall demo, Wall source, CancellationToken ct)
+    {
+        foreach (var photo in (await DemoLookOverList.BuildAsync(db, source, demo.Id, ct)).Where(i => i.New))
+        {
+            db.DemoLookOverChoices.Add(new DemoLookOverChoice
+            {
+                DemoWallId = demo.Id,
+                Kind = photo.Kind,
+                Original = photo.Original,
+                Photo = DemoPhotoChoice.Keep,
+            });
+        }
+    }
 
     private static DemoWallCopy Copier(WallTestHarness h) => new(h.RootContextFactory, NullLogger<DemoWallCopy>.Instance);
 

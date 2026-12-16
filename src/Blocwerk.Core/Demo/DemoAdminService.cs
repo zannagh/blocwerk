@@ -137,7 +137,9 @@ internal sealed class DemoAdminService(RootDbContextFactory contexts, ICurrentUs
     /// Whether the unique violation is on <c>IX_Walls_DemoSourceWallId</c>: PostgreSQL names the index, SQLite the column
     /// ("Walls.DemoSourceWallId"); both messages carry the column's name, and no other unique index does.
     /// </summary>
-    private static bool IsSecondDemo(DbUpdateException ex) =>
+    /// <param name="ex">A unique violation.</param>
+    /// <returns>True when it means a second demo of the wall.</returns>
+    internal static bool IsSecondDemo(DbUpdateException ex) =>
         ex.InnerException?.Message.Contains(nameof(Wall.DemoSourceWallId), StringComparison.Ordinal) == true;
 
     private static (byte[] Bytes, string ContentType)? Cleaned(byte[]? photo, string? contentType) =>
