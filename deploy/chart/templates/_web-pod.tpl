@@ -58,13 +58,14 @@ containers:
       {{- if .enabled }}
       {{- if not .url }}{{- fail "runners.wake.enabled needs runners.wake.url" -}}{{- end }}
       {{- if not (and .secret .secret.name .secret.key) }}{{- fail "runners.wake.enabled needs runners.wake.secret.name and .key (the bearer token of the hook)" -}}{{- end }}
+      {{- if and (not (hasPrefix "https://" (lower .url))) (not .allowHttp) }}{{- fail "runners.wake.url must be https unless runners.wake.allowHttp is true" -}}{{- end }}
       - name: RUNNERS__WAKE__ENABLED
         value: "true"
       - name: RUNNERS__WAKE__URL
         value: {{ .url | quote }}
       - name: RUNNERS__WAKE__TOKEN
         valueFrom:
-          secretKeyRef: {name: {{ .secret.name }}, key: {{ .secret.key }}}
+          secretKeyRef: {name: {{ .secret.name | quote }}, key: {{ .secret.key | quote }}}
       - name: RUNNERS__WAKE__TIMEOUTSECONDS
         value: {{ .timeoutSeconds | toString | quote }}
       - name: RUNNERS__WAKE__RETRIES

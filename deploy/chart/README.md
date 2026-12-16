@@ -91,7 +91,8 @@ need egress to the API server.
 ## Optional: power management for a runner machine
 
 If your runner machine is switched off when nobody needs it, Blocwerk can ask for it to be switched on when a job
-is waiting and no runner is online, and say so again when it is no longer needed. This is off by default; with
+is waiting, and say so again when it is no longer needed. A wake happens only for the job kinds in `kinds` (default
+`process-scan`) and only when no shared instance runner is online at all. This is off by default; with
 `runners.wake.enabled: false` nothing is rendered and nothing is called. You provide a small webhook; the chart only
 points Blocwerk at it:
 
