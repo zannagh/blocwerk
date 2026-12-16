@@ -62,7 +62,7 @@ public sealed partial class WallScanProcessService
     }
 
     /// <summary>Applies the confirmation and makes the proposed model the wall's active one; answers the job to import.</summary>
-    private static async Task<Guid> ActivateProposalAsync(
+    internal static async Task<Guid> ActivateProposalAsync(
         BlocwerkDbContext db, Guid wallId, Guid scanId, ScanModelConfirmation confirmation, CancellationToken ct)
     {
         var (capture, job, model) = await ProposalAsync(db, wallId, scanId, ct);
@@ -100,10 +100,25 @@ public sealed partial class WallScanProcessService
         var (width, height) = ScanModelEdits.Size(document.Segments.SelectMany(s => s.Facets).Select(ScanModelEdits.Front));
         model.Json = json;
         (model.WidthMm, model.HeightMm) = (width > 0 ? width : null, height > 0 ? height : null);
-        capture.Status = WallCaptureStatus.ProcessingQueued;
-        capture.Stage = ReimportStage;
+
+        // The scan is Importing from the moment the model is active: a crash before the import starts leaves it for the
+        // stuck-import sweep (failed, the result kept for Retry), not queued with no job.
+        capture.Status = WallCaptureStatus.Importing;
+        capture.Stage = ScanResultImporter.ImportingStage;
         capture.Error = null;
-        await WallGlyphService.SwapActiveModelAsync(db, wallId, document, keep: model.Id, () => model.IsActive = true);
+        ScanImportsWaiting.Add(scanId);
+        try
+        {
+            // The check above ran outside the swap's transaction: a model a web upload activated since is refused here, not retired.
+            await WallGlyphService.SwapActiveModelAsync(
+                db, wallId, document, keep: model.Id, () => model.IsActive = true, refuseIfOtherActive: ScanResultImporter.GotAModelRefusal);
+        }
+        catch
+        {
+            ScanImportsWaiting.Remove(scanId);
+            throw;
+        }
+
         return job.Id;
     }
 
