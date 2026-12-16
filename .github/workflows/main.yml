@@ -205,6 +205,10 @@ jobs:
         with:
           # BuildKit from Google's Docker Hub mirror: Docker Hub rate-limits anonymous pulls from shared runners.
           driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          # The Dockerfiles' FROM images too: BuildKit tries the mirror first and falls back to docker.io on a miss.
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Login to GHCR
         if: needs.determine-jobs.outputs.should_push_image == 'true'
