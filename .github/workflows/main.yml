@@ -35,6 +35,10 @@ jobs:
       # True only on a push to main whose exact tree a green PR run of this workflow already built and tested (see the
       # save-test-verdict job): the build job then skips its build and test steps, and the test jobs are skipped.
       tests_passed_in_pr: ${{ steps.reuse.outputs.hit == 'true' }}
+      # A PR that changes only docs or only the chart builds and tests nothing (chart.yml checks the chart); its
+      # skipped jobs count as passed. Every other run builds, and tests unless the verdict above was reused.
+      run_build: ${{ github.event_name != 'pull_request' || steps.check_changes.outputs.has_code_changes == 'true' }}
+      run_tests: ${{ steps.reuse.outputs.hit != 'true' && (github.event_name != 'pull_request' || steps.check_changes.outputs.has_code_changes == 'true') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -49,8 +53,31 @@ jobs:
 
       - name: Check for code changes
         id: check_changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          if [[ "${{ github.event_name }}" != "push" ]]; then
+          # A PR is checked out as its merge commit: the first parent is the base branch, so the diff is the PR's change.
+          # Code is everything but Markdown, docs/ (except the generated OpenAPI file, which a test compares with the
+          # code) and deploy/chart/.
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            # Assigned first, so a failing git diff fails the step (bash -e) instead of reading as "no code".
+            changed="$(git diff --name-only HEAD^1 HEAD)"
+            HAS_CODE=false
+            while IFS= read -r file; do
+              if [[ -z "$file" || "$file" =~ \.md$ || "$file" =~ ^deploy/chart/ ]]; then
+                continue
+              fi
+              if [[ "$file" =~ ^docs/ && ! "$file" =~ ^docs/openapi/ ]]; then
+                continue
+              fi
+              HAS_CODE=true
+              break
+            done <<< "$changed"
+            echo "has_code_changes=$HAS_CODE" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ "$EVENT_NAME" != "push" ]]; then
             echo "has_code_changes=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -87,6 +114,7 @@ jobs:
   build:
     name: Build & Package
     needs: [determine-jobs]
+    if: needs.determine-jobs.outputs.run_build == 'true'
     runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').build || 'ubuntu-latest' }}
     outputs:
       semVer: ${{ steps.version.outputs.semVer }}
@@ -231,7 +259,7 @@ jobs:
   postgres-tests:
     name: Postgres Tests
     needs: [determine-jobs]
-    if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true'
+    if: needs.determine-jobs.outputs.run_tests == 'true'
     runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').postgres-tests || 'ubuntu-latest' }}
     services:
       postgres:
@@ -307,7 +335,7 @@ jobs:
           - { project: webkit, shard: 1, shards: 3 }
           - { project: webkit, shard: 2, shards: 3 }
           - { project: webkit, shard: 3, shards: 3 }
-    if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true'
+    if: needs.determine-jobs.outputs.run_tests == 'true'
     runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').browser-tests || 'ubuntu-latest' }}
     continue-on-error: true
     # A hang must never stall the run.
@@ -384,6 +412,26 @@ jobs:
             test/browser/test-results
             test/browser/.out/app.log
           retention-days: 7
+
+  # One check that sums up the blocking jobs, whatever ran: skipped jobs (a docs- or chart-only PR, a reused verdict)
+  # pass, a failed or cancelled one fails it. A stable name to require in branch protection.
+  checks-passed:
+    name: Blocking Checks
+    needs: [determine-jobs, build, postgres-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Blocking jobs succeeded or were skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          failed="$(jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | "\(.key): \(.value.result)"' <<< "$NEEDS")"
+          if [[ -n "$failed" ]]; then
+            echo "::error::blocking jobs did not pass: $failed"
+            exit 1
+          fi
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
 
   # A green PR run records that this merge tree built and passed the blocking tests. After a squash merge with main
   # unchanged, main's tree is the same and its push run skips them (see determine-jobs). Verdict only: no binaries and
