@@ -3110,6 +3110,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("DemoSourceWallId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("DeploymentRunnerOptOut")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Description")
                         .HasMaxLength(1024)
                         .HasColumnType("character varying(1024)");

@@ -114,6 +114,13 @@ public class Wall
     public bool ShowScanViewOnKiosk { get; set; }
 
     /// <summary>
+    /// When true, the deployment's own 3D runner (<see cref="RunnerScope.Deployment"/>) never works for THIS wall: no
+    /// scan, no photo-real view, no other 3D job. <b>Default false</b>: the deployment runner serves every wall, after
+    /// the wall's own and approved shared runners. Only a wall admin can change it.
+    /// </summary>
+    public bool DeploymentRunnerOptOut { get; set; }
+
+    /// <summary>
     /// True for the instance's demo wall: an anonymised wall anyone may read through its share token, which
     /// <c>GET /api/v1/demo</c> hands out. <b>Default false.</b> Nobody can join it, invite to it, make visitor links
     /// for it, pair a kiosk with it, make a wall API key for it or give it a 3D runner (<c>DemoWallGuard</c>), so nothing but the app admin's
