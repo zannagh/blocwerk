@@ -42,7 +42,8 @@ public sealed class ReportAndBlockMarkupTests
         Assert.Contains("role=\"dialog\"", html);
         Assert.Contains("aria-modal=\"true\"", html);
         Assert.Contains("Report this comment", html);
-        Assert.Contains("<legend>", html);
+        Assert.Contains("<legend", html); // scoped CSS adds an attribute to the tag
+        Assert.Contains("<fieldset", html);
         Assert.Equal(ReportReasonText.Offered.Count, CountOf(html, "type=\"radio\""));
         Assert.Contains("maxlength=\"500\"", html);
         Assert.DoesNotContain("Blocked", html);
