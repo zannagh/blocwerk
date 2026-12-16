@@ -323,7 +323,8 @@ jobs:
     runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').postgres-tests || 'ubuntu-latest' }}
     services:
       postgres:
-        image: postgres:17
+        # Docker Hub's official image, from its ECR mirror: Docker Hub rate-limits anonymous pulls from shared runners.
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_USER: blocwerk
           POSTGRES_PASSWORD: blocwerk
@@ -413,7 +414,7 @@ jobs:
     services:
       # A container job reaches its services by name on the job's network, not on a localhost port.
       postgres:
-        image: postgres:17
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_PASSWORD: blocwerk
           POSTGRES_DB: bw_browser_ci
