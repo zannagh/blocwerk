@@ -3,6 +3,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Telemetry;
 using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
@@ -378,6 +379,7 @@ public partial class BoulderService : IBoulderService
                 throw new InvalidOperationException("Wall not found");
             }
 
+            ProhibitedWordList.EnsureAllowed(name);
             var boulder = new Boulder
             {
                 Id = id ?? Guid.NewGuid(),
@@ -1101,6 +1103,7 @@ public partial class BoulderService : IBoulderService
 
             if (!string.IsNullOrWhiteSpace(name))
             {
+                ProhibitedWordList.EnsureAllowedChange(name, boulder.Name);
                 boulder.Name = name.Trim();
             }
 
@@ -1131,7 +1134,7 @@ public partial class BoulderService : IBoulderService
             // can set the rule. null leaves it alone; "" (or blanks) clears it.
             if (customRule != null)
             {
-                boulder.CustomRule = BoulderCustomRule.Normalize(customRule);
+                boulder.CustomRule = BoulderCustomRule.Normalize(customRule, boulder.CustomRule);
             }
 
             // Null leaves the tags as they are, so a revision from a caller that does not know them (an offline replay,
@@ -1613,7 +1616,7 @@ public partial class BoulderService : IBoulderService
             return false;
         }
 
-        if (customRule != null && boulder.CustomRule != BoulderCustomRule.Normalize(customRule))
+        if (customRule != null && boulder.CustomRule != BoulderCustomRule.Normalize(customRule, boulder.CustomRule))
         {
             return false;
         }

@@ -32,4 +32,8 @@
     <ProjectReference Include="..\Blocwerk.Contracts\Blocwerk.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Moderation/prohibited-words.txt" LogicalName="Blocwerk.Core.Moderation.prohibited-words.txt" />
+  </ItemGroup>
+
 </Project>

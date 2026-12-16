@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Moderation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -27,10 +28,11 @@ public sealed partial class HoldProductService
 
     public Task<HoldProductView> UpdateAsync(Guid productId, string name, string? buyUrl)
     {
-        var checkedName = HoldProductNames.Checked(name, HoldProduct.NameMaxLength, "product");
+        var checkedName = HoldProductNames.Checked(name, HoldProduct.NameMaxLength, "product", checkWords: false);
         var url = HoldProductNames.CheckedUrl(buyUrl);
         return EditAsync(productId, async (db, row, admin) =>
         {
+            ProhibitedWordList.EnsureAllowedChange(checkedName, row.Name);
             var key = HoldMatchKey.Of(checkedName);
             var taken = await db.HoldProducts.AnyAsync(p =>
                 p.Id != row.Id && p.ManufacturerId == row.ManufacturerId && p.MergedIntoId == null && p.MatchKey == key);

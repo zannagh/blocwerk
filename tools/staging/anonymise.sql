@@ -21,6 +21,7 @@
 --   PushSubscriptions  deleted: real browser endpoints and keys.
 --   ApnsDevices        deleted: real iPhone push tokens (also gone with their device keys).
 --   ContentReports     deleted: who reported whom, with their notes and the reported text.
+--   UserBlocks         deleted: who blocked whom.
 --   RefreshTokens      deleted: login tokens (the new DataProtection key ring ends cookie sessions as well).
 --   EmailVerificationCodes  deleted: pending verify-email / password-reset / signup codes (hold the address).
 --   TopLoggerConnections    deleted: encrypted TopLogger access and refresh tokens.
@@ -102,6 +103,7 @@ DELETE FROM "WallVisitLinks";
 DELETE FROM "AppleSignInNonces";
 DELETE FROM "ApnsDevices";
 DELETE FROM "ContentReports";
+DELETE FROM "UserBlocks";
 DELETE FROM "ApiKeys";
 DELETE FROM "PushSubscriptions";
 DELETE FROM "RefreshTokens";
@@ -120,6 +122,7 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'PushSubscriptions', count(*) FROM "PushSubscriptions"
     UNION ALL SELECT 'ApnsDevices', count(*) FROM "ApnsDevices"
     UNION ALL SELECT 'ContentReports', count(*) FROM "ContentReports"
+    UNION ALL SELECT 'UserBlocks', count(*) FROM "UserBlocks"
     UNION ALL SELECT 'RefreshTokens', count(*) FROM "RefreshTokens"
     UNION ALL SELECT 'EmailVerificationCodes', count(*) FROM "EmailVerificationCodes"
     UNION ALL SELECT 'TopLoggerConnections', count(*) FROM "TopLoggerConnections"

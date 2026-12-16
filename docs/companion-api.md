@@ -566,6 +566,25 @@ Anyone with an account can report a comment, beta video, gallery photo, boulder 
 - **Account erasure.** Reports stay, as the wall's moderation history. The erased person's notes as a reporter are blanked, and so is the snapshot of a report about them as a person, about a clip of theirs, or about anything of theirs a report already removed.
 - **Suspension.** A suspended account cannot sign in by any route (web, password, Apple, device link). Its open sessions end on their next request. Its device and API keys answer 401 until it is unsuspended, and its GPU and scan runners get no jobs; jobs they had already claimed go back to the queue at once. Kiosk tablets are the exception: a kiosk key belongs to its wall (it passes to the wall's owner when the account that minted it is erased), so a tablet registered with it keeps working and a new one can still register. Revoke the key to turn them off. Nothing is deleted. App admins cannot suspend themselves or another app admin (400).
 
+### Blocking people
+
+A block hides the blocked person's comments, beta videos and activity entries from the blocker, and the pushes they cause (comment, beta or send on your boulder, session started, member joined, new boulder) skip the blocker. Boulders they set, their setter credit, counts, stars, the leaderboard and their row in the members list stay. The blocked person is not told; they still see the blocker's content. **Device key only**, `no-store`; writes take the per-key write bucket, the list the sync bucket.
+
+| Route | What |
+| --- | --- |
+| `GET /api/v1/me/blocks` | the people you blocked, newest first: `[{ userId, name, blockedAt }]` |
+| `PUT /api/v1/me/blocks/{userId}` | blocks them; answers `{ userId, name, blockedAt }`. Blocking again keeps the first block |
+| `DELETE /api/v1/me/blocks/{userId}` | lifts the block: 204, also when there was none |
+
+- **Who can be blocked.** Anyone on a wall you are on: 404 otherwise, 400 for yourself, 403 from a kiosk tablet. Guests may block.
+- **Where it applies.** The server leaves the blocked person's rows out of the blocker's own reads (comment lists, beta videos, activity) and out of the blocker's live feed and its catch-up (`comment.added`, `video.added`, `activity.added`, `activity.removed`), for every delivery after a block or unblock is saved. The wall documents are built once per wall and shared, so the app also drops items by the blocked ids: a comment's `author.id`, a clip's `uploadedByUserId`. That is also what makes a block show at once. A kiosk tablet shows everything.
+- **The operator is told.** A new block files a `Person` report with reason `Blocked` that only the app admins see (push, and mail when the server has it; at most one push and mail per person blocking per hour, while every block is listed). It never reaches the wall's queue. `Blocked` is not a reason a person may pick on `POST /api/v1/reports` (400).
+- **Account erasure** removes the blocks the person made and the blocks of them. **Linking accounts** moves both to the surviving account.
+
+### Word filter
+
+Comments, display names, boulder names and custom rules, gallery captions, wall names and descriptions, hold type and style names, and hold manufacturer and product names are checked against a short list of slurs and sexual terms in English and German. Words match whole, ignoring case, after compatibility normalisation (full-width or styled letters count as plain ones) and with zero-width and other format characters and combining marks taken out. A hit refuses the write with 400 and the message "This text contains words that aren't allowed on Blocwerk."; show it where the save error already appears. Nothing is rewritten, and text stored before is left alone: an edit that sends a stored value back unchanged is not refused, only a changed one is checked. Operators add words with `BLOCWERK__PROHIBITEDWORDS` (`Blocwerk:ProhibitedWords`), comma-separated, single words only (an entry with a space or punctuation never matches, and the server logs a warning naming it at start); a change takes effect after a restart.
+
 ## Sign-in and security
 
 `GET /api/v1/me/security` returns `{ email, emailVerified, hasPassword, loginUsername, totpEnabled, linkedProviders: ["github", "google", …], manageUrl: "/profile?tab=account" }`: the web profile's "Sign-in and security" section, read-only. **Device key only**, sync bucket, `no-store`. It never contains a secret (no password hash, no TOTP secret).

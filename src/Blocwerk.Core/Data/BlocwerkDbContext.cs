@@ -245,6 +245,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureAppleSignIn(modelBuilder);
         ConfigureApns(modelBuilder);
         ConfigureReports(modelBuilder);
+        ConfigureBlocks(modelBuilder);
         ConfigureDeviceWrites(modelBuilder);
         ConfigureWallScans(modelBuilder);
         ConfigureScanView(modelBuilder);

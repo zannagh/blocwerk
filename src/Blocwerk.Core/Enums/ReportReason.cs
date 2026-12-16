@@ -23,4 +23,7 @@ public enum ReportReason
 
     /// <summary>Anything else; the note says what.</summary>
     Other = 5,
+
+    /// <summary>Not a reason anyone picks: filed for the app admins when a person blocks another.</summary>
+    Blocked = 6,
 }

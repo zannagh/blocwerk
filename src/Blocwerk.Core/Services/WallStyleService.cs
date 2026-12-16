@@ -6,6 +6,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Moderation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -42,7 +43,7 @@ public sealed class WallStyleService(
     public Task RenameAsync(Guid wallId, BoulderStyle flag, string name) => SavedAsync(() => ChangeAsync(wallId, (_, own) =>
     {
         var style = Own(own, flag);
-        style.Name = CheckedName(name, own, flag);
+        style.Name = CheckedName(name, own, flag, style.Name);
         return true;
     }));
 
@@ -84,8 +85,9 @@ public sealed class WallStyleService(
         own.FirstOrDefault(s => s.Flag == flag) ?? throw new UserFacingException("This wall has no such style.");
 
     // Names are what the boulders document and the apps identify a style by, so they are unique per wall.
-    private static string CheckedName(string? name, List<WallStyle> own, BoulderStyle self)
+    private static string CheckedName(string? name, List<WallStyle> own, BoulderStyle self, string? stored = null)
     {
+        ProhibitedWordList.EnsureAllowedChange(name, stored);
         var trimmed = name?.Trim() ?? string.Empty;
         if (trimmed.Length is 0 or > WallStyle.NameMaxLength || trimmed.Any(char.IsControl))
         {

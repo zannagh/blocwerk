@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Moderation;
 
 namespace Blocwerk.Core.Services;
 
@@ -10,9 +11,10 @@ public static class BoulderCustomRule
 {
     /// <summary>Normalises a custom rule for storage.</summary>
     /// <param name="text">What the setter typed, or null.</param>
+    /// <param name="stored">The rule stored now, when editing: an unchanged rule is not checked for refused words.</param>
     /// <returns>The trimmed text, or null when it is empty.</returns>
     /// <exception cref="InvalidOperationException">The trimmed text is longer than <see cref="Boulder.CustomRuleMaxLength"/>.</exception>
-    public static string? Normalize(string? text)
+    public static string? Normalize(string? text, string? stored = null)
     {
         var trimmed = text?.Trim();
         if (string.IsNullOrEmpty(trimmed))
@@ -25,6 +27,7 @@ public static class BoulderCustomRule
             throw new InvalidOperationException($"A custom rule can be at most {Boulder.CustomRuleMaxLength} characters long");
         }
 
+        ProhibitedWordList.EnsureAllowedChange(trimmed, stored);
         return trimmed;
     }
 }

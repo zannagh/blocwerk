@@ -1,0 +1,80 @@
+# Words refused in text people write (ProhibitedWordList). One word per line, matched as a whole word,
+# ignoring case. Slurs and sexual terms in English and German; plain swearing is left out on purpose.
+# Keep it short: a word with a common harmless meaning in climbing, German or English does not belong here
+# (German "dick" is "thick", a "chink" is a crack, "crimp porn", "Fick" is a surname, a "fag" is a cigarette).
+# Operators add words with BLOCWERK__PROHIBITEDWORDS.
+
+# English: slurs
+nigger
+niggers
+nigga
+niggas
+gook
+gooks
+spic
+spics
+kike
+kikes
+wetback
+wetbacks
+raghead
+ragheads
+towelhead
+towelheads
+faggot
+faggots
+tranny
+trannies
+retard
+retards
+
+# English: sexual
+cunt
+cunts
+whore
+whores
+slut
+sluts
+pussy
+blowjob
+handjob
+dildo
+wanker
+wankers
+motherfucker
+motherfuckers
+cocksucker
+cocksuckers
+rapist
+
+# German: slurs
+neger
+kanake
+kanaken
+schwuchtel
+schwuchteln
+spast
+spasti
+spasten
+missgeburt
+missgeburten
+judensau
+untermensch
+untermenschen
+
+# German: sexual
+fotze
+fotzen
+votze
+hure
+hurensohn
+hurensöhne
+nutte
+nutten
+schlampe
+schlampen
+wichser
+ficken
+gefickt
+kinderficker
+titten

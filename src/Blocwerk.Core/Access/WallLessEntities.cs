@@ -17,6 +17,9 @@ internal static class WallLessEntities
         typeof(User), typeof(UserIdentity), typeof(AppleLink), typeof(AppleSignInNonce), typeof(DeviceLinkCode),
         typeof(EmailVerificationCode), typeof(PushSubscription), typeof(RefreshToken),
 
+        // Who the person blocked: hidden from them on every wall alike.
+        typeof(UserBlock),
+
         // Their own training log and what they imported into it.
         typeof(Activity), typeof(HangboardSession), typeof(PullupSession), typeof(ExternalAscent), typeof(ExternalGym),
         typeof(GymGradePoint), typeof(UserGradeMapping), typeof(TopLoggerConnection), typeof(DeletedExternalAscent),

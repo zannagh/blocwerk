@@ -6,6 +6,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Moderation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -42,7 +43,7 @@ public sealed class WallHoldTypeService(
     public Task RenameAsync(Guid wallId, BoulderHoldType flag, string name) => SavedAsync(() => ChangeAsync(wallId, (_, own) =>
     {
         var type = Own(own, flag);
-        type.Name = CheckedName(name, own, flag);
+        type.Name = CheckedName(name, own, flag, type.Name);
         return true;
     }));
 
@@ -86,8 +87,9 @@ public sealed class WallHoldTypeService(
 
     // Names are what the boulders document, the requests and the apps identify a type by, so they are unique per wall and
     // never read as a built-in type (Heel hook, HeelHook, heel-hook) or a link value (custom-16).
-    private static string CheckedName(string? name, List<WallHoldType> own, BoulderHoldType self)
+    private static string CheckedName(string? name, List<WallHoldType> own, BoulderHoldType self, string? stored = null)
     {
+        ProhibitedWordList.EnsureAllowedChange(name, stored);
         var trimmed = name?.Trim() ?? string.Empty;
         if (trimmed.Length is 0 or > WallHoldType.NameMaxLength || trimmed.Any(char.IsControl))
         {

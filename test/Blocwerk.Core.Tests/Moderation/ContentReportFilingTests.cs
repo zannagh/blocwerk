@@ -151,6 +151,27 @@ public sealed class ContentReportFilingTests
         Assert.Equal(ContentReportService.DailyLimit, await CountAsync(h));
     }
 
+    [Fact]
+    public async Task Blocks_DoNotUseUpTheDailyLimit()
+    {
+        using var h = new WallTestHarness();
+        var s = await ModerationScenario.SeedAsync(h);
+        h.ActingUser = h.Owner;
+        await using (var db = h.CreateContext())
+        {
+            db.ContentReports.AddRange(Enumerable.Range(1, ContentReportService.DailyLimit).Select(_ => new ContentReport
+            {
+                ReporterId = h.Owner.Id, WallId = h.WallId, TargetKind = ReportTargetKind.Person, TargetId = Guid.NewGuid(),
+                Reason = ReportReason.Blocked, AppAdminsOnly = true,
+            }));
+            await db.SaveChangesAsync();
+        }
+
+        var report = await ModerationScenario.Reports(h).FileAsync(ModerationScenario.About(s.CommentId));
+
+        Assert.Equal(ReportReason.Offensive, report.Reason);
+    }
+
     internal static async Task<Guid> CommentByAsync(WallTestHarness h, Guid boulderId, Guid userId)
     {
         await using var db = h.CreateContext();

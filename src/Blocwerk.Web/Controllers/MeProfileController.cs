@@ -6,6 +6,7 @@ using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.AppleSignIn;
+using Blocwerk.Core.Moderation;
 using Blocwerk.Web.Endpoints.Feed;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -68,6 +69,13 @@ public sealed class MeProfileController : ControllerBase
 
         try
         {
+            // Before any write, so a refusal changes nothing; the name already stored is not checked again.
+            if (patch.SetsDisplayName
+                && !ProhibitedWordList.AllowsChange(patch.DisplayName, (await currentUser.GetCurrentUserAsync()).CustomDisplayName))
+            {
+                return BadRequest(new ApiErrorResponse(ProhibitedWordList.Message));
+            }
+
             if (patch.SetsHomeWall && await HomeWallRefusedAsync(patch.HomeWallId) is { } refused)
             {
                 return refused;

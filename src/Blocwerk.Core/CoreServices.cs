@@ -136,6 +136,7 @@ public static class CoreServices
         // Scoped, because the kiosk state belongs to the request/circuit; singletons that need a
         // context outside any session take RootDbContextFactory instead.
         builder.Services.AddSingleton(config.HiddenAccounts);
+        Moderation.ProhibitedWordList.Current = config.ProhibitedWords;
         builder.Services.AddSingleton<RootDbContextFactory>();
         builder.Services.AddScoped<IDbContextFactory<BlocwerkDbContext>, KioskScopedDbContextFactory>();
         builder.Services.AddScoped<Access.ActingUser>();
@@ -165,6 +166,7 @@ public static class CoreServices
         builder.Services.AddScoped<ICommentService, CommentService>();
         builder.Services.AddScoped<IContentReportService, ContentReportService>();
         builder.Services.AddScoped<IUserSuspensionService, UserSuspensionService>();
+        builder.Services.AddScoped<IUserBlockService, UserBlockService>();
         builder.Services.AddSingleton<IBetaVideoStorage, FileSystemBetaVideoStorage>();
         builder.Services.AddSingleton<IVideoTranscoder, FfmpegVideoTranscoder>();
         builder.Services.AddScoped<IBetaVideoService, BetaVideoService>();
@@ -359,6 +361,7 @@ public static class CoreServices
         using var scope = app.Services.CreateScope();
         var env = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<BlocwerkDbContext>>();
+        Moderation.ProhibitedWordList.Current.WarnUnmatchable(logger);
 
         try
         {

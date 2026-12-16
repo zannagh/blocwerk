@@ -2,14 +2,18 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Moderation;
 
 namespace Blocwerk.Core.Services.HoldProducts;
 
 /// <summary>The checks a typed manufacturer name, product name and buy link pass before they are stored.</summary>
 internal static class HoldProductNames
 {
-    /// <summary>The trimmed name, or a refusal when it is blank, has no letter or digit, or is too long.</summary>
-    public static string Checked(string? name, int maxLength, string what)
+    /// <summary>
+    /// The trimmed name, or a refusal when it is blank, has no letter or digit, is too long or has a refused word. A
+    /// rename leaves the words out (<paramref name="checkWords"/>) and checks them against the stored name itself.
+    /// </summary>
+    public static string Checked(string? name, int maxLength, string what, bool checkWords = true)
     {
         var trimmed = (name ?? string.Empty).Trim();
         if (HoldMatchKey.Of(trimmed).Length == 0)
@@ -26,6 +30,11 @@ internal static class HoldProductNames
         if (trimmed.Contains("://", StringComparison.Ordinal) || trimmed.Contains("www.", StringComparison.OrdinalIgnoreCase))
         {
             throw new UserFacingException($"A {what} name can't contain a web address. Put the shop's address in the buy link.");
+        }
+
+        if (checkWords)
+        {
+            ProhibitedWordList.EnsureAllowed(trimmed);
         }
 
         return trimmed;
