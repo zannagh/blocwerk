@@ -11,7 +11,8 @@ on:
   workflow_dispatch:
 
 # Only PR runs share a group, so a new push to a PR cancels its older run. Every other run gets its own group and is
-# never cancelled or held back; the jobs that publish serialise per ref with their own job-level group instead.
+# never cancelled or held back. Build & Package runs for every push in parallel (each image has its own version tag;
+# the moving tag checks for the branch tip). Prerelease, chart publish and release upload serialise per ref.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -114,10 +115,6 @@ jobs:
   build:
     name: Build & Package
     needs: [determine-jobs]
-    # It pushes the image outside PRs: one at a time per ref there, never cancelled. PR runs do not wait on each other.
-    concurrency:
-      group: ${{ github.workflow }}-image-${{ github.event_name == 'pull_request' && github.run_id || github.ref }}
-      cancel-in-progress: false
     if: needs.determine-jobs.outputs.run_build == 'true'
     runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').build || 'ubuntu-latest' }}
     outputs:
@@ -477,7 +474,8 @@ jobs:
           retention-days: 7
 
   # One check that sums up the blocking jobs, whatever ran: skipped jobs (a docs- or chart-only PR, a reused verdict)
-  # pass, a failed or cancelled one fails it. A stable name to require in branch protection.
+  # pass, a failed or cancelled one fails it. A stable name to require in branch protection. The publishing jobs are left
+  # out on purpose: their concurrency groups may cancel one that is still waiting.
   checks-passed:
     name: Blocking Checks
     needs: [determine-jobs, build, core-tests, postgres-tests]
@@ -518,7 +516,8 @@ jobs:
   upload-to-release:
     name: Upload to GitHub Release
     needs: [build, determine-jobs]
-    # One release-upload at a time per ref; a running one is never cancelled.
+    # One release-upload at a time per ref; a running one is never cancelled. A waiting one is replaced by a newer run's,
+    # which is harmless here, and Blocking Checks does not count this job.
     concurrency:
       group: ${{ github.workflow }}-release-upload-${{ github.ref }}
       cancel-in-progress: false
@@ -544,7 +543,8 @@ jobs:
   publish-chart:
     name: Publish Helm chart to ghcr.io/zannagh/charts
     needs: [determine-jobs, build]
-    # One chart-publish at a time per ref; a running one is never cancelled.
+    # One chart-publish at a time per ref; a running one is never cancelled. A waiting one is replaced by a newer run's,
+    # which is harmless here, and Blocking Checks does not count this job.
     concurrency:
       group: ${{ github.workflow }}-chart-publish-${{ github.ref }}
       cancel-in-progress: false
@@ -628,7 +628,8 @@ jobs:
   create-prerelease:
     name: Create GitHub Prerelease
     needs: [determine-jobs, build]
-    # One prerelease at a time per ref; a running one is never cancelled.
+    # One prerelease at a time per ref; a running one is never cancelled. A waiting one is replaced by a newer run's,
+    # which is harmless here, and Blocking Checks does not count this job.
     concurrency:
       group: ${{ github.workflow }}-prerelease-${{ github.ref }}
       cancel-in-progress: false
