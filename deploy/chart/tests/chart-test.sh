@@ -80,6 +80,21 @@ render --set splat.onRunners=true --set web.env.RUNNERS__MODE=always | grep -q '
   fail "SPLATSERVICE__ONRUNNERS not rendered"
 render --set splat.onRunners=true --set web.env.RUNNERS__MODE=always | grep -q 'name: SPLATSERVICE__URL' &&
   fail "SPLATSERVICE__URL rendered with splat-cpu off"
+render | grep -q 'RUNNERS__WAKE__' && fail "RUNNERS__WAKE__* rendered while runners.wake is off"
+WAKE=(--set runners.wake.enabled=true --set runners.wake.url=https://wake.example/hook
+  --set runners.wake.secret.name=wake-secret --set runners.wake.secret.key=token)
+render "${WAKE[@]}" > "$OUT/wake.yaml" || fail "runners.wake render failed"
+for var in ENABLED URL TOKEN TIMEOUTSECONDS RETRIES BOOTMINUTES IDLEMINUTES COOLDOWNMINUTES KINDS ALLOWHTTP; do
+  grep -q "name: RUNNERS__WAKE__$var\$" "$OUT/wake.yaml" || fail "RUNNERS__WAKE__$var not rendered"
+done
+grep -A3 'name: RUNNERS__WAKE__TOKEN' "$OUT/wake.yaml" | grep -q 'secretKeyRef: {name: wake-secret, key: token}' ||
+  fail "the wake token is not a secretKeyRef"
+grep -q 'value: "process-scan"' "$OUT/wake.yaml" || fail "wake kinds not rendered"
+render --set runners.wake.enabled=true --set runners.wake.secret.name=s --set runners.wake.secret.key=k >/dev/null 2>&1 &&
+  fail "runners.wake accepted without a url"
+render --set runners.wake.enabled=true --set runners.wake.url=https://wake.example/hook >/dev/null 2>&1 &&
+  fail "runners.wake accepted without a secret"
+render --set web.env.RUNNERS__WAKE__TOKEN=x >/dev/null 2>&1 && fail "schema accepted RUNNERS__WAKE__TOKEN in web.env"
 render --set deployGate.enabled=false | grep -q 'argocd.argoproj.io/hook' && fail "hooks rendered with the gate off"
 
 [[ "$FAILED" -eq 0 ]] || { echo "$FAILED failure(s)" >&2; exit 1; }

@@ -35,6 +35,16 @@ recognition mount compose-only /models/hold-segmenter-decoder.onnx|as above
 recognition mount chart-only /models|the models/ subdirectory of the data volume, read-only (compose mounts the three files)
 recognition mount chart-only /tmp|the model cache in an emptyDir with a size limit (compose: the container layer)
 blocwerk env chart-only SPLATSERVICE__ONRUNNERS|value splat.onRunners; in compose from O7 PR #242 (feat/o7-prod-config), then no longer a difference
+blocwerk env chart-only RUNNERS__WAKE__ENABLED|value runners.wake.* (optional power management for a runner machine; the token from a Secret); not in the compose file
+blocwerk env chart-only RUNNERS__WAKE__URL|as above
+blocwerk env chart-only RUNNERS__WAKE__TOKEN|as above
+blocwerk env chart-only RUNNERS__WAKE__TIMEOUTSECONDS|as above
+blocwerk env chart-only RUNNERS__WAKE__RETRIES|as above
+blocwerk env chart-only RUNNERS__WAKE__BOOTMINUTES|as above
+blocwerk env chart-only RUNNERS__WAKE__IDLEMINUTES|as above
+blocwerk env chart-only RUNNERS__WAKE__COOLDOWNMINUTES|as above
+blocwerk env chart-only RUNNERS__WAKE__KINDS|as above
+blocwerk env chart-only RUNNERS__WAKE__ALLOWHTTP|as above
 wall-geometry env compose-only COMPUTE_CALLBACK_SECRET|empty in production (the app polls); no callback secret is wired
 wall-geometry mount chart-only /tmp|job files in an emptyDir with a size limit (compose: the container layer)
 splat-cpu env compose-only COMPUTE_CALLBACK_SECRET|empty in production (the app polls); no callback secret is wired

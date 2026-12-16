@@ -54,6 +54,33 @@ containers:
         valueFrom:
           secretKeyRef: {name: {{ .Values.secrets.recognition }}, key: RECOGNITION__INSTANCEKEY}
       {{- end }}
+      {{- with .Values.runners.wake }}
+      {{- if .enabled }}
+      {{- if not .url }}{{- fail "runners.wake.enabled needs runners.wake.url" -}}{{- end }}
+      {{- if not (and .secret .secret.name .secret.key) }}{{- fail "runners.wake.enabled needs runners.wake.secret.name and .key (the bearer token of the hook)" -}}{{- end }}
+      - name: RUNNERS__WAKE__ENABLED
+        value: "true"
+      - name: RUNNERS__WAKE__URL
+        value: {{ .url | quote }}
+      - name: RUNNERS__WAKE__TOKEN
+        valueFrom:
+          secretKeyRef: {name: {{ .secret.name }}, key: {{ .secret.key }}}
+      - name: RUNNERS__WAKE__TIMEOUTSECONDS
+        value: {{ .timeoutSeconds | toString | quote }}
+      - name: RUNNERS__WAKE__RETRIES
+        value: {{ .retries | toString | quote }}
+      - name: RUNNERS__WAKE__BOOTMINUTES
+        value: {{ .bootMinutes | toString | quote }}
+      - name: RUNNERS__WAKE__IDLEMINUTES
+        value: {{ .idleMinutes | toString | quote }}
+      - name: RUNNERS__WAKE__COOLDOWNMINUTES
+        value: {{ .cooldownMinutes | toString | quote }}
+      - name: RUNNERS__WAKE__KINDS
+        value: {{ join "," .kinds | quote }}
+      - name: RUNNERS__WAKE__ALLOWHTTP
+        value: {{ .allowHttp | toString | quote }}
+      {{- end }}
+      {{- end }}
       {{- with include "blocwerk.envMap" (dict
             "CAPTURE__MAXVIDEOMB" .Values.capture.maxVideoMb
             "CAPTURE__MAXPHOTOMB" .Values.capture.maxPhotoMb

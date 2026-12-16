@@ -182,6 +182,25 @@ postgres:
 splat:
   onRunners: false
 
+# Optional: power management for a runner machine. When a job waits and no runner is online, Blocwerk calls a webhook
+# you provide (to switch the machine on) and, once the machine has been idle for a while, a release call. Off by
+# default: then nothing is rendered and nothing is called. The hook's contract is in the README. The bearer token is
+# only ever read from an existing Secret, never from this file.
+runners:
+  wake:
+    enabled: false
+    url: ""                 # https URL of the hook (required while enabled)
+    secret:                 # existing Secret holding the bearer token (required while enabled)
+      name: ""
+      key: ""
+    timeoutSeconds: 10      # per try
+    retries: 3              # tries per call, on a network error or a 5xx
+    bootMinutes: 10         # how long after an accepted wake a runner must call
+    idleMinutes: 10         # how long the woken runner may have nothing to do before it is released
+    cooldownMinutes: 30     # no new wake after a failed one
+    kinds: ["process-scan"] # job kinds that wake the machine
+    allowHttp: false        # accept a plain http URL (a trusted network only)
+
 # Wall geometry (marker observations -> 3D wall geometry, photos -> facet textures). In-memory job queue: one replica.
 # Sized for the O7 budget (compose: mem_limit 1536m): a job above JOB_MAX_MEMORY_MB is stopped with
 # failureKind "resource", which the app hands to a 3D runner (textures) or retries later (solve).
