@@ -2,6 +2,7 @@
    the start. The service re-checks everything; this panel only shows it. *@
 @using Blocwerk.Core.Capture.Scan
 @using Blocwerk.Core.Capture.Scan.Processing
+@using Blocwerk.Core.Runners
 @inject IWallScanProcessService Processing
 @inject ILogger<WallScanProcessPanel> Logger
 
@@ -34,6 +35,10 @@
         @if (_info.Blocked is not null)
         {
             <p class="field-hint" role="status"><strong>@_info.Blocked</strong></p>
+        }
+        @if (_info.Runner.Message is { } runnerNotice)
+        {
+            <p class="field-hint wall-scan-runner" role="status" data-runner-state="@_info.Runner.State">@runnerNotice</p>
         }
         <button type="button" class="btn btn-primary btn-sm" disabled="@(_busy || _info.Blocked is not null)" @onclick="StartAsync">Start processing</button>
         <button type="button" class="btn btn-secondary btn-sm" disabled="@_busy" @onclick="OnClose">Cancel</button>

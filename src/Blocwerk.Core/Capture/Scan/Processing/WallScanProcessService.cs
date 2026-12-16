@@ -64,7 +64,15 @@ public sealed partial class WallScanProcessService(
         var openUpdate = await HasOpenUpdateAsync(db, wallId, ct);
         var job = await LatestJobAsync(db, scanId, ct);
         return new ScanProcessInfo(
-            scanId, ScanJobPhotos.Offered(manifest), hasModel, openUpdate, await BlockedAsync(db, capture, hasModel, ct), job?.Id);
+            scanId, ScanJobPhotos.Offered(manifest), hasModel, openUpdate, await BlockedAsync(db, capture, hasModel, ct), job?.Id,
+            await queue.ScanRunnerAvailabilityAsync(db, wallId, !hasModel, ct));
+    }
+
+    public async Task<ScanRunnerAvailability> RunnerAvailabilityAsync(Guid wallId, CancellationToken ct)
+    {
+        await using var db = await OpenForAdminAsync(wallId, ct);
+        var hasModel = await db.WallGeometryModels.AnyAsync(m => m.WallId == wallId && m.IsActive, ct);
+        return await queue.ScanRunnerAvailabilityAsync(db, wallId, !hasModel, ct);
     }
 
     /// <summary>

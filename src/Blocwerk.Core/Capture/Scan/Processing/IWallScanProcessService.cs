@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Runners;
+
 namespace Blocwerk.Core.Capture.Scan.Processing;
 
 /// <summary>
@@ -15,6 +17,9 @@ public interface IWallScanProcessService
 
     /// <summary>What the start dialog shows for the scan.</summary>
     Task<ScanProcessInfo> GetInfoAsync(Guid wallId, Guid scanId, CancellationToken ct);
+
+    /// <summary>Whether a scan computer can process a scan of the wall now (a create scan when the wall has no model).</summary>
+    Task<ScanRunnerAvailability> RunnerAvailabilityAsync(Guid wallId, CancellationToken ct);
 
     /// <summary>
     /// Queues the scan's processing job with the chosen photos (null: the manifest's photos that have a panel); returns the
