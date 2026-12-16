@@ -42,9 +42,13 @@ internal static partial class ApiDocsData
         new("GET", "/api/v1/walls/{wallId}/scan-mode", "Recent 3D scans of the wall and whether you may remove them. Every wall takes scans: mode is always Scan, canSwitchToPanels always true (kept for the released app).",
             [WallParam],
             null,
-            "{\n  \"mode\": \"Scan\",\n  \"canSwitchToPanels\": true,\n  \"scans\": [ { \"scanId\": \"<guid>\", \"createdAt\": \"…\", \"totalBytes\": 1048576 } ],"
+            "{\n  \"mode\": \"Scan\",\n  \"canSwitchToPanels\": true,\n  \"scans\": [ { \"scanId\": \"<guid>\", \"createdAt\": \"…\", \"totalBytes\": 1048576,"
+                + "\n    \"placement\": { \"method\": \"holds\", \"accuracyMm\": 11.5, \"grade\": \"good\", \"warnings\": [\"size-unpinned\"],"
+                + " \"tips\": [\"film-wall-ends\"], \"sizeVsModel\": { \"scale\": 0.99516, \"widthMm\": [4980, 5004], \"heightMm\": [3500, 3517] } } } ],"
                 + "\n  \"mayDeleteScans\": false\n}",
-            WallAdminNotes),
+            WallAdminNotes + " A scan's placement is null until a result was imported, and stays null for results of older runners. "
+                + "grade is good, fair, poor or reference (the scan made the wall's first model); warnings and tips are open lists of "
+                + "short codes, so keep unknown ones. sizeVsModel ([stored, scan] in mm) is information only and may be null."),
         new("PUT", "/api/v1/walls/{wallId}/scan-mode", "Kept for the released app: accepts Scan or Panels, changes nothing and answers as GET. Every wall takes scans.",
             [WallParam],
             "{\n  \"mode\": \"Scan\"\n}",

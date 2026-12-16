@@ -65,6 +65,10 @@
                                        OnConfirm="() => DeleteAsync(scan.ScanId)" />
                     }
                 </div>
+                @if (scan.Placement is { } placement)
+                {
+                    <WallScanPlacement Report="placement" />
+                }
                 @if (_processing == scan.ScanId)
                 {
                     <WallScanProcessPanel WallId="WallId" ScanId="scan.ScanId" OnStarted="StartedAsync" OnClose="() => _processing = null" />

@@ -4254,6 +4254,9 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("PlacementJson")
+                        .HasColumnType("text");
+
                     b.Property<long?>("PointCloudBytes")
                         .HasColumnType("bigint");
 

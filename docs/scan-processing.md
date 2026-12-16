@@ -190,6 +190,7 @@ Folders (entries ending in `/`) are allowed and ignored. Anything else refuses t
 | `job.json` copy | present and not the job's (other job or scan id, or photo names other than the job's) |
 | `model.json` copy | present and its bytes are not the job's model (SHA-256 other than `model.sha256` in job.json); in a create job's result, present at all |
 | photos | the job has photos and one of them has no `photos/<name>.jpg`, or there is no `photos/photos.json` (a job without photos needs neither) |
+| `placement` | present and not the shape below, or its `method` is `scan` in an update (or anything else in a create job) |
 
 Ids (`jobId`, `scanId`, model `id`, `poses.json`'s `scanId`) are compared as uuids, so upper and lower case are the same.
 `model.json` in the bundle is the wall's stored model text as-is, UTF-8 without a byte order mark; its SHA-256 is over
@@ -197,6 +198,29 @@ those bytes.
 
 The check runs before anything is stored. A result uploaded by hand that is refused answers `422` with the reason and
 changes nothing (fix it and upload again); a runner's refused result fails the job with the reason; the scan stays.
+
+### The placement report
+
+`placement` is optional: older runners leave it out and their results are taken as before. When given:
+
+```json
+"placement": { "method": "holds", "accuracyMm": 11.5, "grade": "good",
+  "warnings": ["size-unpinned"], "tips": ["film-wall-ends"],
+  "sizeVsModel": { "scale": 0.99516, "widthMm": [4980, 5004], "heightMm": [3500, 3517] } }
+```
+
+| Member | Rule |
+|---|---|
+| `method` | required: `holds` or `markers` in an update, `scan` in a create job |
+| `grade` | required: `good`, `fair`, `poor` or `reference` (a create job's scan) |
+| `accuracyMm` | a number of at least 0, or absent or null |
+| `warnings`, `tips` | lists of short codes, or absent or null; information only, so they never refuse a result: blank entries are dropped, the first 20 are kept and entries over 80 characters are cut with an ellipsis. Unknown codes are kept |
+| `sizeVsModel` | absent or null (not measured, or a create job), or `scale` above 0 with `widthMm` and `heightMm` each null or a pair `[stored, scan]` |
+
+On a successful import the report is kept with the scan; a later result of the same scan replaces it, and one without a
+report clears it. The wall's scan list (web, and `scans[].placement` of `GET /api/v1/walls/{w}/scan-mode`) shows it:
+grade and accuracy, the warnings, up to three tips for a better scan, and the size against the stored model. The size
+is information only: nothing applies it to the stored model yet.
 
 ### After the check
 

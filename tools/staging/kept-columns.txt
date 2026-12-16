@@ -65,7 +65,7 @@ WallResets: PreviousPhoto PreviousPhotoContentType PreviousPhotoSha256
 WallScanFiles: BoxJson ContentType Sha256 StoredPath
 WallScanMeshes:
 WallScanZooms: CameraJson PhotoSha256
-WallScans: AppVersion DeviceModel ManifestJson PointCloudPath SchemaVersion
+WallScans: AppVersion DeviceModel ManifestJson PlacementJson PointCloudPath SchemaVersion
 WallSegments: Name Points
 WallStyles: Name NormalizedName
 WallTemperatureReadings:

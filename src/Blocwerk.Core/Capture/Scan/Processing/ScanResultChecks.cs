@@ -25,6 +25,10 @@ public static class ScanResultChecks
     {
         Require(result.JobId == job.JobId, $"result.json is for job {result.JobId}, not for this scan's job {job.JobId}.");
         Require(result.ScanId == job.ScanId, $"result.json is for scan {result.ScanId}, not for scan {job.ScanId}.");
+        var methodRefusal = job.IsCreate
+            ? "result.json's placement.method must be 'scan' for a job that makes the wall's first model."
+            : "result.json's placement.method is 'scan', but this job updates the wall's existing model.";
+        Require(result.Placement is null || (result.Placement.Method == ScanPlacementReport.Scan) == job.IsCreate, methodRefusal);
         if (job.IsCreate)
         {
             Require(result.ModelId is null, "result.json names a 3D model id, but this job makes the wall's first model; leave model.id out.");

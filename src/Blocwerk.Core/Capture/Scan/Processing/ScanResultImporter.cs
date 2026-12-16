@@ -86,7 +86,8 @@ public sealed partial class ScanResultImporter(
         var folder = jobFiles.UnpackFolder(capture.Id, job.Id);
         try
         {
-            var refreshId = await RunImportAsync(db, job, stored, folder, actingUserId, ct);
+            var (refreshId, placement) = await RunImportAsync(db, job, stored, folder, actingUserId, ct);
+            await KeepPlacementAsync(db, capture.Id, placement, ct);
             if (refreshId is null)
             {
                 return await ProposedAsync(db, capture, job);
@@ -114,8 +115,11 @@ public sealed partial class ScanResultImporter(
         }
     }
 
-    /// <summary>The update run the result opened, or null when it proposed the wall's first model instead.</summary>
-    private async Task<Guid?> RunImportAsync(BlocwerkDbContext db, GpuJob job, string stored, string folder, Guid? actingUserId, CancellationToken ct)
+    /// <summary>
+    /// The update run the result opened (null when it proposed the wall's first model instead), and the result's placement
+    /// report.
+    /// </summary>
+    private async Task<(Guid? RefreshId, ScanPlacementReport? Placement)> RunImportAsync(BlocwerkDbContext db, GpuJob job, string stored, string folder, Guid? actingUserId, CancellationToken ct)
     {
         var document = jobFiles.Read(job);
         if (actingUserId is { } acting && acting != document.RequestedBy)
@@ -126,18 +130,31 @@ public sealed partial class ScanResultImporter(
 
         var propose = await EnsureStillValidAsync(db, job, document, ct);
         var path = files.ResolvePhysicalPath(stored) is { } p && File.Exists(p) ? p : throw new InvalidDataException("The result file is gone.");
-        await ScanResultUnpacker.UnpackAsync(path, folder, document, ct);
+        var result = await ScanResultUnpacker.UnpackAsync(path, folder, document, ct);
         if (propose)
         {
             await ProposeAsync(db, job, folder, document.RequestedBy, ct);
-            return null;
+            return (null, result.Placement);
         }
 
         var photos = document.Photos.ToDictionary(p => p.Name, p => (p.Col, p.Row), StringComparer.Ordinal);
         await using var scope = await actors.CreateAsync(document.RequestedBy, ct);
         // This import holds the scan's lock for its whole run (the stuck-import sweep reads it); the cloud store must not take
         // it again.
-        return await importer.ImportAsync(job.WallId, folder, photos, scope.Actors.BigUpdate, document.RequestedBy, ct, heldScanLock: job.CaptureId);
+        var refreshId = await importer.ImportAsync(job.WallId, folder, photos, scope.Actors.BigUpdate, document.RequestedBy, ct, heldScanLock: job.CaptureId);
+        return (refreshId, result.Placement);
+    }
+
+    /// <summary>
+    /// Keeps the imported result's placement report with the scan, saved with the scan's new state; a result without one
+    /// (an older runner) clears what an earlier result left.
+    /// </summary>
+    private static async Task KeepPlacementAsync(BlocwerkDbContext db, Guid scanId, ScanPlacementReport? placement, CancellationToken ct)
+    {
+        if (await db.WallScans.IgnoreQueryFilters().FirstOrDefaultAsync(s => s.CaptureId == scanId, ct) is { } scan)
+        {
+            scan.PlacementJson = placement?.ToJson();
+        }
     }
 
     /// <summary>

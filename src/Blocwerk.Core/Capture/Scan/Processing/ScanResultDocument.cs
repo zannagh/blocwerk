@@ -15,8 +15,15 @@ namespace Blocwerk.Core.Capture.Scan.Processing;
 /// </param>
 /// <param name="PipelineVersion">What made it.</param>
 /// <param name="Files">Every file of the zip but <c>result.json</c>.</param>
+/// <param name="Placement">How the scan was placed and how good that is; null when the runner did not say (older runners).</param>
 public sealed record ScanResultDocument(
-    Guid JobId, Guid ScanId, Guid? ModelId, string ModelSha256, string PipelineVersion, IReadOnlyList<ScanResultFile> Files)
+    Guid JobId,
+    Guid ScanId,
+    Guid? ModelId,
+    string ModelSha256,
+    string PipelineVersion,
+    IReadOnlyList<ScanResultFile> Files,
+    ScanPlacementReport? Placement = null)
 {
     public const string Schema = "blocwerk-scan-result/1";
     public const string FileName = "result.json";
@@ -41,7 +48,8 @@ public sealed record ScanResultDocument(
         Require(!string.IsNullOrWhiteSpace(version) && version.Length <= MaxPipelineVersion, "result.json's pipelineVersion is missing or too long.");
         var files = root["files"] as JsonArray ?? throw new InvalidDataException("result.json has no files list.");
         return new ScanResultDocument(
-            Id(root, "jobId"), Id(root, "scanId"), model["id"] is null ? null : Id(model, "id"), Hash(model, "sha256", "model.sha256"), version!, files.Select(File).ToList());
+            Id(root, "jobId"), Id(root, "scanId"), model["id"] is null ? null : Id(model, "id"), Hash(model, "sha256", "model.sha256"), version!, files.Select(File).ToList(),
+            ScanPlacementReport.Parse(root["placement"]));
     }
 
     private static ScanResultFile File(JsonNode? node)
