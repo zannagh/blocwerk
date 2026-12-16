@@ -480,6 +480,9 @@ public class ApiSurfaceAuthorizationTests
         // rather than a copy of it.
         app.MapAlive();
 
+        // The app admin's demo routes sit under /api/admin, outside the prefixes (DemoAdminEndpointTests reads them here).
+        app.MapDemoAdmin();
+
         // The OpenAPI document: anonymous, outside the API-key prefixes.
         app.MapBlocwerkOpenApi();
         return app;

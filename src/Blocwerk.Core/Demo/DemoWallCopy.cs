@@ -33,11 +33,15 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
 
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
-    /// <summary>Copies <paramref name="sourceWallId"/> into a new demo wall.</summary>
+    /// <summary>
+    /// Copies <paramref name="sourceWallId"/> into a new demo wall; refused when the wall has a demo already (checked under
+    /// the source's lock, and a unique index on <see cref="Wall.DemoSourceWallId"/> backs it).
+    /// </summary>
     /// <param name="sourceWallId">The wall to copy, such as The Attic.</param>
+    /// <param name="live">Whether the demo gets its share token at once; else nobody reads it until it gets one.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>What was made.</returns>
-    public async Task<DemoCopyResult> CreateAsync(Guid sourceWallId, CancellationToken ct)
+    public async Task<DemoCopyResult> CreateAsync(Guid sourceWallId, bool live, CancellationToken ct)
     {
         await Gate.WaitAsync(ct);
         try
@@ -46,12 +50,17 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
             await WallVersionLock.TakeAsync(db, sourceWallId, ct);
             var source = await SourceAsync(db, sourceWallId, ct);
+            if (await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.IsDemo && w.DemoSourceWallId == sourceWallId, ct))
+            {
+                throw new InvalidOperationException("This wall has a demo already: refresh it instead.");
+            }
+
             var owner = DemoUsers.Create(DemoUsers.OwnerName);
             db.Users.Add(owner);
-            var wall = DemoWallShell.Build(source, owner.Id);
+            var wall = DemoWallShell.Build(source, owner.Id, live, DemoLookOver.None);
             db.Walls.Add(wall);
             using var feed = FeedScope.Begin(wall.Id, ResyncReason);
-            var result = await SaveAsync(db, source, wall, ct);
+            var result = await SaveAsync(db, source, wall, DemoLookOver.None, ct);
             await transaction.CommitAsync(ct);
             Log("made", result, source.Id, 0);
             return result;
@@ -69,7 +78,18 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
     /// <param name="demoWallId">The demo wall.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>What the demo holds now.</returns>
-    public async Task<DemoCopyResult> RefreshAsync(Guid demoWallId, CancellationToken ct)
+    public Task<DemoCopyResult> RefreshAsync(Guid demoWallId, CancellationToken ct) => RefreshAsync(demoWallId, null, ct);
+
+    /// <summary>A refresh that first runs <paramref name="beforeCopy"/>.</summary>
+    /// <param name="demoWallId">The demo wall.</param>
+    /// <param name="beforeCopy">
+    /// Runs in the refresh's transaction, under its locks, before the copy reads the look-over choices (the demo wall and
+    /// its source are passed in): what it adds or changes is saved with the copy or not at all.
+    /// </param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>What the demo holds now.</returns>
+    public async Task<DemoCopyResult> RefreshAsync(
+        Guid demoWallId, Func<BlocwerkDbContext, Wall, Wall, CancellationToken, Task>? beforeCopy, CancellationToken ct)
     {
         await Gate.WaitAsync(ct);
         try
@@ -88,11 +108,18 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
                        ?? throw new InvalidOperationException("The demo wall does not exist.");
             var source = await SourceAsync(db, wall.DemoSourceWallId ?? throw new InvalidOperationException("The demo has no source wall."), ct);
             var removed = await DemoWallClear.ClearAsync(db, wall.Id, wall.OwnerId, logger, ct);
-            DemoWallShell.Apply(source, wall);
 
-            // Silent: the clear has already written the refresh's one wall.resync, so the save adds no wall rows.
+            // Silent: the clear has already written the refresh's one wall.resync, so the saves add no wall rows.
             using var feed = FeedScope.BeginAccount(ResyncReason);
-            var result = await SaveAsync(db, source, wall, ct);
+            if (beforeCopy is not null)
+            {
+                await beforeCopy(db, wall, source, ct);
+                await db.SaveChangesAsync(ct);
+            }
+
+            var lookOver = await DemoLookOver.LoadAsync(db, wall.Id, ct);
+            DemoWallShell.Apply(source, wall, lookOver);
+            var result = await SaveAsync(db, source, wall, lookOver, ct);
             await transaction.CommitAsync(ct);
             Log("refreshed", result, source.Id, removed);
             return result;
@@ -111,9 +138,10 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
     }
 
     /// <summary>Adds the content and saves it, under the caller's feed scope so no feed row is written per copied row.</summary>
-    private static async Task<DemoCopyResult> SaveAsync(BlocwerkDbContext db, Wall source, Wall wall, CancellationToken ct)
+    private static async Task<DemoCopyResult> SaveAsync(
+        BlocwerkDbContext db, Wall source, Wall wall, DemoLookOver lookOver, CancellationToken ct)
     {
-        var result = await DemoWallContent.AddAsync(db, source, wall, ct);
+        var result = await DemoWallContent.AddAsync(db, source, wall, lookOver, ct);
         await db.SaveChangesAsync(ct);
         return result;
     }

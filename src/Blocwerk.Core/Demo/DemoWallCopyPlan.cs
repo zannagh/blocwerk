@@ -58,6 +58,9 @@ public static class DemoWallCopyPlan
         typeof(HoldOutlineUpgradeRun), typeof(RecognitionJob), typeof(WallLookOverFinding), typeof(WallMarkerPlan),
         typeof(WallMarkerObservation), typeof(WallPanelCrop), typeof(WallTemperatureReading),
 
+        // The app admin's look-over choices for the demo itself: kept per demo wall, applied by every copy, never copied.
+        typeof(DemoLookOverChoice),
+
         // Captures and scans (their photos and videos show people), and the volumes the 3D view's editors place.
         typeof(WallCapture), typeof(WallCapturePhoto), typeof(WallScan), typeof(WallVolume),
     };

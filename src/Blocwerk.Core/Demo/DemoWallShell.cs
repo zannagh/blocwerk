@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,11 +23,13 @@ internal static class DemoWallShell
     /// <summary>The new demo wall, unsaved.</summary>
     /// <param name="source">The wall copied from.</param>
     /// <param name="ownerId">The demo owner.</param>
+    /// <param name="live">Whether it gets its share token at once; else it is read by nobody until it gets one.</param>
+    /// <param name="lookOver">The app admin's choices.</param>
     /// <returns>The wall row.</returns>
-    public static Wall Build(Wall source, Guid ownerId)
+    public static Wall Build(Wall source, Guid ownerId, bool live, DemoLookOver lookOver)
     {
-        var wall = new Wall { Name = string.Empty, OwnerId = ownerId, IsDemo = true, ShareToken = WallTokens.Create() };
-        Apply(source, wall);
+        var wall = new Wall { Name = string.Empty, OwnerId = ownerId, IsDemo = true, ShareToken = live ? WallTokens.Create() : null };
+        Apply(source, wall, lookOver);
         return wall;
     }
 
@@ -36,10 +39,12 @@ internal static class DemoWallShell
     /// </summary>
     /// <param name="source">The wall copied from.</param>
     /// <param name="wall">The demo wall.</param>
-    public static void Apply(Wall source, Wall wall)
+    /// <param name="lookOver">The app admin's choices: the wall's name and whether its photo comes over.</param>
+    public static void Apply(Wall source, Wall wall, DemoLookOver lookOver)
     {
-        var photo = DemoPhotos.Clean(source.Photo);
-        wall.Name = Clip(source.Name, 256 - NameSuffix.Length) + NameSuffix;
+        var left = lookOver.Photo(DemoLookOverKind.WallPhoto, source.PhotoSha256) == DemoPhotoChoice.LeaveOut;
+        var photo = left ? null : DemoPhotos.Clean(source.Photo);
+        wall.Name = Clip(lookOver.Name(DemoLookOverKind.WallName, source.Name), 256 - NameSuffix.Length) + NameSuffix;
         wall.DemoSourceWallId = source.Id;
         wall.Photo = photo;
         wall.PhotoContentType = photo is null ? null : source.PhotoContentType;
@@ -59,16 +64,18 @@ internal static class DemoWallShell
     /// <param name="db">The copy's context.</param>
     /// <param name="sourceId">The wall copied from.</param>
     /// <param name="demoId">The demo wall.</param>
+    /// <param name="lookOver">The app admin's choices: renamed segments, styles and hold types.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>A task that completes once the rows are added.</returns>
-    public static async Task AddSettingsAsync(BlocwerkDbContext db, Guid sourceId, Guid demoId, CancellationToken ct)
+    public static async Task AddSettingsAsync(
+        BlocwerkDbContext db, Guid sourceId, Guid demoId, DemoLookOver lookOver, CancellationToken ct)
     {
         foreach (var s in await db.WallSegments.AsNoTracking().Where(s => s.WallId == sourceId).ToListAsync(ct))
         {
             db.WallSegments.Add(new WallSegment
             {
                 WallId = demoId,
-                Name = s.Name,
+                Name = lookOver.Name(DemoLookOverKind.SegmentName, s.Name),
                 Angle = s.Angle,
                 Yaw = s.Yaw,
                 Kind = s.Kind,
@@ -82,12 +89,12 @@ internal static class DemoWallShell
 
         foreach (var s in await db.WallStyles.AsNoTracking().Where(s => s.WallId == sourceId).ToListAsync(ct))
         {
-            db.WallStyles.Add(new WallStyle { WallId = demoId, Flag = s.Flag, Name = s.Name, IsHidden = s.IsHidden });
+            db.WallStyles.Add(new WallStyle { WallId = demoId, Flag = s.Flag, Name = lookOver.Name(DemoLookOverKind.StyleName, s.Name), IsHidden = s.IsHidden });
         }
 
         foreach (var t in await db.WallHoldTypes.AsNoTracking().Where(t => t.WallId == sourceId).ToListAsync(ct))
         {
-            db.WallHoldTypes.Add(new WallHoldType { WallId = demoId, Flag = t.Flag, Name = t.Name, IsHidden = t.IsHidden });
+            db.WallHoldTypes.Add(new WallHoldType { WallId = demoId, Flag = t.Flag, Name = lookOver.Name(DemoLookOverKind.HoldTypeName, t.Name), IsHidden = t.IsHidden });
         }
     }
 

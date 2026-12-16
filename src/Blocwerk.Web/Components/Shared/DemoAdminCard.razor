@@ -1,0 +1,38 @@
+@* The app admin's demo card on the source wall's page (a demo wall has no members, so its own page is not one an admin
+   opens): make a demo of the wall, or refresh the one made from it, look it over and open it. Renders nothing for anybody
+   but an app admin; that hiding is cosmetic, as IDemoAdminService checks the admin again on every call. *@
+@using Blocwerk.Core.Demo
+@inject IDemoAdminService Demos
+@inject ILogger<DemoAdminCard> Logger
+
+@if (card is { IsDemo: false } shown)
+{
+    <div class="settings-panel demo-admin-card">
+        <h3>Demo</h3>
+        @if (shown.DemoWallId is { } demo)
+        {
+            <p class="apikey-blurb">@(shown.ShareToken is null ? NotLive : Live)</p>
+            <div class="demo-admin-actions">
+                <button class="btn btn-primary" disabled="@busy" @onclick="() => RefreshAsync(demo)">Refresh the demo</button>
+                <a class="btn btn-secondary" href="@($"/administration/demo/{demo}")">Look over names and photos</a>
+                @if (shown.ShareToken is { } token)
+                {
+                    <a class="btn btn-secondary" href="@($"/walls/{demo}/shared/{Uri.EscapeDataString(token)}")">Open the demo</a>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="apikey-blurb">
+                Make an anonymised demo of this wall that anyone can read without an account: made-up climbers, no comments,
+                videos or gallery. Nobody reads it until you have looked over its names and photos and saved.
+            </p>
+            <button class="btn btn-primary" disabled="@busy" @onclick="CreateAsync">Create demo from this wall</button>
+        }
+
+        @if (message is not null)
+        {
+            <p class="hint" role="status">@message</p>
+        }
+    </div>
+}

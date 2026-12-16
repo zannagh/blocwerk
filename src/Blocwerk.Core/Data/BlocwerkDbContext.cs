@@ -238,6 +238,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureReplayKeys(modelBuilder);
         ConfigurePanelCrops(modelBuilder);
         ConfigureLookOver(modelBuilder);
+        ConfigureDemoLookOver(modelBuilder);
         ConfigureCaptureDetections(modelBuilder);
         ConfigureFeed(modelBuilder);
         ConfigureVisitLinks(modelBuilder);
@@ -688,6 +689,11 @@ public partial class BlocwerkDbContext : DbContext
             entity.HasIndex(w => w.JoinToken)
                 .IsUnique()
                 .HasFilter("\"JoinToken\" IS NOT NULL");
+
+            // One demo per wall: a second create racing the first fails here even across processes.
+            entity.HasIndex(w => w.DemoSourceWallId)
+                .IsUnique()
+                .HasFilter("\"DemoSourceWallId\" IS NOT NULL");
 
             entity.Property(w => w.BorderPoints)
                 .HasConversion(

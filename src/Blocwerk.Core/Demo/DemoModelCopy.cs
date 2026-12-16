@@ -20,9 +20,13 @@ internal static class DemoModelCopy
     /// <param name="db">The copy's context.</param>
     /// <param name="sourceId">The wall copied from.</param>
     /// <param name="demoId">The demo wall.</param>
+    /// <param name="untextured">
+    /// The geometry only: no wall texture, scene or web mesh, all of them made from photos the admin withheld.
+    /// </param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The source and demo model ids, or null when the source has no active model.</returns>
-    public static async Task<(Guid Source, Guid Demo)?> AddAsync(BlocwerkDbContext db, Guid sourceId, Guid demoId, CancellationToken ct)
+    public static async Task<(Guid Source, Guid Demo)?> AddAsync(
+        BlocwerkDbContext db, Guid sourceId, Guid demoId, bool untextured, CancellationToken ct)
     {
         var model = await db.WallGeometryModels.AsNoTracking().FirstOrDefaultAsync(m => m.WallId == sourceId && m.IsActive, ct);
         if (model is null)
@@ -42,9 +46,16 @@ internal static class DemoModelCopy
             ReprojRmsPx = model.ReprojRmsPx,
             PlanRevision = model.PlanRevision,
             FrameSource = model.FrameSource,
-            ScanMeshModelId = model.ScanMeshModelId ?? model.Id,
+
+            // Untextured: null names the copy's own id, under which no web mesh is stored.
+            ScanMeshModelId = untextured ? null : model.ScanMeshModelId ?? model.Id,
         };
         db.WallGeometryModels.Add(copy);
+        if (untextured)
+        {
+            return (model.Id, copy.Id);
+        }
+
         foreach (var t in await db.WallGeometryTextures.AsNoTracking().Where(t => t.GeometryModelId == model.Id).ToListAsync(ct))
         {
             db.WallGeometryTextures.Add(Texture(t, copy.Id));

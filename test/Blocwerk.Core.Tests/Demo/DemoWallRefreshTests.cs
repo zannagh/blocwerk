@@ -67,6 +67,7 @@ public sealed class DemoWallRefreshTests
         using var h = new WallTestHarness();
         await DemoSourceScenario.SeedAsync(h);
         var made = await DemoSourceScenario.CopyAsync(h);
+        var copied = await ShapeAsync(h, made.WallId);
 
         await DemoSourceScenario.RefreshAsync(h, made.WallId);
         var once = await ShapeAsync(h, made.WallId);
@@ -74,7 +75,7 @@ public sealed class DemoWallRefreshTests
         var twice = await ShapeAsync(h, made.WallId);
 
         Assert.Equal(once, twice);
-        Assert.Equal(await ShapeAsync(h, (await DemoSourceScenario.CopyAsync(h)).WallId), twice);
+        Assert.Equal(copied, twice);
     }
 
     [Fact]

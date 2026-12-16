@@ -4,6 +4,7 @@
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,13 +25,14 @@ internal static class DemoHoldCopy
     /// <param name="source">The wall copied from.</param>
     /// <param name="demoId">The demo wall.</param>
     /// <param name="dates">The copy's times.</param>
+    /// <param name="lookOver">The app admin's choices for the panels' photos.</param>
     /// <param name="ct">Cancellation.</param>
-    /// <returns>The source to demo maps of the copied holds and panels.</returns>
+    /// <returns>The source to demo maps of the copied holds and panels, and whether a panel photo was withheld.</returns>
     public static async Task<DemoLiveWall> AddAsync(
-        BlocwerkDbContext db, Wall source, Guid demoId, DemoDates dates, CancellationToken ct)
+        BlocwerkDbContext db, Wall source, Guid demoId, DemoDates dates, DemoLookOver lookOver, CancellationToken ct)
     {
         var livePanels = await LiveWallHolds.LoadPanelIdsAsync(db, source.Id, ct);
-        var panels = await AddPanelsAsync(db, livePanels, demoId, ct);
+        var (panels, withheld) = await AddPanelsAsync(db, source.Id, livePanels, demoId, lookOver, ct);
         var panelIds = panels.ToDictionary(p => p.Key, p => p.Value.Id);
         var holds = await LiveWallHolds.Query(db, source.Id, source.CurrentGeneration, livePanels)
             .AsNoTracking()
@@ -42,7 +44,7 @@ internal static class DemoHoldCopy
         }
 
         await AddLinksAsync(db, source.Id, map, demoId, dates, ct);
-        return new DemoLiveWall(map, panels);
+        return new DemoLiveWall(map, panels, withheld);
     }
 
     private static Hold Copy(Hold h, Dictionary<Guid, Guid> holds, Dictionary<Guid, Guid> panels, Guid demoId) => new()
@@ -85,29 +87,51 @@ internal static class DemoHoldCopy
         VolumePlacementJson = h.VolumePlacementJson,
     };
 
-    private static async Task<Dictionary<Guid, DemoPanel>> AddPanelsAsync(
-        BlocwerkDbContext db, List<Guid> live, Guid demoId, CancellationToken ct)
+    private static async Task<(Dictionary<Guid, DemoPanel> Map, bool Withheld)> AddPanelsAsync(
+        BlocwerkDbContext db, Guid sourceId, List<Guid> live, Guid demoId, DemoLookOver lookOver, CancellationToken ct)
     {
         var map = new Dictionary<Guid, DemoPanel>();
-        foreach (var p in await db.WallPanels.AsNoTracking().Where(p => live.Contains(p.Id)).ToListAsync(ct))
+        var withheld = false;
+        foreach (var p in await db.WallPanels.AsNoTracking().Where(p => live.Contains(p.Id) && p.Photo != null).ToListAsync(ct))
         {
-            var photo = DemoPhotos.Clean(p.Photo);
+            var choice = lookOver.Photo(DemoLookOverKind.PanelPhoto, p.PhotoSha256);
+            withheld |= choice != DemoPhotoChoice.Keep;
+            var shown = choice switch
+            {
+                DemoPhotoChoice.LeaveOut => null,
+                DemoPhotoChoice.EarlierPhoto => await EarlierAsync(db, sourceId, p, lookOver.EarlierPhoto(p.PhotoSha256), ct),
+                _ => p,
+            };
+            var photo = DemoPhotos.Clean(shown?.Photo);
             var copy = new WallPanel
             {
                 WallId = demoId,
                 Col = p.Col,
                 Row = p.Row,
                 Photo = photo,
-                PhotoContentType = photo is null ? null : p.PhotoContentType,
+                PhotoContentType = photo is null ? null : shown!.PhotoContentType,
                 Generation = p.Generation,
                 PhotoRevision = p.PhotoRevision,
             };
             db.WallPanels.Add(copy);
-            map[p.Id] = new DemoPanel(copy.Id, p.PhotoSha256, ContentHash.Of(photo));
+
+            // The source hash is the shown photo's, so the scan view finds the zoom made for exactly that photo.
+            map[p.Id] = new DemoPanel(copy.Id, shown?.PhotoSha256, ContentHash.Of(photo));
         }
 
-        return map;
+        return (map, withheld);
     }
+
+    /// <summary>
+    /// The earlier photo of <paramref name="live"/>'s cell the admin was shown and chose (by its hash), loaded alone; null
+    /// when none was chosen or it is gone, so the panel shows no photo rather than one the admin never saw.
+    /// </summary>
+    private static async Task<WallPanel?> EarlierAsync(
+        BlocwerkDbContext db, Guid sourceId, WallPanel live, byte[]? chosen, CancellationToken ct) =>
+        chosen is null
+            ? null
+            : await db.WallPanels.AsNoTracking().FirstOrDefaultAsync(
+                p => p.WallId == sourceId && p.Col == live.Col && p.Row == live.Row && p.Id != live.Id && p.PhotoSha256 == chosen, ct);
 
     private static async Task AddLinksAsync(
         BlocwerkDbContext db, Guid sourceId, Dictionary<Guid, Guid> holds, Guid demoId, DemoDates dates, CancellationToken ct)

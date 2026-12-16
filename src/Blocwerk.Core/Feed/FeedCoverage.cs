@@ -30,6 +30,8 @@ public static class FeedCoverage
         [typeof(HoldPlacementRun)] = "job state; its placements are Hold rows",
         [typeof(WallLookOverFinding)] = "look-over answers and settle (update-procedure workflow)",
         [typeof(WallMarkerPlan)] = "marker planner, an editor tool",
+        [typeof(DemoLookOverChoice)] = "the app admin's look-over of a demo, read only by its page; a save refreshes the demo, "
+            + "which writes the one wall.resync",
         [typeof(WallRefresh)] = "refresh workflow and summary (update procedure)",
         [typeof(WallUpdateRecord)] = "undo record of a wall update (update procedure); an undo writes mapped rows",
         [typeof(WallUpdateSession)] = "update-session state (update procedure)",

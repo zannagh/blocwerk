@@ -38,12 +38,12 @@ public sealed class DemoDayShiftTests
         }
 
         var first = await DemoSourceScenario.CopyAsync(h);
-        var second = await DemoSourceScenario.CopyAsync(h);
+        var copied = await ShiftAsync(h, s, first.WallId);
         await DemoSourceScenario.RefreshAsync(h, first.WallId);
         await DemoSourceScenario.RefreshAsync(h, first.WallId);
 
+        Assert.Equal(4, copied);
         Assert.Equal(4, await ShiftAsync(h, s, first.WallId));
-        Assert.Equal(4, await ShiftAsync(h, s, second.WallId));
         await using var db = h.CreateContext();
         Assert.Equal(4, (await db.Walls.SingleAsync(w => w.Id == h.WallId)).DemoDayShift);
     }
