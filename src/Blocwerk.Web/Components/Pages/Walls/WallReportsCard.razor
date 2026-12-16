@@ -1,0 +1,46 @@
+@inject IContentReportService Reports
+@* The wall admins' "Reports" card in the wall settings, with the open count in its title. Its queue never names the
+   reporter (ContentReportService); the installation's administrators see the same reports at /administration/reports. *@
+
+<LazySettingsCard Title="@Title">
+    <ReportQueue WallId="WallId" WallName="@WallName" WallOwnerId="WallOwnerId" OnChanged="LoadCountAsync" OnMemberRemoved="OnMemberRemoved" />
+</LazySettingsCard>
+
+@code {
+    private int? openCount;
+    private Guid loadedWallId;
+
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+
+    [Parameter, EditorRequired] public string WallName { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public Guid WallOwnerId { get; set; }
+
+    /// <summary>Raised after a reported member was removed, so the page reloads its member list.</summary>
+    [Parameter] public EventCallback OnMemberRemoved { get; set; }
+
+    private string Title => openCount is > 0 and var n
+        ? $"Reports ({ReportText.OpenCount(n, ContentReportService.ListLimit)})"
+        : "Reports";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedWallId != WallId)
+        {
+            loadedWallId = WallId;
+            await LoadCountAsync();
+        }
+    }
+
+    private async Task LoadCountAsync()
+    {
+        try
+        {
+            openCount = (await Reports.ListAsync(WallId, openOnly: true)).Count;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
+        {
+            openCount = null;
+        }
+    }
+}

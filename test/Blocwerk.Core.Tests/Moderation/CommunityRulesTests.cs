@@ -1,0 +1,82 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Legal;
+using Blocwerk.Core.Services;
+using Blocwerk.Web.Components.Shared;
+using Microsoft.EntityFrameworkCore;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests.Moderation;
+
+/// <summary>
+/// The community rules: their text renders from the one Markdown file, sign-up records the tick, and an older account
+/// agrees once through <see cref="TermsService"/>, never from a kiosk tablet.
+/// </summary>
+public sealed class CommunityRulesTests
+{
+    [Fact]
+    public void TheRules_RenderFromTheMarkdownFile_WithTheContactAddress()
+    {
+        Assert.Contains(BlocwerkContact.Email, CommunityRules.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("{contact}", CommunityRules.Html, StringComparison.Ordinal);
+        Assert.Contains("<h2", CommunityRules.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Agreeing_StampsTheAccountOnce_AndKeepsTheFirstDate()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync();
+        var terms = new TermsService(h.DbContextFactory, h.CurrentUser);
+
+        await terms.AcceptAsync();
+        var first = await AcceptedAtAsync(h, h.Owner.Id);
+        await terms.AcceptAsync();
+
+        Assert.NotNull(first);
+        Assert.Equal(first, await AcceptedAtAsync(h, h.Owner.Id));
+        h.CurrentUser.Received().InvalidateCache();
+    }
+
+    [Fact]
+    public async Task AKioskTablet_CannotAgreeForTheActingMember()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync();
+        var kiosk = Substitute.For<IKioskContext>();
+        kiosk.IsKiosk.Returns(true);
+        kiosk.KioskWallId.Returns(h.WallId);
+
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => new TermsService(h.DbContextFactory, h.CurrentUser, kiosk).AcceptAsync());
+        Assert.Null(await AcceptedAtAsync(h, h.Owner.Id));
+    }
+
+    [Fact]
+    public async Task SignUp_RecordsTheTick_OnlyWhenGiven()
+    {
+        using var h = new WallTestHarness();
+        var logins = new PasswordLoginService(h.DbContextFactory, h.PasswordService);
+
+        var ticked = await logins.CreateLocalUserAsync("ticked", "hunter2hunter2", "ticked@example.com", acceptedTerms: true);
+        var unticked = await logins.CreateLocalUserAsync("unticked", "hunter2hunter2", "unticked@example.com");
+
+        Assert.NotNull(await AcceptedAtAsync(h, ticked.User!.Id));
+        Assert.Null(await AcceptedAtAsync(h, unticked.User!.Id));
+    }
+
+    [Theory]
+    [InlineData(0, "0 open")]
+    [InlineData(3, "3 open")]
+    [InlineData(200, "200+ open")]
+    public void TheOpenCount_SaysWhenTheListIsFull(int count, string expected) =>
+        Assert.Equal(expected, ReportText.OpenCount(count, ContentReportService.ListLimit));
+
+    private static async Task<DateTimeOffset?> AcceptedAtAsync(WallTestHarness h, Guid userId)
+    {
+        await using var db = h.CreateContext();
+        return await db.Users.IgnoreQueryFilters().Where(u => u.Id == userId).Select(u => u.TermsAcceptedAt).FirstAsync();
+    }
+}

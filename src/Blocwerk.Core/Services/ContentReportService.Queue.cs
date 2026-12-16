@@ -19,7 +19,7 @@ public sealed partial class ContentReportService
     public const string ReportNotFoundMessage = "Report not found";
 
     /// <summary>The most reports one list returns.</summary>
-    private const int ListLimit = 200;
+    public const int ListLimit = 200;
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<ContentReportView>> ListAsync(Guid? wallId, bool openOnly, CancellationToken ct = default)

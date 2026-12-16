@@ -1,0 +1,76 @@
+@using Blocwerk.Web.Components.Pages.Walls
+@* A report queue: a wall's (WallId set, for its admins) or the installation's (WallId null, for app admins). The service
+   decides what each sees: a wall's queue never names the reporter and leaves out reports only app admins see. *@
+
+<div class="report-queue">
+    <label class="filter-check">
+        <input type="checkbox" checked="@openOnly" @onchange="ToggleOpenOnlyAsync" />
+        Open reports only
+    </label>
+
+    @if (reports is null)
+    {
+        <p class="loading-small">Loading...</p>
+    }
+    else if (reports.Count == 0)
+    {
+        <p class="empty-msg">@(openOnly ? "No open reports." : "No reports.")</p>
+    }
+    else
+    {
+        @foreach (var report in reports)
+        {
+            <div class="report-row" @key="report.Id">
+                <div class="report-head">
+                    <strong>@ReportText.Kind(report.TargetKind)</strong>
+                    <span>@ReportText.Reason(report.Reason)</span>
+                    <span class="report-status">@ReportText.Status(report.Status)</span>
+                    <span class="hint"><LocalTime Value="@report.CreatedAt" Format="LocalTimeFormat.Relative" /></span>
+                </div>
+                @if (WallId is null)
+                {
+                    <div class="hint">Wall: @report.WallName</div>
+                }
+                @if (report.TargetUserName is not null)
+                {
+                    <div class="hint">About: @report.TargetUserName</div>
+                }
+                @if (!string.IsNullOrEmpty(report.Snapshot))
+                {
+                    <blockquote class="report-snapshot">@report.Snapshot</blockquote>
+                }
+                @if (!string.IsNullOrEmpty(report.Note))
+                {
+                    <p class="report-note">Note: @report.Note</p>
+                }
+                @if (report.ReporterName is not null)
+                {
+                    <div class="hint">Reported by @report.ReporterName</div>
+                }
+                @if (report.Status == ReportStatus.Open)
+                {
+                    <div class="report-actions">
+                        @if (report.TargetKind == ReportTargetKind.Boulder)
+                        {
+                            <a class="btn-secondary" href="/walls/@report.WallId/boulders/@report.TargetId">Open boulder</a>
+                        }
+                        <button type="button" class="btn-secondary" disabled="@busy"
+                                @onclick="() => RemoveAsync(report)">@ReportText.RemoveLabel(report.TargetKind)</button>
+                        <button type="button" class="btn-secondary" disabled="@busy"
+                                @onclick="() => DismissAsync(report)">Dismiss</button>
+                        @if (WallId is { } wallId && report.TargetUserId is { } memberId && memberId != WallOwnerId)
+                        {
+                            <WallMemberEnd WallId="wallId" WallName="@WallName" MemberId="memberId"
+                                           MemberName="@(report.TargetUserName ?? "this member")" OnRemoved="OnMemberRemoved" />
+                        }
+                    </div>
+                }
+            </div>
+        }
+    }
+
+    @if (error is not null)
+    {
+        <p class="error-msg">@error</p>
+    }
+</div>

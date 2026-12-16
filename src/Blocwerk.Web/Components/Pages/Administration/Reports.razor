@@ -1,0 +1,21 @@
+@page "/administration/reports"
+@rendermode InteractiveServer
+@using Blocwerk.Authentication.Authorization
+@attribute [Authorize(Policy = BlocwerkPolicies.AppAdmin)]
+
+<PageTitle>Reports - Blocwerk</PageTitle>
+
+<div class="admin-dashboard admin-subpage">
+    <div class="list-header">
+        <h1>Reports</h1>
+        <a href="/administration" class="hint">Back to administration</a>
+    </div>
+
+    <div class="settings-panel">
+        <p class="apikey-blurb">
+            Reports from every wall, with who filed them. Reports about you are left out: another administrator handles
+            those. We promise a response within 24 hours.
+        </p>
+        <ReportQueue />
+    </div>
+</div>

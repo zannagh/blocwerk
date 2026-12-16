@@ -280,6 +280,13 @@ else
                     </LazySettingsCard>
                 }
 
+                @* Reports on this wall's content and members (remove, remove the member, dismiss). Not on the wall tablet:
+                   a public screen. *@
+                @if (_isAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+                {
+                    <WallReportsCard WallId="WallId" WallName="@_wall.Name" WallOwnerId="_wall.OwnerId" OnMemberRemoved="LoadMembersAsync" />
+                }
+
                 @if (_currentUserId != Guid.Empty)
                 {
                     @* KioskGuardedApiKeyService refuses every key mint from a tablet, so this card
