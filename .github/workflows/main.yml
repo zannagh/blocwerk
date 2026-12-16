@@ -244,9 +244,11 @@ jobs:
           secrets: |
             github_token=${{ secrets.GITHUB_TOKEN }}
 
-      # Builds of several pushes run in parallel and may finish out of order: only the branch tip's image becomes latest
-      # (main) or staging. A run whose commit is no longer the tip keeps just its version tag.
-      - name: Move the branch tag to this image if it is the tip
+      # Builds of several pushes run in parallel and may finish out of order: only the newest image becomes latest
+      # (main) or staging. A run whose commit is no longer the tip still moves the tag when every newer commit on the
+      # branch builds no image (build/push-has-code.sh, the rule Determine Jobs applies); otherwise a newer run will,
+      # and this one keeps just its version tag.
+      - name: Move the branch tag to this image if it is the newest
         if: >-
           needs.determine-jobs.outputs.should_push_image == 'true' && github.event_name != 'release'
           && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging')
@@ -256,10 +258,22 @@ jobs:
           VERSION: ${{ steps.version.outputs.semVer }}
           MOVING_TAG: ${{ github.ref == 'refs/heads/main' && 'latest' || 'staging' }}
         run: |
-          tip="$(git ls-remote origin "$GITHUB_REF" | cut -f1)"
+          git fetch --quiet origin "$GITHUB_REF"
+          tip="$(git rev-parse FETCH_HEAD)"
           if [[ "$tip" != "$GITHUB_SHA" ]]; then
-            echo "::notice title=moving tag::$GITHUB_REF is now at $tip, not $GITHUB_SHA: $MOVING_TAG stays where it is"
-            exit 0
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" "$tip"; then
+              echo "::notice title=moving tag::$GITHUB_SHA is no longer on $GITHUB_REF ($tip): $MOVING_TAG stays where it is"
+              exit 0
+            fi
+            newer="$(git rev-list --first-parent "$GITHUB_SHA..$tip")"
+            while IFS= read -r commit; do
+              # Assigned first, so a failing script fails the step (bash -e) instead of moving the tag.
+              builds="$(build/push-has-code.sh "$commit")"
+              if [[ "$builds" == "true" ]]; then
+                echo "::notice title=moving tag::$commit, newer on $GITHUB_REF, builds an image: $MOVING_TAG stays where it is"
+                exit 0
+              fi
+            done <<< "$newer"
           fi
           docker buildx imagetools create --tag "$IMAGE:$MOVING_TAG" "$IMAGE:$VERSION"
 
