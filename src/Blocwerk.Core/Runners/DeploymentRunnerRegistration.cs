@@ -57,6 +57,11 @@ public sealed class DeploymentRunnerRegistration(
     /// <summary>Why there is no deployment runner now (empty when it is simply off), or null when its key may be used.</summary>
     private async Task<string?> RefusalAsync(BlocwerkDbContext db, CancellationToken ct)
     {
+        if (options.EnabledUnrecognized is { } value)
+        {
+            return $"RUNNERS__DEPLOYMENT__ENABLED is '{value}', not one of true/false, 1/0, yes/no, on/off";
+        }
+
         if (!options.Enabled)
         {
             return string.Empty;

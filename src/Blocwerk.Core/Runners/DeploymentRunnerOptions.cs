@@ -28,13 +28,24 @@ public sealed class DeploymentRunnerOptions
     /// <summary>Why a configured <c>RUNNERS__DEPLOYMENT__KEY</c> was refused (never the key itself), or null.</summary>
     public string? KeyRefused { get; init; }
 
+    /// <summary>
+    /// A <c>RUNNERS__DEPLOYMENT__ENABLED</c> value that is not a yes or a no (the runner stays off), or null. Never the key.
+    /// </summary>
+    public string? EnabledUnrecognized { get; init; }
+
+    /// <summary>
+    /// Reads the settings from <paramref name="configuration"/> (<c>Blocwerk:Runners:Deployment:*</c>), each falling back to its
+    /// environment variable when missing or blank. Hashes the key at once and keeps only the hash, or the reason it is refused.
+    /// </summary>
     public static DeploymentRunnerOptions Bind(IConfiguration? configuration)
     {
         var key = Read(configuration, "Key");
         var refused = string.IsNullOrEmpty(key) ? null : Refusal(key);
+        var enabled = ParseFlag(Read(configuration, "Enabled"));
         return new DeploymentRunnerOptions
         {
-            Enabled = bool.TryParse(Read(configuration, "Enabled"), out var enabled) && enabled,
+            Enabled = enabled == true,
+            EnabledUnrecognized = enabled is null ? Read(configuration, "Enabled") : null,
             Name = GpuJobQueue.Clip(Read(configuration, "Name"), 100) ?? DefaultName,
             KeyHash = !string.IsNullOrEmpty(key) && refused is null ? GpuRunnerTokens.Hash(key) : null,
             KeyRefused = refused,
@@ -45,7 +56,19 @@ public sealed class DeploymentRunnerOptions
     public static string? Refusal(string key) =>
         GpuRunnerTokens.LooksLikeRunnerKey(key) ? "it is shaped like a user's runner key (bwr_…)" : InstanceKeyPolicy.Refusal(key);
 
+    /// <summary>
+    /// <c>true</c>/<c>1</c>/<c>yes</c>/<c>on</c> or <c>false</c>/<c>0</c>/<c>no</c>/<c>off</c> (any case); false when unset,
+    /// null for anything else.
+    /// </summary>
+    public static bool? ParseFlag(string? value) => value?.Trim().ToLowerInvariant() switch
+    {
+        null or "" or "false" or "0" or "no" or "off" => false,
+        "true" or "1" or "yes" or "on" => true,
+        _ => null,
+    };
+
     private static string? Read(IConfiguration? configuration, string key) =>
-        configuration?[$"Blocwerk:Runners:Deployment:{key}"]
-        ?? Environment.GetEnvironmentVariable($"RUNNERS__DEPLOYMENT__{key.ToUpperInvariant()}");
+        configuration?[$"Blocwerk:Runners:Deployment:{key}"] is { } value && !string.IsNullOrWhiteSpace(value)
+            ? value
+            : Environment.GetEnvironmentVariable($"RUNNERS__DEPLOYMENT__{key.ToUpperInvariant()}");
 }

@@ -43,6 +43,48 @@ public class DeploymentRunnerOptionsTests
         Assert.DoesNotContain(key, options.KeyRefused);
     }
 
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("1", true)]
+    [InlineData("YES", true)]
+    [InlineData(" on ", true)]
+    [InlineData("False", false)]
+    [InlineData("0", false)]
+    [InlineData("no", false)]
+    [InlineData("off", false)]
+    public void Bind_Enabled_AcceptsTheUsualYesAndNoWords(string value, bool expected)
+    {
+        var options = Bind(("Enabled", value));
+
+        Assert.Equal(expected, options.Enabled);
+        Assert.Null(options.EnabledUnrecognized);
+    }
+
+    [Fact]
+    public void Bind_Enabled_SomethingElse_StaysOffAndIsReported()
+    {
+        var options = Bind(("Enabled", "enabled"));
+
+        Assert.False(options.Enabled);
+        Assert.Equal("enabled", options.EnabledUnrecognized);
+    }
+
+    [Fact]
+    public void Bind_BlankConfigValue_FallsThroughToTheEnvironmentVariable()
+    {
+        const string variable = "RUNNERS__DEPLOYMENT__NAME";
+        var before = Environment.GetEnvironmentVariable(variable);
+        Environment.SetEnvironmentVariable(variable, "From the environment");
+        try
+        {
+            Assert.Equal("From the environment", Bind(("Name", "  ")).Name);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, before);
+        }
+    }
+
     private static DeploymentRunnerOptions Bind(params (string Key, string Value)[] values) =>
         DeploymentRunnerOptions.Bind(new ConfigurationBuilder()
             .AddInMemoryCollection(values.Select(v => new KeyValuePair<string, string?>($"Blocwerk:Runners:Deployment:{v.Key}", v.Value)))
