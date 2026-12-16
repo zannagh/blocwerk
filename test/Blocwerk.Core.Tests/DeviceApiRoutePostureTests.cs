@@ -167,6 +167,9 @@ public sealed class DeviceApiRoutePostureTests
         ("POST", "api/v1/admin/reports/{reportId:guid}/remove"),
         ("POST", "api/v1/admin/users/{userId:guid}/suspend"),
         ("POST", "api/v1/admin/users/{userId:guid}/unsuspend"),
+        ("GET", "api/v1/me/blocks"),
+        ("PUT", "api/v1/me/blocks/{userId:guid}"),
+        ("DELETE", "api/v1/me/blocks/{userId:guid}"),
     ];
 
     public static TheoryData<string, string> Routes()

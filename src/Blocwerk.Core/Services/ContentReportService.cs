@@ -103,7 +103,8 @@ public sealed partial class ContentReportService(
 
     private static string? Validate(ContentReportRequest request)
     {
-        if (!Enum.IsDefined(request.Kind) || !Enum.IsDefined(request.Reason) || request.TargetId == Guid.Empty)
+        if (!Enum.IsDefined(request.Kind) || !Enum.IsDefined(request.Reason) || request.Reason == ReportReason.Blocked
+            || request.TargetId == Guid.Empty)
         {
             throw new UserFacingException("kind, targetId and reason must name something that can be reported.");
         }

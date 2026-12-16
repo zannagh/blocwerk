@@ -3018,6 +3018,24 @@ namespace Blocwerk.Core.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.UserBlock", b =>
+                {
+                    b.Property<Guid>("BlockerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BlockedId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("BlockerId", "BlockedId");
+
+                    b.HasIndex("BlockedId");
+
+                    b.ToTable("UserBlocks", (string)null);
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.UserGradeMapping", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6006,6 +6024,25 @@ namespace Blocwerk.Core.Migrations
                         .WithMany()
                         .HasForeignKey("HomeWallId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.UserBlock", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", "Blocked")
+                        .WithMany()
+                        .HasForeignKey("BlockedId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "Blocker")
+                        .WithMany()
+                        .HasForeignKey("BlockerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Blocked");
+
+                    b.Navigation("Blocker");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.UserGradeMapping", b =>

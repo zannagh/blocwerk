@@ -28,6 +28,8 @@ internal static class GuestRoutesWithoutAWall
         ["DELETE api/v1/me/avatar"] = Account,
         ["PATCH api/v1/me/profile"] = Account,
         ["PATCH api/v1/me/progression"] = Account,
+        ["PUT api/v1/me/blocks/{userId:guid}"] = "The caller's own block list; the report it files for the app admins is one a guest may file.",
+        ["DELETE api/v1/me/blocks/{userId:guid}"] = Account,
         ["PATCH api/v1/me/activities/{activityId:guid}"] = Training,
         ["DELETE api/v1/me/activities/{activityId:guid}"] = Guarded,
         ["PUT api/v1/me/activities/{activityId:guid}/effort"] = Training,

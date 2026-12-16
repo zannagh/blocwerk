@@ -213,18 +213,21 @@ public sealed partial class PushNotificationService
         return string.IsNullOrWhiteSpace(name) ? "your wall" : name;
     }
 
-    /// <summary>The wall's members, excluding the actor. Internal so the actor-exclusion is unit-testable.</summary>
+    /// <summary>
+    /// The wall's members, excluding the actor and anyone who blocked them. Internal so the exclusion is unit-testable.
+    /// </summary>
     internal static async Task<List<Guid>> WallMemberIdsAsync(Data.BlocwerkDbContext db, Guid wallId, Guid actorId)
     {
         return await db.WallMembers
             .Where(m => m.WallId == wallId && m.UserId != actorId)
+            .Where(m => !db.UserBlocks.Any(b => b.BlockerId == m.UserId && b.BlockedId == actorId))
             .Select(m => m.UserId)
             .ToListAsync();
     }
 
     /// <summary>
     /// The recipients of a setter-targeted event (comment/ascent/beta): the boulder's setters plus
-    /// its creator, excluding the actor — never the whole wall. Empty when the boulder is gone.
+    /// its creator, excluding the actor and anyone who blocked them — never the whole wall. Empty when the boulder is gone.
     /// Internal so the setter+creator resolution is unit-testable.
     /// </summary>
     internal static async Task<List<Guid>> BoulderTargetRecipientsAsync(Data.BlocwerkDbContext db, Guid boulderId, Guid actorId)
@@ -245,9 +248,10 @@ public sealed partial class PushNotificationService
             .Select(s => s.UserId)
             .ToListAsync();
 
+        var blockers = await db.UserBlocks.Where(b => b.BlockedId == actorId).Select(b => b.BlockerId).ToListAsync();
         return setterIds
             .Append(creatorId.Value)
-            .Where(id => id != actorId)
+            .Where(id => id != actorId && !blockers.Contains(id))
             .Distinct()
             .ToList();
     }

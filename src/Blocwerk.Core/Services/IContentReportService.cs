@@ -22,6 +22,13 @@ public interface IContentReportService
     /// <exception cref="KioskRestrictedException">A kiosk tablet; reporting needs the person's own account.</exception>
     Task<ContentReport> FileAsync(ContentReportRequest request, CancellationToken ct = default);
 
+    /// <summary>
+    /// Files the app admins' note that the signed-in person blocked <paramref name="blockedUserId"/>, on a wall they
+    /// share. Only app admins see it. Returns the person's open report on them instead of a second one, and null when
+    /// the two share no such wall. No daily limit: the block service calls it, not the person.
+    /// </summary>
+    Task<ContentReport?> FileBlockAsync(Guid blockedUserId, Guid wallId, CancellationToken ct = default);
+
     /// <summary>The reports for <paramref name="wallId"/>'s admins (or all, for an app admin when null), newest first.</summary>
     /// <exception cref="UnauthorizedAccessException">The caller is not an admin of the wall (or of the installation).</exception>
     Task<IReadOnlyList<ContentReportView>> ListAsync(Guid? wallId, bool openOnly, CancellationToken ct = default);
