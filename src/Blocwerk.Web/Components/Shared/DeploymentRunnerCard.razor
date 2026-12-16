@@ -35,11 +35,19 @@
 
     @if (message is not null)
     {
-        <div class="wall-kiosk-pair-ok" role="status">@message</div>
+        @if (failed)
+        {
+            <div class="error-msg" role="alert">@message</div>
+        }
+        else
+        {
+            <div class="wall-kiosk-pair-ok" role="status">@message</div>
+        }
     }
 
     <label class="checkbox-label">
-        <input type="checkbox" checked="@optedOut" disabled="@busy" @onchange="e => SetAsync(e.Value is true)" />
+        @* A new key after a failed save re-creates the box, so it shows the stored value again, not the click. *@
+        <input @key="renderKey" type="checkbox" checked="@optedOut" disabled="@busy" @onchange="e => SetAsync(e.Value is true)" />
         Never use this server's own runner for this wall
     </label>
 }
@@ -53,6 +61,8 @@
     private bool optedOut;
     private bool loaded;
     private bool busy;
+    private bool failed;
+    private int renderKey;
     private string? message;
 
     protected override async Task OnInitializedAsync()
@@ -61,8 +71,16 @@
         if (WallId is { } wallId)
         {
             // A wall the caller cannot read shows no switch rather than a wrong one.
-            optedOut = (await Cache.GetWallAsync(wallId))?.DeploymentRunnerOptOut ?? false;
-            loaded = true;
+            try
+            {
+                var wall = await Cache.GetWallAsync(wallId);
+                optedOut = wall?.DeploymentRunnerOptOut ?? false;
+                loaded = wall is not null;
+            }
+            catch (Exception)
+            {
+                loaded = false;
+            }
         }
     }
 
@@ -77,6 +95,7 @@
         }
 
         busy = true;
+        failed = false;
         message = null;
         try
         {
@@ -90,6 +109,8 @@
         {
             // Leave the box showing the state that actually holds, not the change that failed.
             optedOut = !optOut;
+            failed = true;
+            renderKey++;
             Logger.LogError(ex, "Could not change the deployment runner setting for wall {WallId}.", wallId);
             message = "Could not change this setting. Nothing was saved. Please try again.";
         }
