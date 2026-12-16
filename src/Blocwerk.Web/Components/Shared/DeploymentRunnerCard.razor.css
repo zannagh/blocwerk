@@ -1,0 +1,2 @@
+.deployment-runner-row { padding: 0.6rem 0; border-bottom: 1px solid var(--border-color, #333); display: flex; flex-direction: column; gap: 0.25rem; }
+.deployment-runner-row .gpu-runner-name { font-weight: 600; }

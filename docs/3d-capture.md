@@ -355,9 +355,37 @@ the upload and the hand-over to `splat-finish` all stream through files.
 | `Runners:MinFreeDiskMb` | `RUNNERS__MINFREEDISKMB` | 5120 | Free space the capture store keeps; uploads are refused or stopped below it. |
 | `Runners:MaxResultSplats` | `RUNNERS__MAXRESULTSPLATS` | 12000000 | Most splats an uploaded result may have. |
 | `Runners:MaxRunnersPerUser` | `RUNNERS__MAXRUNNERSPERUSER` | 10 | Active runner keys one user may own. |
+| `Runners:Deployment:Enabled` | `RUNNERS__DEPLOYMENT__ENABLED` | `false` | The deployment's own runner (below): `true`/`1`/`yes`/`on` or `false`/`0`/`no`/`off`; anything else keeps it off and logs a warning. |
+| `Runners:Deployment:Name` | `RUNNERS__DEPLOYMENT__NAME` | `Deployment 3D runner` | Its name in the runner lists (at most 100 characters). |
+| `Runners:Deployment:Key` | `RUNNERS__DEPLOYMENT__KEY` | | Its key, from a secret. Only its hash is kept. |
 
 The splat worker (`SPLATSERVICE__URL`) is still needed for the CPU steps; with `always` it no longer
 needs a GPU.
+
+### The deployment's own runner
+
+An operator can give the whole server one runner of its own, for every wall, without any wall admin setting it up:
+set `RUNNERS__DEPLOYMENT__ENABLED=true` and `RUNNERS__DEPLOYMENT__KEY` (from a secret), and start the runner client on the
+GPU machine with that key instead of a `bwr_…` key. The machine stays outside the server; nothing else is installed.
+
+- **The key.** At least as strong as the recognition instance key, and never shaped like a user's key (`bwr_…`); it must
+  differ from `RECOGNITION__INSTANCEKEY`. A refused key keeps the runner off and the log says why (never the key).
+  Changing the key re-keys the runner at the next start; turning it off revokes it at the next start, and a job it held
+  goes back to the queue at no cost.
+- **Order.** It always comes last. A photo-real view, texture, hold detection or other 3D job goes to it only while none
+  of the wall's own runners and none of the shared runners the wall approved could take the job now (online, not paused,
+  idle, able, within its download size, and not one that just failed the job). A scan goes to it as the installation's
+  fallback, a peer of a site admin's shared runner: only while no own runner of the wall that processes scans is online,
+  not paused and idle, and a create scan only if it advertises `process-scan-create`.
+- **Opt-out.** A wall admin can keep it away from one wall: the wall's **3D runners** card → *Never use this server's
+  own runner for this wall* (companion API: `deploymentRunnerOptOut` in `PATCH /api/v1/walls/{w}/settings`). Off by
+  default, so the runner serves every wall. Turning it on takes effect at the runner's next call: a job of that wall it
+  holds goes back to the queue.
+- **Waking.** The scan computer's wake (`RUNNERS__WAKE__*`) never counts the deployment runner as the scan computer: a
+  scan still wakes the computer unless the deployment runner serves its wall and can take it now (online, not paused,
+  `process-scan`); its calls and its jobs neither answer a wake nor keep a woken computer on.
+- **Where it shows.** On the runner overview and on every wall's 3D runners card, read-only (name and state); it cannot
+  be revoked, shared, approved or assigned there, and it does not count toward `RUNNERS__MAXRUNNERSPERUSER`.
 
 ### Runner overview
 

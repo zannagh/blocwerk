@@ -20,6 +20,7 @@ public class DeploymentRunnerScanTests
     [InlineData("online", false)]
     [InlineData("paused", true)]
     [InlineData("busy", true)]
+    [InlineData("recognizing", true)]
     [InlineData("offline", true)]
     [InlineData("none", true)]
     public async Task TheDeploymentRunner_IsTheFallback_BehindTheWallsOwnRunner(string own, bool takes)
@@ -94,6 +95,17 @@ public class DeploymentRunnerScanTests
         if (state == "paused")
         {
             await PauseAsync(f, own!);
+        }
+
+        if (state == "recognizing")
+        {
+            await using var db = f.Harness.CreateContext();
+            db.RecognitionJobs.Add(new RecognitionJob
+            {
+                Kind = "detect", WallId = f.Harness.WallId, InputSha256 = "00", Status = GpuJobStatus.Running,
+                ClaimedByRunnerId = own!.Id, CreatedAt = f.Clock.GetUtcNow(),
+            });
+            await db.SaveChangesAsync();
         }
 
         if (state == "busy")

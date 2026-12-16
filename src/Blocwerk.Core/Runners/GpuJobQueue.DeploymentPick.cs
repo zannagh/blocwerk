@@ -53,6 +53,11 @@ public sealed partial class GpuJobQueue
         var busy = (await db.GpuJobs.Where(j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && ids.Contains(j.ClaimedByRunnerId!.Value))
             .Select(j => j.ClaimedByRunnerId!.Value).ToListAsync(ct)).ToHashSet();
 
+        // A runner holds one job at a time, a recognition job included (RunnerClaimDispatcher).
+        busy.UnionWith(await db.RecognitionJobs
+            .Where(j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && ids.Contains(j.ClaimedByRunnerId!.Value))
+            .Select(j => j.ClaimedByRunnerId!.Value).ToListAsync(ct));
+
         bool Trains(GpuJob job, ServingRunner s) =>
             s.WallId == job.WallId && !GpuJobFailedRunners.Contains(job, s.Runner.Id)
             && Able(job, s.Runner.MaxQuality, s.Runner.Capabilities, s.Runner.TexturesMemoryMb, s.Runner.MemoryBudgetMb);

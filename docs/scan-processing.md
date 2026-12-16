@@ -27,6 +27,7 @@ when they advertise `process-scan` in their hello:
 | An installation runner: owned by a site admin AND shared with other walls by a site admin | Only as the fallback: when no own runner of the wall that processes scans is online, not paused and idle |
 | A runner shared by a user who is no site admin, even if the wall approved it | Never |
 | Another user's private runner | Never |
+| The deployment's own 3D runner (`RUNNERS__DEPLOYMENT__*`) | Only as the fallback, like an installation runner, and never for a wall whose admins opted out of it |
 | The deployment's recognition runner (`RECOGNITION__INSTANCEKEY`) | Never |
 
 The fallback is decided at each claim: an installation runner may claim a queued scan job only while no own runner of
@@ -46,7 +47,8 @@ told once.
 **Waking the scan computer (optional, off by default).** With `RUNNERS__WAKE__ENABLED=true` and `RUNNERS__WAKE__URL` set
 (token in `RUNNERS__WAKE__TOKEN`, from a secret; the URL must be https unless `RUNNERS__WAKE__ALLOWHTTP=true`, else waking
 stays off and the server logs why), a waiting scan job that no runner online may take, whose wall's own
-runners cannot take it either, and while no installation runner is online at all, makes the server post one wake for the installation (not per job) to that URL:
+runners cannot take it either, and while no installation runner is online at all (the deployment's own runner does not
+count: it keeps a scan from waking only when it serves the wall and can take the scan now), makes the server post one wake for the installation (not per job) to that URL:
 `{ "action": "wake", "instance", "requestId", "reason": "process-scan", "jobs" }` with a bearer token. A 2xx accepts it;
 a network error or 5xx is tried again after 30 s and 2 min (`RETRIES`, default 3 tries, `TIMEOUTSECONDS` 10 each); a
 4xx is not. Only an installation runner seen within the last 30 days is woken. The job's line says "Starting the scan

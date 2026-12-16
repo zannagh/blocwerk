@@ -59,7 +59,7 @@
     }
     else if (runners.Count == 0)
     {
-        <p class="apikey-empty">No 3D runner serves this wall. That is fine: create one below only if you have a machine with a GPU.</p>
+        <p class="apikey-empty">This wall has no 3D runner of its own and has approved no shared one. That is fine: create one below only if you have a machine with a GPU.</p>
     }
     else
     {
@@ -68,6 +68,8 @@
             <GpuRunnerRow @key="runner.Id" Runner="runner" WallId="WallId" Busy="busy" OnChanged="ReloadAsync" OnError="ShowError" />
         }
     }
+
+    <DeploymentRunnerCard WallId="WallId" />
 
     <p class="hint">
         Shared runners (offered by a site admin) are listed above too. One trains this wall's photo-real view only

@@ -15,9 +15,10 @@ public sealed partial class GpuJobQueue
     private readonly ConcurrentDictionary<Guid, long?> bundleLimits = new();
 
     /// <summary>
-    /// The scan computers' facts (<see cref="ScanComputers"/>; the deployment runner never stands in for one): when one that may take a waiting job of a waking kind last called (only such a call
-    /// answers a wake); how many queued jobs of any kind, recognition included, one of them may take; and whether any of
-    /// them holds a job. Scans go to them as the fallback; other jobs only on a wall they serve or that approved them. A job
+    /// The scan computers' facts (<see cref="ScanComputers"/>; the deployment runner never stands in for one): when one
+    /// that may take a waiting job of a waking kind last called (only such a call answers a wake); how many queued jobs of
+    /// any kind, recognition included, one of them may take; and whether any of them holds a job. Scans go to them as the
+    /// fallback; other jobs only on a wall they serve or that approved them. A job
     /// the pick would not give the runner (over its bundle limit, one it failed lately, a scan its wall's own runner takes)
     /// does not keep it on.
     /// </summary>

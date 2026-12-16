@@ -34,6 +34,7 @@ public class DeploymentRunnerPickTests
     [InlineData("own", "idle", false)]
     [InlineData("own", "paused", true)]
     [InlineData("own", "busy", true)]
+    [InlineData("own", "recognizing", true)]
     [InlineData("own", "failed", true)]
     [InlineData("shared", "idle", false)]
     [InlineData("shared", "paused", true)]
@@ -164,6 +165,18 @@ public class DeploymentRunnerPickTests
             case "busy":
                 var held = await f.AddJobAsync(f.Harness.WallId);
                 Assert.Equal(held.Id, (await f.Queue.TryClaimAsync(preferred, null, None))?.Id);
+                break;
+            case "recognizing":
+                await using (var db = f.Harness.CreateContext())
+                {
+                    db.RecognitionJobs.Add(new RecognitionJob
+                    {
+                        Kind = "detect", WallId = f.Harness.WallId, InputSha256 = "00", Status = GpuJobStatus.Running,
+                        ClaimedByRunnerId = preferred.Id, CreatedAt = f.Clock.GetUtcNow(),
+                    });
+                    await db.SaveChangesAsync();
+                }
+
                 break;
             case "failed":
                 var failed = await f.AddJobAsync(f.Harness.WallId);
