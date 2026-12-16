@@ -45,7 +45,8 @@ public sealed partial class GpuRunnerService
             if (approve && row is null)
             {
                 await Access.DemoWallGuard.EnsureNotDemoAsync(db, wallId, CancellationToken.None);
-                if (!await db.GpuRunners.AnyAsync(r => r.Id == runnerId && r.RevokedAt == null && r.SharedWithOtherWalls))
+                if (!await db.GpuRunners.AnyAsync(
+                        r => r.Id == runnerId && r.RevokedAt == null && r.Scope == RunnerScope.Owned && r.SharedWithOtherWalls))
                 {
                     throw new UserFacingException("That runner is not offered to other walls.");
                 }

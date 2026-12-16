@@ -32,7 +32,8 @@ internal static class RecognitionApiSupport
     /// <summary>Runs the start-up registration of the instance runner with <paramref name="options"/>; returns its row (or null).</summary>
     public static async Task<GpuRunner?> RegisterInstanceAsync(RecognitionFixture r, RecognitionQueueOptions options)
     {
-        await new InstanceRunnerRegistration(r.Harness.RootContextFactory, options, NullLogger<InstanceRunnerRegistration>.Instance)
+        await new InstanceRunnerRegistration(
+                r.Harness.RootContextFactory, options, r.Runners.Queue, NullLogger<InstanceRunnerRegistration>.Instance)
             .ApplyAsync(CancellationToken.None);
         await using var db = r.Harness.CreateContext();
         return await db.GpuRunners.AsNoTracking().SingleOrDefaultAsync(x => x.Scope == RunnerScope.Instance);

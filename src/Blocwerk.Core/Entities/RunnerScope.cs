@@ -14,4 +14,10 @@ public enum RunnerScope
     /// only, never shown in or shared through the runners UI.
     /// </summary>
     Instance = 1,
+
+    /// <summary>
+    /// The deployment's 3D runner: no owner, key from <c>RUNNERS__DEPLOYMENT__KEY</c>, all 3D kinds, managed by configuration
+    /// only (never revoked, shared or approved through the runners UI or API, not counted toward a user's runners).
+    /// </summary>
+    Deployment = 2,
 }

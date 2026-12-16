@@ -17,8 +17,16 @@ namespace Blocwerk.Core.Recognition;
 /// start). Without either (or with a refused one, <see cref="InstanceKeyPolicy"/>, logged as a warning) the row is revoked,
 /// so an old key stops working. Only the hash ever reaches the database or the log.
 /// </summary>
+/// <remarks>
+/// A key never names two runners. When the deployment runner holds the instance key, the instance runner (the older of the
+/// two) keeps it: the deployment runner is revoked, forgets the key and hands back its jobs. Any other runner holding it
+/// refuses the instance runner instead. Either way the app starts.
+/// </remarks>
 public sealed class InstanceRunnerRegistration(
-    RootDbContextFactory dbContextFactory, RecognitionQueueOptions options, ILogger<InstanceRunnerRegistration> logger) : IHostedService
+    RootDbContextFactory dbContextFactory,
+    RecognitionQueueOptions options,
+    GpuJobQueue queue,
+    ILogger<InstanceRunnerRegistration> logger) : IHostedService
 {
     /// <summary>The instance runner's name (it is never shown in the runners UI).</summary>
     public const string RunnerName = "Instance recognition runner";
@@ -31,15 +39,9 @@ public sealed class InstanceRunnerRegistration(
     public async Task ApplyAsync(CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
-        var row = await db.GpuRunners.FirstOrDefaultAsync(r => r.Scope == RunnerScope.Instance, ct);
-        if ((options.InstanceKeyHash ?? KeyFileHash()) is not { } hash)
+        if (InstanceKeySource.Hash(options, logger) is not { } hash)
         {
-            if (row is { RevokedAt: null })
-            {
-                row.RevokedAt = DateTimeOffset.UtcNow;
-                await db.SaveChangesAsync(ct);
-            }
-
+            await ConfiguredRunnerRow.RevokeAsync(db, RunnerScope.Instance, forgetKey: false, ct);
             if (options.InstanceKeyRefused is { } why)
             {
                 logger.LogWarning("RECOGNITION__INSTANCEKEY is refused ({Why}): no instance recognition runner", why);
@@ -52,42 +54,43 @@ public sealed class InstanceRunnerRegistration(
             return;
         }
 
-        if (row is null)
+        if (await HeldByAnotherRunnerAsync(db, hash, ct))
         {
-            row = new GpuRunner { Name = RunnerName, Scope = RunnerScope.Instance, KeyHash = hash, KeyPrefix = "instance" };
-            db.GpuRunners.Add(row);
+            await ConfiguredRunnerRow.RevokeAsync(db, RunnerScope.Instance, forgetKey: false, ct);
+            return;
         }
 
-        row.KeyHash = hash;
-        row.RevokedAt = null;
-        await db.SaveChangesAsync(ct);
+        var row = await ConfiguredRunnerRow.KeyAsync(db, RunnerScope.Instance, RunnerName, "instance", hash, ct);
         logger.LogInformation("Instance recognition runner {RunnerId} is ready for its key", row.Id);
     }
 
-    /// <summary>The hash of the key file's key (generated when missing) when no key is configured or refused, else null.</summary>
-    private string? KeyFileHash()
+    /// <summary>
+    /// Whether a runner other than the instance runner keeps <paramref name="hash"/>. The deployment runner never does: it is
+    /// revoked here and lets go of the key.
+    /// </summary>
+    private async Task<bool> HeldByAnotherRunnerAsync(BlocwerkDbContext db, string hash, CancellationToken ct)
     {
-        if (options.InstanceKeyRefused is not null || options.InstanceKeyFile is not { } path)
+        var holder = await db.GpuRunners.AsNoTracking()
+            .Where(r => r.KeyHash == hash && r.Scope != RunnerScope.Instance)
+            .Select(r => new { r.Id, r.Scope })
+            .FirstOrDefaultAsync(ct);
+        if (holder is null)
         {
-            return null;
+            return false;
         }
 
-        try
+        if (holder.Scope == RunnerScope.Deployment)
         {
-            var key = InstanceKeyFile.ReadOrCreate(path, options.InstanceKeyFileOwner);
-            if (InstanceKeyPolicy.Refusal(key) is { } why)
-            {
-                logger.LogWarning("The instance key in {Path} is refused ({Why}): no instance recognition runner", path, why);
-                return null;
-            }
+            await ConfiguredRunnerRow.RevokeAsync(db, RunnerScope.Deployment, forgetKey: true, ct);
+            await queue.ReleaseRunnerAsync(holder.Id, ct);
+            logger.LogWarning(
+                "RUNNERS__DEPLOYMENT__KEY is the instance runner's key: deployment 3D runner {RunnerId} is revoked; "
+                + "give it a key of its own",
+                holder.Id);
+            return false;
+        }
 
-            logger.LogInformation("Instance recognition key read from {Path}", path);
-            return GpuRunnerTokens.Hash(key);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            logger.LogWarning("Cannot read or write the instance key file {Path} ({Message}): no instance recognition runner", path, ex.Message);
-            return null;
-        }
+        logger.LogWarning("The instance key is runner {RunnerId}'s key: no instance recognition runner", holder.Id);
+        return true;
     }
 }

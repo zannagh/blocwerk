@@ -19,14 +19,14 @@ public sealed partial class GpuJobQueue
 {
     /// <summary>
     /// Runners that may act at all: not revoked, and the owner is a live account (not deleted/anonymised, not the
-    /// Ghost, not locked out, not suspended); the instance runner has no owner. Runner tokens do not pass the API key
+    /// Ghost, not locked out, not suspended); the instance and deployment runners have no owner. Runner tokens do not pass the API key
     /// handler, so this is where a suspension reaches them.
     /// </summary>
     internal IQueryable<GpuRunner> ActiveRunners(BlocwerkDbContext db)
     {
         var now = Now;
         return db.GpuRunners.Where(r => r.RevokedAt == null
-            && (r.Scope == RunnerScope.Instance
+            && (r.Scope != RunnerScope.Owned
                 || (r.OwnerUserId != GhostUser.Id
                     && db.Users.IgnoreQueryFilters().Any(u => u.Id == r.OwnerUserId && u.DeletedAt == null && u.SuspendedAt == null
                                                                && (u.LockoutUntil == null || u.LockoutUntil <= now)))));
