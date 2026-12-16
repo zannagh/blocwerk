@@ -361,6 +361,7 @@ public static class CoreServices
         using var scope = app.Services.CreateScope();
         var env = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<BlocwerkDbContext>>();
+        Moderation.ProhibitedWordList.Current.WarnUnmatchable(logger);
 
         try
         {

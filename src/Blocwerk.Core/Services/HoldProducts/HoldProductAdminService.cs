@@ -4,6 +4,7 @@
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Moderation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -51,10 +52,11 @@ public sealed partial class HoldProductAdminService(
 
     public async Task RenameManufacturerAsync(Guid manufacturerId, string name)
     {
-        var checkedName = HoldProductNames.Checked(name, HoldManufacturer.NameMaxLength, "manufacturer");
+        var checkedName = HoldProductNames.Checked(name, HoldManufacturer.NameMaxLength, "manufacturer", checkWords: false);
         await using var db = await AdminContextAsync();
         var row = await db.HoldManufacturers.SingleOrDefaultAsync(m => m.Id == manufacturerId && m.MergedIntoId == null)
             ?? throw new UserFacingException("That manufacturer no longer exists.");
+        ProhibitedWordList.EnsureAllowedChange(checkedName, row.Name);
         var key = HoldMatchKey.Of(checkedName);
         if (await db.HoldManufacturers.AnyAsync(m => m.Id != row.Id && m.MergedIntoId == null && m.MatchKey == key))
         {

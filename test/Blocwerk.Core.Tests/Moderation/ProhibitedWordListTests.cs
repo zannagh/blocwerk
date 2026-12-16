@@ -17,6 +17,8 @@ public sealed class ProhibitedWordListTests
     [Theory]
     [InlineData("Nice crimp, the dicke Leiste is a jug!")]
     [InlineData("Spicy heel hook in Scunthorpe")]
+    [InlineData("Crimp porn: jam the chink, then a fag at the car")]
+    [InlineData("Route von Adolf Fick, Hütten huren")]
     [InlineData("")]
     [InlineData(null)]
     public void ClimbingText_AndWordsThatOnlyContainARefusedOne_AreAllowed(string? text) =>
@@ -26,6 +28,10 @@ public sealed class ProhibitedWordListTests
     [InlineData("You WHORE!")]
     [InlineData("so,ein.Wichser")]
     [InlineData("hurensöhne alle")]
+    [InlineData("ｗｈｏｒｅ")]
+    [InlineData("wh\u200Bore")]
+    [InlineData("wh\u00ADore and more")]
+    [InlineData("\U0001D430\U0001D421\U0001D428\U0001D42B\U0001D41E")]
     public void ARefusedWord_IsFoundAsAWholeWord_IgnoringCaseAndPunctuation(string text) =>
         Assert.False(ProhibitedWordList.Current.Allows(text));
 
@@ -38,6 +44,16 @@ public sealed class ProhibitedWordListTests
         Assert.False(list.Allows("pure CHOSS up there"));
         Assert.False(list.Allows(Refused));
         Assert.True(ProhibitedWordList.Current.Allows("pure choss up there"));
+    }
+
+    [Fact]
+    public void TheOperatorsEntries_ThatAreNoSingleWord_AreNamedAsUnmatchable()
+    {
+        var list = new ProhibitedWordList("choss, bad beta, sand-bagger,ｃｈｏｓｓｙ");
+
+        Assert.Equal(["bad beta", "sand-bagger"], list.Unmatchable);
+        Assert.False(list.Allows("so chossy"));
+        Assert.Empty(new ProhibitedWordList(null).Unmatchable);
     }
 
     [Fact]

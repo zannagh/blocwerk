@@ -339,7 +339,8 @@ public partial class WallService : IWallService
                 throw new InvalidOperationException("Wall not found");
             }
 
-            ProhibitedWordList.EnsureAllowed(name, description);
+            ProhibitedWordList.EnsureAllowedChange(name, wall.Name);
+            ProhibitedWordList.EnsureAllowedChange(description, wall.Description);
             wall.Name = name;
             wall.Description = description;
             if (angle.HasValue)

@@ -139,6 +139,32 @@ public sealed class MeProfileControllerTests
         Assert.Equal("Crimp Queen \U0001F9D7\u200D\u2640\uFE0F", profile.Name);
     }
 
+    /// <summary>A name stored before the word filter is not refused when the app sends it back unchanged.</summary>
+    [Fact]
+    public async Task Patch_KeepsAStoredNameWithARefusedWord_ButRefusesANewOne_AndChangesNothing()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        await using (var seed = h.CreateContext())
+        {
+            (await seed.Users.SingleAsync(u => u.Id == h.Owner.Id)).CustomDisplayName = "Slut Crusher";
+            await seed.SaveChangesAsync();
+        }
+
+        var kept = Body(await Controller(h, h.Owner).Patch(Json(
+            """{ "displayName": " Slut Crusher ", "notifications": { "BoulderAdded": false } }""")));
+        Assert.Equal("Slut Crusher", kept.CustomDisplayName);
+        Assert.False(kept.Notifications["BoulderAdded"]);
+
+        var refused = await Controller(h, h.Owner).Patch(Json(
+            """{ "displayName": "Whore Crusher", "notifications": { "BoulderAdded": true } }"""));
+        Assert.IsType<BadRequestObjectResult>(refused);
+        await using var db = h.CreateContext();
+        var stored = await db.Users.SingleAsync(u => u.Id == h.Owner.Id);
+        Assert.Equal("Slut Crusher", stored.CustomDisplayName);
+        Assert.Equal(NotificationType.BoulderAdded, stored.DisabledNotifications);
+    }
+
     internal static CurrentUserService RealCurrentUser(WallTestHarness h, User user)
     {
         var claims = new List<Claim>

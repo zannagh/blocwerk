@@ -75,7 +75,8 @@ public partial class WallService
 
     private static void ApplySettings(Wall wall, WallSettingsUpdate update, Guid userId)
     {
-        ProhibitedWordList.EnsureAllowed(update.Name, update.Description);
+        ProhibitedWordList.EnsureAllowedChange(update.Name, wall.Name);
+        ProhibitedWordList.EnsureAllowedChange(update.Description, wall.Description);
         if (update.Name is { } name)
         {
             wall.Name = name;

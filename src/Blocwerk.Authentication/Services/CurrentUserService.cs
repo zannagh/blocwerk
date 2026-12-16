@@ -152,7 +152,7 @@ public partial class CurrentUserService : ICurrentUserService
             throw new ArgumentException(DisplayNameRules.InvisibleCharacterMessage, nameof(name));
         }
 
-        ProhibitedWordList.EnsureAllowed(name);
+        ProhibitedWordList.EnsureAllowedChange(name, user.CustomDisplayName);
         var trimmed = name?.Trim();
         if (string.IsNullOrEmpty(trimmed))
         {
