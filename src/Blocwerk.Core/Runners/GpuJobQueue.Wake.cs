@@ -26,13 +26,19 @@ public sealed partial class GpuJobQueue
     /// </summary>
     private async Task<string?> WakeStageAsync(BlocwerkDbContext db, GpuJob job, CancellationToken ct)
     {
-        if (waker is null || !waker.Wakes(job.Kind) || await InstallationOnlineAsync(db, ct)
-            || !await InstallationSeenAsync(db, c => RunnerCapabilities.AllowsJob(c, job), ct))
+        if (waker is null || !waker.Wakes(job.Kind))
         {
             return null;
         }
 
+        // A wake in flight keeps its line (and keeps the ordinary push away) whoever else calls meanwhile.
         var status = await waker.StatusAsync(ct);
+        if (status.Phase != RunnerWakePhase.Waking
+            && (await InstallationOnlineAsync(db, ct) || !await InstallationSeenAsync(db, c => RunnerCapabilities.AllowsJob(c, job), ct)))
+        {
+            return null;
+        }
+
         if (status.Phase == RunnerWakePhase.Ready)
         {
             var kinds = WakingKinds;
