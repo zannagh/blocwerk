@@ -95,8 +95,11 @@ public sealed partial class ContentReportService(
             return existing;
         }
 
+        // Blocks file their own reports; they are no reports the person wrote, so they never use up the limit.
         var since = DateTimeOffset.UtcNow.AddDays(-1);
-        return await db.ContentReports.CountAsync(r => r.ReporterId == reporterId && r.CreatedAt > since, ct) >= DailyLimit
+        var filed = await db.ContentReports.CountAsync(
+            r => r.ReporterId == reporterId && r.Reason != ReportReason.Blocked && r.CreatedAt > since, ct);
+        return filed >= DailyLimit
             ? throw new ContentReportLimitException()
             : null;
     }
