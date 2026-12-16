@@ -92,7 +92,7 @@ public sealed class DemoWallClosureTests
     {
         using var h = new WallTestHarness();
         using var f = await RunnerFixture.CreateAsync(h);
-        var service = new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, NullLogger<GpuRunnerService>.Instance);
+        var service = new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, f.NewRecognitionQueue(), NullLogger<GpuRunnerService>.Instance);
         var created = await service.CreateAsync(h.WallId, "gpu");
         await using (var db = h.CreateContext())
         {
@@ -124,7 +124,7 @@ public sealed class DemoWallClosureTests
             await db.SaveChangesAsync();
         }
 
-        var service = new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, NullLogger<GpuRunnerService>.Instance);
+        var service = new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, f.NewRecognitionQueue(), NullLogger<GpuRunnerService>.Instance);
         await service.CreateAsync(h.WallId, "gpu");
 
         await using var check = h.CreateContext();

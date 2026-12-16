@@ -85,7 +85,7 @@ public sealed class UserSuspensionTests
             await seed.SaveChangesAsync();
         }
 
-        var created = await new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, NullLogger<GpuRunnerService>.Instance)
+        var created = await new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, f.NewRecognitionQueue(), NullLogger<GpuRunnerService>.Instance)
             .CreateAsync(h.WallId, "gpu");
         var runner = (await f.Queue.AuthenticateAsync(created.Key, CancellationToken.None))!;
         var job = await f.AddJobAsync(h.WallId);

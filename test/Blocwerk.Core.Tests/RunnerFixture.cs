@@ -33,6 +33,11 @@ internal sealed class RunnerFixture : IDisposable
 
     public WallTestHarness Harness { get; }
 
+    /// <summary>A recognition queue over this fixture's store, clock and runner queue.</summary>
+    public Recognition.RecognitionQueue NewRecognitionQueue() => new(
+        Harness.RootContextFactory, Files, new Recognition.RecognitionQueueOptions(), Queue, new GpuJobSignal(),
+        new Recognition.RecognitionWaiters(), NullLogger<Recognition.RecognitionQueue>.Instance, Clock);
+
     /// <summary>Gets the push notifications the queue sends (a substitute).</summary>
     public Services.IPushNotificationService Push { get; } = NSubstitute.Substitute.For<Services.IPushNotificationService>();
 

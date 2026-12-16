@@ -26,7 +26,7 @@ public sealed class RecognitionReleaseTests
         Assert.Equal(1, (await f.RowAsync(job.Id)).Attempts);
 
         var service = new GpuRunnerService(
-            h.DbContextFactory, h.CurrentUser, f.Runners.Queue, NullLogger<GpuRunnerService>.Instance, recognition: f.Queue);
+            h.DbContextFactory, h.CurrentUser, f.Runners.Queue, f.Queue, NullLogger<GpuRunnerService>.Instance);
         await service.RevokeAsync(pod.Id);
 
         var row = await f.RowAsync(job.Id);

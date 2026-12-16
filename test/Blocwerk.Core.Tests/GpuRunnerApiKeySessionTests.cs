@@ -60,7 +60,7 @@ public class GpuRunnerApiKeySessionTests
         using var h = new WallTestHarness();
         using var f = await RunnerFixture.CreateAsync(h);
         Assert.True(Service(h, f, keySession: false).CanChangeRunners);
-        Assert.True(new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, NullLogger<GpuRunnerService>.Instance).CanChangeRunners);
+        Assert.True(new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, f.NewRecognitionQueue(), NullLogger<GpuRunnerService>.Instance).CanChangeRunners);
         await Service(h, f, keySession: false).CreateAsync(h.WallId, "fine");
     }
 

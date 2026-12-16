@@ -23,10 +23,10 @@ public sealed partial class GpuRunnerService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     ICurrentUserService currentUserService,
     GpuJobQueue queue,
+    RecognitionQueue recognition,
     ILogger<GpuRunnerService> logger,
     IKioskContext? kioskContext = null,
-    IApiKeySessionContext? apiKeySession = null,
-    RecognitionQueue? recognition = null) : IGpuRunnerService
+    IApiKeySessionContext? apiKeySession = null) : IGpuRunnerService
 {
     private const string AdminAction = "Managing 3D runners";
 
@@ -84,10 +84,7 @@ public sealed partial class GpuRunnerService(
         }
 
         await queue.ReleaseRunnerAsync(runnerId, CancellationToken.None);
-        if (recognition is not null)
-        {
-            await recognition.ReleaseRunnerAsync(runnerId, CancellationToken.None);
-        }
+        await recognition.ReleaseRunnerAsync(runnerId, CancellationToken.None);
     }
 
     public async Task<IReadOnlyList<GpuRunnerWallChoice>> GetWallChoicesAsync(Guid runnerId)

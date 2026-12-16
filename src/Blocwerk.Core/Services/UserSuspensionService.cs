@@ -19,7 +19,7 @@ public sealed class UserSuspensionService(
     ICurrentUserService currentUser,
     ILogger<UserSuspensionService> logger,
     GpuJobQueue queue,
-    RecognitionQueue? recognition = null) : IUserSuspensionService
+    RecognitionQueue recognition) : IUserSuspensionService
 {
     /// <summary>The refusal of suspending one's own account.</summary>
     public const string SelfMessage = "You can't suspend your own account.";
@@ -53,10 +53,7 @@ public sealed class UserSuspensionService(
 
         // Their runners stopped counting as active, so jobs they had claimed would wait out the lease: requeue them now.
         await queue.ReleaseOwnerRunnersAsync(userId, ct);
-        if (recognition is not null)
-        {
-            await recognition.ReleaseOwnerRunnersAsync(userId, ct);
-        }
+        await recognition.ReleaseOwnerRunnersAsync(userId, ct);
     }
 
     /// <inheritdoc />

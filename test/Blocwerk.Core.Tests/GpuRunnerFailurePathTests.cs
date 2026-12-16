@@ -160,7 +160,7 @@ public class GpuRunnerFailurePathTests
         await f.Queue.TryClaimAsync(shared, null, CancellationToken.None);
         await f.Queue.TryClaimAsync(mine, null, CancellationToken.None);
 
-        var service = new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, NullLogger<GpuRunnerService>.Instance, null);
+        var service = new GpuRunnerService(h.DbContextFactory, h.CurrentUser, f.Queue, f.NewRecognitionQueue(), NullLogger<GpuRunnerService>.Instance, null);
         var runners = await service.ListForWallAsync(h.WallId);
 
         Assert.Equal(GpuRunnerCurrentJob.Busy, runners.Single(r => r.Id == shared.Id).CurrentJob);
