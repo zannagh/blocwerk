@@ -21,6 +21,11 @@ public static class FeedBlocks
         FeedKinds.ActivityAdded, FeedKinds.ActivityRemoved, FeedKinds.CommentAdded, FeedKinds.VideoAdded,
     };
 
+    /// <summary>False for a personal row of someone <paramref name="viewer"/> blocked.</summary>
+    public static bool Allows(FeedViewer viewer, WallChange row, FeedHydrated hydrated) =>
+        !Personal.Contains(row.Kind) || viewer.UserId is not { } user || row.ActorUserId is not { } person
+        || !hydrated.Blocks.Contains((user, person));
+
     /// <summary>The blocks of the people of <paramref name="rows"/>, as (blocker, blocked) pairs.</summary>
     internal static async Task<IReadOnlySet<(Guid Blocker, Guid Blocked)>> LoadAsync(
         BlocwerkDbContext db, IReadOnlyList<WallChange> rows, CancellationToken ct)
@@ -38,9 +43,4 @@ public static class FeedBlocks
             .ToListAsync(ct);
         return blocks.Select(b => (b.BlockerId, b.BlockedId)).ToHashSet();
     }
-
-    /// <summary>False for a personal row of someone <paramref name="viewer"/> blocked.</summary>
-    public static bool Allows(FeedViewer viewer, WallChange row, FeedHydrated hydrated) =>
-        !Personal.Contains(row.Kind) || viewer.UserId is not { } user || row.ActorUserId is not { } person
-        || !hydrated.Blocks.Contains((user, person));
 }
