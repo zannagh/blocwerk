@@ -97,14 +97,14 @@ public partial class WallPhotoEditor
 
         if (PullHold is { } aimed)
         {
-            builder.OpenElement(5, "circle");
-            builder.AddAttribute(6, "cx", F(aimed.X * 100));
-            builder.AddAttribute(7, "cy", F(aimed.Y * 100));
-            builder.AddAttribute(8, "r", F((aimed.Radius * 100) + 0.8));
-            builder.AddAttribute(9, "fill", "none");
-            builder.AddAttribute(10, "stroke", "#ffd700");
-            builder.AddAttribute(11, "stroke-width", F(0.3 * HandleScale));
-            builder.AddAttribute(12, "style", "pointer-events: none");
+            builder.OpenElement(18, "circle");
+            builder.AddAttribute(19, "cx", F(aimed.X * 100));
+            builder.AddAttribute(20, "cy", F(aimed.Y * 100));
+            builder.AddAttribute(21, "r", F((aimed.Radius * 100) + 0.8));
+            builder.AddAttribute(22, "fill", "none");
+            builder.AddAttribute(23, "stroke", "#ffd700");
+            builder.AddAttribute(24, "stroke-width", F(0.3 * HandleScale));
+            builder.AddAttribute(25, "style", "pointer-events: none");
             builder.CloseElement();
         }
     };
@@ -158,8 +158,9 @@ public partial class WallPhotoEditor
     }
 
     /// <summary>
-    /// The end of a drag from a hold's centre dot, which ran in the browser (wall-pull-drag.js): chooses that hold and
-    /// points it from its centre toward where the pointer was let go.
+    /// The end of a drag from a hold's centre dot, which ran in the browser (wall-pull-drag.js): points that hold from its
+    /// centre toward where the pointer was let go. A drag is a gesture of its own and leaves the chosen hold as it was, so
+    /// the next tap on another hold chooses that hold rather than re-aiming the dragged one.
     /// </summary>
     /// <param name="holdId">The hold, as rendered in <c>data-pull-dot</c>.</param>
     /// <param name="dx">From the centre to the release point, across the photo (0..1).</param>
@@ -174,7 +175,6 @@ public partial class WallPhotoEditor
             return false;
         }
 
-        pullHoldId = hold.Id;
         var written = WritePull(hold, dx, dy);
         await InvokeAsync(StateHasChanged);
         return written;
