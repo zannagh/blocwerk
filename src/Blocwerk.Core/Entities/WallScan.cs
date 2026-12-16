@@ -52,4 +52,10 @@ public class WallScan
     public string? PointCloudPath { get; set; }
 
     public long? PointCloudBytes { get; set; }
+
+    /// <summary>
+    /// The placement report of the result last imported for this scan (<c>result.json</c>'s <c>placement</c> block as
+    /// <see cref="Capture.Scan.Processing.ScanPlacementReport"/> JSON); null when that result carried none (older runners).
+    /// </summary>
+    public string? PlacementJson { get; set; }
 }

@@ -1,2 +1,6 @@
 /* The scan's state is the way into its review: it must read as a link, not as bold text. */
 .wall-scan-review { color: var(--accent); text-decoration: underline; }
+
+/* The scan's placement report sits under its row; its tips are a short list. */
+.wall-scan-placement { margin: 0 0 0.5rem 1rem; }
+.wall-scan-tips { margin: 0.25rem 0 0 1rem; padding-left: 1rem; }

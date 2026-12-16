@@ -25,6 +25,7 @@ public partial class BlocwerkDbContext
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity.Property(s => s.ManifestJson).HasColumnType("text");
+            entity.Property(s => s.PlacementJson).HasColumnType("text");
         });
     }
 }

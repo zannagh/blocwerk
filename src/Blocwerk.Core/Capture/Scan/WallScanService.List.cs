@@ -16,7 +16,7 @@ public sealed partial class WallScanService
         {
             var rows = await db.WallScans.AsNoTracking()
                 .Where(s => s.Capture.WallId == wallId && s.Capture.GeometryMode == WallCaptureGeometryMode.Device)
-                .Select(s => new { s.CaptureId, s.Capture.CreatedAt, s.ReceivedAt, s.Capture.Stage, s.Capture.Status, s.DeviceModel, s.TotalBytes, s.Synthetic })
+                .Select(s => new { s.CaptureId, s.Capture.CreatedAt, s.ReceivedAt, s.Capture.Stage, s.Capture.Status, s.DeviceModel, s.TotalBytes, s.Synthetic, s.PlacementJson })
                 .ToListAsync(ct);
 
             // A dry run deletes nothing, so the wall's admins are given no date.
@@ -32,7 +32,8 @@ public sealed partial class WallScanService
                     planned.GetValueOrDefault(r.CaptureId)?.DeletesAt,
                     planned.GetValueOrDefault(r.CaptureId)?.RemovesScan ?? false,
                     storage.HasFolder ? ScanRawFiles.RemovedAt(storage, r.CaptureId) : null,
-                    storage.HasFolder && ScanRawFiles.RemovingSince(storage, r.CaptureId) is not null))
+                    storage.HasFolder && ScanRawFiles.RemovingSince(storage, r.CaptureId) is not null,
+                    Processing.ScanPlacementReport.FromStored(r.PlacementJson)))
                 .ToList();
         }
     }

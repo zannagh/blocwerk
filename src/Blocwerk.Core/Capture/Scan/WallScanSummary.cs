@@ -16,6 +16,10 @@ namespace Blocwerk.Core.Capture.Scan;
 /// <param name="RawRemovedAt">When retention removed its raw files.</param>
 /// <param name="RawRemoving">Retention began removing them and has not finished.</param>
 /// <param name="Status">Where the scan is (uploading, received, processing, imported, failed: <see cref="ScanStates"/>).</param>
+/// <param name="Placement">
+/// How its last imported result was placed and how good that is (grade, accuracy, warnings, tips, size against the stored
+/// model); null before an import, or when the runner gave none.
+/// </param>
 public sealed record WallScanSummary(
     Guid ScanId,
     DateTimeOffset CreatedAt,
@@ -28,4 +32,5 @@ public sealed record WallScanSummary(
     DateTimeOffset? DeletesAt = null,
     bool DeletesScan = false,
     DateTimeOffset? RawRemovedAt = null,
-    bool RawRemoving = false);
+    bool RawRemoving = false,
+    Processing.ScanPlacementReport? Placement = null);

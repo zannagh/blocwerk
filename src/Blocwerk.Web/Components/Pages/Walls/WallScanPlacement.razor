@@ -1,0 +1,32 @@
+@* A scan's placement report under its row in the wall's scan list: grade and accuracy, warnings, tips for a better scan,
+   and the size against the stored model. Information only. *@
+@using Blocwerk.Core.Capture.Scan.Processing
+
+<div class="field-hint wall-scan-placement" role="note" data-grade="@Report.Grade">
+    <span>@ScanPlacementWords.Summary(Report)</span>
+    @if (ScanPlacementWords.WarningLine(Report) is { } warnings)
+    {
+        <span> @warnings</span>
+    }
+    @if (ScanPlacementWords.SizeLine(Report) is { } size)
+    {
+        @* TODO(keep/adjust geometry): the size is shown, never applied. Offering "Use the scan's measurements" or "Replace the
+           wall's shape with this scan" waits for the server's camera maths to handle a scale other than 1. *@
+        <span class="wall-scan-size"> @size</span>
+    }
+    @if (ScanPlacementWords.TipLines(Report) is { Count: > 0 } tips)
+    {
+        <span> For a better scan next time:</span>
+        <ul class="wall-scan-tips">
+            @foreach (var tip in tips)
+            {
+                <li>@tip</li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public ScanPlacementReport Report { get; set; } = null!;
+}
