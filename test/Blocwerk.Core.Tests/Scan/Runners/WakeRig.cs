@@ -22,7 +22,7 @@ internal sealed class WakeRig : IDisposable
 
     public static RunnerWakeOptions DefaultOptions { get; } = new()
     {
-        Enabled = true, Url = new Uri("http://wake.test/hook"), Token = "test-token", Timeout = TimeSpan.FromMilliseconds(200),
+        Enabled = true, Url = new Uri("https://wake.test/hook"), Token = "test-token", Timeout = TimeSpan.FromMilliseconds(200),
     };
 
     public WallTestHarness Harness { get; }
@@ -44,12 +44,19 @@ internal sealed class WakeRig : IDisposable
         var fixture = await RunnerFixture.CreateAsync(harness, waker: clock =>
         {
             var o = options ?? DefaultOptions;
-            var http = new RunnerWakeHook(new HttpClient(hook), o, "https://blocwerk.test", NullLogger<RunnerWakeHook>.Instance);
-            waker = new HttpRunnerWaker(harness.RootContextFactory, o, http, NullLogger<HttpRunnerWaker>.Instance, clock);
+            waker = NewWaker(harness, o, hook, clock);
             return waker;
         });
         return new WakeRig(harness, fixture, waker!, hook);
     }
+
+    /// <summary>A waker over <paramref name="harness"/>'s database calling <paramref name="hook"/> (also: one after a restart).</summary>
+    public static HttpRunnerWaker NewWaker(WallTestHarness harness, RunnerWakeOptions options, FakeWakeHookHandler hook, TimeProvider clock) => new(
+        harness.RootContextFactory,
+        options,
+        new RunnerWakeHook(new FakeHttpClientFactory(hook), options, "https://blocwerk.test", NullLogger<RunnerWakeHook>.Instance),
+        NullLogger<HttpRunnerWaker>.Instance,
+        clock);
 
     /// <summary>The installation's scan computer, last seen <paramref name="ago"/> before now (offline unless that is under a minute).</summary>
     public async Task<GpuRunner> AddInstallationRunnerAsync(TimeSpan ago)
@@ -73,6 +80,17 @@ internal sealed class WakeRig : IDisposable
     }
 
     public Task SweepAsync() => SweepAfterAsync(TimeSpan.Zero);
+
+    /// <summary>Sweeps every 15 s for <paramref name="span"/>, <paramref name="runner"/> (default: the installation's) calling each time.</summary>
+    public async Task StaysOnlineAsync(TimeSpan span, GpuRunner? runner = null)
+    {
+        for (var at = TimeSpan.Zero; at < span; at += TimeSpan.FromSeconds(15))
+        {
+            Fixture.Clock.Advance(TimeSpan.FromSeconds(15));
+            await Fixture.MarkOnlineAsync(runner ?? Runner!, Fixture.Clock.GetUtcNow());
+            await Fixture.Queue.SweepAsync(CancellationToken.None);
+        }
+    }
 
     /// <summary>The job's waiting line now.</summary>
     public async Task<string?> StageAsync(GpuJob job)

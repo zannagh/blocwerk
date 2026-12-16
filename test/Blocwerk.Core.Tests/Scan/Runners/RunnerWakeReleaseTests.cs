@@ -5,7 +5,6 @@ using System.Net;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Runners;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests.Scan.Runners;
 
@@ -25,20 +24,20 @@ public class RunnerWakeReleaseTests
         var runner = await rig.AddInstallationRunnerAsync(TimeSpan.FromDays(2));
         var job = await ScanJobSeed.AddAsync(rig.Fixture, rig.Harness.WallId);
         await rig.SweepAsync();
-        await StaysOnlineAsync(rig, TimeSpan.FromMinutes(2));
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(2));
 
         await rig.SetJobAsync(job, GpuJobStatus.Running, runner);
-        await StaysOnlineAsync(rig, TimeSpan.FromMinutes(15));
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(15));
         Assert.Empty(rig.Hook.Of("release"));
 
         await rig.SetJobAsync(job, GpuJobStatus.Succeeded);
-        await StaysOnlineAsync(rig, TimeSpan.FromMinutes(9));
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(9));
         Assert.Empty(rig.Hook.Of("release"));
-        await StaysOnlineAsync(rig, TimeSpan.FromMinutes(2));
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(2));
 
         var release = Assert.Single(rig.Hook.Of("release"));
         Assert.Equal((string?)rig.Hook.Of("wake")[0]["requestId"], (string?)release["requestId"]);
-        await StaysOnlineAsync(rig, TimeSpan.FromMinutes(30));
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(30));
         Assert.Equal(2, rig.Hook.Calls.Count);
     }
 
@@ -49,13 +48,11 @@ public class RunnerWakeReleaseTests
         await rig.AddInstallationRunnerAsync(TimeSpan.FromDays(2));
         var job = await ScanJobSeed.AddAsync(rig.Fixture, rig.Harness.WallId);
         await rig.SweepAsync();
-        await StaysOnlineAsync(rig, TimeSpan.FromMinutes(1));
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(1));
         await rig.SetJobAsync(job, GpuJobStatus.Succeeded);
 
         // A new server process: only the stored row knows the wake.
-        var hook = new RunnerWakeHook(new HttpClient(rig.Hook), WakeRig.DefaultOptions, "https://blocwerk.test", NullLogger<RunnerWakeHook>.Instance);
-        var restarted = new HttpRunnerWaker(
-            rig.Harness.RootContextFactory, WakeRig.DefaultOptions, hook, NullLogger<HttpRunnerWaker>.Instance, rig.Fixture.Clock);
+        var restarted = WakeRig.NewWaker(rig.Harness, WakeRig.DefaultOptions, rig.Hook, rig.Fixture.Clock);
         var idle = new RunnerWakeFacts(rig.Fixture.Clock.GetUtcNow(), 0, false);
         await restarted.SweepAsync(idle, None);
         rig.Fixture.Clock.Advance(TimeSpan.FromMinutes(10));
@@ -72,7 +69,7 @@ public class RunnerWakeReleaseTests
         var job = await ScanJobSeed.AddAsync(rig.Fixture, rig.Harness.WallId);
         await rig.SetJobAsync(job, GpuJobStatus.Succeeded, runner);
 
-        await StaysOnlineAsync(rig, TimeSpan.FromMinutes(30));
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(30));
 
         Assert.Empty(rig.Hook.Calls);
     }
@@ -84,11 +81,11 @@ public class RunnerWakeReleaseTests
         var runner = await rig.AddInstallationRunnerAsync(TimeSpan.Zero);
         await PauseAsync(rig, runner, true);
         var job = await ScanJobSeed.AddAsync(rig.Fixture, rig.Harness.WallId);
-        await StaysOnlineAsync(rig, TimeSpan.FromMinutes(5));
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(5));
 
         await PauseAsync(rig, runner, false);
         await rig.SetJobAsync(job, GpuJobStatus.Succeeded, runner);
-        await StaysOnlineAsync(rig, TimeSpan.FromMinutes(30));
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(30));
 
         Assert.Empty(rig.Hook.Calls);
     }
@@ -103,9 +100,9 @@ public class RunnerWakeReleaseTests
         await rig.SweepAsync();
         rig.Hook.Hang = false;
 
-        await StaysOnlineAsync(rig, TimeSpan.FromSeconds(10));
+        await rig.StaysOnlineAsync(TimeSpan.FromSeconds(10));
         await rig.SetJobAsync(job, GpuJobStatus.Succeeded);
-        await StaysOnlineAsync(rig, TimeSpan.FromMinutes(30));
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(30));
 
         Assert.Equal(("wake", 1), ((string?)Assert.Single(rig.Hook.Calls).Body["action"], rig.Hook.Calls.Count));
     }
@@ -127,7 +124,7 @@ public class RunnerWakeReleaseTests
 
         rig.Hook.Status = HttpStatusCode.Accepted;
         await rig.SweepAfterAsync(TimeSpan.FromMinutes(31));
-        await StaysOnlineAsync(rig, TimeSpan.FromMinutes(1));
+        await rig.StaysOnlineAsync(TimeSpan.FromMinutes(1));
         Assert.Null(RunnerWakeTexts.AdminWarning(await rig.Waker.StatusAsync(None)));
     }
 
@@ -150,17 +147,6 @@ public class RunnerWakeReleaseTests
         using var off = await WakeRig.CreateAsync(new RunnerWakeOptions { Enabled = false, Url = WakeRig.DefaultOptions.Url });
         await off.AddInstallationRunnerAsync(TimeSpan.FromDays(2));
         Assert.Equal(ScanRunnerState.None, (await AskAsync(off)).State);
-    }
-
-    /// <summary>Sweeps every 15 s for <paramref name="span"/>, the installation's runner calling each time.</summary>
-    private static async Task StaysOnlineAsync(WakeRig rig, TimeSpan span)
-    {
-        for (var at = TimeSpan.Zero; at < span; at += TimeSpan.FromSeconds(15))
-        {
-            rig.Fixture.Clock.Advance(TimeSpan.FromSeconds(15));
-            await rig.SeenNowAsync();
-            await rig.SweepAsync();
-        }
     }
 
     private static async Task PauseAsync(WakeRig rig, GpuRunner runner, bool paused)
