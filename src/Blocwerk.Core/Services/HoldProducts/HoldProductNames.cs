@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Moderation;
 
 namespace Blocwerk.Core.Services.HoldProducts;
 
@@ -28,6 +29,7 @@ internal static class HoldProductNames
             throw new UserFacingException($"A {what} name can't contain a web address. Put the shop's address in the buy link.");
         }
 
+        ProhibitedWordList.EnsureAllowed(trimmed);
         return trimmed;
     }
 

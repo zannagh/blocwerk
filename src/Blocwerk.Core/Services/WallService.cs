@@ -8,6 +8,7 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.HoldStacks;
+using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Recognition.Remote;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
@@ -91,6 +92,7 @@ public partial class WallService : IWallService
                 throw new UserFacingException(WallLimitMessage);
             }
 
+            ProhibitedWordList.EnsureAllowed(name, description);
             var wall = new Wall
             {
                 Name = name,
@@ -337,6 +339,7 @@ public partial class WallService : IWallService
                 throw new InvalidOperationException("Wall not found");
             }
 
+            ProhibitedWordList.EnsureAllowed(name, description);
             wall.Name = name;
             wall.Description = description;
             if (angle.HasValue)

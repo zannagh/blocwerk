@@ -2,6 +2,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -63,6 +64,7 @@ public class CommentService : ICommentService
     public async Task<BoulderComment> AddCommentAsync(Guid boulderId, string text, Guid? clientRequestId = null)
     {
         ClientRequestIds.EnsureValid(clientRequestId);
+        ProhibitedWordList.EnsureAllowed(text);
         using var op = BlocwerkMetrics.TimeOperation("Comment.Add");
         try
         {

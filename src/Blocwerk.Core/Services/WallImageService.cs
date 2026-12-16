@@ -3,6 +3,7 @@ using Blocwerk.Core.Assets;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Moderation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -44,6 +45,7 @@ public class WallImageService : IWallImageService
             throw new InvalidOperationException("Wall not found");
         }
 
+        ProhibitedWordList.EnsureAllowed(caption);
         var image = new WallImage
         {
             WallId = wallId,

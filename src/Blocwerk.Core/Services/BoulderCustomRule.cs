@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Moderation;
 
 namespace Blocwerk.Core.Services;
 
@@ -25,6 +26,7 @@ public static class BoulderCustomRule
             throw new InvalidOperationException($"A custom rule can be at most {Boulder.CustomRuleMaxLength} characters long");
         }
 
+        ProhibitedWordList.EnsureAllowed(trimmed);
         return trimmed;
     }
 }

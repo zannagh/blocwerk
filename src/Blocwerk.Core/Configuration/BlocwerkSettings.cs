@@ -84,6 +84,12 @@ public class BlocwerkSettings
     public Access.HiddenAccountList HiddenAccounts { get; private set; } = Access.HiddenAccountList.None;
 
     /// <summary>
+    /// Words refused in text people write on top of the built-in list (<c>Blocwerk:ProhibitedWords</c>, env
+    /// <c>BLOCWERK__PROHIBITEDWORDS</c>): comma-separated. See <see cref="Moderation.ProhibitedWordList"/>.
+    /// </summary>
+    public Moderation.ProhibitedWordList ProhibitedWords { get; private set; } = new(null);
+
+    /// <summary>
     /// The demo wall anyone may read without an account (<c>Blocwerk:DemoWallId</c>, env <c>BLOCWERK__DEMOWALLID</c>);
     /// null for none. See <see cref="Access.DemoWallSetting"/>.
     /// </summary>
@@ -124,6 +130,10 @@ public class BlocwerkSettings
         HiddenAccounts = new Access.HiddenAccountList(
             section[Access.HiddenAccountList.Key]
             ?? Environment.GetEnvironmentVariable(Access.HiddenAccountList.EnvironmentVariable));
+
+        ProhibitedWords = new Moderation.ProhibitedWordList(
+            section[Moderation.ProhibitedWordList.Key]
+            ?? Environment.GetEnvironmentVariable(Moderation.ProhibitedWordList.EnvironmentVariable));
 
         DemoWallId = Access.DemoWallSetting.Parse(
             section[Access.DemoWallSetting.Key]

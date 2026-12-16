@@ -70,6 +70,11 @@ public static class OfflineActionRunner
         {
             return Permanent(ex.Message);
         }
+        catch (UserFacingException ex)
+        {
+            // Written for the person (a refused word, for one): retrying the same text can never succeed.
+            return Permanent(ex.Message);
+        }
         catch (InvalidOperationException ex) when (IsDomainGuard(ex))
         {
             // Only the known domain guards are permanent. EF Core and Npgsql also raise InvalidOperationException for

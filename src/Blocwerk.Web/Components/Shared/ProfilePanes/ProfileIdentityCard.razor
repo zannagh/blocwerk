@@ -117,6 +117,10 @@
         {
             nameError = DisplayNameRules.InvisibleCharacterMessage;
         }
+        catch (UserFacingException ex)
+        {
+            nameError = ex.Message;
+        }
         catch (Exception)
         {
             nameError = "Couldn't update your display name. Please try again.";

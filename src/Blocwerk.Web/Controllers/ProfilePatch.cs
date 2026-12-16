@@ -4,6 +4,7 @@
 using System.Text.Json;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Moderation;
 
 namespace Blocwerk.Web.Controllers;
 
@@ -83,6 +84,11 @@ public sealed record ProfilePatch(
         if (DisplayNameRules.HasInvisibleCharacters(name))
         {
             return (null, DisplayNameRules.InvisibleCharacterMessage);
+        }
+
+        if (!ProhibitedWordList.Current.Allows(name))
+        {
+            return (null, ProhibitedWordList.Message);
         }
 
         return name.Trim().Length > MaxDisplayNameLength

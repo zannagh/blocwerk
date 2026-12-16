@@ -6,6 +6,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -151,6 +152,7 @@ public partial class CurrentUserService : ICurrentUserService
             throw new ArgumentException(DisplayNameRules.InvisibleCharacterMessage, nameof(name));
         }
 
+        ProhibitedWordList.EnsureAllowed(name);
         var trimmed = name?.Trim();
         if (string.IsNullOrEmpty(trimmed))
         {

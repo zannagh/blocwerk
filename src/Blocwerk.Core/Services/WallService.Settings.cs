@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Capture.Replay;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -74,6 +75,7 @@ public partial class WallService
 
     private static void ApplySettings(Wall wall, WallSettingsUpdate update, Guid userId)
     {
+        ProhibitedWordList.EnsureAllowed(update.Name, update.Description);
         if (update.Name is { } name)
         {
             wall.Name = name;

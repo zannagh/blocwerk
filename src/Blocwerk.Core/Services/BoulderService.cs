@@ -3,6 +3,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Telemetry;
 using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
@@ -378,6 +379,7 @@ public partial class BoulderService : IBoulderService
                 throw new InvalidOperationException("Wall not found");
             }
 
+            ProhibitedWordList.EnsureAllowed(name);
             var boulder = new Boulder
             {
                 Id = id ?? Guid.NewGuid(),
@@ -1101,6 +1103,7 @@ public partial class BoulderService : IBoulderService
 
             if (!string.IsNullOrWhiteSpace(name))
             {
+                ProhibitedWordList.EnsureAllowed(name);
                 boulder.Name = name.Trim();
             }
 
