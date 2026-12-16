@@ -18,7 +18,7 @@ internal sealed class RunnerFixture : IDisposable
 
     private readonly string storeDir = Path.Combine(Path.GetTempPath(), "blocwerk-runner-tests", Guid.NewGuid().ToString("N"));
 
-    private RunnerFixture(WallTestHarness harness, GpuRunnerOptions? options)
+    private RunnerFixture(WallTestHarness harness, GpuRunnerOptions? options, Func<TimeProvider, IRunnerWaker>? waker)
     {
         Harness = harness;
         Clock = new MutableTestClock(new DateTimeOffset(2026, 9, 24, 12, 0, 0, TimeSpan.Zero));
@@ -28,7 +28,7 @@ internal sealed class RunnerFixture : IDisposable
         Options = options ?? new GpuRunnerOptions { ClaimWait = TimeSpan.Zero };
         Queue = new GpuJobQueue(
             harness.RootContextFactory, Files, CaptureQueue, Options, new GpuJobSignal(), NullLogger<GpuJobQueue>.Instance, clock: Clock, diskSpace: Disk,
-            pulse: Pulses, scanResults: ScanResults, notifications: Push);
+            pulse: Pulses, scanResults: ScanResults, notifications: Push, waker: waker?.Invoke(Clock));
     }
 
     public WallTestHarness Harness { get; }
@@ -56,10 +56,11 @@ internal sealed class RunnerFixture : IDisposable
     public GpuJobQueue Queue { get; }
 
     /// <summary>A fixture over the harness's seeded wall (and its owner).</summary>
-    public static async Task<RunnerFixture> CreateAsync(WallTestHarness harness, GpuRunnerOptions? options = null)
+    public static async Task<RunnerFixture> CreateAsync(
+        WallTestHarness harness, GpuRunnerOptions? options = null, Func<TimeProvider, IRunnerWaker>? waker = null)
     {
         await harness.SeedWallAsync(holdCount: 0);
-        return new RunnerFixture(harness, options);
+        return new RunnerFixture(harness, options, waker);
     }
 
     /// <summary>A minimal valid 3DGS PLY (the slim columns the runner uploads) with <paramref name="count"/> splats.</summary>

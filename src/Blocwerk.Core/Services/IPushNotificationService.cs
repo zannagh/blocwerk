@@ -80,6 +80,12 @@ public interface IPushNotificationService
     /// <returns>A task.</returns>
     Task NotifyScanWaitingAsync(Guid wallId, Guid userId, bool runnerOnline, int minutes);
 
+    /// <summary>Tells a scan's uploader that the scan computer was switched on for it but did not start; it is tried again later.</summary>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="userId">The scan's uploader.</param>
+    /// <returns>A task.</returns>
+    Task NotifyScanWakeFailedAsync(Guid wallId, Guid userId) => Task.CompletedTask;
+
     /// <summary>
     /// Tells the wall's admins (<paramref name="wallAdminIds"/>) and the app admins (<paramref name="appAdminIds"/>) that
     /// something was reported; the caller has left out the reporter and the person reported. Opt-out

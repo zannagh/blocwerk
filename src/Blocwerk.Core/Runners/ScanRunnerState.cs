@@ -16,8 +16,8 @@ public enum ScanRunnerState
     Busy,
 
     /// <summary>
-    /// None is online, but the scan computer will be switched on for the job. Never returned yet: waking a runner on demand
-    /// does not exist (see <c>GpuJobQueue.ScanRunnerAvailabilityAsync</c> for the place it lights up).
+    /// None is online, but the installation's scan computer will be switched on for the job (waking is on and not cooling
+    /// down, and such a runner called within the last 30 days; see <see cref="IRunnerWaker"/>).
     /// </summary>
     WillWake,
 

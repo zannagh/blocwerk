@@ -11,7 +11,7 @@ namespace Blocwerk.Core.Runners;
 
 /// <summary>
 /// The runners of scan jobs (<see cref="ScanRunnerRule"/>): the facts the rule needs, read from the database, the fallback
-/// pick, and the waiting line of a queued scan job (with the no-runner notice, the hook for waking a runner later).
+/// pick, and the waiting line of a queued scan job (with the no-runner notice, and the wake of the scan computer).
 /// </summary>
 public sealed partial class GpuJobQueue
 {
@@ -90,8 +90,8 @@ public sealed partial class GpuJobQueue
     /// <summary>
     /// The waiting line of a queued scan job, counting only the runners that may take it (the wall's own and the
     /// installation's that process scans, and for a create job those that also make a wall's first model). With none
-    /// online the scan's uploader is told once after <see cref="ScanRunnerWaitNotice"/>; this is where waking a runner on
-    /// demand will hook in.
+    /// online the scan's uploader is told once after <see cref="ScanRunnerWaitNotice"/>, unless the scan computer is woken
+    /// for it (<see cref="WakeStageAsync"/>).
     /// </summary>
     private async Task<string> ScanWaitingStageAsync(BlocwerkDbContext db, GpuJob job, CancellationToken ct)
     {
@@ -120,9 +120,15 @@ public sealed partial class GpuJobQueue
                 job.Id, job.WallId, (int)(Now - job.CreatedAt).TotalMinutes, ids.Count, busy);
         }
 
+        if (availability.Reason == ScanRunnerNoneReason.NoRunner && await WakeStageAsync(db, job, ct) is { } waking)
+        {
+            // Waking decides what the uploader is told: a push only when the scan computer did not start.
+            return waking;
+        }
+
         if (Now - job.CreatedAt >= ScanRunnerWaitNotice)
         {
-            await NotifyNoRunnerOnceAsync(db, job, ids.Count > 0, ct);
+            await NotifyNoRunnerOnceAsync(db, job, ids.Count > 0, false, ct);
         }
 
         return stage;

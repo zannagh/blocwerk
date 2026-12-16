@@ -18,10 +18,11 @@ public sealed partial class GpuJobQueue
     {
         var availability = ScanRunnerAvailability.Evaluate(await ScanRunnerFactsAsync(db, wallId, ct), isCreate, Now - options.OnlineWindow);
 
-        // Seam for waking a runner on demand: when the state is None because no runner is online (NoRunner), wake is
-        // configured and not cooling down, and an instance runner that could take the job was seen in the last 30 days,
-        // answer ScanRunnerAvailability.WillWake(availability.LastSeenAt) here. Nothing wakes a runner yet.
-        return availability;
+        // None online, but the installation's scan computer will be switched on: waking is on and not cooling down, and an
+        // installation runner that could take the scan called within WakeSeenWithin.
+        return availability.Reason == ScanRunnerNoneReason.NoRunner && await WillWakeAsync(db, isCreate, ct)
+            ? ScanRunnerAvailability.WillWake(availability.LastSeenAt)
+            : availability;
     }
 
     /// <summary>The wall's own runners and the installation's, with what <see cref="ScanRunnerAvailability.Evaluate"/> needs.</summary>

@@ -97,4 +97,13 @@ public sealed partial class PushNotificationService
             // Same opt-out bit as the model notice (WallModelReady).
             await SendToUsersAsync([userId], payload, NotificationType.WallModelReady);
         });
+
+    public Task NotifyScanWakeFailedAsync(Guid wallId, Guid userId) =>
+        GuardAsync(nameof(NotifyScanWakeFailedAsync), async db =>
+        {
+            var wallName = await WallNameAsync(db, wallId);
+            var body = $"Your scan of {wallName} is waiting: the scan computer did not start. It is tried again later, and the scan goes on once it is online.";
+            var payload = new PushPayload(Title: wallName, Body: body, Url: $"/walls/{wallId}", Tag: $"wall-scan-wait-{wallId}");
+            await SendToUsersAsync([userId], payload, NotificationType.WallModelReady);
+        });
 }

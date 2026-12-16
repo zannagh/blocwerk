@@ -35,6 +35,7 @@
 --   WallMembers        kiosk PIN hash and length cleared (a 4-8 digit hash is trivially brute-forced).
 --   GpuRunners         deleted (cascades to GpuRunnerWalls, GpuRunnerApprovals = pending approvals, GpuRunnerFailures);
 --                      the app re-registers the instance runner from RECOGNITION__INSTANCEKEY on start.
+--   RunnerWakeStates   deleted: the production wake in flight means nothing on staging.
 --   TrainingProjects, TrainingBundles, TrainingExports, TrainingSplits   deleted: Wall Training photos are private to their
 --                      owner (title, rights statement, licence text, author credit, labels, photo hashes), and the photo and
 --                      bundle files live outside the database, so the rows would point at nothing here. TrainingAccesses
@@ -110,6 +111,7 @@ DELETE FROM "GpuRunnerApprovals";
 DELETE FROM "GpuRunnerWalls";
 DELETE FROM "GpuRunnerFailures";
 DELETE FROM "GpuRunners";
+DELETE FROM "RunnerWakeStates";
 
 -- What is left in the cleared tables (all must be 0), and what remains of the personal columns.
 -- (UserIdentities and AppleLinks are not among them: they are kept on purpose.)
@@ -125,6 +127,7 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'GpuRunnerWalls', count(*) FROM "GpuRunnerWalls"
     UNION ALL SELECT 'GpuRunnerFailures', count(*) FROM "GpuRunnerFailures"
     UNION ALL SELECT 'GpuRunners', count(*) FROM "GpuRunners"
+    UNION ALL SELECT 'RunnerWakeStates', count(*) FROM "RunnerWakeStates"
     UNION ALL SELECT 'DeviceLinkCodes', count(*) FROM "DeviceLinkCodes"
     UNION ALL SELECT 'WallVisitLinks', count(*) FROM "WallVisitLinks"
     UNION ALL SELECT 'AppleSignInNonces', count(*) FROM "AppleSignInNonces"

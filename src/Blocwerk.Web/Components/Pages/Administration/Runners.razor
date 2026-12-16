@@ -17,6 +17,9 @@
             wins), what it is training now, the walls it serves and its recent failures. A runner busy with a wall you do
             not administer only says that it is busy.
         </p>
+        <AuthorizeView Policy="@Blocwerk.Authentication.Authorization.BlocwerkPolicies.AppAdmin">
+            <RunnerWakeWarning />
+        </AuthorizeView>
         <RunnerOverviewList />
     </div>
 </div>
