@@ -8,6 +8,20 @@ namespace Blocwerk.Core.Migrations
     /// <inheritdoc />
     public partial class AddDemoLookOverChoices : Migration
     {
+        /// <summary>
+        /// Before the one-demo-per-wall index: of the demos made from one wall, the oldest (by creation, then id) stays
+        /// that wall's demo; every other one is detached from it and loses its share token, so nobody reads it any more.
+        /// The same SQL runs on PostgreSQL and SQLite.
+        /// </summary>
+        public const string DetachDuplicateDemosSql = """
+            UPDATE "Walls" SET "DemoSourceWallId" = NULL, "ShareToken" = NULL
+            WHERE "IsDemo" AND "DemoSourceWallId" IS NOT NULL AND EXISTS (
+                SELECT 1 FROM "Walls" AS "Older"
+                WHERE "Older"."IsDemo" AND "Older"."DemoSourceWallId" = "Walls"."DemoSourceWallId"
+                  AND ("Older"."CreatedAt" < "Walls"."CreatedAt"
+                       OR ("Older"."CreatedAt" = "Walls"."CreatedAt" AND "Older"."Id" < "Walls"."Id")));
+            """;
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
@@ -40,6 +54,7 @@ namespace Blocwerk.Core.Migrations
                 columns: new[] { "DemoWallId", "Kind", "Original" },
                 unique: true);
 
+            migrationBuilder.Sql(DetachDuplicateDemosSql);
             migrationBuilder.CreateIndex(
                 name: "IX_Walls_DemoSourceWallId",
                 table: "Walls",
