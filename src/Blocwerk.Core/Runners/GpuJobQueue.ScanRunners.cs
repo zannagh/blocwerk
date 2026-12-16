@@ -128,7 +128,7 @@ public sealed partial class GpuJobQueue
 
         if (Now - job.CreatedAt >= ScanRunnerWaitNotice)
         {
-            await NotifyNoRunnerOnceAsync(db, job, ids.Count > 0, ct);
+            await NotifyNoRunnerOnceAsync(db, job, ids.Count > 0, false, ct);
         }
 
         return stage;

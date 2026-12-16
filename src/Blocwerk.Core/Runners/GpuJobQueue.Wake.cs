@@ -26,7 +26,8 @@ public sealed partial class GpuJobQueue
     /// </summary>
     private async Task<string?> WakeStageAsync(BlocwerkDbContext db, GpuJob job, CancellationToken ct)
     {
-        if (waker is null || !waker.Wakes(job.Kind) || !await InstallationSeenAsync(db, c => RunnerCapabilities.AllowsJob(c, job), ct))
+        if (waker is null || !waker.Wakes(job.Kind) || await InstallationOnlineAsync(db, ct)
+            || !await InstallationSeenAsync(db, c => RunnerCapabilities.AllowsJob(c, job), ct))
         {
             return null;
         }
@@ -40,9 +41,10 @@ public sealed partial class GpuJobQueue
             status = await waker.StatusAsync(ct);
         }
 
-        if (status.Phase == RunnerWakePhase.CoolingDown)
+        if (status.Phase == RunnerWakePhase.CoolingDown && job.CreatedAt <= status.Since)
         {
-            await NotifyNoRunnerOnceAsync(db, job, false, ct, wakeFailed: true);
+            // Only a job that waited through the failed wake is told; a later one waits for the next wake.
+            await NotifyNoRunnerOnceAsync(db, job, false, true, ct);
         }
 
         return RunnerWakeTexts.WaitingLine(status, Now);
@@ -52,8 +54,16 @@ public sealed partial class GpuJobQueue
     private async Task<bool> WillWakeAsync(BlocwerkDbContext db, bool isCreate, CancellationToken ct) =>
         waker is not null && waker.Wakes(GpuJobKind.ProcessScan)
         && (await waker.StatusAsync(ct)).WillWake
+        && !await InstallationOnlineAsync(db, ct)
         && await InstallationSeenAsync(
             db, c => RunnerCapabilities.Allows(c, GpuJobKind.ProcessScan) && (!isCreate || RunnerCapabilities.Has(c, RunnerCapabilities.ProcessScanCreate)), ct);
+
+    /// <summary>Whether any installation runner is online (able, paused or not): the computer is on, so nothing wakes it.</summary>
+    private async Task<bool> InstallationOnlineAsync(BlocwerkDbContext db, CancellationToken ct)
+    {
+        var online = Now - options.OnlineWindow;
+        return await InstallationRunners(db).AnyAsync(r => r.LastSeenAt >= online, ct);
+    }
 
     /// <summary>Whether an installation runner that <paramref name="able"/> accepts called within <see cref="WakeSeenWithin"/>.</summary>
     private async Task<bool> InstallationSeenAsync(BlocwerkDbContext db, Func<string?, bool> able, CancellationToken ct)
@@ -72,15 +82,6 @@ public sealed partial class GpuJobQueue
             return;
         }
 
-        var runners = (await InstallationRunners(db).Select(r => new { r.Id, r.Capabilities, r.LastSeenAt }).ToListAsync(ct))
-            .Where(r => kinds.Any(k => RunnerCapabilities.Allows(r.Capabilities, k))).ToList();
-        var ids = runners.Select(r => r.Id).ToList();
-        var busy = await db.GpuJobs.AnyAsync(
-                       j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && j.ClaimedByRunnerId != null && ids.Contains(j.ClaimedByRunnerId.Value), ct)
-                   || await db.RecognitionJobs.AnyAsync(
-                       j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && j.ClaimedByRunnerId != null && ids.Contains(j.ClaimedByRunnerId.Value), ct);
-        var queued = await db.GpuJobs.AsNoTracking().Where(j => j.Status == GpuJobStatus.Queued && kinds.Contains(j.Kind)).ToListAsync(ct);
-        var waiting = queued.Count(j => runners.Any(r => RunnerCapabilities.AllowsJob(r.Capabilities, j)));
-        await waker.SweepAsync(new RunnerWakeFacts(runners.Max(r => r.LastSeenAt), waiting, busy), ct);
+        await waker.SweepAsync(await WakeFactsAsync(db, kinds, ct), ct);
     }
 }

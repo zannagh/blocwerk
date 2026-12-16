@@ -26,6 +26,10 @@ public class RunnerWakeState
     /// <summary>When the wake was decided.</summary>
     public DateTimeOffset? RequestedAt { get; set; }
 
+    /// <summary>The job kind the wake is for (its wire name), sent again with each try.</summary>
+    [MaxLength(64)]
+    public string? Reason { get; set; }
+
     /// <summary>When the hook accepted the wake (a 2xx); the boot time counts from here.</summary>
     public DateTimeOffset? AcceptedAt { get; set; }
 
@@ -46,6 +50,9 @@ public class RunnerWakeState
 
     /// <summary>Failed wakes in a row; a successful one resets it.</summary>
     public int Failures { get; set; }
+
+    /// <summary>When the last wake failed.</summary>
+    public DateTimeOffset? FailedAt { get; set; }
 
     /// <summary>No new wake before this, after a failed one.</summary>
     public DateTimeOffset? CooldownUntil { get; set; }

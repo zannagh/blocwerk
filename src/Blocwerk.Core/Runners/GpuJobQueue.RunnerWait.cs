@@ -43,7 +43,7 @@ public sealed partial class GpuJobQueue
             return stage;
         }
 
-        await NotifyNoRunnerOnceAsync(db, job, null, ct);
+        await NotifyNoRunnerOnceAsync(db, job, null, false, ct);
         return stage.Replace(NoneOnline, NoneOnlineForADay, StringComparison.Ordinal);
     }
 
@@ -67,7 +67,7 @@ public sealed partial class GpuJobQueue
     /// it. A scan job says what happened (<paramref name="scanRunnerOnline"/>: a runner is online but did not take it;
     /// <paramref name="wakeFailed"/>: the scan computer was woken for it but did not start).
     /// </summary>
-    private async Task NotifyNoRunnerOnceAsync(BlocwerkDbContext db, GpuJob job, bool? scanRunnerOnline, CancellationToken ct, bool wakeFailed = false)
+    private async Task NotifyNoRunnerOnceAsync(BlocwerkDbContext db, GpuJob job, bool? scanRunnerOnline, bool wakeFailed, CancellationToken ct)
     {
         if (notifications is null || job.NoRunnerNotifiedAt is not null)
         {

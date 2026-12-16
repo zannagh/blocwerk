@@ -24,7 +24,6 @@ public sealed class HttpRunnerWaker(
     TimeProvider? clock = null) : IRunnerWaker
 {
     private readonly TimeProvider time = clock ?? TimeProvider.System;
-    private string reasonOfWake = options.Kinds.FirstOrDefault() ?? RunnerCapabilities.ProcessScan;
 
     private DateTimeOffset Now => time.GetUtcNow();
 
@@ -58,7 +57,7 @@ public sealed class HttpRunnerWaker(
             return;
         }
 
-        reasonOfWake = reason;
+        row.Reason = reason;
         row.RequestId = Guid.NewGuid();
         row.RequestedAt = Now;
         row.AcceptedAt = row.RunnerSeenAt = row.IdleSince = row.ReleasedAt = row.NextCallAt = null;
@@ -86,12 +85,9 @@ public sealed class HttpRunnerWaker(
         {
             await WatchBootAsync(db, row, facts, ct);
         }
-        else if (row.NextCallAt is { } next)
+        else if (row.NextCallAt is not null)
         {
-            if (next <= Now)
-            {
-                await CallAsync(db, row, facts.Waiting, ct);
-            }
+            await RetryReleaseAsync(db, row, facts, ct);
         }
         else
         {
@@ -103,7 +99,8 @@ public sealed class HttpRunnerWaker(
     internal static RunnerWakeStatus StatusOf(RunnerWakeState? row, DateTimeOffset now) => row switch
     {
         null => new RunnerWakeStatus(RunnerWakePhase.Ready),
-        { CooldownUntil: { } until } when until > now => new RunnerWakeStatus(RunnerWakePhase.CoolingDown, Until: until, Failures: row.Failures),
+        { CooldownUntil: { } until } when until > now =>
+            new RunnerWakeStatus(RunnerWakePhase.CoolingDown, Since: row.FailedAt, Until: until, Failures: row.Failures),
         { RequestId: not null, RunnerSeenAt: null } => new RunnerWakeStatus(RunnerWakePhase.Waking, Since: row.RequestedAt, Failures: row.Failures),
         _ => new RunnerWakeStatus(RunnerWakePhase.Ready, Failures: row.Failures),
     };
@@ -142,6 +139,22 @@ public sealed class HttpRunnerWaker(
         }
     }
 
+    /// <summary>A release waiting for its next try: sent when due, but dropped (and the idle time started over) once the runner has work again.</summary>
+    private async Task RetryReleaseAsync(BlocwerkDbContext db, RunnerWakeState row, RunnerWakeFacts facts, CancellationToken ct)
+    {
+        if (!facts.Idle)
+        {
+            logger.LogInformation("The scan computer of wake {RequestId} has work again; not releasing it", row.RequestId);
+            row.NextCallAt = row.IdleSince = null;
+            row.Calls = 0;
+            await db.SaveChangesAsync(ct);
+        }
+        else if (row.NextCallAt <= Now)
+        {
+            await CallAsync(db, row, facts.Waiting, ct);
+        }
+    }
+
     /// <summary>After a runner called: counts its idle time and releases it once that reaches <see cref="RunnerWakeOptions.IdleTime"/>.</summary>
     private async Task WatchIdleAsync(BlocwerkDbContext db, RunnerWakeState row, RunnerWakeFacts facts, CancellationToken ct)
     {
@@ -172,7 +185,7 @@ public sealed class HttpRunnerWaker(
         row.NextCallAt = null;
         var result = release
             ? await hook.ReleaseAsync(row.RequestId!.Value, ct)
-            : await hook.WakeAsync(row.RequestId!.Value, reasonOfWake, Math.Max(jobs, 1), ct);
+            : await hook.WakeAsync(row.RequestId!.Value, row.Reason ?? RunnerCapabilities.ProcessScan, Math.Max(jobs, 1), ct);
         if (result == RunnerWakeCallResult.Accepted)
         {
             row.Calls = 0;
@@ -207,6 +220,7 @@ public sealed class HttpRunnerWaker(
     private void Fail(RunnerWakeState row, string why)
     {
         row.Failures++;
+        row.FailedAt = Now;
         row.CooldownUntil = Now + options.Cooldown;
         logger.LogWarning(
             "The scan computer did not start for wake {RequestId}: {Why}. {Failures} failed wakes in a row; no new wake before {Until}",
