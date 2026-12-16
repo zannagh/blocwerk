@@ -12,7 +12,8 @@ namespace Blocwerk.Core.Data;
 /// Blocks between people (<see cref="UserBlock"/>). A named query filter leaves the comments, beta videos and activity
 /// entries of everyone the viewer blocked out of the viewer's reads, like <see cref="HiddenAccountsFilter"/> does for
 /// hidden accounts. The viewer is the session's user (<see cref="ActingUserId"/>) or the context's
-/// <see cref="CurrentUserId"/>. A kiosk tablet and a visitor show the wall to everyone, so nothing is hidden there.
+/// <see cref="CurrentUserId"/>. A kiosk tablet and a visitor show the wall to everyone, so nothing is hidden there, and
+/// a job that must handle every row (<see cref="ShowHiddenAccounts"/>: erasure, merges, the journal) sees them all.
 /// Note that a bare <c>IgnoreQueryFilters()</c> lifts this filter too.
 /// </summary>
 public partial class BlocwerkDbContext
@@ -50,7 +51,8 @@ public partial class BlocwerkDbContext
     private Expression<Func<T, bool>> NotBlocked<T>(Expression<Func<T, Guid>> authorId)
     {
         Expression<Func<Guid, bool>> rule = id =>
-            KioskWallId != null
+            ShowHiddenAccounts
+            || KioskWallId != null
             || !UserBlocks.Any(b => b.BlockedId == id && (b.BlockerId == CurrentUserId || b.BlockerId == ActingUserId));
         return Expression.Lambda<Func<T, bool>>(
             ReplacingExpressionVisitor.Replace(rule.Parameters[0], authorId.Body, rule.Body),
