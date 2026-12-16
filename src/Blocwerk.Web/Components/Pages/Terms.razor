@@ -1,0 +1,14 @@
+@page "/terms"
+@attribute [AllowAnonymous]
+@using Blocwerk.Core.Legal
+
+@* The community rules people agree to at sign-up. The text is one Markdown file (Blocwerk.Core/Legal/CommunityRules.md),
+   rendered with raw HTML off; this page only frames it. *@
+
+<PageTitle>Community rules - Blocwerk</PageTitle>
+
+<div class="legal-page">
+    <h1>Community rules</h1>
+    @((MarkupString)CommunityRules.Html)
+    <p><a href="/support">Contact and support</a></p>
+</div>

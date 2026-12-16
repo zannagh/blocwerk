@@ -168,6 +168,7 @@ public static class CoreServices
         builder.Services.AddScoped<IContentReportService, ContentReportService>();
         builder.Services.AddScoped<IUserSuspensionService, UserSuspensionService>();
         builder.Services.AddScoped<IUserBlockService, UserBlockService>();
+        builder.Services.AddScoped<ITermsService, TermsService>();
         builder.Services.AddSingleton<IBetaVideoStorage, FileSystemBetaVideoStorage>();
         builder.Services.AddSingleton<IVideoTranscoder, FfmpegVideoTranscoder>();
         builder.Services.AddScoped<IBetaVideoService, BetaVideoService>();

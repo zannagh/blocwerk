@@ -202,7 +202,15 @@ internal sealed class SeedWalls
 
     private User AddUser(string email, string name)
     {
-        var user = new User { Identifier = $"{name}__{email}", DisplayName = name, Email = email, EmailVerified = true };
+        // Agreed to the community rules already, so the one-time notice does not sit above every page under test.
+        var user = new User
+        {
+            Identifier = $"{name}__{email}",
+            DisplayName = name,
+            Email = email,
+            EmailVerified = true,
+            TermsAcceptedAt = DateTimeOffset.UtcNow,
+        };
         db.Users.Add(user);
         return user;
     }

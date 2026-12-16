@@ -113,6 +113,12 @@ public class User : IEquatable<User>
     /// </summary>
     public DateTimeOffset? SuspendedAt { get; set; }
 
+    /// <summary>
+    /// When this account agreed to the community rules (<c>/terms</c>): ticked at sign-up, or the one-time notice an
+    /// older account sees. Null until then; nothing is refused while it is null.
+    /// </summary>
+    public DateTimeOffset? TermsAcceptedAt { get; set; }
+
     public int ProgressionWindowDays { get; set; } = 60;
 
     public ProgressionGroupBy ProgressionGroupBy { get; set; } = ProgressionGroupBy.Week;

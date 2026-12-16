@@ -41,6 +41,10 @@
             <label class="field-label" for="su-password">Password</label>
             <input id="su-password" class="text-input" type="password" @bind="_password"
                    autocomplete="new-password" disabled="@_busy" />
+            <label class="filter-check signup-terms">
+                <input type="checkbox" @bind="_acceptedTerms" disabled="@_busy" />
+                <span>I agree to the <a href="/terms" target="_blank" rel="noopener">community rules</a>.</span>
+            </label>
             <button type="button" class="provider-button password-submit" @onclick="SendCodeAsync"
                     disabled="@_busy">@(_busy ? "Sending…" : "Send verification code")</button>
         }
@@ -81,6 +85,7 @@
 
     <div class="footer">
         <p>We'll email you a code to confirm your address.</p>
+        <p class="legal-links"><a href="/terms">Community rules</a> · <a href="/privacy">Privacy</a> · <a href="/support">Contact and support</a></p>
     </div>
 </div>
 
@@ -97,6 +102,7 @@
     private string? _error;
     private string? _info;
     private bool _busy;
+    private bool _acceptedTerms;
 
     private string LoginHref =>
         string.IsNullOrEmpty(ReturnUrl) ? "/oauth-select" : $"/oauth-select?returnUrl={Uri.EscapeDataString(ReturnUrl)}";
@@ -125,6 +131,12 @@
         if (email.Length == 0 || !email.Contains('@'))
         {
             _error = "Enter a valid email address.";
+            return;
+        }
+
+        if (!_acceptedTerms)
+        {
+            _error = "Please agree to the community rules to create an account.";
             return;
         }
 
@@ -211,7 +223,7 @@
                     return;
             }
 
-            var result = await PasswordLogin.CreateLocalUserAsync(_username.Trim(), _password, _email.Trim());
+            var result = await PasswordLogin.CreateLocalUserAsync(_username.Trim(), _password, _email.Trim(), _acceptedTerms);
             switch (result.Status)
             {
                 case LocalUserCreateStatus.Created:

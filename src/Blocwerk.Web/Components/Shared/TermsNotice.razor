@@ -1,0 +1,43 @@
+@inject ITermsService Terms
+@inject ILogger<TermsNotice> Logger
+@* The one-time notice for an account that has not agreed to the community rules yet (User.TermsAcceptedAt is null):
+   accounts from before the rules, and those made by a sign-in that had no tick. No hard gate: the person keeps using
+   Blocwerk, and the notice stays on every page until they agree. MainLayout decides when it shows. *@
+
+@if (!accepted)
+{
+    <div class="terms-notice" role="status">
+        <p>Blocwerk has <a href="/terms">community rules</a>, with zero tolerance for objectionable content and abuse.</p>
+        <button type="button" class="btn-primary" @onclick="AcceptAsync" disabled="@busy">I agree</button>
+        @if (error is not null)
+        {
+            <span class="error-msg">@error</span>
+        }
+    </div>
+}
+
+@code {
+    private bool accepted;
+    private bool busy;
+    private string? error;
+
+    private async Task AcceptAsync()
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await Terms.AcceptAsync();
+            accepted = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Agreeing to the community rules failed");
+            error = "That didn't work. Please try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
