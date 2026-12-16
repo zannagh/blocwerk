@@ -34,9 +34,11 @@ public static class ConfiguredRunnerRow
 
     /// <summary>
     /// Revokes the row of <paramref name="scope"/> when it is active; with <paramref name="forgetKey"/> its hash is also replaced
-    /// by one of a random value, so the old key is free for another row. Returns the row's id when it was revoked now.
+    /// by one of a random value, so the old key is free for another row. Returns the row's id and whether it was revoked now
+    /// (false: it already was), or null when there is no row.
     /// </summary>
-    public static async Task<Guid?> RevokeAsync(BlocwerkDbContext db, RunnerScope scope, bool forgetKey, CancellationToken ct)
+    public static async Task<(Guid Id, bool RevokedNow)?> RevokeAsync(
+        BlocwerkDbContext db, RunnerScope scope, bool forgetKey, CancellationToken ct)
     {
         var row = await db.GpuRunners.FirstOrDefaultAsync(r => r.Scope == scope, ct);
         if (row is null)
@@ -52,6 +54,6 @@ public static class ConfiguredRunnerRow
         }
 
         await db.SaveChangesAsync(ct);
-        return revokedNow ? row.Id : null;
+        return (row.Id, revokedNow);
     }
 }

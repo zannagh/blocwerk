@@ -34,9 +34,29 @@ internal static class DeploymentRunnerSupport
     /// <summary>Runs the start-up registration of the instance runner; returns its row (or null).</summary>
     public static async Task<GpuRunner?> RegisterInstanceAsync(RunnerFixture f, RecognitionQueueOptions recognition)
     {
-        await new InstanceRunnerRegistration(f.Harness.RootContextFactory, recognition, NullLogger<InstanceRunnerRegistration>.Instance)
+        await new InstanceRunnerRegistration(
+                f.Harness.RootContextFactory, recognition, f.Queue, NullLogger<InstanceRunnerRegistration>.Instance)
             .ApplyAsync(CancellationToken.None);
         return await RowAsync(f, RunnerScope.Instance);
+    }
+
+    /// <summary>A queued job that <paramref name="runnerId"/> now holds (running, lease ahead).</summary>
+    public static async Task<GpuJob> HeldJobAsync(RunnerFixture f, Guid runnerId)
+    {
+        var job = await f.AddJobAsync(f.Harness.WallId);
+        await using var db = f.Harness.CreateContext();
+        await db.GpuJobs.Where(j => j.Id == job.Id).ExecuteUpdateAsync(s => s
+            .SetProperty(j => j.Status, GpuJobStatus.Running)
+            .SetProperty(j => j.ClaimedByRunnerId, runnerId)
+            .SetProperty(j => j.LeaseExpiresAt, f.Clock.GetUtcNow().AddMinutes(5)));
+        return job;
+    }
+
+    /// <summary>The job, read back.</summary>
+    public static async Task<GpuJob> JobAsync(RunnerFixture f, Guid jobId)
+    {
+        await using var db = f.Harness.CreateContext();
+        return await db.GpuJobs.AsNoTracking().SingleAsync(j => j.Id == jobId);
     }
 
     /// <summary>The row of <paramref name="scope"/>, or null.</summary>

@@ -73,23 +73,36 @@ public class DeploymentRunnerRegistrationTests
         using var h = new WallTestHarness();
         using var f = await RunnerFixture.CreateAsync(h);
         var runner = await RegisterAsync(f, Enabled());
-        var job = await f.AddJobAsync(h.WallId);
-        await using (var db = h.CreateContext())
-        {
-            await db.GpuJobs.Where(j => j.Id == job.Id).ExecuteUpdateAsync(s => s
-                .SetProperty(j => j.Status, GpuJobStatus.Running)
-                .SetProperty(j => j.ClaimedByRunnerId, runner!.Id)
-                .SetProperty(j => j.LeaseExpiresAt, f.Clock.GetUtcNow().AddMinutes(5)));
-        }
+        var job = await HeldJobAsync(f, runner!.Id);
 
         await RegisterAsync(f, new DeploymentRunnerOptions { Enabled = false });
 
-        await using var check = h.CreateContext();
-        var back = await check.GpuJobs.AsNoTracking().SingleAsync(j => j.Id == job.Id);
+        var back = await JobAsync(f, job.Id);
         Assert.Equal(GpuJobStatus.Queued, back.Status);
         Assert.Null(back.ClaimedByRunnerId);
         Assert.Equal(0, back.FailureCount);
         Assert.Equal(0, back.LostLeaseCount);
+    }
+
+    [Fact]
+    public async Task AlreadyRevokedRow_StillHandsBackWhatItHeld_AtTheNextStart()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerFixture.CreateAsync(h);
+        var runner = await RegisterAsync(f, Enabled());
+        var job = await HeldJobAsync(f, runner!.Id);
+
+        // A crash after the revoke was saved and before the jobs were handed back.
+        await using (var db = h.CreateContext())
+        {
+            await db.GpuRunners.Where(r => r.Id == runner.Id).ExecuteUpdateAsync(s => s.SetProperty(r => r.RevokedAt, f.Clock.GetUtcNow()));
+        }
+
+        await RegisterAsync(f, new DeploymentRunnerOptions { Enabled = false });
+
+        var back = await JobAsync(f, job.Id);
+        Assert.Equal(GpuJobStatus.Queued, back.Status);
+        Assert.Null(back.ClaimedByRunnerId);
     }
 
     [Fact]
