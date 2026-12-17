@@ -189,7 +189,8 @@ public sealed partial class QueuedHoldOutlineBatch
         if (left.Count > 0)
         {
             var rest = left.SelectMany(i => chunks[i]).Order().ToArray();
-            var inApp = await inProcess.OutlineAsync(photo, rest.Select(x => seeds[x]).ToList(), options, ct);
+            var restSeeds = rest.Select(x => seeds[x]).ToList();
+            var inApp = await caller.InAppAsync(RecognitionKinds.OutlineHolds, () => inProcess.OutlineAsync(photo, restSeeds, options, ct));
             for (var k = 0; k < rest.Length; k++)
             {
                 outlines[rest[k]] = inApp.Outlines[k];

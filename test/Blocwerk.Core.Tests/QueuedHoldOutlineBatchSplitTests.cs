@@ -130,6 +130,25 @@ public sealed class QueuedHoldOutlineBatchSplitTests
     }
 
     [Fact]
+    public async Task Fallback_TheAppsRunOfTheLeftovers_MarksTheCancelledChunksDoneInTheApp()
+    {
+        using var s = await OutlineSplitSetup.CreateAsync(RecognitionMode.QueueWithFallback, processes: 2);
+        using var wall = RecognitionWallScope.Begin(s.Harness.WallId);
+        using var photo = RecognitionPhotoScope.Begin("abc");
+
+        var call = s.Batch.OutlineAsync(Photo, Seeds(120), HoldOutlineBatchOptions.Jointly);
+        var queued = await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        s.Fixture.Clock.Advance(TimeSpan.FromMinutes(5));
+        await call;
+
+        foreach (var job in queued)
+        {
+            var row = await s.Fixture.RowAsync(job.Id);
+            Assert.Equal((GpuJobStatus.Cancelled, RecognitionQueue.DoneInAppStage), (row.Status, row.Stage));
+        }
+    }
+
+    [Fact]
     public async Task Fallback_NothingServed_RunsTheWholeBatchInTheAppOnce()
     {
         using var s = await OutlineSplitSetup.CreateAsync(RecognitionMode.QueueWithFallback, processes: 2);
