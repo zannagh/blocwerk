@@ -5,18 +5,21 @@ using System.Globalization;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Recognition;
+using Blocwerk.Core.Recognition.Remote;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Jobs;
 
 /// <summary>
-/// Recognition jobs of a wall's photos (finding holds, tracing their outlines): one item per wall and kind for the batch of
-/// photos being worked on, so a new wall reads "2 of 5 photos" and not one row per photo.
+/// Recognition jobs of a new wall's photos (finding holds, tracing their outlines): one item per wall and kind for the batch
+/// of photos being worked on, so a new wall reads "2 of 5 photos" and not one row per photo. Only jobs keyed to a photo
+/// (<see cref="RecognitionPhotoScope"/>) count: a hold search, a capture's follow-up or an editor's tap is not a photo of a
+/// new wall.
 /// </summary>
 public sealed partial class JobProgressReader
 {
-    /// <summary>Jobs of one kind created further apart than this are not one batch (an ended group is cut there).</summary>
-    internal static readonly TimeSpan BatchGap = TimeSpan.FromMinutes(10);
+    /// <summary>Photo jobs still waiting or running after this long are ignored (the sweeps should have ended them).</summary>
+    internal static readonly TimeSpan StaleActiveAfter = TimeSpan.FromHours(2);
 
     private static readonly string[] RecognitionBatchKinds = [RecognitionKinds.DetectHolds, RecognitionKinds.OutlineHolds];
 
@@ -24,129 +27,104 @@ public sealed partial class JobProgressReader
     {
         var walls = context.Walls;
         var scoped = db.RecognitionJobs.AsNoTracking()
-            .Where(j => RecognitionBatchKinds.Contains(j.Kind) && (walls == null || walls.Contains(j.WallId)));
+            .Where(j => (walls == null || walls.Contains(j.WallId)) && RecognitionBatchKinds.Contains(j.Kind)
+                        && j.CallerKey != null && j.CallerKey.StartsWith(RecognitionPhotoScope.Prefix));
+        var fresh = context.Now - StaleActiveAfter;
 
-        // Running work all, ended work the newest MaxRows: the cap never cuts off a running job.
-        var active = await scoped
-            .Where(j => j.Status == GpuJobStatus.Queued || j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running)
-            .OrderByDescending(j => j.CreatedAt)
-            .Take(MaxActiveRows)
-            .Select(j => new RecognitionRow(j.Id, j.Kind, j.WallId, j.Status, j.Progress, j.CreatedAt, j.CompletedAt, j.Error))
+        // Running work all, ended work the newest rows: the cap never cuts off a running job.
+        var active = await Project(scoped
+                .Where(j => (j.Status == GpuJobStatus.Queued || j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running)
+                            && j.CreatedAt >= fresh)
+                .OrderByDescending(j => j.CreatedAt)
+                .Take(MaxActiveRows))
             .ToListAsync(ct);
 
-        // An active batch also needs the jobs of it that ended before the window started.
-        var from = active.Count == 0 ? context.Since : new[] { context.Since, active.Min(r => r.CreatedAt) }.Min();
-        var ended = await scoped
-            .Where(j => j.Status != GpuJobStatus.Queued && j.Status != GpuJobStatus.Claimed && j.Status != GpuJobStatus.Running && j.CompletedAt >= from)
-            .OrderByDescending(j => j.CompletedAt)
-            .Take(MaxRows)
-            .Select(j => new RecognitionRow(j.Id, j.Kind, j.WallId, j.Status, j.Progress, j.CreatedAt, j.CompletedAt, j.Error))
+        // An active batch also needs the photos before it that ended (they may have ended before the window began).
+        var from = active.Count == 0 ? context.Since : new[] { context.Since, active.Min(r => r.CreatedAt) - RecognitionBatch.Gap }.Min();
+        var ended = await Project(scoped
+                .Where(j => j.Status != GpuJobStatus.Queued && j.Status != GpuJobStatus.Claimed && j.Status != GpuJobStatus.Running
+                            && j.CompletedAt >= from)
+                .OrderByDescending(j => j.CompletedAt)
+                .Take(MaxActiveRows))
             .ToListAsync(ct);
 
-        return active.Concat(ended)
+        var batches = active.Concat(ended)
             .GroupBy(r => (r.WallId, r.Kind))
-            .Select(g => Batch(g.ToList()))
-            .OfType<List<RecognitionRow>>()
-            .Where(b => b.Any(r => IsActive(r.Status)) || b.Max(r => r.CompletedAt) >= context.Since)
+            .Select(g => RecognitionBatch.Newest(g.Key.Kind, g.GroupBy(r => r.CallerKey).Select(p => new RecognitionPhoto(p.ToList())), context.Now))
+            .Where(b => b.IsActive || b.Rows.Max(r => r.CompletedAt) >= context.Since)
+            .ToList();
+
+        // The cap counts batches, after grouping.
+        return batches.Where(b => b.IsActive)
+            .Concat(batches.Where(b => !b.IsActive).OrderByDescending(b => b.Rows.Max(r => r.CompletedAt)).Take(MaxRows))
             .Select(b => BatchItem(b, context))
             .ToList();
     }
 
-    /// <summary>
-    /// The jobs of the batch in the wall's jobs of one kind: the active ones with the ones ended since the earliest of them was
-    /// created; without active ones, the newest group of jobs created within <see cref="BatchGap"/> of each other.
-    /// </summary>
-    private static List<RecognitionRow>? Batch(List<RecognitionRow> rows)
+    private static IQueryable<RecognitionRow> Project(IQueryable<RecognitionJob> jobs) =>
+        jobs.Select(j => new RecognitionRow(
+            j.Id, j.Kind, j.WallId, j.CallerKey!, j.Status, j.Progress, j.CreatedAt, j.CompletedAt, j.RunDeadlineAt, j.RunSeconds, j.Error));
+
+    private static JobProgressItem BatchItem(RecognitionBatch batch, JobProgressReadContext context)
     {
-        var active = rows.Where(r => IsActive(r.Status)).ToList();
-        if (active.Count > 0)
-        {
-            var first = active.Min(r => r.CreatedAt);
-            return [.. active, .. rows.Where(r => !IsActive(r.Status) && r.CompletedAt >= first)];
-        }
-
-        var group = new List<RecognitionRow>();
-        foreach (var row in rows.OrderByDescending(r => r.CreatedAt))
-        {
-            if (group.Count > 0 && group[^1].CreatedAt - row.CreatedAt > BatchGap)
-            {
-                break;
-            }
-
-            group.Add(row);
-        }
-
-        return group.Count == 0 ? null : group;
-    }
-
-    private static JobProgressItem BatchItem(List<RecognitionRow> batch, JobProgressReadContext context)
-    {
-        var kind = JobStageHistory.RecognitionKind(batch[0].Kind)!;
-        var total = batch.Count;
-        var ended = batch.Count(r => !IsActive(r.Status));
-        var done = ended + batch.Where(r => r.Status is GpuJobStatus.Claimed or GpuJobStatus.Running).Sum(r => Math.Clamp(r.Progress, 0, 1));
-        var state = BatchState(batch);
-        var first = batch.OrderBy(r => r.CreatedAt).First();
+        var kind = JobStageHistory.RecognitionKind(batch.Kind)!;
+        var state = batch.State();
         var active = JobStates.IsActive(state);
-        var (eta, source) = active ? BatchEta(kind, done, total, first.CreatedAt, context) : (null, null);
+        var (eta, source) = active ? BatchEta(kind, batch, context) : (null, null);
         var finding = kind == JobKinds.HoldDetection;
+        var first = batch.First;
         return new JobProgressItem
         {
             Id = $"{kind}:{first.WallId}:{first.Id}",
             Kind = kind,
             State = state,
             Stage = state == JobStates.Queued ? "queued" : active ? (finding ? "finding-holds" : "tracing-outlines") : "done",
-            Detail = string.Create(CultureInfo.InvariantCulture, $"{(finding ? "Finding holds" : "Tracing outlines")}: {ended} of {total} photo{(total == 1 ? string.Empty : "s")}"),
-            Percent = JobEta.Percent(done / total),
-            Step = ended,
-            TotalSteps = total,
+            Detail = string.Create(
+                CultureInfo.InvariantCulture,
+                $"{(finding ? "Finding holds" : "Tracing outlines")}: {batch.Ended} of {batch.Total} photo{(batch.Total == 1 ? string.Empty : "s")}"),
+            Percent = JobEta.Percent(batch.Done / batch.Total),
+            Step = batch.Ended,
+            TotalSteps = batch.Total,
             EtaSeconds = eta,
             EtaSource = source,
-            StartedAt = first.CreatedAt,
-            UpdatedAt = batch.Max(r => r.CompletedAt ?? r.CreatedAt),
-            EndedAt = active ? null : batch.Max(r => r.CompletedAt),
-            LastError = batch.FirstOrDefault(r => r.Status == GpuJobStatus.Failed)?.Error,
+            StartedAt = batch.Start,
+            UpdatedAt = batch.Rows.Max(r => r.CompletedAt ?? r.CreatedAt),
+            EndedAt = active ? null : batch.Rows.Max(r => r.CompletedAt),
+            LastError = batch.Error(),
             WallId = first.WallId,
         };
     }
 
-    /// <summary>Running if any job runs, queued if only queued ones are left, else how the ended ones turned out.</summary>
-    private static string BatchState(List<RecognitionRow> batch)
-    {
-        if (batch.Any(r => r.Status is GpuJobStatus.Claimed or GpuJobStatus.Running))
-        {
-            return JobStates.Running;
-        }
-
-        if (batch.Any(r => r.Status == GpuJobStatus.Queued))
-        {
-            return JobStates.Queued;
-        }
-
-        return batch.Any(r => r.Status == GpuJobStatus.Failed) ? JobStates.Failed
-            : batch.All(r => r.Status == GpuJobStatus.Cancelled) ? JobStates.Cancelled
-            : JobStates.Succeeded;
-    }
-
     /// <summary>
-    /// The batch's rate since its first job was created, once measurable; else the usual time of one job times the jobs left.
+    /// Nothing while no runner holds a job of the batch (queued, or the runner is away). Then the batch's rate once a photo
+    /// has ended or half of one is done; else the usual service time of a photo times the photos left, less what the running
+    /// ones have run already (never below zero), and none when the batch took longer already than that times its photos.
     /// One worker is assumed (no division by the runners online), so the estimate errs on the long side.
     /// </summary>
-    private static (double? Eta, string? Source) BatchEta(string kind, double done, int total, DateTimeOffset createdAt, JobProgressReadContext context)
+    private static (double? Eta, string? Source) BatchEta(string kind, RecognitionBatch batch, JobProgressReadContext context)
     {
-        var rate = JobProgressReadContext.FromRate(done, total, 0, createdAt, context.Now);
-        if (rate.Eta is not null)
+        if (!batch.AnyHeld)
         {
-            return rate;
+            return (null, null);
         }
 
-        return context.History.Median(kind, JobStageHistory.RecognitionJobStage) is { } median
-            ? (Math.Round(median.TotalSeconds * (total - done), 1), JobEtaSources.History)
-            : (null, null);
+        if (batch.Ended >= 1 || batch.Done >= 0.5)
+        {
+            var rate = JobProgressReadContext.FromRate(batch.Done, batch.Total, 0, batch.Start, context.Now);
+            if (rate.Eta is not null)
+            {
+                return rate;
+            }
+        }
+
+        if (context.History.Median(kind, JobStageHistory.RecognitionJobStage) is not { } median
+            || context.Now - batch.Start > median * batch.Total)
+        {
+            return (null, null);
+        }
+
+        var running = batch.Photos.Sum(p => p.ClaimedAt is { } claimed ? Math.Max(0, (context.Now - claimed).TotalSeconds) : 0);
+        var left = median.TotalSeconds * (batch.Total - batch.Ended) - running;
+        return (Math.Round(Math.Max(0, left), 1), JobEtaSources.History);
     }
-
-    private static bool IsActive(GpuJobStatus status) =>
-        status is GpuJobStatus.Queued or GpuJobStatus.Claimed or GpuJobStatus.Running;
-
-    private sealed record RecognitionRow(Guid Id, string Kind, Guid WallId, GpuJobStatus Status, double Progress, DateTimeOffset CreatedAt, DateTimeOffset? CompletedAt, string? Error);
 }

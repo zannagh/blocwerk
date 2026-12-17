@@ -71,9 +71,14 @@ public sealed partial class JobProgressReader
             _ => JobKinds.GpuTraining,
         };
         var stage = TrainingStage(job, state);
-        var (eta, source) = state == JobStates.Running
-            ? training ? TrainingEta(job, stage, context) : job.Kind == GpuJobKind.ProcessScan ? ScanEta(job, stage, context) : (null, null)
-            : (null, null);
+        var (eta, source) = state != JobStates.Running
+            ? (null, null)
+            : job.Kind switch
+            {
+                GpuJobKind.Splat => TrainingEta(job, stage, context),
+                GpuJobKind.ProcessScan => ScanEta(job, stage, context),
+                _ => (null, null),
+            };
         return new JobProgressItem
         {
             Id = $"{kind}:{job.Id}",

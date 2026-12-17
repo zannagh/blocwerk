@@ -4,6 +4,7 @@
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Recognition.Remote;
 using Blocwerk.Core.Runners;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -65,7 +66,7 @@ public sealed partial class RecognitionQueue(
             RequiredMemoryMb = request.RequiredMemoryMb, LeaseSeconds = (int)options.LeaseOf(request.Lane).TotalSeconds,
             RunSeconds = (int)options.RunOf(request.Kind, request.Lane, request.Parts.Count(p => p.Name == "photos"), request.Seeds, request.RequiredMemoryMb).TotalSeconds,
             LeaseExpiresAt = ClaimDeadline(request.Lane, now), CreatedAt = now, Stage = WaitingStage,
-            CallerKey = GpuJobQueue.Clip(request.CallerKey, 200),
+            CallerKey = GpuJobQueue.Clip(request.CallerKey ?? RecognitionPhotoScope.CallerKey, 200),
         };
         try
         {

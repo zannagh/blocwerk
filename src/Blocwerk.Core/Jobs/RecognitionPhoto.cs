@@ -1,0 +1,24 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+namespace Blocwerk.Core.Jobs;
+
+/// <summary>One photo's recognition jobs of one kind: normally one, several when a later change splits the photo's work.</summary>
+/// <param name="Jobs">The jobs sharing the photo's key, at least one.</param>
+internal sealed record RecognitionPhoto(IReadOnlyList<RecognitionRow> Jobs)
+{
+    /// <summary>Gets when the photo's first job was queued.</summary>
+    public DateTimeOffset Start => Jobs.Min(j => j.CreatedAt);
+
+    /// <summary>Gets a value indicating whether any job of the photo is still to end (the photo is done when all have ended).</summary>
+    public bool IsActive => Jobs.Any(j => j.IsActive);
+
+    /// <summary>Gets how much of the photo is done, 0..1.</summary>
+    public double Done => Jobs.Average(j => j.Done);
+
+    /// <summary>Gets when a runner took up the photo's work, or null while nothing of it is held.</summary>
+    public DateTimeOffset? ClaimedAt => Jobs.Where(j => j.IsHeld).Min(j => j.ClaimedAt);
+
+    /// <summary>When the photo's work ended, or <paramref name="now"/> while it has not.</summary>
+    public DateTimeOffset End(DateTimeOffset now) => IsActive ? now : Jobs.Max(j => j.CompletedAt ?? j.CreatedAt);
+}

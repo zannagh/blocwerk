@@ -27,8 +27,10 @@ internal static partial class ApiDocsData
             null,
             "{\n  \"generatedAt\": \"…\",\n  \"recentHours\": 1,\n  \"jobs\": [ { \"id\": \"holdDetection:<guid>:<guid>\", \"kind\": \"holdDetection\", \"state\": \"running\","
                 + " \"step\": 2, \"totalSteps\": 5, \"percent\": 50, \"etaSeconds\": 42.5, \"etaSource\": \"history\", … } ]\n}",
-            "Device key only; counted in the key's sync bucket. Wall admins and the owner; members 403, anyone else 404, a kiosk 403. "
-                + "Same items as GET /api/v1/admin/jobs (kinds holdDetection and holdOutline count a wall's photos, step of totalSteps); "
+            "Device key only; counted in the key's sync bucket, so poll no more often than every 5 seconds. Wall admins and the owner; "
+                + "members 403, anyone else 404, a kiosk 403. "
+                + "Same items as GET /api/v1/admin/jobs (kinds holdDetection and holdOutline count the photos uploaded to the wall, "
+                + "step of totalSteps; a hold search or a capture's own detection is not among them); "
                 + "etaSeconds is null until something measured supports it."),
         new("PUT", "/api/v1/walls/{wallId}/runners/{runnerId}/approval", "Approve another admin's shared runner for this wall, or withdraw it.",
             [WallParam, RunnerParam],

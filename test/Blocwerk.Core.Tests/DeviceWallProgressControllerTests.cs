@@ -60,10 +60,11 @@ public sealed class DeviceWallProgressControllerTests
         db.RecognitionJobs.Add(new RecognitionJob
         {
             Kind = RecognitionKinds.DetectHolds, WallId = h.WallId, Status = GpuJobStatus.Succeeded, InputSha256 = "x", CreatedAt = created, CompletedAt = created.AddSeconds(5),
+            CallerKey = "photo:a",
         });
         db.RecognitionJobs.Add(new RecognitionJob
         {
-            Kind = RecognitionKinds.DetectHolds, WallId = h.WallId, Status = GpuJobStatus.Queued, InputSha256 = "x", CreatedAt = created,
+            Kind = RecognitionKinds.DetectHolds, WallId = h.WallId, Status = GpuJobStatus.Queued, InputSha256 = "x", CreatedAt = created, CallerKey = "photo:b",
         });
         await db.SaveChangesAsync();
     }
