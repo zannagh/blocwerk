@@ -424,6 +424,7 @@ public partial class WallService : IWallService
             }
 
             using var recognitionWall = RecognitionWallScope.Begin(wallId);
+            using var recognitionPhoto = RecognitionPhotoScope.Begin(photo);
             var detectedHolds = await _holdDetectionService.DetectHoldsAsync(photo);
             var newHolds = detectedHolds.Select(detected => new Hold
             {

@@ -31,24 +31,45 @@ public sealed partial class JobProgressReader(
     /// <summary>How many ended jobs a snapshot lists at most (running ones are always all listed).</summary>
     public const int MaxItems = 300;
 
+    /// <summary>How long the stage history (global medians over recent jobs) is kept before it is read again.</summary>
+    public static readonly TimeSpan HistoryTtl = TimeSpan.FromSeconds(60);
+
     private readonly TimeProvider time = clock ?? TimeProvider.System;
+    private volatile HistoryCache? cachedHistory;
 
     public async Task<JobProgressSnapshot> ReadAsync(JobProgressScope scope, CancellationToken ct)
     {
         var now = time.GetUtcNow();
         var since = now - (scope.Recent < TimeSpan.Zero ? TimeSpan.Zero : scope.Recent);
         await using var db = dbContextFactory.CreateDbContext();
-        var history = await JobStageHistory.LoadAsync(db, ct);
+        var history = await HistoryAsync(db, now, ct);
         var context = new JobProgressReadContext(scope, since, now, history);
 
         var items = new List<JobProgressItem>();
         items.AddRange(await CaptureItemsAsync(db, context, ct));
         items.AddRange(await GpuItemsAsync(db, context, ct));
+        items.AddRange(await RecognitionItemsAsync(db, context, ct));
         items.AddRange(await ImportItemsAsync(context, ct));
         items.AddRange(HoldSearchItems(context));
         items = await MarkPausedAsync(db, items, context, ct);
         var named = await NameWallsAsync(db, items, ct);
         return new JobProgressSnapshot(now, Math.Round(scope.Recent.TotalHours, 2), Order(named));
+    }
+
+    /// <summary>
+    /// The stage history, read at most every <see cref="HistoryTtl"/> (medians over 60 recent jobs move slowly; the reader is a
+    /// singleton).
+    /// </summary>
+    private async Task<JobStageHistory> HistoryAsync(BlocwerkDbContext db, DateTimeOffset now, CancellationToken ct)
+    {
+        if (cachedHistory is { } cached && now - cached.At is { } age && age >= TimeSpan.Zero && age < HistoryTtl)
+        {
+            return cached.History;
+        }
+
+        var history = await JobStageHistory.LoadAsync(db, ct);
+        cachedHistory = new HistoryCache(now, history);
+        return history;
     }
 
     /// <summary>Running and queued jobs first (newest start first), then ended ones (newest end first).</summary>

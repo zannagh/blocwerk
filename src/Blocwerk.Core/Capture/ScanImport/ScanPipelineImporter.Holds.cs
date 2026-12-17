@@ -24,6 +24,7 @@ public sealed partial class ScanPipelineImporter
         var kept = 0;
         foreach (var (panel, source) in panels)
         {
+            using var photo = RecognitionPhotoScope.Begin(source.Jpeg);
             var detected = await holdDetection.DetectHoldsAsync(source.Jpeg);
             var holds = detected.Select(d =>
             {

@@ -5,6 +5,8 @@ using Blocwerk.Core.Capture;
 using Blocwerk.Core.Capture.FollowUp;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Recognition;
+using Blocwerk.Core.Recognition.Remote;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Jobs;
@@ -18,6 +20,9 @@ public sealed class JobStageHistory
 {
     /// <summary>How many recent rows of each source are sampled.</summary>
     public const int Samples = 60;
+
+    /// <summary>The stage key of one recognition job (the service time of one photo's job).</summary>
+    public const string RecognitionJobStage = "job";
 
     private readonly Dictionary<(string Kind, string Stage), TimeSpan> medians;
 
@@ -75,7 +80,52 @@ public sealed class JobStageHistory
             }
         }
 
+        durations.AddRange(await ScanDurationsAsync(db, ct));
+        durations.AddRange(await RecognitionDurationsAsync(db, ct));
         return new JobStageHistory(durations);
+    }
+
+    /// <summary>The job kind a recognition kind is reported as, or null for kinds the progress API does not list.</summary>
+    internal static string? RecognitionKind(string kind) => kind switch
+    {
+        RecognitionKinds.DetectHolds => JobKinds.HoldDetection,
+        RecognitionKinds.OutlineHolds => JobKinds.HoldOutline,
+        _ => null,
+    };
+
+    private static async Task<List<(string Kind, string Stage, TimeSpan Duration)>> ScanDurationsAsync(BlocwerkDbContext db, CancellationToken ct)
+    {
+        var scans = await db.GpuJobs.AsNoTracking()
+            .Where(j => j.Kind == GpuJobKind.ProcessScan && j.Status == GpuJobStatus.Succeeded && j.ClaimedAt != null && j.CompletedAt != null)
+            .OrderByDescending(j => j.CompletedAt)
+            .Take(Samples)
+            .Select(j => new { j.ClaimedAt, j.CompletedAt })
+            .ToListAsync(ct);
+        return scans.Select(j => (JobKinds.GpuScan, "processing", j.CompletedAt!.Value - j.ClaimedAt!.Value)).ToList();
+    }
+
+    /// <summary>
+    /// The service time of onboarding photo jobs (keyed <c>photo:</c>): from the claim (the run deadline minus the run seconds,
+    /// both kept after the job ended) to its end, so the wait in the queue does not count.
+    /// </summary>
+    private static async Task<List<(string Kind, string Stage, TimeSpan Duration)>> RecognitionDurationsAsync(
+        BlocwerkDbContext db, CancellationToken ct)
+    {
+        var durations = new List<(string Kind, string Stage, TimeSpan Duration)>();
+        foreach (var kind in new[] { RecognitionKinds.DetectHolds, RecognitionKinds.OutlineHolds })
+        {
+            var jobs = await db.RecognitionJobs.AsNoTracking()
+                .Where(j => j.Kind == kind && j.Status == GpuJobStatus.Succeeded && j.CompletedAt != null && j.RunDeadlineAt != null
+                            && j.CallerKey != null && j.CallerKey.StartsWith(RecognitionPhotoScope.Prefix))
+                .OrderByDescending(j => j.CompletedAt)
+                .Take(Samples)
+                .Select(j => new { j.RunDeadlineAt, j.RunSeconds, j.CompletedAt })
+                .ToListAsync(ct);
+            durations.AddRange(jobs.Select(j =>
+                (RecognitionKind(kind)!, RecognitionJobStage, j.CompletedAt!.Value - (j.RunDeadlineAt!.Value - TimeSpan.FromSeconds(j.RunSeconds)))));
+        }
+
+        return durations;
     }
 
     /// <summary>The well-ended stages of a capture timeline, under the kind each lane is reported as.</summary>

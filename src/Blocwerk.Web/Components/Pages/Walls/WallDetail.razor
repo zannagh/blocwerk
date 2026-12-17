@@ -251,8 +251,8 @@ else
                             <WallGpuRunnersPanel WallId="_wall.Id" />
                         </details>
                         @* This wall's long-running work; it refreshes only while open. *@
-                        <details class="segment-settings" id="wall-jobs">
-                            <summary>Background jobs (captures, 3D, follow-ups)</summary>
+                        <details class="segment-settings" id="wall-jobs" open="@_jobsOpen">
+                            <summary>Background jobs (photos, captures, 3D, follow-ups)</summary>
                             <JobProgressList WallId="_wall.Id" />
                         </details>
                     }
@@ -1460,6 +1460,7 @@ else
         // The search is a lookup on the wall it was typed on: whatever this wall's filters turn out to be, it starts
         // without one.
         _wall = null;
+        _jobsOpen = false;
         _show3D = false;
         CloseSearch();
         StateHasChanged();
@@ -1471,6 +1472,7 @@ else
         _loadedWallId = WallId;
         _loadedShareToken = ShareToken;
         await LoadWall(withMemberData: true);
+        await OpenJobListForPhotoWorkAsync();
     }
 
     private async Task LoadMembersAsync()
@@ -1645,6 +1647,11 @@ else
         _ = InvokeAsync(async () =>
         {
             await LoadWall();
+            if (change.Scope == WallCacheChangeScope.Wall)
+            {
+                await OpenJobListForPhotoWorkAsync();
+            }
+
             StateHasChanged();
         });
     }

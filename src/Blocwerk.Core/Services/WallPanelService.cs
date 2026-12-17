@@ -127,6 +127,7 @@ public partial class WallPanelService : IWallPanelService
         };
         db.WallPanels.Add(panel);
 
+        using var recognitionPhoto = RecognitionPhotoScope.Begin(image);
         var detected = await holdDetectionService.DetectHoldsAsync(image);
         var newHolds = new List<Hold>(detected.Count);
         foreach (var d in detected)

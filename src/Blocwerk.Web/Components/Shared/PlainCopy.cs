@@ -28,6 +28,8 @@ internal static partial class PlainCopy
         ["refine-footprints"] = "Refining hold shapes in 3D",
         ["find-hold-proposals"] = "Looking for new holds",
         ["coverage-report"] = "Checking photo coverage",
+        ["finding-holds"] = "Finding holds in the photos",
+        ["tracing-outlines"] = "Tracing hold outlines",
         ["rerender"] = "Painting wall textures again",
         ["resolve"] = "Measuring the wall again",
     };

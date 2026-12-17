@@ -4,6 +4,7 @@
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Recognition.Remote;
 using Blocwerk.Core.Runners;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -65,7 +66,7 @@ public sealed partial class RecognitionQueue(
             RequiredMemoryMb = request.RequiredMemoryMb, LeaseSeconds = (int)options.LeaseOf(request.Lane).TotalSeconds,
             RunSeconds = (int)options.RunOf(request.Kind, request.Lane, request.Parts.Count(p => p.Name == "photos"), request.Seeds, request.RequiredMemoryMb).TotalSeconds,
             LeaseExpiresAt = ClaimDeadline(request.Lane, now), CreatedAt = now, Stage = WaitingStage,
-            CallerKey = GpuJobQueue.Clip(request.CallerKey, 200),
+            CallerKey = GpuJobQueue.Clip(request.CallerKey ?? RecognitionPhotoScope.CallerKey, 200),
         };
         try
         {
@@ -84,6 +85,28 @@ public sealed partial class RecognitionQueue(
             job.Id, job.Kind, job.Lane, job.WallId, bytes, job.RequiredMemoryMb);
         signal.Pulse();
         return job;
+    }
+
+    /// <summary>The stage of a job that ended unserved (cancelled or failed) after which the app did the work itself.</summary>
+    public const string DoneInAppStage = "done in the app";
+
+    /// <summary>How long before the app's own run an unserved job may have ended and still be the one that run replaced.</summary>
+    public static readonly TimeSpan DoneInAppWindow = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Marks the ended, unserved jobs of <paramref name="kind"/> under <paramref name="callerKey"/> on <paramref name="wallId"/>
+    /// that ended from <paramref name="endedSince"/> on as done by the app: the runner never served them, the app's own run then
+    /// succeeded. The same photo on another wall, or an earlier upload of it, is left alone. Status and error stay as the sweep
+    /// wrote them.
+    /// </summary>
+    public async Task MarkDoneInAppAsync(string callerKey, string kind, Guid wallId, DateTimeOffset endedSince, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        await db.RecognitionJobs
+            .Where(j => j.CallerKey == callerKey && j.Kind == kind && j.WallId == wallId
+                && (j.Status == GpuJobStatus.Cancelled || j.Status == GpuJobStatus.Failed)
+                && j.CompletedAt != null && j.CompletedAt >= endedSince)
+            .ExecuteUpdateAsync(s => s.SetProperty(j => j.Stage, DoneInAppStage), ct);
     }
 
     /// <summary>The job, or null.</summary>

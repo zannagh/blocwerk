@@ -29,7 +29,7 @@ public sealed class QueuedHoldOutlineBatch(IHoldOutlineBatch inProcess, Recognit
     public async Task<HoldOutlineBatchResult> OutlineAsync(
         byte[] photo, IReadOnlyList<HoldSeed> seeds, HoldOutlineBatchOptions options, CancellationToken ct = default) =>
         await RunAsync(RecognitionLane.Interactive, null, photo, seeds, options, ct)
-        ?? await inProcess.OutlineAsync(photo, seeds, options, ct);
+        ?? await caller.InAppAsync(RecognitionKinds.OutlineHolds, () => inProcess.OutlineAsync(photo, seeds, options, ct));
 
     /// <summary>
     /// Like <see cref="OutlineAsync"/> as a background job, found again after a restart by <paramref name="callerKey"/> plus a
@@ -38,7 +38,7 @@ public sealed class QueuedHoldOutlineBatch(IHoldOutlineBatch inProcess, Recognit
     public async Task<HoldOutlineBatchResult> OutlineInBackgroundAsync(
         byte[] photo, IReadOnlyList<HoldSeed> seeds, HoldOutlineBatchOptions options, string callerKey, CancellationToken ct) =>
         await RunAsync(RecognitionLane.Background, callerKey, photo, seeds, options, ct)
-        ?? await inProcess.OutlineAsync(photo, seeds, options, ct);
+        ?? await caller.InAppAsync(RecognitionKinds.OutlineHolds, () => inProcess.OutlineAsync(photo, seeds, options, ct));
 
     private async Task<HoldOutlineBatchResult?> RunAsync(
         RecognitionLane lane, string? callerKey, byte[] photo, IReadOnlyList<HoldSeed> seeds, HoldOutlineBatchOptions options, CancellationToken ct)

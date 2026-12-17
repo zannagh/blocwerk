@@ -3792,6 +3792,326 @@
           "FootOnly"
         ]
       },
+      "JobProgressItem": {
+        "description": "One long-running job as the progress API reports it. The JSON names are a contract for scripts: add fields, never\nrename or remove one. Every value is read or derived from stored facts at request time; null means unknown.",
+        "properties": {
+          "attempts": {
+            "description": "How often it was picked up (captures, GPU jobs), or null.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "captureId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "detail": {
+            "description": "What it is doing, in plain words (the pipeline's own stage text).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "etaSeconds": {
+            "description": "Seconds until the current stage ends, or null when unknown (never guessed).",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "etaSource": {
+            "description": "How double? JobProgressItem.EtaSeconds was derived: one of JobEtaSources, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gpuJobId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "Stable id: `{kind}:{guid}`, or `followUp:{captureId}:{step}` for a follow-up step.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "One of JobKinds.",
+            "type": "string"
+          },
+          "lastError": {
+            "description": "The newest error the job recorded (it may still retry), or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "percent": {
+            "description": "0..100, or null when the job reports no progress.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "runnerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "runnerPaused": {
+            "description": "GPU training only: true when its runner is paused (running), or when every online runner that may train it is\npaused (queued); false otherwise; null for other kinds and ended jobs.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "stage": {
+            "description": "The machine key of the stage it is in (e.g. `solving`, `training`, `place-holds`).",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stages": {
+            "description": "The capture's stage timeline (captures only), oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/JobStageSpan"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "description": "One of JobStates.",
+            "type": "string"
+          },
+          "step": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "totalSteps": {
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "training": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JobTrainingFacts",
+                "description": "The trainer's numbers (GPU training only)."
+              }
+            ]
+          },
+          "updatedAt": {
+            "description": "When the job last reported or changed.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "wallId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "wallName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state"
+        ],
+        "type": "object"
+      },
+      "JobProgressSnapshot": {
+        "description": "The response of the progress API: running jobs and those that ended within the window.",
+        "properties": {
+          "generatedAt": {
+            "description": "When it was read.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "jobs": {
+            "description": "Running jobs first, then the recently ended ones, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/JobProgressItem"
+            },
+            "type": "array"
+          },
+          "recentHours": {
+            "description": "How far back ended jobs are listed.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "generatedAt",
+          "recentHours",
+          "jobs"
+        ],
+        "type": "object"
+      },
+      "JobStageSpan": {
+        "description": "One stage of a capture's timeline.",
+        "properties": {
+          "endedAt": {
+            "description": "When it ended (null: running).",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "outcome": {
+            "description": "`done` or `failed` once ended.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seconds": {
+            "description": "How long it ran (so far, while running).",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "stage": {
+            "description": "The stage key.",
+            "type": "string"
+          },
+          "startedAt": {
+            "description": "When it started.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "startedAt",
+          "endedAt",
+          "outcome",
+          "seconds"
+        ],
+        "type": "object"
+      },
+      "JobTrainingFacts": {
+        "description": "The trainer's numbers of a GPU training job.",
+        "properties": {
+          "loss": {
+            "description": "The latest loss, when the trainer prints one.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          },
+          "previewInstalledStep": {
+            "description": "The step of the preview installed on the model.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "previewStep": {
+            "description": "The step of the preview waiting to be installed.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "splats": {
+            "description": "The latest splat count, when the trainer prints one.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "stepsPerSecond": {
+            "description": "The step rate of the current claim, when known.",
+            "format": "double",
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "loss",
+          "splats",
+          "previewStep",
+          "previewInstalledStep",
+          "stepsPerSecond"
+        ],
+        "type": "object"
+      },
       "JsonElement": {},
       "LogAttemptApiRequest": {
         "description": "Body of `POST /api/v1/me/attempts`.",
@@ -13906,6 +14226,57 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/progress": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobProgressSnapshot"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "The wall's running jobs and those that ended within the last hour.",
+        "tags": [
+          "DeviceWallProgress"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/reports": {
       "get": {
         "parameters": [
@@ -20074,6 +20445,9 @@
     },
     {
       "name": "DeviceWallPhoto"
+    },
+    {
+      "name": "DeviceWallProgress"
     },
     {
       "name": "DeviceWallReads"

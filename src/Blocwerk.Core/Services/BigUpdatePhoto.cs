@@ -12,4 +12,10 @@ namespace Blocwerk.Core.Services;
 /// A scan's panel: the facet point under a spot of the picture (fractions of width and height). Null for a photo.
 /// </param>
 public record BigUpdatePhoto(
-    byte[] Image, string ContentType, int Col, int Row, Func<double, double, Capture.ScanImport.ScanPlanePoint?>? Locate = null);
+    byte[] Image, string ContentType, int Col, int Row, Func<double, double, Capture.ScanImport.ScanPlanePoint?>? Locate = null)
+{
+    private string? photoKey;
+
+    /// <summary>Gets the key recognition jobs of this photo carry (hashed once, however many steps ask).</summary>
+    public string PhotoKey => photoKey ??= Recognition.Remote.RecognitionPhotoScope.KeyOf(Image);
+}

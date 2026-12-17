@@ -66,10 +66,12 @@ public partial class JobProgressList : IAsyncDisposable
 
     /// <summary>
     /// Whether the list keeps its interval although it has pulses: an active capture import (its byte count lives in
-    /// memory and pulses nothing) or an active runner job, whose runner's online and paused state no pulse carries.
+    /// memory and pulses nothing), an active batch of recognition jobs or a scan (they pulse nothing either) or an active
+    /// runner job, whose runner's online and paused state no pulse carries.
     /// </summary>
     internal static bool PollsOnInterval(JobProgressSnapshot? snapshot) =>
-        snapshot?.Jobs.Any(j => JobStates.IsActive(j.State) && (j.Kind == JobKinds.Import || JobKinds.IsGpu(j.Kind))) == true;
+        snapshot?.Jobs.Any(j => JobStates.IsActive(j.State)
+            && (j.Kind is JobKinds.Import or JobKinds.HoldDetection or JobKinds.HoldOutline or JobKinds.GpuScan || JobKinds.IsGpu(j.Kind))) == true;
 
     /// <summary>The line under a job: when it started, when it last moved or ended, and the remaining time.</summary>
     internal static string Meta(JobProgressItem job)
@@ -125,6 +127,8 @@ public partial class JobProgressList : IAsyncDisposable
         JobKinds.Resolve => "Model solved again",
         JobKinds.Import => "Capture import",
         JobKinds.HoldSearch => "Hold search",
+        JobKinds.HoldDetection => "Finding holds",
+        JobKinds.HoldOutline => "Tracing hold outlines",
         _ => kind,
     };
 
