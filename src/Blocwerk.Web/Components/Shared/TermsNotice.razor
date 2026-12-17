@@ -1,0 +1,44 @@
+@inject ITermsService Terms
+@inject NavigationManager Navigation
+@inject ILogger<TermsNotice> Logger
+@* The community-rules agreement for an account that has not agreed yet (User.TermsAcceptedAt is null): accounts from
+   before the rules, and those made by a sign-in with Apple or another provider, which has no tick. It stands in for the
+   page until the person agrees (MainLayout, TermsGate); agreeing reloads the page they came for. *@
+
+<div class="terms-notice" role="dialog" aria-labelledby="terms-notice-title">
+    <h1 id="terms-notice-title">Community rules</h1>
+    <p>
+        Before you go on, please read Blocwerk's <a href="/terms" target="_blank" rel="noopener">community rules</a>.
+        There is zero tolerance for objectionable content and abusive behaviour.
+    </p>
+    <button type="button" class="btn-primary" @onclick="AcceptAsync" disabled="@busy">I agree to the community rules</button>
+    @if (error is not null)
+    {
+        <span class="error-msg">@error</span>
+    }
+</div>
+
+@code {
+    private bool busy;
+    private string? error;
+
+    private async Task AcceptAsync()
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await Terms.AcceptAsync();
+            Navigation.Refresh(forceReload: true);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Agreeing to the community rules failed");
+            error = "That didn't work. Please try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

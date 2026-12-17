@@ -79,7 +79,7 @@
                         </span>
                         <span class="beta-uploader">@video.UploaderName</span>
                     </button>
-                    @if (!IsAnonymous && !ReadOnly && video.UploadedByUserId == CurrentUserId)
+                    @if (CanDelete(video.UploadedByUserId))
                     {
                         <button type="button" title="Delete beta" aria-label="Delete beta"
                                 @onclick="() => ConfirmDeleteAsync(video)" @onclick:stopPropagation="true"
@@ -119,7 +119,7 @@
         <div class="beta-lightbox-inner" @onclick:stopPropagation="true">
             <div class="beta-lightbox-bar">
                 <span class="beta-lightbox-title">Beta by @_playing.UploaderName</span>
-                @if (!IsAnonymous && !ReadOnly && _playing.UploadedByUserId == CurrentUserId)
+                @if (CanDelete(_playing.UploadedByUserId))
                 {
                     <button type="button" class="beta-lightbox-delete" @onclick="DeleteCurrentAsync">Delete</button>
                 }
@@ -173,6 +173,13 @@
 
     // A read-only guest: everything shows, nothing offers a write.
     [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>A wall admin or an administrator of the installation: may delete anyone's clip here.</summary>
+    [Parameter] public bool CanModerate { get; set; }
+
+    // Own clips, or any as a moderator (the service checks both: ModerationRights).
+    private bool CanDelete(Guid uploaderId) =>
+        !IsAnonymous && DeleteButtons.Shows(CurrentUserId, uploaderId, ReadOnly, CanModerate);
 
     /// <summary>The wall share token when this page is being viewed through a share link.</summary>
     [Parameter] public string? ShareToken { get; set; }

@@ -144,6 +144,10 @@ public static class KioskRestrictions
         "/privacy",
         "/whats-new",
 
+        // The community rules and the contact page: static text, linked from the same popover.
+        "/terms",
+        "/support",
+
         // Where the cookie handler lands a forbidden signed-in user. Static text and a link home;
         // kiosk refusals are answered by the middleware and never come here.
         "/access-denied",
@@ -223,6 +227,8 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Home",
         "Blocwerk.Web.Components.Pages.About",
         "Blocwerk.Web.Components.Pages.Privacy",
+        "Blocwerk.Web.Components.Pages.Terms",
+        "Blocwerk.Web.Components.Pages.Support",
 
         // The release notes behind the version in the Info popover. Same footing as About and Privacy:
         // static SSR, [AllowAnonymous], read-only, nothing to hand out. The notes come from GitHub
@@ -323,6 +329,7 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Administration.DemoLookOverPage",
         "Blocwerk.Web.Components.Pages.Administration.HoldProductsAdmin",
         "Blocwerk.Web.Components.Pages.Administration.Jobs",
+        "Blocwerk.Web.Components.Pages.Administration.Reports",
         "Blocwerk.Web.Components.Pages.Administration.Runners",
         "Blocwerk.Web.Components.Pages.Administration.WallTrainingAdmin",
 

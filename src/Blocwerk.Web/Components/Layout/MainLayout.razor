@@ -49,7 +49,16 @@
                 That didn't work. Check the PIN and try again — too many wrong tries lock the pick for a while.
             </div>
         }
-        @Body
+        @* An account that has not agreed to the community rules agrees first: the page waits behind the agreement
+           (TermsGate says where). *@
+        @if (_needsTerms)
+        {
+            <TermsNotice @rendermode="InteractiveServer" />
+        }
+        else
+        {
+            @Body
+        }
     </main>
 
     @* The live feed's data-document, manifest and own-mark changes, handed to the device cache (asset-data.js,
@@ -216,6 +225,7 @@
 
     private Guid? _homeWallId;
     private bool _signedIn;
+    private bool _needsTerms;
     private Guid? _userId;
     private string? _userName;
     private bool _userHasAvatar;
@@ -321,6 +331,7 @@
         {
             var user = await CurrentUserService.GetCurrentUserAsync();
             _signedIn = user is not null;
+            _needsTerms = TermsGate.Blocks(user, KioskContext.IsKiosk, Navigation.ToBaseRelativePath(Navigation.Uri));
             _homeWallId = user?.HomeWallId;
             _userId = user?.Id;
             _userName = user?.Name;
@@ -329,6 +340,7 @@
         catch (UnauthorizedAccessException)
         {
             _signedIn = false;
+            _needsTerms = false;
             _homeWallId = null;
             _userId = null;
             _userName = null;

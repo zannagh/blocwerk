@@ -52,9 +52,10 @@ public interface IPasswordLoginService
     /// collision (DB unique index) is caught and reported as
     /// <see cref="LocalUserCreateStatus.UsernameTaken"/> / <see cref="LocalUserCreateStatus.EmailTaken"/>.
     /// Never attaches to or overwrites an existing user and never grants a role above
-    /// <c>IdentityRole.User</c>.
+    /// <c>IdentityRole.User</c>. <paramref name="acceptedTerms"/> stamps <see cref="User.TermsAcceptedAt"/>: the sign-up
+    /// form's community-rules tick.
     /// </summary>
-    Task<LocalUserCreateResult> CreateLocalUserAsync(string loginUsername, string password, string email);
+    Task<LocalUserCreateResult> CreateLocalUserAsync(string loginUsername, string password, string email, bool acceptedTerms = false);
 
     /// <summary>
     /// Sets a new password hash on the user with <paramref name="userId"/> WITHOUT requiring the old

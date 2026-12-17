@@ -33,6 +33,10 @@ public interface IContentReportService
     /// <exception cref="UnauthorizedAccessException">The caller is not an admin of the wall (or of the installation).</exception>
     Task<IReadOnlyList<ContentReportView>> ListAsync(Guid? wallId, bool openOnly, CancellationToken ct = default);
 
+    /// <summary>How many open reports <see cref="ListAsync"/> would show, counted without reading them.</summary>
+    /// <exception cref="UnauthorizedAccessException">The caller is not an admin of the wall (or of the installation).</exception>
+    Task<int> CountOpenAsync(Guid? wallId, CancellationToken ct = default);
+
     /// <summary>Closes a report without action.</summary>
     /// <exception cref="InvalidOperationException">"Report not found", also for one the caller may not see.</exception>
     Task<ContentReportView> DismissAsync(Guid? wallId, Guid reportId, CancellationToken ct = default);

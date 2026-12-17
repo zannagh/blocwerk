@@ -38,6 +38,16 @@ public sealed partial class ContentReportService
     }
 
     /// <inheritdoc />
+    public async Task<int> CountOpenAsync(Guid? wallId, CancellationToken ct = default)
+    {
+        var user = await currentUser.GetCurrentUserAsync();
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        db.CurrentUserId = user.Id;
+        await EnsureAdminAsync(db, wallId, user.Id, ct);
+        return await Visible(db, wallId, user.Id).CountAsync(r => r.Status == ReportStatus.Open, ct);
+    }
+
+    /// <inheritdoc />
     public Task<ContentReportView> DismissAsync(Guid? wallId, Guid reportId, CancellationToken ct = default) =>
         HandleAsync(wallId, reportId, ReportStatus.Dismissed, ct);
 

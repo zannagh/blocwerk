@@ -146,7 +146,7 @@ public partial class PasswordLoginService : IPasswordLoginService
                                       && u.Email == normalized);
     }
 
-    public async Task<LocalUserCreateResult> CreateLocalUserAsync(string loginUsername, string password, string email)
+    public async Task<LocalUserCreateResult> CreateLocalUserAsync(string loginUsername, string password, string email, bool acceptedTerms = false)
     {
         // An account created at the tablet is the half of the share-link escalation that gives the
         // attacker somewhere to redeem it. Refused before any validation runs, so nothing about the
@@ -200,6 +200,7 @@ public partial class PasswordLoginService : IPasswordLoginService
             Email = normalizedEmail,
             EmailVerified = true,
             Role = IdentityRole.User,
+            TermsAcceptedAt = acceptedTerms ? DateTimeOffset.UtcNow : null,
 
             // No OAuth UserIdentity for a local signup: the Identities collection stays empty. Resolution
             // by the "uid" claim (stamped at sign-in) never needs an identity row.
