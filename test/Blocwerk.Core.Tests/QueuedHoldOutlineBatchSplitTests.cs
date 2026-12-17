@@ -244,21 +244,30 @@ public sealed class QueuedHoldOutlineBatchSplitTests
     }
 
     [Fact]
-    public async Task Background_TheCallersCancel_CancelsEveryChunkJob()
+    public async Task Background_TheCallersCancel_LeavesTheChunkJobs_ForAResumedBatch()
     {
         using var s = await OutlineSplitSetup.CreateAsync(RecognitionMode.Queue, processes: 2);
         using var wall = RecognitionWallScope.Begin(s.Harness.WallId);
         using var cts = new CancellationTokenSource();
+        var seeds = Seeds(120);
 
-        var call = s.Batch.OutlineInBackgroundAsync(Photo, Seeds(120), HoldOutlineBatchOptions.Separately, "shape-outlines:test", cts.Token);
+        var call = s.Batch.OutlineInBackgroundAsync(Photo, seeds, HoldOutlineBatchOptions.Separately, "shape-outlines:test", cts.Token);
         var queued = await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
         await cts.CancelAsync();
-
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
+
         foreach (var job in queued)
         {
-            Assert.Equal(GpuJobStatus.Cancelled, (await s.Fixture.RowAsync(job.Id)).Status);
+            Assert.Equal(GpuJobStatus.Queued, (await s.Fixture.RowAsync(job.Id)).Status);
         }
+
+        var resumed = s.BatchFor(3).OutlineInBackgroundAsync(Photo, seeds, HoldOutlineBatchOptions.Separately, "shape-outlines:test", CancellationToken.None);
+        var jobs = new[] { await s.Pods[0].ClaimAsync(), await s.Pods[1].ClaimAsync() };
+        await s.ServeAsync(jobs[0], s.Pods[0]);
+        await s.ServeAsync(jobs[1], s.Pods[1]);
+
+        Assert.Equal(queued.Select(j => j.Id).Order(), jobs.Select(j => j.Id).Order());
+        Assert.Equal(120, (await resumed).Outlines.Count);
     }
 
     private static List<HoldSeed> Seeds(int count) =>

@@ -51,9 +51,10 @@ public sealed partial class QueuedHoldOutlineBatch
         {
             results = await AwaitChunksAsync(tasks, jobs, unserved, stop, ct);
         }
-        catch when (lane == RecognitionLane.Background)
+        catch when (lane == RecognitionLane.Background && !ct.IsCancellationRequested)
         {
-            // A background job stays queued when its waiter stops; a failed or abandoned split must not leave its chunks behind.
+            // A failed split must not leave its chunks behind. The caller's own cancel (a shutdown) leaves them: a background
+            // batch is found again by its key and taken up as it was cut (ResumePlanAsync).
             foreach (var id in jobs.Values)
             {
                 await caller.CancelAsync(id, "the outline batch it belongs to ended");
