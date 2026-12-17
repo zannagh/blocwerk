@@ -1,4 +1,5 @@
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Refresh;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -69,13 +70,37 @@ public sealed partial class PushNotificationService
         {
             var wallName = await WallNameAsync(db, wallId);
             var admins = await WallAdminIdsAsync(db, wallId);
-            var payload = new PushPayload(
-                Title: wallName,
-                Body: $"The update of {wallName} is ready to review.",
-                Url: $"/walls/{wallId}/update",
-                Tag: $"wall-update-{wallId}");
+
+            // Nothing live on the wall yet (see WallFirstSetup): its first setup.
+            var firstSetup = await WallFirstSetup.IsFirstSetupAsync(db, wallId);
+            var payload = firstSetup
+                ? new PushPayload(
+                    Title: wallName,
+                    Body: $"{wallName} is ready. Check the holds we found, then open the wall to climbers.",
+                    Url: $"/walls/{wallId}/update",
+                    Tag: $"wall-ready-{wallId}")
+                : new PushPayload(
+                    Title: wallName,
+                    Body: $"The update of {wallName} is ready to review.",
+                    Url: $"/walls/{wallId}/update",
+                    Tag: $"wall-update-{wallId}");
 
             await SendToUsersAsync(admins, payload, NotificationType.WallUpdateReady);
+        });
+
+    public Task NotifyWallModelProposedAsync(Guid wallId) =>
+        GuardAsync(nameof(NotifyWallModelProposedAsync), async db =>
+        {
+            var wallName = await WallNameAsync(db, wallId);
+            var admins = await WallAdminIdsAsync(db, wallId);
+            var payload = new PushPayload(
+                Title: wallName,
+                Body: $"The 3D model of {wallName} is ready. Check it and confirm it in the app.",
+                Url: $"/walls/{wallId}",
+                Tag: $"wall-model-proposed-{wallId}");
+
+            // The model opt-out covers "ready" and "ready to confirm" alike (WallModelReady).
+            await SendToUsersAsync(admins, payload, NotificationType.WallModelReady);
         });
 
     /// <summary>The wall's owner and admins. Internal so it is unit-testable.</summary>

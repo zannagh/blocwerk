@@ -70,6 +70,12 @@ public interface IPushNotificationService
     Task NotifyWallUpdateReadyAsync(Guid wallId) => Task.CompletedTask;
 
     /// <summary>
+    /// Tells the wall's owner and admins that the 3D model a first scan made is ready for a person to check and confirm.
+    /// Opt-out <see cref="NotificationType.WallModelReady"/>.
+    /// </summary>
+    Task NotifyWallModelProposedAsync(Guid wallId) => Task.CompletedTask;
+
+    /// <summary>
     /// Tells a scan's uploader that its processing still waits after <paramref name="minutes"/> minutes, and why: a runner
     /// that may process it is online but has not taken it, or none is online.
     /// </summary>

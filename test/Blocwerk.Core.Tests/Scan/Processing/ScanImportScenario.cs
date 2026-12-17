@@ -9,9 +9,11 @@ using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Refresh;
 using Blocwerk.Core.Runners;
+using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.ScanCarry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Scan.Processing;
 
@@ -38,7 +40,7 @@ internal sealed class ScanImportScenario : IDisposable
         var update = new ScanUpdateImporter(
             harness.DbContextFactory, new WallRefreshQueue(), new Capture.ScanImport.Viewer.ScanViewerImporter(harness.DbContextFactory, Files),
             new ScanPointCloud(harness.DbContextFactory, Files));
-        Importer = new ScanResultImporter(harness.DbContextFactory, Files, Actors, update, NullLogger<ScanResultImporter>.Instance);
+        Importer = new ScanResultImporter(harness.DbContextFactory, Files, Actors, update, NullLogger<ScanResultImporter>.Instance, Push);
         Service = new WallScanProcessService(
             harness.DbContextFactory, harness.CurrentUser, Files, Queue, NullLogger<WallScanProcessService>.Instance,
             uploadOptions: new ScanUploadOptions { CreateEnabled = true }, resultImporter: Importer);
@@ -56,6 +58,8 @@ internal sealed class ScanImportScenario : IDisposable
     public GpuJobQueue Queue { get; }
 
     public RecordingActorFactory Actors { get; } = new();
+
+    public IPushNotificationService Push { get; } = Substitute.For<IPushNotificationService>();
 
     public ScanResultImporter Importer { get; }
 

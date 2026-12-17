@@ -24,7 +24,8 @@ public sealed partial class ScanResultImporter(
     ICaptureFileStore files,
     IWallRefreshActorFactory actors,
     ScanUpdateImporter importer,
-    ILogger<ScanResultImporter> logger)
+    ILogger<ScanResultImporter> logger,
+    IPushNotificationService? push = null)
 {
     public const string ImportingStage = "Preparing the update";
     public const string ImportedStage = "Update ready for review";
@@ -79,6 +80,7 @@ public sealed partial class ScanResultImporter(
             throw new ScanUploadException(ScanUploadException.Conflict, "This scan job has no result to import.");
         }
 
+        var wasProposed = capture.Status == WallCaptureStatus.ModelProposed;
         capture.Status = WallCaptureStatus.Importing;
         capture.Stage = ImportingStage;
         capture.Error = null;
@@ -90,7 +92,7 @@ public sealed partial class ScanResultImporter(
             await KeepPlacementAsync(db, capture.Id, placement, ct);
             if (refreshId is null)
             {
-                return await ProposedAsync(db, capture, job);
+                return await ProposedAsync(db, capture, job, wasProposed);
             }
 
             capture.Status = WallCaptureStatus.Imported;

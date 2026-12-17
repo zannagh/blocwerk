@@ -7,15 +7,24 @@
 {
     <div class="panel-link-callout update-ready-banner" role="status">
         <div class="panel-link-callout-text">
-            <strong>An update is ready for review</strong>
-            <span class="hint">Check the new photos and holds, then apply. The wall stays as it is until you do.</span>
+            @if (firstUpdate)
+            {
+                <strong>Your wall is ready</strong>
+                <span class="hint">Check the holds we found, then apply to open the wall to climbers.</span>
+            }
+            else
+            {
+                <strong>An update is ready for review</strong>
+                <span class="hint">Check the new photos and holds, then apply. The wall stays as it is until you do.</span>
+            }
         </div>
-        <a class="btn-primary" href="/walls/@WallId/update">Review the update</a>
+        <a class="btn-primary" href="/walls/@WallId/update">@(firstUpdate ? "Check the holds" : "Review the update")</a>
     </div>
 }
 
 @code {
     private bool ready;
+    private bool firstUpdate;
     private Guid loadedWallId;
 
     [Parameter]
@@ -36,10 +45,12 @@
 
         loadedWallId = WallId;
         ready = false;
+        firstUpdate = false;
         try
         {
             // Peek: looking at the wall must not queue the run's 3D check or discard anything.
             ready = (await Refreshes.PeekCurrentAsync(WallId))?.Status == WallRefreshStatus.ReadyToApply;
+            firstUpdate = ready && await Refreshes.IsFirstSetupAsync(WallId);
         }
         catch (Exception ex)
         {
