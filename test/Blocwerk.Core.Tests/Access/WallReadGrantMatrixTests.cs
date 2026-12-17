@@ -29,6 +29,25 @@ public sealed class WallReadGrantMatrixTests
     [Theory]
     [InlineData(null)]
     [InlineData("")]
+    public async Task NoToken_GrantsNothing_EvenOnAWallWithoutAShareLink(string? token)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync();
+        await using var db = h.CreateContext();
+        Assert.Null((await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == h.WallId)).ShareToken);
+
+        var grant = await WallReadGrants.ForShareTokenAsync(db.Walls, h.WallId, token);
+
+        Assert.Equal(WallReadGrant.Denied(h.WallId), grant);
+        Assert.False(await db.Walls.SharedWith(token).AnyAsync());
+        Assert.False(await db.Walls.SharedWith(h.WallId, token).AnyAsync());
+        Assert.False(await db.Boulders.OnSharedWall(token).AnyAsync());
+        Assert.False(await db.BetaVideos.OnSharedWall(token).AnyAsync());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
     [InlineData("another-token")]
     public async Task NoToken_OrAnotherWallsToken_GrantsNothing(string? token)
     {
