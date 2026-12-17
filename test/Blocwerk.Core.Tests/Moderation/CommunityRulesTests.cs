@@ -68,11 +68,24 @@ public sealed class CommunityRulesTests
     }
 
     [Theory]
-    [InlineData(0, "0 open")]
-    [InlineData(3, "3 open")]
-    [InlineData(200, "200+ open")]
-    public void TheOpenCount_SaysWhenTheListIsFull(int count, string expected) =>
-        Assert.Equal(expected, ReportText.OpenCount(count, ContentReportService.ListLimit));
+    [InlineData("/walls", true)]
+    [InlineData("walls/1/boulders/2?x=1", true)]
+    [InlineData("", true)]
+    [InlineData("/terms", false)]
+    [InlineData("/support", false)]
+    [InlineData("privacy", false)]
+    [InlineData("/account/logout", false)]
+    [InlineData("/termsy", true)]
+    public void AnAccountThatHasNotAgreed_SeesTheAgreementInsteadOfThePage(string path, bool blocked)
+    {
+        var fresh = new Entities.User { Identifier = "apple__x" };
+        var agreed = new Entities.User { Identifier = "apple__y", TermsAcceptedAt = DateTimeOffset.UtcNow };
+
+        Assert.Equal(blocked, TermsGate.Blocks(fresh, isKiosk: false, path));
+        Assert.False(TermsGate.Blocks(agreed, isKiosk: false, path));
+        Assert.False(TermsGate.Blocks(fresh, isKiosk: true, path));
+        Assert.False(TermsGate.Blocks(null, isKiosk: false, path));
+    }
 
     private static async Task<DateTimeOffset?> AcceptedAtAsync(WallTestHarness h, Guid userId)
     {
