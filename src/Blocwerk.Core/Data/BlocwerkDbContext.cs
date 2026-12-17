@@ -709,7 +709,11 @@ public partial class BlocwerkDbContext : DbContext
             entity.HasQueryFilter(w =>
                 (CurrentUserId == Guid.Empty
                     || w.Members.Any(m => m.UserId == CurrentUserId))
-                && (KioskWallId == null || w.Id == KioskWallId));
+                && (KioskWallId == null || w.Id == KioskWallId)
+
+                // The third gate, fail closed: a context stamped PublicOnly reads public walls and nothing else,
+                // whoever the current user is, so a read that forgot its own predicate still shows no private wall.
+                && (!PublicOnly || w.IsPublic));
         });
     }
 

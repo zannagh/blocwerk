@@ -129,6 +129,12 @@ public class Wall
     public bool IsDemo { get; set; }
 
     /// <summary>
+    /// Whether anybody may read this wall without an account. <b>Default false.</b> Read only by <c>PublicWalls</c> and by
+    /// the wall query filter of a context stamped <see cref="Data.BlocwerkDbContext.PublicOnly"/>; nothing sets it yet.
+    /// </summary>
+    public bool IsPublic { get; set; }
+
+    /// <summary>
     /// On a demo wall (<see cref="IsDemo"/>): the wall it is copied from, which a refresh copies again in place. Null on
     /// every other wall. Not a foreign key: deleting the source leaves it as it is, and a refresh then fails with "The
     /// source wall does not exist." while the demo keeps what it last copied. Set only by the demo copy.
