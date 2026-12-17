@@ -1,4 +1,5 @@
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -225,7 +226,7 @@ public class CommentService : ICommentService
         if (!string.IsNullOrEmpty(shareToken))
         {
             db.CurrentUserId = Guid.Empty;
-            return await db.Boulders.AnyAsync(b => b.Id == boulderId && b.Wall.ShareToken == shareToken && !b.IsDraft)
+            return await db.Boulders.Where(b => b.Id == boulderId).OnSharedWall(shareToken).AnyAsync()
                 ? Guid.Empty
                 : null;
         }

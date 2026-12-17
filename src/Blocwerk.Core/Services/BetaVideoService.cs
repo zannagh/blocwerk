@@ -1,4 +1,5 @@
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -291,9 +292,8 @@ public class BetaVideoService : IBetaVideoService
             db.CurrentUserId = Guid.Empty;
 
             return await ProjectAsync(db.BetaVideos
-                .Where(v => v.BoulderId == boulderId
-                            && v.Boulder.Wall.ShareToken == shareToken
-                            && !v.Boulder.IsDraft));
+                .Where(v => v.BoulderId == boulderId)
+                .OnSharedWall(shareToken));
         }
         catch (Exception ex)
         {
@@ -579,7 +579,7 @@ public class BetaVideoService : IBetaVideoService
         var query = db.BetaVideos.AsNoTracking().Where(v => v.Id == videoId);
         return string.IsNullOrEmpty(shareToken)
             ? query.Where(v => db.Walls.Any(w => w.Id == v.Boulder.WallId))
-            : query.Where(v => v.Boulder.Wall.ShareToken == shareToken && !v.Boulder.IsDraft);
+            : query.OnSharedWall(shareToken);
     }
 
     private static string? Truncate(string? value, int max) =>

@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Assets.DataDocs;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
@@ -85,7 +86,7 @@ public sealed class WallHoldInventoryReader(
         var walls = db.Walls.AsNoTracking().Where(w => w.Id == wallId);
         if (shareToken is not null)
         {
-            walls = walls.Where(w => w.ShareToken == shareToken);
+            walls = walls.SharedWith(shareToken);
         }
 
         return await walls

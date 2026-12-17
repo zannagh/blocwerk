@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Telemetry;
@@ -85,7 +86,7 @@ public partial class BoulderService
 
             var readable = shareToken is null
                 ? db.Boulders.Where(b => db.Walls.Any(w => w.Id == b.WallId) && (viewerId != Guid.Empty || !b.IsDraft))
-                : db.Boulders.Where(b => b.Wall.ShareToken == shareToken && !b.IsDraft);
+                : db.Boulders.OnSharedWall(shareToken);
             var self = await readable
                 .Where(b => b.Id == boulderId)
                 .Select(b => new { b.WallId, b.ParentBoulderId })

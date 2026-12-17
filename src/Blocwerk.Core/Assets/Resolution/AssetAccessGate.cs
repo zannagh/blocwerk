@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Assets.Partition;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -50,7 +51,7 @@ public static class AssetAccessGate
         if (!string.IsNullOrEmpty(shareToken))
         {
             db.CurrentUserId = Guid.Empty;
-            if (await db.Walls.AnyAsync(w => w.Id == wallId && w.ShareToken == shareToken, ct))
+            if ((await WallReadGrants.ForShareTokenAsync(db.Walls, wallId, shareToken, ct)).IsGranted)
             {
                 return AssetAccess.ShareToken;
             }

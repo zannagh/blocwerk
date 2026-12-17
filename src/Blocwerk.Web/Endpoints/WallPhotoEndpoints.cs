@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
@@ -159,7 +160,7 @@ public static class WallPhotoEndpoints
         {
             await using var anonymousDb = await dbContextFactory.CreateDbContextAsync(ct);
             anonymousDb.CurrentUserId = Guid.Empty;
-            if (await anonymousDb.Walls.AnyAsync(w => w.Id == wallId && w.ShareToken == token, ct))
+            if ((await WallReadGrants.ForShareTokenAsync(anonymousDb.Walls, wallId, token, ct)).IsGranted)
             {
                 return await CenterPanelIdAsync(anonymousDb, wallId, ct);
             }

@@ -3,6 +3,7 @@
 // </copyright>
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services.HybridZoom;
@@ -68,6 +69,6 @@ internal static class CloseUpAccess
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         db.CurrentUserId = Guid.Empty;
-        return await db.Walls.AnyAsync(w => w.Id == wallId && w.ShareToken == token, ct);
+        return (await WallReadGrants.ForShareTokenAsync(db.Walls, wallId, token, ct)).IsGranted;
     }
 }

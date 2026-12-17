@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -60,8 +61,8 @@ public static class FeedAccessGate
         }
 
         var hasToken = !string.IsNullOrEmpty(shareToken);
-        if (hasToken && await db.Walls.IgnoreQueryFilters().AsNoTracking()
-                .AnyAsync(w => w.Id == wallId && w.ShareToken == shareToken, cancellationToken))
+        if (hasToken && (await WallReadGrants.ForShareTokenAsync(
+                db.Walls.IgnoreQueryFilters().AsNoTracking(), wallId, shareToken, cancellationToken)).IsGranted)
         {
             return FeedAccess.Grant(FeedViewer.Anonymous(), user?.Id);
         }
