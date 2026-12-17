@@ -112,6 +112,7 @@ internal static class FeedBulkSites
         Resync(Erase, typeof(AppleLink), 1, "the linked Apple ID deleted; the erasure scrubs every row addressed to the user"),
         Resync(Merge, typeof(AppleLink), 2, "the source's Apple ID moved or dropped; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Excluded("Services/ApiKeyService.Validation.cs", typeof(ApiKey), 1, "LastUsedAt stamp on validation"),
+        Excluded("Services/TermsService.cs", typeof(User), 1, "User.TermsAcceptedAt only: the owner's agreement to the community rules, not among UserProfileFeedMapper's columns and not a feed event"),
     ];
 
     // Health times and ratings are read by their owner only (the wall leaderboard leaves Health times out), and no feed row carries them.

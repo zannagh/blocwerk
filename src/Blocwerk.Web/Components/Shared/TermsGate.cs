@@ -14,7 +14,7 @@ namespace Blocwerk.Web.Components.Shared;
 internal static class TermsGate
 {
     /// <summary>Pages that stay open without an agreement, by path segment prefix.</summary>
-    private static readonly string[] OpenPaths = ["/terms", "/support", "/privacy", "/about", "/account"];
+    private static readonly string[] OpenPaths = ["/terms", "/support", "/privacy", "/about", "/account", "/settings/delete-account"];
 
     /// <summary>True when <paramref name="user"/> must agree before seeing <paramref name="path"/>.</summary>
     /// <param name="user">The signed-in person, or null when nobody is.</param>

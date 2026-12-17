@@ -75,6 +75,7 @@ public sealed class CommunityRulesTests
     [InlineData("/support", false)]
     [InlineData("privacy", false)]
     [InlineData("/account/logout", false)]
+    [InlineData("/settings/delete-account", false)]
     [InlineData("/termsy", true)]
     public void AnAccountThatHasNotAgreed_SeesTheAgreementInsteadOfThePage(string path, bool blocked)
     {
