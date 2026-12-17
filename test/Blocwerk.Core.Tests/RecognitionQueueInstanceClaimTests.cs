@@ -4,6 +4,7 @@
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Recognition;
 using Blocwerk.Core.Runners;
+using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests;
 
@@ -20,6 +21,9 @@ public class RecognitionQueueInstanceClaimTests
         using var f = await RecognitionFixture.CreateAsync(h);
         var row = await InstanceProcesses.RunnerAsync(f);
         var (a, b) = (InstanceProcesses.Process(row, "process-a"), InstanceProcesses.Process(row, "process-b"));
+        var claimants = f.UseClaimants();
+        claimants.Seen(a);
+        claimants.Seen(b);
         await f.EnqueueAsync(RecognitionLane.Interactive);
         await f.EnqueueAsync(RecognitionLane.Interactive);
         await f.EnqueueAsync(RecognitionLane.Interactive);
@@ -101,19 +105,48 @@ public class RecognitionQueueInstanceClaimTests
     }
 
     [Fact]
-    public async Task ARestartedProcess_GetsItsOwnSilentJobBack_AndNoOtherJobMeanwhile()
+    public async Task ARestartedProcess_WaitsForItsPredecessorsJob_ThenGetsItBack()
     {
         using var h = new WallTestHarness();
         using var f = await RecognitionFixture.CreateAsync(h);
         var row = await InstanceProcesses.RunnerAsync(f);
+        var claimants = f.UseClaimants();
+        var old = InstanceProcesses.Process(row, "process-a");
         var queued = await f.EnqueueAsync(RecognitionLane.Interactive);
         await f.EnqueueAsync(RecognitionLane.Interactive);
-        await f.Queue.TryClaimAsync(InstanceProcesses.Process(row, "process-a"), CancellationToken.None);
+        claimants.Seen(old);
+        await f.Queue.TryClaimAsync(old, CancellationToken.None);
+        var restarted = InstanceProcesses.Process(row, "process-a2");
 
-        f.Clock.Advance(TimeSpan.FromSeconds(16));
-        var (job, reattached) = await f.Queue.ClaimOrReattachAsync(InstanceProcesses.Process(row, "process-a2"), CancellationToken.None);
+        // The old process stopped calling and its job is not silent yet: nothing is claimed meanwhile, as with a single replica.
+        f.Clock.Advance(TimeSpan.FromSeconds(12));
+        var (waiting, reattachedEarly) = await f.Queue.ClaimOrReattachAsync(restarted, CancellationToken.None);
+        Assert.Null(waiting);
+        Assert.False(reattachedEarly);
+
+        f.Clock.Advance(TimeSpan.FromSeconds(4));
+        var (job, reattached) = await f.Queue.ClaimOrReattachAsync(restarted, CancellationToken.None);
 
         Assert.True(reattached);
         Assert.Equal((queued.Id, "process-a2"), (job!.Id, job.ClaimToken));
+    }
+
+    [Fact]
+    public async Task Claim_TakesTheEarliestClaimDeadlineFirst_NotTheOldestJob()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RecognitionFixture.CreateAsync(h);
+        var pod = await f.RunnerAsync("pod");
+        var first = await f.EnqueueAsync(RecognitionLane.Interactive);
+        var second = await f.EnqueueAsync(RecognitionLane.Interactive);
+
+        // The job queued first waits longer for a runner (a later chunk of a split batch); the later one has the earlier deadline.
+        await using (var db = h.CreateContext())
+        {
+            await db.RecognitionJobs.Where(j => j.Id == first.Id).ExecuteUpdateAsync(
+                u => u.SetProperty(j => j.LeaseExpiresAt, second.LeaseExpiresAt + TimeSpan.FromSeconds(60)));
+        }
+
+        Assert.Equal(second.Id, (await f.Queue.TryClaimAsync(pod, CancellationToken.None))?.Id);
     }
 }

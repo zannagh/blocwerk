@@ -32,6 +32,17 @@ internal sealed class RecognitionFixture : IDisposable
 
     public RecognitionQueue Queue { get; private set; }
 
+    /// <summary>The processes the queue knows by their calls; null until <see cref="UseClaimants"/>.</summary>
+    public RecognitionClaimants? Claimants { get; private set; }
+
+    /// <summary>The queue now tells live worker processes from restarted ones by what <see cref="RecognitionClaimants"/> has seen.</summary>
+    public RecognitionClaimants UseClaimants()
+    {
+        Claimants = new RecognitionClaimants(Clock);
+        Queue = NewQueue();
+        return Claimants;
+    }
+
     /// <summary>Waiters poll fast by default, so a test never waits seconds for a missed signal.</summary>
     public static async Task<RecognitionFixture> CreateAsync(
         WallTestHarness harness, RecognitionQueueOptions? options = null, GpuRunnerOptions? runnerOptions = null) =>
@@ -80,5 +91,5 @@ internal sealed class RecognitionFixture : IDisposable
 
     private RecognitionQueue NewQueue() =>
         new(Harness.RootContextFactory, Runners.Files, Options, Runners.Queue, new GpuJobSignal(), Waiters,
-            NullLogger<RecognitionQueue>.Instance, Clock);
+            NullLogger<RecognitionQueue>.Instance, Clock, Claimants);
 }

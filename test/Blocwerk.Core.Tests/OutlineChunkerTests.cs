@@ -62,6 +62,18 @@ public class OutlineChunkerTests
     }
 
     [Fact]
+    public void Split_ABasesNeighbourWithinTwiceItsRadius_StaysInTheBasesChunk()
+    {
+        List<HoldSeed> seeds = [.. Enumerable.Range(0, 100).Select(i => new HoldSeed(0.005 + (0.01 * i), 0.8, 0.002, 0.004, 0.004))];
+        seeds.Add(new HoldSeed(0.5, 0.2, 0.05, 0.1, 0.1));
+        seeds.Add(new HoldSeed(0.6, 0.2, 0.002, 0.004, 0.004));
+
+        var chunks = OutlineChunker.Split(seeds, Size, Size, 2);
+
+        Assert.Single(chunks, c => c.Contains(100) && c.Contains(101));
+    }
+
+    [Fact]
     public void Split_SeedsWithoutABox_UseTheirRadius()
     {
         HoldSeed[] near = [new(0.10, 0.5, 0.05), new(0.20, 0.5, 0.05), new(0.80, 0.5, 0.05)];
