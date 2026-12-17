@@ -83,10 +83,14 @@ window.bwGestures = (function () {
         }
     }
 
-    /** Whether the wall editor's Shape tool owns this touch (see wall-shape-drag.js ownsTouch). */
+    /**
+     * Whether the wall editor's Shape tool owns this touch (see wall-shape-drag.js ownsTouch), or its Pull tool: a
+     * finger on a hold's centre dot drags its direction (wall-pull-drag.js ownsTouch).
+     */
     function shapeToolOwns(e) {
         try {
-            return !!(window.wallShapeDrag && window.wallShapeDrag.ownsTouch(e));
+            return !!(window.wallShapeDrag && window.wallShapeDrag.ownsTouch(e))
+                || !!(window.wallPullDrag && window.wallPullDrag.ownsTouch(e));
         } catch (_) {
             return false;
         }

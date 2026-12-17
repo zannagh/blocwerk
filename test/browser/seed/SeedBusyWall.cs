@@ -1,0 +1,47 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+
+namespace Blocwerk.Browser.Seed;
+
+/// <summary>
+/// The Busy wall (Pam's), which only the wall editor's pull-direction spec opens: a panel crowded with holds, as a real
+/// home wall is. Fixed layout, no randomness: a grid with a small offset per row, every fourth hold without a colour,
+/// every third with a pull direction, every seventh a foot, every fifth with a traced octagon outline. The spec finds
+/// holds by their order on the overlay, so nothing here may move without the spec moving with it.
+/// </summary>
+internal static class SeedBusyWall
+{
+    private static readonly string[] Colors = ["yellow", "red", "blue", "green", "orange", "purple", "black", "white"];
+
+    public static void Add(BlocwerkDbContext db, Guid wallId, WallPanel panel)
+    {
+        var i = 0;
+        for (var row = 0; row < 7; row++)
+        {
+            for (var col = 0; col < 10; col++, i++)
+            {
+                var radius = 0.018 + (0.004 * ((i * 7) % 4));
+                var hold = new Hold
+                {
+                    WallId = wallId, WallPanelId = panel.Id, Generation = panel.Generation,
+                    X = 0.07 + (col * 0.095) + (row % 2 * 0.03), Y = 0.08 + (row * 0.13) + (col % 3 * 0.012),
+                    Radius = radius,
+                    Color = i % 4 == 3 ? null : Colors[i % Colors.Length],
+                    Category = i % 7 == 6 ? HoldCategory.Foot : HoldCategory.Hand,
+                    ShapePoints = i % 5 == 4 ? ShapePoint.DefaultOctagon(radius) : null,
+                };
+                if (i % 3 == 0)
+                {
+                    var angle = i * 0.9;
+                    hold.SetPull(new ShapePoint { Dx = Math.Cos(angle) * radius * 2, Dy = Math.Sin(angle) * radius * 2 });
+                }
+
+                db.Holds.Add(hold);
+            }
+        }
+    }
+}

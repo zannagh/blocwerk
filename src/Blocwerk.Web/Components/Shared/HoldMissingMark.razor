@@ -1,0 +1,42 @@
+@using Blocwerk.Contracts.Documents
+@using Blocwerk.Shared.Ui.Overlay
+@* The wall editor's quiet mark for a hold that still misses information: a small dot ON the hold's outline, at its upper
+   left. Calm (a hollow light ring) for a hold without a colour; amber (Strong) while the missing-information overlay is
+   on and the hold is one it looks for. It replaces the loud pink outline and the big ring with a "?" badge, which on a
+   crowded wall hid the holds around them. Sized by HoldBadgeGeometry, so it keeps its size on screen; pointer-events
+   off, so the hold under it stays tappable (and so no tooltip: it is named for assistive technology instead). *@
+
+@{
+    var (ux, uy) = (-Math.Sqrt(0.5), -Math.Sqrt(0.5));
+    var reach = HoldOutlineReach.Along(Shape, Radius, Foot, ux, uy) * 100;
+    var r = HoldBadgeGeometry.Radius(Scale) * 0.45;
+}
+<circle class="hold-missing-mark@(Strong ? " strong" : string.Empty)" data-hold="@HoldId"
+        cx="@HoldShapeMarkup.F((X * 100) + (ux * reach))" cy="@HoldShapeMarkup.F((Y * 100) + (uy * reach))" r="@HoldShapeMarkup.F(r)"
+        pointer-events="none" role="img" aria-label="@(Strong ? "Missing information" : "No colour set")" />
+
+@code {
+    /// <summary>The hold, rendered as data-hold so a hold drag carries the mark along.</summary>
+    [Parameter] public Guid HoldId { get; set; }
+
+    /// <summary>The hold's normalized centre X.</summary>
+    [Parameter] public double X { get; set; }
+
+    /// <summary>The hold's normalized centre Y.</summary>
+    [Parameter] public double Y { get; set; }
+
+    /// <summary>The hold's drawn radius, normalized (a foot's already shrunk).</summary>
+    [Parameter] public double Radius { get; set; }
+
+    /// <summary>True for a foot without a traced outline (drawn as a square).</summary>
+    [Parameter] public bool Foot { get; set; }
+
+    /// <summary>The traced outline as offsets from the centre, or null.</summary>
+    [Parameter] public IReadOnlyList<DocumentPoint>? Shape { get; set; }
+
+    /// <summary>The editor's handle scale (1 / zoom).</summary>
+    [Parameter] public double Scale { get; set; } = 1.0;
+
+    /// <summary>The missing-information overlay is on and badges this hold.</summary>
+    [Parameter] public bool Strong { get; set; }
+}

@@ -110,6 +110,11 @@
 }
 .hold-pull-case > * { stroke: rgba(0, 0, 0, 0.65); stroke-width: 5px; }
 .hold-pull-main > * { stroke: #fff; stroke-width: 2.5px; }
+/* The wall editor's small, thin variant (its Pull tool): the chosen or hovered hold's arrow, and the one following the
+   pointer while a direction is dragged. A hovered hold's arrow is rendered hidden and shown by wall-pull-drag.js. */
+.hold-pull.thin .hold-pull-case > * { stroke-width: 3.5px; stroke: rgba(0, 0, 0, 0.55); }
+.hold-pull.thin .hold-pull-main > * { stroke-width: 1.5px; }
+.hold-pull[data-pull-for]:not(.is-hover) { display: none; }
 
 /* The hold products of a boulder (BoulderHoldProducts.razor). */
 .boulder-hold-products ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
