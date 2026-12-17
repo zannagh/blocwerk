@@ -11,7 +11,8 @@
  * Pens and fingers (iPad):
  *  - Claimed presses call preventDefault on pointerdown, so no compatibility mouse events follow: the
  *    viewport's mouse pan and long-press lens never see them. Touch events are a separate stream; the
- *    viewport's recogniser (viewport-gestures.js) asks ownsTouch() and stands down while an edit runs.
+ *    viewport's recogniser (viewport-gestures.js) asks ownsTouch() and stands down while an edit runs. The edit also
+ *    cancels its touchmoves: Chromium computes touch-action: none on the svg but still scrolled and cancelled the drag.
  *  - A second finger cancels a finger edit and becomes the usual pinch / two-finger pan.
  *  - While a pen is down (and shortly after) a touch on the photo is a resting palm: ignored, and so is the
  *    click its lift produces. A pen that goes down during a finger edit (the palm landed first) takes over.
@@ -125,6 +126,7 @@ window.wallShapeDrag = (function () {
             env: env, edit: edit, pointerId: e.pointerId, pointerType: e.pointerType,
             startX: e.clientX, startY: e.clientY, moved: false,
         });
+        env.svg.addEventListener('touchmove', onTouchMove, { passive: false });
         try {
             env.svg.setPointerCapture(e.pointerId);
         } catch (_) { /* a synthetic pointer cannot be captured */ }
@@ -173,6 +175,7 @@ window.wallShapeDrag = (function () {
     function finish() {
         const o = op;
         op = null;
+        o.env.svg.removeEventListener('touchmove', onTouchMove, { passive: false });
         if (frame) {
             cancelAnimationFrame(frame);
             frame = 0;
@@ -257,6 +260,13 @@ window.wallShapeDrag = (function () {
         hoverLayer = env.layer;
         window.bwShapeOps.ring(env, window.bwShapeOps.rel(env, e), edit.radius,
             env.tool === 'eraser' ? 'eraser' : edit.subtract ? 'subtract' : 'brush');
+    }
+
+    /** A running edit never scrolls the page: Chromium computes touch-action: none on the svg yet scrolls and cancels the drag. */
+    function onTouchMove(e) {
+        if (e.cancelable) {
+            e.preventDefault();
+        }
     }
 
     document.addEventListener('pointerdown', onDown, true);

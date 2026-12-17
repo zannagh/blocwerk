@@ -121,8 +121,14 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
         // The jobs this run replaces ended just before it started: older ones of the same photo are another request's.
         var endedSince = queue.Now - RecognitionQueue.DoneInAppWindow;
         var result = await inApp();
-        if (Queued && RecognitionPhotoScope.CallerKey is { } key && RecognitionWallScope.Current is { } wallId)
+        if (Queued && RecognitionPhotoScope.CallerKey is { } key)
         {
+            if (RecognitionWallScope.Current is not { } wallId)
+            {
+                logger.LogWarning("Recognition {Kind} done in the app without a wall in scope: its unserved jobs are not marked", kind);
+                return result;
+            }
+
             try
             {
                 await queue.MarkDoneInAppAsync(key, kind, wallId, endedSince, CancellationToken.None);

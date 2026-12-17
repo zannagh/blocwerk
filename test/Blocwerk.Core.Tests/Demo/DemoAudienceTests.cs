@@ -2,7 +2,10 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Assets.DataDocs;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests.Demo;
@@ -82,5 +85,27 @@ public sealed class DemoAudienceTests
         Assert.Equal(0, entry.VolumeMinutes);
         Assert.DoesNotContain("Anna", entry.DisplayName);
         Assert.Empty(await progression.GetDemoLeaderboardAsync(h.WallId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TheDemoLeaderboard_DoesNotListAHiddenAccount_EvenWithATickOnTheDemoWall()
+    {
+        using var h = new WallTestHarness();
+        var source = await DemoSourceScenario.SeedAsync(h);
+        var made = await DemoSourceScenario.CopyAsync(h);
+        await using (var db = h.CreateContext())
+        {
+            db.HiddenAccountIds = [];
+            var boulder = await db.Boulders.FirstAsync(b => b.WallId == made.WallId);
+            db.Attempts.Add(new Attempt { BoulderId = boulder.Id, UserId = source.Hidden.Id, Type = AttemptType.Send });
+            await db.SaveChangesAsync();
+        }
+
+        var progression = new ProgressionService(h.DbContextFactory, h.CurrentUser, h.WallService, NullLogger<ProgressionService>.Instance);
+
+        var board = await progression.GetDemoLeaderboardAsync(made.WallId, CancellationToken.None);
+
+        Assert.NotEmpty(board);
+        Assert.DoesNotContain(board, e => e.UserId == source.Hidden.Id);
     }
 }
