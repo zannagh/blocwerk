@@ -31,7 +31,7 @@ internal static partial class ApiDocsData
 
     private const string JobsNote =
         "kind: capture, gpuTraining, gpuTextures (wall textures rendered on a 3D runner), gpuHolds (a capture's holds found on a 3D runner), gpuScan (an iPhone scan processed on the wall's 3D runner), finish, "
-        + "followUp, textureRerender, resolve, import, holdSearch. etaSource: rate or history. runnerPaused "
+        + "followUp, textureRerender, resolve, import, holdSearch, holdDetection and holdOutline (a wall's photos searched for holds, or the holds' outlines traced: one job per batch of photos, step of totalSteps photos done). etaSource: rate or history. runnerPaused "
         + "(GPU training): its runner is paused, or every online runner that may take it is. "
         + "Shortened example; every job carries every field (null when it does not apply).";
 
