@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Entities;
+
 namespace Blocwerk.Core.Jobs;
 
 /// <summary>One photo's recognition jobs of one kind: normally one, several when a later change splits the photo's work.</summary>
@@ -18,6 +20,17 @@ internal sealed record RecognitionPhoto(IReadOnlyList<RecognitionRow> Jobs)
 
     /// <summary>Gets when a runner took up the photo's work, or null while nothing of it is held.</summary>
     public DateTimeOffset? ClaimedAt => Jobs.Where(j => j.IsHeld).Min(j => j.ClaimedAt);
+
+    /// <summary>
+    /// Gets how the photo ended: succeeded when any of its jobs did, else how its newest job ended (an in-app fallback after a
+    /// failed or cancelled job is not a job, so such a photo stays failed or cancelled).
+    /// </summary>
+    public GpuJobStatus Outcome => Jobs.Any(j => j.Status == GpuJobStatus.Succeeded)
+        ? GpuJobStatus.Succeeded
+        : Jobs.OrderByDescending(j => j.CompletedAt ?? j.CreatedAt).First().Status;
+
+    /// <summary>Gets the error of the photo's newest job.</summary>
+    public string? Error => Jobs.OrderByDescending(j => j.CompletedAt ?? j.CreatedAt).First().Error;
 
     /// <summary>When the photo's work ended, or <paramref name="now"/> while it has not.</summary>
     public DateTimeOffset End(DateTimeOffset now) => IsActive ? now : Jobs.Max(j => j.CompletedAt ?? j.CreatedAt);

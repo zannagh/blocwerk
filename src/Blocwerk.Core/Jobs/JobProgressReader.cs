@@ -35,7 +35,7 @@ public sealed partial class JobProgressReader(
     public static readonly TimeSpan HistoryTtl = TimeSpan.FromSeconds(60);
 
     private readonly TimeProvider time = clock ?? TimeProvider.System;
-    private (DateTimeOffset At, JobStageHistory History)? cachedHistory;
+    private volatile HistoryCache? cachedHistory;
 
     public async Task<JobProgressSnapshot> ReadAsync(JobProgressScope scope, CancellationToken ct)
     {
@@ -68,7 +68,7 @@ public sealed partial class JobProgressReader(
         }
 
         var history = await JobStageHistory.LoadAsync(db, ct);
-        cachedHistory = (now, history);
+        cachedHistory = new HistoryCache(now, history);
         return history;
     }
 

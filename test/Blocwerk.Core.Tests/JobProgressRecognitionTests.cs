@@ -217,6 +217,84 @@ public class JobProgressRecognitionTests
     }
 
     [Fact]
+    public async Task TheWaitInTheQueue_DoesNotUseUpTheUsualTime()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        await AddHistoryAsync(h, queueWait: TimeSpan.Zero, 20, 30, 40);
+        var queued = Now.AddSeconds(-125);
+        await AddAsync(h, h.WallId, "a", GpuJobStatus.Running, queued, claimed: Now.AddSeconds(-5));
+        await AddAsync(h, h.WallId, "b", GpuJobStatus.Queued, queued);
+        await AddAsync(h, h.WallId, "c", GpuJobStatus.Queued, queued);
+
+        var job = Assert.Single((await JobProgressReaderTests.ReadAsync(h)).Jobs);
+
+        Assert.Equal((85.0, JobEtaSources.History), (job.EtaSeconds, job.EtaSource));
+    }
+
+    [Fact]
+    public async Task TheHistory_IsReadOnceAMinute()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        await AddHistoryAsync(h, queueWait: TimeSpan.Zero, 20, 30, 40);
+        var start = Now.AddSeconds(-5);
+        await AddAsync(h, h.WallId, "a", GpuJobStatus.Running, start, claimed: start);
+        await AddAsync(h, h.WallId, "b", GpuJobStatus.Queued, start);
+        await AddAsync(h, h.WallId, "c", GpuJobStatus.Queued, start);
+        var clock = new MutableTestClock(Now);
+        var reader = new JobProgressReader(h.RootContextFactory, clock: clock);
+        var scope = new JobProgressScope(null, TimeSpan.FromHours(24));
+
+        Assert.Equal(85.0, Assert.Single((await reader.ReadAsync(scope, default)).Jobs).EtaSeconds);
+
+        await AddHistoryAsync(h, queueWait: TimeSpan.Zero, 100, 100, 100);
+        Assert.Equal(85.0, Assert.Single((await reader.ReadAsync(scope, default)).Jobs).EtaSeconds);
+
+        // A minute on the history is read again: median 70 s, three photos left, the running one capped at 66 s.
+        clock.Advance(TimeSpan.FromSeconds(61));
+        Assert.Equal(144.0, Assert.Single((await reader.ReadAsync(scope, default)).Jobs).EtaSeconds);
+    }
+
+    [Fact]
+    public async Task AGapOfOverTenMinutes_StartsANewBatch_UnlessWorkIsStillRunning_AndStaleWorkIsIgnored()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        const string outline = RecognitionKinds.OutlineHolds;
+        await AddAsync(h, h.WallId, "a", GpuJobStatus.Succeeded, Now.AddMinutes(-60), completed: Now.AddMinutes(-59), kind: outline);
+        await AddAsync(h, h.WallId, "b", GpuJobStatus.Queued, Now.AddMinutes(-30), kind: outline);
+        await AddAsync(h, h.WallId, "c", GpuJobStatus.Running, Now.AddMinutes(-90));
+        await AddAsync(h, h.WallId, "d", GpuJobStatus.Running, Now.AddMinutes(-60));
+        await AddAsync(h, h.WallId, "stale", GpuJobStatus.Running, Now.AddHours(-3), kind: RecognitionKinds.DetectHolds);
+
+        var jobs = (await JobProgressReaderTests.ReadAsync(h)).Jobs;
+
+        Assert.Equal(1, Assert.Single(jobs, j => j.Kind == JobKinds.HoldOutline).TotalSteps);
+        Assert.Equal(2, Assert.Single(jobs, j => j.Kind == JobKinds.HoldDetection).TotalSteps);
+    }
+
+    [Fact]
+    public async Task ALongSequentialBatch_KeepsItsCountAndId_UnderAShortWindow()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        foreach (var i in Enumerable.Range(0, 34))
+        {
+            var created = Now.AddMinutes(-99 + (3 * i));
+            await AddAsync(h, h.WallId, $"p{i}", i < 33 ? GpuJobStatus.Succeeded : GpuJobStatus.Running, created, completed: i < 33 ? created.AddMinutes(1) : null);
+        }
+
+        var shortWindow = Assert.Single((await JobProgressReaderTests.ReadAsync(h, TimeSpan.FromHours(1))).Jobs);
+        var runningOnly = Assert.Single((await JobProgressReaderTests.ReadAsync(h, TimeSpan.Zero)).Jobs);
+        var day = Assert.Single((await JobProgressReaderTests.ReadAsync(h)).Jobs);
+
+        Assert.Equal((33, 34), (shortWindow.Step, shortWindow.TotalSteps));
+        Assert.Equal((shortWindow.Id, shortWindow.Id), (runningOnly.Id, day.Id));
+        Assert.Equal((33, 34), (runningOnly.Step, runningOnly.TotalSteps));
+    }
+
+    [Fact]
     public async Task AScanBeingProcessed_HasARemainingTimeFromTheScansProcessedBefore()
     {
         using var h = new WallTestHarness();

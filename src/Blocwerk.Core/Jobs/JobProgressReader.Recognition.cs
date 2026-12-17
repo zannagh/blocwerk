@@ -40,7 +40,8 @@ public sealed partial class JobProgressReader
             .ToListAsync(ct);
 
         // An active batch also needs the photos before it that ended (they may have ended before the window began).
-        var from = active.Count == 0 ? context.Since : new[] { context.Since, active.Min(r => r.CreatedAt) - RecognitionBatch.Gap }.Min();
+        // A long sequential onboarding keeps its early photos in the batch (and so its count and id) however short the window.
+        var from = (active.Count == 0 ? context.Since : new[] { context.Since, active.Min(r => r.CreatedAt) }.Min()) - StaleActiveAfter;
         var ended = await Project(scoped
                 .Where(j => j.Status != GpuJobStatus.Queued && j.Status != GpuJobStatus.Claimed && j.Status != GpuJobStatus.Running
                             && j.CompletedAt >= from)
@@ -118,12 +119,15 @@ public sealed partial class JobProgressReader
         }
 
         if (context.History.Median(kind, JobStageHistory.RecognitionJobStage) is not { } median
-            || context.Now - batch.Start > median * batch.Total)
+            || batch.FirstClaim is not { } firstClaim
+            || context.Now - firstClaim > median * batch.Total)
         {
             return (null, null);
         }
 
-        var running = batch.Photos.Sum(p => p.ClaimedAt is { } claimed ? Math.Max(0, (context.Now - claimed).TotalSeconds) : 0);
+        // Each running photo takes off at most one median (with several runners one batch has several running at once).
+        var running = batch.Photos.Sum(p =>
+            p.ClaimedAt is { } claimed ? Math.Clamp((context.Now - claimed).TotalSeconds, 0, median.TotalSeconds) : 0);
         var left = median.TotalSeconds * (batch.Total - batch.Ended) - running;
         return (Math.Round(Math.Max(0, left), 1), JobEtaSources.History);
     }

@@ -30,5 +30,8 @@ public static class RecognitionPhotoScope
     }
 
     /// <summary>Opens a scope for the photo with these bytes (the key is their hash, so one photo is one key through every step).</summary>
-    public static IDisposable Begin(byte[] image) => Begin(Convert.ToHexString(SHA256.HashData(image))[..32]);
+    public static IDisposable Begin(byte[] image) => Begin(KeyOf(image));
+
+    /// <summary>The key of the photo with these bytes: a hash, so every step of one photo agrees on it.</summary>
+    public static string KeyOf(byte[] image) => Convert.ToHexString(SHA256.HashData(image))[..32];
 }

@@ -39,7 +39,7 @@ public partial class WallBigUpdateService
     /// <summary>Queues one photo's detection with its photo scope open, so the queued job is keyed to the photo.</summary>
     private static Task<List<DetectedHold>?> DetectOnePhotoAsync(QueuedHoldDetectionService queued, BigUpdatePhoto photo, CancellationTokenSource stop)
     {
-        using var recognitionPhoto = RecognitionPhotoScope.Begin(photo.Image);
+        using var recognitionPhoto = RecognitionPhotoScope.Begin(photo.PhotoKey);
         return FirstFailureStopsTheRestAsync(queued.DetectRemoteAsync(photo.Image, stop.Token), stop);
     }
 
@@ -120,7 +120,7 @@ public partial class WallBigUpdateService
         BlocwerkDbContext db, Wall wall, WallPanel panel, BigUpdatePhoto photo, int stagedGen, List<DetectedHold>? detected = null)
     {
         var image = photo.Image;
-        using var recognitionPhoto = RecognitionPhotoScope.Begin(image);
+        using var recognitionPhoto = RecognitionPhotoScope.Begin(photo.PhotoKey);
         detected ??= holdDetectionService is QueuedHoldDetectionService queued
             ? await queued.DetectInAppAsync(image)
             : await holdDetectionService.DetectHoldsAsync(image);

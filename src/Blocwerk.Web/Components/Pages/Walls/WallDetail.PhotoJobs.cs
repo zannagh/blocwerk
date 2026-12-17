@@ -2,15 +2,15 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Jobs;
-using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Pages.Walls;
 
 /// <summary>
 /// Opens the wall's "Background jobs" list by itself while photo or scan work runs, so a new wall's admin sees the progress
-/// without looking for it. The list only loads once it is shown, so the page asks the jobs service itself: at load and on the
-/// capture and upload pulses (a cache change). It opens once and never closes the list again.
+/// without looking for it. The list only loads once it is shown, so the page asks the jobs service itself: at load and when
+/// the wall itself changes (an upload or capture changes the wall; a boulder change is not asked about). It opens once per
+/// wall, never closes the list again, and a failed check only leaves the list closed.
 /// </summary>
 public partial class WallDetail
 {
@@ -35,9 +35,10 @@ public partial class WallDetail
             var running = await JobProgress.ListAsync(WallId, TimeSpan.Zero, default);
             _jobsOpen = running.Jobs.Any(IsPhotoWork);
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
+        catch (Exception ex)
         {
-            // Not a wall this user may watch: the list stays closed.
+            // Never break a render or the refresh over a convenience: the list just stays closed.
+            Logger.LogWarning(ex, "Could not check wall {WallId} for photo work to show", WallId);
         }
     }
 }

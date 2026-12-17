@@ -1460,6 +1460,7 @@ else
         // The search is a lookup on the wall it was typed on: whatever this wall's filters turn out to be, it starts
         // without one.
         _wall = null;
+        _jobsOpen = false;
         _show3D = false;
         CloseSearch();
         StateHasChanged();
@@ -1646,7 +1647,11 @@ else
         _ = InvokeAsync(async () =>
         {
             await LoadWall();
-            await OpenJobListForPhotoWorkAsync();
+            if (change.Scope == WallCacheChangeScope.Wall)
+            {
+                await OpenJobListForPhotoWorkAsync();
+            }
+
             StateHasChanged();
         });
     }

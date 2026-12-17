@@ -61,39 +61,35 @@ internal sealed record RecognitionBatch(string Kind, IReadOnlyList<RecognitionPh
         return new RecognitionBatch(kind, group);
     }
 
+    /// <summary>Gets when a runner first took up a job of the batch (also from jobs that ended), or null.</summary>
+    public DateTimeOffset? FirstClaim => Rows.Min(j => j.ClaimedAt);
+
     /// <summary>
-    /// Running when a runner holds a job, queued when only waiting ones are left; ended: failed when a job failed, cancelled
-    /// when one was cancelled and no job succeeded after it (the work was dropped, not done again), else succeeded.
+    /// Running when a runner holds a job, queued when only waiting ones are left; ended: failed when some photo failed
+    /// (<see cref="RecognitionPhoto.Outcome"/>), cancelled when some photo's work was cancelled and none failed, else succeeded.
     /// </summary>
     public string State()
     {
-        var rows = Rows.ToList();
-        if (rows.Any(j => j.IsHeld))
+        if (Rows.Any(j => j.IsHeld))
         {
             return JobStates.Running;
         }
 
-        if (rows.Any(j => j.IsActive))
+        if (IsActive)
         {
             return JobStates.Queued;
         }
 
-        if (rows.Any(j => j.Status == GpuJobStatus.Failed))
-        {
-            return JobStates.Failed;
-        }
-
-        var lastSuccess = rows.Where(j => j.Status == GpuJobStatus.Succeeded).Max(j => j.CompletedAt);
-        return rows.Any(j => j.Status == GpuJobStatus.Cancelled && (lastSuccess is null || j.CompletedAt > lastSuccess))
-            ? JobStates.Cancelled
+        return Photos.Any(p => p.Outcome == GpuJobStatus.Failed) ? JobStates.Failed
+            : Photos.Any(p => p.Outcome == GpuJobStatus.Cancelled) ? JobStates.Cancelled
             : JobStates.Succeeded;
     }
 
-    /// <summary>The error of the newest failed (else cancelled) job, or null.</summary>
+    /// <summary>The error of the newest photo that failed (else was cancelled), or null.</summary>
     public string? Error() =>
-        Rows.Where(j => j.Status is GpuJobStatus.Failed or GpuJobStatus.Cancelled && j.Error is not null)
-            .OrderBy(j => j.Status == GpuJobStatus.Failed ? 0 : 1)
-            .ThenByDescending(j => j.CompletedAt)
-            .Select(j => j.Error)
+        Photos.Where(p => !p.IsActive && p.Outcome is GpuJobStatus.Failed or GpuJobStatus.Cancelled && p.Error is not null)
+            .OrderBy(p => p.Outcome == GpuJobStatus.Failed ? 0 : 1)
+            .ThenByDescending(p => p.End(DateTimeOffset.MaxValue))
+            .Select(p => p.Error)
             .FirstOrDefault();
 }
