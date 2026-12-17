@@ -72,7 +72,9 @@ In every case the key's owner has to pass the same checks as in the browser: adm
 
 `Blocwerk:Server:TrustedProxies` lists the reverse proxies whose `X-Forwarded-*` headers are believed, as IP addresses or CIDR networks (env `BLOCWERK__SERVER__TRUSTEDPROXIES__0`, …, or `SERVER__TRUSTEDPROXIES=10.0.0.5,172.18.0.0/16`).
 
-Empty (the default) keeps the old behaviour: any sender is trusted, which is only safe while the app can be reached solely through the proxy. With the proxy listed, the client IP used by the rate limit and the logs can't be spoofed even if the app's port is exposed. A malformed entry stops the app from starting.
+Empty (the default) keeps the old behaviour: any sender is trusted, which is only safe while the app can be reached solely through the proxy. With the proxy listed, the client IP used by the rate limit and the logs can't be spoofed even if the app's port is exposed. With entries, the whole forwarded chain is walked from the right through the listed proxies, so list every proxy in front of the app (an edge proxy and the ingress, say); the first address that is not listed is the client. List only addresses that clients can never have: a client whose own address (after NAT) falls inside a listed network is walked past, and the address to its left, which it may have forged, is used instead. A forged `X-Forwarded-For` from a sender that is not listed is ignored. A malformed entry stops the app from starting.
+
+Every per-address limit (anonymous reads, the feed, kiosk pairing, sign-in) counts the address this setting produces. An instance that anonymous readers can reach, such as one with public walls, must set it.
 
 ## Development only: `/dev/login`
 
