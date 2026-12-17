@@ -8,8 +8,8 @@ using Blocwerk.Core.Runners;
 namespace Blocwerk.Core.Recognition;
 
 /// <summary>
-/// The recognition worker processes the instance runner has claimed from lately (in memory, per app process): one claim token
-/// per process. A caller splits a big outline batch into as many jobs as there are processes that outline holds
+/// The recognition worker processes the instance runner has called lately, by claim or heartbeat (in memory, per app process): one
+/// claim token per process. A caller splits a big outline batch into as many jobs as there are processes that outline holds
 /// (<see cref="OutlineProcesses"/>).
 /// </summary>
 public sealed class RecognitionClaimants(TimeProvider? clock = null)
@@ -19,16 +19,30 @@ public sealed class RecognitionClaimants(TimeProvider? clock = null)
 
     private readonly TimeProvider time = clock ?? TimeProvider.System;
     private readonly ConcurrentDictionary<string, DateTimeOffset> outliners = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, DateTimeOffset> calls = new(StringComparer.Ordinal);
 
-    /// <summary>Notes a claim call of <paramref name="runner"/>; only an instance runner process with a claim token that advertises outlining counts.</summary>
+    /// <summary>
+    /// Notes a claim or heartbeat call of <paramref name="runner"/>; only an instance runner process with a claim token counts,
+    /// and for <see cref="OutlineProcesses"/> only one that advertises outlining.
+    /// </summary>
     public void Seen(GpuRunner runner)
     {
-        if (runner.Scope == RunnerScope.Instance && runner.ClaimToken is { Length: > 0 } token
-            && RunnerCapabilities.Has(runner.Capabilities, RecognitionKinds.OutlineHolds))
+        if (runner.Scope != RunnerScope.Instance || runner.ClaimToken is not { Length: > 0 } token)
         {
-            outliners[token] = time.GetUtcNow();
+            return;
+        }
+
+        var now = time.GetUtcNow();
+        calls[token] = now;
+        if (RunnerCapabilities.Has(runner.Capabilities, RecognitionKinds.OutlineHolds))
+        {
+            outliners[token] = now;
         }
     }
+
+    /// <summary>Whether the process with <paramref name="claimToken"/> called within <paramref name="span"/>.</summary>
+    public bool SeenWithin(string? claimToken, TimeSpan span) =>
+        claimToken is not null && calls.TryGetValue(claimToken, out var at) && time.GetUtcNow() - at <= span;
 
     /// <summary>How many distinct processes advertising <c>outline-holds</c> claimed within <see cref="Window"/>.</summary>
     public int OutlineProcesses()
@@ -39,6 +53,14 @@ public sealed class RecognitionClaimants(TimeProvider? clock = null)
             if (at < since)
             {
                 outliners.TryRemove(token, out _);
+            }
+        }
+
+        foreach (var (token, at) in calls)
+        {
+            if (at < since - Window)
+            {
+                calls.TryRemove(token, out _);
             }
         }
 

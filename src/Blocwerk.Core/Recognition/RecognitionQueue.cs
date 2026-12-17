@@ -31,7 +31,8 @@ public sealed partial class RecognitionQueue(
     GpuJobSignal signal,
     RecognitionWaiters waiters,
     ILogger<RecognitionQueue> logger,
-    TimeProvider? clock = null)
+    TimeProvider? clock = null,
+    RecognitionClaimants? claimants = null)
 {
     /// <summary>The envelope's <c>service</c> for the recognition kinds.</summary>
     public const string Service = "recognition";
@@ -126,6 +127,14 @@ public sealed partial class RecognitionQueue(
     /// <summary>Whether the instance runner called within <see cref="RecognitionQueueOptions.InstanceStaleAfter"/>.</summary>
     public async Task<bool> InstanceRunnerAliveAsync(CancellationToken ct) =>
         await InstanceRunnerSeenAtAsync(ct) is { } seen && Now - seen <= options.InstanceStaleAfter;
+
+    /// <summary>The jobs under <paramref name="callerKeyPrefix"/> (e.g. the chunks of a split background batch) that have not ended.</summary>
+    public async Task<List<RecognitionJob>> FindLiveByCallerKeyPrefixAsync(string callerKeyPrefix, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        var jobs = await db.RecognitionJobs.AsNoTracking().Where(j => j.CallerKey != null && j.CallerKey.StartsWith(callerKeyPrefix)).ToListAsync(ct);
+        return jobs.Where(j => !IsOver(j.Status)).ToList();
+    }
 
     /// <summary>The newest job the caller queued under <paramref name="callerKey"/> (a background job after a restart), or null.</summary>
     public async Task<RecognitionJob?> FindByCallerKeyAsync(string callerKey, CancellationToken ct)

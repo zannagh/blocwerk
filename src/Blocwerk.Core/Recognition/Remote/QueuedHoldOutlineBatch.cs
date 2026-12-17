@@ -64,6 +64,11 @@ public sealed partial class QueuedHoldOutlineBatch(
 
         var (width, height) = size!.Value;
         var chunks = Plan(seeds, width, height);
+        if (lane == RecognitionLane.Background && callerKey is not null && caller.Queued)
+        {
+            chunks = await ResumePlanAsync(callerKey, photo, (width, height), seeds, options, chunks, ct);
+        }
+
         return chunks.Count <= 1
             ? await RunChunkAsync(lane, callerKey, photo, width, height, seeds, options, null, null, ct)
             : await RunSplitAsync(lane, callerKey, photo, (width, height), seeds, options, chunks, ct);
@@ -82,12 +87,7 @@ public sealed partial class QueuedHoldOutlineBatch(
         Action<Guid>? onQueued,
         CancellationToken ct)
     {
-        var request = new
-        {
-            version = 1,
-            seeds = seeds.Select((s, i) => new { id = i, x = s.X, y = s.Y, radius = s.Radius, boxWidth = s.BoxWidth, boxHeight = s.BoxHeight }),
-            options = new { joint = options.Joint },
-        };
+        var request = RequestOf(seeds, options);
         var parts = new[] { RecognitionParts.Request(request), RecognitionParts.Image("photo", "photo.jpg", photo) };
         var key = callerKey is null ? null : $"{callerKey}:{Hash(photo, request)}";
         return await caller.RunAsync(
@@ -102,6 +102,13 @@ public sealed partial class QueuedHoldOutlineBatch(
             claimWait: claimWait,
             onQueued: onQueued);
     }
+
+    private static object RequestOf(IReadOnlyList<HoldSeed> seeds, HoldOutlineBatchOptions options) => new
+    {
+        version = 1,
+        seeds = seeds.Select((s, i) => new { id = i, x = s.X, y = s.Y, radius = s.Radius, boxWidth = s.BoxWidth, boxHeight = s.BoxHeight }),
+        options = new { joint = options.Joint },
+    };
 
     /// <summary>The seed indices per job: one chunk (today's single job) unless several worker processes can share the batch.</summary>
     private IReadOnlyList<int[]> Plan(IReadOnlyList<HoldSeed> seeds, int width, int height)

@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
@@ -15,6 +16,8 @@ namespace Blocwerk.Core.Recognition.Remote;
 /// </summary>
 public sealed partial class QueuedHoldOutlineBatch
 {
+    private const string UnservedReason = "a sibling outline job was not served; the app outlines the rest";
+
     private async Task<HoldOutlineBatchResult?> RunSplitAsync(
         RecognitionLane lane,
         string? callerKey,
@@ -29,6 +32,7 @@ public sealed partial class QueuedHoldOutlineBatch
             "Outlining {Seeds} seeds as {Chunks} jobs for {Processes} recognition processes", seeds.Count, chunks.Count, claimants?.OutlineProcesses() ?? 0);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var jobs = new ConcurrentDictionary<int, Guid>();
+        var unserved = new StrongBox<bool>();
         var tasks = new Task<HoldOutlineBatchResult?>[chunks.Count];
         var earlier = TimeSpan.Zero;
         for (var i = 0; i < chunks.Count; i++)
@@ -38,12 +42,37 @@ public sealed partial class QueuedHoldOutlineBatch
 
             // One worker takes the chunks in turn, so chunk i may wait for the run budgets of the chunks before it.
             TimeSpan? claimWait = lane == RecognitionLane.Interactive && i > 0 ? caller.Options.InteractiveClaimWait + earlier : null;
-            tasks[i] = RunChunkAsync(lane, callerKey, photo, size.Width, size.Height, part, options, claimWait, id => jobs[index] = id, stop.Token);
+            tasks[i] = RunChunkAsync(lane, callerKey, photo, size.Width, size.Height, part, options, claimWait, id => Queued(jobs, unserved, index, id), stop.Token);
             earlier += caller.Options.RunOf(RecognitionKinds.OutlineHolds, RecognitionLane.Interactive, 0, part.Count);
         }
 
-        var results = await AwaitChunksAsync(tasks, jobs, stop, ct);
+        HoldOutlineBatchResult?[] results;
+        try
+        {
+            results = await AwaitChunksAsync(tasks, jobs, unserved, stop, ct);
+        }
+        catch when (lane == RecognitionLane.Background)
+        {
+            // A background job stays queued when its waiter stops; a failed or abandoned split must not leave its chunks behind.
+            foreach (var id in jobs.Values)
+            {
+                await caller.CancelAsync(id, "the outline batch it belongs to ended");
+            }
+
+            throw;
+        }
+
         return await MergeAsync(photo, size, seeds, options, chunks, results, ct);
+    }
+
+    /// <summary>A chunk's job is queued: remembered, and cancelled at once when a sibling was already left unserved.</summary>
+    private void Queued(ConcurrentDictionary<int, Guid> jobs, StrongBox<bool> unserved, int chunk, Guid id)
+    {
+        jobs[chunk] = id;
+        if (unserved.Value)
+        {
+            _ = caller.CancelQueuedAsync(id, UnservedReason);
+        }
     }
 
     /// <summary>
@@ -51,12 +80,15 @@ public sealed partial class QueuedHoldOutlineBatch
     /// the first chunk the queue did not serve cancels the siblings no runner claimed yet, so they do not wait out their claim wait.
     /// </summary>
     private async Task<HoldOutlineBatchResult?[]> AwaitChunksAsync(
-        Task<HoldOutlineBatchResult?>[] tasks, ConcurrentDictionary<int, Guid> jobs, CancellationTokenSource stop, CancellationToken ct)
+        Task<HoldOutlineBatchResult?>[] tasks,
+        ConcurrentDictionary<int, Guid> jobs,
+        StrongBox<bool> unserved,
+        CancellationTokenSource stop,
+        CancellationToken ct)
     {
         var results = new HoldOutlineBatchResult?[tasks.Length];
         var open = Enumerable.Range(0, tasks.Length).ToList();
         Exception? failure = null;
-        var unservedSeen = false;
         while (open.Count > 0)
         {
             var done = await Task.WhenAny(open.Select(i => tasks[i]));
@@ -77,9 +109,9 @@ public sealed partial class QueuedHoldOutlineBatch
                 continue;
             }
 
-            if (results[chunk] is null && !unservedSeen)
+            if (results[chunk] is null && !unserved.Value)
             {
-                unservedSeen = true;
+                unserved.Value = true;
                 await CancelUnclaimedAsync(open, jobs);
             }
         }
@@ -99,7 +131,7 @@ public sealed partial class QueuedHoldOutlineBatch
         {
             if (jobs.TryGetValue(chunk, out var id))
             {
-                await caller.CancelQueuedAsync(id, "a sibling outline job was not served; the app outlines the rest");
+                await caller.CancelQueuedAsync(id, UnservedReason);
             }
         }
     }
@@ -126,7 +158,12 @@ public sealed partial class QueuedHoldOutlineBatch
         var outlines = new HoldOutlineResult[seeds.Count];
         for (var i = 0; i < chunks.Count; i++)
         {
-            for (var k = 0; results[i] is { } served && k < chunks[i].Length; k++)
+            if (results[i] is not { } served)
+            {
+                continue;
+            }
+
+            for (var k = 0; k < chunks[i].Length; k++)
             {
                 outlines[chunks[i][k]] = served.Outlines[k];
             }

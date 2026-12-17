@@ -61,6 +61,11 @@ public sealed partial class RecognitionQueue
                 return (silent, true);
             }
 
+            if (perToken && await PredecessorMayBeAliveAsync(db, runner, ct))
+            {
+                return (null, false);
+            }
+
             var kinds = RecognitionKinds.All.Where(k => RunnerCapabilities.Has(current.Capabilities, k)).ToList();
             var pick = kinds.Count == 0 ? null : await PickAsync(db, current, kinds, ct);
             return (pick is null ? null : await ClaimPickAsync(db, current, pick, ct), false);
@@ -82,6 +87,24 @@ public sealed partial class RecognitionQueue
     internal static bool Able(RecognitionJob job, string? capabilities, int? memoryBudgetMb) =>
         RunnerCapabilities.Has(capabilities, job.Kind) && (job.RequiredMemoryMb ?? 0) <= (memoryBudgetMb ?? 0);
 
+    /// <summary>
+    /// Whether a job of the row that is not silent yet belongs to a process that has not called lately (a third of the job's
+    /// lease, two heartbeats): its process probably restarted, so a new process waits for the job to go silent and re-attaches
+    /// to it, as a single replica always did, instead of taking a new job. A live sibling keeps calling, so it never blocks.
+    /// </summary>
+    private async Task<bool> PredecessorMayBeAliveAsync(BlocwerkDbContext db, GpuRunner runner, CancellationToken ct)
+    {
+        if (claimants is null)
+        {
+            return false;
+        }
+
+        var now = Now;
+        var held = await db.RecognitionJobs.AsNoTracking().Where(
+            j => j.ClaimedByRunnerId == runner.Id && (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running)).ToListAsync(ct);
+        return held.Any(j => !IsSilent(j, now) && !claimants.SeenWithin(j.ClaimToken, TimeSpan.FromSeconds(j.LeaseSeconds / 3.0)));
+    }
+
     /// <summary>Whether the runner's claims are counted per claim token (per process): the instance runner, when the process sends a token.</summary>
     private static bool PerToken(GpuRunner runner) => runner.Scope == RunnerScope.Instance && runner.ClaimToken is not null;
 
@@ -102,7 +125,7 @@ public sealed partial class RecognitionQueue
         var candidates = await db.RecognitionJobs.AsNoTracking()
             .Where(j => j.Status == GpuJobStatus.Queued && kinds.Contains(j.Kind) && (j.RequiredMemoryMb ?? 0) <= budget
                         && (anyWall || own.Any(rw => rw.WallId == j.WallId) || approved.Any(a => a.WallId == j.WallId)))
-            .OrderBy(j => j.Lane).ThenBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
+            .OrderBy(j => j.Lane).ThenBy(j => j.LeaseExpiresAt ?? j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
         foreach (var job in candidates)
         {
             var failed = GpuJobFailedRunners.Parse(job.FailedRunnerIdsJson);

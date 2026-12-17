@@ -67,7 +67,7 @@ public sealed class RecognitionQueueOptions
 
     /// <summary>
     /// The most jobs one outline batch is split into, one per recognition worker process (<c>RECOGNITION__OUTLINEMAXCHUNKS</c>,
-    /// 1 to 16); 1 outlines every batch as one job.
+    /// 1 to 8, below the runner API's per-row call limit); 1 outlines every batch as one job.
     /// </summary>
     public int OutlineMaxChunks { get; init; } = 4;
 
@@ -174,7 +174,7 @@ public sealed class RecognitionQueueOptions
             InteractiveClaimWait = Int(configuration, "InteractiveClaimSeconds", 1, 3600) is { } s ? TimeSpan.FromSeconds(s) : d.InteractiveClaimWait,
             InputRetention = Int(configuration, "InputRetentionHours", 1, 24 * 30) is { } h ? TimeSpan.FromHours(h) : d.InputRetention,
             MaxInputBytes = Int(configuration, "MaxInputMb", 1, 16 * 1024) is { } mb ? mb * 1024L * 1024 : d.MaxInputBytes,
-            OutlineMaxChunks = Int(configuration, "OutlineMaxChunks", 1, 16) ?? d.OutlineMaxChunks,
+            OutlineMaxChunks = Int(configuration, "OutlineMaxChunks", 1, 8) ?? d.OutlineMaxChunks,
             OutlineMinChunkSeeds = Int(configuration, "OutlineMinChunkSeeds", 1, 2000) ?? d.OutlineMinChunkSeeds,
         };
     }

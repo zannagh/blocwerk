@@ -32,7 +32,7 @@ public sealed partial class RecognitionQueue
             held = held.Where(j => j.ClaimToken == runner.ClaimToken);
         }
 
-        var job = (await held.ToListAsync(ct)).FirstOrDefault(j => IsSilent(j, now));
+        var job = (await held.ToListAsync(ct)).Where(j => IsSilent(j, now)).OrderBy(j => j.Lane).FirstOrDefault();
         if (job?.LeaseExpiresAt is not { } lease)
         {
             return null;
@@ -61,9 +61,9 @@ public sealed partial class RecognitionQueue
         return await db.RecognitionJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id, ct);
     }
 
-    /// <summary>Whether the claim has been silent for half its lease and is still within its run deadline.</summary>
-    private static bool IsSilent(RecognitionJob job, DateTimeOffset now) =>
-        job.LeaseExpiresAt is { } lease && lease - TimeSpan.FromSeconds(job.LeaseSeconds / 2.0) <= now && job.RunDeadlineAt > now;
+    /// <summary>Whether the claim has been silent for half its lease and is still within its run deadline (a legacy row without one is).</summary>
+    internal static bool IsSilent(RecognitionJob job, DateTimeOffset now) =>
+        job.LeaseExpiresAt is { } lease && lease - TimeSpan.FromSeconds(job.LeaseSeconds / 2.0) <= now && !(job.RunDeadlineAt <= now);
 
     /// <summary>Whether the runner may (still) serve a job of this wall: the instance runner always, any other by the GPU queue's rule.</summary>
     private async Task<bool> MayServeAsync(BlocwerkDbContext db, GpuRunner runner, Guid wallId, CancellationToken ct) =>

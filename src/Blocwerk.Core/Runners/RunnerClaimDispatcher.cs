@@ -12,7 +12,9 @@ namespace Blocwerk.Core.Runners;
 /// restart), then a recognition job (only for a runner that advertises a recognition kind), then a GPU job (for an owned
 /// runner and the deployment runner). The instance runner never gets a GPU job, nor does any runner with <see cref="GpuRunnerMode.Off"/>. A runner holds at most one job of
 /// either queue at a time: while it holds one in either, it claims nothing new in the other, and its claims are serialized
-/// per runner so two processes on one key cannot each take a job from a different queue.
+/// per runner so two processes on one key cannot each take a job from a different queue. The instance runner's processes
+/// (claim tokens) are the exception in the recognition queue: each holds one job (see <see cref="RecognitionQueue"/>), and every
+/// claim call tells <see cref="RecognitionClaimants"/> which processes are there.
 /// </summary>
 /// <remarks>
 /// TODO: the per-runner gate is per process. Replicas of the web app sharing the database could still hand one key a job

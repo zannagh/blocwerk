@@ -156,6 +156,12 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
         return false;
     }
 
+    /// <summary>The jobs queued under <paramref name="callerKeyPrefix"/> that have not ended.</summary>
+    internal Task<List<RecognitionJob>> LiveJobsAsync(string callerKeyPrefix, CancellationToken ct) => queue.FindLiveByCallerKeyPrefixAsync(callerKeyPrefix, ct);
+
+    /// <summary>Cancels a job (queued or running) of this caller.</summary>
+    internal Task<bool> CancelAsync(Guid jobId, string reason) => queue.CancelAsync(jobId, reason, CancellationToken.None);
+
     /// <summary>Cancels a job of this caller that no runner has claimed yet; a claimed one is left to finish.</summary>
     internal Task<bool> CancelQueuedAsync(Guid jobId, string reason) => queue.CancelQueuedAsync(jobId, reason, CancellationToken.None);
 

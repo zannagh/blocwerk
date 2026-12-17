@@ -68,10 +68,10 @@ kubectl -n blocwerk create secret generic blocwerk-recognition \
 - The worker pulls jobs from the app (`http://<release>:5050`, runner API) one at a time and serves only `/health`
   (liveness) and `/health/ready` (readiness) on 8080. A job it drops when replaced goes back to the queue when its
   lease expires, so the compute gate does not wait for it.
-- Replicas (`recognition.replicas`, default 1) share one photo's outlining: the app splits a big hole outline batch into
-  one job per worker process seen lately, at most `RECOGNITION__OUTLINEMAXCHUNKS` (default 4, 1 turns it off) and at
+- Replicas (`recognition.replicas`, default 1) share one photo's outlining: the app splits a big hold outline batch into
+  one job per worker process seen lately, at most `RECOGNITION__OUTLINEMAXCHUNKS` (default 4, at most 8, 1 turns it off) and at
   least `RECOGNITION__OUTLINEMINCHUNKSEEDS` (default 40) seeds each. Every replica needs ~1.5Gi requested / 3Gi limit and
-  2 CPUs.
+  a 2 CPU limit.
 - It reads `models/` of the data volume read-only at `/models` and runs on the web pod's node (the volume is
   ReadWriteOnce). Memory: `JOB_MAX_MEMORY_MB` (`recognition.env`) stays ~450 MB under the memory limit.
 - Its NetworkPolicy has no ingress rule (probes come from the node) and egress only to the web pods and kube-dns
