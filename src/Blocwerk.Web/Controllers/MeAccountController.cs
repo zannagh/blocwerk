@@ -59,7 +59,7 @@ public sealed class MeAccountController : ControllerBase
         await using var db = await contexts.CreateDbContextAsync(ct);
         var account = await db.Users.AsNoTracking()
             .Where(u => u.Id == userId)
-            .Select(u => new { u.Id, u.DisplayName, u.CustomDisplayName, u.Email, HasAvatar = u.AvatarImage != null })
+            .Select(u => new { u.Id, u.DisplayName, u.CustomDisplayName, u.Email, HasAvatar = u.AvatarImage != null, u.TermsAcceptedAt })
             .FirstOrDefaultAsync(ct);
         var keyName = await db.ApiKeys.IgnoreQueryFilters().AsNoTracking()
             .Where(k => k.Id == keyId)
@@ -74,6 +74,7 @@ public sealed class MeAccountController : ControllerBase
         return Ok(new MeAccountResponse(account.Id, name, account.Email, account.HasAvatar ? AvatarPath : null, keyName)
         {
             TopLoggerImport = topLogger.Allows(userId),
+            TermsAcceptedAt = account.TermsAcceptedAt,
         });
     }
 

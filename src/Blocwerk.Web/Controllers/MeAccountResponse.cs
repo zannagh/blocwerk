@@ -13,4 +13,7 @@ public sealed record MeAccountResponse(Guid Id, string DisplayName, string? Emai
 {
     /// <summary>Whether this instance offers the owner the TopLogger import; the app hides its row when false.</summary>
     public bool TopLoggerImport { get; init; }
+
+    /// <summary>When the owner agreed to the community rules, or null until they have (<c>POST /api/v1/me/terms</c>).</summary>
+    public DateTimeOffset? TermsAcceptedAt { get; init; }
 }

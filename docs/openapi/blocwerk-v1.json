@@ -8772,6 +8772,22 @@
         ]
       }
     },
+    "/api/v1/me/terms": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Records the agreement; one that already agreed keeps the first date. 204 either way.",
+        "tags": [
+          "MeTerms"
+        ]
+      }
+    },
     "/api/v1/me/training": {
       "get": {
         "parameters": [
@@ -20523,6 +20539,9 @@
     },
     {
       "name": "MeSessions"
+    },
+    {
+      "name": "MeTerms"
     },
     {
       "name": "MeTraining"
