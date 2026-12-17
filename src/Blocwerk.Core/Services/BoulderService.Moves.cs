@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.HoldMoves;
@@ -52,7 +53,7 @@ public partial class BoulderService
         await using var db = await _dbContextFactory.CreateDbContextAsync(ct);
         db.CurrentUserId = viewerId;
         var gated = isShare
-            ? db.Boulders.Where(b => b.Id == boulderId && b.Wall.ShareToken == shareToken && !b.IsDraft)
+            ? db.Boulders.Where(b => b.Id == boulderId).OnSharedWall(shareToken)
             : db.Boulders.Where(b => b.Id == boulderId && db.Walls.Any(w => w.Id == b.WallId));
         var rows = await (
             from b in gated

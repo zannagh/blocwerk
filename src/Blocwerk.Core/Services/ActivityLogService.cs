@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -191,7 +192,7 @@ public class ActivityLogService : IActivityLogService
     {
         if (!string.IsNullOrEmpty(shareToken))
         {
-            return await reader.Db.Walls.AnyAsync(w => w.Id == wallId && w.ShareToken == shareToken);
+            return (await WallReadGrants.ForShareTokenAsync(reader.Db.Walls, wallId, shareToken)).IsGranted;
         }
 
         // Guid.Empty opens the membership half of the filter, so the kiosk's own wall is checked

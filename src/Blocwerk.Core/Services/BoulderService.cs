@@ -1,4 +1,5 @@
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -741,7 +742,8 @@ public partial class BoulderService : IBoulderService
                 .Include(b => b.Attempts.OrderByDescending(a => a.Timestamp)).ThenInclude(a => a.User)
                 .Include(b => b.Setters).ThenInclude(s => s.User)
                 .Include(b => b.CreatedBy)
-                .Where(b => b.Id == boulderId && b.Wall.ShareToken == shareToken && !b.IsDraft)
+                .Where(b => b.Id == boulderId)
+                .OnSharedWall(shareToken)
                 .FirstOrDefaultAsync();
 
             await AttachWallWithoutPhotosAsync(db, boulder);
@@ -772,7 +774,7 @@ public partial class BoulderService : IBoulderService
 
             // Neither the share arm nor the anonymous kiosk (Guid.Empty) answers for a draft, as in GetBoulderAsync.
             var gated = isShare
-                ? db.Boulders.Where(b => b.Id == boulderId && b.Wall.ShareToken == shareToken && !b.IsDraft)
+                ? db.Boulders.Where(b => b.Id == boulderId).OnSharedWall(shareToken)
 
                 // Same reach-through as GetBoulderAsync: Boulder carries no filter of its own, so the
                 // wall read is what puts this under membership (and the kiosk wall gate).
@@ -834,7 +836,7 @@ public partial class BoulderService : IBoulderService
             // it a share-token holder who guessed an unpublished boulder's id could read that draft's
             // hold geometry here, which no other read on the share path lets them do.
             var gated = isShare
-                ? db.Boulders.Where(b => b.Id == boulderId && b.Wall.ShareToken == shareToken && !b.IsDraft)
+                ? db.Boulders.Where(b => b.Id == boulderId).OnSharedWall(shareToken)
                 : db.Boulders.Where(b => b.Id == boulderId && db.Walls.Any(w => w.Id == b.WallId)
                     && (viewerId != Guid.Empty || !b.IsDraft));
 

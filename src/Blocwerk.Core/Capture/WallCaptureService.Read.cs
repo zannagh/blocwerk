@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Capture.FollowUp;
 using Blocwerk.Core.Data;
@@ -117,7 +118,7 @@ public sealed partial class WallCaptureService
 
         db.CurrentUserId = Guid.Empty;
         if (!string.IsNullOrEmpty(shareToken)
-            && await db.Walls.AnyAsync(w => w.Id == wallId && w.ShareToken == shareToken))
+            && (await WallReadGrants.ForShareTokenAsync(db.Walls, wallId, shareToken)).IsGranted)
         {
             return true;
         }

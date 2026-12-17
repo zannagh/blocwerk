@@ -1,4 +1,5 @@
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Assets;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
@@ -226,7 +227,7 @@ public partial class WallService : IWallService
 
             // Slim row (no photo blobs), attached so the explicit loads fix up the graph like Include did.
             var wall = await db.Walls
-                .Where(w => w.ShareToken == shareToken)
+                .SharedWith(shareToken)
                 .WithoutPhotos()
                 .FirstOrDefaultAsync();
 
@@ -271,7 +272,7 @@ public partial class WallService : IWallService
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = viewerId;
             var visible = isShare
-                ? await db.Walls.AnyAsync(w => w.Id == wallId && w.ShareToken == shareToken)
+                ? (await WallReadGrants.ForShareTokenAsync(db.Walls, wallId, shareToken)).IsGranted
                 : await db.Walls.AnyAsync(w => w.Id == wallId);
             if (!visible)
             {
@@ -1158,7 +1159,7 @@ public partial class WallService : IWallService
 
             var wall = await db.Walls
                 .AsNoTracking()
-                .Where(w => w.Id == wallId && w.ShareToken == shareToken)
+                .SharedWith(wallId, shareToken)
                 .Select(w => new { w.Photo })
                 .FirstOrDefaultAsync();
 
@@ -1263,7 +1264,7 @@ public partial class WallService : IWallService
 
             return await ResolveGenerationPhotoAsync(
                 db,
-                db.Walls.Where(w => w.Id == wallId && w.ShareToken == shareToken),
+                db.Walls.SharedWith(wallId, shareToken),
                 wallId,
                 generation);
         }
@@ -2401,7 +2402,7 @@ public partial class WallService : IWallService
     private static IQueryable<Wall> AccessibleWall(BlocwerkDbContext db, Guid wallId, string? shareToken) =>
         string.IsNullOrEmpty(shareToken)
             ? db.Walls.Where(w => w.Id == wallId)
-            : db.Walls.Where(w => w.Id == wallId && w.ShareToken == shareToken);
+            : db.Walls.SharedWith(wallId, shareToken);
 
     private static async Task<WallPhoto?> ResolveGenerationPhotoAsync(
         BlocwerkDbContext db,
