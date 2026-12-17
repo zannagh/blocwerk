@@ -122,7 +122,7 @@ public sealed class TermsEnforcementTests
         var error = Assert.IsType<OfflineActionError>(refused.Value);
         Assert.Equal("terms-not-accepted", error.Code);
         Assert.Equal(TermsNotAcceptedException.Refusal, error.Message);
-        Assert.True(error.Permanent);
+        Assert.False(error.Permanent);
     }
 
     private static async Task<List<Entities.BoulderComment>> Comments(WallTestHarness h, Guid boulder)

@@ -591,10 +591,10 @@ A block hides the blocked person's comments, beta videos and activity entries fr
 `POST /api/v1/me/comments`, `POST /api/offline/comments` and `POST /api/v1/walls/{w}/boulders/{b}/beta-videos` refuse an account that has not agreed to the community rules (`termsAcceptedAt` is null in `GET /api/v1/me/account`; agree with `POST /api/v1/me/terms`). The answer is **403** in the usual envelope with a stable `code`:
 
 ```json
-{ "message": "Agree to the community rules to post.", "permanent": true, "code": "terms-not-accepted" }
+{ "message": "Agree to the community rules to post.", "permanent": false, "code": "terms-not-accepted" }
 ```
 
-The error body of the other machine routes (`ApiErrorResponse`) carries the same `code` when it applies. Branch on `code`, show `message`. It is permanent: a queued entry is dropped, and posting works as soon as the person has agreed (a beta upload's `clientRequestId` is released, so the same id can be sent again).
+The error body of the other machine routes (`ApiErrorResponse`) carries the same `code` when it applies. Branch on `code`, show `message`. It is **not** permanent: a queued entry is kept, because an offline launch can queue a comment before the app knows the account has not agreed. The app pauses the queue (no back-off), shows the rules, and sends the entry again once the person has agreed; posting works as soon as they have (a beta upload's `clientRequestId` is released, so the same id can be sent again).
 
 - **Gated:** creating a comment, uploading a beta video. The check is in the services, so the web and the app answer alike; a web user who agreed through the notice is unaffected.
 - **Not gated:** every read; admin and content-management writes (wall photos and gallery, panels, holds, settings, members); ratings, favourites, projects, attempts and sessions (no text others read); grade proposals; reports and blocks (the safety routes stay open); boulder names and custom rules, display name and avatar (checked by the word filter below; a candidate for the same rule later).

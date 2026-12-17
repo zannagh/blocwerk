@@ -100,10 +100,12 @@ public static class OfflineActionRunner
 
     /// <summary>
     /// The 403 for an account that has not agreed to the community rules, with the stable code <c>terms-not-accepted</c>.
-    /// Permanent: the queue drops the entry and shows the message, and the person agrees in the app before posting again.
+    /// Not permanent: the queue keeps the entry (an offline launch can queue a comment before the app knows the account has
+    /// not agreed) and tries it again once the person has agreed. The app branches on the code, pauses the queue and shows
+    /// the rules, so it does not retry on a back-off.
     /// </summary>
     public static ObjectResult TermsRefusal() =>
-        new(new OfflineActionError(TermsNotAcceptedException.Refusal, true, TermsNotAcceptedException.Code))
+        new(new OfflineActionError(TermsNotAcceptedException.Refusal, false, TermsNotAcceptedException.Code))
         {
             StatusCode = StatusCodes.Status403Forbidden,
         };
