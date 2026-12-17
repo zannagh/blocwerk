@@ -1293,7 +1293,7 @@ else
             {
                 var user = await CurrentUserService.GetCurrentUserAsync();
                 _currentUserId = user.Id;
-                _isAppAdmin = user.Role == IdentityRole.Admin && !KioskContext.IsKiosk;
+                _isAppAdmin = DeleteButtons.IsModerator(isWallAdmin: false, user.Role, KioskContext.IsKiosk);
                 await LoadBoulder();
             }
             catch (UnauthorizedAccessException)

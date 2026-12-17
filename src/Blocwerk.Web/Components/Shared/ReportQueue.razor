@@ -53,6 +53,7 @@
                         @if (report.TargetKind == ReportTargetKind.Boulder)
                         {
                             <a class="btn-secondary" href="/walls/@report.WallId/boulders/@report.TargetId">Open boulder</a>
+                            <a class="btn-secondary" href="/walls/@report.WallId/boulders/@report.TargetId/revise">Edit boulder</a>
                         }
                         <button type="button" class="btn-secondary" disabled="@busy"
                                 @onclick="() => RemoveAsync(report)">@ReportText.RemoveLabel(report.TargetKind)</button>
@@ -61,7 +62,14 @@
                         @if (WallId is { } wallId && report.TargetUserId is { } memberId && memberId != WallOwnerId)
                         {
                             <WallMemberEnd WallId="wallId" WallName="@WallName" MemberId="memberId"
-                                           MemberName="@(report.TargetUserName ?? "this member")" OnRemoved="OnMemberRemoved" />
+                                           MemberName="@(report.TargetUserName ?? "this member")"
+                                           OnRemoved="() => MemberRemovedAsync(memberId)" />
+                        }
+                        @if (WallId is null && report.TargetUserId is { } accountId)
+                        {
+                            <ConfirmAction Label="Suspend account" TriggerClass="btn-secondary" ConfirmLabel="Suspend" Disabled="busy"
+                                           Question="@($"Suspend {report.TargetUserName ?? "this account"}? They can't sign in and their keys stop working until you lift it.")"
+                                           OnConfirm="() => SuspendAsync(accountId)" />
                         }
                     </div>
                 }

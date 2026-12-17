@@ -19,7 +19,7 @@ public sealed partial class ContentReportService
     public const string ReportNotFoundMessage = "Report not found";
 
     /// <summary>The most reports one list returns.</summary>
-    public const int ListLimit = 200;
+    private const int ListLimit = 200;
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<ContentReportView>> ListAsync(Guid? wallId, bool openOnly, CancellationToken ct = default)
@@ -35,6 +35,16 @@ public sealed partial class ContentReportService
             .Take(ListLimit)
             .ToListAsync(ct);
         return await ViewsAsync(db, rows, withReporter: wallId is null, ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> CountOpenAsync(Guid? wallId, CancellationToken ct = default)
+    {
+        var user = await currentUser.GetCurrentUserAsync();
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        db.CurrentUserId = user.Id;
+        await EnsureAdminAsync(db, wallId, user.Id, ct);
+        return await Visible(db, wallId, user.Id).CountAsync(r => r.Status == ReportStatus.Open, ct);
     }
 
     /// <inheritdoc />

@@ -20,7 +20,7 @@
     [Parameter] public EventCallback OnMemberRemoved { get; set; }
 
     private string Title => openCount is > 0 and var n
-        ? $"Reports ({ReportText.OpenCount(n, ContentReportService.ListLimit)})"
+        ? $"Reports ({ReportText.OpenCount(n)})"
         : "Reports";
 
     protected override async Task OnParametersSetAsync()
@@ -36,7 +36,7 @@
     {
         try
         {
-            openCount = (await Reports.ListAsync(WallId, openOnly: true)).Count;
+            openCount = await Reports.CountOpenAsync(WallId);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
         {

@@ -179,7 +179,7 @@
 
     // Own clips, or any as a moderator (the service checks both: ModerationRights).
     private bool CanDelete(Guid uploaderId) =>
-        !IsAnonymous && (CanModerate || (!ReadOnly && uploaderId == CurrentUserId));
+        !IsAnonymous && DeleteButtons.Shows(CurrentUserId, uploaderId, ReadOnly, CanModerate);
 
     /// <summary>The wall share token when this page is being viewed through a share link.</summary>
     [Parameter] public string? ShareToken { get; set; }

@@ -77,7 +77,7 @@
             Reported comments, videos, photos, boulders and people from every wall.
             @if (_openReports is { } open)
             {
-                <strong>@ReportText.OpenCount(open, ContentReportService.ListLimit)</strong>
+                <strong>@ReportText.OpenCount(open)</strong>
             }
         </p>
         <a href="/administration/reports" class="apikey-btn">Open reports</a>
@@ -133,7 +133,7 @@
     protected override async Task OnInitializedAsync()
     {
         _overview = await AdminDashboard.GetOverviewAsync();
-        _openReports = (await ContentReports.ListAsync(null, openOnly: true)).Count;
+        _openReports = await ContentReports.CountOpenAsync(null);
     }
 
     private static string FormatLastActivity(DateTimeOffset? at)

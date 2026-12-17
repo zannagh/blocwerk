@@ -106,8 +106,7 @@
     }
 
     // Own comments, or any as a moderator (the service checks both: ModerationRights).
-    private bool CanDelete(Guid? ownerId) =>
-        CurrentUserId != Guid.Empty && (CanModerate || (!ReadOnly && ownerId == CurrentUserId));
+    private bool CanDelete(Guid? ownerId) => DeleteButtons.Shows(CurrentUserId, ownerId, ReadOnly, CanModerate);
 
     /// <summary>Re-reads the loaded window (every "load more" page so far).</summary>
     public Task ReloadAsync() => LoadAsync();

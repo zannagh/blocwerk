@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
 
@@ -14,6 +15,7 @@ namespace Blocwerk.Web.Components.Shared;
 public partial class ReportQueue
 {
     private IReadOnlyList<ContentReportView>? reports;
+    private Guid? loadedWallId;
     private bool openOnly = true;
     private bool busy;
     private string? error;
@@ -42,10 +44,23 @@ public partial class ReportQueue
     private IContentReportService Reports { get; set; } = default!;
 
     [Inject]
+    private IUserSuspensionService Suspensions { get; set; } = default!;
+
+    [Inject]
     private ILogger<ReportQueue> Logger { get; set; } = default!;
 
     /// <inheritdoc />
-    protected override Task OnParametersSetAsync() => LoadAsync();
+    protected override async Task OnParametersSetAsync()
+    {
+        // Once per wall: a re-render of the page around the queue must not read the reports again.
+        if (reports is not null && loadedWallId == WallId)
+        {
+            return;
+        }
+
+        loadedWallId = WallId;
+        await LoadAsync();
+    }
 
     private async Task LoadAsync()
     {
@@ -71,7 +86,30 @@ public partial class ReportQueue
 
     private Task DismissAsync(ContentReportView report) => HandleAsync(() => Reports.DismissAsync(WallId, report.Id));
 
-    private async Task HandleAsync(Func<Task<ContentReportView>> handle)
+    /// <summary>
+    /// After the member was removed from the wall, closes the open reports about them as a person or a boulder (nothing is
+    /// deleted for those); reports on their comments, clips or photos stay open, so the content is removed or kept on purpose.
+    /// </summary>
+    private Task MemberRemovedAsync(Guid memberId) => HandleAsync(async () =>
+    {
+        foreach (var report in ClosedByRemoval(reports ?? [], memberId))
+        {
+            await Reports.RemoveAsync(WallId, report.Id);
+        }
+
+        await OnMemberRemoved.InvokeAsync();
+    });
+
+    /// <summary>The open reports that removing <paramref name="memberId"/> from the wall settles: about them or their boulders.</summary>
+    internal static IReadOnlyList<ContentReportView> ClosedByRemoval(IEnumerable<ContentReportView> reports, Guid memberId) =>
+        reports
+            .Where(r => r.TargetUserId == memberId && r.Status == ReportStatus.Open)
+            .Where(r => r.TargetKind is ReportTargetKind.Person or ReportTargetKind.Boulder)
+            .ToList();
+
+    private Task SuspendAsync(Guid userId) => HandleAsync(() => Suspensions.SuspendAsync(userId));
+
+    private async Task HandleAsync(Func<Task> handle)
     {
         busy = true;
         error = null;

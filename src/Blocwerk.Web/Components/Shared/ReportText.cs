@@ -49,6 +49,6 @@ internal static class ReportText
             ? "Remove content"
             : "Mark handled";
 
-    /// <summary>The open count for a card title or dashboard line: "3 open", or "200+ open" at the list's limit.</summary>
-    internal static string OpenCount(int count, int limit) => count >= limit ? $"{limit}+ open" : $"{count} open";
+    /// <summary>The open count for a card title or dashboard line: "3 open".</summary>
+    internal static string OpenCount(int count) => $"{count} open";
 }
