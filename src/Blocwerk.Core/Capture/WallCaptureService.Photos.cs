@@ -1,9 +1,6 @@
 using System.Security.Cryptography;
-using System.Text.Json;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
-using Blocwerk.Core.MarkerPlanning;
-using Blocwerk.Core.Recognition.Remote;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;

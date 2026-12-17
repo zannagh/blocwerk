@@ -141,8 +141,7 @@ The capture upload takes the plan JSON next to the photos ("Marker plan (JSON, o
 runs with that plan; when it differs from the wall's current plan it is saved as the wall's next revision
 (see below). Without an upload, the wall's saved plan is used; without either, the legacy `segment*6+role`
 convention with the wall's one marker size. The capture keeps a snapshot of the plan it started with
-(`WallCapture.PlanJson`) and its revision (`WallCapture.PlanRevision`); `UsePlanRevisionAsync` pins a draft
-to an older stored revision.
+(`WallCapture.PlanJson`) and its revision (`WallCapture.PlanRevision`). A capture started now no longer takes a plan; this describes captures made earlier.
 
 Everything downstream reads the plan through `WallMarkerLayout` (`WallMarkerLayoutResolver`): detection
 accepts only the plan's ids, the declarations table is pre-filled with the plan's surfaces, names and

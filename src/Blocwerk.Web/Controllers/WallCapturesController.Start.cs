@@ -66,7 +66,7 @@ public sealed partial class WallCapturesController
             return capture?.WallId == wallId ? await action() : NotFound(new ApiErrorResponse("There is no such capture on this wall."));
         });
 
-        /// <summary>One photo into the draft; a refusal becomes the item's error (a gate refusal still ends the request).</summary>
+    /// <summary>One photo into the draft; a refusal becomes the item's error (a gate refusal still ends the request).</summary>
     private async Task<CapturePhotoUploadItem> AddPhotoAsync(Guid captureId, string? name, byte[]? bytes, CancellationToken ct)
     {
         if (bytes is null)
