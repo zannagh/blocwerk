@@ -89,6 +89,10 @@ public static class BetaVideoUploadEndpoint
         {
             return Results.Json(new ApiErrorResponse(ex.Message), statusCode: StatusCodes.Status403Forbidden);
         }
+        catch (TermsNotAcceptedException ex)
+        {
+            return Results.Json(new ApiErrorResponse(ex.Message, TermsNotAcceptedException.Code), statusCode: StatusCodes.Status403Forbidden);
+        }
         catch (UnauthorizedAccessException)
         {
             return Results.Unauthorized();

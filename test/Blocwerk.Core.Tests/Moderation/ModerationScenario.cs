@@ -30,8 +30,8 @@ internal sealed record ModerationScenario(
         var wallAdmin = await h.AddMemberAsync("wall-admin@test", WallRole.Admin);
 
         await using var db = h.CreateContext();
-        var appAdmin = new User { Identifier = "app-admin@test", DisplayName = "App Admin", Role = IdentityRole.Admin };
-        var otherOwner = new User { Identifier = "other-owner@test", DisplayName = "Other Owner" };
+        var appAdmin = new User { Identifier = "app-admin@test", DisplayName = "App Admin", Role = IdentityRole.Admin, TermsAcceptedAt = DateTimeOffset.UtcNow };
+        var otherOwner = new User { Identifier = "other-owner@test", DisplayName = "Other Owner", TermsAcceptedAt = DateTimeOffset.UtcNow };
         var otherWall = new Wall { Name = "Other Wall", OwnerId = otherOwner.Id, Photo = [1], PhotoContentType = "image/jpeg" };
         var otherBoulder = new Boulder { WallId = otherWall.Id, Name = "Elsewhere", CreatedByUserId = otherOwner.Id };
         var comment = new BoulderComment { BoulderId = boulder.Id, UserId = member.Id, Text = "rude words" };

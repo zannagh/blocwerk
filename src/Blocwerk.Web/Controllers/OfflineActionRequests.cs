@@ -76,6 +76,7 @@ public record OfflineActionResponse(bool Applied, Guid? ClientRequestId, object?
 
 /// <summary>
 /// Error envelope. <paramref name="Permanent"/> tells the client queue whether retrying could
-/// ever succeed; when true the entry must be dropped and surfaced to the user.
+/// ever succeed; when true the entry must be dropped and surfaced to the user. <paramref name="Code"/> is a stable
+/// machine-readable reason when there is one (<c>terms-not-accepted</c>: 403 until the person agrees to the community rules).
 /// </summary>
-public record OfflineActionError(string Message, bool Permanent);
+public record OfflineActionError(string Message, bool Permanent, string? Code = null);

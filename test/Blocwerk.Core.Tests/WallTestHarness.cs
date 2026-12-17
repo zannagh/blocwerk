@@ -52,7 +52,7 @@ public sealed class WallTestHarness : IDisposable
         betaVideoDir = Path.Combine(Path.GetTempPath(), "blocwerk-beta-tests", Guid.NewGuid().ToString("N"));
         wallImageDir = Path.Combine(Path.GetTempPath(), "blocwerk-wall-image-tests", Guid.NewGuid().ToString("N"));
 
-        Owner = new User { Identifier = "owner@test", DisplayName = "Owner" };
+        Owner = new User { Identifier = "owner@test", DisplayName = "Owner", TermsAcceptedAt = DateTimeOffset.UtcNow };
         DbContextFactory = new TestDbContextFactory(connectionString);
 
         if (postgres is null)
@@ -199,11 +199,19 @@ public sealed class WallTestHarness : IDisposable
     {
         await using var db = CreateContext();
 
-        var user = new User { Identifier = identifier, DisplayName = identifier };
+        var user = new User { Identifier = identifier, DisplayName = identifier, TermsAcceptedAt = DateTimeOffset.UtcNow };
         db.Users.Add(user);
         db.WallMembers.Add(new WallMember { WallId = WallId, UserId = user.Id, Role = role });
         await db.SaveChangesAsync();
         return user;
+    }
+
+    /// <summary>Takes back the owner's agreement to the community rules (a harness user starts agreed), in the database and in memory.</summary>
+    public async Task WithdrawOwnerTermsAsync()
+    {
+        await using var db = CreateContext();
+        await db.Users.Where(u => u.Id == Owner.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.TermsAcceptedAt, (DateTimeOffset?)null));
+        Owner.TermsAcceptedAt = null;
     }
 
     public BlocwerkDbContext CreateContext()
