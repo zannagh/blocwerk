@@ -115,7 +115,15 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
         var result = await inApp();
         if (Queued && RecognitionPhotoScope.CallerKey is { } key)
         {
-            await queue.MarkDoneInAppAsync(key, kind, CancellationToken.None);
+            try
+            {
+                await queue.MarkDoneInAppAsync(key, kind, CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Progress display only: the work itself succeeded, so a failed mark must not fail the caller.
+                logger.LogWarning(ex, "Could not mark recognition {Kind} as done in the app", kind);
+            }
         }
 
         return result;
