@@ -47,6 +47,9 @@ public sealed class RecognitionClaimants(TimeProvider? clock = null)
     public DateTimeOffset? FirstCall(string? claimToken) =>
         claimToken is not null && processes.TryGetValue(claimToken, out var known) ? known.First : null;
 
+    /// <summary>Whether a process with <paramref name="claimToken"/> is known (called within <see cref="Retention"/>).</summary>
+    public bool Knows(string? claimToken) => claimToken is not null && processes.ContainsKey(claimToken);
+
     /// <summary>Whether the process with <paramref name="claimToken"/> called at or after <paramref name="since"/>.</summary>
     public bool CalledSince(string? claimToken, DateTimeOffset since) =>
         claimToken is not null && processes.TryGetValue(claimToken, out var known) && known.Last >= since;
@@ -69,7 +72,7 @@ public sealed class RecognitionClaimants(TimeProvider? clock = null)
         {
             if (now - known.Last > Retention)
             {
-                processes.TryRemove(token, out _);
+                processes.TryRemove(new KeyValuePair<string, ClaimantProcess>(token, known));
             }
         }
 

@@ -70,6 +70,21 @@ public class RecognitionClaimantsTests
         Assert.Equal(2, claimants.OutlineProcesses(300));
     }
 
+    [Fact]
+    public void Pruning_DropsASilentProcess_AndKeepsOneThatCalledAgain()
+    {
+        var clock = new MutableTestClock(DateTimeOffset.UnixEpoch);
+        var claimants = new RecognitionClaimants(clock);
+        claimants.Seen(Process("gone"));
+        claimants.Seen(Process("alive"));
+        clock.Advance(RecognitionClaimants.Retention + TimeSpan.FromSeconds(1));
+        claimants.Seen(Process("alive"));
+
+        Assert.Equal(1, claimants.OutlineProcesses());
+        Assert.True(claimants.Knows("alive"));
+        Assert.False(claimants.Knows("gone"));
+    }
+
     private static GpuRunner Process(string token, int memoryMb = 2048) => new()
     {
         Id = Row.Id,

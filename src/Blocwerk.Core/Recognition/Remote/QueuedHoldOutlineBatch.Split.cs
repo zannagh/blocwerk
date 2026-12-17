@@ -35,14 +35,26 @@ public sealed partial class QueuedHoldOutlineBatch
         var unserved = new StrongBox<bool>();
         var tasks = new Task<HoldOutlineBatchResult?>[chunks.Count];
         var earlier = TimeSpan.Zero;
+        var queued = chunks.Select(_ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).ToArray();
         for (var i = 0; i < chunks.Count; i++)
         {
+            // The waiting is concurrent, but chunk i's job row exists before chunk i + 1's, so the runner claims them in chunk order.
+            if (i > 0)
+            {
+                await Task.WhenAny(queued[i - 1].Task, tasks[i - 1]);
+            }
+
             var index = i;
             var part = chunks[i].Select(x => seeds[x]).ToList();
 
             // One worker takes the chunks in turn, so chunk i may wait for the run budgets of the chunks before it.
             TimeSpan? claimWait = lane == RecognitionLane.Interactive && i > 0 ? caller.Options.InteractiveClaimWait + earlier : null;
-            tasks[i] = RunChunkAsync(lane, callerKey, photo, size.Width, size.Height, part, options, claimWait, id => Queued(jobs, unserved, index, id), stop.Token);
+            tasks[i] = RunChunkAsync(lane, callerKey, photo, size.Width, size.Height, part, options, claimWait, id =>
+                {
+                    Queued(jobs, unserved, index, id);
+                    queued[index].TrySetResult();
+                },
+                stop.Token);
             earlier += caller.Options.RunOf(RecognitionKinds.OutlineHolds, RecognitionLane.Interactive, 0, part.Count);
         }
 

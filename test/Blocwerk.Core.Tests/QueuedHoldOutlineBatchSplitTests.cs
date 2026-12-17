@@ -73,19 +73,32 @@ public sealed class QueuedHoldOutlineBatchSplitTests
     }
 
     [Fact]
-    public async Task Chunks_WaitForARunnerInTurn_SoTheSecondIsNotCancelledWithOneClaimant()
+    public async Task Chunks_AreQueuedInOrder_AndWaitForARunnerInTurn_SoTheSecondIsNotCancelledWithOneClaimant()
     {
         using var s = await OutlineSplitSetup.CreateAsync(RecognitionMode.Queue, processes: 2);
         var seeds = Seeds(120);
         using var wall = RecognitionWallScope.Begin(s.Harness.WallId);
 
+        // The clock ticks while the jobs are queued, so their creation order shows.
+        using var ticking = new CancellationTokenSource();
+        var ticks = Task.Run(async () =>
+        {
+            while (!ticking.IsCancellationRequested)
+            {
+                s.Fixture.Clock.Advance(TimeSpan.FromTicks(10));
+                await Task.Yield();
+            }
+        });
         var call = s.Batch.OutlineAsync(Photo, seeds, HoldOutlineBatchOptions.Jointly);
         var queued = await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
-        var deadlines = queued.Select(j => j.LeaseExpiresAt!.Value).Order().ToList();
+        await ticking.CancelAsync();
+        await ticks;
 
-        Assert.Equal(s.Fixture.Options.RunOf(RecognitionKinds.OutlineHolds, RecognitionLane.Interactive, 0, 60), deadlines[1] - deadlines[0]);
-
+        // The job created first is chunk 0, the one with the shorter claim wait.
+        var deadlines = queued.Select(j => j.LeaseExpiresAt!.Value).ToList();
+        Assert.Equal(s.Fixture.Options.RunOf(RecognitionKinds.OutlineHolds, RecognitionLane.Interactive, 0, 60), deadlines[1] - deadlines[0] - (queued[1].CreatedAt - queued[0].CreatedAt));
         var first = await s.Pods[0].ClaimAsync();
+        Assert.Equal(queued[0].Id, first.Id);
         await s.ServeAsync(first, s.Pods[0]);
         s.Fixture.Clock.Advance(s.Fixture.Options.InteractiveClaimWait + TimeSpan.FromSeconds(1));
         await Task.Delay(300);

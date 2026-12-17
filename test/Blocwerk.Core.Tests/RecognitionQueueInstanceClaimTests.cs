@@ -169,8 +169,12 @@ public class RecognitionQueueInstanceClaimTests
         await f.Queue.TryClaimAsync(old, CancellationToken.None);
         var restarted = InstanceProcesses.Process(row, "process-a2");
 
-        // 50 s on, the 120 s lease is not half gone: the restarted process takes no new work, however long it has been known.
-        f.Clock.Advance(TimeSpan.FromSeconds(50));
+        // It first calls 5 s after the old process's last call and asks again at 50 s; the 120 s lease is not half gone, so it
+        // takes no new work, however long it has been known.
+        f.Clock.Advance(TimeSpan.FromSeconds(5));
+        claimants.Seen(restarted);
+        Assert.Null(await f.Queue.TryClaimAsync(restarted, CancellationToken.None));
+        f.Clock.Advance(TimeSpan.FromSeconds(45));
         claimants.Seen(restarted);
         Assert.Null(await f.Queue.TryClaimAsync(restarted, CancellationToken.None));
 
@@ -207,21 +211,38 @@ public class RecognitionQueueInstanceClaimTests
     }
 
     [Fact]
-    public async Task Claim_TakesTheEarliestClaimDeadlineFirst_NotTheOldestJob()
+    public async Task Claim_TakesARequeuedJobBeforeAFreshOneCreatedLater()
     {
         using var h = new WallTestHarness();
         using var f = await RecognitionFixture.CreateAsync(h);
         var pod = await f.RunnerAsync("pod");
-        var first = await f.EnqueueAsync(RecognitionLane.Interactive);
-        var second = await f.EnqueueAsync(RecognitionLane.Interactive);
+        var retried = await f.EnqueueAsync(RecognitionLane.Interactive);
+        await f.Queue.TryClaimAsync(pod, CancellationToken.None);
+        var fresh = await f.EnqueueAsync(RecognitionLane.Interactive);
+        f.Clock.Advance(TimeSpan.FromSeconds(5));
+        await f.Queue.FailAsync(pod, retried.Id, new RunnerFailure("again", Retryable: true), CancellationToken.None);
 
-        // The job queued first waits longer for a runner (a later chunk of a split batch); the later one has the earlier deadline.
-        await using (var db = h.CreateContext())
-        {
-            await db.RecognitionJobs.Where(j => j.Id == first.Id).ExecuteUpdateAsync(
-                u => u.SetProperty(j => j.LeaseExpiresAt, second.LeaseExpiresAt + TimeSpan.FromSeconds(60)));
-        }
+        // Requeued, its claim deadline is later than the fresh job's, but it is the older job.
+        Assert.True((await f.RowAsync(retried.Id)).LeaseExpiresAt > (await f.RowAsync(fresh.Id)).LeaseExpiresAt);
+        Assert.Equal(retried.Id, (await f.Queue.TryClaimAsync(pod, CancellationToken.None))?.Id);
+    }
 
-        Assert.Equal(second.Id, (await f.Queue.TryClaimAsync(pod, CancellationToken.None))?.Id);
+    [Fact]
+    public async Task ANewProcess_IsNotHeldBack_ByAJobOfAHolderTheAppDoesNotKnow()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RecognitionFixture.CreateAsync(h);
+        var row = await InstanceProcesses.RunnerAsync(f);
+        var claimants = f.UseClaimants();
+        var older = InstanceProcesses.Process(row, "ghost");
+        var newcomer = InstanceProcesses.Process(row, "process-b");
+        await f.EnqueueAsync(RecognitionLane.Interactive);
+        await f.EnqueueAsync(RecognitionLane.Interactive);
+        await f.Queue.TryClaimAsync(older, CancellationToken.None);
+
+        f.Clock.Advance(TimeSpan.FromSeconds(3));
+        claimants.Seen(newcomer);
+
+        Assert.NotNull(await f.Queue.TryClaimAsync(newcomer, CancellationToken.None));
     }
 }

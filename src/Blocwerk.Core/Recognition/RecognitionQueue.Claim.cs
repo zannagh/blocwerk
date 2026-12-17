@@ -103,7 +103,7 @@ public sealed partial class RecognitionQueue
         var now = Now;
         var held = await db.RecognitionJobs.AsNoTracking().Where(
             j => j.ClaimedByRunnerId == runner.Id && (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running)).ToListAsync(ct);
-        return held.Any(j => !IsSilent(j, now) && !claimants.CalledSince(j.ClaimToken, first));
+        return held.Any(j => !IsSilent(j, now) && claimants.Knows(j.ClaimToken) && !claimants.CalledSince(j.ClaimToken, first));
     }
 
     /// <summary>Whether the runner's claims are counted per claim token (per process): the instance runner, when the process sends a token.</summary>
@@ -126,7 +126,7 @@ public sealed partial class RecognitionQueue
         var candidates = await db.RecognitionJobs.AsNoTracking()
             .Where(j => j.Status == GpuJobStatus.Queued && kinds.Contains(j.Kind) && (j.RequiredMemoryMb ?? 0) <= budget
                         && (anyWall || own.Any(rw => rw.WallId == j.WallId) || approved.Any(a => a.WallId == j.WallId)))
-            .OrderBy(j => j.Lane).ThenBy(j => j.LeaseExpiresAt ?? j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
+            .OrderBy(j => j.Lane).ThenBy(j => j.CreatedAt).Take(CandidateWindow).ToListAsync(ct);
         foreach (var job in candidates)
         {
             var failed = GpuJobFailedRunners.Parse(job.FailedRunnerIdsJson);
