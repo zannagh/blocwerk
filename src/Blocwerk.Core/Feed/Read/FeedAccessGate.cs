@@ -67,7 +67,12 @@ public static class FeedAccessGate
             return FeedAccess.Grant(FeedViewer.Anonymous(), user?.Id);
         }
 
-        return FeedAccess.Refuse(user is null && !hasToken ? FeedAccessRefusal.Unauthenticated : FeedAccessRefusal.NoAccess);
+        if (user is null && hasToken)
+        {
+            return FeedAccess.RefuseAnonymous();
+        }
+
+        return FeedAccess.Refuse(user is null ? FeedAccessRefusal.Unauthenticated : FeedAccessRefusal.NoAccess);
     }
 
     /// <summary>

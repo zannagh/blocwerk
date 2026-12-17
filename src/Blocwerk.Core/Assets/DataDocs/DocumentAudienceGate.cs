@@ -18,6 +18,8 @@ namespace Blocwerk.Core.Assets.DataDocs;
 /// The feed gate is kiosk-first too, so a tablet's viewer never carries the Setters audience; this class checks the
 /// kiosk on its own anyway, so the order holds even if the feed's rule moves. A refusal for a wall that does not exist
 /// is told apart (404) only after the caller was found to be somebody: a signed-out caller with no token is 401 first.
+/// A signed-out caller whose token opens nothing is somebody to nobody: it gets the 404 for a wall that exists and for
+/// one that does not alike.
 /// </remarks>
 public static class DocumentAudienceGate
 {
@@ -29,7 +31,7 @@ public static class DocumentAudienceGate
         if (access.Viewer is not { } viewer)
         {
             var missing = access.Refusal == FeedAccessRefusal.NoAccess && !session.Caller.IsRefusedKey
-                && !await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId, ct);
+                && (access.AnonymousCaller || !await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId, ct));
             return DocumentAccess.Refuse(access.Refusal, missing);
         }
 

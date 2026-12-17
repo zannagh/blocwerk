@@ -380,6 +380,9 @@ public static class Program
         app.ConfigureCoreApplication();
         app.ConfigureAuthenticationMiddlewares();
 
+        // After authentication, so it sees who is asking: an anonymous read of a wall can't save anything.
+        app.UseMiddleware<Access.AnonymousRequestMiddleware>();
+
         // After authorization, so it sees who is asking: a read-only guest's write routes end here.
         app.UseMiddleware<Access.GuestWriteMiddleware>();
 

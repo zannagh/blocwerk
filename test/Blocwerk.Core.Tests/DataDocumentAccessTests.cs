@@ -97,7 +97,7 @@ public sealed class DataDocumentAccessTests
     }
 
     [Fact]
-    public async Task AShareLink_ReadsTheOutsiderClass_AStaleTokenIs403_NoTokenIs401_ARotatedTokenLosesItsSha()
+    public async Task AShareLink_ReadsTheOutsiderClass_AStaleTokenIs404_NoTokenIs401_ARotatedTokenLosesItsSha()
     {
         using var f = await SeededAsync();
         f.Caller = null;
@@ -108,7 +108,7 @@ public sealed class DataDocumentAccessTests
             f.EveryonesBoulders,
             (await f.DocumentAsync<BouldersDocument>(DataDocumentKinds.Boulders, DataDocumentFixture.ShareToken)).Boulders.Select(b => b.Id));
 
-        FeedRouteFixture.AssertRefused(await f.IndexHttpAsync("stale-token"), 403, FeedRefusals.NoAccess);
+        Assert.Equal(StatusCodes.Status404NotFound, (await f.IndexHttpAsync("stale-token")).Response.StatusCode);
         FeedRouteFixture.AssertRefused(await f.IndexHttpAsync(), 401, FeedRefusals.Unauthenticated);
         Assert.Equal(StatusCodes.Status404NotFound, (await f.DocumentHttpAsync(DataDocumentKinds.Boulders, sha, "stale-token")).Response.StatusCode);
 
@@ -117,7 +117,7 @@ public sealed class DataDocumentAccessTests
             await db.Walls.Where(w => w.Id == f.WallId).ExecuteUpdateAsync(u => u.SetProperty(w => w.ShareToken, "rotated"));
         }
 
-        FeedRouteFixture.AssertRefused(await f.IndexHttpAsync(DataDocumentFixture.ShareToken), 403, FeedRefusals.NoAccess);
+        Assert.Equal(StatusCodes.Status404NotFound, (await f.IndexHttpAsync(DataDocumentFixture.ShareToken)).Response.StatusCode);
         Assert.Equal(StatusCodes.Status404NotFound,
             (await f.DocumentHttpAsync(DataDocumentKinds.Boulders, sha, DataDocumentFixture.ShareToken)).Response.StatusCode);
         Assert.Equal(StatusCodes.Status200OK, (await f.DocumentHttpAsync(DataDocumentKinds.Boulders, sha, "rotated")).Response.StatusCode);
@@ -216,6 +216,27 @@ public sealed class DataDocumentAccessTests
             Assert.Equal([keptId], doc.Holds.Where(h => h.Kept).Select(h => h.Id));
             Assert.Equal(3, doc.Holds.Count);
         }
+    }
+
+    /// <summary>
+    /// Nobody signed in, a token that opens nothing: the answer is the same 404 whether the wall exists or not, so a wrong
+    /// token can't be used to find which wall ids exist. A signed-in non-member keeps the 403.
+    /// </summary>
+    [Fact]
+    public async Task ASignedOutCallerWithAWrongToken_GetsTheSame404ForAnExistingAndAMissingWall()
+    {
+        using var f = await SeededAsync();
+        f.Caller = null;
+
+        var existing = await f.IndexHttpAsync("wrong-token");
+        var missing = await f.IndexHttpAsync("wrong-token", Guid.NewGuid());
+
+        Assert.Equal(StatusCodes.Status404NotFound, existing.Response.StatusCode);
+        Assert.Equal(StatusCodes.Status404NotFound, missing.Response.StatusCode);
+        Assert.Equal(missing.Response.Headers.CacheControl.ToString(), existing.Response.Headers.CacheControl.ToString());
+
+        f.Caller = new User { Identifier = "stranger@test" };
+        FeedRouteFixture.AssertRefused(await f.IndexHttpAsync("wrong-token"), 403, FeedRefusals.NoAccess);
     }
 
     private static async Task<DataDocumentFixture> SeededAsync()

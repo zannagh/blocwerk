@@ -11,8 +11,8 @@ namespace Blocwerk.Core.Access;
 /// <summary>
 /// THE place a guest's writes are refused: every context runs it, whatever factory built it, so a web page, an API
 /// route, an offline replay and a kiosk meet the same rule, as does any write added later. A save by a user who is a
-/// guest somewhere fails when it touches a row of such a wall, except for <see cref="GuestWriteExemptions"/>. Saves with
-/// no user (background work) pass. Bulk statements bypass it and use <see cref="GuestAccess.EnsureNotGuestAsync"/>.
+/// guest somewhere fails when it touches a row of such a wall, except for <see cref="GuestWriteExemptions"/>. Any save on
+/// a context stamped <see cref="BlocwerkDbContext.AnonymousRequest"/> fails. Other saves with no user (background work) pass. Bulk statements bypass it and use <see cref="GuestAccess.EnsureNotGuestAsync"/>.
 /// </summary>
 public sealed class GuestWriteInterceptor : SaveChangesInterceptor
 {
@@ -43,6 +43,12 @@ public sealed class GuestWriteInterceptor : SaveChangesInterceptor
 
     private static async Task CheckAsync(BlocwerkDbContext db, CancellationToken ct)
     {
+        // An anonymous web request never writes: "no user" there is not background work.
+        if (db.AnonymousRequest && db.ChangeTracker.HasChanges())
+        {
+            throw new AnonymousWriteException();
+        }
+
         var actor = db.ActingUser?.Id ?? (db.CurrentUserId == Guid.Empty ? null : db.CurrentUserId);
         if (actor is not { } userId || db.GuestWritesAllowed)
         {
