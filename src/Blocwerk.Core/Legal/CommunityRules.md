@@ -27,14 +27,14 @@ the rules of the gym or the place your wall is in.
 ## Reports and blocks
 
 - Report anything that breaks these rules from its menu. Reports are reviewed within 24 hours. The person you report
-  is never told who reported them.
+  is never told who reported them, and the wall's admins don't see it either; only the operator does.
 - Block a person to stop seeing what they post. Blocking also tells the operator, in case something needs a look.
 
 ## What happens when someone breaks these rules
 
 - The content is removed.
 - The person can be removed from the wall.
-- The account can be suspended or deleted.
+- The account can be suspended.
 
 ## Changes
 
