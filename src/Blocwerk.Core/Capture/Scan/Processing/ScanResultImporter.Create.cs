@@ -79,13 +79,20 @@ public sealed partial class ScanResultImporter
         });
     }
 
-    private async Task<ScanImportOutcome> ProposedAsync(BlocwerkDbContext db, WallCapture capture, GpuJob job)
+    private async Task<ScanImportOutcome> ProposedAsync(BlocwerkDbContext db, WallCapture capture, GpuJob job, bool alreadyProposed)
     {
         capture.Status = WallCaptureStatus.ModelProposed;
         capture.Stage = ProposedStage;
         job.Error = null;
         await db.SaveChangesAsync(CancellationToken.None);
         logger.LogInformation("Scan {ScanId}: job {JobId} proposed the wall's first 3D model", capture.Id, job.Id);
+
+        // Once per proposal: a re-import of a scan already waiting for its confirm does not tell the admins again.
+        if (push is not null && !alreadyProposed)
+        {
+            await push.NotifyWallModelProposedAsync(job.WallId);
+        }
+
         return new ScanImportOutcome(capture.Id, job.Id, capture.Status, capture.Stage, null);
     }
 }

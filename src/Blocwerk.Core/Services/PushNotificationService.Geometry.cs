@@ -69,13 +69,37 @@ public sealed partial class PushNotificationService
         {
             var wallName = await WallNameAsync(db, wallId);
             var admins = await WallAdminIdsAsync(db, wallId);
-            var payload = new PushPayload(
-                Title: wallName,
-                Body: $"The update of {wallName} is ready to review.",
-                Url: $"/walls/{wallId}/update",
-                Tag: $"wall-update-{wallId}");
+
+            // No update has been applied yet (promote bumps the generation): this is the wall's first setup.
+            var firstSetup = await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId && w.CurrentGeneration == 0);
+            var payload = firstSetup
+                ? new PushPayload(
+                    Title: wallName,
+                    Body: $"{wallName} is ready. Check the holds we found, then open the wall to climbers.",
+                    Url: $"/walls/{wallId}/update",
+                    Tag: $"wall-ready-{wallId}")
+                : new PushPayload(
+                    Title: wallName,
+                    Body: $"The update of {wallName} is ready to review.",
+                    Url: $"/walls/{wallId}/update",
+                    Tag: $"wall-update-{wallId}");
 
             await SendToUsersAsync(admins, payload, NotificationType.WallUpdateReady);
+        });
+
+    public Task NotifyWallModelProposedAsync(Guid wallId) =>
+        GuardAsync(nameof(NotifyWallModelProposedAsync), async db =>
+        {
+            var wallName = await WallNameAsync(db, wallId);
+            var admins = await WallAdminIdsAsync(db, wallId);
+            var payload = new PushPayload(
+                Title: wallName,
+                Body: $"The 3D model of {wallName} is ready. Check it and confirm it in the app.",
+                Url: $"/walls/{wallId}",
+                Tag: $"wall-model-proposed-{wallId}");
+
+            // Same opt-out bit as the model notice (WallModelReady).
+            await SendToUsersAsync(admins, payload, NotificationType.WallModelReady);
         });
 
     /// <summary>The wall's owner and admins. Internal so it is unit-testable.</summary>
