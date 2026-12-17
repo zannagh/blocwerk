@@ -13,7 +13,6 @@ namespace Blocwerk.Web.Components.Shared;
 /// <summary>A capture's "Next capture: what to add" list with its per-facet heatmaps, read when opened.</summary>
 public partial class WallCaptureCoverage
 {
-    private const string TipKey = "blocwerk-markerless-markers-tip";
     private const int MaxPolls = 12;
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(10);
 
@@ -22,7 +21,6 @@ public partial class WallCaptureCoverage
     private string? failure;
     private bool open;
     private bool loading;
-    private bool tipDismissed;
     private bool computing;
     private int pollsLeft;
     private CancellationTokenSource? polling;
@@ -106,7 +104,6 @@ public partial class WallCaptureCoverage
             var lookup = await Coverage.GetAsync(WallId, CaptureId);
             report = lookup.Report;
             computing = report is null && lookup.Computing;
-            tipDismissed = report?.FromFeatures == true && await ReadTipDismissedAsync();
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or UserFacingException or KioskRestrictedException)
         {
@@ -164,31 +161,5 @@ public partial class WallCaptureCoverage
         polling?.Dispose();
         polling = null;
         pollsLeft = 0;
-    }
-
-    // A per-viewer convenience: the optional markers tip, once dismissed, stays away (browser storage may be unavailable).
-    private async Task<bool> ReadTipDismissedAsync()
-    {
-        try
-        {
-            return await JS.InvokeAsync<string?>("localStorage.getItem", TipKey) == "1";
-        }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
-        {
-            return false;
-        }
-    }
-
-    private async Task DismissTipAsync()
-    {
-        tipDismissed = true;
-        try
-        {
-            await JS.InvokeVoidAsync("localStorage.setItem", TipKey, "1");
-        }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
-        {
-            // Not remembered; dismissed for now.
-        }
     }
 }

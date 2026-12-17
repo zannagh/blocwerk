@@ -26,6 +26,13 @@ internal static class MarkerlessFixture
         IHoldDetectionService? holds = null, Func<WallTestHarness, CaptureFollowUpChain>? followUps = null)
     {
         var s = new CaptureScenario(h, detector, runnerOptions: runners, clock: clock, holdDetection: holds, followUps: followUps);
+        Enable(s, sfm);
+        return s;
+    }
+
+    /// <summary>Makes the scenario's workers able to run markerless captures (unless <paramref name="sfm"/> is false).</summary>
+    public static void Enable(CaptureScenario s, bool sfm = true)
+    {
         s.Client.Kinds = sfm ? ["solve", MarkerlessCaptureSupport.SolveKind, "textures"] : ["solve", "textures"];
         s.SplatClient.IsConfigured = true;
         s.SplatClient.Kinds = [.. SplitKinds];
@@ -39,7 +46,6 @@ internal static class MarkerlessFixture
             "wall.spz" => s.SplatClient.Spz,
             _ => CaptureScenario.TinyJpeg(),
         };
-        return s;
     }
 
     /// <summary>Opens a draft on the scenario's wall, uploads photos and starts it without declarations.</summary>
@@ -56,7 +62,7 @@ internal static class MarkerlessFixture
             await s.Service.AddPhotoAsync(draft.CaptureId, $"IMG_{i}.jpg", ExifJpeg.Build(CaptureScenario.TinyJpeg(seed: 3 + i)), CancellationToken.None);
         }
 
-        var problems = await s.Service.StartAsync(draft.CaptureId, new CaptureDeclarations([], []), "no markers");
+        var problems = await s.Service.StartAsync(draft.CaptureId, "no markers");
         Assert.Empty(problems);
         return draft.CaptureId;
     }

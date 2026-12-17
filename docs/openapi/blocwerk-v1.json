@@ -233,15 +233,6 @@
         },
         "type": "object"
       },
-      "CaptureGeometryOverride": {
-        "default": 0,
-        "description": "How a wall admin wants a capture measured when starting it (for testing and comparing the two paths).",
-        "enum": [
-          "Auto",
-          "Markers",
-          "Features"
-        ]
-      },
       "CaptureScaleReference": {
         "description": "An optional measured distance for a markerless capture's scale (string? WallCapture.ScaleReferenceJson):\ntwo pixel points on one capture photo (its stored resolution, OpenCV convention) and the millimetres between them.",
         "properties": {
@@ -332,14 +323,17 @@
         "type": "object"
       },
       "CaptureStartRequest": {
-        "description": "Starts a capture draft. Everything is optional: without IReadOnlyList&lt;CaptureSegmentDeclaration&gt;? CaptureStartRequest.Segments the suggested declarations are used\n(from the marker plan, the wall's previous capture or its segments), without IReadOnlyList&lt;int[]&gt;? CaptureStartRequest.LevelPairs the\nsuggested pairs, and SplatQuality CaptureStartRequest.Quality defaults to High (used only when a photo-real worker is configured).",
+        "description": "Starts a capture draft. Everything is optional: SplatQuality CaptureStartRequest.Quality defaults to High (used only when a photo-real\nworker is configured). Captures are always measured from the photos' features.",
         "properties": {
           "geometryMode": {
-            "$ref": "#/components/schemas/CaptureGeometryOverride",
-            "description": "auto (default), markers or features: forces the marker solve or the feature reconstruction (wall admins only)."
+            "description": "Ignored; accepted from older clients that forced auto, markers or features. String values only (a number is refused with 400).",
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "levelPairs": {
-            "description": "Marker id pairs known to be level, e.g. [[14, 15]].",
+            "description": "Ignored; accepted from older clients that declared level marker pairs.",
             "items": {
               "items": {
                 "format": "int32",
@@ -368,7 +362,7 @@
             "description": "The photo-real view's quality profile: Draft, High or Max."
           },
           "segments": {
-            "description": "The per-segment declarations (index, name, declaredAngleDeg, verticalReference).",
+            "description": "Ignored; accepted from older clients that declared marker segments.",
             "items": {
               "$ref": "#/components/schemas/CaptureSegmentDeclaration"
             },
@@ -15457,42 +15451,6 @@
         ]
       }
     },
-    "/api/walls/{wallId}/captures/{captureId}/declarations": {
-      "get": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "wallId",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "captureId",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {}
-            },
-            "description": "OK"
-          }
-        },
-        "summary": "The declarations the server suggests for the photos so far, with the warnings they raise.",
-        "tags": [
-          "WallCaptures"
-        ]
-      }
-    },
     "/api/walls/{wallId}/captures/{captureId}/photos": {
       "post": {
         "parameters": [
@@ -15524,62 +15482,6 @@
           }
         },
         "summary": "Streams photos into the draft: a multipart/form-data body with any number of file parts (any field name),\nread one part at a time. Each photo is stored and analysed as in the upload panel; a refused photo (not an\nimage, too big, a duplicate, the limit reached) is reported in its item and the next one still goes in.",
-        "tags": [
-          "WallCaptures"
-        ]
-      }
-    },
-    "/api/walls/{wallId}/captures/{captureId}/plan": {
-      "put": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "wallId",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "captureId",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/JsonElement"
-              }
-            },
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/JsonElement"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/JsonElement"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {}
-            },
-            "description": "OK"
-          }
-        },
-        "summary": "Uses this marker plan JSON (the marker planner's marker-plan.json) for the draft. 422 with the reasons when it\nis not a usable plan. Optional: without it the wall's saved plan (or the legacy ids) is used.",
         "tags": [
           "WallCaptures"
         ]
@@ -15745,7 +15647,7 @@
             "description": "OK"
           }
         },
-        "summary": "Starts the draft with the given (or the suggested) declarations and quality. 202 with warnings when it is\nqueued, 422 with the problems when it cannot start (nothing changes then).",
+        "summary": "Starts the draft, always measured from the photo features. The request's marker fields (segments, levelPairs,\ngeometryMode) are accepted from older clients and ignored. 202 when it is queued, 422 with the problems when it\ncannot start (nothing changes then).",
         "tags": [
           "WallCaptures"
         ]

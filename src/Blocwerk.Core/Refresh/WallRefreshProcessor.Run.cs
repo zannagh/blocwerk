@@ -65,7 +65,7 @@ public sealed partial class WallRefreshProcessor
             return;
         }
 
-        if (!await CaptureAvailableAsync(refresh.WallId, actors, ct))
+        if (!await CaptureAvailableAsync(actors))
         {
             await StepAsync(
                 refresh, RefreshTimeline.Capture, RefreshStepState.Skipped,
@@ -98,10 +98,9 @@ public sealed partial class WallRefreshProcessor
         }
 
         var videoNote = await AttachVideosAsync(refresh, actors, captureId, ct);
-        var declarations = await actors.Capture.SuggestDeclarationsAsync(captureId);
 
         // The quality chosen on the sort screen sits on the draft (WallRefreshService.StartAsync); none chosen is High.
-        var problems = await actors.Capture.StartAsync(captureId, declarations, CaptureNote, draft?.SplatQuality ?? SplatQuality.High);
+        var problems = await actors.Capture.StartAsync(captureId, CaptureNote, draft?.SplatQuality ?? SplatQuality.High);
         if (problems.Count > 0)
         {
             await StepAsync(
@@ -123,17 +122,15 @@ public sealed partial class WallRefreshProcessor
             },
             ct);
 
-    /// <summary>3D needs a geometry service, and printed markers on the wall or the marker-free path.</summary>
-    private async Task<bool> CaptureAvailableAsync(Guid wallId, WallRefreshActors actors, CancellationToken ct)
+    /// <summary>3D needs a geometry service and the marker-free path.</summary>
+    private async Task<bool> CaptureAvailableAsync(WallRefreshActors actors)
     {
         if (!actors.Capture.IsComputeConfigured)
         {
             return false;
         }
 
-        await using var db = dbContextFactory.CreateDbContext();
-        var glyphs = await db.Walls.Where(w => w.Id == wallId).Select(w => w.GlyphsEnabled).FirstOrDefaultAsync(ct);
-        return glyphs || await actors.Capture.IsMarkerlessAvailableAsync();
+        return await actors.Capture.IsMarkerlessAvailableAsync();
     }
 
     private async Task FinishWithoutPanelsAsync(WallRefresh refresh, WallRefreshActors actors, Guid captureId, CancellationToken ct)

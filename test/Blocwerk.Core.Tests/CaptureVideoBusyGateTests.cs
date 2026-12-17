@@ -83,7 +83,7 @@ public class CaptureVideoBusyGateTests
         var registry = new EditActivityRegistry();
         using var h = new WallTestHarness();
         using var s = Scenario(h, registry);
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         var kinds = new List<EditKind>();
         s.Video.DuringExtract = () => kinds.AddRange(registry.Snapshot().Select(e => e.EditKind));
         var captureId = await s.StartCaptureAsync(photos: 2, beforeStart: id => UploadAsync(s, id));
@@ -101,7 +101,7 @@ public class CaptureVideoBusyGateTests
         var registry = new EditActivityRegistry();
         using var h = new WallTestHarness();
         using var s = Scenario(h, registry);
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         var busyDuringExtract = false;
         s.Video.DuringExtract = () => busyDuringExtract = registry.IsBusy();
         s.Video.Failure = new InvalidDataException("ffmpeg failed (1): moov atom not found");
@@ -119,7 +119,7 @@ public class CaptureVideoBusyGateTests
         var registry = new EditActivityRegistry();
         using var h = new WallTestHarness();
         using var s = Scenario(h, registry);
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         using var stopping = new CancellationTokenSource();
         var busyDuringExtract = false;
         s.Video.DuringExtract = () =>
@@ -141,10 +141,10 @@ public class CaptureVideoBusyGateTests
 
     private static async Task<Guid> DraftAsync(CaptureScenario s, WallTestHarness h)
     {
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        return (await s.Service.CreateDraftAsync(h.WallId)).CaptureId;
+        return (await s.OpenDraftAsync()).CaptureId;
     }
 
     private static async Task UploadAsync(CaptureScenario s, Guid captureId)

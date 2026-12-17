@@ -10,8 +10,8 @@ internal static partial class ApiDocsData
     private const string CaptureBase = "/api/walls/{wallId}/captures";
 
     private const string CaptureIntro =
-        "Feeds new photos of a marker wall into its 3D model, exactly as the capture panel does: open a draft, stream "
-        + "the photos in, start it, poll it. Once the model is live the server places the wall's existing holds on it, "
+        "Feeds new photos of a wall into its 3D model, exactly as the capture panel does: open a draft, stream "
+        + "the photos in, start it, poll it. The 3D model is always measured from the photos' features; no markers are needed. Once the model is live the server places the wall's existing holds on it, "
         + "refines their 3D shapes and (with a photo-real view) measures them, with no further call; panel holds and "
         + "boulders are never changed. A Wall-scoped key for the wall or a personal key, created with write access, whose "
         + "owner is an admin of the wall (a member's key gets 403, kiosk tablets are refused). The optional walk-along "
@@ -19,30 +19,22 @@ internal static partial class ApiDocsData
 
     private const string CaptureDraftJson =
         "{\n  \"captureId\": \"<guid>\",\n  \"notes\": null,\n  \"photos\": [\n    { \"photoId\": \"<guid>\", \"index\": 0, "
-        + "\"fileName\": \"IMG_0001.jpg\", \"width\": 4032, \"height\": 3024,\n      \"focal35mm\": 26, \"markerIds\": [0, 1, 6], "
-        + "\"warnings\": [] }\n  ],\n  \"plan\": null,\n  \"video\": null\n}";
+        + "\"fileName\": \"IMG_0001.jpg\", \"width\": 4032, \"height\": 3024,\n      \"focal35mm\": 26, \"markerIds\": [], "
+        + "\"warnings\": [] }\n  ],\n  \"video\": null\n}";
 
     private const string CaptureUploadJson =
         "{\n  \"stored\": 2,\n  \"refused\": 1,\n  \"items\": [\n    { \"fileName\": \"IMG_0001.jpg\", \"photo\": { \"photoId\": \"<guid>\", "
-        + "\"markerIds\": [0, 1, 6] }, \"error\": null },\n    { \"fileName\": \"IMG_0001.jpg\", \"photo\": null,\n      "
+        + "\"markerIds\": [] }, \"error\": null },\n    { \"fileName\": \"IMG_0001.jpg\", \"photo\": null,\n      "
         + "\"error\": \"IMG_0001.jpg was already uploaded to this capture.\" }\n  ]\n}";
 
     private const string CaptureUploadNote =
-        "Each part is analysed like an upload in the panel; a refused photo is reported and the next one still goes in.";
-
-    private const string CapturePlanJson =
-        "{\n  \"accepted\": true,\n  \"errors\": [],\n  \"notes\": [ \"Saved as the wall's marker plan (revision 3).\" ]\n}";
-
-    private const string CaptureDeclarationsJson =
-        "{\n  \"declarations\": { \"segments\": [ … ], \"levelPairs\": [ [14, 15] ] },\n  \"warnings\": [ \"Segment 5 (“Cave”) has no angle, "
-        + "so its markers will be merged into the nearest wall face. …\" ]\n}";
+        "Each part is stored like an upload in the panel; a refused photo is reported and the next one still goes in.";
 
     private const string CaptureStartBody =
-        "{\n  \"segments\": [ { \"index\": 0, \"name\": \"main wall\", \"declaredAngleDeg\": 30, \"verticalReference\": false } ],"
-        + "\n  \"levelPairs\": [ [14, 15] ],\n  \"notes\": \"after the reset\",\n  \"quality\": \"High\"\n}";
+        "{\n  \"notes\": \"after the reset\",\n  \"quality\": \"High\"\n}";
 
     private const string CaptureStartNote =
-        "Every field is optional (omitted: the suggested declarations, quality High). 202 when queued; 422 with {\"problems\": [...]} otherwise.";
+        "Every field is optional (quality defaults to High). Marker fields (segments, levelPairs, and geometryMode as a string) from older clients are accepted and ignored. 202 when queued; 422 with {\"problems\": [...]} otherwise.";
 
     private const string CaptureStatusJson =
         "{\n  \"id\": \"<guid>\",\n  \"status\": 5,\n  \"progress\": 1,\n  \"stage\": \"Done\",\n  \"error\": null,"
@@ -83,17 +75,13 @@ internal static partial class ApiDocsData
     private static ApiEndpointDoc[] CaptureEndpoints() =>
     [
         new("POST", CaptureBase + "/draft", "Opens a draft, or returns your open one.", CaptureWall, null, CaptureDraftJson,
-            "409 when the wall has no printed markers switched on."),
+            "409 when 3D capture is not available on this server."),
         new("GET", CaptureBase + "/draft", "Your open draft with its photos, or 404.", CaptureWall, null, CaptureDraftJson),
         new("POST", CaptureBase + "/{captureId}/photos", "Streams photos into the draft (multipart/form-data, any number of file parts).",
             CaptureOnWall, null, CaptureUploadJson, CaptureUploadNote),
-        new("PUT", CaptureBase + "/{captureId}/plan", "Uses this marker-plan.json for the draft (optional).", CaptureOnWall,
-            "{ … marker-plan.json … }", CapturePlanJson, "422 with the errors when it is not a usable plan."),
-        new("PUT", CaptureBase + "/{captureId}/scale-reference", "Make sizes exact (walls without markers): a measured distance on a photo.",
+        new("PUT", CaptureBase + "/{captureId}/scale-reference", "Make sizes exact: a measured distance on a photo.",
             CaptureOnWall, "{\n  \"photoIndex\": 3,\n  \"a\": [1210.5, 1802],\n  \"b\": [2311, 1795.5],\n  \"mm\": 1200\n}", null,
             "204; DELETE removes it. Points in stored-photo pixels; 409 with the reason when unusable."),
-        new("GET", CaptureBase + "/{captureId}/declarations", "The declarations the server would use, with their warnings.", CaptureOnWall,
-            null, CaptureDeclarationsJson),
         new("POST", CaptureBase + "/{captureId}/start", "Starts the draft.", CaptureOnWall, CaptureStartBody,
             "{\n  \"captureId\": \"<guid>\",\n  \"warnings\": []\n}", CaptureStartNote),
         new("GET", CaptureBase + "/{captureId}", "One capture's status; poll it after starting.", CaptureOnWall, null, CaptureStatusJson,

@@ -141,6 +141,7 @@ public class CaptureLimitsTests
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
         s.Client.MaxImages = 1;
+        MarkerlessFixture.Enable(s);
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
         var draft = await s.Service.CreateDraftAsync(h.WallId);
@@ -149,7 +150,7 @@ public class CaptureLimitsTests
             await s.Service.AddPhotoAsync(draft.CaptureId, $"IMG_{i}.jpg", ExifJpeg.Build(CaptureScenario.TinyJpeg(seed: i)), CancellationToken.None);
         }
 
-        var problems = await s.Service.StartAsync(draft.CaptureId, await s.Service.SuggestDeclarationsAsync(draft.CaptureId), null);
+        var problems = await s.Service.StartAsync(draft.CaptureId, null);
 
         Assert.Contains(problems, p => p.Contains("takes at most 1 per job", StringComparison.Ordinal));
         Assert.Empty(s.Client.JsonSubmissions);

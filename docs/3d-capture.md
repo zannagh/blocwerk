@@ -143,9 +143,8 @@ restarting the app underneath it.
 
 **Captures from a script.** Everything the upload panel does is also on the machine API under
 `/api/walls/{wallId}/captures` (see the in-app API docs): `POST …/draft`, `POST …/{captureId}/photos`
-(multipart/form-data, many files, streamed one at a time), `PUT …/{captureId}/plan`,
-`GET …/{captureId}/declarations`, `POST …/{captureId}/start` (declarations, level pairs, notes and
-quality are all optional) and `GET …/{captureId}` to poll. The outline upgrade and "refine 3D hold
+(multipart/form-data, many files, streamed one at a time), `POST …/{captureId}/start` (notes and
+quality are optional; the marker fields of older clients are accepted and ignored) and `GET …/{captureId}` to poll. The outline upgrade and "refine 3D hold
 shapes" are under `/api/walls/{wallId}/holds/outline-upgrade[/preview|/{runId}/revert]` and
 `/api/walls/{wallId}/holds/refine-shapes`. Use a personal API key created with write access (or a
 wall key for that wall, also created with write access); its owner must be an admin of the wall. Kiosk tablets are refused. A photo

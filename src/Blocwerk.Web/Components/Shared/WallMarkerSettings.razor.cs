@@ -29,7 +29,6 @@ public partial class WallMarkerSettings
     private List<WallSegment> segments = [];
     private List<string> importErrors = [];
     private string? importNotes;
-    private bool markerlessAvailable;
 
     /// <summary>The wall being administered.</summary>
     [Parameter]
@@ -92,8 +91,6 @@ public partial class WallMarkerSettings
             draftEnabled = settings.Enabled;
             draftSizeMm = settings.MarkerSizeMm ?? WallGlyphSettings.DefaultMarkerSizeMm;
 
-            // Walls without markers can be captured too when the server measures from photo features.
-            markerlessAvailable = await Captures.IsMarkerlessAvailableAsync();
             active = await Glyphs.GetActiveGeometryAsync(WallId);
             history = await Glyphs.GetGeometryHistoryAsync(WallId);
             segments = (await SegmentService.GetSegmentsAsync(WallId))

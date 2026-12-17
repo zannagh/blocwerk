@@ -251,8 +251,8 @@ public class WallCapturePipelineTests
         Assert.Equal(WallCaptureStatus.Failed, capture.Status);
         Assert.Contains("not configured", capture.Error);
         Assert.False(s.Service.IsComputeConfigured);
-        var draft = await s.Service.CreateDraftAsync(h.WallId);
-        var problems = await s.Service.StartAsync(draft.CaptureId, Capture.CaptureDeclarations.Empty, null);
+        var draft = await s.OpenDraftAsync();
+        var problems = await s.Service.StartAsync(draft.CaptureId, null);
         Assert.Contains(problems, p => p.Contains("not configured"));
     }
 }

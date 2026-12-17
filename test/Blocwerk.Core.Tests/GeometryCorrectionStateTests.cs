@@ -115,7 +115,7 @@ public class GeometryCorrectionStateTests
         Assert.Equal(1000, kept.Mm);
         Assert.Equal(new double[] { 60, 40 }, kept.B);
 
-        Assert.Empty(await s.Service.StartAsync(draft.CaptureId, new CaptureDeclarations([], []), "no markers"));
+        Assert.Empty(await s.Service.StartAsync(draft.CaptureId, "no markers"));
         await s.Processor.ProcessAsync(draft.CaptureId, CancellationToken.None);
         var solve = s.Client.MultipartSubmissions.First(m => m.Kind == MarkerlessCaptureSupport.SolveKind);
         var measured = JsonNode.Parse(MarkerlessCaptureTests.RequestOf(solve))!["measuredDistance"]!;

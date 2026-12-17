@@ -90,7 +90,7 @@ public class CaptureDraftSweepTests
     {
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        var draft = await s.Service.CreateDraftAsync(h.WallId);
+        var draft = await s.OpenDraftAsync();
         await s.Service.AddPhotoAsync(draft.CaptureId, "a.jpg", CaptureScenario.TinyJpeg(), CancellationToken.None);
         await using var db = h.CreateContext();
         (await db.WallCaptures.SingleAsync(c => c.Id == draft.CaptureId)).CreatedAt = DateTimeOffset.UtcNow - created;

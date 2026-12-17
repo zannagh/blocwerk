@@ -28,29 +28,29 @@ public sealed partial class WallCaptureProcessor
     private const long MaxSparseBytes = 512L * 1024 * 1024;
 
     /// <summary>
-    /// Markers when at least two photos show usable markers (today's path, unchanged), else Features when this server
-    /// can run it; else Markers, whose solve then refuses as before. A capture that already chose keeps its mode.
+    /// A capture queued in Markers mode before markers were retired, whose marker solve was not submitted yet and which
+    /// shows markers in fewer than two photos, runs as Features when this server can (else it keeps its mode and the
+    /// marker solve refuses).
     /// </summary>
-    private async Task<WallCaptureGeometryMode> DecideModeAsync(CaptureRun run, CancellationToken ct)
+    private async Task FallBackToFeaturesAsync(CaptureRun run, CancellationToken ct)
     {
         var capture = run.Capture;
-        if (capture.GeometryMode == WallCaptureGeometryMode.Features || capture.SolveJobId is not null)
+        if (capture.GeometryMode != WallCaptureGeometryMode.Markers || capture.SolveJobId is not null)
         {
-            return capture.GeometryMode;
+            return;
         }
 
         var photos = await LoadPhotosAsync(capture.Id, ct);
         var withMarkers = photos.Count(p => CaptureComputeDocuments.UsableMarkers(run.Layout, p.MarkersJson).Count > 0);
         if (withMarkers >= 2 || !await MarkerlessCaptureSupport.IsAvailableAsync(computeClients, ct))
         {
-            return WallCaptureGeometryMode.Markers;
+            return;
         }
 
         logger.LogInformation(
             "Capture {CaptureId}: {WithMarkers} photo(s) with markers; measuring the wall from photo features", capture.Id, withMarkers);
         capture.GeometryMode = WallCaptureGeometryMode.Features;
         await UpdateAsync(capture.Id, c => c.GeometryMode = WallCaptureGeometryMode.Features, ct);
-        return WallCaptureGeometryMode.Features;
     }
 
     private async Task SfmAndImportAsync(CaptureRun run, IComputeJobClient geometry, CancellationToken ct)

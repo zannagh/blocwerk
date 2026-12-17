@@ -77,7 +77,7 @@ public class MetadataStripperTrailerTests
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
         await h.SeedWallAsync(holdCount: 0);
-        await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
+        MarkerlessFixture.Enable(s);
         var draft = await s.Service.CreateDraftAsync(h.WallId);
         var primary = CaptureScenario.TinyJpeg();
         byte[] upload = [.. ExifJpeg.Build(primary), .. ExifJpeg.Build(CaptureScenario.TinyJpeg(seed: 2)), .. HostileImages.MotionPhotoTrailer];

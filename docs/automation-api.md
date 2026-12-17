@@ -273,7 +273,6 @@ curl -fsS -X PUT -H "$AUTH" -H 'Content-Type: application/json' \
 curl -fsS -H "$AUTH" "$BASE/api/walls/$WALL/marker-plan" > marker-plan.current.json
 ```
 
-A plan can also be attached to a single capture (`PUT /api/walls/{wallId}/captures/{captureId}/plan`), which saves it as a revision the same way.
 
 ## Change journal: export a wall update and replay it on another instance
 

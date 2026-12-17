@@ -37,12 +37,7 @@
             <p class="empty-msg">No 3D model yet. Compute one from photos below.</p>
         }
 
-        @if (!settings.Enabled)
-        {
-            <p class="hint">No markers needed: photos of the wall are enough. The 3D model is then measured from the photos' features, so its sizes may be estimates (shown with ≈).</p>
-        }
-
-        <WallCapturePanel WallId="WallId" Markerless="!settings.Enabled" MarkerlessAvailable="markerlessAvailable" OnModelActivated="ReloadAfterCaptureAsync"
+        <WallCapturePanel WallId="WallId" OnModelActivated="ReloadAfterCaptureAsync"
                           OnPanelStaged="OnPanelStaged" OnStartWallUpdate="OnStartWallUpdate" OnShowPanels="OnShowPanels" />
     }
 </div>

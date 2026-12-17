@@ -38,7 +38,7 @@ public static class CaptureBlurFilter
 
         var threshold = ratio * scores[(int)Math.Floor(ReferencePercentile * (scores.Count - 1))];
         return photos
-            .Where(p => CapturePhotoSharpness.IsScored(p.Sharpness) && p.Sharpness < threshold &&p.MarkersJson is not null && !HasUsableMarker(p))
+            .Where(p => CapturePhotoSharpness.IsScored(p.Sharpness) && p.Sharpness < threshold && !HasUsableMarker(p))
             .Select(p => p.Index)
             .ToHashSet();
     }

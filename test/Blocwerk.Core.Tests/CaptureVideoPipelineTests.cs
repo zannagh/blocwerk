@@ -22,7 +22,7 @@ public class CaptureVideoPipelineTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         var captureId = await s.StartCaptureAsync(photos: 2, beforeStart: id => AddVideoAsync(s, id));
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
@@ -41,7 +41,7 @@ public class CaptureVideoPipelineTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         string? videoFile = null;
         var captureId = await s.StartCaptureAsync(photos: 2, beforeStart: async id =>
         {
@@ -75,10 +75,10 @@ public class CaptureVideoPipelineTests
         using var h = new WallTestHarness();
         const int limit = 12;
         using var s = new CaptureScenario(h, options: new WallCapturePipelineOptions { MaxPhotos = limit });
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        var draft = await s.Service.CreateDraftAsync(h.WallId);
+        var draft = await s.OpenDraftAsync();
         await AddVideoAsync(s, draft.CaptureId);
 
         for (var i = 0; i < limit; i++)
@@ -102,7 +102,7 @@ public class CaptureVideoPipelineTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         s.Video.Failure = new InvalidDataException("ffmpeg failed (1): moov atom not found");
         var captureId = await s.StartCaptureAsync(photos: 2, beforeStart: id => AddVideoAsync(s, id));
 
@@ -124,11 +124,11 @@ public class CaptureVideoPipelineTests
         using var s = new CaptureScenario(h, options: new WallCapturePipelineOptions { MaxVideoBytes = 1024 });
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        var draft = await s.Service.CreateDraftAsync(h.WallId);
+        var draft = await s.OpenDraftAsync();
 
         await Assert.ThrowsAsync<Blocwerk.Core.Services.UserFacingException>(
             () => s.Service.AddVideoAsync(draft.CaptureId, "walk.mp4", FakeVideoFrameExtractor.Mp4Stream(512), CancellationToken.None));
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         await Assert.ThrowsAsync<Blocwerk.Core.Services.UserFacingException>(
             () => s.Service.AddVideoAsync(draft.CaptureId, "walk.mp4", FakeVideoFrameExtractor.Mp4Stream(2048), CancellationToken.None));
         await Assert.ThrowsAsync<Blocwerk.Core.Services.UserFacingException>(
@@ -145,10 +145,10 @@ public class CaptureVideoPipelineTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        var draft = await s.Service.CreateDraftAsync(h.WallId);
+        var draft = await s.OpenDraftAsync();
         await AddVideoAsync(s, draft.CaptureId);
         Assert.Single(s.Files.ListFiles());
 
@@ -162,7 +162,7 @@ public class CaptureVideoPipelineTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         s.Video.Failure = new InvalidDataException("ffmpeg failed (1): truncated");
         s.Video.FailAfter = 2;
         var captureId = await s.StartCaptureAsync(photos: 2, beforeStart: id => AddVideoAsync(s, id));

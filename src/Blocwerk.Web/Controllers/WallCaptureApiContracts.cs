@@ -9,22 +9,20 @@ using Blocwerk.Core.Entities;
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>
-/// Starts a capture draft. Everything is optional: without <see cref="Segments"/> the suggested declarations are used
-/// (from the marker plan, the wall's previous capture or its segments), without <see cref="LevelPairs"/> the
-/// suggested pairs, and <see cref="Quality"/> defaults to High (used only when a photo-real worker is configured).
+/// Starts a capture draft. Everything is optional: <see cref="Quality"/> defaults to High (used only when a photo-real
+/// worker is configured). Captures are always measured from the photos' features.
 /// </summary>
-/// <param name="Segments">The per-segment declarations (index, name, declaredAngleDeg, verticalReference).</param>
-/// <param name="LevelPairs">Marker id pairs known to be level, e.g. [[14, 15]].</param>
+/// <param name="Segments">Ignored; accepted from older clients that declared marker segments.</param>
+/// <param name="LevelPairs">Ignored; accepted from older clients that declared level marker pairs.</param>
 /// <param name="Notes">Free text for the capture history.</param>
 /// <param name="Quality">The photo-real view's quality profile: Draft, High or Max.</param>
-/// <param name="GeometryMode">auto (default), markers or features: forces the marker solve or the feature reconstruction (wall admins only).</param>
+/// <param name="GeometryMode">Ignored; accepted from older clients that forced auto, markers or features. String values only (a number is refused with 400).</param>
 public sealed record CaptureStartRequest(
     IReadOnlyList<CaptureSegmentDeclaration>? Segments = null,
     IReadOnlyList<int[]>? LevelPairs = null,
     string? Notes = null,
     [property: JsonConverter(typeof(JsonStringEnumConverter<SplatQuality>))] SplatQuality Quality = SplatQuality.High,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<CaptureGeometryOverride>))]
-    CaptureGeometryOverride GeometryMode = CaptureGeometryOverride.Auto);
+    string? GeometryMode = null);
 
 /// <summary>A started capture: poll <c>GET …/captures/{captureId}</c> for its status.</summary>
 /// <param name="CaptureId">The capture.</param>
@@ -34,11 +32,6 @@ public sealed record CaptureStartResponse(Guid CaptureId, IReadOnlyList<string> 
 /// <summary>Why a draft could not be started (nothing was changed).</summary>
 /// <param name="Problems">The problems, in plain words.</param>
 public sealed record CaptureStartProblems(IReadOnlyList<string> Problems);
-
-/// <summary>The declarations the server would use, with the warnings they raise.</summary>
-/// <param name="Declarations">Segments and level pairs.</param>
-/// <param name="Warnings">E.g. "Segment 5 (“Cave”) has no angle, so its markers will be merged …".</param>
-public sealed record CaptureDeclarationsResponse(CaptureDeclarations Declarations, IReadOnlyList<string> Warnings);
 
 /// <summary>One file of a multipart photo upload.</summary>
 /// <param name="FileName">The file name as sent.</param>

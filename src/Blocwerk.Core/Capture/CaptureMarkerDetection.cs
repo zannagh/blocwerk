@@ -56,30 +56,6 @@ internal static class CaptureMarkerDetection
         return [.. verdict.Kept, .. planMisfits, .. retired, .. noQuietZone];
     }
 
-    /// <summary>
-    /// Detection at upload time: null (retry in the pipeline) when no detector is registered or it
-    /// failed on this image, so an upload is never lost to a detector hiccup.
-    /// </summary>
-    public static async Task<List<CaptureMarker>?> DetectOrNullAsync(
-        IMarkerDetectionService? detector, byte[] bytes, WallMarkerLayout layout, double? focalPx, ILogger logger, CancellationToken ct)
-    {
-        if (detector is null)
-        {
-            logger.LogWarning("No marker detector is registered; capture photos are detected later in the pipeline");
-            return null;
-        }
-
-        try
-        {
-            return await DetectAsync(detector, bytes, layout, focalPx, ct);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogWarning(ex, "Marker detection failed on an uploaded capture photo; the pipeline will retry");
-            return null;
-        }
-    }
-
     private static double[][] Corners(IReadOnlyList<MarkerPoint> corners) =>
         corners.Select(c => new[] { Math.Round(c.X, 4), Math.Round(c.Y, 4) }).ToArray();
 }

@@ -23,7 +23,7 @@ public sealed partial class WallRefreshService
             .ToListAsync();
         var capture = refresh.CaptureStarted && refresh.CaptureId is { } id ? await captures.GetCaptureAsync(id) : null;
         var available = refresh.Status is WallRefreshStatus.Uploading or WallRefreshStatus.ReadyToStart
-            && await CaptureAvailableAsync(db, refresh.WallId);
+            && await CaptureAvailableAsync();
         return new WallRefreshView(
             refresh.Id,
             refresh.WallId,
@@ -73,14 +73,13 @@ public sealed partial class WallRefreshService
         return new RefreshRevisionPreview(name, holds, boulders);
     }
 
-    private async Task<bool> CaptureAvailableAsync(BlocwerkDbContext db, Guid wallId)
+    private async Task<bool> CaptureAvailableAsync()
     {
         if (!captures.IsComputeConfigured)
         {
             return false;
         }
 
-        var glyphs = await db.Walls.Where(w => w.Id == wallId).Select(w => w.GlyphsEnabled).FirstOrDefaultAsync();
-        return glyphs || await captures.IsMarkerlessAvailableAsync();
+        return await captures.IsMarkerlessAvailableAsync();
     }
 }

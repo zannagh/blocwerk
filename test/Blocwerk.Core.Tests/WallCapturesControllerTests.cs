@@ -47,27 +47,27 @@ public class WallCapturesControllerTests
         var draft = Body<WallCaptureDraft>(await api.CreateDraft(h.WallId));
         ApiKeys.Multipart(api, ("IMG_0.jpg", Photo(0)), ("IMG_1.jpg", Photo(1)), ("IMG_0.jpg", Photo(0)));
         var upload = Body<CapturePhotoUploadResponse>(await api.UploadPhotos(h.WallId, draft.CaptureId, default));
-        var declarations = Body<CaptureDeclarationsResponse>(await api.Declarations(h.WallId, draft.CaptureId));
-        var segments = declarations.Declarations.Segments
-            .Select(x => x with { Name = x.Index == 1 ? "Cave" : x.Name, DeclaredAngleDeg = x.Index == 0 ? 30 : null, VerticalReference = false })
-            .ToList();
+
+        // The marker fields of an older client are accepted and ignored.
         var started = Assert.IsType<AcceptedResult>(await api.Start(
-            h.WallId, draft.CaptureId, new CaptureStartRequest(segments, [[14, 15]], "from the API", SplatQuality.Draft)));
+            h.WallId, draft.CaptureId,
+            new CaptureStartRequest([new CaptureSegmentDeclaration(1, "Cave", null, false)], [[14, 15]], "from the API", SplatQuality.Draft, "markers")));
         var status = Body<WallCaptureSummary>(await api.Get(h.WallId, draft.CaptureId));
 
         Assert.Equal((2, 1), (upload.Stored, upload.Refused));
         Assert.Contains("already uploaded", upload.Items[2].Error);
         var answer = Assert.IsType<CaptureStartResponse>(started.Value);
-        Assert.Contains(answer.Warnings, w => w.StartsWith("Segment 1 (“Cave”) has no angle", StringComparison.Ordinal));
+        Assert.Empty(answer.Warnings);
         Assert.Equal(WallCaptureStatus.Queued, status.Status);
         Assert.Equal(h.WallId, status.WallId);
         Assert.Equal(draft.CaptureId, await s.Queue.DequeueAsync(new CancellationTokenSource(TimeSpan.FromSeconds(5)).Token));
         await using var db = h.CreateContext();
-        Assert.Equal(SplatQuality.Draft, (await db.WallCaptures.SingleAsync()).SplatQuality);
+        var stored = await db.WallCaptures.SingleAsync();
+        Assert.Equal((SplatQuality.Draft, WallCaptureGeometryMode.Features, null), (stored.SplatQuality, stored.GeometryMode, stored.DeclarationsJson));
     }
 
     [Fact]
-    public async Task Start_WithoutADeclaration_UsesTheSuggestion_AndReportsProblemsAs422()
+    public async Task Start_ReportsProblemsAs422()
     {
         using var h = new WallTestHarness();
         using var s = await GlyphWallAsync(h);
@@ -189,6 +189,7 @@ public class WallCapturesControllerTests
     private static async Task<CaptureScenario> GlyphWallAsync(WallTestHarness h, IKioskContext? kiosk = null)
     {
         var s = new CaptureScenario(h, kiosk: kiosk);
+        MarkerlessFixture.Enable(s);
         await h.SeedWallAsync(holdCount: 0);
         await using var db = h.CreateContext();
         (await db.Walls.SingleAsync()).GlyphsEnabled = true;

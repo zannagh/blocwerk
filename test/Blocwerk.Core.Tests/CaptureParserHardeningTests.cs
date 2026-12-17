@@ -105,7 +105,7 @@ public class CaptureParserHardeningTests
         using var s = new CaptureScenario(h);
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        var draft = await s.Service.CreateDraftAsync(h.WallId);
+        var draft = await s.OpenDraftAsync();
         var png = HostileImages.PngWithRawChunk(0xFFFFFFF4u, "tEXt", payloadBytes: 4);
 
         var upload = s.Service.AddPhotoAsync(draft.CaptureId, "evil.png", png, CancellationToken.None);

@@ -189,18 +189,18 @@ public class MarkerUpgradeTests
     /// <summary>A marker capture of the already seeded wall (three photos, the suggested declarations).</summary>
     private static async Task<Guid> StartMarkerCaptureAsync(CaptureScenario s)
     {
-        var draft = await s.Service.CreateDraftAsync(s.Harness.WallId);
+        var captureId = (await s.OpenDraftAsync()).CaptureId;
         for (var i = 0; i < 3; i++)
         {
-            await s.Service.AddPhotoAsync(draft.CaptureId, $"IMG_M{i}.jpg", ExifJpeg.Build(CaptureScenario.TinyJpeg(seed: 20 + i)), CancellationToken.None);
+            await s.Service.AddPhotoAsync(captureId, $"IMG_M{i}.jpg", ExifJpeg.Build(CaptureScenario.TinyJpeg(seed: 20 + i)), CancellationToken.None);
         }
 
-        var suggested = await s.Service.SuggestDeclarationsAsync(draft.CaptureId);
+        var suggested = await s.SuggestAsync(captureId);
         var declarations = new CaptureDeclarations(
             suggested.Segments.Select(g => g with { VerticalReference = g.Index != 0, DeclaredAngleDeg = g.Index == 0 ? 45 : 0 }).ToList(),
             CaptureDeclarationRules.ParseLevelPairs("14-15").Pairs);
-        Assert.Empty(await s.Service.StartAsync(draft.CaptureId, declarations, "markers are up"));
-        return draft.CaptureId;
+        await s.QueueAsync(captureId, declarations, "markers are up");
+        return captureId;
     }
 
     private static WallGeometryCorrectionService CorrectionService(WallTestHarness h) => new(

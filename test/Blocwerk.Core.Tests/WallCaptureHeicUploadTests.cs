@@ -139,7 +139,7 @@ public class WallCaptureHeicUploadTests
     {
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        return (await s.Service.CreateDraftAsync(h.WallId)).CaptureId;
+        return (await s.OpenDraftAsync()).CaptureId;
     }
 
     /// <summary>Returns <paramref name="jpeg"/>, or fails like heif-convert on a broken file when it is null.</summary>
