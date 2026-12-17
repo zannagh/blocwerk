@@ -468,7 +468,7 @@ else
             @* A prepared update waiting for its confirm: wall admins only, on their own device, never behind a share link. *@
             @if (_isAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
             {
-                <WallUpdateReadyBanner WallId="WallId" FirstUpdate="@(_wall?.CurrentGeneration == 0)" />
+                <WallUpdateReadyBanner WallId="WallId" />
                 <WallModelProposedBanner WallId="WallId" />
             }
             @* A pending look-over is the first thing an admin or moderator sees: one strip above photo and stats, on a

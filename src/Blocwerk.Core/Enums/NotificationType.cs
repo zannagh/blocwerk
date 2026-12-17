@@ -33,7 +33,7 @@ public enum NotificationType
     /// <summary>Someone joined a wall you are a member of.</summary>
     MemberJoined = 64,
 
-    /// <summary>A 3D wall model you started computing (in-app glyph capture) is ready.</summary>
+    /// <summary>A wall's 3D model is ready (a capture you started), or ready to confirm (a first scan's proposed model).</summary>
     WallModelReady = 128,
 
     /// <summary>A wall update (new panel photos or a scan) is ready to review: to the wall's owner and admins.</summary>

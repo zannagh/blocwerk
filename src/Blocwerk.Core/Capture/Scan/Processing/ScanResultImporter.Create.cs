@@ -87,7 +87,7 @@ public sealed partial class ScanResultImporter
         await db.SaveChangesAsync(CancellationToken.None);
         logger.LogInformation("Scan {ScanId}: job {JobId} proposed the wall's first 3D model", capture.Id, job.Id);
 
-        // Once per proposal: a re-import of a scan already waiting for its confirm does not tell the admins again.
+        // Best-effort and after the save (the push service never throws). Once per proposal: a re-import of a scan already waiting for its confirm does not tell the admins again.
         if (push is not null && !alreadyProposed)
         {
             await push.NotifyWallModelProposedAsync(job.WallId);

@@ -1,4 +1,5 @@
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Refresh;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -70,8 +71,8 @@ public sealed partial class PushNotificationService
             var wallName = await WallNameAsync(db, wallId);
             var admins = await WallAdminIdsAsync(db, wallId);
 
-            // No update has been applied yet (promote bumps the generation): this is the wall's first setup.
-            var firstSetup = await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId && w.CurrentGeneration == 0);
+            // Nothing live on the wall yet (see WallFirstSetup): its first setup.
+            var firstSetup = await WallFirstSetup.IsFirstSetupAsync(db, wallId);
             var payload = firstSetup
                 ? new PushPayload(
                     Title: wallName,
@@ -98,7 +99,7 @@ public sealed partial class PushNotificationService
                 Url: $"/walls/{wallId}",
                 Tag: $"wall-model-proposed-{wallId}");
 
-            // Same opt-out bit as the model notice (WallModelReady).
+            // The model opt-out covers "ready" and "ready to confirm" alike (WallModelReady).
             await SendToUsersAsync(admins, payload, NotificationType.WallModelReady);
         });
 

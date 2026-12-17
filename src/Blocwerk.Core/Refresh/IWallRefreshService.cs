@@ -38,6 +38,9 @@ public interface IWallRefreshService
     /// </summary>
     Task<WallRefreshView?> PeekCurrentAsync(Guid wallId);
 
+    /// <summary>Whether the wall has nothing live yet, so its update in review is its first setup. Wall admins only.</summary>
+    Task<bool> IsFirstSetupAsync(Guid wallId);
+
     /// <summary>Queues the check against this visit's new 3D model when it is due, and says whether it did.</summary>
     Task<RefreshRecheckOutcome> RecheckAsync(Guid refreshId);
 

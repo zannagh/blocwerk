@@ -1,5 +1,4 @@
 @using Blocwerk.Core.Capture
-@using Blocwerk.Core.Entities
 @* The wall page's line for a scan whose 3D model waits for a person to confirm it. Confirming is done in the Blocwerk app
    (there is no web page for it). Wall admins only (the service refuses everybody else, and kiosk tablets). Nothing renders
    while no model is waiting. *@
@@ -38,7 +37,7 @@
         proposed = false;
         try
         {
-            proposed = (await Captures.GetCapturesAsync(WallId)).Any(c => c.Status == WallCaptureStatus.ModelProposed);
+            proposed = await Captures.HasModelProposalAsync(WallId);
         }
         catch (Exception ex)
         {

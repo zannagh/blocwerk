@@ -44,6 +44,15 @@ public sealed partial class WallRefreshService(
 
     public Task<WallRefreshView?> PeekCurrentAsync(Guid wallId) => ReadCurrentAsync(wallId, sideEffects: false);
 
+    public async Task<bool> IsFirstSetupAsync(Guid wallId)
+    {
+        var (db, _) = await OpenForAdminAsync(wallId);
+        await using (db)
+        {
+            return await WallFirstSetup.IsFirstSetupAsync(db, wallId);
+        }
+    }
+
     public async Task<RefreshRecheckOutcome> RecheckAsync(Guid refreshId)
     {
         var (db, refresh) = await OpenRefreshAsync(refreshId);
