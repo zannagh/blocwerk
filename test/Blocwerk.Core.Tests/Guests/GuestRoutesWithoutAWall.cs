@@ -24,6 +24,7 @@ internal static class GuestRoutesWithoutAWall
         ["DELETE api/v1/me/apple"] = Account,
         ["PUT api/v1/me/devices/apns"] = Account,
         ["DELETE api/v1/me/devices/apns"] = Account,
+        ["POST api/v1/me/terms"] = Account,
         ["PUT api/v1/me/avatar"] = Account,
         ["DELETE api/v1/me/avatar"] = Account,
         ["PATCH api/v1/me/profile"] = Account,

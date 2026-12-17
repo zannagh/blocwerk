@@ -23,6 +23,11 @@ internal static partial class ApiDocsData
             "Device key only; per-key write limit. Answers the whole profile. 400 for an unknown field or value, a name over 256 "
                 + "characters or with invisible or text-direction characters, or a home "
                 + "wall you are not a member of; a refused body changes nothing."),
+        new("POST", "/api/v1/me/terms", "Agree to the community rules; GET /api/v1/me/account shows termsAcceptedAt (null until you have).",
+            [],
+            null,
+            null,
+            "Device key only; per-key write limit. 204, also when you already agreed (the first date stays)."),
         new("GET", "/api/v1/users/{userId}", "Another member's profile: identity and progression, as the web shows it.",
             [
                 new("userId", "path", "Someone who shares a wall with you, or you."),
