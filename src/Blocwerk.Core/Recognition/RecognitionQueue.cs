@@ -90,15 +90,22 @@ public sealed partial class RecognitionQueue(
     /// <summary>The stage of a job that ended unserved (cancelled or failed) after which the app did the work itself.</summary>
     public const string DoneInAppStage = "done in the app";
 
+    /// <summary>How long before the app's own run an unserved job may have ended and still be the one that run replaced.</summary>
+    public static readonly TimeSpan DoneInAppWindow = TimeSpan.FromMinutes(1);
+
     /// <summary>
-    /// Marks the ended, unserved jobs of <paramref name="kind"/> under <paramref name="callerKey"/> as done by the app: the
-    /// runner never served them, the app's own run then succeeded. Status and error stay as the sweep wrote them.
+    /// Marks the ended, unserved jobs of <paramref name="kind"/> under <paramref name="callerKey"/> on <paramref name="wallId"/>
+    /// that ended from <paramref name="endedSince"/> on as done by the app: the runner never served them, the app's own run then
+    /// succeeded. The same photo on another wall, or an earlier upload of it, is left alone. Status and error stay as the sweep
+    /// wrote them.
     /// </summary>
-    public async Task MarkDoneInAppAsync(string callerKey, string kind, CancellationToken ct)
+    public async Task MarkDoneInAppAsync(string callerKey, string kind, Guid wallId, DateTimeOffset endedSince, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
         await db.RecognitionJobs
-            .Where(j => j.CallerKey == callerKey && j.Kind == kind && (j.Status == GpuJobStatus.Cancelled || j.Status == GpuJobStatus.Failed))
+            .Where(j => j.CallerKey == callerKey && j.Kind == kind && j.WallId == wallId
+                && (j.Status == GpuJobStatus.Cancelled || j.Status == GpuJobStatus.Failed)
+                && j.CompletedAt != null && j.CompletedAt >= endedSince)
             .ExecuteUpdateAsync(s => s.SetProperty(j => j.Stage, DoneInAppStage), ct);
     }
 

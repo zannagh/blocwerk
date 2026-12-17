@@ -160,6 +160,11 @@ internal static class FeedBulkSites
         Excluded("Runners/GpuJobQueue.RunnerWait.cs", typeof(GpuJob), 2, GpuQueue),
         Excluded("Runners/GpuJobQueue.Sweep.cs", typeof(GpuJob), 1, GpuQueue),
         Excluded("Runners/GpuJobQueue.Textures.cs", typeof(GpuJob), 1, GpuQueue),
+        Excluded(
+            "Recognition/RecognitionQueue.cs",
+            typeof(RecognitionJob),
+            1,
+            "a photo job the app did itself after the queue left it unserved is marked done in the app (progress display only); recognition jobs have no feed rows or pulse"),
         Excluded("Recognition/RecognitionQueue.Claim.cs", typeof(RecognitionJob), 1, RecognitionQueue),
         Excluded("Recognition/RecognitionQueue.End.cs", typeof(RecognitionJob), 2, RecognitionQueue),
         Excluded("Recognition/RecognitionQueue.Reattach.cs", typeof(RecognitionJob), 1, RecognitionQueue),

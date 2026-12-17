@@ -112,12 +112,14 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
     /// <typeparam name="TResult">The in-process result type.</typeparam>
     public async Task<TResult> InAppAsync<TResult>(string kind, Func<Task<TResult>> inApp)
     {
+        // The jobs this run replaces ended just before it started: older ones of the same photo are another request's.
+        var endedSince = queue.Now - RecognitionQueue.DoneInAppWindow;
         var result = await inApp();
-        if (Queued && RecognitionPhotoScope.CallerKey is { } key)
+        if (Queued && RecognitionPhotoScope.CallerKey is { } key && RecognitionWallScope.Current is { } wallId)
         {
             try
             {
-                await queue.MarkDoneInAppAsync(key, kind, CancellationToken.None);
+                await queue.MarkDoneInAppAsync(key, kind, wallId, endedSince, CancellationToken.None);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

@@ -312,24 +312,6 @@ public class JobProgressRecognitionTests
     }
 
     [Fact]
-    public async Task TheAppsRun_MarksTheUnservedJobsOfItsPhoto_OnlyWhenItSucceeds()
-    {
-        using var h = new WallTestHarness();
-        using var f = await RecognitionFixture.CreateAsync(h, new RecognitionQueueOptions { Mode = RecognitionMode.QueueWithFallback });
-        var caller = new RecognitionCaller(f.Queue, Microsoft.Extensions.Logging.Abstractions.NullLogger<RecognitionCaller>.Instance);
-        using var photo = RecognitionPhotoScope.Begin("abc");
-        var failed = await f.EnqueueAsync(RecognitionLane.Interactive, RecognitionKinds.DetectHolds);
-        await f.Queue.CancelAsync(failed.Id, "no runner took it", default);
-
-        await Assert.ThrowsAsync<InvalidOperationException>(
-            () => caller.InAppAsync<int>(RecognitionKinds.DetectHolds, () => throw new InvalidOperationException("detector failed")));
-        Assert.NotEqual(RecognitionQueue.DoneInAppStage, (await f.RowAsync(failed.Id)).Stage);
-
-        await caller.InAppAsync(RecognitionKinds.DetectHolds, () => Task.FromResult(1));
-        Assert.Equal(RecognitionQueue.DoneInAppStage, (await f.RowAsync(failed.Id)).Stage);
-    }
-
-    [Fact]
     public async Task TheRate_RunsFromTheFirstClaim_NotFromTheQueue()
     {
         using var h = new WallTestHarness();

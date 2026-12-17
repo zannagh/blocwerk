@@ -35,7 +35,13 @@ public partial class WallDetail
             // The wall may change while the answer is on its way: a late answer is not the new wall's.
             var wallId = WallId;
             var running = await JobProgress.ListAsync(wallId, TimeSpan.Zero, default);
-            _jobsOpen = WallId == wallId && running.Jobs.Any(IsPhotoWork);
+            if (WallId != wallId)
+            {
+                // Neither opens nor closes the list the new wall may already have opened.
+                return;
+            }
+
+            _jobsOpen = running.Jobs.Any(IsPhotoWork);
         }
         catch (Exception ex)
         {
