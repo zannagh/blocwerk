@@ -2,6 +2,7 @@
 @page "/walls/{WallId:guid}/shared/{ShareToken}"
 @rendermode InteractiveServer
 @inject IWallService WallService
+@inject IUserBlockService BlockService
 @inject IWallPanelService WallPanelService
 @inject WallCacheState Cache
 @inject IBoulderService BoulderService
@@ -354,11 +355,17 @@ else
                         @foreach (var member in _members)
                         {
                             <div class="member-row">
-                                <a href="/profile/@member.UserId" class="member-name-link">
+                                <a href="/profile/@member.UserId?wall=@WallId" class="member-name-link">
                                     <UserAvatar UserId="member.UserId" Name="@(member.User?.Name ?? "Unknown")"
                                                 HasAvatar="member.User?.HasAvatar ?? false" CssClass="avatar-sm" />
                                     @(member.User?.Name ?? "Unknown")
                                 </a>
+                                @if (_blockedIds.Contains(member.UserId))
+                                {
+                                    <span class="member-role blocked-badge" title="You blocked this person">Blocked</span>
+                                    <button type="button" class="btn-secondary" aria-label="@($"Unblock {member.User?.Name}")"
+                                            @onclick="() => UnblockMemberAsync(member.UserId)">Unblock</button>
+                                }
                                 @if (member.IsHidden)
                                 {
                                     <span class="member-role hidden-account" title="Only wall admins see this account here">hidden</span>
@@ -1261,6 +1268,7 @@ else
     }
 
     private List<WallMember>? _members;
+    private HashSet<Guid> _blockedIds = [];
 
     // Kiosk consent (the current user's own opt-in on this wall's kiosk tablet). Loaded once with
     // the members list; never inside a render path.
@@ -1460,6 +1468,34 @@ else
     private async Task LoadMembersAsync()
     {
         _members = await WallService.GetMemberListAsync(WallId);
+        await LoadBlockedIdsAsync();
+    }
+
+    // The people the viewer blocked, to mark them in the members list; a kiosk tablet or guest has none.
+    private async Task LoadBlockedIdsAsync()
+    {
+        try
+        {
+            _blockedIds = _isGuest || KioskContext.IsKiosk ? [] : [.. (await BlockService.ListAsync()).Select(b => b.UserId)];
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KioskRestrictedException or UnauthorizedAccessException)
+        {
+            _blockedIds = [];
+        }
+    }
+
+    private async Task UnblockMemberAsync(Guid userId)
+    {
+        try
+        {
+            await BlockService.UnblockAsync(userId);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KioskRestrictedException)
+        {
+            Serilog.Log.Warning(ex, "Unblocking {UserId} failed", userId);
+        }
+
+        await LoadBlockedIdsAsync();
     }
 
     private async Task LoadKioskConsent()

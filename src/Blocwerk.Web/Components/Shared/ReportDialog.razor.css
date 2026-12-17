@@ -1,0 +1,3 @@
+.report-reasons { border: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 4px; }
+.report-reasons legend { font-weight: 600; margin-bottom: 6px; }
+.report-reason { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }

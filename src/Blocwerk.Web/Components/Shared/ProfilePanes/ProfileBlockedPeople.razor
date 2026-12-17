@@ -1,0 +1,71 @@
+@inject IUserBlockService Blocks
+
+@* Profile, Blocked people: whoever the signed-in person blocked, each with Unblock. *@
+
+<section class="section profile-section-card" aria-labelledby="blocked-people-title">
+    <h2 id="blocked-people-title">Blocked people</h2>
+    <p class="member-since">Their comments, beta videos and activity are hidden from you. They are not told.</p>
+    @if (people is null)
+    {
+        <p class="loading-small">Loading...</p>
+    }
+    else if (people.Count == 0)
+    {
+        <p class="member-since">You have not blocked anyone.</p>
+    }
+    else
+    {
+        <ul class="blocked-people" aria-label="Blocked people">
+            @foreach (var person in people)
+            {
+                <li @key="person.UserId" class="member-row">
+                    <span class="member-name-link">@person.Name</span>
+                    <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => UnblockAsync(person)"
+                            aria-label="@($"Unblock {person.Name}")">Unblock</button>
+                </li>
+            }
+        </ul>
+    }
+    @if (error != null)
+    {
+        <p class="field-error" role="alert">@error</p>
+    }
+</section>
+
+@code {
+    private List<BlockedPerson>? people;
+    private bool busy;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            people = [.. await Blocks.ListAsync()];
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KioskRestrictedException)
+        {
+            people = [];
+            error = ex.Message;
+        }
+    }
+
+    private async Task UnblockAsync(BlockedPerson person)
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await Blocks.UnblockAsync(person.UserId);
+            people?.Remove(person);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KioskRestrictedException)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

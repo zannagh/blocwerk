@@ -22,7 +22,7 @@
                 var item = items[i];
                 <button type="button" class="wall-gallery-thumb" @key="ItemKey(item)" @onclick="() => Open(index)">
                     <img src="@ImageUrl(item, thumbnail: true)" alt="@(item.Caption ?? "Wall image")" loading="lazy" />
-                    <span class="wall-gallery-badge @SourceClass(item.Source)">@SourceLabel(item.Source)</span>
+                    <span class="wall-gallery-badge @WallGalleryText.SourceClass(item.Source)">@WallGalleryText.SourceLabel(item.Source)</span>
                     <span class="wall-gallery-when"><LocalTime Value="@item.CapturedAt" Format="LocalTimeFormat.Relative" /></span>
                 </button>
             }
@@ -48,7 +48,7 @@
 {
     <div class="wall-lightbox" tabindex="0" @ref="lightbox" @onkeydown="OnKeyDown">
         <div class="wall-lightbox-bar">
-            <span class="wall-lightbox-title">@(selected.Caption ?? SourceLabel(selected.Source))</span>
+            <span class="wall-lightbox-title">@(selected.Caption ?? WallGalleryText.SourceLabel(selected.Source))</span>
             <button type="button" class="wall-lightbox-close" @onclick="Close" aria-label="Close">&times;</button>
         </div>
 
@@ -62,12 +62,20 @@
 
         <div class="wall-lightbox-foot">
             <span class="wall-lightbox-meta">
-                <span class="wall-gallery-badge @SourceClass(selected.Source)">@SourceLabel(selected.Source)</span>
+                <span class="wall-gallery-badge @WallGalleryText.SourceClass(selected.Source)">@WallGalleryText.SourceLabel(selected.Source)</span>
                 <LocalTime Value="@selected.CapturedAt" Format="LocalTimeFormat.Full" />
                 &middot; <LocalTime Value="@selected.CapturedAt" Format="LocalTimeFormat.Relative" />
-                &middot; @FormatSize(selected.SizeBytes)
+                &middot; @WallGalleryText.FormatSize(selected.SizeBytes)
             </span>
 
+            @if (CanReport(selected))
+            {
+                @* Keys typed in the dialog must not reach the lightbox (arrows change the photo, Escape closes it). *@
+                <span @onkeydown="NoKey" @onkeydown:stopPropagation="true">
+                    <ContentMenu Kind="ReportTargetKind.GalleryImage" TargetId="selected.Id" WallId="WallId"
+                                 OnReported="HideReportedAsync" />
+                </span>
+            }
             @if (CanDelete(selected))
             {
                 @if (confirmingDelete)
@@ -202,6 +210,28 @@
     private bool CanDelete(WallGalleryItem item) =>
         IsAdmin && CurrentUserId != Guid.Empty && item.Source == WallGallerySource.Uploaded;
 
+    private static void NoKey(KeyboardEventArgs args)
+    {
+    }
+
+    private bool CanReport(WallGalleryItem item) =>
+        CurrentUserId != Guid.Empty && string.IsNullOrEmpty(ShareToken) && item.Source == WallGallerySource.Uploaded;
+
+    private async Task HideReportedAsync()
+    {
+        if (Selected is not { } reported)
+        {
+            return;
+        }
+
+        items.Remove(reported);
+        selectedIndex = items.Count == 0 ? -1 : Math.Min(selectedIndex, items.Count - 1);
+        if (Selected is null)
+        {
+            await (feed?.ReleaseAsync() ?? Task.CompletedTask);
+        }
+    }
+
     private async Task Delete()
     {
         if (Selected is not { } target || busy)
@@ -249,30 +279,4 @@
         ResponsiveImage.Gallery(WallId, item.Source.ToString(), item.Id, item.SizeBytes, ShareToken, thumbnail, item.Sha);
 
     private static string ItemKey(WallGalleryItem item) => $"{item.Source}:{item.Id}";
-
-    private static string SourceLabel(WallGallerySource source) => source switch
-    {
-        WallGallerySource.Uploaded => "Snapshot",
-        WallGallerySource.WallPhoto => "Current photo",
-        _ => "Earlier photo",
-    };
-
-    private static string SourceClass(WallGallerySource source) => source switch
-    {
-        WallGallerySource.Uploaded => "uploaded",
-        WallGallerySource.WallPhoto => "current",
-        _ => "historic",
-    };
-
-    private static string FormatSize(long bytes)
-    {
-        if (bytes <= 0)
-        {
-            return "unknown size";
-        }
-
-        return bytes >= 1024 * 1024
-            ? $"{bytes / (1024.0 * 1024.0):0.#} MB"
-            : $"{bytes / 1024.0:0} kB";
-    }
 }

@@ -1,0 +1,163 @@
+@inject IContentReportService Reports
+@inject IUserBlockService Blocks
+
+@*
+    The report dialog: a reason (not "Blocked", which nobody picks), an optional note, and once the report is in, an
+    "Also block" step when the reported thing has an author. The reported item is hidden for the reporter when the
+    dialog closes, not when the report is sent: the dialog lives inside the row it reports, so hiding the row earlier
+    would take the "Also block" step away with it.
+*@
+
+<Modal Title="@($"Report this {ReportReasonText.Noun(Kind)}")" OnClose="CloseAsync" PanelClass="report-dialog">
+    @if (!reported)
+    {
+        <form @onsubmit="SendAsync" @onsubmit:preventDefault="true">
+            <fieldset class="report-reasons" disabled="@busy">
+                <legend>Why are you reporting it?</legend>
+                @foreach (var (reason, label) in ReportReasonText.Offered)
+                {
+                    <label class="report-reason">
+                        <input type="radio" name="report-reason" checked="@(picked == reason)"
+                               @onchange="() => picked = reason" />
+                        <span>@label</span>
+                    </label>
+                }
+            </fieldset>
+            <label class="field-label" for="report-note">Note (optional)</label>
+            <textarea id="report-note" class="text-input" rows="3" maxlength="500" @bind="note" @bind:event="oninput"
+                      disabled="@busy"></textarea>
+            @if (error != null)
+            {
+                <p class="field-error" role="alert">@error</p>
+            }
+            <div class="field-actions">
+                <button type="submit" class="btn-primary" disabled="@(busy || picked is null)">Send report</button>
+                <button type="button" class="btn-secondary" disabled="@busy" @onclick="CloseAsync">Cancel</button>
+            </div>
+        </form>
+    }
+    <div role="status" aria-live="polite" tabindex="-1" @ref="statusRef">
+        @if (reported)
+        {
+            <p>Thanks. We review every report within 24 hours.</p>
+            @if (blocked)
+            {
+                <p>@AuthorName is blocked. You can undo it under Profile, Blocked people.</p>
+            }
+        }
+    </div>
+    @if (reported)
+    {
+        @if (!blocked && AuthorId is not null)
+        {
+            @if (error != null)
+            {
+                <p class="field-error" role="alert">@error</p>
+            }
+            <button type="button" class="btn-secondary" disabled="@busy" @onclick="BlockAsync">Also block @AuthorName</button>
+        }
+        <div class="field-actions">
+            <button type="button" class="btn-primary" @onclick="CloseAsync">Done</button>
+        </div>
+    }
+</Modal>
+
+@code {
+    /// <summary>What is reported.</summary>
+    [Parameter, EditorRequired] public ReportTargetKind Kind { get; set; }
+
+    [Parameter, EditorRequired] public Guid TargetId { get; set; }
+
+    /// <summary>The wall the thing is on; a person is reported on a wall they share with the reporter.</summary>
+    [Parameter] public Guid? WallId { get; set; }
+
+    /// <summary>The author, when there is one a reporter can block.</summary>
+    [Parameter] public Guid? AuthorId { get; set; }
+
+    [Parameter] public string AuthorName { get; set; } = "this person";
+
+    /// <summary>Raised on close after a report went in: the host hides the item.</summary>
+    [Parameter] public EventCallback OnReported { get; set; }
+
+    /// <summary>Raised on close after the author was blocked: the host drops what they wrote.</summary>
+    [Parameter] public EventCallback OnBlocked { get; set; }
+
+    /// <summary>Raised when the dialog goes away.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private ElementReference statusRef;
+    private bool focusStatus;
+    private ReportReason? picked;
+    private string note = string.Empty;
+    private string? error;
+    private bool busy;
+    private bool reported;
+    private bool blocked;
+
+    private async Task SendAsync()
+    {
+        if (picked is not { } reason || busy)
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await Reports.FileAsync(new ContentReportRequest(Kind, TargetId, WallId, reason, note));
+            reported = true;
+            focusStatus = true;
+        });
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusStatus)
+        {
+            focusStatus = false;
+            await statusRef.FocusAsync();
+        }
+    }
+
+    private Task BlockAsync() => RunAsync(async () =>
+    {
+        await Blocks.BlockAsync(AuthorId!.Value);
+        blocked = true;
+    });
+
+    private async Task RunAsync(Func<Task> act)
+    {
+        busy = true;
+        error = null;
+        try
+        {
+            await act();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ContentReportLimitException or KioskRestrictedException)
+        {
+            error = ex.Message is "Content not found" or "User not found" ? "That is no longer there." : ex.Message;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            error = "That did not work. Try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        if (reported)
+        {
+            await OnReported.InvokeAsync();
+        }
+
+        if (blocked)
+        {
+            await OnBlocked.InvokeAsync();
+        }
+
+        await OnClose.InvokeAsync();
+    }
+}

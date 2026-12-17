@@ -189,7 +189,7 @@ public class KioskTests
 
         // The length is the ONLY thing about the PIN that may leave the server: nothing the picker
         // hands the tablet contains the digits, in any field.
-        var rendered = string.Join(' ', picker.Select(u => $"{u.UserId}|{u.Name}|{u.HasAvatar}|{u.RequiresPin}|{u.PinLength}"));
+        var rendered = string.Join(' ', picker.Select(u => $"{u.Name}|{u.HasAvatar}|{u.RequiresPin}|{u.PinLength}"));
         Assert.DoesNotContain("4321", rendered, StringComparison.Ordinal);
         Assert.DoesNotContain("13570246", rendered, StringComparison.Ordinal);
     }

@@ -25,6 +25,10 @@ public partial class Profile
     [SupplyParameterFromQuery(Name = "link")]
     public string? LinkResult { get; set; }
 
+    /// <summary>The wall the person was opened from (the members list adds it): where a report on them happened.</summary>
+    [SupplyParameterFromQuery(Name = "wall")]
+    public Guid? WallQuery { get; set; }
+
     /// <summary>
     /// The screen to open, so a tab can be linked, bookmarked and survives a reload. Unknown or
     /// missing values fall back to <see cref="DefaultTab"/>.
