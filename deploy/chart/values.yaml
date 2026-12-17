@@ -243,6 +243,8 @@ recognition:
   #   queue           only the worker; jobs fail as "recognition unavailable" without one
   #   inprocess       the app alone; the worker idles
   mode: queue+fallback
+  # Replicas share the outlining of one photo (a big batch is split into one job per worker process, up to
+  # RECOGNITION__OUTLINEMAXCHUNKS = 4); each needs ~1.5Gi requested / 3Gi limit and 2 CPUs (see resources). Default stays 1.
   replicas: 1
   image:
     repository: ghcr.io/zannagh/blocwerk-recognition

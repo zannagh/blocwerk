@@ -18,7 +18,8 @@ namespace Blocwerk.Core.Runners;
 /// TODO: the per-runner gate is per process. Replicas of the web app sharing the database could still hand one key a job
 /// from each queue at the same moment; one claim per runner across replicas needs a database-side guard.
 /// </remarks>
-public sealed class RunnerClaimDispatcher(GpuJobQueue gpuQueue, RecognitionQueue recognitionQueue, GpuJobSignal signal)
+public sealed class RunnerClaimDispatcher(
+    GpuJobQueue gpuQueue, RecognitionQueue recognitionQueue, GpuJobSignal signal, RecognitionClaimants? claimants = null)
 {
     private static readonly TimeSpan RecheckInterval = TimeSpan.FromSeconds(3);
 
@@ -54,6 +55,7 @@ public sealed class RunnerClaimDispatcher(GpuJobQueue gpuQueue, RecognitionQueue
     /// <summary>One attempt over both queues, serialized per runner.</summary>
     public async Task<RunnerClaim?> ClaimOnceAsync(GpuRunner runner, RunnerClaimRequest? request, CancellationToken ct)
     {
+        claimants?.Seen(runner);
         var gate = runnerGates.GetOrAdd(runner.Id, _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync(ct);
         try

@@ -55,6 +55,7 @@ public static class CaptureServices
         // Hold recognition jobs for the instance runner and external runners (runner protocol 1.2, see RecognitionQueue).
         services.AddSingleton(sp => Recognition.RecognitionQueueOptions.Bind(sp.GetService<IConfiguration>()));
         services.AddSingleton<Recognition.RecognitionWaiters>();
+        services.AddSingleton<Recognition.RecognitionClaimants>();
         services.AddSingleton<Recognition.RecognitionQueue>();
         services.AddHostedService<Recognition.RecognitionSweepWorker>();
         services.AddSingleton<Recognition.RecognitionModelCatalog>();

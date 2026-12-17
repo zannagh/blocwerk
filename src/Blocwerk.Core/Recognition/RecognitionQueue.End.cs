@@ -36,6 +36,14 @@ public sealed partial class RecognitionQueue
         return false;
     }
 
+    /// <summary>Cancels a job nobody has claimed yet (one that is running is left alone). False when it is not queued.</summary>
+    public async Task<bool> CancelQueuedAsync(Guid jobId, string reason, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        var job = await db.RecognitionJobs.AsNoTracking().FirstOrDefaultAsync(j => j.Id == jobId, ct);
+        return job is { Status: GpuJobStatus.Queued } && await FinishAsync(db, job, GpuJobStatus.Cancelled, reason, null, ct);
+    }
+
     /// <summary>Ends the job with <paramref name="status"/>, deletes its input and wakes its waiter. False when it moved first.</summary>
     internal async Task<bool> FinishAsync(
         BlocwerkDbContext db, RecognitionJob job, GpuJobStatus status, string? error, string? resultJson, CancellationToken ct)

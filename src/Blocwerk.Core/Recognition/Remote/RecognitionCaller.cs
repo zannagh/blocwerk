@@ -30,6 +30,9 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
     /// <summary>Gets a value indicating whether recognition goes through the queue at all.</summary>
     public bool Queued => queue.Options.Mode != RecognitionMode.InProcess;
 
+    /// <summary>Gets the queue's options (the outline batch reads its chunking limits and run budgets here).</summary>
+    internal RecognitionQueueOptions Options => queue.Options;
+
     /// <summary>Gets how long one wait for a background job lasts before the caller looks at the pod again.</summary>
     internal TimeSpan BackgroundSlice { get; init; } = TimeSpan.FromMinutes(1);
 
@@ -52,6 +55,7 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
     /// Like <see cref="RunAsync{T}(string, IReadOnlyList{ComputeJobPart}, int?, Func{JsonElement, T}, CancellationToken)"/> in
     /// <paramref name="lane"/>. A job queued under <paramref name="callerKey"/> before (a restarted background run) is taken up
     /// again while it has not ended; an ended one never is, so a result that could not be read is not read again.
+    /// <paramref name="claimWait"/> replaces the interactive claim wait; <paramref name="onQueued"/> hears the id of the job once queued.
     /// </summary>
     /// <typeparam name="T">The in-process result type.</typeparam>
     public async Task<T?> RunAsync<T>(
@@ -63,7 +67,9 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
         Func<JsonElement, T> read,
         CancellationToken ct,
         int seeds = 0,
-        Func<string, Exception?>? refusal = null)
+        Func<string, Exception?>? refusal = null,
+        TimeSpan? claimWait = null,
+        Action<Guid>? onQueued = null)
         where T : class
     {
         if (!Queued)
@@ -86,7 +92,7 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
             return null;
         }
 
-        var (json, why) = await TryRunAsync(new RecognitionRequest(kind, lane, wallId, parts, memoryMb, callerKey, seeds), ct);
+        var (json, why) = await TryRunAsync(new RecognitionRequest(kind, lane, wallId, parts, memoryMb, callerKey, seeds, claimWait), onQueued, ct);
         if (json is not null)
         {
             try
@@ -150,7 +156,10 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
         return false;
     }
 
-    private async Task<(string? ResultJson, string Why)> TryRunAsync(RecognitionRequest request, CancellationToken ct)
+    /// <summary>Cancels a job of this caller that no runner has claimed yet; a claimed one is left to finish.</summary>
+    internal Task<bool> CancelQueuedAsync(Guid jobId, string reason) => queue.CancelQueuedAsync(jobId, reason, CancellationToken.None);
+
+    private async Task<(string? ResultJson, string Why)> TryRunAsync(RecognitionRequest request, Action<Guid>? onQueued, CancellationToken ct)
     {
         var queued = request.CallerKey is { } key ? await queue.FindByCallerKeyAsync(key, ct) : null;
         if (queued is null || RecognitionQueue.IsOver(queued.Status))
@@ -165,6 +174,7 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
             }
         }
 
+        onQueued?.Invoke(queued.Id);
         var job = request.Lane == RecognitionLane.Interactive ? await queue.WaitAsync(queued.Id, ct) : await WaitInBackgroundAsync(queued.Id, ct);
         return job switch
         {
