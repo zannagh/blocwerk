@@ -42,12 +42,21 @@ public static class JobKinds
     /// <summary>A wall admin's "Find holds from all photos" search (queued, then one photo after the other).</summary>
     public const string HoldSearch = "holdSearch";
 
+    /// <summary>
+    /// The photos of a wall searched for holds (one item per batch of photos: <c>step</c> of <c>totalSteps</c> photos done),
+    /// read from the recognition jobs. Its <c>gpuJobId</c> is not set.
+    /// </summary>
+    public const string HoldDetection = "holdDetection";
+
+    /// <summary>The outlines of a wall's holds traced on its photos (one item per batch of photos, like <see cref="HoldDetection"/>).</summary>
+    public const string HoldOutline = "holdOutline";
+
     /// <summary>Whether the kind is a job on a 3D runner (<see cref="GpuTraining"/>, <see cref="GpuTextures"/> or <see cref="GpuHolds"/>).</summary>
     public static bool IsGpu(string kind) => kind is GpuTraining or GpuTextures or GpuHolds;
 
     /// <summary>Every kind, in display order.</summary>
     public static IReadOnlyList<string> All { get; } =
-        [Capture, GpuTraining, GpuTextures, GpuHolds, Finish, FollowUp, TextureRerender, Resolve, Import, HoldSearch];
+        [Capture, GpuTraining, GpuTextures, GpuHolds, Finish, FollowUp, TextureRerender, Resolve, Import, HoldSearch, HoldDetection, HoldOutline];
 }
 
 /// <summary>The <see cref="JobProgressItem.State"/> values. Part of the API contract: never rename one.</summary>

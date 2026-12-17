@@ -44,6 +44,7 @@ public sealed partial class JobProgressReader(
         var items = new List<JobProgressItem>();
         items.AddRange(await CaptureItemsAsync(db, context, ct));
         items.AddRange(await GpuItemsAsync(db, context, ct));
+        items.AddRange(await RecognitionItemsAsync(db, context, ct));
         items.AddRange(await ImportItemsAsync(context, ct));
         items.AddRange(HoldSearchItems(context));
         items = await MarkPausedAsync(db, items, context, ct);

@@ -71,7 +71,9 @@ public sealed partial class JobProgressReader
             _ => JobKinds.GpuTraining,
         };
         var stage = TrainingStage(job, state);
-        var (eta, source) = state == JobStates.Running && training ? TrainingEta(job, stage, context) : (null, null);
+        var (eta, source) = state == JobStates.Running
+            ? training ? TrainingEta(job, stage, context) : job.Kind == GpuJobKind.ProcessScan ? ScanEta(job, stage, context) : (null, null)
+            : (null, null);
         return new JobProgressItem
         {
             Id = $"{kind}:{job.Id}",
@@ -107,6 +109,13 @@ public sealed partial class JobProgressReader
         }
 
         return context.FromHistory(JobKinds.GpuTraining, JobStageHistory.TrainingStage(job.Quality), job.ClaimedAt);
+    }
+
+    /// <summary>A scan's own rate when it reports one, else the history of scans processed before (while it processes).</summary>
+    private static (double? Eta, string? Source) ScanEta(GpuJob job, string stage, JobProgressReadContext context)
+    {
+        var rate = JobProgressReadContext.FromRate(job.Step, job.TotalSteps, job.StepAnchor, job.StepAnchorAt, context.Now);
+        return rate.Eta is not null || stage != "processing" ? rate : context.FromHistory(JobKinds.GpuScan, stage, job.ClaimedAt);
     }
 
     /// <summary>Delivered by the runner, the training succeeded, even when the server's finish failed afterwards.</summary>
