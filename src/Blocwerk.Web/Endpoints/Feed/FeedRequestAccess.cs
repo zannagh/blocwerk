@@ -52,6 +52,23 @@ internal static class FeedRequestAccess
     }
 
     /// <summary>Feed answers are per viewer and per moment: never stored by the browser or a proxy.</summary>
+    /// <summary>
+    /// <see cref="Refused"/> for a route a stranger may probe: a cookie or anonymous caller who is told "not allowed" for an
+    /// existing wall gets the 404 a missing wall gets, so the status does not tell whether a wall id exists. A key (the
+    /// companion app) keeps the 403 it reads as "no longer yours".
+    /// </summary>
+    public static IResult RefusedAsMissing(HttpContext http, FeedAccessRefusal refusal)
+    {
+        if (refusal != FeedAccessRefusal.NoAccess || CallerOf(http).IsApiKey
+            || http.RequestServices.GetService<IKioskContext>() is { IsKiosk: true })
+        {
+            return Refused(http, refusal);
+        }
+
+        NoStore(http);
+        return Results.NotFound();
+    }
+
     public static void NoStore(HttpContext http) => http.Response.Headers.CacheControl = "no-store";
 
     /// <summary>

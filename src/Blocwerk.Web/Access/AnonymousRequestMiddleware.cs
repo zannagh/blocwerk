@@ -9,13 +9,11 @@ namespace Blocwerk.Web.Access;
 /// <summary>
 /// Marks an anonymous read of a wall's data (<see cref="AnonymousRequestMark"/>), so every context made for it refuses a
 /// save (<see cref="GuestWriteInterceptor"/>): on such a request "no user" is a stranger, not background work. It marks only
-/// a GET or HEAD under <c>/api/walls/</c> from nobody signed in and no kiosk tablet or visitor; sign-in, pairing, device
+/// a GET or HEAD from nobody signed in on <see cref="AnonymousReadRoutes"/> (the wall API, beta videos, avatars, the share pages) and no kiosk tablet or visitor; sign-in, pairing, device
 /// registration and every other route that writes without a user are never marked.
 /// </summary>
 public sealed class AnonymousRequestMiddleware(RequestDelegate next)
 {
-    private static readonly PathString WallApi = new("/api/walls");
-
     /// <summary>Marks the request when it is an anonymous wall read, then runs the rest of the pipeline.</summary>
     /// <param name="context">The request.</param>
     /// <param name="mark">The request's mark.</param>
@@ -37,6 +35,5 @@ public sealed class AnonymousRequestMiddleware(RequestDelegate next)
 
     private static bool IsAnonymousWallRead(HttpContext context) =>
         context.User.Identity?.IsAuthenticated != true
-        && (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
-        && context.Request.Path.StartsWithSegments(WallApi);
+        && AnonymousReadRoutes.IsRead(context.Request.Method, context.Request.Path);
 }

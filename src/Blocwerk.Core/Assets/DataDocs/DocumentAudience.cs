@@ -24,4 +24,12 @@ public enum DocumentAudience
     /// <see cref="Outsider"/>, because one partition on the tablet serves every identity it can take.
     /// </summary>
     Kiosk,
+
+    /// <summary>
+    /// A reader of a public wall with no other grant on it: nobody signed in, or a signed-in stranger. Stricter than
+    /// <see cref="Outsider"/> and the kiosk: the wall, its holds and its published boulders, with no person in them (no
+    /// comments, videos, gallery, members, user ids, names or e-mail; the byline reads "a setter"). Never a read-only
+    /// <c>Guest</c>, which sees what a member sees.
+    /// </summary>
+    Public,
 }

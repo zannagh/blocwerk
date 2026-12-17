@@ -20,6 +20,11 @@ public sealed class DataDocumentBuilder(RootDbContextFactory dbContextFactory, I
     /// <exception cref="ArgumentOutOfRangeException">Not a data document kind.</exception>
     public async Task<BuiltDataDocument?> BuildAsync(Guid wallId, DocumentAudience audience, string kind, CancellationToken ct)
     {
+        if (!DocumentAudiences.Kinds(audience).Contains(kind))
+        {
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, $"Not a document kind of the {audience} audience.");
+        }
+
         await using var db = dbContextFactory.CreateDbContext();
         if (kind == DataDocumentKinds.Boulders)
         {
@@ -37,7 +42,7 @@ public sealed class DataDocumentBuilder(RootDbContextFactory dbContextFactory, I
 
         object? document = kind switch
         {
-            DataDocumentKinds.Wall => await WallDocumentBuilder.BuildAsync(db, wallId, ct),
+            DataDocumentKinds.Wall => await WallDocumentBuilder.BuildAsync(db, wallId, audience, ct),
             DataDocumentKinds.Holds => await HoldsDocumentBuilder.BuildAsync(db, wallId, ct),
             DataDocumentKinds.Gallery => await GalleryDocumentBuilder.BuildAsync(db, imageStorage, wallId, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a data document kind."),

@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Contracts.Documents;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
@@ -30,20 +31,26 @@ public sealed class DataDocumentService(
     DataDocumentBuilder builder,
     DataDocumentStore store,
     DataDocumentFlights flights,
-    IWallFeed feed)
+    IWallFeed feed,
+    PublicOnlyDbContextFactory? publicReads = null)
 {
     /// <summary>The caller's class on <paramref name="wallId"/>, or why it has none.</summary>
     public async Task<DocumentAccess> AccessAsync(Guid wallId, string? shareToken, FeedSession session, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
-        return await DocumentAudienceGate.DecideAsync(db, wallId, shareToken, session, ct);
+        return await DocumentAudienceGate.DecideAsync(db, wallId, shareToken, session, ct, publicReads);
     }
 
     /// <summary>The class's index of the wall, or null when the wall is gone.</summary>
     public async Task<DataDocumentIndex?> IndexAsync(Guid wallId, DocumentAudience audience, CancellationToken ct)
     {
+        if (!await PublicStillOpenAsync(wallId, audience, ct))
+        {
+            return null;
+        }
+
         var documents = new List<StoredDataDocument>();
-        foreach (var kind in DataDocumentKinds.All)
+        foreach (var kind in DocumentAudiences.Kinds(audience))
         {
             if (await EnsureAsync(wallId, audience, kind, ct) is not { } document)
             {
@@ -62,7 +69,12 @@ public sealed class DataDocumentService(
     /// <summary>The class's document named <paramref name="sha"/>, or null for every refusal alike (the route's 404).</summary>
     public async Task<StoredDataDocument?> GetAsync(Guid wallId, DocumentAudience audience, string kind, string sha, CancellationToken ct)
     {
-        if (!DataDocumentKinds.IsKnown(kind) || !AssetUrls.IsSha(sha))
+        if (!DataDocumentKinds.IsKnown(kind) || !DocumentAudiences.Kinds(audience).Contains(kind) || !AssetUrls.IsSha(sha))
+        {
+            return null;
+        }
+
+        if (!await PublicStillOpenAsync(wallId, audience, ct))
         {
             return null;
         }
@@ -73,6 +85,24 @@ public sealed class DataDocumentService(
         }
 
         return await EnsureAsync(wallId, audience, kind, ct) is { } current && current.Sha == sha ? current : null;
+    }
+
+    // The public class is read only while the wall is public, checked on every read, not only when the gate decided: a stored
+    // document is never served once the wall is private, and one is never built for a wall that is not public.
+    private async Task<bool> PublicStillOpenAsync(Guid wallId, DocumentAudience audience, CancellationToken ct)
+    {
+        if (audience != DocumentAudience.Public)
+        {
+            return true;
+        }
+
+        if (publicReads is null)
+        {
+            return false;
+        }
+
+        await using var publicDb = publicReads.CreateDbContext();
+        return (await PublicWalls.GrantAsync(publicDb, wallId, ct)).Kind == WallReadGrantKind.Public;
     }
 
     private async Task<StoredDataDocument?> EnsureAsync(Guid wallId, DocumentAudience audience, string kind, CancellationToken ct)

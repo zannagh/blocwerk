@@ -125,13 +125,13 @@ public sealed class DataDocumentAccessTests
 
     /// <summary>Membership wins over a token; a signed-in non-member with the token reads as an outsider.</summary>
     [Fact]
-    public async Task ASignedInNonMember_WithTheToken_ReadsTheOutsiderClass_WithoutIt403()
+    public async Task ASignedInNonMember_WithTheToken_ReadsTheOutsiderClass_WithoutItGetsThe404OfAMissingWall()
     {
         using var f = await SeededAsync();
         f.Caller = new User { Identifier = "stranger@test" };
 
         Assert.Equal(DocumentAudience.Outsider, (await f.AccessAsync(DataDocumentFixture.ShareToken)).Audience);
-        FeedRouteFixture.AssertRefused(await f.IndexHttpAsync(), 403, FeedRefusals.NoAccess);
+        Assert.Equal(StatusCodes.Status404NotFound, (await f.IndexHttpAsync()).Response.StatusCode);
     }
 
     [Fact]
@@ -236,7 +236,8 @@ public sealed class DataDocumentAccessTests
         Assert.Equal(missing.Response.Headers.CacheControl.ToString(), existing.Response.Headers.CacheControl.ToString());
 
         f.Caller = new User { Identifier = "stranger@test" };
-        FeedRouteFixture.AssertRefused(await f.IndexHttpAsync("wrong-token"), 403, FeedRefusals.NoAccess);
+        // A signed-in stranger is told the same: "not allowed" must not say the wall exists.
+        Assert.Equal(StatusCodes.Status404NotFound, (await f.IndexHttpAsync("wrong-token")).Response.StatusCode);
     }
 
     private static async Task<DataDocumentFixture> SeededAsync()

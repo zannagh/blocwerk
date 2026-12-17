@@ -85,7 +85,8 @@ public sealed class AssetRouteFixture : IDisposable
     public FileHashMemo FileHashes { get; } = new();
 
     public AssetResolver Resolver() =>
-        new(Harness.DbContextFactory, CurrentUser, ImageStorage, CaptureFiles, FileHashes, Blobs, NullLogger<AssetResolver>.Instance, Kiosk, KioskKeys);
+        new(Harness.DbContextFactory, CurrentUser, ImageStorage, CaptureFiles, FileHashes, Blobs, NullLogger<AssetResolver>.Instance, Kiosk, KioskKeys,
+            new Blocwerk.Core.Data.PublicOnlyDbContextFactory(Harness.RootContextFactory));
 
     /// <summary>Makes this a kiosk tablet bound to <paramref name="wallId"/>.</summary>
     public void BindKiosk(Guid wallId)

@@ -30,7 +30,8 @@ public static class AssetAccessGate
         ICurrentUserService currentUserService,
         IKioskContext? kioskContext,
         IKioskKeyValidator? kioskKeys,
-        CancellationToken ct)
+        CancellationToken ct,
+        PublicOnlyDbContextFactory? publicReads = null)
     {
         if (kioskContext is { IsKiosk: true }
             && (KioskViewing.ViewableWallId(kioskContext) != wallId || !await KioskCacheRules.KeyIsLiveAsync(kioskContext, wallId, kioskKeys, ct)))
@@ -57,9 +58,23 @@ public static class AssetAccessGate
             }
         }
 
-        return user is null && KioskViewing.AllowsAnonymousViewOf(kioskContext, wallId)
-            ? AssetAccess.KioskAnonymous
-            : AssetAccess.None;
+        if (user is null && KioskViewing.AllowsAnonymousViewOf(kioskContext, wallId))
+        {
+            return AssetAccess.KioskAnonymous;
+        }
+
+        // A public wall is open to anyone who is not a tablet (a tablet reads its own wall only): checked on a public-only
+        // context, so a private or missing wall answers the same refusal.
+        if (publicReads is not null && kioskContext is not { IsKiosk: true })
+        {
+            await using var publicDb = publicReads.CreateDbContext();
+            if ((await PublicWalls.GrantAsync(publicDb, wallId, ct)).Kind == WallReadGrantKind.Public)
+            {
+                return AssetAccess.Public;
+            }
+        }
+
+        return AssetAccess.None;
     }
 
     private static async Task<User?> TryGetUserAsync(ICurrentUserService currentUserService)

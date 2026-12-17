@@ -138,7 +138,7 @@ public static class AssetResponse
         }
 
         http.Response.Headers.ETag = etag;
-        http.Response.Headers.CacheControl = RevalidateCacheControl;
+        http.Response.Headers.CacheControl = asset.ListedForPublic ? ImageResponse.PublicCacheControl : RevalidateCacheControl;
         return ImageResponse.Matches(http.Request, etag) ? Results.StatusCode(StatusCodes.Status304NotModified) : null;
     }
 

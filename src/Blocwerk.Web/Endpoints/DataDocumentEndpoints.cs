@@ -81,6 +81,6 @@ internal static class DataDocumentEndpoints
             return Results.NotFound();
         }
 
-        return FeedRequestAccess.Refused(http, access.Refusal);
+        return FeedRequestAccess.RefusedAsMissing(http, access.Refusal);
     }
 }

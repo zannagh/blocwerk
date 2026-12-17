@@ -70,7 +70,7 @@ public static class MineEndpoints
                 return Results.NotFound();
             }
 
-            return FeedRequestAccess.Refused(http, access.Refusal);
+            return FeedRequestAccess.RefusedAsMissing(http, access.Refusal);
         }
 
         var document = await mine.BuildAsync(wallId, userId, audience, await PartitionOfAsync(partitions), ct);
