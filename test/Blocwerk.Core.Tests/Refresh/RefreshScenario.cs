@@ -82,6 +82,7 @@ internal sealed class RefreshScenario : IDisposable
     /// <summary>A marker wall whose earlier capture finished (its declarations prefill the next one), with a live centre panel.</summary>
     public async Task SeedMarkerWallWithEarlierCaptureAsync()
     {
+        MarkerlessFixture.Enable(Capture);
         var earlier = await Capture.StartCaptureAsync();
         await using (var db = harness.CreateContext())
         {
@@ -139,7 +140,7 @@ internal sealed class RefreshScenario : IDisposable
         var acting = new CaptureActingUser(user);
         var capture = new WallCaptureService(
             harness.DbContextFactory, acting, Capture.Files, Capture.Queue, new FakeComputeJobClientFactory(Capture.Client, Capture.SplatClient),
-            NullLogger<WallCaptureService>.Instance, null, Capture.Detector, Capture.MarkerPlans, Capture.Video, Capture.Options,
+            NullLogger<WallCaptureService>.Instance, null, Capture.Video, Capture.Options,
             textureQueue: Capture.TextureQueue, resolveQueue: Capture.ResolveQueue);
         var matcher = Matcher ?? Substitute.For<IHoldOverlapMatcher>();
         var panels = new WallPanelService(harness.DbContextFactory, acting, harness.HoldDetection, matcher, NullLogger<WallPanelService>.Instance);

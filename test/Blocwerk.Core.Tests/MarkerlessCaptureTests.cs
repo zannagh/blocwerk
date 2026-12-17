@@ -15,9 +15,9 @@ using NSubstitute;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// Captures of walls without (usable) markers: the mode is chosen after detection; mode Features reconstructs the photos
+/// Captures are always measured from the photos' features: mode Features reconstructs the photos
 /// once on the splat worker (splat-prepare), solves them with solve-sfm, and later trains the photo-real view from that
-/// same bundle on a 3D runner. Marker walls keep the marker solve; without the SfM services nothing changes.
+/// same bundle on a 3D runner. Without the SfM services no capture can be opened or started.
 /// </summary>
 public class MarkerlessCaptureTests
 {
@@ -84,7 +84,7 @@ public class MarkerlessCaptureTests
     }
 
     [Fact]
-    public async Task MarkerWall_KeepsTheMarkerSolve_EvenWhenFeaturesAreAvailable()
+    public async Task ACaptureQueuedInMarkerMode_KeepsTheMarkerSolve_EvenWhenFeaturesAreAvailable()
     {
         using var h = new WallTestHarness();
         using var s = MarkerlessFixture.Scenario(h, new SwitchableMarkerDetector());
@@ -104,7 +104,7 @@ public class MarkerlessCaptureTests
     }
 
     [Fact]
-    public async Task WallWithMarkersSwitchedOff_StillGetsTheMarkerSolveFromPhotosWithMarkers()
+    public async Task ACaptureQueuedInMarkerMode_OnAWallWithMarkersSwitchedOff_StillGetsTheMarkerSolve()
     {
         // The switch is off by default, also on walls that do have sheets: detection does not depend on it.
         using var h = new WallTestHarness();
@@ -122,43 +122,42 @@ public class MarkerlessCaptureTests
     }
 
     [Fact]
-    public async Task WithoutTheSfmServices_CapturesWithoutMarkersAreRefusedAsBefore()
+    public async Task WithoutTheSfmServices_NoCaptureCanBeOpenedOrStarted_EvenOnAGlyphWall()
     {
         using var h = new WallTestHarness();
-        var detector = new SwitchableMarkerDetector { Ids = [] };
-        using var s = MarkerlessFixture.Scenario(h, detector, sfm: false);
+        using var s = MarkerlessFixture.Scenario(h, new SwitchableMarkerDetector { Ids = [] }, sfm: false);
         await h.SeedWallAsync(holdCount: 0);
+        await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
 
         var refused = await Assert.ThrowsAsync<UserFacingException>(() => s.Service.CreateDraftAsync(h.WallId));
         Assert.Equal(WallCaptureService.ServicesUnavailableMessage, refused.Message);
 
-        await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        var draft = await s.Service.CreateDraftAsync(h.WallId);
+        var draft = await s.OpenDraftAsync();
         for (var i = 0; i < 2; i++)
         {
             await s.Service.AddPhotoAsync(draft.CaptureId, $"IMG_{i}.jpg", ExifJpeg.Build(CaptureScenario.TinyJpeg(seed: i)), CancellationToken.None);
         }
 
-        var problems = await s.Service.StartAsync(draft.CaptureId, new CaptureDeclarations([], []), null);
-        Assert.Contains("At least two photos must show markers.", problems);
+        var problems = await s.Service.StartAsync(draft.CaptureId, null);
+        Assert.Contains("Measuring the wall from photo features is not available on this server.", problems);
     }
 
     [Fact]
-    public async Task ServicesGoneBeforeProcessing_TheMarkerSolveRefusesAsBefore()
+    public async Task APhotoShowingMarkers_DoesNotChangeTheMode_AndIsNotDetectedOnUpload()
     {
         using var h = new WallTestHarness();
-        using var s = MarkerlessFixture.Scenario(h, new SwitchableMarkerDetector { Ids = [] });
-        var captureId = await MarkerlessFixture.StartAsync(s);
-        s.Client.Kinds = ["solve", "textures"];
+        var detector = new SwitchableMarkerDetector();
+        using var s = MarkerlessFixture.Scenario(h, detector);
+        s.Client.GeometryJson = MarkerlessFixture.FeatureDoc(anchored: false);
+        await h.SeedWallAsync(holdCount: 0);
+        await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
 
-        await s.Processor.ProcessAsync(captureId, CancellationToken.None);
+        var captureId = await MarkerlessFixture.StartAsync(s, seedWall: false);
 
         await using var db = h.CreateContext();
-        var capture = await db.WallCaptures.SingleAsync();
-        Assert.Equal(WallCaptureStatus.Failed, capture.Status);
-        Assert.Equal(WallCaptureGeometryMode.Markers, capture.GeometryMode);
-        Assert.StartsWith("Only 0 photo(s) show a marker", capture.Error);
-        Assert.Empty(s.SplatClient.MultipartSubmissions);
+        Assert.All(await db.WallCapturePhotos.ToListAsync(), p => Assert.Null(p.MarkersJson));
+        var capture = await db.WallCaptures.SingleAsync(c => c.Id == captureId);
+        Assert.Equal((WallCaptureStatus.Queued, WallCaptureGeometryMode.Features, null), (capture.Status, capture.GeometryMode, capture.DeclarationsJson));
     }
 
     [Fact]

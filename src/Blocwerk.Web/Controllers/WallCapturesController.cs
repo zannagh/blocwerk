@@ -12,7 +12,7 @@ namespace Blocwerk.Web.Controllers;
 
 /// <summary>
 /// The in-app capture over the machine API, for automation ("drop the photos, the wall gets better 3D data"):
-/// open a draft, stream photos into it, optionally attach a marker plan, read the suggested declarations, start it
+/// open a draft, stream photos into it, start it
 /// and poll its status — the same <see cref="IWallCaptureService"/> calls the capture panel makes, so the rules
 /// are identical. The walk-along video keeps its own streamed route (<c>POST /api/captures/{id}/video</c>).
 /// </summary>

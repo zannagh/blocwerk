@@ -80,10 +80,10 @@ public class WallCaptureRecoveryTests
         var admin = await h.AddMemberAsync("admin@test", WallRole.Admin);
         h.ActingUser = admin;
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        var draft = await s.Service.CreateDraftAsync(h.WallId);
+        var draft = await s.OpenDraftAsync();
         await s.Service.AddPhotoAsync(draft.CaptureId, "a.jpg", ExifJpeg.Build(CaptureScenario.TinyJpeg(1)), CancellationToken.None);
         await s.Service.AddPhotoAsync(draft.CaptureId, "b.jpg", ExifJpeg.Build(CaptureScenario.TinyJpeg(2)), CancellationToken.None);
-        Assert.Empty(await s.Service.StartAsync(draft.CaptureId, await s.Service.SuggestDeclarationsAsync(draft.CaptureId), null));
+        await s.QueueAsync(draft.CaptureId);
         await using (var db = h.CreateContext())
         {
             var member = await db.WallMembers.SingleAsync(m => m.UserId == admin.Id);
@@ -107,7 +107,7 @@ public class WallCaptureRecoveryTests
         using var s = new CaptureScenario(h);
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        var draft = await s.Service.CreateDraftAsync(h.WallId);
+        var draft = await s.OpenDraftAsync();
         await s.Service.AddPhotoAsync(draft.CaptureId, "a.jpg", CaptureScenario.TinyJpeg(), CancellationToken.None);
         string stored;
         await using (var db = h.CreateContext())

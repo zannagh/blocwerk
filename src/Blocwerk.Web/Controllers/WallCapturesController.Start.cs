@@ -2,7 +2,6 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
-using System.Text.Json;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
@@ -11,21 +10,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Blocwerk.Web.Controllers;
 
-/// <summary>Plan, declarations and start of a draft, plus the shared plumbing of the capture routes.</summary>
+/// <summary>Scale reference and start of a draft, plus the shared plumbing of the capture routes.</summary>
 public sealed partial class WallCapturesController
 {
-    /// <summary>
-    /// Uses this marker plan JSON (the marker planner's marker-plan.json) for the draft. 422 with the reasons when it
-    /// is not a usable plan. Optional: without it the wall's saved plan (or the legacy ids) is used.
-    /// </summary>
-    [HttpPut("{captureId:guid}/plan")]
-    public Task<IActionResult> AttachPlan(Guid wallId, Guid captureId, [FromBody] JsonElement plan) =>
-        ForCaptureAsync(wallId, captureId, async () =>
-        {
-            var result = await captures.AttachPlanAsync(captureId, plan.GetRawText());
-            return result.Accepted ? Ok(result) : UnprocessableEntity(result);
-        });
-
     /// <summary>
     /// "Make sizes exact" for a markerless capture: two points on one of the draft's photos ({photoIndex, a: [x, y],
     /// b: [x, y]} in stored-photo pixels) and the millimetres between them ({mm}). 409 with the reason when unusable.
@@ -47,37 +34,19 @@ public sealed partial class WallCapturesController
             return NoContent();
         });
 
-    /// <summary>The declarations the server suggests for the photos so far, with the warnings they raise.</summary>
-    [HttpGet("{captureId:guid}/declarations")]
-    public Task<IActionResult> Declarations(Guid wallId, Guid captureId) =>
-        ForCaptureAsync(wallId, captureId, async () =>
-        {
-            var suggested = await captures.SuggestDeclarationsAsync(captureId);
-            return Ok(new CaptureDeclarationsResponse(suggested, CaptureDeclarationRules.MergeWarnings(suggested)));
-        });
-
     /// <summary>
-    /// Starts the draft with the given (or the suggested) declarations and quality. 202 with warnings when it is
-    /// queued, 422 with the problems when it cannot start (nothing changes then).
+    /// Starts the draft, always measured from the photo features. The request's marker fields (segments, levelPairs,
+    /// geometryMode) are accepted from older clients and ignored. 202 when it is queued, 422 with the problems when it
+    /// cannot start (nothing changes then).
     /// </summary>
     [HttpPost("{captureId:guid}/start")]
     public Task<IActionResult> Start(Guid wallId, Guid captureId, [FromBody] CaptureStartRequest? request) =>
         ForCaptureAsync(wallId, captureId, async () =>
         {
-            var declarations = await DeclarationsFor(captureId, request);
-            var geometry = request?.GeometryMode ?? CaptureGeometryOverride.Auto;
-            var problems = await captures.StartAsync(
-                captureId,
-                declarations,
-                request?.Notes,
-                request?.Quality ?? SplatQuality.High,
-                geometry);
-
-            // The declarations only steer the marker solve: a forced feature reconstruction merges no marker segments.
-            IReadOnlyList<string> warnings = geometry == CaptureGeometryOverride.Features ? [] : CaptureDeclarationRules.MergeWarnings(declarations);
+            var problems = await captures.StartAsync(captureId, request?.Notes, request?.Quality ?? SplatQuality.High);
             return problems.Count > 0
                 ? UnprocessableEntity(new CaptureStartProblems(problems))
-                : Accepted(new CaptureStartResponse(captureId, warnings));
+                : Accepted(new CaptureStartResponse(captureId, []));
         });
 
     /// <summary>The route's wall guard, then 404 unless the capture belongs to that wall, then the action.</summary>
@@ -97,19 +66,7 @@ public sealed partial class WallCapturesController
             return capture?.WallId == wallId ? await action() : NotFound(new ApiErrorResponse("There is no such capture on this wall."));
         });
 
-    /// <summary>What the caller sent, the server's suggestion for whatever it left out.</summary>
-    private async Task<CaptureDeclarations> DeclarationsFor(Guid captureId, CaptureStartRequest? request)
-    {
-        if (request?.Segments is { } segments && request.LevelPairs is { } pairs)
-        {
-            return new CaptureDeclarations(segments, pairs);
-        }
-
-        var suggested = await captures.SuggestDeclarationsAsync(captureId);
-        return new CaptureDeclarations(request?.Segments ?? suggested.Segments, request?.LevelPairs ?? suggested.LevelPairs);
-    }
-
-    /// <summary>One photo into the draft; a refusal becomes the item's error (a gate refusal still ends the request).</summary>
+        /// <summary>One photo into the draft; a refusal becomes the item's error (a gate refusal still ends the request).</summary>
     private async Task<CapturePhotoUploadItem> AddPhotoAsync(Guid captureId, string? name, byte[]? bytes, CancellationToken ct)
     {
         if (bytes is null)

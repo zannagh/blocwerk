@@ -94,7 +94,7 @@ public class WallCaptureServiceTests
         var result = await s.Service.AddPhotoAsync(draft, "IMG_2770.jpg", ExifJpeg.Build(CaptureScenario.TinyJpeg()), CancellationToken.None);
 
         Assert.Equal(14, result.Focal35mm);
-        Assert.Equal([0, 1, 2, 6, 7, 12], result.MarkerIds);
+        Assert.Empty(result.MarkerIds);
         await using var db = h.CreateContext();
         var photo = await db.WallCapturePhotos.SingleAsync();
         Assert.Matches("^cam-[0-9a-f]{24}$", photo.CameraGroup);
@@ -105,24 +105,6 @@ public class WallCaptureServiceTests
         Assert.Equal(-1, stored.AsSpan().IndexOf("Exif\0\0"u8));
         Assert.Equal(-1, stored.AsSpan().IndexOf(ExifJpeg.GpsLatitudeBytes));
         Assert.Equal(CaptureScenario.TinyJpeg(), stored);
-    }
-
-    [Fact]
-    public async Task Declarations_ArePrefilledFromTheWallsPreviousCapture()
-    {
-        using var h = new WallTestHarness();
-        using var s = new CaptureScenario(h);
-        var first = await s.StartCaptureAsync(levelPairs: "14-15");
-        await s.Processor.ProcessAsync(first, CancellationToken.None);
-
-        var draft = await s.Service.CreateDraftAsync(h.WallId);
-        await s.Service.AddPhotoAsync(draft.CaptureId, "c.jpg", CaptureScenario.TinyJpeg(7), CancellationToken.None);
-        var suggested = await s.Service.SuggestDeclarationsAsync(draft.CaptureId);
-
-        Assert.Equal([0, 1, 2], suggested.Segments.Select(x => x.Index));
-        Assert.Equal(45, suggested.Segments[0].DeclaredAngleDeg);
-        Assert.True(suggested.Segments[1].VerticalReference);
-        Assert.Equal("14-15", CaptureDeclarationRules.FormatLevelPairs(suggested.LevelPairs));
     }
 
     [Theory]
@@ -148,6 +130,6 @@ public class WallCaptureServiceTests
     {
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        return (await s.Service.CreateDraftAsync(h.WallId)).CaptureId;
+        return (await s.OpenDraftAsync()).CaptureId;
     }
 }

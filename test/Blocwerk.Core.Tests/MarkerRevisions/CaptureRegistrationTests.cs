@@ -69,27 +69,6 @@ public class CaptureRegistrationTests
         Assert.Equal(capture.GeometryModelId, models.Single(m => !m.IsActive).Id);
     }
 
-    [Fact]
-    public async Task Draft_CanBePinnedToAStoredRevision_AndAnUnknownOneIsRefused()
-    {
-        using var h = new WallTestHarness();
-        using var s = new CaptureScenario(h);
-        await h.SeedWallAsync(holdCount: 0);
-        await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        var draft = await s.Service.CreateDraftAsync(h.WallId);
-        await PrepareAsync(h, s, RealCaptureRevisionTests.RevisionTwo);
-
-        var current = (await s.Service.GetDraftAsync(h.WallId))!.Plan!.Revision;
-        var pinned = await s.Service.UsePlanRevisionAsync(draft.CaptureId, 1);
-        var unknown = await s.Service.UsePlanRevisionAsync(draft.CaptureId, 9);
-
-        Assert.Equal(2, current);
-        Assert.True(pinned.Accepted);
-        Assert.Equal(1, (await s.Service.GetDraftAsync(h.WallId))!.Plan!.Revision);
-        Assert.False(unknown.Accepted);
-        Assert.Contains("no marker plan revision 9", unknown.Errors.Single());
-    }
-
     /// <summary>The Attic today (legacy model, no plan), then revision 1 from the measured wall and a revision 2.</summary>
     private static async Task PrepareAsync(WallTestHarness h, CaptureScenario s, Func<MarkerPlan, MarkerPlan> revise)
     {

@@ -15,10 +15,7 @@ namespace Blocwerk.Core.Capture;
 /// <see cref="WallAdminGuard"/> (owner or admin, pinned to a kiosk's own wall) plus
 /// <see cref="KioskGuard"/>, because a capture is an owner-desk task, never a tablet task.
 /// </summary>
-/// <remarks>
-/// <paramref name="kioskContext"/>, <paramref name="markerDetection"/> and <paramref name="markerPlans"/> are optional,
-/// as on <c>WallGlyphService</c>.
-/// </remarks>
+/// <remarks><paramref name="kioskContext"/> is optional, as on <c>WallGlyphService</c>.</remarks>
 public sealed partial class WallCaptureService(
     IDbContextFactory<BlocwerkDbContext> dbContextFactory,
     ICurrentUserService currentUserService,
@@ -27,8 +24,6 @@ public sealed partial class WallCaptureService(
     IComputeJobClientFactory computeClients,
     ILogger<WallCaptureService> logger,
     IKioskContext? kioskContext = null,
-    IMarkerDetectionService? markerDetection = null,
-    IMarkerPlanService? markerPlans = null,
     ICaptureVideoFrameExtractor? videoFrames = null,
     WallCapturePipelineOptions? pipelineOptions = null,
     IDeployBusyGate? busyGate = null,
@@ -70,8 +65,7 @@ public sealed partial class WallCaptureService(
         var (db, userId) = await OpenForAdminAsync(wallId);
         await using (db)
         {
-            var glyphs = await db.Walls.Where(w => w.Id == wallId).Select(w => w.GlyphsEnabled).FirstOrDefaultAsync();
-            if (!glyphs && !await IsMarkerlessAvailableAsync())
+            if (!await IsMarkerlessAvailableAsync())
             {
                 throw new UserFacingException(ServicesUnavailableMessage);
             }
@@ -114,13 +108,11 @@ public sealed partial class WallCaptureService(
             .Where(p => p.CaptureId == draft.Id)
             .OrderBy(p => p.Index)
             .ToListAsync();
-        var revision = draft.PlanJson is not null ? draft.PlanRevision : await MarkerBaselines.CurrentRevisionAsync(db, draft.WallId);
-        var plan = PlanInfo(draft, await DraftLayoutAsync(db, draft), revision);
         var video = draft.VideoStoredPath is null
             ? null
             : new CaptureVideoInfo(draft.VideoFileName, draft.VideoSizeBytes ?? 0, draft.VideoDurationSeconds);
         return new WallCaptureDraft(
-            draft.Id, draft.Notes, photos.Select(p => ToResult(p, [])).ToList(), plan, video, CaptureSfmDocuments.ParseScale(draft.ScaleReferenceJson));
+            draft.Id, draft.Notes, photos.Select(p => ToResult(p, [])).ToList(), video, CaptureSfmDocuments.ParseScale(draft.ScaleReferenceJson));
     }
 
     private static CapturePhotoResult ToResult(WallCapturePhoto p, IReadOnlyList<string> warnings) => new(

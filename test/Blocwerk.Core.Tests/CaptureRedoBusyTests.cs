@@ -55,6 +55,7 @@ public class CaptureRedoBusyTests
         using var s = new CaptureScenario(h);
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
+        MarkerlessFixture.Enable(s);
         var draft = await s.Service.CreateDraftAsync(h.WallId);
         for (var i = 0; i < 2; i++)
         {
@@ -70,8 +71,7 @@ public class CaptureRedoBusyTests
             await db.SaveChangesAsync();
         }
 
-        var declarations = await s.Service.SuggestDeclarationsAsync(draft.CaptureId);
-        var problems = await s.Service.StartAsync(draft.CaptureId, declarations, "second capture");
+        var problems = await s.Service.StartAsync(draft.CaptureId, "second capture");
 
         Assert.Contains(problems, p => p.StartsWith(CaptureRedoMarks.BusyMessage, StringComparison.Ordinal));
         await using var read = h.CreateContext();

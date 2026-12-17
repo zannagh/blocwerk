@@ -30,7 +30,7 @@ public class ImagePixelLimitTests
         using var s = new CaptureScenario(h, detector);
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        var draft = await s.Service.CreateDraftAsync(h.WallId);
+        var draft = await s.OpenDraftAsync();
 
         var error = await Assert.ThrowsAnyAsync<InvalidOperationException>(() => s.Service.AddPhotoAsync(
             draft.CaptureId, "huge.png", HostileImages.PngClaiming(20_000, 20_000), CancellationToken.None));

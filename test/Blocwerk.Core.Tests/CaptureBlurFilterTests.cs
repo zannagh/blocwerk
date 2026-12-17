@@ -34,12 +34,12 @@ public class CaptureBlurFilterTests
     }
 
     [Fact]
-    public void APhotoNotYetDetected_IsNeverJudged()
+    public void APhotoWithoutStoredDetections_IsJudgedLikeAnyPhotoWithoutMarkers()
     {
         var photos = Enumerable.Range(1, 5).Select(i => Photo(i, 1000, false)).Append(Photo(6, 10, false)).ToList();
         photos[5].MarkersJson = null;
 
-        Assert.Empty(CaptureBlurFilter.Blurry(photos, CaptureBlurFilter.DefaultRatio));
+        Assert.Equal([6], CaptureBlurFilter.Blurry(photos, CaptureBlurFilter.DefaultRatio));
     }
 
     [Fact]

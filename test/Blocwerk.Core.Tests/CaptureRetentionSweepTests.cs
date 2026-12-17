@@ -108,7 +108,7 @@ public class CaptureRetentionSweepTests
         using var s = new CaptureScenario(h);
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        var draft = await s.Service.CreateDraftAsync(h.WallId);
+        var draft = await s.OpenDraftAsync();
         await s.Service.AddPhotoAsync(draft.CaptureId, "a.jpg", CaptureScenario.TinyJpeg(), CancellationToken.None);
         var stored = await PhotoPathAsync(h, draft.CaptureId);
         await using (var db = h.CreateContext())

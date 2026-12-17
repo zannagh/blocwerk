@@ -51,10 +51,10 @@ public class CaptureVideoUploadSlotsTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        var draft = (await s.Service.CreateDraftAsync(h.WallId)).CaptureId;
+        var draft = (await s.OpenDraftAsync()).CaptureId;
 
         var reading = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

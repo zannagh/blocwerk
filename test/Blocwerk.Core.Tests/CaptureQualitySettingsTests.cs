@@ -194,7 +194,7 @@ public class CaptureQualitySettingsTests
     {
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        return (await s.Service.CreateDraftAsync(h.WallId)).CaptureId;
+        return (await s.OpenDraftAsync()).CaptureId;
     }
 
     private sealed class FixedConverter(byte[] jpeg) : ICapturePhotoConverter

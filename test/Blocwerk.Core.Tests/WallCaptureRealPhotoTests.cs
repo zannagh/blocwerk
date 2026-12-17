@@ -24,16 +24,14 @@ public class WallCaptureRealPhotoTests
         using var s = new CaptureScenario(h, detector);
         await h.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(h).SetGlyphSettingsAsync(h.WallId, true, 125);
-        var draft = await s.Service.CreateDraftAsync(h.WallId);
-        var first = await s.Service.AddPhotoAsync(draft.CaptureId, "IMG_2783.jpg", ExifJpeg.Build(topLeft), CancellationToken.None);
-        var second = await s.Service.AddPhotoAsync(draft.CaptureId, "IMG_2772.jpg", ExifJpeg.Build(kickboard, focal35: 24), CancellationToken.None);
-        Assert.Equal([0, 5, 12], first.MarkerIds);
-        Assert.NotEmpty(second.MarkerIds);
+        var captureId = (await s.OpenDraftAsync()).CaptureId;
+        await s.Service.AddPhotoAsync(captureId, "IMG_2783.jpg", ExifJpeg.Build(topLeft), CancellationToken.None);
+        await s.Service.AddPhotoAsync(captureId, "IMG_2772.jpg", ExifJpeg.Build(kickboard, focal35: 24), CancellationToken.None);
 
-        var declarations = await s.Service.SuggestDeclarationsAsync(draft.CaptureId);
+        var declarations = await s.SuggestAsync(captureId);
         Assert.Contains(declarations.Segments, d => d.Index == 0);
-        Assert.Empty(await s.Service.StartAsync(draft.CaptureId, declarations, null));
-        await s.Processor.ProcessAsync(draft.CaptureId, CancellationToken.None);
+        await s.QueueAsync(captureId, declarations);
+        await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
         var request = JsonNode.Parse(Assert.Single(s.Client.JsonSubmissions).Json)!;
         var photo = request["photos"]![0]!;

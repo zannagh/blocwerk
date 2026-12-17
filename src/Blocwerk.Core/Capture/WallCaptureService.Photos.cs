@@ -48,11 +48,6 @@ public sealed partial class WallCaptureService
                 throw new UserFacingException($"{name ?? "This photo"} was already uploaded to this capture.");
             }
 
-            // The draft's layout decides which ids are real: the plan's, or the legacy 0..35.
-            var layout = await DraftLayoutAsync(db, capture);
-            var focalPx = CapturePlanLayoutCheck.FocalPx(exif.Focal35mm, width, height);
-            using var recognitionWall = RecognitionWallScope.Begin(capture.WallId);
-            var markers = await CaptureMarkerDetection.DetectOrNullAsync(markerDetection, clean, layout, focalPx, logger, ct);
             var photo = new WallCapturePhoto
             {
                 CaptureId = capture.Id,
@@ -71,11 +66,10 @@ public sealed partial class WallCaptureService
                 DeviceGravityZ = gravity?.Z,
                 Sharpness = CapturePhotoSharpness.Stored(
                     await Task.Run(() => CaptureFrameSharpness.Score(clean, PipelineOptions.PhotoSharpnessEdge), ct)),
-                MarkersJson = markers is null ? null : JsonSerializer.Serialize(markers),
             };
             db.WallCapturePhotos.Add(photo);
             await db.SaveChangesAsync(ct);
-            return ToResult(photo, Warnings(photo, markers, layout));
+            return ToResult(photo, Warnings(photo));
         }
     }
 
@@ -200,30 +194,7 @@ public sealed partial class WallCaptureService
         }
     }
 
-    private static List<string> Warnings(WallCapturePhoto photo, IReadOnlyList<CaptureMarker>? markers, WallMarkerLayout layout)
-    {
-        var warnings = new List<string>();
-        if (markers is not null && markers.All(m => m.Ignored is not null))
-        {
-            warnings.Add("No markers found — this photo will not be used.");
-        }
-
-        foreach (var ignored in markers?.Where(m => m.Ignored is not null) ?? [])
-        {
-            warnings.Add($"Ignored a detection of marker {ignored.Id}: {ignored.IgnoredDetail ?? ignored.Ignored}.");
-        }
-
-        foreach (var unplanned in markers?.Where(m => m.Ignored is null && layout.IsFromPlan && !layout.AllowedIds.Contains(m.Id)) ?? [])
-        {
-            warnings.Add($"Marker {unplanned.Id} is not in the marker plan; it is used when {CaptureUnplannedMarkers.MinPhotos} or more "
-                         + "photos show it and it lies on the wall's surfaces.");
-        }
-
-        if (photo.Focal35mm is null)
-        {
-            warnings.Add("No focal length in the photo's EXIF — upload the camera original.");
-        }
-
-        return warnings;
-    }
+    private static List<string> Warnings(WallCapturePhoto photo) => photo.Focal35mm is null
+        ? ["No focal length in the photo's EXIF — upload the camera original."]
+        : [];
 }

@@ -63,36 +63,14 @@ public interface IWallCaptureService
     Task SetScaleReferenceAsync(Guid captureId, CaptureScaleReference? reference);
 
     /// <summary>
-    /// Uses an uploaded marker plan JSON for this draft (null/empty removes it again). Refused with the
-    /// parse/validation errors when it is not a usable plan. When it differs from the wall's current plan
-    /// it is saved as the wall's next plan revision; the draft records the revision either way.
-    /// </summary>
-    Task<CapturePlanResult> AttachPlanAsync(Guid captureId, string? planJson);
-
-    /// <summary>
-    /// Runs the draft with a stored revision of the wall's plan (e.g. the photos were taken before the
-    /// markers of the current revision were mounted). Refused with a reason when the revision does not exist.
-    /// </summary>
-    Task<CapturePlanResult> UsePlanRevisionAsync(Guid captureId, int revision);
-
-    /// <summary>
-    /// Declarations for the segments seen in the draft's photos: from the marker plan when the draft has
-    /// one; else pre-filled from the wall's previous capture, else from segments bound to a marker index,
-    /// else defaults.
-    /// </summary>
-    Task<CaptureDeclarations> SuggestDeclarationsAsync(Guid captureId);
-
-    /// <summary>
     /// Submits the draft to the pipeline. Returns the problems that prevent it (empty = started).
     /// <paramref name="splatQuality"/> is the photo-real view's quality profile (used only when a splat worker is configured).
-    /// <paramref name="geometry"/> forces the marker or the feature path instead of the automatic choice.
+    /// The capture is always measured from photo features.
     /// </summary>
     Task<IReadOnlyList<string>> StartAsync(
         Guid captureId,
-        CaptureDeclarations declarations,
         string? notes,
-        SplatQuality splatQuality = SplatQuality.High,
-        CaptureGeometryOverride geometry = CaptureGeometryOverride.Auto);
+        SplatQuality splatQuality = SplatQuality.High);
 
     /// <summary>
     /// Retrains a finished capture's photo-real view at <paramref name="quality"/> from its stored photos

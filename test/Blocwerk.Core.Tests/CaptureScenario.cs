@@ -49,7 +49,7 @@ internal sealed class CaptureScenario : IDisposable
             : SplatClient;
         Service = new WallCaptureService(
             harness.DbContextFactory, harness.CurrentUser, Files, Queue, new FakeComputeJobClientFactory(Client, SplatWorker),
-            NullLogger<WallCaptureService>.Instance, kiosk, Detector, MarkerPlans, Video, Options, busyGate, photoConverter: photoConverter,
+            NullLogger<WallCaptureService>.Instance, kiosk, Video, Options, busyGate, photoConverter: photoConverter,
             textureQueue: TextureQueue, resolveQueue: ResolveQueue, settings: Settings, gpuJobs: Runners);
         Processor = new WallCaptureProcessor(
             harness.RootContextFactory, Settings, new FakeComputeJobClientFactory(Client, SplatWorker), Files, Push,
@@ -109,26 +109,25 @@ internal sealed class CaptureScenario : IDisposable
     {
         await Harness.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(Harness).SetGlyphSettingsAsync(Harness.WallId, wallMarkers, 125);
-        var draft = await Service.CreateDraftAsync(Harness.WallId);
+        var captureId = (await this.OpenDraftAsync()).CaptureId;
         for (var i = 0; i < photos; i++)
         {
-            await Service.AddPhotoAsync(draft.CaptureId, $"IMG_{i}.jpg", ExifJpeg.Build(TinyJpeg(seed: i)), CancellationToken.None);
+            await Service.AddPhotoAsync(captureId, $"IMG_{i}.jpg", ExifJpeg.Build(TinyJpeg(seed: i)), CancellationToken.None);
         }
 
         if (beforeStart is not null)
         {
-            await beforeStart(draft.CaptureId);
+            await beforeStart(captureId);
         }
 
-        var suggested = await Service.SuggestDeclarationsAsync(draft.CaptureId);
+        var segments = (await this.SuggestAsync(captureId)).Segments;
         var declarations = new CaptureDeclarations(
-            suggested.Segments.Select(s => leaveEmpty?.Contains(s.Index) == true
+            segments.Select(s => leaveEmpty?.Contains(s.Index) == true
                 ? s with { VerticalReference = false, DeclaredAngleDeg = null }
                 : s with { VerticalReference = s.Index != 0, DeclaredAngleDeg = s.Index == 0 ? 45 : 0 }).ToList(),
             CaptureDeclarationRules.ParseLevelPairs(levelPairs).Pairs);
-        var problems = await Service.StartAsync(draft.CaptureId, declarations, "first capture");
-        Assert.Empty(problems);
-        return draft.CaptureId;
+        await this.QueueAsync(captureId, declarations, "first capture");
+        return captureId;
     }
 
     public void Dispose()

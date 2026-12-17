@@ -17,7 +17,7 @@ public class CaptureVideoRetentionTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         var active = await s.StartCaptureAsync(beforeStart: async id =>
         {
             await using var video = FakeVideoFrameExtractor.Mp4Stream();

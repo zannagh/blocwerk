@@ -114,19 +114,21 @@ public sealed partial class WallCaptureProcessor(
 
         if (run.Capture.GeometryModelId is null)
         {
-            await DetectMarkersAsync(run, ct);
-            await MarkBlurryPhotosAsync(run, ct);
-            if (await DecideModeAsync(run, ct) == WallCaptureGeometryMode.Features)
+            // Captures start as Features. Markers is only what a capture queued before markers were retired still carries.
+            if (run.Capture.GeometryMode == WallCaptureGeometryMode.Markers)
             {
-                if (!await SfmAndImportOrParkAsync(run, client, ct))
-                {
-                    // Parked until a 3D runner reconstructs the photos; the queue wakes it.
-                    return;
-                }
+                await DetectMarkersAsync(run, ct);
             }
-            else
+
+            await MarkBlurryPhotosAsync(run, ct);
+            if (run.Capture.GeometryMode == WallCaptureGeometryMode.Markers)
             {
                 await SolveAndImportAsync(run, client, ct);
+            }
+            else if (!await SfmAndImportOrParkAsync(run, client, ct))
+            {
+                // Parked until a 3D runner reconstructs the photos; the queue wakes it.
+                return;
             }
         }
 

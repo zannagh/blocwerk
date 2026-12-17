@@ -97,33 +97,16 @@ public sealed record WallCaptureSummary(
         or WallCaptureStatus.Solving or WallCaptureStatus.Texturing or WallCaptureStatus.Splatting;
 }
 
-/// <summary>A draft capture with its photos (and the marker plan it runs with), so an open upload can be resumed.</summary>
+/// <summary>A draft capture with its photos, so an open upload can be resumed.</summary>
 public sealed record WallCaptureDraft(
     Guid CaptureId,
     string? Notes,
     IReadOnlyList<CapturePhotoResult> Photos,
-    CapturePlanInfo? Plan = null,
     CaptureVideoInfo? Video = null,
     CaptureScaleReference? ScaleReference = null);
 
 /// <summary>The draft's walk-along video (photo-real view only): as uploaded, before its frames are taken.</summary>
 public sealed record CaptureVideoInfo(string? FileName, long SizeBytes, double? DurationSeconds);
-
-/// <summary>The marker plan a draft runs with; absent for the legacy <c>segment*6+role</c> ids.</summary>
-/// <param name="Uploaded">True when the plan was uploaded with the photos, false when it is the wall's saved plan.</param>
-/// <param name="Segments">Planned surfaces.</param>
-/// <param name="Markers">Planned markers.</param>
-/// <param name="MaxMarkerId">Highest planned id (the limit for level pairs).</param>
-/// <param name="IdsBySegment">The planned ids per segment index, for the declarations table.</param>
-/// <param name="Revision">The wall plan revision it is (null when unknown).</param>
-public sealed record CapturePlanInfo(
-    bool Uploaded, int Segments, int Markers, int MaxMarkerId, IReadOnlyDictionary<int, IReadOnlyList<int>> IdsBySegment, int? Revision = null);
-
-/// <summary>The outcome of uploading (or removing) a draft's marker plan.</summary>
-/// <param name="Accepted">True when the draft now runs with it.</param>
-/// <param name="Errors">Why the plan was refused (parse or validation errors).</param>
-/// <param name="Notes">What happened, e.g. that it became the wall's plan.</param>
-public sealed record CapturePlanResult(bool Accepted, IReadOnlyList<string> Errors, IReadOnlyList<string> Notes);
 
 /// <summary>
 /// One texture of the wall's ACTIVE geometry model, for the 3D view: the facet it belongs to, the
