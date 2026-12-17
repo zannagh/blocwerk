@@ -13,8 +13,8 @@
  * only while the drag runs), so the browser does not scroll either (Chromium computes touch-action: none on the svg
  * dot, yet scrolled and cancelled the drag). A second finger cancels the drag and becomes the usual pinch. The click
  * that ends a drag is swallowed, only inside the drag's svg and only the next click: a mouse or pen drag always ends
- * in one; a finger drag only when it stayed within the browser's tap slop, so its window is short and the next tap
- * (on Done, say) goes through.
+ * in one. A finger drag ends in one only when it stayed within the browser's tap slop, so only such a drag that set a
+ * direction arms it, briefly; after a longer finger drag, or a jittery tap that set nothing, the next tap goes through.
  *
  * A mouse or pen over a hold that has a direction shows its arrow: the editor renders it hidden ([data-pull-for]) and
  * this marks the hovered one .is-hover.
@@ -33,6 +33,9 @@ window.wallPullDrag = (function () {
     /** How long the click that may end a drag is waited for: a mouse or pen drag ends in one, a finger drag rarely. */
     const SWALLOW_MS = 500;
     const SWALLOW_TOUCH_MS = 350;
+
+    /** About the browser's tap slop: a finger that never strayed further from its press may still end in a click. */
+    const TAP_SLOP_PX = 15;
     const editors = new Map();
     let drag = null;
     let hover = null;
@@ -164,7 +167,7 @@ window.wallPullDrag = (function () {
         drag = {
             pointerId: e.pointerId, id: dot.getAttribute('data-pull-dot'), target: dot, svg: svg, editor: editor,
             cx: cx, cy: cy, centre: toClient(svg, cx, cy), start: { x: e.clientX, y: e.clientY },
-            pointer: { x: e.clientX, y: e.clientY }, moved: false, frame: 0
+            pointer: { x: e.clientX, y: e.clientY }, moved: false, reach: 0, frame: 0
         };
         try {
             dot.setPointerCapture(e.pointerId);
@@ -178,7 +181,9 @@ window.wallPullDrag = (function () {
             return;
         }
 
-        if (!d.moved && Math.hypot(e.clientX - d.start.x, e.clientY - d.start.y) < START_PX) {
+        const travel = Math.hypot(e.clientX - d.start.x, e.clientY - d.start.y);
+        d.reach = Math.max(d.reach, travel);
+        if (!d.moved && travel < START_PX) {
             return;
         }
 
@@ -203,11 +208,14 @@ window.wallPullDrag = (function () {
             return;
         }
 
-        const wait = e.pointerType === 'touch' ? SWALLOW_TOUCH_MS : SWALLOW_MS;
-        swallow = { svg: d.svg, until: performance.now() + wait };
-
+        const touch = e.pointerType === 'touch';
         const pointer = { x: e.clientX, y: e.clientY };
-        if (!window.bwPullGeometry.pullFromDrag(d.centre, pointer)) {
+        const sets = !!window.bwPullGeometry.pullFromDrag(d.centre, pointer);
+        if (!touch || (sets && d.reach <= TAP_SLOP_PX)) {
+            swallow = { svg: d.svg, until: performance.now() + (touch ? SWALLOW_TOUCH_MS : SWALLOW_MS) };
+        }
+
+        if (!sets) {
             return;
         }
 

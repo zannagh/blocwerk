@@ -243,29 +243,48 @@ test('a short finger drag is not also a tap on the dragged hold', async ({ page,
     await page.locator('.batch-discard').click();
 });
 
-test('a finger swipe that starts off the dots is left to the browser to scroll', async ({ page, world, browserName }) => {
+test('a quick tap right after a long finger drag still chooses the tapped hold', async ({ page, world, browserName }) => {
+    test.skip(browserName !== 'chromium', 'real touch input needs the Chromium protocol');
+    await openEditor(page, world);
+    await pickPull(page);
+    const other = await centre(dot(page, 9));
+    const touch = await fingers(page);
+
+    // A long drag ends without a click, so nothing waits to swallow the tap that follows at once.
+    await touch.drag(await centre(dot(page, 7)), 0, -60);
+    await touch.tap(other);
+    await touch.detach();
+    await expect(chosenDot(page, 9)).toHaveCount(1);
+    await expect(page.locator('.batch-save')).toContainText('(1)');
+    await page.locator('.batch-discard').click();
+});
+
+test('a finger swipe that starts off the dots scrolls the page', async ({ page, world, browserName }) => {
     test.skip(browserName !== 'chromium', 'real touch input needs the Chromium protocol');
     await openEditor(page, world);
     await pickPull(page);
     const box = await page.locator('.editing .photo-viewport').boundingBox();
 
-    // Every touchmove as the page left it: cancelled or not, and whether the browser still let it be cancelled (it
-    // stops once it scrolls). The editor fits the window here, so there is nothing for the scroll to move.
-    await page.evaluate(() => {
+    // The editor fits the window, so its scroll container (.wall-page) gets room below it; and every touchmove is
+    // recorded as the page left it.
+    await page.locator('.editing .photo-viewport').evaluate(v => {
+        const spacer = document.createElement('div');
+        spacer.style.cssText = 'flex: 0 0 1500px; height: 1500px';
+        v.closest('.wall-page').appendChild(spacer);
         window.__moves = [];
-        window.addEventListener('touchmove', e => {
-            window.__moves.push({ prevented: e.defaultPrevented, cancelable: e.cancelable });
-        });
+        window.addEventListener('touchmove', e => window.__moves.push(e.defaultPrevented));
     });
+    const scrollTop = () => page.locator('.editing .photo-viewport').evaluate(v => v.closest('.wall-page').scrollTop);
+    const before = await scrollTop();
 
     // The photo's left edge, left of every hold, low on the screen: a swipe up from there.
     const from = { x: box.x + (box.width * 0.015), y: Math.min(box.y + box.height - 10, 880) };
     const touch = await fingers(page);
     await touch.drag(from, 0, -200, 10);
     await touch.detach();
+    await expect.poll(scrollTop).toBeGreaterThan(before);
     const moves = await page.evaluate(() => window.__moves);
     expect(moves.length).toBeGreaterThan(0);
-    expect(moves.filter(m => m.prevented)).toEqual([]);
-    expect(moves.some(m => !m.cancelable)).toBe(true);
+    expect(moves.filter(prevented => prevented)).toEqual([]);
     await expect(page.locator('.batch-save')).toHaveCount(0);
 });
