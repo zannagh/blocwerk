@@ -105,7 +105,7 @@ public class RecognitionQueueInstanceClaimTests
     }
 
     [Fact]
-    public async Task ARestartedProcess_WaitsForItsPredecessorsJob_ThenGetsItBack()
+    public async Task ARestartedProcess_WaitsForItsPredecessorsJob_EvenWithinAThirdOfTheLease_ThenGetsItBack()
     {
         using var h = new WallTestHarness();
         using var f = await RecognitionFixture.CreateAsync(h);
@@ -118,17 +118,58 @@ public class RecognitionQueueInstanceClaimTests
         await f.Queue.TryClaimAsync(old, CancellationToken.None);
         var restarted = InstanceProcesses.Process(row, "process-a2");
 
-        // The old process stopped calling and its job is not silent yet: nothing is claimed meanwhile, as with a single replica.
-        f.Clock.Advance(TimeSpan.FromSeconds(12));
+        // 5 s on, the old process is gone and its job is not silent yet: the newcomer takes nothing meanwhile, as with a single replica.
+        f.Clock.Advance(TimeSpan.FromSeconds(5));
+        claimants.Seen(restarted);
         var (waiting, reattachedEarly) = await f.Queue.ClaimOrReattachAsync(restarted, CancellationToken.None);
         Assert.Null(waiting);
         Assert.False(reattachedEarly);
 
-        f.Clock.Advance(TimeSpan.FromSeconds(4));
+        f.Clock.Advance(TimeSpan.FromSeconds(11));
+        claimants.Seen(restarted);
         var (job, reattached) = await f.Queue.ClaimOrReattachAsync(restarted, CancellationToken.None);
 
         Assert.True(reattached);
         Assert.Equal((queued.Id, "process-a2"), (job!.Id, job.ClaimToken));
+    }
+
+    [Fact]
+    public async Task ANewProcess_NextToALiveSibling_StaysFreeToClaimNewWork()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RecognitionFixture.CreateAsync(h);
+        var row = await InstanceProcesses.RunnerAsync(f);
+        var claimants = f.UseClaimants();
+        var (a, b) = (InstanceProcesses.Process(row, "process-a"), InstanceProcesses.Process(row, "process-b"));
+        await f.EnqueueAsync(RecognitionLane.Interactive);
+        var second = await f.EnqueueAsync(RecognitionLane.Interactive);
+        claimants.Seen(a);
+        await f.Queue.TryClaimAsync(a, CancellationToken.None);
+
+        // The newcomer arrives 5 s later; the sibling heartbeats after that, so its job is not a dead predecessor's.
+        f.Clock.Advance(TimeSpan.FromSeconds(5));
+        claimants.Seen(b);
+        f.Clock.Advance(TimeSpan.FromSeconds(1));
+        claimants.Seen(a);
+
+        Assert.Equal(second.Id, (await f.Queue.TryClaimAsync(b, CancellationToken.None))?.Id);
+    }
+
+    [Fact]
+    public async Task Claim_TakesARequeuedJobBeforeAFreshOneCreatedLater()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RecognitionFixture.CreateAsync(h);
+        var pod = await f.RunnerAsync("pod");
+        var retried = await f.EnqueueAsync(RecognitionLane.Interactive);
+        await f.Queue.TryClaimAsync(pod, CancellationToken.None);
+        var fresh = await f.EnqueueAsync(RecognitionLane.Interactive);
+        f.Clock.Advance(TimeSpan.FromSeconds(5));
+        await f.Queue.FailAsync(pod, retried.Id, new RunnerFailure("again", Retryable: true), CancellationToken.None);
+
+        // Requeued, its claim deadline is now later than the fresh job's.
+        Assert.True((await f.RowAsync(retried.Id)).LeaseExpiresAt > (await f.RowAsync(fresh.Id)).LeaseExpiresAt);
+        Assert.Equal(retried.Id, (await f.Queue.TryClaimAsync(pod, CancellationToken.None))?.Id);
     }
 
     [Fact]

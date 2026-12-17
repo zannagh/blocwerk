@@ -26,6 +26,7 @@ public sealed partial class QueuedHoldOutlineBatch
             return planned;
         }
 
+        // Follow-up: when several plans fit, the one covering the most live jobs should win; the first that covers them all does.
         var liveKeys = live.Select(j => j.CallerKey).ToHashSet(StringComparer.Ordinal);
         var plans = new List<IReadOnlyList<int[]>> { planned, new[] { Enumerable.Range(0, seeds.Count).ToArray() } };
         plans.AddRange(Enumerable.Range(2, caller.Options.OutlineMaxChunks - 1).Select(k => OutlineChunker.Split(seeds, size.Width, size.Height, k)));

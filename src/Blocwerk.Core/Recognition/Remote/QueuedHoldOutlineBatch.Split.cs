@@ -72,7 +72,11 @@ public sealed partial class QueuedHoldOutlineBatch
         jobs[chunk] = id;
         if (unserved.Value)
         {
-            _ = caller.CancelQueuedAsync(id, UnservedReason);
+            _ = caller.CancelQueuedAsync(id, UnservedReason).ContinueWith(
+                t => logger?.LogWarning(t.Exception, "Could not cancel the unserved outline job {JobId}", id),
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted,
+                TaskScheduler.Default);
         }
     }
 

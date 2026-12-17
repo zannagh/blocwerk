@@ -132,8 +132,10 @@ public sealed partial class RecognitionQueue(
     public async Task<List<RecognitionJob>> FindLiveByCallerKeyPrefixAsync(string callerKeyPrefix, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
-        var jobs = await db.RecognitionJobs.AsNoTracking().Where(j => j.CallerKey != null && j.CallerKey.StartsWith(callerKeyPrefix)).ToListAsync(ct);
-        return jobs.Where(j => !IsOver(j.Status)).ToList();
+        return await db.RecognitionJobs.AsNoTracking()
+            .Where(j => j.CallerKey != null && j.CallerKey.StartsWith(callerKeyPrefix)
+                        && (j.Status == GpuJobStatus.Queued || j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running))
+            .ToListAsync(ct);
     }
 
     /// <summary>The newest job the caller queued under <paramref name="callerKey"/> (a background job after a restart), or null.</summary>

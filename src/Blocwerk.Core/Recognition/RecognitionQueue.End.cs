@@ -92,7 +92,7 @@ public sealed partial class RecognitionQueue
         }
 
         await using var db = dbContextFactory.CreateDbContext();
-        var seconds = (int)(deadline - job.CreatedAt).TotalSeconds;
+        var seconds = (int)(job.Attempts == 0 ? deadline - job.CreatedAt : options.InteractiveClaimWait).TotalSeconds;
         return await FinishAsync(db, job, GpuJobStatus.Cancelled, $"no recognition runner took the job within {seconds} s", null, ct);
     }
 
