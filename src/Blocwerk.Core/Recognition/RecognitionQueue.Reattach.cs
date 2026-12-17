@@ -14,7 +14,8 @@ namespace Blocwerk.Core.Recognition;
 /// its lease runs out. Only a claim silent for half its lease (several missed heartbeats) is handed back, and the new
 /// process takes over the claim token, so an old process still alive is refused at its next call. The claim's run
 /// deadline stays as it was, so a runner in a crash loop still ends the claim in time. Several processes of the instance
-/// runner share one row: one that holds nothing may take over a silent job of the row, never a live sibling's.
+/// runner share one row: one that holds nothing may take over a silent job of the row, never a live sibling's (only its successor does, if the
+/// app knows the processes; any other waits for the lease to end).
 /// </summary>
 public sealed partial class RecognitionQueue
 {
@@ -32,7 +33,9 @@ public sealed partial class RecognitionQueue
             held = held.Where(j => j.ClaimToken == runner.ClaimToken);
         }
 
-        var job = (await held.ToListAsync(ct)).Where(j => IsSilent(j, now)).OrderBy(j => j.Lane).FirstOrDefault();
+        var job = (await held.ToListAsync(ct))
+            .Where(j => IsSilent(j, now) && (ownToken || claimants is null || claimants.MayTakeOver(runner.ClaimToken, j.ClaimToken)))
+            .OrderBy(j => j.Lane).FirstOrDefault();
         if (job?.LeaseExpiresAt is not { } lease)
         {
             return null;

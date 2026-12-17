@@ -29,7 +29,7 @@ public sealed partial class QueuedHoldOutlineBatch
         CancellationToken ct)
     {
         logger?.LogInformation(
-            "Outlining {Seeds} seeds as {Chunks} jobs for {Processes} recognition processes", seeds.Count, chunks.Count, claimants?.OutlineProcesses() ?? 0);
+            "Outlining {Seeds} seeds as {Chunks} jobs for {Processes} recognition processes", seeds.Count, chunks.Count, claimants?.OutlineProcesses(RecognitionParts.MemoryMb([photo], together: false)) ?? 0);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var jobs = new ConcurrentDictionary<int, Guid>();
         var unserved = new StrongBox<bool>();

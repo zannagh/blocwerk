@@ -63,7 +63,8 @@ public sealed partial class QueuedHoldOutlineBatch(
         }
 
         var (width, height) = size!.Value;
-        var chunks = Plan(seeds, width, height);
+        var memoryMb = RecognitionParts.MemoryMb([photo], together: false);
+        var chunks = Plan(seeds, width, height, memoryMb);
         if (lane == RecognitionLane.Background && callerKey is not null && caller.Queued)
         {
             chunks = await ResumePlanAsync(callerKey, photo, (width, height), seeds, options, chunks, ct);
@@ -111,10 +112,10 @@ public sealed partial class QueuedHoldOutlineBatch(
     };
 
     /// <summary>The seed indices per job: one chunk (today's single job) unless several worker processes can share the batch.</summary>
-    private IReadOnlyList<int[]> Plan(IReadOnlyList<HoldSeed> seeds, int width, int height)
+    private IReadOnlyList<int[]> Plan(IReadOnlyList<HoldSeed> seeds, int width, int height, int? memoryMb)
     {
         var o = caller.Options;
-        var parts = Math.Min(Math.Min(claimants?.OutlineProcesses() ?? 0, o.OutlineMaxChunks), seeds.Count / o.OutlineMinChunkSeeds);
+        var parts = Math.Min(Math.Min(claimants?.OutlineProcesses(memoryMb) ?? 0, o.OutlineMaxChunks), seeds.Count / o.OutlineMinChunkSeeds);
         return parts <= 1 ? [Enumerable.Range(0, seeds.Count).ToArray()] : OutlineChunker.Split(seeds, width, height, parts);
     }
 
