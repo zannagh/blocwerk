@@ -6,6 +6,7 @@ using Blocwerk.Core.Detection.Outlines;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Recognition;
 using Blocwerk.Core.Recognition.Remote;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests;
@@ -127,6 +128,30 @@ public sealed class QueuedHoldOutlineBatchSplitTests
         Assert.Equal(60, inApp.Count);
         Assert.Equal(1, s.InApp.MaxConcurrent);
         Assert.Equivalent(await Unsplit(seeds), merged, strict: true);
+    }
+
+    [Fact]
+    public async Task Fallback_OneChunkServed_TheSplitsOwnAppRunMarksOnlyTheUnservedJobDoneInTheApp()
+    {
+        using var s = await OutlineSplitSetup.CreateAsync(RecognitionMode.QueueWithFallback, processes: 2);
+        using var wall = RecognitionWallScope.Begin(s.Harness.WallId);
+        using var photo = RecognitionPhotoScope.Begin("abc");
+
+        var call = s.Batch.OutlineAsync(Photo, Seeds(120), HoldOutlineBatchOptions.Jointly);
+        await FakeRecognitionClaimant.QueuedAsync(s.Fixture, 2);
+        var served = await s.Pods[0].ClaimAsync();
+        await s.ServeAsync(served, s.Pods[0]);
+        s.Fixture.Clock.Advance(TimeSpan.FromMinutes(5));
+        await call;
+
+        // The split's own in-app run (60 leftover seeds) did the marking: the batch did not return null to the outer fallback.
+        Assert.Equal(60, Assert.Single(s.InApp.Calls).Count);
+        await using var db = s.Harness.CreateContext();
+        var unserved = await db.RecognitionJobs.SingleAsync(j => j.Id != served.Id);
+        Assert.Equal((GpuJobStatus.Cancelled, RecognitionQueue.DoneInAppStage), (unserved.Status, unserved.Stage));
+        var done = await s.Fixture.RowAsync(served.Id);
+        Assert.Equal(GpuJobStatus.Succeeded, done.Status);
+        Assert.NotEqual(RecognitionQueue.DoneInAppStage, done.Stage);
     }
 
     [Fact]
