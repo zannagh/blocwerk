@@ -15,6 +15,8 @@ namespace Blocwerk.Core.Recognition;
 /// interactive before background, oldest first. A job this runner already failed (<see cref="GpuJobFailedRunners"/>) is
 /// left to another online runner that could take it; with none, it tries again (the attempt budget still ends it). A
 /// runner holds at most one recognition claim at a time; after a restart it gets that one back (<see cref="ReattachAsync"/>).
+/// The instance runner is the exception: its processes share one row, so it holds one claim per claim token (per process),
+/// which is what lets several recognition replicas outline one photo together.
 /// </summary>
 public sealed partial class RecognitionQueue
 {
@@ -46,10 +48,22 @@ public sealed partial class RecognitionQueue
             }
 
             current.ClaimToken = runner.ClaimToken;
-            if (await HoldsClaimAsync(db, runner.Id, ct))
+            var perToken = PerToken(current);
+            if (await HoldsClaimAsync(db, runner.Id, perToken ? runner.ClaimToken : null, ct))
             {
-                var held = await ReattachAsync(db, current, ct);
+                var held = await ReattachAsync(db, current, perToken, ct);
                 return (held, held is not null);
+            }
+
+            // A process of the instance runner holding nothing may take over a silent sibling's (or its own old process's) job.
+            if (perToken && await ReattachAsync(db, current, false, ct) is { } silent)
+            {
+                return (silent, true);
+            }
+
+            if (perToken && await PredecessorMayBeAliveAsync(db, runner, ct))
+            {
+                return (null, false);
             }
 
             var kinds = RecognitionKinds.All.Where(k => RunnerCapabilities.Has(current.Capabilities, k)).ToList();
@@ -66,15 +80,41 @@ public sealed partial class RecognitionQueue
     public async Task<bool> HoldsClaimAsync(Guid runnerId, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
-        return await HoldsClaimAsync(db, runnerId, ct);
+        return await HoldsClaimAsync(db, runnerId, null, ct);
     }
 
     /// <summary>Whether a runner with these reported facts could take <paramref name="job"/> (kind and memory).</summary>
     internal static bool Able(RecognitionJob job, string? capabilities, int? memoryBudgetMb) =>
         RunnerCapabilities.Has(capabilities, job.Kind) && (job.RequiredMemoryMb ?? 0) <= (memoryBudgetMb ?? 0);
 
-    private static Task<bool> HoldsClaimAsync(BlocwerkDbContext db, Guid runnerId, CancellationToken ct) =>
-        db.RecognitionJobs.AnyAsync(j => j.ClaimedByRunnerId == runnerId && (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running), ct);
+    /// <summary>
+    /// Whether this process must wait: the row holds a job that is not silent yet whose holder has not called since this process
+    /// first did. That holder probably is its predecessor, so the process waits for the job to go silent and re-attaches to it, as
+    /// a single replica always did, instead of taking a new job. A live sibling keeps calling (a claim or a heartbeat), so it
+    /// never holds anyone back.
+    /// </summary>
+    private async Task<bool> PredecessorMayBeAliveAsync(BlocwerkDbContext db, GpuRunner runner, CancellationToken ct)
+    {
+        if (claimants?.FirstCall(runner.ClaimToken) is not { } first)
+        {
+            return false;
+        }
+
+        var now = Now;
+        var held = await db.RecognitionJobs.AsNoTracking().Where(
+            j => j.ClaimedByRunnerId == runner.Id && (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running)).ToListAsync(ct);
+        return held.Any(j => !IsSilent(j, now) && claimants.Knows(j.ClaimToken) && !claimants.CalledSince(j.ClaimToken, first));
+    }
+
+    /// <summary>Whether the runner's claims are counted per claim token (per process): the instance runner, when the process sends a token.</summary>
+    private static bool PerToken(GpuRunner runner) => runner.Scope == RunnerScope.Instance && runner.ClaimToken is not null;
+
+    /// <summary>Whether the runner holds a job; with <paramref name="claimToken"/>, whether that process does.</summary>
+    private static Task<bool> HoldsClaimAsync(BlocwerkDbContext db, Guid runnerId, string? claimToken, CancellationToken ct) =>
+        db.RecognitionJobs.AnyAsync(
+            j => j.ClaimedByRunnerId == runnerId && (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running)
+                 && (claimToken == null || j.ClaimToken == claimToken),
+            ct);
 
     /// <summary>Picks for <paramref name="runner"/>: the instance runner serves every wall, any other runner its own and approved ones.</summary>
     private async Task<RecognitionJob?> PickAsync(BlocwerkDbContext db, GpuRunner runner, List<string> kinds, CancellationToken ct)

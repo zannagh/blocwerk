@@ -11,7 +11,8 @@ namespace Blocwerk.Core.Recognition;
 /// Deadlines and budgets of the recognition queue, from <c>Blocwerk:Recognition:*</c> or <c>RECOGNITION__*</c>
 /// (<c>RECOGNITION__MODE</c>, <c>RECOGNITION__INSTANCEKEY</c>, <c>RECOGNITION__INSTANCEKEYFILE</c>,
 /// <c>RECOGNITION__INSTANCEKEYFILEOWNER</c>, <c>RECOGNITION__MODELSDIR</c>,
-/// <c>RECOGNITION__INTERACTIVECLAIMSECONDS</c>, <c>RECOGNITION__INPUTRETENTIONHOURS</c>, <c>RECOGNITION__MAXINPUTMB</c>).
+/// <c>RECOGNITION__INTERACTIVECLAIMSECONDS</c>, <c>RECOGNITION__INPUTRETENTIONHOURS</c>, <c>RECOGNITION__MAXINPUTMB</c>,
+/// <c>RECOGNITION__OUTLINEMAXCHUNKS</c>, <c>RECOGNITION__OUTLINEMINCHUNKSEEDS</c>).
 /// The lane values are the protocol's (runner protocol 1.2, §1.4 "Lanes and leases").
 /// </summary>
 public sealed class RecognitionQueueOptions
@@ -63,6 +64,15 @@ public sealed class RecognitionQueueOptions
     /// it in the app, <c>queue</c> fails it as "recognition worker not running" instead of waiting forever.
     /// </summary>
     public TimeSpan BackgroundClaimWait { get; init; } = TimeSpan.FromMinutes(30);
+
+    /// <summary>
+    /// The most jobs one outline batch is split into, one per recognition worker process (<c>RECOGNITION__OUTLINEMAXCHUNKS</c>,
+    /// 1 to 8, below the runner API's per-row call limit); 1 outlines every batch as one job.
+    /// </summary>
+    public int OutlineMaxChunks { get; init; } = 4;
+
+    /// <summary>The fewest seeds a chunk of a split outline batch gets (<c>RECOGNITION__OUTLINEMINCHUNKSEEDS</c>); smaller batches stay one job.</summary>
+    public int OutlineMinChunkSeeds { get; init; } = 40;
 
     /// <summary>The lease of an interactive claim (heartbeat every 5 s).</summary>
     public TimeSpan InteractiveLease { get; init; } = TimeSpan.FromSeconds(30);
@@ -164,6 +174,8 @@ public sealed class RecognitionQueueOptions
             InteractiveClaimWait = Int(configuration, "InteractiveClaimSeconds", 1, 3600) is { } s ? TimeSpan.FromSeconds(s) : d.InteractiveClaimWait,
             InputRetention = Int(configuration, "InputRetentionHours", 1, 24 * 30) is { } h ? TimeSpan.FromHours(h) : d.InputRetention,
             MaxInputBytes = Int(configuration, "MaxInputMb", 1, 16 * 1024) is { } mb ? mb * 1024L * 1024 : d.MaxInputBytes,
+            OutlineMaxChunks = Int(configuration, "OutlineMaxChunks", 1, 8) ?? d.OutlineMaxChunks,
+            OutlineMinChunkSeeds = Int(configuration, "OutlineMinChunkSeeds", 1, 2000) ?? d.OutlineMinChunkSeeds,
         };
     }
 

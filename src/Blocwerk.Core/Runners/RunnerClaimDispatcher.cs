@@ -12,13 +12,16 @@ namespace Blocwerk.Core.Runners;
 /// restart), then a recognition job (only for a runner that advertises a recognition kind), then a GPU job (for an owned
 /// runner and the deployment runner). The instance runner never gets a GPU job, nor does any runner with <see cref="GpuRunnerMode.Off"/>. A runner holds at most one job of
 /// either queue at a time: while it holds one in either, it claims nothing new in the other, and its claims are serialized
-/// per runner so two processes on one key cannot each take a job from a different queue.
+/// per runner so two processes on one key cannot each take a job from a different queue. The instance runner's processes
+/// (claim tokens) are the exception in the recognition queue: each holds one job (see <see cref="RecognitionQueue"/>), and every
+/// claim call tells <see cref="RecognitionClaimants"/> which processes are there.
 /// </summary>
 /// <remarks>
 /// TODO: the per-runner gate is per process. Replicas of the web app sharing the database could still hand one key a job
 /// from each queue at the same moment; one claim per runner across replicas needs a database-side guard.
 /// </remarks>
-public sealed class RunnerClaimDispatcher(GpuJobQueue gpuQueue, RecognitionQueue recognitionQueue, GpuJobSignal signal)
+public sealed class RunnerClaimDispatcher(
+    GpuJobQueue gpuQueue, RecognitionQueue recognitionQueue, GpuJobSignal signal, RecognitionClaimants? claimants = null)
 {
     private static readonly TimeSpan RecheckInterval = TimeSpan.FromSeconds(3);
 
@@ -54,6 +57,7 @@ public sealed class RunnerClaimDispatcher(GpuJobQueue gpuQueue, RecognitionQueue
     /// <summary>One attempt over both queues, serialized per runner.</summary>
     public async Task<RunnerClaim?> ClaimOnceAsync(GpuRunner runner, RunnerClaimRequest? request, CancellationToken ct)
     {
+        claimants?.Seen(runner);
         var gate = runnerGates.GetOrAdd(runner.Id, _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync(ct);
         try

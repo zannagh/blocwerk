@@ -33,7 +33,7 @@ public static class RecognitionModeServices
         Decorate<IHoldPresenceProbe>(services, (sp, inner) => new QueuedHoldPresenceProbe(inner, sp.GetRequiredService<RecognitionCaller>(), sp.GetService<IImageRecognitionGate>()));
         Decorate<IHoldOverlapMatcher>(services, (sp, inner) => new QueuedHoldOverlapMatcher(inner, sp.GetRequiredService<RecognitionCaller>(), sp.GetService<IImageRecognitionGate>()));
         Decorate<IHoldOutlineBatch>(services, (sp, inner) => new QueuedHoldOutlineBatch(
-            inner, sp.GetRequiredService<RecognitionCaller>(), sp.GetRequiredService<ILogger<QueuedHoldOutlineBatch>>()));
+            inner, sp.GetRequiredService<RecognitionCaller>(), sp.GetRequiredService<ILogger<QueuedHoldOutlineBatch>>(), sp.GetService<RecognitionClaimants>()));
         Decorate<IPhotoTextureMatcher>(services, (sp, inner) => new QueuedPhotoTextureMatcher(inner, sp.GetRequiredService<RecognitionCaller>()));
         return builder;
     }

@@ -94,13 +94,15 @@ public static partial class RunnerApiEndpoints
 
     private static async Task<IResult> ProgressAsync(
         Guid jobId, HttpContext http, [FromBody] RunnerProgress report, [FromServices] GpuJobQueue queue, [FromServices] RecognitionQueue recognition,
-        [FromServices] ILogger<GpuJobQueue> logger)
+        [FromServices] ILogger<GpuJobQueue> logger, [FromServices] RecognitionClaimants? claimants = null)
     {
         var (runner, refused) = await RunnerAsync(http, queue, logger);
         if (runner is null)
         {
             return refused;
         }
+
+        claimants?.Seen(runner);
 
         var recognitionJob = await recognition.FindAsync(jobId, http.RequestAborted);
         if (recognitionJob is null && GpuJobsOff(queue))

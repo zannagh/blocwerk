@@ -15,9 +15,11 @@ namespace Blocwerk.Core.Recognition.Remote;
 /// Hold outlines as one <c>outline-holds</c> job per call: geometry only, the caller keeps planning and writes. The job is
 /// awaited without a gate slot; only the in-app run <see cref="RecognitionCaller"/> falls back to (<paramref name="inProcess"/>,
 /// a <c>SessionHoldOutlineBatch</c>) takes one. The photo's size comes from its header: the outliner, like the detector,
-/// ignores the EXIF orientation.
+/// ignores the EXIF orientation. With several recognition worker processes (<paramref name="claimants"/>) a big batch is cut into
+/// one job per process (<see cref="OutlineChunker"/>) and merged back in seed order; with one process it is one job as before.
 /// </summary>
-public sealed class QueuedHoldOutlineBatch(IHoldOutlineBatch inProcess, RecognitionCaller caller, ILogger<QueuedHoldOutlineBatch>? logger = null)
+public sealed partial class QueuedHoldOutlineBatch(
+    IHoldOutlineBatch inProcess, RecognitionCaller caller, ILogger<QueuedHoldOutlineBatch>? logger = null, RecognitionClaimants? claimants = null)
     : IHoldOutlineBatch
 {
     /// <summary>The most seeds one job carries (contracts <c>outline-request</c>); a larger call runs in the app.</summary>
@@ -60,12 +62,33 @@ public sealed class QueuedHoldOutlineBatch(IHoldOutlineBatch inProcess, Recognit
             return null;
         }
 
-        var request = new
+        var (width, height) = size!.Value;
+        var memoryMb = RecognitionParts.MemoryMb([photo], together: false);
+        var chunks = Plan(seeds, width, height, memoryMb);
+        if (lane == RecognitionLane.Background && callerKey is not null && caller.Queued)
         {
-            version = 1,
-            seeds = seeds.Select((s, i) => new { id = i, x = s.X, y = s.Y, radius = s.Radius, boxWidth = s.BoxWidth, boxHeight = s.BoxHeight }),
-            options = new { joint = options.Joint },
-        };
+            chunks = await ResumePlanAsync(callerKey, photo, (width, height), seeds, options, chunks, ct);
+        }
+
+        return chunks.Count <= 1
+            ? await RunChunkAsync(lane, callerKey, photo, width, height, seeds, options, null, null, ct)
+            : await RunSplitAsync(lane, callerKey, photo, (width, height), seeds, options, chunks, ct);
+    }
+
+    /// <summary>One <c>outline-holds</c> job for <paramref name="seeds"/> (ids 0..n-1), answered by a runner; null when the app runs it.</summary>
+    private async Task<HoldOutlineBatchResult?> RunChunkAsync(
+        RecognitionLane lane,
+        string? callerKey,
+        byte[] photo,
+        int width,
+        int height,
+        IReadOnlyList<HoldSeed> seeds,
+        HoldOutlineBatchOptions options,
+        TimeSpan? claimWait,
+        Action<Guid>? onQueued,
+        CancellationToken ct)
+    {
+        var request = RequestOf(seeds, options);
         var parts = new[] { RecognitionParts.Request(request), RecognitionParts.Image("photo", "photo.jpg", photo) };
         var key = callerKey is null ? null : $"{callerKey}:{Hash(photo, request)}";
         return await caller.RunAsync(
@@ -74,9 +97,26 @@ public sealed class QueuedHoldOutlineBatch(IHoldOutlineBatch inProcess, Recognit
             key,
             parts,
             RecognitionParts.MemoryMb([photo], together: false),
-            r => RecognitionResults.Outlines(r, size!.Value.Width, size.Value.Height, seeds),
+            r => RecognitionResults.Outlines(r, width, height, seeds),
             ct,
-            seeds.Count);
+            seeds.Count,
+            claimWait: claimWait,
+            onQueued: onQueued);
+    }
+
+    private static object RequestOf(IReadOnlyList<HoldSeed> seeds, HoldOutlineBatchOptions options) => new
+    {
+        version = 1,
+        seeds = seeds.Select((s, i) => new { id = i, x = s.X, y = s.Y, radius = s.Radius, boxWidth = s.BoxWidth, boxHeight = s.BoxHeight }),
+        options = new { joint = options.Joint },
+    };
+
+    /// <summary>The seed indices per job: one chunk (today's single job) unless several worker processes can share the batch.</summary>
+    private IReadOnlyList<int[]> Plan(IReadOnlyList<HoldSeed> seeds, int width, int height, int? memoryMb)
+    {
+        var o = caller.Options;
+        var parts = Math.Min(Math.Min(claimants?.OutlineProcesses(memoryMb) ?? 0, o.OutlineMaxChunks), seeds.Count / o.OutlineMinChunkSeeds);
+        return parts <= 1 ? [Enumerable.Range(0, seeds.Count).ToArray()] : OutlineChunker.Split(seeds, width, height, parts);
     }
 
     private static string Hash(byte[] photo, object request)

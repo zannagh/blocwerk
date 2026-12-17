@@ -31,7 +31,8 @@ public sealed partial class RecognitionQueue(
     GpuJobSignal signal,
     RecognitionWaiters waiters,
     ILogger<RecognitionQueue> logger,
-    TimeProvider? clock = null)
+    TimeProvider? clock = null,
+    RecognitionClaimants? claimants = null)
 {
     /// <summary>The envelope's <c>service</c> for the recognition kinds.</summary>
     public const string Service = "recognition";
@@ -65,7 +66,7 @@ public sealed partial class RecognitionQueue(
             Kind = request.Kind, Lane = request.Lane, WallId = request.WallId, InputPath = stored, InputBytes = bytes, InputSha256 = sha,
             RequiredMemoryMb = request.RequiredMemoryMb, LeaseSeconds = (int)options.LeaseOf(request.Lane).TotalSeconds,
             RunSeconds = (int)options.RunOf(request.Kind, request.Lane, request.Parts.Count(p => p.Name == "photos"), request.Seeds, request.RequiredMemoryMb).TotalSeconds,
-            LeaseExpiresAt = ClaimDeadline(request.Lane, now), CreatedAt = now, Stage = WaitingStage,
+            LeaseExpiresAt = ClaimDeadline(request.Lane, now, request.ClaimWait), CreatedAt = now, Stage = WaitingStage,
             CallerKey = GpuJobQueue.Clip(request.CallerKey ?? RecognitionPhotoScope.CallerKey, 200),
         };
         try
@@ -127,6 +128,16 @@ public sealed partial class RecognitionQueue(
     public async Task<bool> InstanceRunnerAliveAsync(CancellationToken ct) =>
         await InstanceRunnerSeenAtAsync(ct) is { } seen && Now - seen <= options.InstanceStaleAfter;
 
+    /// <summary>The jobs under <paramref name="callerKeyPrefix"/> (e.g. the chunks of a split background batch) that have not ended.</summary>
+    public async Task<List<RecognitionJob>> FindLiveByCallerKeyPrefixAsync(string callerKeyPrefix, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        return await db.RecognitionJobs.AsNoTracking()
+            .Where(j => j.CallerKey != null && j.CallerKey.StartsWith(callerKeyPrefix)
+                        && (j.Status == GpuJobStatus.Queued || j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running))
+            .ToListAsync(ct);
+    }
+
     /// <summary>The newest job the caller queued under <paramref name="callerKey"/> (a background job after a restart), or null.</summary>
     public async Task<RecognitionJob?> FindByCallerKeyAsync(string callerKey, CancellationToken ct)
     {
@@ -181,8 +192,8 @@ public sealed partial class RecognitionQueue(
     internal static bool IsOver(GpuJobStatus status) =>
         status is GpuJobStatus.Succeeded or GpuJobStatus.Failed or GpuJobStatus.Cancelled;
 
-    private DateTimeOffset? ClaimDeadline(RecognitionLane lane, DateTimeOffset now) =>
-        lane == RecognitionLane.Interactive ? now + options.InteractiveClaimWait : null;
+    private DateTimeOffset? ClaimDeadline(RecognitionLane lane, DateTimeOffset now, TimeSpan? claimWait = null) =>
+        lane == RecognitionLane.Interactive ? now + (claimWait ?? options.InteractiveClaimWait) : null;
 
     private async Task WakeOrPollAsync(Task ended, CancellationToken ct)
     {
