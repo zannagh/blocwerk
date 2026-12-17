@@ -161,6 +161,42 @@ public class MarkerlessCaptureTests
     }
 
     [Fact]
+    public async Task ACaptureQueuedInMarkerMode_WithFewerThanTwoMarkerPhotos_RunsAsFeatures()
+    {
+        using var h = new WallTestHarness();
+        using var s = MarkerlessFixture.Scenario(h, new SwitchableMarkerDetector { Ids = [] });
+        s.Client.GeometryJson = MarkerlessFixture.FeatureDoc(anchored: false);
+        var captureId = await s.StartCaptureAsync(wallMarkers: false);
+        await using (var before = h.CreateContext())
+        {
+            Assert.Equal(WallCaptureGeometryMode.Markers, (await before.WallCaptures.SingleAsync()).GeometryMode);
+        }
+
+        await s.Processor.ProcessAsync(captureId, CancellationToken.None);
+
+        await using var db = h.CreateContext();
+        var capture = await db.WallCaptures.SingleAsync();
+        Assert.Equal((WallCaptureStatus.Succeeded, WallCaptureGeometryMode.Features), (capture.Status, capture.GeometryMode));
+        Assert.NotNull(capture.SfmJobId);
+        Assert.Empty(s.Client.JsonSubmissions);
+    }
+
+    [Fact]
+    public async Task ACaptureQueuedInMarkerMode_WithFewerThanTwoMarkerPhotos_KeepsTheMarkerSolve_WhenFeaturesAreUnavailable()
+    {
+        using var h = new WallTestHarness();
+        using var s = MarkerlessFixture.Scenario(h, new SwitchableMarkerDetector { Ids = [] }, sfm: false);
+        var captureId = await s.StartCaptureAsync(wallMarkers: false);
+
+        await s.Processor.ProcessAsync(captureId, CancellationToken.None);
+
+        await using var db = h.CreateContext();
+        var capture = await db.WallCaptures.SingleAsync();
+        Assert.Equal((WallCaptureStatus.Failed, WallCaptureGeometryMode.Markers), (capture.Status, capture.GeometryMode));
+        Assert.StartsWith("Only 0 photo(s) show a marker", capture.Error);
+    }
+
+    [Fact]
     public async Task WithoutARunner_TheCaptureEndsQuietlyWithoutThePhotoRealView()
     {
         using var h = new WallTestHarness();

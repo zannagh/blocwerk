@@ -121,6 +121,7 @@ public sealed partial class WallCaptureProcessor(
             }
 
             await MarkBlurryPhotosAsync(run, ct);
+            await FallBackToFeaturesAsync(run, ct);
             if (run.Capture.GeometryMode == WallCaptureGeometryMode.Markers)
             {
                 await SolveAndImportAsync(run, client, ct);

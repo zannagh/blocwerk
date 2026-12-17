@@ -34,7 +34,7 @@ internal static partial class ApiDocsData
         "{\n  \"notes\": \"after the reset\",\n  \"quality\": \"High\"\n}";
 
     private const string CaptureStartNote =
-        "Every field is optional (quality defaults to High). Marker fields (segments, levelPairs, geometryMode) from older clients are accepted and ignored. 202 when queued; 422 with {\"problems\": [...]} otherwise.";
+        "Every field is optional (quality defaults to High). Marker fields (segments, levelPairs, and geometryMode as a string) from older clients are accepted and ignored. 202 when queued; 422 with {\"problems\": [...]} otherwise.";
 
     private const string CaptureStatusJson =
         "{\n  \"id\": \"<guid>\",\n  \"status\": 5,\n  \"progress\": 1,\n  \"stage\": \"Done\",\n  \"error\": null,"

@@ -16,7 +16,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="LevelPairs">Ignored; accepted from older clients that declared level marker pairs.</param>
 /// <param name="Notes">Free text for the capture history.</param>
 /// <param name="Quality">The photo-real view's quality profile: Draft, High or Max.</param>
-/// <param name="GeometryMode">Ignored; accepted from older clients that forced auto, markers or features.</param>
+/// <param name="GeometryMode">Ignored; accepted from older clients that forced auto, markers or features. String values only (a number is refused with 400).</param>
 public sealed record CaptureStartRequest(
     IReadOnlyList<CaptureSegmentDeclaration>? Segments = null,
     IReadOnlyList<int[]>? LevelPairs = null,

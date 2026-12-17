@@ -326,7 +326,7 @@
         "description": "Starts a capture draft. Everything is optional: SplatQuality CaptureStartRequest.Quality defaults to High (used only when a photo-real\nworker is configured). Captures are always measured from the photos' features.",
         "properties": {
           "geometryMode": {
-            "description": "Ignored; accepted from older clients that forced auto, markers or features.",
+            "description": "Ignored; accepted from older clients that forced auto, markers or features. String values only (a number is refused with 400).",
             "type": [
               "null",
               "string"

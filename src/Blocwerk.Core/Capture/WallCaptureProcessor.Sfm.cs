@@ -27,6 +27,32 @@ public sealed partial class WallCaptureProcessor
     private const string ReconstructLabel = "Reconstructing the wall from the photos";
     private const long MaxSparseBytes = 512L * 1024 * 1024;
 
+    /// <summary>
+    /// A capture queued in Markers mode before markers were retired, whose marker solve was not submitted yet and which
+    /// shows markers in fewer than two photos, runs as Features when this server can (else it keeps its mode and the
+    /// marker solve refuses).
+    /// </summary>
+    private async Task FallBackToFeaturesAsync(CaptureRun run, CancellationToken ct)
+    {
+        var capture = run.Capture;
+        if (capture.GeometryMode != WallCaptureGeometryMode.Markers || capture.SolveJobId is not null)
+        {
+            return;
+        }
+
+        var photos = await LoadPhotosAsync(capture.Id, ct);
+        var withMarkers = photos.Count(p => CaptureComputeDocuments.UsableMarkers(run.Layout, p.MarkersJson).Count > 0);
+        if (withMarkers >= 2 || !await MarkerlessCaptureSupport.IsAvailableAsync(computeClients, ct))
+        {
+            return;
+        }
+
+        logger.LogInformation(
+            "Capture {CaptureId}: {WithMarkers} photo(s) with markers; measuring the wall from photo features", capture.Id, withMarkers);
+        capture.GeometryMode = WallCaptureGeometryMode.Features;
+        await UpdateAsync(capture.Id, c => c.GeometryMode = WallCaptureGeometryMode.Features, ct);
+    }
+
     private async Task SfmAndImportAsync(CaptureRun run, IComputeJobClient geometry, CancellationToken ct)
     {
         var capture = run.Capture;
