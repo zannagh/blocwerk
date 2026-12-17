@@ -7,10 +7,18 @@
 {
     <div class="panel-link-callout update-ready-banner" role="status">
         <div class="panel-link-callout-text">
-            <strong>An update is ready for review</strong>
-            <span class="hint">Check the new photos and holds, then apply. The wall stays as it is until you do.</span>
+            @if (FirstUpdate)
+            {
+                <strong>Your wall is ready</strong>
+                <span class="hint">Check the holds we found, then apply to open the wall to climbers.</span>
+            }
+            else
+            {
+                <strong>An update is ready for review</strong>
+                <span class="hint">Check the new photos and holds, then apply. The wall stays as it is until you do.</span>
+            }
         </div>
-        <a class="btn-primary" href="/walls/@WallId/update">Review the update</a>
+        <a class="btn-primary" href="/walls/@WallId/update">@(FirstUpdate ? "Check the holds" : "Review the update")</a>
     </div>
 }
 
@@ -20,6 +28,10 @@
 
     [Parameter]
     public Guid WallId { get; set; }
+
+    /// <summary>The wall has no applied update yet (its first setup).</summary>
+    [Parameter]
+    public bool FirstUpdate { get; set; }
 
     [Inject]
     private IWallRefreshService Refreshes { get; set; } = default!;
