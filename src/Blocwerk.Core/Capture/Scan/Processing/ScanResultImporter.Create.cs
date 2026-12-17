@@ -87,10 +87,20 @@ public sealed partial class ScanResultImporter
         await db.SaveChangesAsync(CancellationToken.None);
         logger.LogInformation("Scan {ScanId}: job {JobId} proposed the wall's first 3D model", capture.Id, job.Id);
 
-        // Best-effort and after the save (the push service never throws). Once per proposal: a re-import of a scan already waiting for its confirm does not tell the admins again.
-        if (push is not null && !alreadyProposed)
+        // Best-effort and after the save (the push service never throws). Once per proposal: a re-import of a scan already waiting
+        // for its confirm, or one retried after a failed or cancelled import, does not tell the admins again.
+        if (push is not null && !alreadyProposed && !jobFiles.ProposalNotified(capture.Id, job.Id))
         {
             await push.NotifyWallModelProposedAsync(job.WallId);
+            try
+            {
+                jobFiles.RecordProposalNotified(capture.Id, job.Id);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // The scan is proposed and saved: a marker that cannot be written must not fail it (a retry may tell the admins again).
+                logger.LogWarning(ex, "Scan {ScanId}: could not record that job {JobId}'s proposal was announced", capture.Id, job.Id);
+            }
         }
 
         return new ScanImportOutcome(capture.Id, job.Id, capture.Status, capture.Stage, null);

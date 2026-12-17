@@ -41,6 +41,17 @@ public sealed class ScanJobFiles(ICaptureFileStore files)
     public Guid? RecordedRun(Guid scanId, Guid jobId) =>
         File.Exists(RunPath(scanId, jobId)) && Guid.TryParse(File.ReadAllText(RunPath(scanId, jobId)), out var id) ? id : null;
 
+    /// <summary>Records that the admins were told the job's result proposed the wall's first model.</summary>
+    public void RecordProposalNotified(Guid scanId, Guid jobId)
+    {
+        var path = NotifiedPath(scanId, jobId);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, string.Empty);
+    }
+
+    /// <summary>Whether the admins were already told this job's proposal (a retried import after a failed one must not tell them again).</summary>
+    public bool ProposalNotified(Guid scanId, Guid jobId) => File.Exists(NotifiedPath(scanId, jobId));
+
     /// <summary>A new, unused folder in the scan's folder to unpack a result of <paramref name="jobId"/> into.</summary>
     public string UnpackFolder(Guid scanId, Guid jobId) =>
         Path.Combine(storage.Folder(scanId), "derived", "results", $"{jobId:N}-{Guid.NewGuid():N}");
@@ -62,6 +73,8 @@ public sealed class ScanJobFiles(ICaptureFileStore files)
     }
 
     private string RunPath(Guid scanId, Guid jobId) => Path.Combine(storage.Folder(scanId), "derived", "jobs", $"{jobId:N}.run");
+
+    private string NotifiedPath(Guid scanId, Guid jobId) => Path.Combine(storage.Folder(scanId), "derived", "jobs", $"{jobId:N}.notified");
 
     private string JobPath(Guid scanId, Guid jobId) => Path.Combine(storage.Folder(scanId), "derived", "jobs", $"{jobId:N}.json");
 }

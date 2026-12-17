@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Entities;
+using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Scan.Processing;
@@ -35,6 +36,29 @@ public sealed class ScanProposalNoticeTests : IDisposable
         var outcome = await s.Service.UploadResultAsync(s.Wall.WallId, s.ScanId, File.OpenRead(path), None);
         Assert.Equal(WallCaptureStatus.ModelProposed, outcome.Status);
         await s.Push.Received(1).NotifyWallModelProposedAsync(s.Wall.WallId);
+
+        var again = await s.Importer.ImportAsync(jobId, None, h.Owner.Id);
+
+        Assert.Equal(WallCaptureStatus.ModelProposed, again.Status);
+        await s.Push.Received(1).NotifyWallModelProposedAsync(s.Wall.WallId);
+    }
+
+    [Fact]
+    public async Task AProposalImportedAgainAfterAFailedImport_DoesNotTellTheAdminsTwice()
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h, start: false);
+        await ScanCreateProposalTests.SetModelActiveAsync(h, s.Wall.ModelId, false);
+        var jobId = await s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, None);
+        var zip = ScanResultZip.Pipeline(new ScanJobFiles(s.Files).Read(await s.JobAsync()));
+        var path = zip.Write(Path.Combine(dir, $"{Guid.NewGuid():N}.zip"));
+        await s.Service.UploadResultAsync(s.Wall.WallId, s.ScanId, File.OpenRead(path), None);
+        await using (var db = h.CreateContext())
+        {
+            var scan = await db.WallCaptures.IgnoreQueryFilters().FirstAsync(c => c.Id == s.ScanId, None);
+            scan.Status = WallCaptureStatus.ProcessingFailed;
+            await db.SaveChangesAsync(None);
+        }
 
         var again = await s.Importer.ImportAsync(jobId, None, h.Owner.Id);
 
