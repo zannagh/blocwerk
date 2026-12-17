@@ -295,6 +295,56 @@ public class JobProgressRecognitionTests
     }
 
     [Fact]
+    public async Task APhotoTheAppDidItself_AfterNoRunnerTookIt_IsDone_ButAnUnmarkedCancelIsNot()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var created = Now.AddMinutes(-5);
+        await AddAsync(h, h.WallId, "a", GpuJobStatus.Cancelled, created, completed: created.AddSeconds(20), error: "no runner took it", stage: RecognitionQueue.DoneInAppStage);
+        await AddAsync(h, h.WallId, "b", GpuJobStatus.Succeeded, created, completed: created.AddSeconds(30));
+
+        var done = Assert.Single((await JobProgressReaderTests.ReadAsync(h)).Jobs);
+        Assert.Equal((JobStates.Succeeded, 2, 2, null), (done.State, done.Step, done.TotalSteps, done.LastError));
+
+        await AddAsync(h, h.WallId, "c", GpuJobStatus.Cancelled, created, completed: created.AddSeconds(20), error: "no runner took it");
+        var cancelled = Assert.Single((await JobProgressReaderTests.ReadAsync(h)).Jobs);
+        Assert.Equal((JobStates.Cancelled, "no runner took it"), (cancelled.State, cancelled.LastError));
+    }
+
+    [Fact]
+    public async Task TheAppsRun_MarksTheUnservedJobsOfItsPhoto_OnlyWhenItSucceeds()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RecognitionFixture.CreateAsync(h, new RecognitionQueueOptions { Mode = RecognitionMode.QueueWithFallback });
+        var caller = new RecognitionCaller(f.Queue, Microsoft.Extensions.Logging.Abstractions.NullLogger<RecognitionCaller>.Instance);
+        using var photo = RecognitionPhotoScope.Begin("abc");
+        var failed = await f.EnqueueAsync(RecognitionLane.Interactive, RecognitionKinds.DetectHolds);
+        await f.Queue.CancelAsync(failed.Id, "no runner took it", default);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => caller.InAppAsync<int>(RecognitionKinds.DetectHolds, () => throw new InvalidOperationException("detector failed")));
+        Assert.NotEqual(RecognitionQueue.DoneInAppStage, (await f.RowAsync(failed.Id)).Stage);
+
+        await caller.InAppAsync(RecognitionKinds.DetectHolds, () => Task.FromResult(1));
+        Assert.Equal(RecognitionQueue.DoneInAppStage, (await f.RowAsync(failed.Id)).Stage);
+    }
+
+    [Fact]
+    public async Task TheRate_RunsFromTheFirstClaim_NotFromTheQueue()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var queued = Now.AddSeconds(-500);
+        await AddAsync(h, h.WallId, "a", GpuJobStatus.Succeeded, queued, completed: Now.AddSeconds(-10), claimed: Now.AddSeconds(-30));
+        await AddAsync(h, h.WallId, "b", GpuJobStatus.Running, queued, progress: 0.5, claimed: Now.AddSeconds(-10));
+
+        var job = Assert.Single((await JobProgressReaderTests.ReadAsync(h)).Jobs);
+
+        // 1.5 of 2 photos in the 30 s since the first claim: 10 s left.
+        Assert.Equal((10.0, JobEtaSources.Rate), (job.EtaSeconds, job.EtaSource));
+    }
+
+    [Fact]
     public async Task AScanBeingProcessed_HasARemainingTimeFromTheScansProcessedBefore()
     {
         using var h = new WallTestHarness();
@@ -324,7 +374,8 @@ public class JobProgressRecognitionTests
         string? error = null,
         string kind = RecognitionKinds.DetectHolds,
         DateTimeOffset? claimed = null,
-        bool raw = false)
+        bool raw = false,
+        string? stage = null)
     {
         const int runSeconds = 600;
         await using var db = h.CreateContext();
@@ -340,6 +391,7 @@ public class JobProgressRecognitionTests
             CompletedAt = completed,
             Error = error,
             CallerKey = key is null || raw ? key : RecognitionPhotoScope.Prefix + key,
+            Stage = stage,
             RunSeconds = runSeconds,
             RunDeadlineAt = held || completed is not null ? (claimed ?? created) + TimeSpan.FromSeconds(runSeconds) : null,
         });

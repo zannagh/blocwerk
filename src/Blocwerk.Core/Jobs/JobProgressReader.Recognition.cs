@@ -64,7 +64,7 @@ public sealed partial class JobProgressReader
 
     private static IQueryable<RecognitionRow> Project(IQueryable<RecognitionJob> jobs) =>
         jobs.Select(j => new RecognitionRow(
-            j.Id, j.Kind, j.WallId, j.CallerKey!, j.Status, j.Progress, j.CreatedAt, j.CompletedAt, j.RunDeadlineAt, j.RunSeconds, j.Error));
+            j.Id, j.Kind, j.WallId, j.CallerKey!, j.Status, j.Progress, j.CreatedAt, j.CompletedAt, j.RunDeadlineAt, j.RunSeconds, j.Error, j.Stage));
 
     private static JobProgressItem BatchItem(RecognitionBatch batch, JobProgressReadContext context)
     {
@@ -111,7 +111,7 @@ public sealed partial class JobProgressReader
 
         if (batch.Ended >= 1 || batch.Done >= 0.5)
         {
-            var rate = JobProgressReadContext.FromRate(batch.Done, batch.Total, 0, batch.Start, context.Now);
+            var rate = JobProgressReadContext.FromRate(batch.Done, batch.Total, 0, batch.FirstClaim ?? batch.Start, context.Now);
             if (rate.Eta is not null)
             {
                 return rate;

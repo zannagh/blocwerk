@@ -22,10 +22,10 @@ internal sealed record RecognitionPhoto(IReadOnlyList<RecognitionRow> Jobs)
     public DateTimeOffset? ClaimedAt => Jobs.Where(j => j.IsHeld).Min(j => j.ClaimedAt);
 
     /// <summary>
-    /// Gets how the photo ended: succeeded when any of its jobs did, else how its newest job ended (an in-app fallback after a
-    /// failed or cancelled job is not a job, so such a photo stays failed or cancelled).
+    /// Gets how the photo ended: succeeded when any of its jobs did or the app did the work of an unserved one, else how its
+    /// newest job ended (an in-app run that failed leaves the unserved job as it ended).
     /// </summary>
-    public GpuJobStatus Outcome => Jobs.Any(j => j.Status == GpuJobStatus.Succeeded)
+    public GpuJobStatus Outcome => Jobs.Any(j => j.Status == GpuJobStatus.Succeeded || j.DoneInApp)
         ? GpuJobStatus.Succeeded
         : Jobs.OrderByDescending(j => j.CompletedAt ?? j.CreatedAt).First().Status;
 

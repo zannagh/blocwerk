@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Recognition;
 
 namespace Blocwerk.Core.Jobs;
 
@@ -17,6 +18,7 @@ namespace Blocwerk.Core.Jobs;
 /// <param name="RunDeadlineAt">The claim time plus the run seconds (kept when the job ended; empty while queued).</param>
 /// <param name="RunSeconds">How long a claim may run.</param>
 /// <param name="Error">Why it failed or was cancelled.</param>
+/// <param name="Stage">Its stage; <see cref="RecognitionQueue.DoneInAppStage"/> when the app did an unserved job's work.</param>
 internal sealed record RecognitionRow(
     Guid Id,
     string Kind,
@@ -28,8 +30,12 @@ internal sealed record RecognitionRow(
     DateTimeOffset? CompletedAt,
     DateTimeOffset? RunDeadlineAt,
     int RunSeconds,
-    string? Error)
+    string? Error,
+    string? Stage)
 {
+    /// <summary>Gets a value indicating whether the job ended unserved and the app then did its work.</summary>
+    public bool DoneInApp => Stage == RecognitionQueue.DoneInAppStage && Status is GpuJobStatus.Cancelled or GpuJobStatus.Failed;
+
     /// <summary>Gets a value indicating whether the job is still to end.</summary>
     public bool IsActive => Status is GpuJobStatus.Queued or GpuJobStatus.Claimed or GpuJobStatus.Running;
 

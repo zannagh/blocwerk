@@ -87,6 +87,21 @@ public sealed partial class RecognitionQueue(
         return job;
     }
 
+    /// <summary>The stage of a job that ended unserved (cancelled or failed) after which the app did the work itself.</summary>
+    public const string DoneInAppStage = "done in the app";
+
+    /// <summary>
+    /// Marks the ended, unserved jobs of <paramref name="kind"/> under <paramref name="callerKey"/> as done by the app: the
+    /// runner never served them, the app's own run then succeeded. Status and error stay as the sweep wrote them.
+    /// </summary>
+    public async Task MarkDoneInAppAsync(string callerKey, string kind, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        await db.RecognitionJobs
+            .Where(j => j.CallerKey == callerKey && j.Kind == kind && (j.Status == GpuJobStatus.Cancelled || j.Status == GpuJobStatus.Failed))
+            .ExecuteUpdateAsync(s => s.SetProperty(j => j.Stage, DoneInAppStage), ct);
+    }
+
     /// <summary>The job, or null.</summary>
     public async Task<RecognitionJob?> FindAsync(Guid jobId, CancellationToken ct)
     {

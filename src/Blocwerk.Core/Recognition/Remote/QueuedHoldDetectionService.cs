@@ -22,7 +22,8 @@ public sealed class QueuedHoldDetectionService(
 
     /// <inheritdoc/>
     public async Task<List<DetectedHold>> DetectHoldsAsync(byte[] imageData, HoldDetectionParameters? parameters = null) =>
-        await DetectRemoteAsync(imageData, CancellationToken.None) ?? await inProcess.DetectHoldsAsync(imageData, parameters);
+        await DetectRemoteAsync(imageData, CancellationToken.None)
+        ?? await caller.InAppAsync(RecognitionKinds.DetectHolds, () => inProcess.DetectHoldsAsync(imageData, parameters));
 
     /// <summary>
     /// The runner's holds, or null when the app detects them itself (<see cref="DetectInAppAsync"/>): the caller decides
@@ -41,7 +42,8 @@ public sealed class QueuedHoldDetectionService(
     }
 
     /// <summary>The app's own detection (gated by the in-process service).</summary>
-    public Task<List<DetectedHold>> DetectInAppAsync(byte[] imageData) => inProcess.DetectHoldsAsync(imageData);
+    public Task<List<DetectedHold>> DetectInAppAsync(byte[] imageData) =>
+        caller.InAppAsync(RecognitionKinds.DetectHolds, () => inProcess.DetectHoldsAsync(imageData));
 
     private static List<DetectedHold> Read(JsonElement result) =>
         RunnerHoldsResult.ParseBoxes(result).TryGetValue(PhotoFile, out var photo)

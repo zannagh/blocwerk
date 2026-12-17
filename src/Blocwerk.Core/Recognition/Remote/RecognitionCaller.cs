@@ -104,6 +104,23 @@ public sealed class RecognitionCaller(RecognitionQueue queue, ILogger<Recognitio
         return refusal?.Invoke(why) is { } refused ? throw refused : Unserved<T>(kind, wallId, why);
     }
 
+    /// <summary>
+    /// Runs the app's own version of a recognition (<paramref name="inApp"/>) after the queue did not serve it. When it succeeds
+    /// the photo of the open <see cref="RecognitionPhotoScope"/> has its unserved jobs of <paramref name="kind"/> marked done by the
+    /// app, so the progress API does not report a cancelled job for a photo whose holds were found; when it throws nothing is marked.
+    /// </summary>
+    /// <typeparam name="TResult">The in-process result type.</typeparam>
+    public async Task<TResult> InAppAsync<TResult>(string kind, Func<Task<TResult>> inApp)
+    {
+        var result = await inApp();
+        if (Queued && RecognitionPhotoScope.CallerKey is { } key)
+        {
+            await queue.MarkDoneInAppAsync(key, kind, CancellationToken.None);
+        }
+
+        return result;
+    }
+
     /// <summary>False in <c>queue+fallback</c> while the pod is gone (logged once until it is back): the app runs the job.</summary>
     private async Task<bool> PodAliveOrNoFallbackAsync(string kind, CancellationToken ct)
     {
