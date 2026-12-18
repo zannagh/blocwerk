@@ -103,7 +103,6 @@ public sealed class PublicAudienceDocumentTests
         {
             var stored = (await f.Service().GetAsync(f.WallId, access.Audience!.Value, entry.Kind, entry.Sha, default))!;
             var text = Encoding.UTF8.GetString(stored.Json);
-            Assert.Empty(stored.People);
             foreach (var person in people)
             {
                 Assert.DoesNotContain(person.Id.ToString(), text, StringComparison.OrdinalIgnoreCase);
@@ -111,6 +110,57 @@ public sealed class PublicAudienceDocumentTests
                 Assert.DoesNotContain(person.Identifier, text, StringComparison.Ordinal);
             }
         }
+    }
+
+    [Fact]
+    public async Task ASetterWhoSharesTheirInfo_IsNamed_TheOthersStayASetter_AndWithdrawingTakesTheNameBack()
+    {
+        using var f = await PublicFixtureAsync();
+        f.Caller = null;
+        var before = (await f.DocumentAsync<BouldersDocument>(DataDocumentKinds.Boulders)).Boulders.Single(b => b.Id == f.PublishedId);
+        var oldSha = DataDocumentFixture.Sha(await f.IndexAsync(), DataDocumentKinds.Boulders);
+
+        await SetSharingAsync(f, f.Setter.Id, true);
+        var named = await f.DocumentAsync<BouldersDocument>(DataDocumentKinds.Boulders);
+        var namedSha = DataDocumentFixture.Sha(await f.IndexAsync(), DataDocumentKinds.Boulders);
+        await SetSharingAsync(f, f.Setter.Id, false);
+        var withdrawn = await f.DocumentAsync<BouldersDocument>(DataDocumentKinds.Boulders);
+
+        Assert.Equal(DocumentAudiences.PublicByline, before.SetBy);
+        Assert.Equal(f.Setter.DisplayName, named.Boulders.Single(b => b.Id == f.PublishedId).SetBy);
+        Assert.NotEqual(oldSha, namedSha);
+        Assert.Equal(DocumentAudiences.PublicByline, withdrawn.Boulders.Single(b => b.Id == f.PublishedId).SetBy);
+        Assert.DoesNotContain(f.Setter.Id.ToString(), System.Text.Json.JsonSerializer.Serialize(named), StringComparison.OrdinalIgnoreCase);
+
+        // The document that named them is not served again, even to a visitor who kept its sha.
+        Assert.Null(await f.Service().GetAsync(f.WallId, DocumentAudience.Public, DataDocumentKinds.Boulders, namedSha, default));
+    }
+
+    [Fact]
+    public async Task ASharingSetter_OnTheHiddenList_OrErased_IsStillASetter()
+    {
+        using var f = await PublicFixtureAsync();
+        f.Caller = null;
+        await SetSharingAsync(f, f.Setter.Id, true);
+        ((TestRootDbContextFactory)f.Harness.RootContextFactory).HiddenAccountIds = [f.Setter.Id];
+        var hidden = await f.DocumentAsync<BouldersDocument>(DataDocumentKinds.Boulders);
+
+        ((TestRootDbContextFactory)f.Harness.RootContextFactory).HiddenAccountIds = [];
+        await using (var db = f.Harness.CreateContext())
+        {
+            await db.Users.Where(u => u.Id == f.Setter.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.DeletedAt, DateTimeOffset.UtcNow));
+        }
+
+        var erased = await f.DocumentAsync<BouldersDocument>(DataDocumentKinds.Boulders);
+
+        Assert.All(hidden.Boulders, b => Assert.Equal(DocumentAudiences.PublicByline, b.SetBy));
+        Assert.All(erased.Boulders, b => Assert.Equal(DocumentAudiences.PublicByline, b.SetBy));
+    }
+
+    private static async Task SetSharingAsync(DataDocumentFixture f, Guid userId, bool shares)
+    {
+        await using var db = f.Harness.CreateContext();
+        await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.SharesInfoOnPublicWalls, shares));
     }
 
     [Fact]

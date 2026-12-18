@@ -34,6 +34,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Moderation/prohibited-words.txt" LogicalName="Blocwerk.Core.Moderation.prohibited-words.txt" />
+    <EmbeddedResource Include="Public/pseudonyms.txt" LogicalName="Blocwerk.Core.Public.pseudonyms.txt" />
     <!-- The community rules on /terms: one Markdown file, replaced as a whole (Legal/CommunityRules.cs). -->
     <EmbeddedResource Include="Legal\CommunityRules.md" LogicalName="Blocwerk.Core.Legal.CommunityRules.md" />
   </ItemGroup>

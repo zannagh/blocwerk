@@ -67,7 +67,10 @@ internal static class DataDocumentFreshness
             return true;
         }
 
-        var now = await CommentsDocumentBuilder.ConsentedAsync(db, document.WallId, document.People, ct);
+        // The public class names by the account's own switch, the kiosk class by the member's kiosk consent.
+        var now = document.Audience == DocumentAudience.Public
+            ? await Blocwerk.Core.Public.PublicSetterCredits.SharingAsync(db, document.People, ct)
+            : await CommentsDocumentBuilder.ConsentedAsync(db, document.WallId, document.People, ct);
         return now.SetEquals(named);
     }
 

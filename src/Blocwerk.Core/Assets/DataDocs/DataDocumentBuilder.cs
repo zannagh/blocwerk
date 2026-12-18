@@ -5,6 +5,7 @@ using System.Text.Json;
 using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Public;
 
 namespace Blocwerk.Core.Assets.DataDocs;
 
@@ -65,14 +66,37 @@ public sealed class DataDocumentBuilder(
         }
 
         await using var db = publicReads.CreateDbContext();
+        if (kind == DataDocumentKinds.Boulders)
+        {
+            return await BuildPublicBouldersAsync(db, wallId, ct);
+        }
+
         object? document = kind switch
         {
             DataDocumentKinds.Wall => await PublicDocumentBuilder.WallAsync(db, wallId, ct),
             DataDocumentKinds.Holds => await PublicDocumentBuilder.HoldsAsync(db, wallId, ct),
-            DataDocumentKinds.Boulders => await PublicDocumentBuilder.BouldersAsync(db, wallId, ct),
             _ => null,
         };
         return document is null ? null : new BuiltDataDocument(Serialize(document), []);
+    }
+
+    // The boulders come from the public-only context; who is credited by name comes from an ordinary one, by consent only.
+    // The people the bylines stand for go beside the document, so a rename or a changed consent rebuilds it.
+    private async Task<BuiltDataDocument?> BuildPublicBouldersAsync(BlocwerkDbContext publicDb, Guid wallId, CancellationToken ct)
+    {
+        PublicSetterCredits credits;
+        await using (var people = dbContextFactory.CreateDbContext())
+        {
+            credits = await PublicSetterCredits.LoadAsync(people, wallId, ct);
+        }
+
+        if (await PublicDocumentBuilder.BouldersAsync(publicDb, wallId, credits, ct) is not { } document)
+        {
+            return null;
+        }
+
+        var credited = document.Boulders.SelectMany(b => credits.People.GetValueOrDefault(b.Id) ?? []).ToHashSet();
+        return new BuiltDataDocument(Serialize(document), credited, credits.Sharing.Where(credited.Contains).ToHashSet());
     }
 
     private static byte[] Serialize(object document) =>
