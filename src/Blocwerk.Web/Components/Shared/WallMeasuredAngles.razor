@@ -1,0 +1,47 @@
+@* The wall's angle as a scan measured it, next to the angle that was set. Read-only, for everyone who sees the wall
+   page; a wall no scan has measured shows nothing. *@
+@inject IWallService WallService
+@inject ILogger<WallMeasuredAngles> Logger
+
+@if (angles.Count > 0)
+{
+    <ul class="wall-measured-angles">
+        @foreach (var angle in angles)
+        {
+            <li>@MeasuredAngleWords.Line(angle, named: angles.Count > 1)</li>
+        }
+    </ul>
+}
+
+@code {
+    private IReadOnlyList<WallMeasuredAngle> angles = [];
+    private (Guid WallId, string? ShareToken)? loaded;
+
+    /// <summary>The wall.</summary>
+    [Parameter, EditorRequired]
+    public Guid WallId { get; set; }
+
+    /// <summary>The share token of the page, when it is the share route.</summary>
+    [Parameter]
+    public string? ShareToken { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loaded == (WallId, ShareToken))
+        {
+            return;
+        }
+
+        loaded = (WallId, ShareToken);
+        try
+        {
+            angles = await WallService.GetMeasuredAnglesAsync(WallId, ShareToken);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            // Nobody signed in and no share link or tablet: the page itself sends them to sign in.
+            Logger.LogDebug(ex, "No measured angles for wall {WallId}: the viewer is not signed in", WallId);
+            angles = [];
+        }
+    }
+}

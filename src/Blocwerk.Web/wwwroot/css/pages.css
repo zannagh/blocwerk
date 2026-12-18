@@ -3156,6 +3156,9 @@ a.wall-update-link, a.wall-inventory-link {
     display: flex; align-items: center; justify-content: center; box-sizing: border-box; text-decoration: none;
     margin-top: 12px;
 }
+/* The measured wall angle under the inventory link: one quiet read-only line per measured segment. */
+.wall-measured-angles { margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.9rem; color: var(--text-secondary); }
+.wall-measured-angles li + li { margin-top: 4px; }
 /* Deleting the wall: its own collapsed card at the very bottom of the settings. */
 .danger-card > .settings-card-summary h2 { color: var(--danger-text); }
 

@@ -11,6 +11,10 @@ namespace Blocwerk.Contracts.Documents;
 /// <param name="Yaw">Its yaw in degrees.</param>
 /// <param name="SortOrder">Its place in the list.</param>
 /// <param name="Points">Its outline.</param>
+/// <param name="MeasuredAngle">
+/// Its angle as a scan measured it, in degrees from vertical (negative for a slab); null when no scan measured it. The
+/// set <paramref name="Angle"/> is never replaced by it.
+/// </param>
 public sealed record WallDocumentSegment(
     Guid Id,
     string Name,
@@ -18,4 +22,5 @@ public sealed record WallDocumentSegment(
     int Angle,
     int Yaw,
     int SortOrder,
-    IReadOnlyList<DocumentPoint> Points);
+    IReadOnlyList<DocumentPoint> Points,
+    double? MeasuredAngle = null);

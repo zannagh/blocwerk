@@ -20,6 +20,14 @@ public interface IWallService
     /// </summary>
     Task<Dictionary<Guid, List<string>>> GetBoulderSetterNamesAsync(Guid wallId, string? shareToken = null);
 
+    /// <summary>
+    /// The climbable segments of the wall that a scan measured, in the wall's order, each with its set and its measured
+    /// angle. Empty when no scan measured the wall, for a caller who cannot see the wall, and while update mode hides it
+    /// from the caller; pass the share token on the share route. Throws for an anonymous caller that is neither a share
+    /// viewer nor the wall's kiosk.
+    /// </summary>
+    Task<IReadOnlyList<WallMeasuredAngle>> GetMeasuredAnglesAsync(Guid wallId, string? shareToken = null);
+
     Task<List<Wall>> GetMyWallsAsync();
 
     Task<Wall> UpdateWallAsync(Guid wallId, string name, string? description, int? angle = null);
