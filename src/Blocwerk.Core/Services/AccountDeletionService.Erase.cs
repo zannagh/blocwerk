@@ -55,6 +55,12 @@ public partial class AccountDeletionService
         await db.ApiKeys.Where(k => k.UserId == userId).ExecuteDeleteAsync(ct);
         await db.AppleLinks.Where(l => l.UserId == userId).ExecuteDeleteAsync(ct);
 
+        // The user row stays as a tombstone, so the cascades that would have taken these with it never
+        // fire. A web push subscription is the browser's endpoint, its keys and its user agent; a
+        // device link code carries the name the person gave their device.
+        await db.PushSubscriptions.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.DeviceLinkCodes.Where(c => c.UserId == userId).ExecuteDeleteAsync(ct);
+
         // Third-party import: the encrypted TopLogger tokens and everything pulled with them. This
         // is another service's data about the person; none of it belongs to a Blocwerk wall.
         await db.TopLoggerConnections.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);

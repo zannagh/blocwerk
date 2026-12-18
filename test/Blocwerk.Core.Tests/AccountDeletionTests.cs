@@ -74,6 +74,12 @@ public class AccountDeletionTests
         Assert.Empty(await db.RefreshTokens.Where(x => x.UserId == DeletionFixture.LeaverSubject).ToListAsync());
         Assert.Empty(await db.EmailVerificationCodes.Where(x => x.UserId == leaver).ToListAsync());
         Assert.Empty(await db.ApiKeys.Where(x => x.UserId == leaver).ToListAsync());
+
+        // The tombstone keeps the user row, so the cascade never fires: these go by explicit delete,
+        // and another person's subscription is not touched.
+        Assert.Empty(await db.PushSubscriptions.Where(x => x.UserId == leaver).ToListAsync());
+        Assert.Single(await db.PushSubscriptions.ToListAsync());
+        Assert.Empty(await db.DeviceLinkCodes.Where(x => x.UserId == leaver).ToListAsync());
         Assert.Empty(await db.TopLoggerConnections.Where(x => x.UserId == leaver).ToListAsync());
         Assert.Empty(await db.ExternalAscents.Where(x => x.UserId == leaver).ToListAsync());
         Assert.Empty(await db.UserGradeMappings.Where(x => x.UserId == leaver).ToListAsync());

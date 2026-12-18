@@ -145,6 +145,14 @@ public sealed class DeletionFixture
         };
         db.Users.Add(stranger);
 
+        db.PushSubscriptions.Add(new PushSubscription
+        {
+            UserId = stranger.Id,
+            Endpoint = "https://push.example.test/stranger",
+            P256dh = "stranger-p256dh",
+            Auth = "stranger-auth",
+        });
+
         db.RefreshTokens.Add(new RefreshToken
         {
             Token = "stranger-refresh-token",
@@ -187,6 +195,24 @@ public sealed class DeletionFixture
             UserId = SharedSubject,
             UserName = "Leaver Legalname",
             ExpiresAt = DateTimeOffset.UtcNow.AddDays(7),
+        });
+
+        db.PushSubscriptions.Add(new PushSubscription
+        {
+            UserId = leaver.Id,
+            Endpoint = "https://push.example.test/leaver",
+            P256dh = "leaver-p256dh",
+            Auth = "leaver-auth",
+            UserAgent = "Leaver Browser 1.0",
+        });
+
+        db.DeviceLinkCodes.Add(new DeviceLinkCode
+        {
+            UserId = leaver.Id,
+            CodeHash = "kdf$device-code",
+            CodeChallenge = "challenge",
+            DeviceName = "Leaver's phone",
+            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(10),
         });
 
         db.EmailVerificationCodes.Add(new EmailVerificationCode
