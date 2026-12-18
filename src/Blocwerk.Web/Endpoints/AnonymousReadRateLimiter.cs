@@ -11,8 +11,9 @@ namespace Blocwerk.Web.Endpoints;
 /// <summary>
 /// A token bucket per address (an IPv6 caller per /64, <see cref="FeedAddress"/>) on the share-token reads of the wall
 /// documents and assets (<c>/docs</c>, <c>/d/</c>, <c>/a/</c>), for callers with no credential: the demo wall's readers
-/// and anyone holding a share link. A signed-in person, a device key, a kiosk tablet and a visitor (both tied to one wall
-/// by their cookie) pass untouched; the device keys have their own bucket (<see cref="DeviceKeySyncRateLimiter"/>).
+/// and anyone holding a share link. A signed-in person and a device key pass untouched, and so do a kiosk tablet and a
+/// visitor (both tied to one wall by their cookie) on that wall, while on any other wall they are counted; the device
+/// keys have their own bucket (<see cref="DeviceKeySyncRateLimiter"/>).
 /// </summary>
 /// <remarks>
 /// Generous on purpose: the files are named by their hash, so a well-behaved app reads each one once, and a first read
@@ -55,7 +56,7 @@ public sealed class AnonymousReadRateLimiter(
     {
         var http = context.HttpContext;
         if (http.User.Identity?.IsAuthenticated == true
-            || KioskViewing.ViewableWallId(http.RequestServices?.GetService<IKioskContext>()) is not null
+            || IsOwnWallOfTheSession(http)
             || TryAcquire(http.Connection.RemoteIpAddress))
         {
             return await next(context);
@@ -66,4 +67,11 @@ public sealed class AnonymousReadRateLimiter(
     }
 
     public void Dispose() => limiter.Dispose();
+
+    // A kiosk tablet or a visitor-link cookie passes uncounted on the one wall it belongs to, and is counted like
+    // anybody on every other wall (and on a route that names none).
+    private static bool IsOwnWallOfTheSession(HttpContext http) =>
+        KioskViewing.ViewableWallId(http.RequestServices?.GetService<IKioskContext>()) is { } own
+        && Guid.TryParse(http.Request.RouteValues["wallId"]?.ToString(), out var wallId)
+        && wallId == own;
 }

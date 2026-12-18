@@ -19,8 +19,11 @@ namespace Blocwerk.Core.Public;
 /// <param name="people">Ordinary contexts, for the clip's uploader and their consent.</param>
 /// <param name="publicReads">Public-only contexts, for the boulder.</param>
 /// <param name="budget">
-/// The caller's per-address budget, taken before any query: every read that comes this way is a visitor's (no token, a
-/// token that opened nothing, or somebody who is no member), and is counted; with the instance switch off nothing is.
+/// The caller's per-address budget: every read that comes this way is a visitor's (no token, a token that opened
+/// nothing, or somebody who is no member), and is counted before this check's own queries; with the instance switch off
+/// nothing is. (A token that opened nothing, or a signed-in caller, already cost the member or share-token query before
+/// this, by design.) A kiosk or visitor-link session is counted only for a clip that is not on its own wall, so its count
+/// comes after the one query that finds the clip's wall.
 /// </param>
 public sealed class PublicVideoAccess(RootDbContextFactory people, PublicOnlyDbContextFactory publicReads, IVisitorReadBudget? budget = null)
 {
@@ -38,9 +41,10 @@ public sealed class PublicVideoAccess(RootDbContextFactory people, PublicOnlyDbC
             return false;
         }
 
-        if (budget?.TryTake() == false)
+        var ownWall = budget?.OwnWallId;
+        if (ownWall is null)
         {
-            throw new VisitorReadLimitedException();
+            Take();
         }
 
         await using var db = people.CreateDbContext();
@@ -48,6 +52,11 @@ public sealed class PublicVideoAccess(RootDbContextFactory people, PublicOnlyDbC
             .Where(v => v.Id == videoId && v.EncodingStatus == BetaVideoEncodingStatus.Ready)
             .Select(v => new { v.BoulderId, v.UploadedByUserId, v.Boulder.WallId })
             .FirstOrDefaultAsync(ct);
+        if (ownWall is { } own && clip?.WallId != own)
+        {
+            Take();
+        }
+
         if (clip is null
             || !await db.WallMembers.AnyAsync(m => m.WallId == clip.WallId && m.UserId == clip.UploadedByUserId, ct)
             || !await PublicSharingConsent.SharesAsync(db, clip.UploadedByUserId, ct))
@@ -57,5 +66,13 @@ public sealed class PublicVideoAccess(RootDbContextFactory people, PublicOnlyDbC
 
         await using var publicDb = publicReads.CreateDbContext();
         return await publicDb.Boulders.AnyAsync(b => b.Id == clip.BoulderId, ct);
+    }
+
+    private void Take()
+    {
+        if (budget?.TryTake() == false)
+        {
+            throw new VisitorReadLimitedException();
+        }
     }
 }

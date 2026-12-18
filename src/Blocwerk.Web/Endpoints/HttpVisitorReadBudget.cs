@@ -8,8 +8,9 @@ namespace Blocwerk.Web.Endpoints;
 
 /// <summary>
 /// The visitor read budget of the request in progress: its address's bucket in <see cref="AnonymousReadRateLimiter"/>,
-/// the same one the wall's asset routes count in. A kiosk tablet or a visitor-link cookie (tied to one wall) is not
-/// counted, and with no request (a circuit, a background job) nothing is. A request is counted once.
+/// the same one the wall's asset routes count in. A kiosk tablet or a visitor-link cookie is not counted on its own wall
+/// (<see cref="OwnWallId"/>) and is on every other one; with no request (a circuit, a background job) nothing is. A
+/// request is counted once.
 /// </summary>
 /// <param name="requests">The request in progress.</param>
 public sealed class HttpVisitorReadBudget(IHttpContextAccessor requests) : IVisitorReadBudget
@@ -17,11 +18,14 @@ public sealed class HttpVisitorReadBudget(IHttpContextAccessor requests) : IVisi
     private static readonly object Taken = new();
 
     /// <inheritdoc />
+    public Guid? OwnWallId => requests.HttpContext is { } http
+        ? KioskViewing.ViewableWallId(http.RequestServices.GetService<IKioskContext>())
+        : null;
+
+    /// <inheritdoc />
     public bool TryTake()
     {
-        if (requests.HttpContext is not { } http
-            || http.RequestServices.GetService<AnonymousReadRateLimiter>() is not { } limiter
-            || KioskViewing.ViewableWallId(http.RequestServices.GetService<IKioskContext>()) is not null)
+        if (requests.HttpContext is not { } http || http.RequestServices.GetService<AnonymousReadRateLimiter>() is not { } limiter)
         {
             return true;
         }

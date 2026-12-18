@@ -176,29 +176,50 @@ public sealed class PublicVisitorRoutePipelineTests
         Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests, HttpStatusCode.TooManyRequests], statuses);
     }
 
-    [Fact]
-    public async Task AKioskTabletsClipRequests_AreNotCounted()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AKioskOrVisitLinkSession_IsNotCounted_OnItsOwnWallsClips(bool kiosk)
     {
         using var w = await VisitorContentWorld.CreateAsync();
-        await using var server = await PublicReadPipeline.StartAsync(
+        var clip = await w.VideoAsync(w.Sharing);
+        await using var server = await SessionServerAsync(w, kiosk, w.Harness.WallId);
+
+        var statuses = await ReadAsync(server, $"/api/beta-videos/{clip}", who: null);
+
+        Assert.DoesNotContain(HttpStatusCode.TooManyRequests, statuses);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AKioskOrVisitLinkSessionOfAnotherWall_IsCounted_OnAPublicWallsClips(bool kiosk)
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var clip = await w.VideoAsync(w.Sharing);
+        await using var server = await SessionServerAsync(w, kiosk, Guid.NewGuid());
+
+        var statuses = await ReadAsync(server, $"/api/beta-videos/{clip}", who: null);
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests, HttpStatusCode.TooManyRequests], statuses);
+    }
+
+    // A kiosk tablet or a visit-link cookie bound to wall <paramref name="own"/>.
+    private static Task<PublicReadPipeline> SessionServerAsync(VisitorContentWorld w, bool kiosk, Guid own) =>
+        PublicReadPipeline.StartAsync(
             PublicWallsSwitch.On,
             services =>
             {
                 w.AddServices(services, PublicWallsSwitch.On, VisitorContentWorld.Nobody());
-                var kiosk = Substitute.For<IKioskContext>();
-                kiosk.IsKiosk.Returns(true);
-                kiosk.KioskWallId.Returns(w.Harness.WallId);
-                services.AddSingleton(kiosk);
+                var session = Substitute.For<IKioskContext>();
+                session.IsKiosk.Returns(kiosk);
+                session.KioskWallId.Returns(kiosk ? own : null);
+                session.VisitorWallId.Returns(kiosk ? null : own);
+                session.VisitorExpiresAt.Returns(kiosk ? null : DateTimeOffset.UtcNow.AddHours(1));
+                services.AddSingleton(session);
                 services.AddSingleton(new AnonymousReadRateLimiter(Burst, 1, TimeSpan.FromHours(1)));
             },
             app => app.MapBetaVideoFiles());
-
-        // Whatever the tablet is answered, none of its requests is a 429: it is not counted.
-        var statuses = await ReadAsync(server, $"/api/beta-videos/{Guid.NewGuid()}", who: null);
-
-        Assert.DoesNotContain(HttpStatusCode.TooManyRequests, statuses);
-        Assert.Equal(Burst + 2, statuses.Count);
-    }
 
     private static async Task<List<HttpStatusCode>> ReadAsync(PublicReadPipeline server, string path, string? who)
     {

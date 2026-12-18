@@ -9,6 +9,12 @@ namespace Blocwerk.Core.Public;
 /// </summary>
 public interface IVisitorReadBudget
 {
+    /// <summary>
+    /// Gets the one wall the caller's session belongs to (a kiosk tablet or a visitor-link cookie), whose reads are not
+    /// counted; null for everybody else. On any other wall such a session is counted like anybody.
+    /// </summary>
+    Guid? OwnWallId { get; }
+
     /// <summary>Takes one read from the caller's budget.</summary>
     /// <returns>False when the budget is used up: the read is then refused with <see cref="VisitorReadLimitedException"/>.</returns>
     bool TryTake();
