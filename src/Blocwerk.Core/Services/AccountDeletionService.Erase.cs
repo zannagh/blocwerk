@@ -51,15 +51,7 @@ public partial class AccountDeletionService
         // belongs to no account yet and is none of this deletion's business.
         await db.EmailVerificationCodes.Where(c => c.UserId == userId).ExecuteDeleteAsync(ct);
 
-        await ReassignWallScopedApiKeysAsync(db, userId, ct);
-        await db.ApiKeys.Where(k => k.UserId == userId).ExecuteDeleteAsync(ct);
-        await db.AppleLinks.Where(l => l.UserId == userId).ExecuteDeleteAsync(ct);
-
-        // The user row stays as a tombstone, so the cascades that would have taken these with it never
-        // fire. A web push subscription is the browser's endpoint, its keys and its user agent; a
-        // device link code carries the name the person gave their device.
-        await db.PushSubscriptions.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);
-        await db.DeviceLinkCodes.Where(c => c.UserId == userId).ExecuteDeleteAsync(ct);
+        await EraseDevicesAndKeysAsync(db, userId, ct);
 
         // Third-party import: the encrypted TopLogger tokens and everything pulled with them. This
         // is another service's data about the person; none of it belongs to a Blocwerk wall.
@@ -97,6 +89,29 @@ public partial class AccountDeletionService
 
         // Reports stay as their walls' moderation history; the notes and snapshots about the person go.
         await ContentReportErasure.EraseAsync(db, userId, ct);
+    }
+
+    /// <summary>
+    /// Deletes the keys, devices and runners of the person: the user row stays as a tombstone, so
+    /// the cascades that would have taken them with it never fire.
+    /// </summary>
+    /// <remarks>
+    /// A web push subscription is the browser's endpoint, keys and user agent; a device link code
+    /// carries the name the person gave their device; an APNs device can hang off a wall-scoped key
+    /// that was handed over rather than deleted. A runner's name is free text and its GPU and platform
+    /// describe the person's hardware. Deleting a runner detaches the jobs it held (SetNull) and its
+    /// lease then runs out, which the queue's sweep requeues; the key hash is gone, so it cannot
+    /// authenticate again.
+    /// </remarks>
+    private static async Task EraseDevicesAndKeysAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct)
+    {
+        await ReassignWallScopedApiKeysAsync(db, userId, ct);
+        await db.ApiKeys.Where(k => k.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.AppleLinks.Where(l => l.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.PushSubscriptions.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.DeviceLinkCodes.Where(c => c.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.ApnsDevices.Where(d => d.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.GpuRunners.Where(r => r.OwnerUserId == userId).ExecuteDeleteAsync(ct);
     }
 
     /// <summary>

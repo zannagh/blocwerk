@@ -97,6 +97,26 @@ public sealed class DeletionFixture
                 Prefix = "bwk_bbb",
             });
 
+            // A wall-scoped key the leaver minted is handed to the wall's owner, not deleted, so the
+            // device registered through it must go by its own delete.
+            var handedOverKey = new ApiKey
+            {
+                Name = "leaver's tablet",
+                Scope = ApiKeyScope.Wall,
+                UserId = leaver.Id,
+                WallId = harness.WallId,
+                KeyHash = "sha256-handover",
+                Prefix = "bwk_ccc",
+            };
+            db.ApiKeys.Add(handedOverKey);
+            db.ApnsDevices.Add(new ApnsDevice
+            {
+                UserId = leaver.Id,
+                ApiKeyId = handedOverKey.Id,
+                Token = "apns-token-leaver",
+                InstanceUrl = "https://leaver.example.test",
+            });
+
             SeedCredentials(db, leaver);
             SeedStrangersArtefacts(db);
             SeedPrivateHistory(db, leaver, harness.WallId);
@@ -144,6 +164,14 @@ public sealed class DeletionFixture
             DisplayName = "Somebody Else",
         };
         db.Users.Add(stranger);
+
+        db.GpuRunners.Add(new GpuRunner
+        {
+            Name = "Somebody's runner",
+            OwnerUserId = stranger.Id,
+            KeyHash = "runner-hash-stranger",
+            KeyPrefix = "bwr_str",
+        });
 
         db.PushSubscriptions.Add(new PushSubscription
         {
@@ -204,6 +232,15 @@ public sealed class DeletionFixture
             P256dh = "leaver-p256dh",
             Auth = "leaver-auth",
             UserAgent = "Leaver Browser 1.0",
+        });
+
+        db.GpuRunners.Add(new GpuRunner
+        {
+            Name = "Leaver's 4090",
+            OwnerUserId = leaver.Id,
+            KeyHash = "runner-hash-leaver",
+            KeyPrefix = "bwr_lea",
+            GpuName = "RTX 4090",
         });
 
         db.DeviceLinkCodes.Add(new DeviceLinkCode

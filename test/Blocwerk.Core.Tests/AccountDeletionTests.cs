@@ -80,6 +80,9 @@ public class AccountDeletionTests
         Assert.Empty(await db.PushSubscriptions.Where(x => x.UserId == leaver).ToListAsync());
         Assert.Single(await db.PushSubscriptions.ToListAsync());
         Assert.Empty(await db.DeviceLinkCodes.Where(x => x.UserId == leaver).ToListAsync());
+        Assert.Empty(await db.ApnsDevices.Where(x => x.UserId == leaver).ToListAsync());
+        Assert.Empty(await db.GpuRunners.Where(x => x.OwnerUserId == leaver).ToListAsync());
+        Assert.Single(await db.GpuRunners.ToListAsync());
         Assert.Empty(await db.TopLoggerConnections.Where(x => x.UserId == leaver).ToListAsync());
         Assert.Empty(await db.ExternalAscents.Where(x => x.UserId == leaver).ToListAsync());
         Assert.Empty(await db.UserGradeMappings.Where(x => x.UserId == leaver).ToListAsync());
@@ -330,7 +333,7 @@ public class AccountDeletionTests
         Assert.True(await fixture.Service.DeleteAsync(harness.Owner.Id));
 
         await using var db = harness.CreateContext();
-        var key = await db.ApiKeys.AsNoTracking().SingleAsync(k => k.Scope == ApiKeyScope.Wall);
+        var key = await db.ApiKeys.AsNoTracking().SingleAsync(k => k.Scope == ApiKeyScope.Wall && k.Prefix == "bwk_bbb");
 
         Assert.Equal(admin.Id, key.UserId);
         Assert.DoesNotContain("sensor", key.Name, StringComparison.OrdinalIgnoreCase);
