@@ -3,7 +3,7 @@
 
 namespace Blocwerk.Web.Components.Shared;
 
-/// <summary>The companion app's read-only wall cards (activity, leaderboard, temperature, look-over), for the reference.</summary>
+/// <summary>The companion app's read-only wall cards (activity, leaderboard, temperature, look-over) and its reads of an earlier generation, for the reference.</summary>
 internal static partial class ApiDocsData
 {
     private const string MembersReadNotes = "Device key only; members of the wall (404 for anyone else).";
@@ -38,5 +38,17 @@ internal static partial class ApiDocsData
             null,
             "{\n  \"pending\": true,\n  \"openFindings\": 3,\n  \"canLookOver\": true\n}",
             MembersReadNotes),
+        new("GET", "/api/v1/walls/{wallId}/boulders/{boulderId}/then", "A boulder's holds at an earlier generation of the wall: its \"Then\" view.",
+            [WallParam, BoulderParam, new("generation", "query", "Optional: the generation to map onto. Left out: the one the web's Then view shows.")],
+            null,
+            "{\n  \"generation\": 2,\n  \"holds\": [ { \"id\": \"<guid>\", \"panelId\": \"<guid>\", \"generation\": 2, \"x\": 0.4, \"y\": 0.3, \"radius\": 0.02 } ],"
+                + "\n  \"boulderHolds\": [ { \"holdId\": \"<guid>\", \"type\": \"Start\", \"usage\": \"HandAndFoot\" } ],\n  \"missingHolds\": 0\n}",
+            MembersReadNotes + " holds are spelled as in the holds document. generation is null (and the lists empty) for a boulder "
+                + "with no older state. 404 for a generation the wall never had."),
+        new("GET", "/api/v1/walls/{wallId}/generations/{generation}/panels", "The wall's panels as they were at a generation.",
+            [WallParam, new("generation", "path", "A generation of the wall, from 0 to today's.")],
+            null,
+            "{\n  \"generation\": 2,\n  \"panels\": [ { \"id\": \"<guid>\", \"col\": 0, \"row\": 0, \"generation\": 2, \"sha\": \"<sha256>\", \"type\": \"image/jpeg\" } ]\n}",
+            MembersReadNotes + " Per grid cell the newest promoted panel at or below the generation; read its photo as /api/walls/{wallId}/a/{sha}."),
     ];
 }

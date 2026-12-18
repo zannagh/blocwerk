@@ -11426,6 +11426,54 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/boulders/{boulderId}/then": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "boulderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "generation",
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The boulder's holds at an earlier generation: the one named, else the one its \"Then\" view shows.",
+        "tags": [
+          "DeviceGenerationReads"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/boulders/{boulderId}/unarchive": {
       "post": {
         "parameters": [
@@ -11698,6 +11746,43 @@
         "summary": "Deletes one uploaded photo of the wall; the wall's own photo and retired photos are not deletable.",
         "tags": [
           "DeviceWallGallery"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/generations/{generation}/panels": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "generation",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The wall's panels at a generation: per grid cell the newest promoted panel at or below it.",
+        "tags": [
+          "DeviceGenerationReads"
         ]
       }
     },
@@ -20309,6 +20394,9 @@
     },
     {
       "name": "DeviceBoulders"
+    },
+    {
+      "name": "DeviceGenerationReads"
     },
     {
       "name": "DeviceHoldLinks"
