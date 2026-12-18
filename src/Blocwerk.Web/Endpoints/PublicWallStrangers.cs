@@ -13,24 +13,29 @@ namespace Blocwerk.Web.Endpoints;
 
 /// <summary>
 /// Whether a signed-in caller is counted by <see cref="AnonymousReadRateLimiter"/>: only while the instance runs public
-/// walls, only on a wall that is public now (not in update mode), and only when the caller is not one of that wall's
-/// people. On any other wall, a share link's and the demo's included, a signed-in caller passes as before.
+/// walls, only on a wall that is public now (not in update mode), and only when the caller is not shown to be one of that
+/// wall's people. On any other wall, a share link's and the demo's included, a signed-in caller passes as before.
 /// </summary>
 /// <remarks>
 /// <para>
-/// It decides a rate limit, never access, and reads without side effects (<see cref="ReadOnlyCaller"/>). What it learns
-/// is remembered: that a wall is public or not, who a principal is, that somebody is a member ("yes", a minute) or is
-/// not ("no", half a minute), each in its own bounded memory, so a flood of one cannot push out another.
+/// It decides a rate limit, never access, and reads without side effects (<see cref="ReadOnlyCaller"/>). Whether a wall
+/// is public comes from one shared set (<see cref="PublicWallSet"/>), refreshed by one query every few seconds, so a
+/// made-up wall id costs nothing and is simply not public. Who a principal is, that somebody is a member ("yes", a
+/// minute) or is not ("no", half a minute), is remembered, each in its own bounded memory.
 /// </para>
 /// <para>
-/// The lookups themselves are limited per address (<see cref="LookupBurst"/>, then <see cref="LookupsPerSecond"/> a
-/// second): a caller who sends a new wall id with every request cannot make the database answer each one. A caller whose
-/// lookup budget is used up, or whose address bucket is already empty, is decided from memory alone: a remembered
-/// member passes, a remembered stranger on a public wall counts, and what is not remembered does not count, as every
-/// signed-in caller did not before public walls. So a member behind a busy address is never refused.
+/// The membership lookups are limited per address (<see cref="LookupBurst"/>, then <see cref="LookupsPerSecond"/> a
+/// second), and with the address bucket empty none is made. On a public wall a caller who is neither remembered as a
+/// member nor can be looked up is counted. The accepted price: a member of a public wall whose member memory expired,
+/// behind an address whose lookup budget somebody else used up, is counted there (and still served while the address
+/// bucket has permits). Members of a wall that is not public are never counted: the wall is not in the set.
 /// </para>
 /// </remarks>
-internal sealed class PublicWallStrangers : IDisposable
+/// <param name="publicRefresh">How old the set of public walls may be; five seconds unless a test says otherwise.</param>
+/// <param name="lookupBurst">Lookups one address may cause at once.</param>
+/// <param name="lookupPeriod">The period after which one address gets <see cref="LookupsPerSecond"/> more.</param>
+internal sealed class PublicWallStrangers(TimeSpan? publicRefresh = null, int lookupBurst = PublicWallStrangers.LookupBurst, TimeSpan? lookupPeriod = null)
+    : IDisposable
 {
     /// <summary>Lookups one address may cause at once.</summary>
     public const int LookupBurst = 40;
@@ -40,7 +45,9 @@ internal sealed class PublicWallStrangers : IDisposable
 
     private const int Capacity = 20_000;
 
-    private readonly ExpiringAnswers<Guid, bool> publicWalls = new(Capacity, TimeSpan.FromSeconds(5));
+    private int lookupsTaken;
+
+    private readonly PublicWallSet publicWalls = new(publicRefresh ?? PublicWallSet.DefaultRefresh);
     private readonly ExpiringAnswers<string, Guid?> identities = new(Capacity, TimeSpan.FromSeconds(60));
     private readonly ExpiringAnswers<(Guid UserId, Guid WallId), bool> members = new(Capacity, TimeSpan.FromSeconds(60));
     private readonly ExpiringAnswers<(Guid UserId, Guid WallId), bool> strangers = new(Capacity, TimeSpan.FromSeconds(30));
@@ -50,9 +57,9 @@ internal sealed class PublicWallStrangers : IDisposable
             address,
             _ => new TokenBucketRateLimiterOptions
             {
-                TokenLimit = LookupBurst,
+                TokenLimit = lookupBurst,
                 TokensPerPeriod = LookupsPerSecond,
-                ReplenishmentPeriod = TimeSpan.FromSeconds(1),
+                ReplenishmentPeriod = lookupPeriod ?? TimeSpan.FromSeconds(1),
                 QueueLimit = 0,
                 AutoReplenishment = true,
             }));
@@ -80,40 +87,27 @@ internal sealed class PublicWallStrangers : IDisposable
             return false;
         }
 
-        // With the address bucket empty nothing is looked up; and whatever cannot be decided is not counted, as
-        // every signed-in caller was before public walls.
-        var address = http.Connection.RemoteIpAddress;
-        var mayLookUp = hasPermits();
-        Func<bool> budget = () => mayLookUp && TakeLookup(address);
-        if (await IsPublicAsync(publicReads, wallId, budget, http.RequestAborted) is not true)
+        // A wall that is not public now is decided from the shared set, which costs no per-address lookup: a made-up
+        // wall id buys nothing. Only the membership question takes from the address's lookup budget, and with the
+        // address bucket empty nothing is looked up at all.
+        if (!await publicWalls.ContainsAsync(publicReads, wallId, http.RequestAborted))
         {
             return false;
         }
 
-        return await IsStrangerAsync(contexts, http, wallId, budget) is true;
+        var address = http.Connection.RemoteIpAddress;
+        var mayLookUp = hasPermits();
+        Func<bool> budget = () => mayLookUp && TakeLookup(address);
+
+        // On a public wall, whoever cannot be shown to be one of its people is counted.
+        return await IsStrangerAsync(contexts, http, wallId, budget) is not false;
     }
+
+    /// <summary>Gets how many lookups have been taken from the per-address budgets (for tests).</summary>
+    internal int LookupsTaken => Volatile.Read(ref lookupsTaken);
 
     /// <inheritdoc />
     public void Dispose() => lookups.Dispose();
-
-    // Null when it is not remembered and may not be looked up.
-    private async Task<bool?> IsPublicAsync(PublicOnlyDbContextFactory publicReads, Guid wallId, Func<bool> budget, CancellationToken ct)
-    {
-        if (publicWalls.TryGet(wallId, out var known))
-        {
-            return known;
-        }
-
-        if (!budget())
-        {
-            return null;
-        }
-
-        await using var db = publicReads.CreateDbContext();
-        var isPublic = (await PublicWalls.GrantAsync(db, wallId, ct)).Kind == WallReadGrantKind.Public;
-        publicWalls.Set(wallId, isPublic);
-        return isPublic;
-    }
 
     // True for a caller known not to be one of the wall's people (nobody the principal names, or no live member), false
     // for a member, null when it is neither remembered nor may be looked up.
@@ -184,6 +178,11 @@ internal sealed class PublicWallStrangers : IDisposable
     private bool TakeLookup(IPAddress? address)
     {
         using var lease = lookups.AttemptAcquire(FeedAddress.PartitionOf(address));
+        if (lease.IsAcquired)
+        {
+            Interlocked.Increment(ref lookupsTaken);
+        }
+
         return lease.IsAcquired;
     }
 }

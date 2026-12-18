@@ -35,7 +35,8 @@ public sealed class AnonymousReadRateLimiter(
 
     public const int DefaultPerSecond = 10;
 
-    private readonly PublicWallStrangers strangers = new();
+    /// <summary>Gets or sets who of the signed-in callers is counted; a test may set one with its own budgets.</summary>
+    internal PublicWallStrangers Strangers { get; set; } = new();
 
     private readonly PartitionedRateLimiter<string> limiter = PartitionedRateLimiter.Create<string, string>(
         address => RateLimitPartition.GetTokenBucketLimiter(
@@ -60,7 +61,7 @@ public sealed class AnonymousReadRateLimiter(
     {
         var http = context.HttpContext;
         if (IsOwnWallOfTheSession(http)
-            || (http.User.Identity?.IsAuthenticated == true && !await strangers.CountsAsync(http, () => HasPermits(http.Connection.RemoteIpAddress)))
+            || (http.User.Identity?.IsAuthenticated == true && !await Strangers.CountsAsync(http, () => HasPermits(http.Connection.RemoteIpAddress)))
             || TryAcquire(http.Connection.RemoteIpAddress))
         {
             return await next(context);
@@ -73,7 +74,7 @@ public sealed class AnonymousReadRateLimiter(
     public void Dispose()
     {
         limiter.Dispose();
-        strangers.Dispose();
+        Strangers.Dispose();
     }
 
     // False once the address's bucket is empty: a signed-in caller is then decided from memory alone, so a caller who

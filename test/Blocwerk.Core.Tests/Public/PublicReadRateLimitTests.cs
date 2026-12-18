@@ -132,22 +132,84 @@ public sealed class PublicReadRateLimitTests
     }
 
     [Fact]
-    public async Task BehindABusyAddress_WithItsBucketEmpty_AMemberStillReadsTheirPublicAndTheirPrivateWall()
+    public async Task BehindABusyAddress_WithItsBucketEmpty_AMemberStillReadsTheirPrivateWall_AndARememberedMemberTheirPublicOne()
     {
         using var f = await FixtureAsync(caller: null);
         await using var server = await ServerAsync(f, PublicWallsSwitch.On);
-
-        // Visitors on the same address (gym wifi) empty its bucket.
-        Assert.Equal(Limited, await ReadAsync(server, f.WallId, who: null));
-
-        // The owner of both walls, never seen by the limiter before: nothing is remembered and nothing may be looked up.
         f.Caller = f.Harness.Owner;
         var owner = f.Harness.Owner.Id.ToString();
-        var publicWall = await ReadAsync(server, f.WallId, owner);
-        var privateWall = await ReadAsync(server, f.OtherWallId, owner);
 
-        Assert.All(publicWall, s => Assert.Equal(HttpStatusCode.OK, s));
-        Assert.All(privateWall, s => Assert.Equal(HttpStatusCode.OK, s));
+        // While the address has permits the owner reads their public wall once and is remembered as its member.
+        using (var first = await server.Client.SendAsync(PublicReadPipeline.As(owner, $"/api/walls/{f.WallId}/docs")))
+        {
+            Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        }
+
+        // Visitors on the same address (gym wifi) empty its bucket.
+        f.Caller = null;
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await ReadAsync(server, f.WallId, who: null))[^1]);
+
+        f.Caller = f.Harness.Owner;
+        Assert.All(await ReadAsync(server, f.WallId, owner), s => Assert.Equal(HttpStatusCode.OK, s));
+        Assert.All(await ReadAsync(server, f.OtherWallId, owner), s => Assert.Equal(HttpStatusCode.OK, s));
+    }
+
+    [Fact]
+    public async Task MadeUpWallIds_FromASignedInStranger_CostNoLookups()
+    {
+        var stranger = new User { Identifier = "stranger@test", DisplayName = "Stranger" };
+        using var f = await FixtureAsync(stranger);
+        f.AnonymousLimiter.Strangers.Dispose();
+        f.AnonymousLimiter.Strangers = new PublicWallStrangers(TimeSpan.Zero);
+        await using var server = await ServerAsync(f, PublicWallsSwitch.On);
+
+        for (var i = 0; i < 20; i++)
+        {
+            using var response = await server.Client.SendAsync(PublicReadPipeline.As(stranger.Id.ToString(), $"/api/walls/{Guid.NewGuid()}/docs"));
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, response.StatusCode);
+        }
+
+        Assert.Equal(0, f.AnonymousLimiter.Strangers.LookupsTaken);
+    }
+
+    [Fact]
+    public async Task OnAPublicWall_ASignedInStrangerWhoCannotBeLookedUp_IsCounted()
+    {
+        using var f = await FixtureAsync(caller: null);
+        f.AnonymousLimiter.Strangers.Dispose();
+        f.AnonymousLimiter.Strangers = new PublicWallStrangers(lookupBurst: 1, lookupPeriod: TimeSpan.FromHours(1));
+        await using var server = await ServerAsync(f, PublicWallsSwitch.On);
+
+        // Each a different account: one is looked up, the others cannot be, and every one is counted.
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i <= Burst; i++)
+        {
+            using var response = await server.Client.SendAsync(PublicReadPipeline.As(Guid.NewGuid().ToString(), $"/api/walls/{f.WallId}/docs"));
+            statuses.Add(response.StatusCode);
+        }
+
+        // (These accounts do not exist, so the route itself answers them as gone; the limiter decides before it.)
+        Assert.DoesNotContain(HttpStatusCode.TooManyRequests, statuses.Take(Burst));
+        Assert.Equal(HttpStatusCode.TooManyRequests, statuses[^1]);
+        Assert.Equal(1, f.AnonymousLimiter.Strangers.LookupsTaken);
+    }
+
+    [Fact]
+    public async Task TheSetOfPublicWalls_LosesAWallMadePrivate_AtTheNextRefresh()
+    {
+        using var f = await FixtureAsync(caller: null);
+        var set = new PublicWallSet(TimeSpan.Zero);
+        var reads = new Blocwerk.Core.Data.PublicOnlyDbContextFactory(f.Harness.RootContextFactory, PublicWallsSwitch.On);
+
+        Assert.True(await set.ContainsAsync(reads, f.WallId, default));
+        Assert.False(await set.ContainsAsync(reads, f.OtherWallId, default));
+        await using (var db = f.Harness.CreateContext())
+        {
+            await db.Walls.IgnoreQueryFilters().Where(w => w.Id == f.WallId).ExecuteUpdateAsync(u => u.SetProperty(w => w.IsPublic, false));
+        }
+
+        Assert.False(await set.ContainsAsync(reads, f.WallId, default));
+        Assert.Equal(TimeSpan.FromSeconds(5), PublicWallSet.DefaultRefresh);
     }
 
     [Fact]
