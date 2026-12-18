@@ -95,6 +95,11 @@ internal static class FeedBulkSites
             2,
             "the erased person's report notes and snapshots blanked; reports reach admins' queues, never the feed (FeedCoverage: excluded)"),
         Resync(Core + "Services/AccountDeletionService.Ownership.cs", typeof(Wall), 2, "ownership transfer and maintenance release; " + ErasedWalls),
+        Excluded(
+            Core + "Access/PublicWalls.cs",
+            typeof(Wall),
+            1,
+            "a public wall made private as it changes hands; its only caller is the erasure's ownership transfer (AccountDeletionService.Ownership.cs): " + ErasedWalls),
         Resync(Merge, typeof(Attempt), 1, MergedWalls),
         Resync(Merge, typeof(ActivityLogEntry), 2, MergedWalls),
         Resync(Merge, typeof(BoulderComment), 1, MergedWalls),

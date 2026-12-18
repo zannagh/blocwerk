@@ -42,6 +42,9 @@ public sealed class PublicPathFilterGuardTests
     /// <summary>"file: trimmed line" entries that may lift a filter on the public path, each with a reason beside it.</summary>
     private static readonly HashSet<string> Allowed =
     [
+        // Not a read: the one statement that makes a wall private when it changes hands (its owner's account is deleted).
+        // It only clears the flag, by wall id, and runs on the erasure's context, never on a public reader's.
+        "src/Blocwerk.Core/Access/PublicWalls.cs: await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId && w.IsPublic)",
         // AssetBlobLookups serves members, share links and kiosks on the request's own context, where the wall and its
         // resets are looked up by id past the membership filter (the access gate has decided already). The public path
         // never calls these four: its lookups and its bytes are PublicAssetLookups', on the public-only context.
