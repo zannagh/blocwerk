@@ -97,6 +97,26 @@ public sealed class DeletionFixture
                 Prefix = "bwk_bbb",
             });
 
+            // A wall-scoped key the leaver minted is handed to the wall's owner, not deleted, so the
+            // device registered through it must go by its own delete.
+            var handedOverKey = new ApiKey
+            {
+                Name = "leaver's tablet",
+                Scope = ApiKeyScope.Wall,
+                UserId = leaver.Id,
+                WallId = harness.WallId,
+                KeyHash = "sha256-handover",
+                Prefix = "bwk_ccc",
+            };
+            db.ApiKeys.Add(handedOverKey);
+            db.ApnsDevices.Add(new ApnsDevice
+            {
+                UserId = leaver.Id,
+                ApiKeyId = handedOverKey.Id,
+                Token = "apns-token-leaver",
+                InstanceUrl = "https://leaver.example.test",
+            });
+
             SeedCredentials(db, leaver);
             SeedStrangersArtefacts(db);
             SeedPrivateHistory(db, leaver, harness.WallId);
@@ -145,6 +165,22 @@ public sealed class DeletionFixture
         };
         db.Users.Add(stranger);
 
+        db.GpuRunners.Add(new GpuRunner
+        {
+            Name = "Somebody's runner",
+            OwnerUserId = stranger.Id,
+            KeyHash = "runner-hash-stranger",
+            KeyPrefix = "bwr_str",
+        });
+
+        db.PushSubscriptions.Add(new PushSubscription
+        {
+            UserId = stranger.Id,
+            Endpoint = "https://push.example.test/stranger",
+            P256dh = "stranger-p256dh",
+            Auth = "stranger-auth",
+        });
+
         db.RefreshTokens.Add(new RefreshToken
         {
             Token = "stranger-refresh-token",
@@ -187,6 +223,33 @@ public sealed class DeletionFixture
             UserId = SharedSubject,
             UserName = "Leaver Legalname",
             ExpiresAt = DateTimeOffset.UtcNow.AddDays(7),
+        });
+
+        db.PushSubscriptions.Add(new PushSubscription
+        {
+            UserId = leaver.Id,
+            Endpoint = "https://push.example.test/leaver",
+            P256dh = "leaver-p256dh",
+            Auth = "leaver-auth",
+            UserAgent = "Leaver Browser 1.0",
+        });
+
+        db.GpuRunners.Add(new GpuRunner
+        {
+            Name = "Leaver's 4090",
+            OwnerUserId = leaver.Id,
+            KeyHash = "runner-hash-leaver",
+            KeyPrefix = "bwr_lea",
+            GpuName = "RTX 4090",
+        });
+
+        db.DeviceLinkCodes.Add(new DeviceLinkCode
+        {
+            UserId = leaver.Id,
+            CodeHash = "kdf$device-code",
+            CodeChallenge = "challenge",
+            DeviceName = "Leaver's phone",
+            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(10),
         });
 
         db.EmailVerificationCodes.Add(new EmailVerificationCode
