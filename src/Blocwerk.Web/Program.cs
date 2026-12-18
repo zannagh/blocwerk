@@ -183,6 +183,10 @@ public static class Program
 
                 // Logging only: why a connection closed, and reconnects the server turned down.
                 o.AddFilter<CircuitConnectionLogFilter>();
+
+                // Callers with nothing (the share pages) hold at most a few circuits per address and a bounded number
+                // in all, so they cannot crowd out members' circuits.
+                o.AddFilter<Access.AnonymousCircuitCapFilter>();
             });
 
         builder.Services.AddRazorPages();
@@ -193,6 +197,7 @@ public static class Program
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddSingleton<Blocwerk.Core.Public.IVisitorReadBudget, Endpoints.HttpVisitorReadBudget>();
         builder.Services.AddSingleton(new Endpoints.PublicWallSet(Endpoints.PublicWallSet.DefaultRefresh));
+        builder.Services.AddSingleton(new Access.AnonymousCircuitCaps());
 
         // Per-circuit cache of the user's live session, so the tab bar and the activity page share
         // one source of truth and the "Session" indicator lights up the moment a session starts.
@@ -394,6 +399,9 @@ public static class Program
 
         // A signed-out visitor of a public wall gets its static pages instead of a circuit.
         app.UseMiddleware<Access.PublicWallRedirect>();
+
+        // A load of a visitor's static page is counted per address before its queries run.
+        app.UseMiddleware<Access.PublicPageReadLimit>();
 
         // After authorization, so it sees who is asking: a read-only guest's write routes end here.
         app.UseMiddleware<Access.GuestWriteMiddleware>();

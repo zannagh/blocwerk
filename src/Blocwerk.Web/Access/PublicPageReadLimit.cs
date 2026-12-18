@@ -1,0 +1,37 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Web.Endpoints;
+
+namespace Blocwerk.Web.Access;
+
+/// <summary>
+/// Counts a load of a static page for a visitor of a public wall (<c>/public/walls/…</c>) per address, in the same bucket
+/// as the wall's anonymous reads (<see cref="AnonymousReadRateLimiter"/>): a boulder page costs several queries, so an
+/// empty bucket answers 429 with <c>Retry-After</c> before any of them. A kiosk tablet or a visit-link session is not
+/// counted (it is never sent here).
+/// </summary>
+public sealed class PublicPageReadLimit(RequestDelegate next)
+{
+    private static readonly PathString PublicPages = new("/public/walls");
+
+    /// <summary>Counts the request when it loads a public page, then runs the rest of the pipeline.</summary>
+    /// <param name="context">The request.</param>
+    /// <param name="limiter">The per-address bucket.</param>
+    /// <returns>A task that completes with the request.</returns>
+    public async Task InvokeAsync(HttpContext context, AnonymousReadRateLimiter limiter)
+    {
+        if (context.Request.Path.StartsWithSegments(PublicPages)
+            && KioskViewing.ViewableWallId(context.RequestServices.GetService<IKioskContext>()) is null
+            && !limiter.TryAcquire(context.Connection.RemoteIpAddress))
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            context.Response.Headers.RetryAfter = "1";
+            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            return;
+        }
+
+        await next(context);
+    }
+}
