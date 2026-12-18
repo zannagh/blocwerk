@@ -57,28 +57,26 @@ public sealed class AnonymousCircuitCapsTests
     }
 
     [Fact]
-    public void OpeningAndClosingCircuits_RunsIntoTheStartRate_SoRetainedOnesCannotPileUp()
+    public void TheStartRate_IsPerAddress_AndSeparateFromTheLiveCaps()
     {
-        var caps = new AnonymousCircuitCaps(perAddress: 100, total: 1000);
+        var caps = new AnonymousCircuitCaps(perAddress: 1, total: 10);
         var started = 0;
         for (var i = 0; i < AnonymousCircuitCaps.StartBurst + 5; i++)
         {
-            if (caps.TryEnter($"c{i}", Gym))
-            {
-                started++;
-                caps.Leave($"c{i}");
-            }
+            started += caps.TryStart(Gym) ? 1 : 0;
         }
 
         Assert.Equal(AnonymousCircuitCaps.StartBurst, started);
-        Assert.True(caps.TryEnter("elsewhere", IPAddress.Parse("198.51.100.2")));
+        Assert.True(caps.TryStart(IPAddress.Parse("198.51.100.2")));
+        Assert.True(caps.TryEnter("live", Gym));
     }
 
     [Fact]
     public void TheDefaults_LeaveRoomForAGymsTablets_AndBoundAFlood()
     {
-        Assert.Equal(10, AnonymousCircuitCaps.PerAddress);
+        Assert.Equal(40, AnonymousCircuitCaps.PerAddress);
         Assert.Equal(300, AnonymousCircuitCaps.Total);
-        Assert.Equal(TimeSpan.FromSeconds(30), AnonymousCircuitCaps.StartEvery);
+        Assert.Equal(40, AnonymousCircuitCaps.StartBurst);
+        Assert.Equal(TimeSpan.FromSeconds(10), AnonymousCircuitCaps.StartEvery);
     }
 }

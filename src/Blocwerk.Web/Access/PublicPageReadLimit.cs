@@ -26,7 +26,7 @@ public sealed class PublicPageReadLimit(RequestDelegate next)
             && !limiter.TryAcquire(context.Connection.RemoteIpAddress))
         {
             context.Response.Headers.CacheControl = "no-store";
-            context.Response.Headers.RetryAfter = "1";
+            context.Response.Headers.RetryAfter = PublicPageBucket.RetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
             context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
             return;
         }

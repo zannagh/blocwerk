@@ -15,10 +15,16 @@ namespace Blocwerk.Web.Access;
 public sealed class PublicPageBucket(int burst = PublicPageBucket.Burst, TimeSpan? period = null) : IDisposable
 {
     /// <summary>Loads one address may make at once.</summary>
-    public const int Burst = 30;
+    public const int Burst = 120;
 
     /// <summary>Loads one address gets back per minute after that.</summary>
-    public const int PerMinute = 30;
+    public const int PerMinute = 120;
+
+    /// <summary>
+    /// The <c>Retry-After</c> of a refused load, in whole seconds: when the next load comes back (at least one second, the
+    /// header's smallest step).
+    /// </summary>
+    public static readonly int RetryAfterSeconds = Math.Max(1, (int)Math.Ceiling(60.0 / PerMinute));
 
     private readonly AnonymousReadRateLimiter limiter =
         new(burst, 1, period ?? TimeSpan.FromMinutes(1.0 / PerMinute));
