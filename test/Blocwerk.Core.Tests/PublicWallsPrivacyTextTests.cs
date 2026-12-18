@@ -8,10 +8,11 @@ public class PublicWallsPrivacyTextTests
 {
     private const string Explanation =
         "Off: visitors of a public wall who are not members see you under a made-up name that changes with every visit, "
-        + "with a blurred version of your picture, and without your videos or the text of your comments. Where a wall shows "
-        + "its leaderboard, your scores on it stay visible under that name. On: they see your name, your profile picture, "
-        + "the videos you uploaded, your comments and, where the wall shows its leaderboard, your place on it. Members of "
-        + "your walls see you as before either way.";
+        + "with a blurred version of your picture, and without your videos or the text of your comments. Boulders you "
+        + "set read \"a setter\". Where a wall shows its leaderboard, your scores on it stay visible under that name. "
+        + "On: they see your name, your profile picture, the videos you uploaded, your comments, your name on boulders "
+        + "you set and, where the wall shows its leaderboard, your place on it. Members of your walls see you as before "
+        + "either way.";
 
     [Fact]
     public void TheAccountPage_SaysTheAgreedText()
@@ -37,9 +38,16 @@ public class PublicWallsPrivacyTextTests
             "someone determined could compare it",
             "Accounts the operator has hidden, suspended accounts and deleted accounts are never shown",
             "It is off until you turn it on",
-            "the app asks the server where you stand",
             "Once an admin has decided, the note and the name are deleted",
-            "the report keeps a copy of the note, until the account that wrote it is deleted",
+            "the report keeps a copy of the note, and an e-mail with the note goes to the operator",
+            "Deleting your account cannot take back that e-mail",
+            "a placeholder comes in one of three widths",
+            "The wall's name, description and photos are public",
+            "the boulders' names, their custom rules and the dates they were created and published",
+            "They also see how many days old your account is",
+            "Their boulders stay on the wall, credited to \"a setter\"",
+            "each time you open one while you are signed in, also a wall you are a member of",
+            "The website asks only on the page where you ask to join",
             "unless the wall's admins have blocked further requests",
         })
         {
