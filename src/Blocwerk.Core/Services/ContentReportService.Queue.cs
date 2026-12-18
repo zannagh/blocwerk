@@ -104,7 +104,9 @@ public sealed partial class ContentReportService
             .ExecuteUpdateAsync(
                 s => s.SetProperty(r => r.Status, AccessRequestStatus.Declined)
                     .SetProperty(r => r.DecidedAt, now)
-                    .SetProperty(r => r.DecidedByUserId, adminId),
+                    .SetProperty(r => r.DecidedByUserId, adminId)
+                    .SetProperty(r => r.Note, (string?)null)
+                    .SetProperty(r => r.ShownName, (string?)null),
                 ct);
     }
 

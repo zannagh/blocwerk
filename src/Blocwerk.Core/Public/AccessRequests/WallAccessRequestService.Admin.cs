@@ -71,6 +71,8 @@ public sealed partial class WallAccessRequestService
                 s => s.SetProperty(r => r.Status, status)
                     .SetProperty(r => r.DecidedAt, now)
                     .SetProperty(r => r.DecidedByUserId, admin.Id)
+                    .SetProperty(r => r.Note, (string?)null)
+                    .SetProperty(r => r.ShownName, (string?)null)
                     .SetProperty(r => r.GrantedRole, granted),
                 ct);
         if (claimed == 0)

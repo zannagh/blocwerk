@@ -8,7 +8,7 @@ internal static partial class ApiDocsData
 {
     private const string AccessRequestNotes =
         "Device key only. 404 while the server has public walls switched off, and for a wall that is not public now or is the demo. "
-        + "20 calls a minute per address, then 429.";
+        + "The two GET routes: 20 calls a minute per address, then 429. The two POST routes take the key's write limit.";
 
     private static ApiEndpointDoc[] DeviceAccessRequestEndpoints =>
     [

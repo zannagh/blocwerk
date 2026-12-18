@@ -7,6 +7,7 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Public;
 using Blocwerk.Core.Public.AccessRequests;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Tests.Moderation;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 using static Blocwerk.Core.Tests.Public.AccessRequestKit;
@@ -187,5 +188,46 @@ public sealed class WallAccessRequestDecisionTests
 
         var left = Assert.Single(await RowsAsync(h));
         Assert.Equal((target.Id, AccessRequestStatus.Blocked, h.WallId), (left.UserId, left.Status, left.WallId));
+    }
+
+    [Theory]
+    [InlineData(AccessRequestAction.Approve)]
+    [InlineData(AccessRequestAction.ApproveAsGuest)]
+    [InlineData(AccessRequestAction.Decline)]
+    [InlineData(AccessRequestAction.DeclineAndBlock)]
+    public async Task ADecision_ClearsTheNoteAndTheName_AndKeepsWhatTheCoolDownNeeds(AccessRequestAction action)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        await PublicReadKit.FlagAsync(h, h.WallId, true);
+        var sam = await StrangerAsync(h, "sam");
+        await ServiceAs(h, sam).RequestAsync(h.WallId, "a private note", "Sam");
+
+        await ServiceAs(h, h.Owner).DecideAsync(h.WallId, await PendingIdAsync(h, sam.Id), action);
+
+        var row = Assert.Single(await RowsAsync(h));
+        Assert.Null(row.Note);
+        Assert.Null(row.ShownName);
+        Assert.NotEqual(AccessRequestStatus.Pending, row.Status);
+        Assert.NotNull(row.DecidedAt);
+    }
+
+    [Fact]
+    public async Task RemovingAReportedRequest_DeclinesIt_AndClearsItsNoteAndName()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        await PublicReadKit.FlagAsync(h, h.WallId, true);
+        var sam = await StrangerAsync(h, "sam");
+        await ServiceAs(h, sam).RequestAsync(h.WallId, "rude note", "Sam");
+        var id = await PendingIdAsync(h, sam.Id);
+        var reports = ModerationScenario.Reports(h);
+        var report = await reports.FileAsync(new ContentReportRequest(ReportTargetKind.AccessRequest, id, h.WallId, ReportReason.Offensive, null));
+
+        await reports.RemoveAsync(h.WallId, report.Id);
+
+        var row = Assert.Single(await RowsAsync(h));
+        Assert.Equal((AccessRequestStatus.Declined, null, null), (row.Status, row.Note, row.ShownName));
+        Assert.Equal(h.Owner.Id, row.DecidedByUserId);
     }
 }
