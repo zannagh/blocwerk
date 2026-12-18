@@ -1,0 +1,58 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Core.Services;
+
+/// <summary>Who may read a clip's bytes and poster: members, share links, and visitors by the uploader's consent.</summary>
+public partial class BetaVideoService
+{
+    /// <summary>
+    /// Reads a clip for this caller: as a member or by the share token (<see cref="AccessibleVideos"/>), and only when
+    /// that found nothing, or nobody is signed in, as a visitor of a public wall, who may have a clip only while its
+    /// uploader allows sharing their info (<see cref="Blocwerk.Core.Public.PublicVideoAccess"/>). A member pays nothing
+    /// for the visitor path: it is not asked unless the member path refused. Nobody signed in and no token is refused as
+    /// before, unless the clip is one a visitor may have. The member query never runs without a user: an empty user id
+    /// would open it.
+    /// </summary>
+    /// <typeparam name="T">What is read of the clip.</typeparam>
+    /// <param name="db">The context of the read.</param>
+    /// <param name="videoId">The clip.</param>
+    /// <param name="shareToken">The share token, if any.</param>
+    /// <param name="read">Reads from the clips the caller may have.</param>
+    /// <returns>What was read, and whether it was read as a visitor.</returns>
+    private async Task<(T? Value, bool ForVisitor)> ReadAsync<T>(
+        BlocwerkDbContext db, Guid videoId, string? shareToken, Func<IQueryable<BetaVideo>, Task<T?>> read)
+        where T : class
+    {
+        var anonymous = false;
+        db.CurrentUserId = Guid.Empty;
+        if (string.IsNullOrEmpty(shareToken))
+        {
+            try
+            {
+                db.CurrentUserId = (await currentUserService.GetCurrentUserAsync()).Id;
+            }
+            catch (UnauthorizedAccessException) when (publicAccess is not null)
+            {
+                anonymous = true;
+            }
+        }
+
+        if (!anonymous && await read(AccessibleVideos(db, videoId, shareToken)) is { } granted)
+        {
+            return (granted, false);
+        }
+
+        if (publicAccess is not null && await publicAccess.MayWatchAsync(videoId))
+        {
+            db.CurrentUserId = Guid.Empty;
+            return (await read(db.BetaVideos.AsNoTracking().Where(v => v.Id == videoId)), true);
+        }
+
+        return anonymous ? throw new UnauthorizedAccessException() : (null, false);
+    }
+}

@@ -32,6 +32,10 @@ public sealed class PublicPathFilterGuardTests
         "src/Blocwerk.Core/Public/PublicPeople.cs",
         "src/Blocwerk.Core/Public/PublicSetterCredits.cs",
         "src/Blocwerk.Core/Public/VisitHandles.cs",
+        "src/Blocwerk.Web/Endpoints/VisitorContentEndpoints.cs",
+        "src/Blocwerk.Core/Public/PublicVisitContent.cs",
+        "src/Blocwerk.Core/Public/PublicVideoAccess.cs",
+        "src/Blocwerk.Core/Services/BetaVideoService.Public.cs",
         "src/Blocwerk.Core/Public/PublicSharingConsent.cs",
     ];
 

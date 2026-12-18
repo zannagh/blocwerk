@@ -477,6 +477,7 @@ public static class Program
         // Content-addressed wall assets (/api/walls/{w}/a/{sha}), revalidated (no-cache); same posture as the wall media above.
         app.MapAssets();
         app.MapVisitorAvatars();
+        app.MapVisitorContent();
 
         // The working-data documents beside them (/api/walls/{w}/d/view3d/{sha}, design §6.5); same posture.
         app.MapWallDocuments();
