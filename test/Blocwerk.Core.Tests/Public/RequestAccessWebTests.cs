@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using static Blocwerk.Core.Tests.Public.AccessRequestKit;
 
 namespace Blocwerk.Core.Tests.Public;
@@ -134,6 +135,75 @@ public sealed class RequestAccessWebTests
     }
 
     [Fact]
+    public async Task TheCard_MarksANameTheRequesterTyped_AndNotAnAccountsOwnName()
+    {
+        using var h = await PublicWallAsync();
+        var typed = await StrangerAsync(h, "sam");
+        var sharing = await StrangerAsync(h, "kim", sharesInfo: true);
+        await ServiceAs(h, typed).RequestAsync(h.WallId, null, "Famous Climber");
+        await ServiceAs(h, sharing).RequestAsync(h.WallId, null, "Ignored");
+
+        var html = await RenderCardAsync(h, h.Owner);
+
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(html, "name they gave").Count);
+        Assert.Contains("Famous Climber", html, StringComparison.Ordinal);
+        Assert.Contains("kim", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ignored", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheCard_OffersReport_AndAsksBeforeDeclineAndBlock()
+    {
+        using var h = await PublicWallAsync();
+        await ServiceAs(h, await StrangerAsync(h, "sam")).RequestAsync(h.WallId, null, null);
+
+        var html = await RenderCardAsync(h, h.Owner);
+
+        Assert.Contains(">Report</button>", html, StringComparison.Ordinal);
+        Assert.Contains("Decline and block", html, StringComparison.Ordinal);
+        Assert.Equal("request", Blocwerk.Web.Components.Shared.ReportReasonText.Noun(ReportTargetKind.AccessRequest));
+    }
+
+    [Fact]
+    public async Task ARefusalThatIsNotAlreadyDecided_KeepsTheRow_ShowsTheLine_AndReadsTheQueueAgain()
+    {
+        using var h = await PublicWallAsync();
+        var sam = await StrangerAsync(h, "sam");
+        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
+        var queue = await LoadedQueueAsync(h, h.Owner);
+        await using (var db = h.CreateContext())
+        {
+            var user = await db.Users.FindAsync(sam.Id);
+            user!.SuspendedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync();
+        }
+
+        var line = await queue.DecideAsync(h.WallId, Assert.Single(queue.Pending), AccessRequestAction.Approve);
+
+        Assert.Equal("This person's account is not active any more.", line);
+        Assert.Single(queue.Pending);
+        Assert.Equal(line, queue.Message);
+        Assert.Null(await RoleAsync(h, sam.Id));
+    }
+
+    [Fact]
+    public async Task TheLastRefusal_StaysVisible_WhenTheLastRowGoes_AndAClearedQueueHidesTheCard()
+    {
+        using var h = await PublicWallAsync();
+        await ServiceAs(h, await StrangerAsync(h, "sam")).RequestAsync(h.WallId, null, null);
+        var queue = await LoadedQueueAsync(h, h.Owner);
+        var item = Assert.Single(queue.Pending);
+        await ServiceAs(h, h.Owner).DecideAsync(h.WallId, item.Id, AccessRequestAction.Decline);
+
+        await queue.DecideAsync(h.WallId, item, AccessRequestAction.Approve);
+
+        Assert.Empty(queue.Pending);
+        Assert.Equal(WallAccessRequestService.AlreadyDecided, queue.Message);
+        Assert.True(queue.Visible);
+        Assert.False((await LoadedQueueAsync(h, h.Owner)).Visible);
+    }
+
+    [Fact]
     public async Task TheCard_IsHiddenWhenNothingWaits()
     {
         using var h = await PublicWallAsync();
@@ -188,6 +258,7 @@ public sealed class RequestAccessWebTests
     {
         var services = new ServiceCollection();
         services.AddSingleton<IWallAccessRequestService>(ServiceAs(h, who));
+        services.AddSingleton(Substitute.For<Microsoft.JSInterop.IJSRuntime>());
         await using var provider = services.BuildServiceProvider();
         await using var renderer = new HtmlRenderer(provider, NullLoggerFactory.Instance);
         return await renderer.Dispatcher.InvokeAsync(async () =>

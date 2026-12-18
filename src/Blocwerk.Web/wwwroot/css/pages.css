@@ -2080,6 +2080,19 @@ img.avatar { object-fit: cover; }
 .report-note { margin: 4px 0; font-size: 0.9rem; }
 .report-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
 
+/* ========== Request Access (the request page, the admins' Requests card, the public pages' line) ========== */
+
+.request-access-page { display: flex; flex-direction: column; gap: 12px; max-width: 480px; margin: 0 auto; padding: 16px; overflow-wrap: anywhere; }
+.request-access-page label { display: flex; flex-direction: column; gap: 4px; color: var(--text); }
+.request-access-page input, .request-access-page textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-surface); color: var(--text); font: inherit; }
+.request-access-page textarea { min-height: 96px; resize: vertical; }
+.request-access-page .error { color: var(--danger-text); }
+.request-row .request-name { overflow-wrap: anywhere; }
+.request-row .report-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.request-row .report-actions > * { flex: 0 1 auto; }
+.public-request-access { margin: 12px 0; overflow-wrap: anywhere; }
+.public-request-access a { color: var(--accent); }
+
 /* ========== Layout tier (desktop breakpoint + manual override) ==========
  *
  * ONE breakpoint defines the desktop tier: at >= 900px the app drops the ~600px phone column and

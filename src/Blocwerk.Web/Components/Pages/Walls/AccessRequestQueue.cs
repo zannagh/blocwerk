@@ -16,6 +16,12 @@ public sealed class AccessRequestQueue(IWallAccessRequestService requests)
 {
     private List<AccessRequestItem> pending = [];
 
+    /// <summary>The last refusal, kept until the next decision so it stays readable when the last row goes.</summary>
+    public string? Message { get; private set; }
+
+    /// <summary>True when the card has something to show: a waiting request, or the last refusal. Otherwise there is no card.</summary>
+    public bool Visible => pending.Count > 0 || Message is not null;
+
     /// <summary>The pending requests, oldest first.</summary>
     public IReadOnlyList<AccessRequestItem> Pending => pending;
 
@@ -35,6 +41,10 @@ public sealed class AccessRequestQueue(IWallAccessRequestService requests)
         }
     }
 
+    /// <summary>Takes a request off the list for this admin, after they reported it.</summary>
+    /// <param name="requestId">The request.</param>
+    public void Hide(Guid requestId) => pending.RemoveAll(p => p.Id == requestId);
+
     /// <summary>Decides one request and takes it off the list.</summary>
     /// <param name="wallId">The wall.</param>
     /// <param name="item">The request.</param>
@@ -43,14 +53,29 @@ public sealed class AccessRequestQueue(IWallAccessRequestService requests)
     /// <returns>A line to show when the decision was refused; null when it is saved.</returns>
     public async Task<string?> DecideAsync(Guid wallId, AccessRequestItem item, AccessRequestAction action, CancellationToken ct = default)
     {
+        Message = await TryDecideAsync(wallId, item, action, ct);
+        return Message;
+    }
+
+    private async Task<string?> TryDecideAsync(Guid wallId, AccessRequestItem item, AccessRequestAction action, CancellationToken ct)
+    {
         try
         {
             await requests.DecideAsync(wallId, item.Id, action, ct);
         }
         catch (UserFacingException ex)
         {
-            // Gone or decided already (another admin was first): either way it is off the list.
-            pending.RemoveAll(p => p.Id == item.Id);
+            if (ex.Message == WallAccessRequestService.AlreadyDecided)
+            {
+                // Another admin was first: the row is gone for everybody.
+                pending.RemoveAll(p => p.Id == item.Id);
+            }
+            else
+            {
+                // Refused for another reason (a suspended requester, somebody who joined meanwhile): say why, and read the queue again.
+                await LoadAsync(wallId, ct);
+            }
+
             return ex.Message;
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or AccessRequestsUnavailableException)

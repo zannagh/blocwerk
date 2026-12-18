@@ -4,40 +4,54 @@
    the wall's owner and admins are shown the page that holds it, and the service refuses anybody else again. With nothing
    waiting there is no card at all, so a wall that takes no requests looks as it always did. *@
 
-@if (queue.Pending.Count > 0)
+@if (queue.Visible)
 {
     <details class="settings-panel settings-card" id="access-requests">
-        <summary class="settings-card-summary"><h2>Requests (@queue.Pending.Count)</h2></summary>
+        <summary class="settings-card-summary"><h2>Requests@(queue.Pending.Count > 0 ? $" ({queue.Pending.Count})" : null)</h2></summary>
         <div class="settings-card-body">
-            @if (message is not null)
+            @if (queue.Message is not null)
             {
-                <p class="hint" role="status">@message</p>
+                <p class="hint" role="status">@queue.Message</p>
             }
             @foreach (var item in queue.Pending)
             {
-                <div class="report-row" @key="item.Id">
+                <div class="report-row request-row" @key="item.Id">
                     <div class="report-head">
-                        <strong>@item.Name</strong>
+                        <strong class="request-name">@item.Name</strong>
+                        @if (item.NameIsTheirOwnChoice)
+                        {
+                            <span class="hint">name they gave</span>
+                        }
                         <span class="hint">account @AccountAge(item.AccountAgeDays)</span>
                     </div>
                     @if (!string.IsNullOrEmpty(item.Note))
                     {
                         <p class="report-note">@item.Note</p>
                     }
+                    <div class="report-actions">
                     <button type="button" class="btn-primary" disabled="@busy" @onclick="() => DecideAsync(item, AccessRequestAction.Approve)">Approve as member</button>
                     <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => DecideAsync(item, AccessRequestAction.ApproveAsGuest)">Approve as guest</button>
                     <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => DecideAsync(item, AccessRequestAction.Decline)">Decline</button>
-                    <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => DecideAsync(item, AccessRequestAction.DeclineAndBlock)">Decline and block</button>
+                    <ConfirmAction Label="Decline and block" ConfirmLabel="Decline and block" Disabled="busy"
+                                   Question="Decline this request and block this account from asking this wall again? Nothing unblocks it yet."
+                                   OnConfirm="() => DecideAsync(item, AccessRequestAction.DeclineAndBlock)" />
+                    <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => reporting = item">Report</button>
+                    </div>
                 </div>
             }
         </div>
     </details>
 }
+@if (reporting is { } reported)
+{
+    <ReportDialog Kind="ReportTargetKind.AccessRequest" TargetId="reported.Id" WallId="WallId"
+                  OnReported="() => queue.Hide(reported.Id)" OnClose="() => reporting = null" />
+}
 
 @code {
     private AccessRequestQueue queue = default!;
-    private string? message;
     private bool busy;
+    private AccessRequestItem? reporting;
 
     [Parameter, EditorRequired] public Guid WallId { get; set; }
 
@@ -61,9 +75,9 @@
     private async Task DecideAsync(AccessRequestItem item, AccessRequestAction action)
     {
         busy = true;
-        message = await queue.DecideAsync(WallId, item, action);
+        var refusal = await queue.DecideAsync(WallId, item, action);
         busy = false;
-        if (message is null && action is AccessRequestAction.Approve or AccessRequestAction.ApproveAsGuest)
+        if (refusal is null && action is AccessRequestAction.Approve or AccessRequestAction.ApproveAsGuest)
         {
             await OnApproved.InvokeAsync();
         }
