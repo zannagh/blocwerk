@@ -78,4 +78,17 @@ public static class WallGeometrySummary
             segment.MeasuredYaw = yaw;
         }
     }
+
+    /// <summary>
+    /// Forgets every segment's measured angle and yaw: the model they came from is no longer shown and none takes its
+    /// place, so nobody should go on reading its measurement as the wall's.
+    /// </summary>
+    public static void ClearMeasured(IEnumerable<WallSegment> segments)
+    {
+        foreach (var segment in segments)
+        {
+            segment.MeasuredAngle = null;
+            segment.MeasuredYaw = null;
+        }
+    }
 }

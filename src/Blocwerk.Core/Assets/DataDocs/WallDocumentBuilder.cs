@@ -10,7 +10,8 @@ namespace Blocwerk.Core.Assets.DataDocs;
 
 /// <summary>
 /// Builds the <c>wall</c> document: the same for every class. Metadata only (no photo bytes, no owner, no share token,
-/// nothing staged), and the panels are the live ones (<see cref="LiveWallHolds.LoadPanelIdsAsync"/>).
+/// nothing staged), and the panels are the live ones (<see cref="LiveWallHolds.LoadPanelIdsAsync"/>). A segment's measured
+/// angle is a fact about the wall, not about a person, so every class gets it.
 /// </summary>
 internal static class WallDocumentBuilder
 {
@@ -55,7 +56,15 @@ internal static class WallDocumentBuilder
             wall.HasPhoto ? ContentHash.ToHex(wall.PhotoSha256) : null,
             DocumentPoints.From(wall.BorderPoints),
             segments.OrderBy(s => s.SortOrder).ThenBy(s => s.Id)
-                .Select(s => new WallDocumentSegment(s.Id, s.Name, s.Kind.ToString(), s.Angle, s.Yaw, s.SortOrder, DocumentPoints.From(s.Points)!))
+                .Select(s => new WallDocumentSegment(
+                    s.Id,
+                    s.Name,
+                    s.Kind.ToString(),
+                    s.Angle,
+                    s.Yaw,
+                    s.SortOrder,
+                    DocumentPoints.From(s.Points)!,
+                    WallMeasuredAngle.Stored(s.MeasuredAngle)))
                 .ToList(),
             panels.OrderBy(p => p.Row).ThenBy(p => p.Col).ThenBy(p => p.Id)
                 .Select(p => new WallDocumentPanel(p.Id, p.Col, p.Row, p.Generation, ContentHash.ToHex(p.PhotoSha256), p.PhotoContentType ?? Jpeg))

@@ -95,6 +95,10 @@ else
                wall", which stays right under Activity. *@
             <a class="btn-secondary wall-inventory-link" href="@InventoryHref">Hold inventory</a>
 
+            @* What a scan measured, next to the angle that was set: read-only, for everyone who sees this page, and
+               nothing at all on a wall no scan has measured. *@
+            <WallMeasuredAngles WallId="WallId" ShareToken="@ShareToken" />
+
             @if (_isAdmin)
             {
                 <LazySettingsCard Title="Wall Settings" Reveals="wall-panels" Eager="@(_showBigUpdate || _resumePanelId is not null)">

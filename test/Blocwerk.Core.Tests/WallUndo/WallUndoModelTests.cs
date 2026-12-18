@@ -59,6 +59,38 @@ public class WallUndoModelTests
     }
 
     [Fact]
+    public async Task NoEarlierModel_ForgetsTheMeasuredAngles_SoNobodyReadsTheUndoneModels()
+    {
+        using var s = await UndoScenario.UpdatedAsync();
+        await AddModelAsync(s, daysAgo: 0, active: true);
+        await AddMeasuredSegmentsAsync(s);
+        Assert.Equal(2, (await s.H.WallService.GetMeasuredAnglesAsync(s.WallId)).Count);
+
+        Assert.Equal(WallUndoModelKind.Hidden, (await s.UndoAsync()).Model);
+
+        await using var db = s.H.CreateContext();
+        Assert.All(await db.WallSegments.Where(x => x.WallId == s.WallId).ToListAsync(), x =>
+        {
+            Assert.Null(x.MeasuredAngle);
+            Assert.Null(x.MeasuredYaw);
+            Assert.Equal(45, x.Angle);
+        });
+        Assert.Empty(await s.H.WallService.GetMeasuredAnglesAsync(s.WallId));
+    }
+
+    [Fact]
+    public async Task AModelThatStays_KeepsItsMeasuredAngles()
+    {
+        using var s = await UndoScenario.UpdatedAsync();
+        await AddModelAsync(s, daysAgo: 30, active: true);
+        await AddMeasuredSegmentsAsync(s);
+
+        Assert.Equal(WallUndoModelKind.Unchanged, (await s.UndoAsync()).Model);
+
+        Assert.Equal(2, (await s.H.WallService.GetMeasuredAnglesAsync(s.WallId)).Count);
+    }
+
+    [Fact]
     public async Task AnEarlierModelWithoutFiles_IsNotShown()
     {
         using var s = await UndoScenario.UpdatedAsync();
@@ -164,5 +196,15 @@ public class WallUndoModelTests
         var id = await s.CopyOfAsync(0);
         await using var db = s.H.CreateContext();
         return (await db.Holds.SingleAsync(h => h.Id == id)).FacetId;
+    }
+
+    /// <summary>A segment bound to the model's markers and one that is not, both measured.</summary>
+    private static async Task AddMeasuredSegmentsAsync(UndoScenario s)
+    {
+        await using var db = s.H.CreateContext();
+        db.WallSegments.AddRange(
+            new WallSegment { WallId = s.WallId, Name = "Bound", Angle = 45, MeasuredAngle = 44.3, MeasuredYaw = 1.5, MarkerSegmentIndex = 0, SortOrder = 0 },
+            new WallSegment { WallId = s.WallId, Name = "Unbound", Angle = 45, MeasuredAngle = 30.1, MeasuredYaw = -2, SortOrder = 1 });
+        await db.SaveChangesAsync();
     }
 }

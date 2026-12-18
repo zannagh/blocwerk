@@ -138,6 +138,13 @@ public sealed class WallUndoService(
             await db.SaveChangesAsync(ct);
             await ModelFamily.RepointCaptureAsync(db, plan.WallId, id);
         }
+        else if (plan.Model.Kind == WallUndoModelKind.Hidden)
+        {
+            // No model is shown any more: its measured angles go with it, or the wall page and the wall document
+            // would keep showing the undone model's.
+            WallGeometrySummary.ClearMeasured(await db.WallSegments.Where(s => s.WallId == plan.WallId).ToListAsync(ct));
+            await db.SaveChangesAsync(ct);
+        }
     }
 
     private static async Task<WallUndoPreview> DescribeAsync(BlocwerkDbContext db, WallUndoPlan plan, CancellationToken ct)
