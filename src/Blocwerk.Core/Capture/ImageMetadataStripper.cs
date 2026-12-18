@@ -63,6 +63,7 @@ public static class ImageMetadataStripper
         using var output = new MemoryStream(src.Length);
         output.Write(src, 0, 2); // SOI
         var sawScan = false;
+        var sawAdobe = false;
         foreach (var piece in pieces)
         {
             sawScan |= piece.IsEntropyData;
@@ -72,9 +73,21 @@ public static class ImageMetadataStripper
                 continue;
             }
 
+            if (plainJfif && !piece.IsEntropyData && piece.Length > 2 && piece.Marker == 0xEE)
+            {
+                // Exactly one Adobe marker, and only in its standard form: nothing else may ride on the name.
+                if (!sawAdobe && IsStandardAdobe(src.AsSpan(piece.Start + 4, piece.Length - 4)))
+                {
+                    sawAdobe = true;
+                    output.Write(src, piece.Start, piece.Length);
+                }
+
+                continue;
+            }
+
             if (piece.IsEntropyData || piece.Length == 2
                 || (plainJfif
-                    ? KeepPublicJpegSegment(piece.Marker, src.AsSpan(piece.Start + 4, piece.Length - 4))
+                    ? KeepPublicJpegSegment(piece.Marker)
                     : KeepJpegSegment(piece.Marker, src.AsSpan(piece.Start + 4, piece.Length - 4), keepColour)))
             {
                 output.Write(src, piece.Start, piece.Length);
@@ -106,18 +119,21 @@ public static class ImageMetadataStripper
 
     /// <summary>
     /// The public copy's allow-list: only the segments a decoder needs (frame headers SOFn, Huffman and arithmetic tables,
-    /// quantization tables, restart interval, scan header, DNL) and the Adobe APP14 marker, which carries nothing but the
-    /// colour transform a CMYK or YCCK photo cannot be shown without. Everything else goes, known or not: every other
-    /// APPn, comments, and the reserved and JPGn markers.
+    /// quantization tables, restart interval, scan header, DNL). Everything else goes, known or not: every APPn but the one
+    /// standard Adobe marker (<see cref="IsStandardAdobe"/>), comments, and the reserved and JPGn markers.
     /// </summary>
-    private static bool KeepPublicJpegSegment(byte marker, ReadOnlySpan<byte> payload) => marker switch
+    private static bool KeepPublicJpegSegment(byte marker) => marker switch
     {
         0xC8 => false,
         >= 0xC0 and <= 0xCF => true,
         0xDA or 0xDB or 0xDC or 0xDD => true,
-        0xEE => payload.StartsWith("Adobe"u8),
         _ => false,
     };
+
+    // The Adobe APP14 payload is 12 bytes: "Adobe", a 2-byte version, two 2-byte flag words and the colour transform, which
+    // a CMYK or YCCK photo cannot be shown without. A longer or shorter one is not that marker and is dropped.
+    private static bool IsStandardAdobe(ReadOnlySpan<byte> payload) =>
+        payload.Length == 12 && payload.StartsWith("Adobe"u8) && payload[11] <= 2;
 
     /// <summary>APP0 only when it is the plain JFIF header (plus, with keepColour, the ICC profile and Adobe marker); every other APPn (EXIF, XMP, IPTC…) and COM go.</summary>
     private static bool KeepJpegSegment(byte marker, ReadOnlySpan<byte> payload, bool keepColour)

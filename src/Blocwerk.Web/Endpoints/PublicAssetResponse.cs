@@ -56,10 +56,8 @@ internal static class PublicAssetResponse
         var renditionKey = $"{asset.Hex}-{width}";
         if (HttpMethods.IsHead(http.Request.Method))
         {
-            // Answered without rendering, as for a member: the length only when the cleaned rendition is at hand.
-            return variants.PeekHashed(key, width) is { } file && PublicPhotoCleaner.Find(renditionKey) is { } kept
-                ? AssetResponse.Head(http, file.ContentType, kept.LongLength)
-                : Results.Empty;
+            // Answered without rendering and without a length: a length would tell whether someone fetched it before.
+            return Results.Empty;
         }
 
         var variant = await variants.GetOrCreateAsync(key, width, () => resolver.LoadAsync(asset, ct), ct, originalVerified: true);

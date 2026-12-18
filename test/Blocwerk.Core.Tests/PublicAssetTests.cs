@@ -214,7 +214,9 @@ public sealed class PublicAssetTests
         Assert.True(StoredPhotoSanitizer.IsCleanForPublic(body));
         Assert.Same(PublicPhotoCleaner.Find($"{sha}-640"), PublicPhotoCleaner.Find($"{sha}-640"));
         Assert.Equal(PublicPhotoCleaner.Find($"{sha}-640"), body);
-        Assert.Equal(body.LongLength, headAfter.Response.ContentLength);
+        Assert.Equal(StatusCodes.Status200OK, headAfter.Response.StatusCode);
+        Assert.Null(headAfter.Response.ContentLength);
+        Assert.Null(head.Response.ContentLength);
     }
 
     [Fact]
@@ -250,6 +252,24 @@ public sealed class PublicAssetTests
         Assert.DoesNotContain("COMMENT", text, StringComparison.Ordinal);
         Assert.Contains("Adobe", text, StringComparison.Ordinal);
         Assert.True(StoredPhotoSanitizer.IsCleanForPublic(served));
+    }
+
+    [Fact]
+    public void OnlyOneAdobeMarker_InItsStandardForm_ReachesThePublicCopy()
+    {
+        var plain = TestImages.Noise(64, 48);
+        byte[] standard = [0xFF, 0xEE, 0x00, 0x0E, .. "Adobe"u8, 0, 100, 0, 0, 0, 0, 1];
+        byte[] second = [0xFF, 0xEE, 0x00, 0x0E, .. "Adobe"u8, 0, 101, 0, 0, 0, 0, 2];
+        byte[] oversized = [0xFF, 0xEE, 0x00, 0x1B, .. "Adobe"u8, 0, 100, 0, 0, 0, 0, 1, .. "SMUGGLED-DATA"u8];
+        byte[] withTwo = [0xFF, 0xD8, .. standard, .. second, .. plain.AsSpan(2)];
+        byte[] withOversized = [0xFF, 0xD8, .. oversized, .. plain.AsSpan(2)];
+
+        var two = System.Text.Encoding.Latin1.GetString(PublicPhotoCleaner.Clean(AssetRouteFixture.Hex(withTwo), withTwo)!);
+        var big = System.Text.Encoding.Latin1.GetString(PublicPhotoCleaner.Clean(AssetRouteFixture.Hex(withOversized), withOversized)!);
+
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(two, "Adobe").Count);
+        Assert.DoesNotContain("Adobe", big, StringComparison.Ordinal);
+        Assert.DoesNotContain("SMUGGLED-DATA", big, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -297,6 +297,21 @@ public sealed class PublicFeedTests
         Assert.True(new FeedStreamOptions().MaxPublicPerAddressAndWall * 4 <= new FeedStreamOptions().MaxPublicPerWall);
     }
 
+    [Fact]
+    public void PublicStreams_OfOneAddress_DoNotUseUpItsShareLinkAndKioskStreams()
+    {
+        var options = new FeedStreamOptions { MaxPublicPerAddressAndWall = 100, MaxPublicPerWall = 100 };
+        var limits = new FeedStreamLimits(options);
+        var held = Enumerable.Range(0, options.MaxAnonymousPerAddress)
+            .Select(_ => limits.TryAcquire(new FeedStreamClaim(null, Guid.NewGuid(), "nat", IsPublicReader: true)))
+            .ToList();
+        Assert.All(held, Assert.NotNull);
+        Assert.Null(limits.TryAcquire(new FeedStreamClaim(null, Guid.NewGuid(), "nat", IsPublicReader: true)));
+
+        // A kiosk tablet (and a share link) behind the same address still gets its stream.
+        Assert.NotNull(limits.TryAcquire(new FeedStreamClaim(null, Guid.NewGuid(), "nat")));
+    }
+
     private static async Task<FeedRouteFixture> PublicFixtureAsync()
     {
         var f = new FeedRouteFixture();
