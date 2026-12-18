@@ -30,8 +30,9 @@
     <p>
         Blocwerk is self-hosted. Your data is stored in a PostgreSQL database and in file storage on
         servers in Germany operated by @(Hosts), depending on availability; both act as processors
-        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. No analytics, error-tracking or CDN service is used. E-mails (sign-in, notifications) go through a mail provider and push notifications through Apple. Wall photos, panel photos and avatars are stored in the database;
-        gallery images and beta video clips are held as files on that server's disk.
+        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider: short-lived codes for sign-up, password reset and e-mail verification, and messages to the operator about a content report or a block. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
+        and so are the earlier wall photos kept after a reset, the original panel photos from before cropping, photos staged for a wall, hold product pictures and the poster thumbnails of beta clips (older clips may still sit in the database too);
+        gallery images and beta video clips are held as files on that server's disk, and so are scan uploads, captures, training photos and 3D files, under the instance's storage path.
     </p>
 
     <h2>Your account and how you sign in</h2>
@@ -262,6 +263,7 @@
     <ul>
         <li><strong>Authentication cookie</strong> &mdash; keeps you signed in; ends when you close the browser and expires after 8 hours of inactivity, or lasts up to a year if you choose to stay signed in</li>
         <li><strong>Antiforgery cookie</strong> &mdash; protects form submissions against cross-site request forgery; lasts until you close the browser</li>
+        <li><strong><code>.AspNetCore.Mvc.CookieTempDataProvider</code></strong> &mdash; holds the address you were going to while you sign in; lasts until you close the browser</li>
         <li><strong><code>cookie_consent</code></strong> &mdash; remembers that you acknowledged this notice; 1 year</li>
         <li><strong><code>bw_totp_pending</code></strong> &mdash; carries a pending two-factor challenge between steps; 5 minutes</li>
         <li><strong><code>bw_link_intent_*</code></strong> &mdash; carries an account-linking request through the OAuth round trip; 10 minutes</li>
@@ -325,7 +327,7 @@
     <p><strong>Deleting your account permanently erases:</strong></p>
     <ul>
         <li>Your name, chosen display name, e-mail address and avatar image</li>
-        <li>Your password, your two-factor secret and every linked GitHub / Google / Microsoft login</li>
+        <li>Your password, your two-factor secret and every linked GitHub / Google / Microsoft / Apple login</li>
         <li>
             Your sign-in tokens and your account's pending verification codes, and your personal
             API keys. Any session still open elsewhere &mdash; another browser, another device
