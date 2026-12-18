@@ -69,7 +69,10 @@ internal sealed class PublicReadPipeline : IAsyncDisposable
     /// <returns>The request.</returns>
     public static HttpRequestMessage SignedIn(string path) => As("user", path);
 
-    /// <summary>A GET by <paramref name="who"/>: <c>wall</c> or <c>personal</c> for an API key, anything else a browser user.</summary>
+    /// <summary>
+    /// A GET by <paramref name="who"/>: <c>wall</c>, <c>personal</c> or <c>device</c> for a key, a user id for that user's
+    /// browser session, anything else a browser user.
+    /// </summary>
     /// <param name="who">The principal, as <see cref="HeaderSignInHandler"/> reads it.</param>
     /// <param name="path">The path and query.</param>
     /// <returns>The request.</returns>

@@ -4,7 +4,6 @@
 using System.Net;
 using System.Threading.RateLimiting;
 using Blocwerk.Core.Abstractions;
-using Blocwerk.Core.Access;
 using Blocwerk.Web.Endpoints.Feed;
 
 namespace Blocwerk.Web.Endpoints;
@@ -15,8 +14,8 @@ namespace Blocwerk.Web.Endpoints;
 /// and anyone holding a share link. A signed-in person and a device key pass untouched, and so do a kiosk tablet and a
 /// visitor (both tied to one wall by their cookie) on that wall, while on any other wall they are counted; the device
 /// keys have their own bucket (<see cref="DeviceKeySyncRateLimiter"/>).
-/// While the instance runs public walls, a signed-in caller who is not a member of the wall they read is counted too
-/// (<see cref="WallMemberMemo"/>): they read a public wall as anybody does.
+/// While the instance runs public walls, a signed-in caller who reads a public wall they are not a member of is counted
+/// too (<see cref="PublicWallStrangers"/>): they read it as anybody does. On every other wall they pass as before.
 /// </summary>
 /// <remarks>
 /// Generous on purpose: the files are named by their hash, so a well-behaved app reads each one once, and a first read
@@ -36,7 +35,7 @@ public sealed class AnonymousReadRateLimiter(
 
     public const int DefaultPerSecond = 10;
 
-    private readonly WallMemberMemo members = new();
+    private readonly PublicWallStrangers strangers = new();
 
     private readonly PartitionedRateLimiter<string> limiter = PartitionedRateLimiter.Create<string, string>(
         address => RateLimitPartition.GetTokenBucketLimiter(
@@ -61,7 +60,7 @@ public sealed class AnonymousReadRateLimiter(
     {
         var http = context.HttpContext;
         if (IsOwnWallOfTheSession(http)
-            || (http.User.Identity?.IsAuthenticated == true && !await IsStrangerOnAPublicInstanceAsync(http))
+            || (http.User.Identity?.IsAuthenticated == true && !await strangers.CountsAsync(http, HasPermits(http.Connection.RemoteIpAddress)))
             || TryAcquire(http.Connection.RemoteIpAddress))
         {
             return await next(context);
@@ -71,15 +70,16 @@ public sealed class AnonymousReadRateLimiter(
         return Results.StatusCode(StatusCodes.Status429TooManyRequests);
     }
 
-    public void Dispose() => limiter.Dispose();
+    public void Dispose()
+    {
+        limiter.Dispose();
+        strangers.Dispose();
+    }
 
-    // While the instance runs public walls, a signed-in caller who is not one of the wall's people reads it as anybody
-    // does (the public class, or a share link, the demo wall's included), so they are counted as anybody is: a share
-    // token in a signed-in stranger's request does not lift the count, as it does not for a caller with nothing.
-    // With the switch off, and for members on their own walls, nothing changes: no lookup, no count.
-    private async Task<bool> IsStrangerOnAPublicInstanceAsync(HttpContext http) =>
-        http.RequestServices?.GetService<PublicWallsSwitch>() is { Enabled: true }
-        && (!Guid.TryParse(http.Request.RouteValues["wallId"]?.ToString(), out var wallId) || !await members.IsMemberAsync(http, wallId));
+    // False once the address's bucket is empty: a signed-in caller is then decided from memory alone, so a caller who
+    // is being refused anyway costs no lookup.
+    private bool HasPermits(IPAddress? address) =>
+        limiter.GetStatistics(FeedAddress.PartitionOf(address)) is not { CurrentAvailablePermits: 0 };
 
     // A kiosk tablet or a visitor-link cookie passes uncounted on the one wall it belongs to, and is counted like
     // anybody on every other wall (and on a route that names none).

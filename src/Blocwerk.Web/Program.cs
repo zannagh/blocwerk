@@ -517,6 +517,9 @@ public static class Program
         // The app admin's demo routes: make, refresh and look over a demo wall (see DemoAdminEndpoints).
         app.MapDemoAdmin();
 
+        // The list of public walls: no route at all unless the instance runs public walls.
+        app.MapPublicWallList(Blocwerk.Core.Access.PublicWallsSwitch.Of(settings.PublicWalls));
+
         // A capture draft's optional walk-along video (photo-real view only), streamed to disk.
         app.MapCaptureVideoUpload();
 

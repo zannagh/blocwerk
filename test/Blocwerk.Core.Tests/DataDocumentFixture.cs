@@ -270,6 +270,7 @@ internal sealed class DataDocumentFixture : IDisposable
     public void AddServices(IServiceCollection services)
     {
         services.AddSingleton(Harness.RootContextFactory);
+        services.AddSingleton(new Blocwerk.Core.Data.PublicOnlyDbContextFactory(Harness.RootContextFactory, PublicWalls));
         services.AddSingleton(CurrentUser);
         services.AddSingleton(Kiosk);
         services.AddSingleton(KioskKeys);

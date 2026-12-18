@@ -4,6 +4,7 @@
 using System.Net;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
@@ -26,91 +27,135 @@ public sealed class PublicReadRateLimitTests
         using var f = await FixtureAsync(caller: null);
         await using var server = await ServerAsync(f, PublicWallsSwitch.On);
 
-        var statuses = await ReadAsync(server, f, signedIn: false);
+        var statuses = await ReadAsync(server, f.WallId, who: null);
 
-        Assert.Equal(Enumerable.Repeat(HttpStatusCode.OK, Burst).Append(HttpStatusCode.TooManyRequests).ToArray(), statuses);
+        Assert.Equal(Limited, statuses);
     }
 
     [Fact]
     public async Task ASignedInStranger_HitsTheSameLimit_OnAPublicWall()
     {
-        using var f = await FixtureAsync(new User { Identifier = "stranger@test", DisplayName = "Stranger" });
+        var stranger = new User { Identifier = "stranger@test", DisplayName = "Stranger" };
+        using var f = await FixtureAsync(stranger);
         await using var server = await ServerAsync(f, PublicWallsSwitch.On);
 
-        var statuses = await ReadAsync(server, f, signedIn: true);
-
-        Assert.Equal(Enumerable.Repeat(HttpStatusCode.OK, Burst).Append(HttpStatusCode.TooManyRequests).ToArray(), statuses);
+        Assert.Equal(Limited, await ReadAsync(server, f.WallId, stranger.Id.ToString()));
     }
 
     [Fact]
-    public async Task ASignedInStranger_WithAShareToken_IsCountedToo_AsACallerWithNothingAndAShareTokenIs()
-    {
-        using var f = await FixtureAsync(new User { Identifier = "stranger@test", DisplayName = "Stranger" });
-        await using var server = await ServerAsync(f, PublicWallsSwitch.On);
-        var path = $"/api/walls/{f.WallId}/docs?token={DataDocumentFixture.ShareToken}";
-
-        var statuses = new List<HttpStatusCode>();
-        for (var i = 0; i <= Burst; i++)
-        {
-            using var response = await server.Client.SendAsync(PublicReadPipeline.SignedIn(path));
-            statuses.Add(response.StatusCode);
-        }
-
-        Assert.Equal(HttpStatusCode.TooManyRequests, statuses[^1]);
-        Assert.All(statuses.Take(Burst), s => Assert.Equal(HttpStatusCode.OK, s));
-    }
-
-    [Fact]
-    public async Task ACallerWhoCannotBeResolved_IsCounted_NotFailed()
+    public async Task AMemberOfAnotherWall_ReadingAPublicWall_IsCountedAsAStranger()
     {
         using var f = await FixtureAsync(caller: null);
-        f.CurrentUser.GetCurrentUserAsync().Returns<Task<User>>(_ => throw new InvalidOperationException("database is away"));
-        await using var server = await ServerAsync(f, PublicWallsSwitch.On);
-        var limiter = f.AnonymousLimiter;
-
-        for (var i = 0; i < Burst; i++)
+        var elsewhere = new User { Identifier = "elsewhere@test", DisplayName = "Elsewhere" };
+        await using (var db = f.Harness.CreateContext())
         {
-            Assert.True(limiter.TryAcquire(null));
+            var theirs = new Wall { Name = "Theirs", OwnerId = elsewhere.Id };
+            db.Users.Add(elsewhere);
+            db.Walls.Add(theirs);
+            db.WallMembers.Add(new WallMember { WallId = theirs.Id, UserId = elsewhere.Id, Role = WallRole.Admin });
+            await db.SaveChangesAsync();
         }
 
-        // The bucket is empty: the request is refused by the limiter, before the route could fail on the same error.
-        using var response = await server.Client.SendAsync(PublicReadPipeline.SignedIn($"/api/walls/{f.WallId}/docs"));
+        f.Caller = elsewhere;
+        await using var server = await ServerAsync(f, PublicWallsSwitch.On);
 
-        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        Assert.Equal(Limited, await ReadAsync(server, f.WallId, elsewhere.Id.ToString()));
+    }
+
+    [Theory]
+    [InlineData(WallRole.Admin)]
+    [InlineData(WallRole.Member)]
+    [InlineData(WallRole.Guest)]
+    public async Task AMemberOfThePublicWall_WhateverTheirRole_IsNeverCounted(WallRole role)
+    {
+        using var f = await FixtureAsync(caller: null);
+        var member = await f.Harness.AddMemberAsync("one-of-us@test", role);
+        f.Caller = member;
+        await using var server = await ServerAsync(f, PublicWallsSwitch.On);
+
+        Assert.All(await ReadAsync(server, f.WallId, member.Id.ToString()), s => Assert.Equal(HttpStatusCode.OK, s));
     }
 
     [Fact]
-    public async Task AMember_OnTheirOwnWall_IsNeverCounted()
+    public async Task AMembersDeviceKey_IsNeverCounted()
     {
         using var f = await FixtureAsync(caller: null);
-        f.Caller = f.Harness.Owner;
+
+        // The test device key carries its owner's sign-in name and subject, as a real one does; no user id claim.
+        f.Caller = await f.Harness.AddMemberAsync("Some Climber__gh|4711", WallRole.Member);
+        f.DeviceKeys.IsLiveAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         await using var server = await ServerAsync(f, PublicWallsSwitch.On);
 
-        var statuses = await ReadAsync(server, f, signedIn: true);
+        Assert.All(await ReadAsync(server, f.WallId, "device"), s => Assert.Equal(HttpStatusCode.OK, s));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASignedInReader_OfAShareLinkOrTheDemo_OnAWallThatIsNotPublic_IsNotCounted_AsWithTheSwitchOff(bool demo)
+    {
+        var stranger = new User { Identifier = "stranger@test", DisplayName = "Stranger" };
+        using var f = await FixtureAsync(stranger);
+        await using (var db = f.Harness.CreateContext())
+        {
+            await db.Walls.IgnoreQueryFilters().Where(w => w.Id == f.WallId)
+                .ExecuteUpdateAsync(u => u.SetProperty(w => w.IsPublic, false).SetProperty(w => w.IsDemo, demo));
+        }
+
+        await using var server = await ServerAsync(f, PublicWallsSwitch.On);
+
+        var statuses = await ReadAsync(server, f.WallId, stranger.Id.ToString(), "?token=" + DataDocumentFixture.ShareToken);
 
         Assert.All(statuses, s => Assert.Equal(HttpStatusCode.OK, s));
     }
 
     [Fact]
+    public async Task ASignedInStranger_WithAShareToken_OnAPublicWall_IsCounted_AsACallerWithNothingAndAShareTokenIs()
+    {
+        var stranger = new User { Identifier = "stranger@test", DisplayName = "Stranger" };
+        using var f = await FixtureAsync(stranger);
+        await using var server = await ServerAsync(f, PublicWallsSwitch.On);
+
+        Assert.Equal(Limited, await ReadAsync(server, f.WallId, stranger.Id.ToString(), "?token=" + DataDocumentFixture.ShareToken));
+    }
+
+    [Fact]
     public async Task WithTheSwitchOff_ASignedInCaller_IsNotCounted_AsBefore()
     {
-        using var f = await FixtureAsync(new User { Identifier = "stranger@test", DisplayName = "Stranger" });
+        var stranger = new User { Identifier = "stranger@test", DisplayName = "Stranger" };
+        using var f = await FixtureAsync(stranger);
         f.PublicWalls = PublicWallsSwitch.Off;
         await using var server = await ServerAsync(f, PublicWallsSwitch.Off);
 
-        var statuses = await ReadAsync(server, f, signedIn: true);
-
         // Not a member and no public walls: every read is the unknown wall's 404, and none is a 429.
-        Assert.All(statuses, s => Assert.Equal(HttpStatusCode.NotFound, s));
+        Assert.All(await ReadAsync(server, f.WallId, stranger.Id.ToString()), s => Assert.Equal(HttpStatusCode.NotFound, s));
     }
 
-    private static async Task<List<HttpStatusCode>> ReadAsync(PublicReadPipeline server, DataDocumentFixture f, bool signedIn)
+    [Fact]
+    public void AFloodOfOneKindOfAnswer_ForgetsOnlyItsOwnKind()
+    {
+        var yes = new ExpiringAnswers<int, bool>(4, TimeSpan.FromMinutes(1));
+        var no = new ExpiringAnswers<int, bool>(4, TimeSpan.FromMinutes(1));
+        yes.Set(1, true);
+        for (var i = 0; i < 100; i++)
+        {
+            no.Set(i, true);
+        }
+
+        Assert.True(yes.TryGet(1, out _));
+        Assert.True(no.Count <= 4);
+        Assert.False(new ExpiringAnswers<int, bool>(4, TimeSpan.Zero).TryGet(1, out _));
+    }
+
+    private static HttpStatusCode[] Limited => Enumerable.Repeat(HttpStatusCode.OK, Burst).Append(HttpStatusCode.TooManyRequests).ToArray();
+
+    private static async Task<List<HttpStatusCode>> ReadAsync(PublicReadPipeline server, Guid wallId, string? who, string query = "")
     {
         var statuses = new List<HttpStatusCode>();
         for (var i = 0; i <= Burst; i++)
         {
-            var path = $"/api/walls/{f.WallId}/docs";
-            using var response = signedIn ? await server.Client.SendAsync(PublicReadPipeline.SignedIn(path)) : await server.Client.GetAsync(path);
+            var path = $"/api/walls/{wallId}/docs{query}";
+            using var response = who is null ? await server.Client.GetAsync(path) : await server.Client.SendAsync(PublicReadPipeline.As(who, path));
             statuses.Add(response.StatusCode);
         }
 

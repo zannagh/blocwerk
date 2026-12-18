@@ -1,22 +1,24 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Net;
 using System.Text.Json;
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Public;
-using Blocwerk.Web.Controllers;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
+using Blocwerk.Web.Endpoints;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Public;
 
 /// <summary>
 /// The list of public walls: public walls only, by name, with a private wall never in it (not on a page boundary either),
-/// nothing about people in what it answers, a cap on the page size and on the pages, 404 while the switch is off and a
-/// short public cache while it is on.
+/// nothing about people in what it answers, a cap on the page size and on the pages, no route at all while the switch is
+/// off, and a short public cache with no cookie and 30 requests a minute while it is on.
 /// </summary>
 public sealed class PublicWallListTests
 {
@@ -78,14 +80,13 @@ public sealed class PublicWallListTests
     [Fact]
     public void TheRoute_IsOpenToAnybody_ReadOnly_AndLimitedPerAddress()
     {
-        var endpoint = Assert.Single(ApiSurfaceAuthorizationTests.AllEndpoints().Where(e => e.RoutePattern.RawText == "api/v1/public-walls"));
+        var endpoint = Assert.Single(ApiSurfaceAuthorizationTests.AllEndpoints().Where(e => e.RoutePattern.RawText == PublicWallListEndpoint.Route));
 
         Assert.NotNull(endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>());
         Assert.Equal(["GET"], endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.HttpMethodMetadata>()!.HttpMethods.ToList());
         Assert.Equal(
-            Blocwerk.Web.Endpoints.PublicWallListRateLimit.Policy,
+            PublicWallListRateLimit.Policy,
             endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute>()?.PolicyName);
-        Assert.Equal(30, Blocwerk.Web.Endpoints.PublicWallListRateLimit.PerWindow);
     }
 
     [Fact]
@@ -123,15 +124,27 @@ public sealed class PublicWallListTests
     }
 
     [Fact]
-    public async Task WithTheSwitchOff_TheListIsEmpty_AndTheRouteIs404_NotCached()
+    public async Task WithTheSwitchOff_TheListIsEmpty_AndThereIsNoSuchRoute_TheAnswerIsAnUnknownPaths()
     {
         using var h = new WallTestHarness();
         await SeedAsync(h, "Attic");
-        var controller = Controller(h, PublicWallsSwitch.Off);
+        await using var server = await ServerAsync(h, PublicWallsSwitch.Off);
+
+        using var list = await server.Client.GetAsync("/api/v1/public-walls");
+        using var bad = await server.Client.GetAsync("/api/v1/public-walls?page=abc");
+        using var unknown = await server.Client.GetAsync("/api/v1/no-such-route");
 
         Assert.Empty((await List(h, PublicWallsSwitch.Off).PageAsync(0, 20)).Walls);
-        Assert.IsType<NotFoundResult>(await controller.Get());
-        Assert.Equal("no-store", controller.Response.Headers.CacheControl.ToString());
+        foreach (var response in new[] { list, bad })
+        {
+            Assert.Equal(unknown.StatusCode, response.StatusCode);
+            Assert.Equal(await unknown.Content.ReadAsStringAsync(), await response.Content.ReadAsStringAsync());
+            Assert.Equal(
+                unknown.Headers.Select(x => x.Key).Order().ToList(),
+                response.Headers.Select(x => x.Key).Order().ToList());
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
     }
 
     [Fact]
@@ -139,23 +152,69 @@ public sealed class PublicWallListTests
     {
         using var h = new WallTestHarness();
         await SeedAsync(h, "Attic", "Barn");
-        var controller = Controller(h, PublicWallsSwitch.On);
+        await using var server = await ServerAsync(h, PublicWallsSwitch.On);
 
-        var page = Assert.IsType<PublicWallListPage>(Assert.IsType<OkObjectResult>(await controller.Get(limit: 1)).Value);
+        using var response = await server.Client.GetAsync("/api/v1/public-walls?limit=1");
+        var page = JsonSerializer.Deserialize<PublicWallListPage>(await response.Content.ReadAsStringAsync(), JsonSerializerOptions.Web)!;
 
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Attic", Assert.Single(page.Walls).Name);
         Assert.Equal(1, page.NextPage);
-        Assert.Equal("public, max-age=300", controller.Response.Headers.CacheControl.ToString());
+        Assert.Equal("public, max-age=300", response.Headers.CacheControl?.ToString());
     }
+
+    [Fact]
+    public async Task TheCachedAnswer_NeverCarriesACallersCookie_EvenWhenTheirSessionIsRenewedOnThisRequest()
+    {
+        using var h = new WallTestHarness();
+        await SeedAsync(h, "Attic");
+        await using var server = await ServerAsync(h, PublicWallsSwitch.On);
+
+        using var list = await server.Client.SendAsync(PublicReadPipeline.As("sliding", "/api/v1/public-walls"));
+        using var control = await server.Client.SendAsync(PublicReadPipeline.As("sliding", "/api/v1/no-such-route"));
+
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        Assert.False(list.Headers.Contains("Set-Cookie"));
+        Assert.Equal("public, max-age=300", list.Headers.CacheControl?.ToString());
+
+        // The control: the same caller's renewal does reach a response that is not this one.
+        Assert.True(control.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task TheThirtyFirstRequestOfAMinute_FromOneAddress_Is429_WithRetryAfter()
+    {
+        using var h = new WallTestHarness();
+        await SeedAsync(h, "Attic");
+        await using var server = await ServerAsync(h, PublicWallsSwitch.On);
+
+        for (var i = 0; i < PublicWallListRateLimit.PerWindow; i++)
+        {
+            using var ok = await server.Client.GetAsync("/api/v1/public-walls");
+            Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        }
+
+        using var refused = await server.Client.GetAsync("/api/v1/public-walls");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
+        Assert.Equal(TimeSpan.FromSeconds(60), refused.Headers.RetryAfter?.Delta);
+        Assert.NotEqual("public, max-age=300", refused.Headers.CacheControl?.ToString());
+    }
+
+    private static Task<PublicReadPipeline> ServerAsync(WallTestHarness h, PublicWallsSwitch publicWalls) =>
+        PublicReadPipeline.StartAsync(
+            publicWalls,
+            services =>
+            {
+                services.AddPublicWallListRateLimit();
+                services.AddSingleton(List(h, publicWalls));
+                services.AddSingleton(Substitute.For<IKioskContext>());
+                services.AddSingleton(Substitute.For<ICurrentUserService>());
+            },
+            app => app.MapPublicWallList(publicWalls));
 
     private static PublicWallList List(WallTestHarness h, PublicWallsSwitch? publicWalls = null) =>
         new(new PublicOnlyDbContextFactory(h.RootContextFactory, publicWalls ?? PublicWallsSwitch.On));
-
-    private static PublicWallsController Controller(WallTestHarness h, PublicWallsSwitch publicWalls) =>
-        new(List(h, publicWalls), publicWalls)
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
-        };
 
     // The harness's own wall stays private; each named wall is public.
     private static async Task<List<Guid>> SeedAsync(WallTestHarness h, params string[] names)

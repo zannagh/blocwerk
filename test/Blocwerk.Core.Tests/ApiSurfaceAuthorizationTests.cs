@@ -502,6 +502,9 @@ public class ApiSurfaceAuthorizationTests
         // The app admin's demo routes sit under /api/admin, outside the prefixes (DemoAdminEndpointTests reads them here).
         app.MapDemoAdmin();
 
+        // The list of public walls, as an instance that runs them maps it.
+        app.MapPublicWallList(Blocwerk.Core.Access.PublicWallsSwitch.On);
+
         // The OpenAPI document: anonymous, outside the API-key prefixes.
         app.MapBlocwerkOpenApi();
         return app;
