@@ -21,7 +21,8 @@ namespace Blocwerk.Web.Endpoints;
 /// </para>
 /// <para>
 /// Each wall is its id, its name and its cover photo's sha: nothing about people. The answer is the same for every
-/// caller and is served <c>public, max-age=300</c>, so it must carry nothing of the caller: any <c>Set-Cookie</c> (a
+/// caller and is served <c>public, no-cache</c> (nothing but the immutable assets sends a max-age, so a wall made
+/// private leaves every copy of the list at once), so it must carry nothing of the caller: any <c>Set-Cookie</c> (a
 /// session cookie being renewed on this request) is taken off it (<see cref="UsePublicWallListWithoutCookies"/>). Limited per address
 /// (<see cref="PublicWallListRateLimit"/>), paged with a cap on the page size and on the pages served.
 /// </para>
@@ -31,8 +32,8 @@ public static class PublicWallListEndpoint
     /// <summary>The route.</summary>
     public const string Route = "/api/v1/public-walls";
 
-    /// <summary>What a shared cache may keep the list for.</summary>
-    public const string CacheControl = "public, max-age=300";
+    /// <summary>The list's caching: shared caches may keep it, but must ask again each time (no max-age).</summary>
+    public const string CacheControl = "public, no-cache";
 
     /// <summary>Maps the route, only while <paramref name="publicWalls"/> is on.</summary>
     /// <param name="app">The app.</param>

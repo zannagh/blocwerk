@@ -18,7 +18,8 @@ namespace Blocwerk.Core.Tests.Public;
 /// <summary>
 /// The list of public walls: public walls only, by name, with a private wall never in it (not on a page boundary either),
 /// nothing about people in what it answers, a cap on the page size and on the pages, no route at all while the switch is
-/// off, and a short public cache with no cookie and 30 requests a minute while it is on.
+/// off, and while it is on a shared answer that is revalidated on every use (no max-age), with no cookie and 30
+/// requests a minute.
 /// </summary>
 public sealed class PublicWallListTests
 {
@@ -148,7 +149,7 @@ public sealed class PublicWallListTests
     }
 
     [Fact]
-    public async Task WithTheSwitchOn_TheRouteAnswersThePage_ForAShortPublicCache()
+    public async Task WithTheSwitchOn_TheRouteAnswersThePage_PublicButRevalidatedEveryTime()
     {
         using var h = new WallTestHarness();
         await SeedAsync(h, "Attic", "Barn");
@@ -160,7 +161,7 @@ public sealed class PublicWallListTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Attic", Assert.Single(page.Walls).Name);
         Assert.Equal(1, page.NextPage);
-        Assert.Equal("public, max-age=300", response.Headers.CacheControl?.ToString());
+        Assert.Equal("public, no-cache", response.Headers.CacheControl?.ToString());
     }
 
     [Fact]
@@ -180,7 +181,7 @@ public sealed class PublicWallListTests
 
         Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
         Assert.Equal(TimeSpan.FromSeconds(60), refused.Headers.RetryAfter?.Delta);
-        Assert.NotEqual("public, max-age=300", refused.Headers.CacheControl?.ToString());
+        Assert.NotEqual(PublicWallListEndpoint.CacheControl, refused.Headers.CacheControl?.ToString());
     }
 
     private static Task<PublicReadPipeline> ServerAsync(WallTestHarness h, PublicWallsSwitch publicWalls) =>
