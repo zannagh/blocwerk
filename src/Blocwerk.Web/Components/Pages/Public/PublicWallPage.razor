@@ -77,14 +77,6 @@
     protected override async Task OnInitializedAsync()
     {
         view = await Pages.WallAsync(WallId);
-        if (Http is not null)
-        {
-            // Never kept: the wall may go private at any moment.
-            Http.Response.Headers.CacheControl = "no-store";
-            if (view is null)
-            {
-                Http.Response.StatusCode = StatusCodes.Status404NotFound;
-            }
-        }
+        PublicResponse.Apply(Http, view is not null);
     }
 }
