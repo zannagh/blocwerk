@@ -74,8 +74,9 @@ public sealed class AnonymousReadRateLimiter(
     public void Dispose() => limiter.Dispose();
 
     // While the instance runs public walls, a signed-in caller who is not one of the wall's people reads it as anybody
-    // does (the public class, or a share link), so they are counted as anybody is. With the switch off, and for members
-    // on their own walls, nothing changes: no lookup, no count.
+    // does (the public class, or a share link, the demo wall's included), so they are counted as anybody is: a share
+    // token in a signed-in stranger's request does not lift the count, as it does not for a caller with nothing.
+    // With the switch off, and for members on their own walls, nothing changes: no lookup, no count.
     private async Task<bool> IsStrangerOnAPublicInstanceAsync(HttpContext http) =>
         http.RequestServices?.GetService<PublicWallsSwitch>() is { Enabled: true }
         && (!Guid.TryParse(http.Request.RouteValues["wallId"]?.ToString(), out var wallId) || !await members.IsMemberAsync(http, wallId));

@@ -7,6 +7,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Public;
 
@@ -39,6 +40,43 @@ public sealed class PublicReadRateLimitTests
         var statuses = await ReadAsync(server, f, signedIn: true);
 
         Assert.Equal(Enumerable.Repeat(HttpStatusCode.OK, Burst).Append(HttpStatusCode.TooManyRequests).ToArray(), statuses);
+    }
+
+    [Fact]
+    public async Task ASignedInStranger_WithAShareToken_IsCountedToo_AsACallerWithNothingAndAShareTokenIs()
+    {
+        using var f = await FixtureAsync(new User { Identifier = "stranger@test", DisplayName = "Stranger" });
+        await using var server = await ServerAsync(f, PublicWallsSwitch.On);
+        var path = $"/api/walls/{f.WallId}/docs?token={DataDocumentFixture.ShareToken}";
+
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i <= Burst; i++)
+        {
+            using var response = await server.Client.SendAsync(PublicReadPipeline.SignedIn(path));
+            statuses.Add(response.StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, statuses[^1]);
+        Assert.All(statuses.Take(Burst), s => Assert.Equal(HttpStatusCode.OK, s));
+    }
+
+    [Fact]
+    public async Task ACallerWhoCannotBeResolved_IsCounted_NotFailed()
+    {
+        using var f = await FixtureAsync(caller: null);
+        f.CurrentUser.GetCurrentUserAsync().Returns<Task<User>>(_ => throw new InvalidOperationException("database is away"));
+        await using var server = await ServerAsync(f, PublicWallsSwitch.On);
+        var limiter = f.AnonymousLimiter;
+
+        for (var i = 0; i < Burst; i++)
+        {
+            Assert.True(limiter.TryAcquire(null));
+        }
+
+        // The bucket is empty: the request is refused by the limiter, before the route could fail on the same error.
+        using var response = await server.Client.SendAsync(PublicReadPipeline.SignedIn($"/api/walls/{f.WallId}/docs"));
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
     }
 
     [Fact]

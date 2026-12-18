@@ -9,6 +9,7 @@ using Blocwerk.Core.Public;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Public;
 
@@ -55,6 +56,36 @@ public sealed class PublicWallListTests
 
         Assert.Equal(["A", "C", "E"], seen);
         Assert.Equal(3, pages);
+    }
+
+    [Fact]
+    public async Task ADemoWall_AWallInUpdateMode_AreNotListed_AndAWallWithoutAPhotoHasNoSha()
+    {
+        using var h = new WallTestHarness();
+        var ids = await SeedAsync(h, "Demo", "Updating", "Plain");
+        await using (var db = h.CreateContext())
+        {
+            await db.Walls.IgnoreQueryFilters().Where(w => w.Id == ids[0]).ExecuteUpdateAsync(u => u.SetProperty(w => w.IsDemo, true));
+            await db.Walls.IgnoreQueryFilters().Where(w => w.Id == ids[1]).ExecuteUpdateAsync(u => u.SetProperty(w => w.UnderMaintenance, true));
+            await db.Walls.IgnoreQueryFilters().Where(w => w.Id == ids[2]).ExecuteUpdateAsync(u => u.SetProperty(w => w.Photo, (byte[]?)null));
+        }
+
+        var wall = Assert.Single((await List(h).PageAsync(0, 20)).Walls);
+
+        Assert.Equal(("Plain", null), (wall.Name, wall.PhotoSha));
+    }
+
+    [Fact]
+    public void TheRoute_IsOpenToAnybody_ReadOnly_AndLimitedPerAddress()
+    {
+        var endpoint = Assert.Single(ApiSurfaceAuthorizationTests.AllEndpoints().Where(e => e.RoutePattern.RawText == "api/v1/public-walls"));
+
+        Assert.NotNull(endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>());
+        Assert.Equal(["GET"], endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.HttpMethodMetadata>()!.HttpMethods.ToList());
+        Assert.Equal(
+            Blocwerk.Web.Endpoints.PublicWallListRateLimit.Policy,
+            endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute>()?.PolicyName);
+        Assert.Equal(30, Blocwerk.Web.Endpoints.PublicWallListRateLimit.PerWindow);
     }
 
     [Fact]
