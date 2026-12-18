@@ -25,10 +25,11 @@ public static class ImageResponse
     public const string MutableCacheControl = "private, no-cache";
 
     /// <summary>
-    /// For bytes the public audience lists, and for those only (<see cref="Blocwerk.Core.Assets.Resolution.ResolvedAsset.ListedForPublic"/>):
-    /// named by their own hash, so a shared cache may keep them for five minutes. Everything else stays <see cref="MutableCacheControl"/>.
+    /// For an answer to the public grant, and for that only (<see cref="Blocwerk.Core.Assets.Resolution.ResolvedAsset.ListedForPublic"/>):
+    /// a shared cache may keep it, but must ask again before every reuse, so a wall that goes private is refused at the
+    /// next request. Everything else stays <see cref="MutableCacheControl"/>.
     /// </summary>
-    public const string PublicCacheControl = "public, max-age=300";
+    public const string PublicCacheControl = "public, no-cache";
 
     // No policy here lets the HTTP cache answer without the server, not even for a URL that names its bytes (`?v=`)
     // or a sized rendition. That cache is one per browser, not one per identity, and WebKit ignores Clear-Site-Data, so

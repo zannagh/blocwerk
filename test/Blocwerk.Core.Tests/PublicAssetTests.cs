@@ -54,9 +54,16 @@ public sealed class PublicAssetTests
     public async Task APrivateWall_GivesNothingToAnAnonymousReader()
     {
         using var f = await PublicFixtureAsync();
+        var etag = (await f.GetAsync(f.Harness.WallId, f.Seeded.Panel)).Response.Headers.ETag.ToString();
+        var revalidated = await f.GetAsync(f.Harness.WallId, f.Seeded.Panel, configure: h => h.Request.Headers.IfNoneMatch = etag);
+        Assert.Equal(StatusCodes.Status304NotModified, revalidated.Response.StatusCode);
+
         await SetPublicAsync(f, false);
 
+        // The kept copy is asked about again before every reuse, and the answer is now a refusal, not a 304.
+        var afterwards = await f.GetAsync(f.Harness.WallId, f.Seeded.Panel, configure: h => h.Request.Headers.IfNoneMatch = etag);
         Assert.Null(await f.Resolver().ResolveAsync(f.Harness.WallId, f.Seeded.Panel, null, default));
+        Assert.Equal(StatusCodes.Status404NotFound, afterwards.Response.StatusCode);
         Assert.Equal(StatusCodes.Status404NotFound, (await f.GetAsync(f.Harness.WallId, f.Seeded.Panel)).Response.StatusCode);
     }
 
@@ -88,8 +95,8 @@ public sealed class PublicAssetTests
         var member = await f.GetAsync(wall, f.Seeded.Panel);
         var memberSized = await f.GetAsync(wall, f.Seeded.Panel, width: 640);
 
-        Assert.Equal("public, max-age=300", anonymous.Response.Headers.CacheControl.ToString());
-        Assert.Equal("public, max-age=300", anonymousSized.Response.Headers.CacheControl.ToString());
+        Assert.Equal("public, no-cache", anonymous.Response.Headers.CacheControl.ToString());
+        Assert.Equal("public, no-cache", anonymousSized.Response.Headers.CacheControl.ToString());
         Assert.Contains("Cookie", anonymous.Response.Headers.Vary.ToString(), StringComparison.Ordinal);
         Assert.Equal(ImageResponse.MutableCacheControl, shared.Response.Headers.CacheControl.ToString());
         Assert.Equal(ImageResponse.MutableCacheControl, member.Response.Headers.CacheControl.ToString());

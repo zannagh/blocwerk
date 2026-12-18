@@ -37,7 +37,7 @@ public sealed record ResolvedAsset(
     /// </summary>
     public bool NoStore { get; init; }
 
-    /// <summary>True for bytes found for the public audience: content-addressed and listed by its documents, so a shared cache may keep them briefly.</summary>
+    /// <summary>True for bytes found for the public audience: content-addressed and listed by its documents, so a shared cache may keep them, asking again before each reuse.</summary>
     public bool ListedForPublic { get; init; }
 
     /// <summary>Whether the route streams the file with Range support instead of buffering it (splats only).</summary>
