@@ -162,8 +162,6 @@ public partial class WallCaptureStatusList : IAsyncDisposable
         }
     }
 
-    /// <summary>Queues solving the capture's 3D model again from its photos; its photo-real view is kept.</summary>
-
     private async Task QueuePhotoRealAsync(Func<Task<IReadOnlyList<string>>> queue)
     {
         retraining = true;

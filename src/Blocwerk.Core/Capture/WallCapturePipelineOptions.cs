@@ -126,7 +126,7 @@ public sealed class WallCapturePipelineOptions
     public TimeSpan SweepInterval { get; init; } = TimeSpan.FromHours(6);
 
     /// <summary>
-    /// After this long idle, the re-solve and re-render workers queue again every capture still marked for them that no
+    /// After this long idle, the re-render worker queues every capture still marked for rendering that no
     /// run is working on (a mark a failed run could not clear), so the wall is not left busy until a restart.
     /// </summary>
     public TimeSpan RedoRescanInterval { get; init; } = TimeSpan.FromMinutes(10);

@@ -9,7 +9,7 @@ namespace Blocwerk.Core.Capture.Retention;
 
 /// <summary>
 /// Walls with 3D work in flight, which the model retention leaves alone until the next sweep: a capture being processed,
-/// a re-solve or re-render mark, a 3D runner job not yet over or installed (a re-finish puts it back there), an open "Update panels + 3D" run.
+/// a re-render mark, a 3D runner job not yet over or installed (a re-finish puts it back there), an open "Update panels + 3D" run.
 /// </summary>
 internal static class RetentionBusyWalls
 {

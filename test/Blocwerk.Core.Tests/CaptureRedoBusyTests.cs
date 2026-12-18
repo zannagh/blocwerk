@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// While a finished capture's model is solved again or its wall textures are rendered again, the wall's active model must
+/// While a finished capture's wall textures are rendered again, the wall's active model must
 /// not be replaced: corrections and new captures are refused with a message saying why.
 /// </summary>
 public class CaptureRedoBusyTests
@@ -35,7 +35,7 @@ public class CaptureRedoBusyTests
     }
 
     [Fact]
-    public async Task ACorrection_RunsOnceTheRedoIsDone()
+    public async Task AnAbandonedResolveMark_DoesNotBlockCorrections()
     {
         using var h = new WallTestHarness();
         var (modelId, captureId) = await GeometryCorrectionFixture.SeedAsync(h);

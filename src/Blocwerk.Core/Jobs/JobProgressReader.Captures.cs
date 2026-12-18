@@ -42,7 +42,7 @@ public sealed partial class JobProgressReader
     }
 
     /// <summary>
-    /// The captures with something running (status, a re-render or re-solve mark, a running follow-up step), all of them, and
+    /// The captures with something running (status, a re-render mark, a running follow-up step), all of them, and
     /// apart from those the newest <see cref="MaxRows"/> with something that ended within the window: the cap never cuts off
     /// a running job.
     /// </summary>
@@ -116,7 +116,7 @@ public sealed partial class JobProgressReader
         _ => JobStates.Succeeded,
     };
 
-    /// <summary>The newest texture re-render and re-solve of the capture, when one runs or ended within the window.</summary>
+    /// <summary>The newest texture re-render, including historical re-solves that ended within the window.</summary>
     private static IEnumerable<JobProgressItem> LaneItems(JobCaptureRow row, List<CaptureTimelineEntry> timeline, JobProgressReadContext context)
     {
         var lanes = new[]

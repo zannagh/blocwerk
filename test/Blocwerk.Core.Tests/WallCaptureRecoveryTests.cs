@@ -14,6 +14,29 @@ namespace Blocwerk.Core.Tests;
 public class WallCaptureRecoveryTests
 {
     [Fact]
+    public async Task FinishedMarkerCapture_KeepsItsModelAndPhotosAfterRestart()
+    {
+        using var h = new WallTestHarness();
+        using var s = new CaptureScenario(h);
+        var id = await s.StartCaptureAsync();
+        await using var db = h.CreateContext();
+        var capture = await db.WallCaptures.SingleAsync();
+        capture.Status = WallCaptureStatus.Succeeded;
+        capture.SolveJobId = "resolve:abandoned";
+        await db.SaveChangesAsync();
+
+        await s.Processor.ProcessAsync(id, CancellationToken.None);
+
+        var summary = await s.Service.GetCaptureAsync(id);
+        Assert.Equal(capture.GeometryModelId, summary!.GeometryModelId);
+        Assert.Equal(WallCaptureStatus.Succeeded, summary.Status);
+        Assert.Equal(2, (await s.Service.GetPhotosAsync(id)).Count);
+        Assert.Equal(WallGeometryFrameSource.Markers, (await db.WallGeometryModels.AsNoTracking().SingleAsync()).FrameSource);
+        Assert.Empty(s.Client.JsonSubmissions);
+        Assert.Empty(s.Client.MultipartSubmissions);
+    }
+
+    [Fact]
     public async Task Recover_ReenqueuesInFlightCaptures_AndResumesTheRecordedSolveJob()
     {
         using var h = new WallTestHarness();

@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// A re-solve or re-render mark no run clears (its run failed before it could) is queued again by the idle workers, so
+/// A re-render mark no run clears (its run failed before it could) is queued again by the idle workers, so
 /// the wall does not stay busy until a restart; a mark a live run works on is left alone, and a second run of the same
 /// capture never starts beside it.
 /// </summary>
