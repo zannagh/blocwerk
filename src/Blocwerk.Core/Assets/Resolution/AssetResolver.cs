@@ -47,7 +47,7 @@ public sealed class AssetResolver(
 
         if (access == AssetAccess.Public)
         {
-            return await PublicAssetLookups.FindAsync(publicReads!, captureFiles, wallId, hash, ct) is { } listed
+            return await PublicAssetLookups.FindAsync(publicReads!, wallId, hash, ct) is { } listed
                 ? listed with { WallId = wallId, ListedForPublic = true }
                 : null;
         }

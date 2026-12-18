@@ -268,10 +268,14 @@ public sealed class TestDbContextFactory : IDbContextFactory<BlocwerkDbContext>
     public static string IsolatedDatabase() =>
         $"Data Source={Guid.NewGuid():N};Mode=Memory;Cache=Shared";
 
+    /// <summary>Stamps every context of this factory as made in an anonymous request, as the app's factory does once the request is marked.</summary>
+    public bool AnonymousRequest { get; set; }
+
     public BlocwerkDbContext CreateDbContext()
     {
         var context = TestDb.Create(connectionString);
         context.HiddenAccountIds = HiddenAccountIds;
+        context.AnonymousRequest = AnonymousRequest;
         return context;
     }
 }

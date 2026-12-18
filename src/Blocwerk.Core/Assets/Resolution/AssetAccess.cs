@@ -20,7 +20,7 @@ public enum AssetAccess
 
     /// <summary>
     /// Anyone else, on a public wall: no member, no token, no kiosk. The resolver gives it only the assets the public
-    /// documents list (live panel photos, the wall photo, the active 3D model's textures and splat) and never a person's.
+    /// documents list (live panel photos and the wall photo, with their metadata removed) and never a person's.
     /// </summary>
     Public,
 }

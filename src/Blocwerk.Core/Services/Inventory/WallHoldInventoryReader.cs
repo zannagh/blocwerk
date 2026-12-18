@@ -50,7 +50,7 @@ public sealed class WallHoldInventoryReader(
         }
 
         var holds = await HoldsDocumentBuilder.BuildAsync(db, wallId, ct);
-        var document = await WallDocumentBuilder.BuildAsync(db, wallId, DocumentAudience.Members, ct);
+        var document = await WallDocumentBuilder.BuildAsync(db, wallId, ct);
         if (holds is null || document is null)
         {
             return WallHoldInventoryRead.Refused(WallHoldInventoryStatus.NotFound);

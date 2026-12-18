@@ -2,7 +2,6 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Access;
-using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
@@ -11,15 +10,15 @@ namespace Blocwerk.Core.Assets.Resolution;
 
 /// <summary>
 /// The assets the public audience may fetch from a public wall: the bytes its documents list and nothing else. The
-/// lookups run on a public-only context, so the wall must be public and the 3D files belong to its active model; the
-/// panel photos are narrowed to the live ones the wall document names. Reset photos, gallery images, scan files and
-/// video posters are never found (<see cref="PublicAssetKinds"/>), whatever sha is asked for.
+/// lookups run on a public-only context and lift none of its filters, so the wall must be public; the panel photos are
+/// narrowed to the live ones the wall document names. Reset photos, gallery images, 3D files, scan files and video
+/// posters are never found (<see cref="PublicAssetKinds"/>), whatever sha is asked for.
 /// </summary>
 internal static class PublicAssetLookups
 {
     /// <summary>The asset for <paramref name="hash"/> on <paramref name="wallId"/>, or null when the public documents do not list it.</summary>
     public static async Task<ResolvedAsset?> FindAsync(
-        PublicOnlyDbContextFactory publicReads, ICaptureFileStore captureFiles, Guid wallId, byte[] hash, CancellationToken ct)
+        PublicOnlyDbContextFactory publicReads, Guid wallId, byte[] hash, CancellationToken ct)
     {
         await using var db = publicReads.CreateDbContext();
         if (!(await PublicWalls.GrantAsync(db, wallId, ct)).IsGranted)
@@ -27,11 +26,17 @@ internal static class PublicAssetLookups
             return null;
         }
 
-        return await LivePanelAsync(db, wallId, hash, ct)
-            ?? await AssetBlobLookups.WallPhotoAsync(db, wallId, hash, ct)
-            ?? await AssetFileLookups.TextureAsync(db, captureFiles, wallId, hash, ct)
-            ?? await AssetFileLookups.MaskAsync(db, captureFiles, wallId, hash, ct)
-            ?? await AssetFileLookups.SplatAsync(db, captureFiles, wallId, hash, ct);
+        return await LivePanelAsync(db, wallId, hash, ct) ?? await WallPhotoAsync(db, wallId, hash, ct);
+    }
+
+    // On the context's own wall filter: no filter is lifted on the public path.
+    private static async Task<ResolvedAsset?> WallPhotoAsync(BlocwerkDbContext db, Guid wallId, byte[] hash, CancellationToken ct)
+    {
+        var row = await db.Walls.AsNoTracking()
+            .Where(w => w.Id == wallId && w.Photo != null && w.PhotoSha256 == hash)
+            .Select(w => new { w.Id, w.PhotoContentType, Length = w.Photo!.Length })
+            .FirstOrDefaultAsync(ct);
+        return row is null ? null : new ResolvedAsset(AssetKind.WallPhoto, row.Id, hash, row.PhotoContentType ?? "image/jpeg", row.Length);
     }
 
     private static async Task<ResolvedAsset?> LivePanelAsync(BlocwerkDbContext db, Guid wallId, byte[] hash, CancellationToken ct)

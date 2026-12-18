@@ -21,7 +21,8 @@ namespace Blocwerk.Web.Endpoints;
 /// A signed-in human only: the default policy (the cookie challenge answers a signed-out caller 401), API-key principals
 /// rejected, and the route sits under <c>/api/me</c>, outside the API-key prefixes, so a bearer presented there
 /// authenticates nobody. <see cref="MineAccessGate"/> then refuses a kiosk tablet (403, whoever it acts as), a reader
-/// whose class sees no marks online (403: a share link), an account that is gone (410) and an unknown wall (404).
+/// whose class sees no marks online (a non-member: the 404 of an unknown wall on the cookie route, 403 for a device key), an
+/// account that is gone (410) and an unknown wall (404).
 /// </para>
 /// <para>
 /// A linked device key (the companion app) reads the same document at <see cref="DeviceRoute"/>, under the API-key surface,

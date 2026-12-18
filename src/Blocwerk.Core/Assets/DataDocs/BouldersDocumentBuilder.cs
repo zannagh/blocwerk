@@ -35,7 +35,6 @@ internal static class BouldersDocumentBuilder
             return null;
         }
 
-        var isPublic = audience == DocumentAudience.Public;
         var drafts = DocumentAudiences.SeesDrafts(audience);
         var archived = DocumentAudiences.SeesArchived(audience);
         var boulders = await db.Boulders.AsNoTracking()
@@ -51,21 +50,17 @@ internal static class BouldersDocumentBuilder
                 .Select(h => new { h.BoulderId, h.HoldId, h.Type, h.Usage })
                 .ToListAsync(ct))
             .ToLookup(h => h.BoulderId, h => new BouldersDocumentHold(h.HoldId, h.Type.ToString(), h.Usage.ToString()));
-
-        // The public class names nobody: no setter row is read, and no person is returned beside the document.
-        var setters = isPublic ? new Dictionary<Guid, List<string>>() : await BoulderSetterNames.LoadForWallAsync(db, wallId, includeDrafts: drafts);
-        var setterIds = isPublic
-            ? new List<Guid>()
-            : await db.BoulderSetters.AsNoTracking().Where(s => ids.Contains(s.BoulderId)).Select(s => s.UserId).ToListAsync(ct);
+        var setters = await BoulderSetterNames.LoadForWallAsync(db, wallId, includeDrafts: drafts);
+        var setterIds = await db.BoulderSetters.AsNoTracking().Where(s => ids.Contains(s.BoulderId)).Select(s => s.UserId).ToListAsync(ct);
         var stats = DocumentAudiences.SeesStats(audience, demoWall.Value) ? await BoulderStatsCounts.LoadAsync(db, ids, ct) : [];
 
         var hidden = (await db.HiddenUserIds().ToListAsync(ct)).ToHashSet();
         var styles = await WallStyleQueries.CatalogAsync(db, wallId, ct);
         var holdTypes = await WallHoldTypeQueries.CatalogAsync(db, wallId, ct);
         var documented = boulders.OrderBy(b => b.Id)
-            .Select(b => Map(b, isPublic, hidden.Contains(b.CreatorId), setters.GetValueOrDefault(b.Id), stats.GetValueOrDefault(b.Id), holds[b.Id], styles, holdTypes))
+            .Select(b => Map(b, hidden.Contains(b.CreatorId), setters.GetValueOrDefault(b.Id), stats.GetValueOrDefault(b.Id), holds[b.Id], styles, holdTypes))
             .ToList();
-        var people = isPublic ? new HashSet<Guid>() : boulders.Select(b => b.CreatorId).Concat(setterIds).ToHashSet();
+        var people = boulders.Select(b => b.CreatorId).Concat(setterIds).ToHashSet();
         var ownStyles = styles.Own.Select(s => new BouldersDocumentStyle(s.Name, (int)s.Flag, s.Hidden)).ToList();
         var ownHoldTypes = holdTypes.Own.Select(t => new BouldersDocumentHoldType(t.Name, (int)t.Flag, t.Hidden)).ToList();
         return (new BouldersDocument(
@@ -77,7 +72,7 @@ internal static class BouldersDocumentBuilder
     }
 
     private static BouldersDocumentBoulder Map(
-        BoulderRow b, bool isPublic, bool creatorHidden, List<string>? setterNames, BouldersDocumentStats? stats, IEnumerable<BouldersDocumentHold> holds,
+        BoulderRow b, bool creatorHidden, List<string>? setterNames, BouldersDocumentStats? stats, IEnumerable<BouldersDocumentHold> holds,
         BoulderStyleCatalog styles, BoulderHoldTypeCatalog holdTypes) => new(
         b.Id,
         b.Name,
@@ -88,7 +83,7 @@ internal static class BouldersDocumentBuilder
         b.IsArchived,
         b.CreatedAt,
         b.PublishedAt,
-        isPublic ? DocumentAudiences.PublicByline : BoulderSetterNames.Describe(setterNames, creatorHidden ? null : b.Creator()),
+        BoulderSetterNames.Describe(setterNames, creatorHidden ? null : b.Creator()),
         b.NoMatch,
         b.KickboardFootholdsOn,
         b.HandsFollowFeet,

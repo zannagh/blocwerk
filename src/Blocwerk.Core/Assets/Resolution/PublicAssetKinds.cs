@@ -11,10 +11,13 @@ public static class PublicAssetKinds
 {
     /// <summary>True when the public documents list assets of <paramref name="kind"/>.</summary>
     /// <param name="kind">The asset kind.</param>
-    /// <returns>True for live panel photos, the wall photo and the active 3D model's texture, mask and splat files.</returns>
+    /// <returns>True for live panel photos and the wall photo.</returns>
     public static bool Lists(AssetKind kind) => kind switch
     {
-        AssetKind.Panel or AssetKind.WallPhoto or AssetKind.Texture or AssetKind.Mask or AssetKind.Splat => true,
+        AssetKind.Panel or AssetKind.WallPhoto => true,
+
+        // No public document lists the 3D files yet (3D for visitors comes later), so they are not served either.
+        AssetKind.Texture or AssetKind.Mask or AssetKind.Splat => false,
         AssetKind.ResetPhoto or AssetKind.Gallery or AssetKind.ScanFile or AssetKind.VideoThumbnail => false,
         _ => false,
     };

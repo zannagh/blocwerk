@@ -16,7 +16,7 @@ internal static class WallDocumentBuilder
 {
     private const string Jpeg = "image/jpeg";
 
-    public static async Task<WallDocument?> BuildAsync(BlocwerkDbContext db, Guid wallId, DocumentAudience audience, CancellationToken ct)
+    public static async Task<WallDocument?> BuildAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
         var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking()
             .Where(w => w.Id == wallId)
@@ -61,6 +61,6 @@ internal static class WallDocumentBuilder
                 .Select(p => new WallDocumentPanel(p.Id, p.Col, p.Row, p.Generation, ContentHash.ToHex(p.PhotoSha256), p.PhotoContentType ?? Jpeg))
                 .ToList(),
             wall.UnderMaintenance,
-            wall.UnderMaintenance && audience != DocumentAudience.Public ? wall.MaintenanceByUserId : null);
+            wall.UnderMaintenance ? wall.MaintenanceByUserId : null);
     }
 }

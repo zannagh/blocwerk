@@ -29,7 +29,8 @@ public sealed class PublicDocumentCoverageTests
 
     /// <summary>
     /// Fields that exist in a public document but carry no person for a visitor: the builder empties or replaces them
-    /// (the maintainer's id is left out, the byline reads "a setter", drafts and stats are not shown).
+    /// (the maintainer's id and the hold products are left out, the byline reads "a setter", drafts, archived boulders
+    /// and stats are not shown, and a parent the visitor cannot see is not named).
     /// </summary>
     private static readonly string[] ReducedFields =
     [
@@ -38,6 +39,10 @@ public sealed class PublicDocumentCoverageTests
         $"{nameof(BouldersDocumentBoulder)}.{nameof(BouldersDocumentBoulder.Draft)}",
         $"{nameof(BouldersDocumentBoulder)}.{nameof(BouldersDocumentBoulder.Stats)}",
         $"{nameof(BouldersDocumentBoulder)}.{nameof(BouldersDocumentBoulder.ArchivedAt)}",
+        $"{nameof(BouldersDocumentBoulder)}.{nameof(BouldersDocumentBoulder.IsArchived)}",
+        $"{nameof(BouldersDocumentBoulder)}.{nameof(BouldersDocumentBoulder.ParentBoulderId)}",
+        $"{nameof(HoldsDocument)}.{nameof(HoldsDocument.Products)}",
+        $"{nameof(HoldsDocumentHold)}.{nameof(HoldsDocumentHold.Product)}",
     ];
 
     [Fact]

@@ -130,7 +130,8 @@ internal sealed class DataDocumentFixture : IDisposable
 
     public DataDocumentService Service(DataDocumentStore? store = null) => new(
         Harness.RootContextFactory,
-        new DataDocumentBuilder(Harness.RootContextFactory, Harness.WallImageStorage),
+        new DataDocumentBuilder(
+            Harness.RootContextFactory, Harness.WallImageStorage, new Blocwerk.Core.Data.PublicOnlyDbContextFactory(Harness.RootContextFactory)),
         store ?? Store,
         Flights,
         Feed,

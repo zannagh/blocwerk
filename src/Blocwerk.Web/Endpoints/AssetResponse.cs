@@ -38,6 +38,11 @@ public static class AssetResponse
     public static async Task<IResult> OriginalAsync(
         HttpContext http, IAssetResolver resolver, ResolvedAsset asset, CancellationToken ct)
     {
+        if (asset.ListedForPublic)
+        {
+            return await PublicOriginalAsync(http, resolver, asset, ct);
+        }
+
         if (Prepare(http, asset, Etag(asset.Hex)) is { } early)
         {
             return early;
@@ -81,7 +86,7 @@ public static class AssetResponse
         int width,
         CancellationToken ct)
     {
-        if (Prepare(http, asset, Etag($"{asset.Hex}-{width}")) is { } early)
+        if (Prepare(http, asset, Etag(asset.ListedForPublic ? $"{asset.Hex}-{width}-public" : $"{asset.Hex}-{width}")) is { } early)
         {
             return early;
         }
@@ -99,7 +104,33 @@ public static class AssetResponse
             return ImageResponse.NotFound(http);
         }
 
-        return Results.File(variant.Bytes, variant.IsOriginal ? asset.ContentType : variant.ContentType);
+        // A rendition is re-encoded pixels; a source small enough comes back as stored, so the public copy is cleaned here.
+        var body = asset.ListedForPublic && variant.IsOriginal ? PublicPhotoCleaner.Clean(asset.Hex, variant.Bytes) : variant.Bytes;
+        return body is null
+            ? ImageResponse.NotFound(http)
+            : Results.File(body, variant.IsOriginal ? asset.ContentType : variant.ContentType);
+    }
+
+    // The public audience never gets the stored bytes: the photo is served without its metadata (PublicPhotoCleaner), under
+    // its own ETag, and refused when it cannot be cleaned.
+    private static async Task<IResult> PublicOriginalAsync(
+        HttpContext http, IAssetResolver resolver, ResolvedAsset asset, CancellationToken ct)
+    {
+        if (Prepare(http, asset, Etag(asset.Hex + "-public")) is { } early)
+        {
+            return early;
+        }
+
+        var stored = await resolver.LoadAsync(asset, ct);
+        var cleaned = stored is null ? null : PublicPhotoCleaner.Clean(asset.Hex, stored);
+        if (cleaned is null)
+        {
+            return ImageResponse.NotFound(http);
+        }
+
+        return HttpMethods.IsHead(http.Request.Method)
+            ? Head(http, asset.ContentType, cleaned.LongLength)
+            : Results.File(cleaned, asset.ContentType);
     }
 
     /// <summary>
@@ -138,7 +169,15 @@ public static class AssetResponse
         }
 
         http.Response.Headers.ETag = etag;
+
+        // Only an answer to the public grant may be kept by a shared cache; it varies by credential, so a member or a share
+        // link asking the same URL is never answered from that copy, and theirs stays private.
         http.Response.Headers.CacheControl = asset.ListedForPublic ? ImageResponse.PublicCacheControl : RevalidateCacheControl;
+        if (asset.ListedForPublic)
+        {
+            http.Response.Headers.Vary = "Cookie, Authorization";
+        }
+
         return ImageResponse.Matches(http.Request, etag) ? Results.StatusCode(StatusCodes.Status304NotModified) : null;
     }
 

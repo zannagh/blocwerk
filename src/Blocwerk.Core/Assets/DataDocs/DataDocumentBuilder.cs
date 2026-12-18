@@ -14,7 +14,8 @@ namespace Blocwerk.Core.Assets.DataDocs;
 /// when what the class sees does. The caller has decided the class already; the build depends on the wall, the class and
 /// the kind only, which is what lets one build serve every caller of the class.
 /// </summary>
-public sealed class DataDocumentBuilder(RootDbContextFactory dbContextFactory, IWallImageStorage imageStorage)
+public sealed class DataDocumentBuilder(
+    RootDbContextFactory dbContextFactory, IWallImageStorage imageStorage, PublicOnlyDbContextFactory? publicReads = null)
 {
     /// <summary>The document's bytes and the people it names, or null when the wall is gone.</summary>
     /// <exception cref="ArgumentOutOfRangeException">Not a data document kind.</exception>
@@ -23,6 +24,11 @@ public sealed class DataDocumentBuilder(RootDbContextFactory dbContextFactory, I
         if (!DocumentAudiences.Kinds(audience).Contains(kind))
         {
             throw new ArgumentOutOfRangeException(nameof(kind), kind, $"Not a document kind of the {audience} audience.");
+        }
+
+        if (audience == DocumentAudience.Public)
+        {
+            return await BuildPublicAsync(wallId, kind, ct);
         }
 
         await using var db = dbContextFactory.CreateDbContext();
@@ -42,10 +48,29 @@ public sealed class DataDocumentBuilder(RootDbContextFactory dbContextFactory, I
 
         object? document = kind switch
         {
-            DataDocumentKinds.Wall => await WallDocumentBuilder.BuildAsync(db, wallId, audience, ct),
+            DataDocumentKinds.Wall => await WallDocumentBuilder.BuildAsync(db, wallId, ct),
             DataDocumentKinds.Holds => await HoldsDocumentBuilder.BuildAsync(db, wallId, ct),
             DataDocumentKinds.Gallery => await GalleryDocumentBuilder.BuildAsync(db, imageStorage, wallId, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a data document kind."),
+        };
+        return document is null ? null : new BuiltDataDocument(Serialize(document), []);
+    }
+
+    // The public class is built on a public-only context, never on the open one: the closed sets back what it can read.
+    private async Task<BuiltDataDocument?> BuildPublicAsync(Guid wallId, string kind, CancellationToken ct)
+    {
+        if (publicReads is null)
+        {
+            return null;
+        }
+
+        await using var db = publicReads.CreateDbContext();
+        object? document = kind switch
+        {
+            DataDocumentKinds.Wall => await PublicDocumentBuilder.WallAsync(db, wallId, ct),
+            DataDocumentKinds.Holds => await PublicDocumentBuilder.HoldsAsync(db, wallId, ct),
+            DataDocumentKinds.Boulders => await PublicDocumentBuilder.BouldersAsync(db, wallId, ct),
+            _ => null,
         };
         return document is null ? null : new BuiltDataDocument(Serialize(document), []);
     }
