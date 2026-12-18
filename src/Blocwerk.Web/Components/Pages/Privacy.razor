@@ -6,7 +6,7 @@
 <div class="legal-page">
     <h1>Privacy Policy</h1>
 
-    <p>Last updated: 6 December 2026</p>
+    <p>Last updated: 18 December 2026</p>
 
     <p>
         This policy describes what Blocwerk stores about you, why, and what you can do about it. It
@@ -111,7 +111,7 @@
         link that lets someone without an account view that wall and its activity.
     </p>
 
-    <h2 id="apple-health">Apple Health (iPhone app)</h2>
+    <h2 id="apple-health">Apple Health (iPhone and iPad app)</h2>
     <p>
         Off unless you switch it on. The app then reads climbing workouts from Apple Health, also those other
         apps saved there, with their time and their effort score, and matches them to your activities on your
@@ -207,15 +207,29 @@
         and a throttled "last used" timestamp. Revoke a key you no longer need.
     </p>
     <p>
-        Linking the iPhone app to your account uses a short-lived link code and then refresh tokens; like API
+        Linking the iPhone and iPad app to your account uses a short-lived link code and then a device key; like API
         keys, these are stored only as hashes.
+    </p>
+
+    <h2>Reports and blocking</h2>
+    <p>
+        If you report a comment, beta video, gallery photo, boulder or person, we store who reported, what
+        and why (a reason and an optional note of up to 500 characters) and a copy of the reported text, so the
+        report reads the same after an edit. The wall's admins and the operator of this server see the report;
+        wall admins never see who reported, the operator does, to notice misuse. If you block someone, we store
+        that block so their comments, videos and activity are hidden for you; the blocked person is not told,
+        and the operator is notified of the block. Deleting your account removes the blocks you made and the
+        blocks of you; reports stay as the wall's moderation history, with your notes and the copied text about
+        you blanked.
     </p>
 
     <h2>Push notifications</h2>
     <p>
         If you allow notifications in a browser or the app, we store what is needed to deliver them to that
         device: the push endpoint and its encryption keys from your browser's push service, and the browser's
-        user agent so you can tell your devices apart. Turning notifications off on that device deletes them.
+        user agent so you can tell your devices apart. For the iPhone and iPad app we store the device token Apple
+        issues for it and the server it belongs to. Turning notifications off on that device deletes them, and so does
+        deleting the key of that device or your account.
     </p>
 
     <h2>Importing from TopLogger</h2>
@@ -375,6 +389,7 @@
     <ul>
         <li><strong>GitHub, Google, Microsoft, Apple</strong> &mdash; whichever sign-in you use</li>
         <li><strong>Your browser's push service</strong> &mdash; only if you allow notifications; it carries them, encrypted, to your device</li>
+        <li><strong>Apple Push Notification service</strong> &mdash; only if you allow notifications in the iPhone and iPad app; it carries them to your device</li>
         <li><strong>IONOS SE</strong>, Elgendorfer Str. 57, 56410 Montabaur, Germany &mdash; delivery of verification and reset e-mails</li>
         <li><strong>TopLogger</strong> &mdash; only if you connect it</li>
         <li>
