@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Public;
@@ -9,7 +10,10 @@ namespace Blocwerk.Core.Public;
 /// <summary>
 /// Whether a visitor of a public wall may watch a beta video: only a clip on a published, unarchived boulder of a public
 /// wall (asked of a public-only context, so a private wall, a draft and a missing clip answer alike), and only when the
-/// person who uploaded it allows sharing their info (<see cref="PublicSharingConsent"/>). Every other clip is left out
+/// person who uploaded it is still a member of the wall and allows sharing their info
+/// (<see cref="PublicSharingConsent"/>), and only once the clip is ready (a pending or failed one is never shown to a
+/// visitor). A clip is reached by its random id, without a visit token; that is decided, and the rule is checked on every
+/// request. Every other clip is left out
 /// of everything a visitor can reach: its file, its poster and its HLS files answer as if it did not exist.
 /// </summary>
 /// <param name="people">Ordinary contexts, for the clip's uploader and their consent.</param>
@@ -24,10 +28,12 @@ public sealed class PublicVideoAccess(RootDbContextFactory people, PublicOnlyDbC
     {
         await using var db = people.CreateDbContext();
         var clip = await db.BetaVideos.AsNoTracking()
-            .Where(v => v.Id == videoId)
-            .Select(v => new { v.BoulderId, v.UploadedByUserId })
+            .Where(v => v.Id == videoId && v.EncodingStatus == BetaVideoEncodingStatus.Ready)
+            .Select(v => new { v.BoulderId, v.UploadedByUserId, v.Boulder.WallId })
             .FirstOrDefaultAsync(ct);
-        if (clip is null || !await PublicSharingConsent.SharesAsync(db, clip.UploadedByUserId, ct))
+        if (clip is null
+            || !await db.WallMembers.AnyAsync(m => m.WallId == clip.WallId && m.UserId == clip.UploadedByUserId, ct)
+            || !await PublicSharingConsent.SharesAsync(db, clip.UploadedByUserId, ct))
         {
             return false;
         }

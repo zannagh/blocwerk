@@ -14,4 +14,8 @@ public record BetaVideoFile(
     byte[]? Bytes,
     string ContentType,
     string? FileName,
-    BetaVideoEncodingStatus EncodingStatus);
+    BetaVideoEncodingStatus EncodingStatus)
+{
+    /// <summary>Gets a value indicating whether the clip was read as a visitor of a public wall: the answer must not be kept by anyone.</summary>
+    public bool ForVisitor { get; init; }
+}

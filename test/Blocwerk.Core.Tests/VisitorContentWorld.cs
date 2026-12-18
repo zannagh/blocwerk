@@ -102,6 +102,16 @@ internal sealed class VisitorContentWorld : IDisposable
         return video.Id;
     }
 
+    /// <summary>A signed-in stranger who has blocked <paramref name="blocked"/>.</summary>
+    public async Task<User> VisitorBlockingAsync(User blocked)
+    {
+        var visitor = await MeProfileControllerTests.AddUserAsync(Harness, $"visitor-{Guid.NewGuid():N}@test");
+        await using var db = Harness.CreateContext();
+        db.UserBlocks.Add(new UserBlock { BlockerId = visitor.Id, BlockedId = blocked.Id });
+        await db.SaveChangesAsync();
+        return visitor;
+    }
+
     public async Task SetPublicAsync(bool isPublic)
     {
         await using var db = Harness.CreateContext();

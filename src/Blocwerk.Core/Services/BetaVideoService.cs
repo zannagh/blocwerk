@@ -311,9 +311,9 @@ public partial class BetaVideoService : IBetaVideoService
         try
         {
             await using var db = await dbContextFactory.CreateDbContextAsync();
-            var meta = await (await ReadableAsync(db, videoId, shareToken))
+            var (meta, forVisitor) = await ReadAsync(db, videoId, shareToken, q => q
                 .Select(v => new { v.StoragePath, v.ContentType, v.FileName, v.EncodingStatus, HasData = v.Data != null })
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync());
 
             if (meta is null)
             {
@@ -324,7 +324,7 @@ public partial class BetaVideoService : IBetaVideoService
             {
                 var path = storage.ResolvePhysicalPath(meta.StoragePath);
                 return path is not null && File.Exists(path)
-                    ? new BetaVideoFile(path, null, meta.ContentType, meta.FileName, meta.EncodingStatus)
+                    ? new BetaVideoFile(path, null, meta.ContentType, meta.FileName, meta.EncodingStatus) { ForVisitor = forVisitor }
                     : null;
             }
 
@@ -333,9 +333,9 @@ public partial class BetaVideoService : IBetaVideoService
                 return null;
             }
 
-            var bytes = await (await ReadableAsync(db, videoId, shareToken)).Select(v => v.Data).FirstOrDefaultAsync();
+            var (bytes, _) = await ReadAsync(db, videoId, shareToken, q => q.Select(v => v.Data).FirstOrDefaultAsync());
             return bytes is { Length: > 0 }
-                ? new BetaVideoFile(null, bytes, meta.ContentType, meta.FileName, meta.EncodingStatus)
+                ? new BetaVideoFile(null, bytes, meta.ContentType, meta.FileName, meta.EncodingStatus) { ForVisitor = forVisitor }
                 : null;
         }
         catch (Exception ex)
@@ -365,8 +365,9 @@ public partial class BetaVideoService : IBetaVideoService
         using var op = BlocwerkMetrics.TimeOperation("BetaVideo.GetHls");
         try
         {
-            await using var db = await dbContextFactory.CreateDbContextAsync();
-            var meta = await (await ReadableAsync(db, videoId, shareToken))
+            // Members and share links only: a visitor is not served HLS and plays the progressive file instead.
+            await using var db = await OpenReadableAsync(shareToken);
+            var meta = await AccessibleVideos(db, videoId, shareToken)
                 .Select(v => new { v.EncodingStatus, v.HasHls })
                 .FirstOrDefaultAsync();
 
@@ -538,9 +539,9 @@ public partial class BetaVideoService : IBetaVideoService
         try
         {
             await using var db = await dbContextFactory.CreateDbContextAsync();
-            var bytes = await (await ReadableAsync(db, videoId, shareToken)).Select(v => v.Thumbnail).FirstOrDefaultAsync();
+            var (bytes, forVisitor) = await ReadAsync(db, videoId, shareToken, q => q.Select(v => v.Thumbnail).FirstOrDefaultAsync());
             return bytes is { Length: > 0 }
-                ? new BetaVideoContent(bytes, "image/jpeg")
+                ? new BetaVideoContent(bytes, "image/jpeg") { ForVisitor = forVisitor }
                 : null;
         }
         catch (Exception ex)

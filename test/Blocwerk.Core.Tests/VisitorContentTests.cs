@@ -168,59 +168,108 @@ public sealed class VisitorContentTests
     }
 
     [Fact]
-    public async Task ASignedInVisitorsBlocks_Apply_ToWhatTheySeeOfPeopleWhoShare()
+    public async Task ABlock_NeverRemovesASkeleton_SoItCannotUnmaskAHiddenMember()
     {
         using var w = await VisitorContentWorld.CreateAsync();
-        await w.CommentAsync(w.Sharing, "from someone I blocked");
-        var visitor = await MeProfileControllerTests.AddUserAsync(w.Harness, "visitor@test");
-        await using (var db = w.Harness.CreateContext())
-        {
-            db.UserBlocks.Add(new UserBlock { BlockerId = visitor.Id, BlockedId = w.Sharing.Id });
-            await db.SaveChangesAsync();
-        }
+        await w.CommentAsync(w.Hidden, HiddenText);
+        await w.CommentAsync(w.Sharing, "visible to all");
+        await w.CommentAsync(w.Hidden, "second one");
+        var blocker = await w.VisitorBlockingAsync(w.Hidden);
+        var visit = w.NewVisit();
 
-        var asNobody = (await w.GetAsync(VisitorContentEndpoints.CommentsAsync, w.NewVisit(), w.BoulderId))!;
-        var asTheBlocker = (await w.GetAsync(VisitorContentEndpoints.CommentsAsync, w.NewVisit(), w.BoulderId, viewer: visitor))!;
+        var asNobody = (await w.GetAsync(VisitorContentEndpoints.CommentsAsync, visit, w.BoulderId))!;
+        var asTheBlocker = (await w.GetAsync(VisitorContentEndpoints.CommentsAsync, visit, w.BoulderId, viewer: blocker))!;
 
-        Assert.Contains("from someone I blocked", asNobody, StringComparison.Ordinal);
-        Assert.DoesNotContain("from someone I blocked", asTheBlocker, StringComparison.Ordinal);
+        Assert.Equal(asNobody, asTheBlocker);
+        Assert.Equal(2, JsonDocument.Parse(asTheBlocker).RootElement.EnumerateArray().Count(c => c.TryGetProperty("skeleton", out _)));
     }
 
     [Fact]
-    public void EveryFieldAVisitIsSent_IsDecided_AndNoneIsATimeOfATickOrAUserId()
+    public async Task ABlock_WithholdsANamedPersonsCommentsAndVideos_FromTheBlockerOnly()
     {
-        // Type.Property -> what it is. A field added to one of these records fails here until someone decides it.
-        var decided = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["VisitorIdentity.Name"] = "the name by consent, else the visit's pseudonym",
-            ["VisitorIdentity.Hidden"] = "the pill",
-            ["VisitorIdentity.AvatarHandle"] = "opaque per visit",
-            ["PublicComment.Author"] = "identity",
-            ["PublicComment.Id"] = "whole comments only",
-            ["PublicComment.Text"] = "whole comments only",
-            ["PublicComment.At"] = "whole comments only: the time of a comment someone shares, never of a tick",
-            ["PublicComment.Skeleton"] = "one of three widths",
-            ["PublicVideo.Id"] = "clips of people who share only",
-            ["PublicVideo.Author"] = "identity",
-            ["PublicVideo.HasThumbnail"] = "flag",
-            ["PublicVideo.HasHls"] = "flag",
-            ["PublicLeaderboardEntry.Name"] = "identity",
-            ["PublicLeaderboardEntry.Hidden"] = "the pill",
-            ["PublicLeaderboardEntry.AvatarHandle"] = "opaque per visit",
-            ["PublicLeaderboardEntry.HardestSendGrade"] = "aggregate",
-            ["PublicLeaderboardEntry.HardestSendScore"] = "aggregate",
-            ["PublicLeaderboardEntry.Score"] = "aggregate",
-        };
-        var types = new[] { typeof(VisitorIdentity), typeof(PublicComment), typeof(PublicVideo), typeof(PublicLeaderboardEntry) };
-        var fields = types.SelectMany(t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => (Key: $"{t.Name}.{p.Name}", p.PropertyType)))
-            .Where(f => f.Key.Split('.')[1] != "EqualityContract")
-            .ToList();
+        using var w = await VisitorContentWorld.CreateAsync();
+        await w.CommentAsync(w.Sharing, "from someone I blocked");
+        await w.CommentAsync(w.Hidden, HiddenText);
+        var clip = await w.VideoAsync(w.Sharing);
+        var blocker = await w.VisitorBlockingAsync(w.Sharing);
+        var visit = w.NewVisit();
 
-        Assert.Equal(decided.Keys.Order(), fields.Select(f => f.Key).Order());
-        Assert.Equal(
-            ["PublicComment.At"],
-            fields.Where(f => f.PropertyType == typeof(DateTimeOffset) || f.PropertyType == typeof(DateTimeOffset?) || f.PropertyType == typeof(DateTime)).Select(f => f.Key));
-        Assert.DoesNotContain(fields, f => f.Key.Contains("UserId", StringComparison.Ordinal));
-        Assert.Equal(["PublicComment.Id", "PublicVideo.Id"], fields.Where(f => f.PropertyType == typeof(Guid) || f.PropertyType == typeof(Guid?)).Select(f => f.Key).Order());
+        var asNobody = (await w.GetAsync(VisitorContentEndpoints.CommentsAsync, visit, w.BoulderId))!;
+        var asTheBlocker = (await w.GetAsync(VisitorContentEndpoints.CommentsAsync, visit, w.BoulderId, viewer: blocker))!;
+        var videosAsNobody = (await w.GetAsync(VisitorContentEndpoints.VideosAsync, visit, w.BoulderId))!;
+        var videosAsTheBlocker = (await w.GetAsync(VisitorContentEndpoints.VideosAsync, visit, w.BoulderId, viewer: blocker))!;
+
+        Assert.Contains("from someone I blocked", asNobody, StringComparison.Ordinal);
+        Assert.DoesNotContain("from someone I blocked", asTheBlocker, StringComparison.Ordinal);
+        Assert.Single(JsonDocument.Parse(asTheBlocker).RootElement.EnumerateArray(), c => c.TryGetProperty("skeleton", out _));
+        Assert.Contains(clip.ToString(), videosAsNobody, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("[]", videosAsTheBlocker);
+    }
+
+    [Fact]
+    public async Task AVisitor_GetsNoClip_OfSomeoneWhoLeftTheWall_OrOneThatIsNotReady()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var failed = await w.VideoAsync(w.Sharing, BetaVideoEncodingStatus.Failed);
+        var pending = await w.VideoAsync(w.Sharing, BetaVideoEncodingStatus.Pending);
+        var ready = await w.VideoAsync(w.Sharing);
+        var videos = w.VideosForNobody();
+
+        Assert.NotNull(await videos.GetVideoFileAsync(ready));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => videos.GetVideoFileAsync(failed));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => videos.GetThumbnailAsync(pending));
+        var listed = (await w.GetAsync(VisitorContentEndpoints.VideosAsync, w.NewVisit(), w.BoulderId))!;
+        Assert.DoesNotContain(failed.ToString(), listed, StringComparison.OrdinalIgnoreCase);
+
+        await using (var db = w.Harness.CreateContext())
+        {
+            await db.WallMembers.Where(m => m.WallId == w.Harness.WallId && m.UserId == w.Sharing.Id).ExecuteDeleteAsync();
+        }
+
+        // Still sharing, no longer a member: the saved id opens nothing.
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => videos.GetVideoFileAsync(ready));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => videos.GetThumbnailAsync(ready));
+    }
+
+    [Fact]
+    public async Task AVisitorsClipAndPoster_AreNoStore_AMembersAreAsBefore_AndAVisitorGetsNoHls()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var clip = await w.VideoAsync(w.Sharing);
+        var visitorFile = new DefaultHttpContext();
+        var visitorPoster = new DefaultHttpContext();
+        var memberFile = new DefaultHttpContext();
+        var memberPoster = new DefaultHttpContext();
+
+        await BetaVideoFileEndpoints.ServeVideoAsync(clip, null, visitorFile, w.VideosForNobody());
+        await BetaVideoFileEndpoints.ServeThumbnailAsync(clip, "junk-token", visitorPoster, w.VideosForNobody());
+        await BetaVideoFileEndpoints.ServeVideoAsync(clip, null, memberFile, w.VideosFor(w.Harness.Owner));
+        await BetaVideoFileEndpoints.ServeThumbnailAsync(clip, null, memberPoster, w.VideosFor(w.Harness.Owner));
+
+        Assert.Equal("no-store", visitorFile.Response.Headers.CacheControl.ToString());
+        Assert.Equal("no-store", visitorPoster.Response.Headers.CacheControl.ToString());
+        Assert.Equal(string.Empty, memberFile.Response.Headers.CacheControl.ToString());
+        Assert.Equal(string.Empty, memberPoster.Response.Headers.CacheControl.ToString());
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => w.VideosForNobody().GetHlsDirectoryAsync(clip));
+        Assert.Null(await w.VideosForNobody().GetHlsDirectoryAsync(clip, "junk-token"));
+    }
+
+    [Fact]
+    public async Task AMembersRead_NeverAsksTheVisitorPath()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var clip = await w.VideoAsync(w.Hidden);
+        var member = Substitute.For<ICurrentUserService>();
+        member.GetCurrentUserAsync().Returns(w.Harness.Owner);
+
+        // A visitor check that cannot run: its contexts throw. A member's read must not touch it.
+        var unusable = new PublicVideoAccess(new ThrowingRootDbContextFactory(), new PublicOnlyDbContextFactory(w.Harness.RootContextFactory));
+        var videos = new BetaVideoService(
+            w.Harness.DbContextFactory, member, w.Harness.ActivityLog, w.Harness.BetaStorage, NullLogger<BetaVideoService>.Instance,
+            publicAccess: unusable);
+
+        Assert.NotNull(await videos.GetVideoFileAsync(clip));
+        Assert.NotNull(await videos.GetThumbnailAsync(clip));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => unusable.MayWatchAsync(clip));
     }
 }

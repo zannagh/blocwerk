@@ -16,8 +16,9 @@ public static class BetaVideoFileEndpoints
 {
     public static void MapBetaVideoFiles(this WebApplication app)
     {
-        app.MapGet("/api/beta-videos/{videoId:guid}", ServeVideoAsync);
-        app.MapGet("/api/beta-videos/{videoId:guid}/thumbnail", ServeThumbnailAsync);
+        // Signed-out callers are counted per address, as on the wall's asset routes: probing ids costs a visitor's check.
+        app.MapGet("/api/beta-videos/{videoId:guid}", ServeVideoAsync).RequireAnonymousReadRateLimit();
+        app.MapGet("/api/beta-videos/{videoId:guid}/thumbnail", ServeThumbnailAsync).RequireAnonymousReadRateLimit();
     }
 
     /// <summary>
@@ -27,6 +28,7 @@ public static class BetaVideoFileEndpoints
     internal static async Task<IResult> ServeVideoAsync(
         Guid videoId,
         [FromQuery] string? token,
+        HttpContext http,
         [FromServices] IBetaVideoService betaVideoService)
     {
         try
@@ -36,6 +38,8 @@ public static class BetaVideoFileEndpoints
             {
                 return Results.NotFound();
             }
+
+            NoStoreForVisitor(http, video.ForVisitor);
 
             // Withhold a clip that has not been verified web-safe yet: Pending is a brand-new,
             // un-normalized upload and Processing may be mid-swap. Ready serves the normalized
@@ -62,18 +66,33 @@ public static class BetaVideoFileEndpoints
     internal static async Task<IResult> ServeThumbnailAsync(
         Guid videoId,
         [FromQuery] string? token,
+        HttpContext http,
         [FromServices] IBetaVideoService betaVideoService)
     {
         try
         {
             var thumbnail = await betaVideoService.GetThumbnailAsync(videoId, token);
-            return thumbnail == null
-                ? Results.NotFound()
-                : Results.File(thumbnail.Data, thumbnail.ContentType);
+            if (thumbnail is null)
+            {
+                return Results.NotFound();
+            }
+
+            NoStoreForVisitor(http, thumbnail.ForVisitor);
+            return Results.File(thumbnail.Data, thumbnail.ContentType);
         }
         catch (UnauthorizedAccessException)
         {
             return Results.Unauthorized();
+        }
+    }
+
+    // A visitor's copy must not outlive the uploader's consent: nobody may keep it, whole, in ranges or as a poster.
+    // Members and share links get the answer as before.
+    private static void NoStoreForVisitor(HttpContext http, bool forVisitor)
+    {
+        if (forVisitor)
+        {
+            http.Response.Headers.CacheControl = AssetResponse.NoStoreCacheControl;
         }
     }
 }
