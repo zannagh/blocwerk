@@ -9,5 +9,5 @@ namespace Blocwerk.Contracts.Documents;
 /// already reflects and another does not is replayed (replay is idempotent by id).
 /// </summary>
 /// <param name="Cursor">The minimum of the docs' cursors.</param>
-/// <param name="Docs">One entry per kind, in <see cref="DataDocumentKinds.All"/> order.</param>
+/// <param name="Docs">One entry per kind the caller's audience is served, in <see cref="DataDocumentKinds.All"/> order: every kind, or the wall, holds and boulders only for a reader of a public wall with no other grant.</param>
 public sealed record DataDocumentIndex(string Cursor, IReadOnlyList<DataDocumentEntry> Docs);

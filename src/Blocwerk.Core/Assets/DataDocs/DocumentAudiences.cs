@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 
@@ -44,7 +45,20 @@ public static class DocumentAudiences
     /// True for the classes outside the wall (share link, kiosk): they are handed the wall's own feed mark
     /// (<see cref="FeedScopedMark"/>), never the global one, as the catch-up route hands them.
     /// </summary>
-    public static bool IsOutside(DocumentAudience audience) => audience is DocumentAudience.Outsider or DocumentAudience.Kiosk;
+    public static bool IsOutside(DocumentAudience audience) =>
+        audience is DocumentAudience.Outsider or DocumentAudience.Kiosk or DocumentAudience.Public;
+
+    /// <summary>The byline a <see cref="DocumentAudience.Public"/> document gives every boulder: no setter is named.</summary>
+    public const string PublicByline = "a setter";
+
+    /// <summary>
+    /// The document kinds <paramref name="audience"/> is built and served. The public class gets the wall, its holds and
+    /// its boulders: the comments and the gallery are people, and stay out until a later change decides them.
+    /// </summary>
+    public static IReadOnlyList<string> Kinds(DocumentAudience audience) =>
+        audience == DocumentAudience.Public ? PublicKinds : DataDocumentKinds.All;
+
+    private static readonly string[] PublicKinds = [DataDocumentKinds.Wall, DataDocumentKinds.Holds, DataDocumentKinds.Boulders];
 
     /// <summary>
     /// The feed's byline rule (<see cref="AuthorVisibility"/>) for the class, as the viewer the class stands for: members

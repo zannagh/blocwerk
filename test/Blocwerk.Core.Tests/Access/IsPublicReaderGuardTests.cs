@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 namespace Blocwerk.Core.Tests.Access;
 
 /// <summary>
-/// Keeps <c>Wall.IsPublic</c> read in one place: <c>PublicWalls</c> and the wall query filter. Anything else that wants to
+/// Keeps <c>Wall.IsPublic</c> read in one place: <c>PublicWalls</c> and the query filters of the context. Anything else that wants to
 /// know whether a wall is public asks <c>PublicWalls</c>, so the rule can't be written two ways.
 /// </summary>
 public partial class IsPublicReaderGuardTests
@@ -18,6 +18,7 @@ public partial class IsPublicReaderGuardTests
     [
         "src/Blocwerk.Core/Access/PublicWalls.cs",
         "src/Blocwerk.Core/Data/BlocwerkDbContext.cs",
+        "src/Blocwerk.Core/Data/BlocwerkDbContext.PublicSets.cs",
     ];
 
     [Fact]

@@ -15,4 +15,10 @@ public sealed class AnonymousRequestMark
 
     /// <summary>Marks the request: every context made from here on refuses saves.</summary>
     public void Mark() => IsMarked = true;
+
+    /// <summary>
+    /// Lifts the mark. Only a circuit does this, when its visitor leaves a share page for a page that may write (the circuit
+    /// outlives one page, a request does not).
+    /// </summary>
+    public void Clear() => IsMarked = false;
 }

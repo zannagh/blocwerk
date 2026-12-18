@@ -17,4 +17,10 @@ public enum AssetAccess
 
     /// <summary>A registered kiosk tablet with nobody picked, on the one wall it is bound to.</summary>
     KioskAnonymous,
+
+    /// <summary>
+    /// Anyone else, on a public wall: no member, no token, no kiosk. The resolver gives it only the assets the public
+    /// documents list (live panel photos and the wall photo, with their metadata removed) and never a person's.
+    /// </summary>
+    Public,
 }

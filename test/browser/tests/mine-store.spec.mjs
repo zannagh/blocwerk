@@ -85,12 +85,12 @@ test('a kiosk tablet acting as a member stores no marks, and the route refuses i
     expect(await mineRows(page)).toEqual([]);
 });
 
-test('the route answers nobody 401 and a signed-in non-member 403', async ({ page, world }) => {
+test('the route answers nobody 401 and a signed-in non-member 404, as for a wall that does not exist', async ({ page, world }) => {
     const alpha = world.walls.alpha;
     await page.goto('/');
     expect((await pageFetch(page, minePath(alpha.id))).status).toBe(401);
     await signIn(page, world.users.bob);
-    expect((await pageFetch(page, minePath(alpha.id))).status).toBe(403);
+    expect((await pageFetch(page, minePath(alpha.id))).status).toBe(404);
     expect((await pageFetch(page, minePath(world.walls.bobs.id))).status).toBe(200);
 });
 

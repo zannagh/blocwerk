@@ -1,0 +1,202 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Text;
+using Blocwerk.Contracts.Documents;
+using Blocwerk.Core.Assets.DataDocs;
+using Blocwerk.Core.Feed;
+using Microsoft.EntityFrameworkCore;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests;
+
+/// <summary>
+/// The public audience on a public wall: the wall, its holds and its published boulders, with no person in them. Nothing
+/// makes a wall public in the product yet, so each test flags one by hand.
+/// </summary>
+public sealed class PublicAudienceDocumentTests
+{
+    [Fact]
+    public async Task AnAnonymousReader_OfAPublicWall_IsThePublicAudience_AndGetsThreeDocuments()
+    {
+        using var f = await PublicFixtureAsync();
+        f.Caller = null;
+
+        var access = await f.AccessAsync();
+        var index = await f.IndexAsync();
+
+        Assert.Equal(DocumentAudience.Public, access.Audience);
+        Assert.Equal(
+            new[] { DataDocumentKinds.Boulders, DataDocumentKinds.Holds, DataDocumentKinds.Wall },
+            index.Docs.Select(d => d.Kind).Order().ToArray());
+    }
+
+    [Fact]
+    public async Task ASignedInStranger_OfAPublicWall_IsThePublicAudience_NotAGuestOrAMember()
+    {
+        using var f = await PublicFixtureAsync();
+        f.Caller = new Blocwerk.Core.Entities.User { Identifier = "stranger@test", DisplayName = "Stranger" };
+
+        Assert.Equal(DocumentAudience.Public, (await f.AccessAsync()).Audience);
+    }
+
+    [Fact]
+    public async Task APrivateWall_IsNeverReadAsPublic_AndAMissingOneAnswersTheSame()
+    {
+        using var f = await PublicFixtureAsync();
+        f.Caller = null;
+
+        var otherWall = await f.AccessAsync(wallId: f.OtherWallId);
+        var missing = await f.AccessAsync(wallId: Guid.NewGuid());
+        var badToken = await f.AccessAsync("nope", f.OtherWallId);
+
+        Assert.Null(otherWall.Audience);
+        Assert.Null(missing.Audience);
+        Assert.Equal(otherWall.Refusal, missing.Refusal);
+        Assert.Null(badToken.Audience);
+    }
+
+    [Fact]
+    public async Task AKioskTablet_OfAnotherWall_DoesNotReadAPublicWall()
+    {
+        using var f = await PublicFixtureAsync();
+        f.Caller = null;
+        f.BindKiosk(f.OtherWallId);
+
+        Assert.Null((await f.AccessAsync()).Audience);
+    }
+
+    [Fact]
+    public async Task ABoulderDocument_HasPublishedUnarchivedBouldersOnly_AndNamesNoSetter()
+    {
+        using var f = await PublicFixtureAsync();
+        f.Caller = null;
+
+        var document = await f.DocumentAsync<BouldersDocument>(DataDocumentKinds.Boulders);
+
+        Assert.Equal(f.EveryonesBoulders, document.Boulders.Select(b => b.Id).Order().ToList());
+        Assert.DoesNotContain(document.Boulders, b => b.Id == f.DraftId || b.Id == f.ArchivedId);
+        Assert.All(document.Boulders, b => Assert.Equal(DocumentAudiences.PublicByline, b.SetBy));
+        Assert.All(document.Boulders, b => Assert.Equal(BoulderStatsCounts(), b.Stats));
+    }
+
+    [Fact]
+    public async Task NoPublicDocument_ContainsAUserId_ANameOrAnEmail()
+    {
+        using var f = await PublicFixtureAsync();
+        f.Caller = null;
+        var access = await f.AccessAsync();
+        var index = await f.IndexAsync();
+        var people = new[] { f.Setter, f.Member, f.Harness.Owner };
+
+        foreach (var entry in index.Docs)
+        {
+            var stored = (await f.Service().GetAsync(f.WallId, access.Audience!.Value, entry.Kind, entry.Sha, default))!;
+            var text = Encoding.UTF8.GetString(stored.Json);
+            Assert.Empty(stored.People);
+            foreach (var person in people)
+            {
+                Assert.DoesNotContain(person.Id.ToString(), text, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(person.DisplayName, text, StringComparison.Ordinal);
+                Assert.DoesNotContain(person.Identifier, text, StringComparison.Ordinal);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task TheWallDocument_NamesNobodyAsMaintainer_ForThePublic_ButStillDoesForAShareLink()
+    {
+        using var f = await PublicFixtureAsync();
+        await using (var db = f.Harness.CreateContext())
+        {
+            var wall = await db.Walls.FindAsync(f.WallId);
+            wall!.UnderMaintenance = true;
+            wall.MaintenanceByUserId = f.Setter.Id;
+            await db.SaveChangesAsync();
+        }
+
+        f.Caller = null;
+        var publicWall = await f.DocumentAsync<WallDocument>(DataDocumentKinds.Wall);
+        var shared = await f.DocumentAsync<WallDocument>(DataDocumentKinds.Wall, DataDocumentFixture.ShareToken);
+
+        Assert.True(publicWall.UnderMaintenance);
+        Assert.Null(publicWall.MaintenanceByUserId);
+        Assert.Equal(f.Setter.Id, shared.MaintenanceByUserId);
+    }
+
+    [Theory]
+    [InlineData(DataDocumentKinds.Gallery)]
+    [InlineData(DataDocumentKinds.Comments)]
+    public async Task ThePeopleDocuments_AreNotServedToThePublic_WhateverShaIsAsked(string kind)
+    {
+        using var f = await PublicFixtureAsync();
+        f.Caller = null;
+        var outsider = await f.DocumentAsync<object>(kind, DataDocumentFixture.ShareToken);
+        Assert.NotNull(outsider);
+        var sha = DataDocumentFixture.Sha(await f.IndexAsync(DataDocumentFixture.ShareToken), kind);
+
+        var served = await f.Service().GetAsync(f.WallId, DocumentAudience.Public, kind, sha, default);
+
+        Assert.Null(served);
+    }
+
+    [Fact]
+    public async Task AStoredPublicDocument_IsNotServed_OnceTheWallIsPrivateAgain()
+    {
+        using var f = await PublicFixtureAsync();
+        f.Caller = null;
+        var index = await f.IndexAsync();
+        var sha = DataDocumentFixture.Sha(index, DataDocumentKinds.Wall);
+        Assert.NotNull(await f.Service().GetAsync(f.WallId, DocumentAudience.Public, DataDocumentKinds.Wall, sha, default));
+
+        await SetPublicAsync(f, f.WallId, false);
+
+        Assert.Null(await f.Service().GetAsync(f.WallId, DocumentAudience.Public, DataDocumentKinds.Wall, sha, default));
+        Assert.Null(await f.Service().IndexAsync(f.WallId, DocumentAudience.Public, default));
+    }
+
+    [Fact]
+    public async Task APublicDocument_IsNeverBuilt_ForAWallThatIsNotPublic()
+    {
+        using var f = await PublicFixtureAsync();
+
+        Assert.Null(await f.Service().IndexAsync(f.OtherWallId, DocumentAudience.Public, default));
+    }
+
+    [Fact]
+    public void ThePublicClass_SeesNoDraftsArchiveStatsOrMine_AndIsHandedTheWallsOwnMark()
+    {
+        Assert.False(DocumentAudiences.SeesDrafts(DocumentAudience.Public));
+        Assert.False(DocumentAudiences.SeesArchived(DocumentAudience.Public));
+        Assert.False(DocumentAudiences.SeesStats(DocumentAudience.Public, demoWall: true));
+        Assert.False(DocumentAudiences.SeesMine(DocumentAudience.Public));
+        Assert.True(DocumentAudiences.IsOutside(DocumentAudience.Public));
+    }
+
+    [Fact]
+    public async Task AReaderWithAShareToken_StillReadsAsAnOutsider_EvenOnAPublicWall()
+    {
+        using var f = await PublicFixtureAsync();
+        f.Caller = null;
+
+        Assert.Equal(DocumentAudience.Outsider, (await f.AccessAsync(DataDocumentFixture.ShareToken)).Audience);
+    }
+
+    private static BouldersDocumentStats BoulderStatsCounts() => new(0, 0, null);
+
+    private static async Task<DataDocumentFixture> PublicFixtureAsync()
+    {
+        var f = new DataDocumentFixture();
+        await f.SeedAsync();
+        await SetPublicAsync(f, f.WallId, true);
+        f.Kiosk.IsKiosk.Returns(false);
+        return f;
+    }
+
+    private static async Task SetPublicAsync(DataDocumentFixture f, Guid wallId, bool isPublic)
+    {
+        await using var db = f.Harness.CreateContext();
+        (await db.Walls.FirstAsync(w => w.Id == wallId)).IsPublic = isPublic;
+        await db.SaveChangesAsync();
+    }
+}

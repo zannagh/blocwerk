@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Assets.Manifest;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
@@ -25,7 +26,8 @@ public sealed class AssetResolver(
     VerifiedBlobMemo verifiedBlobs,
     ILogger<AssetResolver> logger,
     IKioskContext? kioskContext = null,
-    IKioskKeyValidator? kioskKeys = null) : IAssetResolver
+    IKioskKeyValidator? kioskKeys = null,
+    PublicOnlyDbContextFactory? publicReads = null) : IAssetResolver
 {
     /// <inheritdoc/>
     public async Task<ResolvedAsset?> ResolveAsync(Guid wallId, string sha, string? shareToken, CancellationToken ct)
@@ -37,10 +39,17 @@ public sealed class AssetResolver(
         }
 
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var access = await AssetAccessGate.DecideAsync(db, wallId, shareToken, currentUserService, kioskContext, kioskKeys, ct);
+        var access = await AssetAccessGate.DecideAsync(db, wallId, shareToken, currentUserService, kioskContext, kioskKeys, ct, publicReads);
         if (access == AssetAccess.None)
         {
             return null;
+        }
+
+        if (access == AssetAccess.Public)
+        {
+            return await PublicAssetLookups.FindAsync(publicReads!, wallId, hash, ct) is { } listed
+                ? listed with { WallId = wallId, ListedForPublic = true }
+                : null;
         }
 
         var asset = await LookUpAsync(db, wallId, hash, access, ct) is { } found ? found with { WallId = wallId } : null;

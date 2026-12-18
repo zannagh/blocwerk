@@ -80,12 +80,14 @@ public sealed class MineDocumentRouteTests
     }
 
     [Fact]
-    public async Task ANonMember_Is403()
+    public async Task ANonMember_GetsTheSame404AsAMissingWall()
     {
         using var f = await SeededAsync();
         f.Docs.Caller = f.Outsider;
 
-        await AssertRefusedAsync(await f.HttpAsync(), StatusCodes.Status403Forbidden, FeedRefusals.NoAccess);
+        var http = await f.HttpAsync();
+        Assert.Equal(StatusCodes.Status404NotFound, http.Response.StatusCode);
+        Assert.Equal("no-store", http.Response.Headers.CacheControl.ToString());
     }
 
     private static Task AssertRefusedAsync(HttpContext http, int status, string error)

@@ -1,0 +1,82 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Linq.Expressions;
+using Blocwerk.Core.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Core.Data;
+
+/// <summary>
+/// What a context stamped <see cref="PublicOnly"/> can read, set by set. A named query filter sits on every entity of the
+/// model: the few sets the public documents are built from are narrowed to public walls (and, for boulders, to what a
+/// visitor may see), and every other set is closed, so a read that forgot its own predicate, or a path through a
+/// navigation (a wall to its members to their user), finds no row and never a person. A new entity is closed until
+/// someone adds it to <see cref="PublicReadableSets"/>. The filter is off on every other context; a bare
+/// <c>IgnoreQueryFilters()</c> lifts it like the others.
+/// </summary>
+public partial class BlocwerkDbContext
+{
+    /// <summary>The name of the public-only query filter.</summary>
+    public const string PublicOnlyFilter = "PublicOnly";
+
+    /// <summary>
+    /// The entity types a public-only context may read: the wall itself and what the public documents list. Everything
+    /// else in the model is closed to such a context.
+    /// </summary>
+    public static IReadOnlyList<Type> PublicReadableSets { get; } =
+    [
+        typeof(Wall), typeof(WallPanel), typeof(WallSegment), typeof(Hold), typeof(HoldLink), typeof(WallStyle),
+        typeof(WallHoldType), typeof(Boulder), typeof(BoulderHold), typeof(WallGeometryModel),
+        typeof(WallGeometryTexture), typeof(WallGeometrySplat),
+    ];
+
+    private void ConfigurePublicOnlySets(ModelBuilder modelBuilder)
+    {
+        OpenToPublic<WallPanel>(modelBuilder, p => !PublicOnly || Walls.Any(w => w.IsPublic && w.Id == p.WallId));
+        OpenToPublic<WallSegment>(modelBuilder, s => !PublicOnly || Walls.Any(w => w.IsPublic && w.Id == s.WallId));
+        OpenToPublic<Hold>(modelBuilder, h => !PublicOnly || Walls.Any(w => w.IsPublic && w.Id == h.WallId));
+        OpenToPublic<HoldLink>(modelBuilder, l => !PublicOnly || Walls.Any(w => w.IsPublic && w.Id == l.WallId));
+        OpenToPublic<WallStyle>(modelBuilder, s => !PublicOnly || Walls.Any(w => w.IsPublic && w.Id == s.WallId));
+        OpenToPublic<WallHoldType>(modelBuilder, t => !PublicOnly || Walls.Any(w => w.IsPublic && w.Id == t.WallId));
+
+        // A visitor sees published, unarchived boulders only, and the holds of those.
+        OpenToPublic<Boulder>(modelBuilder, b => !PublicOnly
+            || (!b.IsDraft && !b.IsArchived && Walls.Any(w => w.IsPublic && w.Id == b.WallId)));
+        OpenToPublic<BoulderHold>(modelBuilder, h => !PublicOnly
+            || Boulders.Any(b => b.Id == h.BoulderId && !b.IsDraft && !b.IsArchived
+                && Walls.Any(w => w.IsPublic && w.Id == b.WallId)));
+
+        // The active 3D model and its files only.
+        OpenToPublic<WallGeometryModel>(modelBuilder, m => !PublicOnly
+            || (m.IsActive && Walls.Any(w => w.IsPublic && w.Id == m.WallId)));
+        OpenToPublic<WallGeometryTexture>(modelBuilder, t => !PublicOnly
+            || WallGeometryModels.Any(m => m.Id == t.GeometryModelId && m.IsActive && Walls.Any(w => w.IsPublic && w.Id == m.WallId)));
+        OpenToPublic<WallGeometrySplat>(modelBuilder, s => !PublicOnly
+            || WallGeometryModels.Any(m => m.Id == s.GeometryModelId && m.IsActive && Walls.Any(w => w.IsPublic && w.Id == m.WallId)));
+
+        CloseTheRest(modelBuilder);
+    }
+
+    private static void OpenToPublic<T>(ModelBuilder modelBuilder, Expression<Func<T, bool>> filter)
+        where T : class =>
+        modelBuilder.Entity<T>().HasQueryFilter(PublicOnlyFilter, filter);
+
+    // Every other entity answers nothing to a public-only context: `!PublicOnly`, built for the runtime type.
+    private void CloseTheRest(ModelBuilder modelBuilder)
+    {
+        var open = new HashSet<Type>(PublicReadableSets);
+        var publicOnly = Expression.Property(Expression.Constant(this), nameof(PublicOnly));
+        foreach (var type in modelBuilder.Model.GetEntityTypes().Where(t => t.BaseType is null && !t.IsOwned()).ToList())
+        {
+            if (open.Contains(type.ClrType))
+            {
+                continue;
+            }
+
+            var parameter = Expression.Parameter(type.ClrType, "e");
+            var filter = Expression.Lambda(Expression.Not(publicOnly), parameter);
+            type.SetQueryFilter(PublicOnlyFilter, filter);
+        }
+    }
+}

@@ -19,8 +19,10 @@ namespace Blocwerk.Web.Endpoints;
 /// </summary>
 /// <remarks>
 /// The index is per caller and per moment: <c>private, no-cache</c>, a strong ETag over its body, and
-/// <c>Vary: Cookie</c>. Its refusals are the feed's (401 <c>unauthenticated</c>, 403 <c>no-access</c> for a non-member
-/// with no or a stale share token, 410 <c>account-gone</c>, each <c>no-store</c>), and an unknown wall is a 404. A
+/// <c>Vary: Cookie</c>. Its refusals are the feed's (401 <c>unauthenticated</c>, 410 <c>account-gone</c>,
+/// each <c>no-store</c>), except "not allowed": a non-member with no or a stale share token gets the 404 of an unknown wall,
+/// so the status does not tell whether a wall id exists; only a key and a kiosk tablet keep the 403 <c>no-access</c>. A
+/// reader with no grant on a public wall is served the public class (wall, holds and boulders only). A
 /// document refusal is the route's bare 404, like every other <c>/d/</c> refusal, and a kiosk session that may not cache
 /// its wall gets the document <c>no-store</c> (<see cref="DocumentCaching.NoStore"/>), as on the view3d and <c>/a/</c> routes.
 /// </remarks>
@@ -81,6 +83,6 @@ internal static class DataDocumentEndpoints
             return Results.NotFound();
         }
 
-        return FeedRequestAccess.Refused(http, access.Refusal);
+        return FeedRequestAccess.RefusedAsMissing(http, access.Refusal);
     }
 }

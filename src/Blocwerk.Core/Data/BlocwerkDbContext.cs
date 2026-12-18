@@ -250,6 +250,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureDeviceWrites(modelBuilder);
         ConfigureWallScans(modelBuilder);
         ConfigureScanView(modelBuilder);
+        ConfigurePublicOnlySets(modelBuilder);
     }
 
     private static void ConfigureTopLogger(ModelBuilder modelBuilder)
@@ -707,7 +708,7 @@ public partial class BlocwerkDbContext : DbContext
             // that wall and nothing else — including anonymous kiosk browsing, where the membership
             // gate is open. null means "not a kiosk" and leaves the filter as it always was.
             entity.HasQueryFilter(w =>
-                (CurrentUserId == Guid.Empty
+                (PublicOnly || CurrentUserId == Guid.Empty
                     || w.Members.Any(m => m.UserId == CurrentUserId))
                 && (KioskWallId == null || w.Id == KioskWallId)
 
