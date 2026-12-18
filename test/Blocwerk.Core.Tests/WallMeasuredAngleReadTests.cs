@@ -27,7 +27,7 @@ public sealed class WallMeasuredAngleReadTests
         var angles = await s.Walls(viewer).GetMeasuredAnglesAsync(s.WallId, s.TokenFor(viewer));
 
         Assert.Equal(
-            [new WallMeasuredAngle("Main wall", 45, 44.3), new WallMeasuredAngle("Slab", 0, -8.0)],
+            [new WallMeasuredAngle("Main wall", 45, 44.26), new WallMeasuredAngle("Slab", 0, -7.96)],
             angles);
     }
 
@@ -78,14 +78,29 @@ public sealed class WallMeasuredAngleReadTests
     }
 
     [Theory]
-    [InlineData(44.3, "44°, overhang")]
-    [InlineData(64.5, "65°, steep overhang")]
+    [InlineData(-10, "10° slab")]
+    [InlineData(0, "vertical")]
+    [InlineData(8, "8°, slight overhang")]
+    [InlineData(45, "45°, overhang")]
+    [InlineData(90, "90°, roof")]
+    [InlineData(120, "120°")]
     [InlineData(1.6, "vertical")]
     [InlineData(-2.4, "vertical")]
-    [InlineData(-8.0, "8° slab")]
-    [InlineData(88.0, "88°, roof")]
-    public void Words_SayTheAngleAsTheAppDoes(double measured, string expected) =>
+    [InlineData(-2.5, "3° slab")]
+    [InlineData(14.4, "14°, slight overhang")]
+    [InlineData(20, "20°, gentle overhang")]
+    [InlineData(64.5, "65°, steep overhang")]
+    [InlineData(80, "80°, roof")]
+    public void Words_FollowTheSignAndTheRange(double measured, string expected) =>
         Assert.Equal(expected, MeasuredAngleWords.Text(measured));
+
+    [Fact]
+    public void TheAngleIsRoundedOnce_FromWhatIsStored()
+    {
+        // 44.46 is 44 degrees. Rounded to a decimal first (44.5) and then again, it would read 45.
+        Assert.Equal("44°, overhang", MeasuredAngleWords.Text(44.46));
+        Assert.Equal("Wall angle: set 45° · measured 44°, overhang", MeasuredAngleWords.Line(new WallMeasuredAngle("Main wall", 45, 44.46), named: false));
+    }
 
     [Fact]
     public void Line_NamesTheSegmentOnlyAmongSeveral()

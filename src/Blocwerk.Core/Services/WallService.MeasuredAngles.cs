@@ -39,9 +39,10 @@ public partial class WallService
                 .ThenBy(s => s.Id)
                 .Select(s => new { s.Name, s.Angle, s.MeasuredAngle })
                 .ToListAsync();
+            // As stored: whoever shows it rounds it, once.
             return segments
-                .Where(s => WallMeasuredAngle.Rounded(s.MeasuredAngle) is not null)
-                .Select(s => new WallMeasuredAngle(s.Name, s.Angle, WallMeasuredAngle.Rounded(s.MeasuredAngle)!.Value))
+                .Where(s => double.IsFinite(s.MeasuredAngle!.Value))
+                .Select(s => new WallMeasuredAngle(s.Name, s.Angle, s.MeasuredAngle!.Value))
                 .ToList();
         }
         catch (Exception ex)
