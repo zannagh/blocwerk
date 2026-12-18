@@ -83,7 +83,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("UserId", "StartedAt");
 
-                    b.ToTable("Activities", null, t =>
+                    b.ToTable("Activities", t =>
                         {
                             t.HasCheckConstraint("CK_Activities_Effort", "\"Effort\" BETWEEN 1 AND 10");
 
@@ -136,7 +136,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "Timestamp");
 
-                    b.ToTable("ActivityLog", (string)null);
+                    b.ToTable("ActivityLog");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.ApiKey", b =>
@@ -201,7 +201,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId");
 
-                    b.ToTable("ApiKeys", (string)null);
+                    b.ToTable("ApiKeys");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.ApnsDevice", b =>
@@ -282,7 +282,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("AppleLinks", (string)null);
+                    b.ToTable("AppleLinks");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.AppleSignInNonce", b =>
@@ -309,7 +309,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("NonceHash")
                         .IsUnique();
 
-                    b.ToTable("AppleSignInNonces", (string)null);
+                    b.ToTable("AppleSignInNonces");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Attempt", b =>
@@ -352,7 +352,7 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("\"ClientRequestId\" IS NOT NULL");
 
-                    b.ToTable("Attempts", (string)null);
+                    b.ToTable("Attempts");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.BetaVideo", b =>
@@ -416,7 +416,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("BoulderId", "CreatedAt");
 
-                    b.ToTable("BetaVideos", (string)null);
+                    b.ToTable("BetaVideos");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Boulder", b =>
@@ -504,7 +504,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId");
 
-                    b.ToTable("Boulders", (string)null);
+                    b.ToTable("Boulders");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.BoulderComment", b =>
@@ -540,7 +540,7 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("\"ClientRequestId\" IS NOT NULL");
 
-                    b.ToTable("BoulderComments", (string)null);
+                    b.ToTable("BoulderComments");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.BoulderFavorite", b =>
@@ -558,7 +558,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("BoulderFavorites", (string)null);
+                    b.ToTable("BoulderFavorites");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.BoulderHold", b =>
@@ -579,7 +579,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("HoldId");
 
-                    b.ToTable("BoulderHolds", (string)null);
+                    b.ToTable("BoulderHolds");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.BoulderHoldMove", b =>
@@ -643,7 +643,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId");
 
-                    b.ToTable("BoulderHoldMoves", (string)null);
+                    b.ToTable("BoulderHoldMoves");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.BoulderProject", b =>
@@ -661,7 +661,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("BoulderProjects", (string)null);
+                    b.ToTable("BoulderProjects");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.BoulderRating", b =>
@@ -685,7 +685,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("BoulderRatings", (string)null);
+                    b.ToTable("BoulderRatings");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.BoulderSetter", b =>
@@ -703,7 +703,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("BoulderSetters", (string)null);
+                    b.ToTable("BoulderSetters");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.CaptureDetectionRecord", b =>
@@ -725,7 +725,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("StoredPath", "Detector");
 
-                    b.ToTable("CaptureDetectionRecords", (string)null);
+                    b.ToTable("CaptureDetectionRecords");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.ChangeJournalBatch", b =>
@@ -768,7 +768,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("ScopeKind", "ScopeId");
 
-                    b.ToTable("ChangeJournalBatches", (string)null);
+                    b.ToTable("ChangeJournalBatches");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.ChangeJournalEntry", b =>
@@ -809,7 +809,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("BatchId", "Seq")
                         .IsUnique();
 
-                    b.ToTable("ChangeJournalEntries", (string)null);
+                    b.ToTable("ChangeJournalEntries");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.ClimbingSession", b =>
@@ -860,7 +860,7 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("\"ClientRequestId\" IS NOT NULL");
 
-                    b.ToTable("ClimbingSessions", (string)null);
+                    b.ToTable("ClimbingSessions");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.ContentReport", b =>
@@ -935,7 +935,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("UserId", "Source", "ExternalId");
 
-                    b.ToTable("DeletedExternalAscents", (string)null);
+                    b.ToTable("DeletedExternalAscents");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.DemoLookOverChoice", b =>
@@ -1015,7 +1015,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("DeviceLinkCodes", (string)null);
+                    b.ToTable("DeviceLinkCodes");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.DeviceWriteReceipt", b =>
@@ -1049,7 +1049,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("UserId", "ClientRequestId")
                         .IsUnique();
 
-                    b.ToTable("DeviceWriteReceipts", (string)null);
+                    b.ToTable("DeviceWriteReceipts");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.EmailVerificationCode", b =>
@@ -1089,7 +1089,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("Email", "Purpose");
 
-                    b.ToTable("EmailVerificationCodes", (string)null);
+                    b.ToTable("EmailVerificationCodes");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.ExternalAscent", b =>
@@ -1161,7 +1161,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("UserId", "Source", "ExternalId")
                         .IsUnique();
 
-                    b.ToTable("ExternalAscents", (string)null);
+                    b.ToTable("ExternalAscents");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.ExternalGym", b =>
@@ -1198,7 +1198,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("Source", "ExternalId")
                         .IsUnique();
 
-                    b.ToTable("ExternalGyms", (string)null);
+                    b.ToTable("ExternalGyms");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.FeedEpoch", b =>
@@ -1224,7 +1224,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FeedEpochs", (string)null);
+                    b.ToTable("FeedEpochs");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GpuJob", b =>
@@ -1424,7 +1424,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("Status", "CreatedAt");
 
-                    b.ToTable("GpuJobs", (string)null);
+                    b.ToTable("GpuJobs");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GpuRunner", b =>
@@ -1512,7 +1512,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("OwnerUserId");
 
-                    b.ToTable("GpuRunners", (string)null);
+                    b.ToTable("GpuRunners");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GpuRunnerApproval", b =>
@@ -1533,7 +1533,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("RunnerId");
 
-                    b.ToTable("GpuRunnerApprovals", (string)null);
+                    b.ToTable("GpuRunnerApprovals");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GpuRunnerFailure", b =>
@@ -1564,7 +1564,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("RunnerId", "At");
 
-                    b.ToTable("GpuRunnerFailures", (string)null);
+                    b.ToTable("GpuRunnerFailures");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GpuRunnerWall", b =>
@@ -1579,7 +1579,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId");
 
-                    b.ToTable("GpuRunnerWalls", (string)null);
+                    b.ToTable("GpuRunnerWalls");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GradeProposal", b =>
@@ -1615,7 +1615,7 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("NOT \"IsResolved\"");
 
-                    b.ToTable("GradeProposals", (string)null);
+                    b.ToTable("GradeProposals");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GymGradePoint", b =>
@@ -1640,7 +1640,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("ExternalGymId", "Grade")
                         .IsUnique();
 
-                    b.ToTable("GymGradePoints", (string)null);
+                    b.ToTable("GymGradePoints");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HangboardSession", b =>
@@ -1687,7 +1687,7 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("\"ClientRequestId\" IS NOT NULL");
 
-                    b.ToTable("HangboardSessions", (string)null);
+                    b.ToTable("HangboardSessions");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Hold", b =>
@@ -1840,7 +1840,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "Generation");
 
-                    b.ToTable("Holds", (string)null);
+                    b.ToTable("Holds");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldDuplicateDismissal", b =>
@@ -1869,7 +1869,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("WallId", "HoldAId", "HoldBId")
                         .IsUnique();
 
-                    b.ToTable("HoldDuplicateDismissals", (string)null);
+                    b.ToTable("HoldDuplicateDismissals");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldGenerationLink", b =>
@@ -1926,7 +1926,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "ToGeneration");
 
-                    b.ToTable("HoldGenerationLinks", (string)null);
+                    b.ToTable("HoldGenerationLinks");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldLink", b =>
@@ -1962,7 +1962,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("HoldAId", "HoldBId")
                         .IsUnique();
 
-                    b.ToTable("HoldLinks", (string)null);
+                    b.ToTable("HoldLinks");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldLinkSuggestion", b =>
@@ -2000,7 +2000,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("WallId", "HoldAId", "HoldBId")
                         .IsUnique();
 
-                    b.ToTable("HoldLinkSuggestions", (string)null);
+                    b.ToTable("HoldLinkSuggestions");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldManufacturer", b =>
@@ -2041,7 +2041,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("MergedIntoId");
 
-                    b.ToTable("HoldManufacturers", (string)null);
+                    b.ToTable("HoldManufacturers");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldOutlineUpgradeRun", b =>
@@ -2094,7 +2094,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "CreatedAt");
 
-                    b.ToTable("HoldOutlineUpgradeRuns", (string)null);
+                    b.ToTable("HoldOutlineUpgradeRuns");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldPlacementRun", b =>
@@ -2151,7 +2151,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "CreatedAt");
 
-                    b.ToTable("HoldPlacementRuns", (string)null);
+                    b.ToTable("HoldPlacementRuns");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldProduct", b =>
@@ -2236,7 +2236,7 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("\"MergedIntoId\" IS NULL");
 
-                    b.ToTable("HoldProducts", (string)null);
+                    b.ToTable("HoldProducts");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.HoldProposal", b =>
@@ -2328,7 +2328,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "Status");
 
-                    b.ToTable("HoldProposals", (string)null);
+                    b.ToTable("HoldProposals");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.JournalBlob", b =>
@@ -2346,7 +2346,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("Sha256");
 
-                    b.ToTable("JournalBlobs", (string)null);
+                    b.ToTable("JournalBlobs");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.PullupSession", b =>
@@ -2390,7 +2390,7 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("\"ClientRequestId\" IS NOT NULL");
 
-                    b.ToTable("PullupSessions", (string)null);
+                    b.ToTable("PullupSessions");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.PushSubscription", b =>
@@ -2434,7 +2434,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("PushSubscriptions", (string)null);
+                    b.ToTable("PushSubscriptions");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.RecognitionJob", b =>
@@ -2532,7 +2532,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("Status", "Lane", "CreatedAt");
 
-                    b.ToTable("RecognitionJobs", (string)null);
+                    b.ToTable("RecognitionJobs");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.RefreshToken", b =>
@@ -2562,7 +2562,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("RefreshTokens", (string)null);
+                    b.ToTable("RefreshTokens");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.RunnerWakeState", b =>
@@ -2609,7 +2609,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("RunnerWakeStates", (string)null);
+                    b.ToTable("RunnerWakeStates");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.TopLoggerConnection", b =>
@@ -2663,7 +2663,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("TopLoggerConnections", (string)null);
+                    b.ToTable("TopLoggerConnections");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.TrainingAccess", b =>
@@ -2679,7 +2679,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("UserId");
 
-                    b.ToTable("TrainingAccesses", (string)null);
+                    b.ToTable("TrainingAccesses");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.TrainingBundle", b =>
@@ -2757,7 +2757,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("ProjectId", "Version")
                         .IsUnique();
 
-                    b.ToTable("TrainingBundles", (string)null);
+                    b.ToTable("TrainingBundles");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.TrainingExport", b =>
@@ -2788,7 +2788,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("At");
 
-                    b.ToTable("TrainingExports", (string)null);
+                    b.ToTable("TrainingExports");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.TrainingProject", b =>
@@ -2897,7 +2897,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("OwnerUserId", "ImageHash");
 
-                    b.ToTable("TrainingProjects", (string)null);
+                    b.ToTable("TrainingProjects");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.TrainingSplit", b =>
@@ -2926,7 +2926,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("ProjectId");
 
-                    b.ToTable("TrainingSplits", (string)null);
+                    b.ToTable("TrainingSplits");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.User", b =>
@@ -3039,7 +3039,7 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("\"LoginUsername\" IS NOT NULL");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
 
                     b.HasData(
                         new
@@ -3075,7 +3075,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("BlockedId");
 
-                    b.ToTable("UserBlocks", (string)null);
+                    b.ToTable("UserBlocks");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.UserGradeMapping", b =>
@@ -3105,7 +3105,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("UserId", "RawGradeKey")
                         .IsUnique();
 
-                    b.ToTable("UserGradeMappings", (string)null);
+                    b.ToTable("UserGradeMappings");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.UserIdentity", b =>
@@ -3137,7 +3137,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("Provider", "ProviderUserId")
                         .IsUnique();
 
-                    b.ToTable("UserIdentities", (string)null);
+                    b.ToTable("UserIdentities");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Wall", b =>
@@ -3295,7 +3295,59 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("\"ShareToken\" IS NOT NULL");
 
-                    b.ToTable("Walls", (string)null);
+                    b.ToTable("Walls");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallAccessRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("AdminsNotifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecidedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("GrantedRole")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(280)
+                        .HasColumnType("character varying(280)");
+
+                    b.Property<string>("ShownName")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WallId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.HasIndex("WallId", "Status");
+
+                    b.HasIndex("WallId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_WallAccessRequests_OnePendingPerAccountAndWall")
+                        .HasFilter("\"Status\" = 0");
+
+                    b.ToTable("WallAccessRequests");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallCapture", b =>
@@ -3431,7 +3483,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "CreatedAt");
 
-                    b.ToTable("WallCaptures", (string)null);
+                    b.ToTable("WallCaptures");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallCapturePhoto", b =>
@@ -3507,7 +3559,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("CaptureId", "Index")
                         .IsUnique();
 
-                    b.ToTable("WallCapturePhotos", (string)null);
+                    b.ToTable("WallCapturePhotos");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallChange", b =>
@@ -3572,7 +3624,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "TxId", "Seq");
 
-                    b.ToTable("WallChanges", (string)null);
+                    b.ToTable("WallChanges");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallFormerGuest", b =>
@@ -3587,7 +3639,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("WallFormerGuests", (string)null);
+                    b.ToTable("WallFormerGuests");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallGeometryModel", b =>
@@ -3660,7 +3712,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "CreatedAt");
 
-                    b.ToTable("WallGeometryModels", (string)null);
+                    b.ToTable("WallGeometryModels");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallGeometrySplat", b =>
@@ -3718,7 +3770,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("GeometryModelId")
                         .IsUnique();
 
-                    b.ToTable("WallGeometrySplats", (string)null);
+                    b.ToTable("WallGeometrySplats");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallGeometryTexture", b =>
@@ -3794,7 +3846,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("GeometryModelId", "FacetId")
                         .IsUnique();
 
-                    b.ToTable("WallGeometryTextures", (string)null);
+                    b.ToTable("WallGeometryTextures");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallHoldType", b =>
@@ -3833,7 +3885,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("WallId", "NormalizedName")
                         .IsUnique();
 
-                    b.ToTable("WallHoldTypes", (string)null);
+                    b.ToTable("WallHoldTypes");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallImage", b =>
@@ -3875,7 +3927,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "CapturedAt");
 
-                    b.ToTable("WallImages", (string)null);
+                    b.ToTable("WallImages");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallLookOverFinding", b =>
@@ -4019,7 +4071,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "Status");
 
-                    b.ToTable("WallLookOverFindings", (string)null);
+                    b.ToTable("WallLookOverFindings");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallMarkerObservation", b =>
@@ -4066,7 +4118,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallPanelId", "PanelGeneration");
 
-                    b.ToTable("WallMarkerObservations", (string)null);
+                    b.ToTable("WallMarkerObservations");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallMarkerPlan", b =>
@@ -4113,7 +4165,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "Revision");
 
-                    b.ToTable("WallMarkerPlans", (string)null);
+                    b.ToTable("WallMarkerPlans");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallMember", b =>
@@ -4144,7 +4196,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId");
 
-                    b.ToTable("WallMembers", (string)null);
+                    b.ToTable("WallMembers");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallPanel", b =>
@@ -4202,7 +4254,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("WallId", "Col", "Row", "Generation")
                         .IsUnique();
 
-                    b.ToTable("WallPanels", (string)null);
+                    b.ToTable("WallPanels");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallPanelCrop", b =>
@@ -4241,7 +4293,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("WallPanelId");
 
-                    b.ToTable("WallPanelCrops", (string)null);
+                    b.ToTable("WallPanelCrops");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallRefresh", b =>
@@ -4310,7 +4362,7 @@ namespace Blocwerk.Core.Migrations
                         .HasDatabaseName("IX_WallRefreshes_WallId_Open")
                         .HasFilter("\"Status\" IN (0, 1, 2, 3, 4, 5)");
 
-                    b.ToTable("WallRefreshes", (string)null);
+                    b.ToTable("WallRefreshes");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallReset", b =>
@@ -4348,7 +4400,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("WallId", "Generation")
                         .IsUnique();
 
-                    b.ToTable("WallResets", (string)null);
+                    b.ToTable("WallResets");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallScan", b =>
@@ -4397,7 +4449,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasKey("CaptureId");
 
-                    b.ToTable("WallScans", (string)null);
+                    b.ToTable("WallScans");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallScanFile", b =>
@@ -4452,7 +4504,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("ZoomId");
 
-                    b.ToTable("WallScanFiles", null, t =>
+                    b.ToTable("WallScanFiles", t =>
                         {
                             t.HasCheckConstraint("CK_WallScanFiles_Owner", "(\"ZoomId\" IS NULL) <> (\"MeshId\" IS NULL)");
                         });
@@ -4486,7 +4538,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("UpdateSessionId")
                         .IsUnique();
 
-                    b.ToTable("WallScanMeshes", (string)null);
+                    b.ToTable("WallScanMeshes");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallScanZoom", b =>
@@ -4533,7 +4585,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("PanelId", "PhotoSha256")
                         .IsUnique();
 
-                    b.ToTable("WallScanZooms", (string)null);
+                    b.ToTable("WallScanZooms");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallSegment", b =>
@@ -4579,7 +4631,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "SortOrder");
 
-                    b.ToTable("WallSegments", (string)null);
+                    b.ToTable("WallSegments");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallStyle", b =>
@@ -4618,7 +4670,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("WallId", "NormalizedName")
                         .IsUnique();
 
-                    b.ToTable("WallStyles", (string)null);
+                    b.ToTable("WallStyles");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallTemperatureReading", b =>
@@ -4640,7 +4692,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "RecordedAt");
 
-                    b.ToTable("WallTemperatureReadings", (string)null);
+                    b.ToTable("WallTemperatureReadings");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateException", b =>
@@ -4712,7 +4764,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("SessionId", "Kind");
 
-                    b.ToTable("WallUpdateExceptions", (string)null);
+                    b.ToTable("WallUpdateExceptions");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateHoldDecision", b =>
@@ -4760,7 +4812,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("SessionId", "Kind", "HoldId")
                         .IsUnique();
 
-                    b.ToTable("WallUpdateHoldDecisions", (string)null);
+                    b.ToTable("WallUpdateHoldDecisions");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateNeighbourDecision", b =>
@@ -4800,7 +4852,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("SessionId", "PanelId");
 
-                    b.ToTable("WallUpdateNeighbourDecisions", (string)null);
+                    b.ToTable("WallUpdateNeighbourDecisions");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateRecord", b =>
@@ -4858,7 +4910,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("WallId", "ToGeneration")
                         .IsUnique();
 
-                    b.ToTable("WallUpdateRecords", (string)null);
+                    b.ToTable("WallUpdateRecords");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateRelocationProposal", b =>
@@ -4909,7 +4961,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("SessionId", "OldHoldId")
                         .IsUnique();
 
-                    b.ToTable("WallUpdateRelocationProposals", (string)null);
+                    b.ToTable("WallUpdateRelocationProposals");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateReviewAnswer", b =>
@@ -4943,7 +4995,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("SessionId", "HoldId", "Subject")
                         .IsUnique();
 
-                    b.ToTable("WallUpdateReviewAnswers", (string)null);
+                    b.ToTable("WallUpdateReviewAnswers");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateSession", b =>
@@ -5038,7 +5090,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("WallId", "Status");
 
-                    b.ToTable("WallUpdateSessions", (string)null);
+                    b.ToTable("WallUpdateSessions");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallUpdateShapeProposal", b =>
@@ -5108,7 +5160,7 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("SessionId", "HoldId")
                         .IsUnique();
 
-                    b.ToTable("WallUpdateShapeProposals", (string)null);
+                    b.ToTable("WallUpdateShapeProposals");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallVisitLink", b =>
@@ -5165,7 +5217,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("Scope", "ExpiresAt");
 
-                    b.ToTable("WallVisitLinks", (string)null);
+                    b.ToTable("WallVisitLinks");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallVolume", b =>
@@ -5240,7 +5292,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("GeometryModelId", "Index");
 
-                    b.ToTable("WallVolumes", (string)null);
+                    b.ToTable("WallVolumes");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Activity", b =>
@@ -6134,6 +6186,25 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.WallAccessRequest", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
+                        .WithMany()
+                        .HasForeignKey("WallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+
+                    b.Navigation("Wall");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.WallCapture", b =>

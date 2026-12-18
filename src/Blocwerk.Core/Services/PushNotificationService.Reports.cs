@@ -23,4 +23,14 @@ public sealed partial class PushNotificationService
                 new PushPayload(Title: "New report", Body: body, Url: "/administration/reports", Tag: "report-admin"),
                 NotificationType.ContentReported);
         });
+
+    public Task NotifyAccessRequestedAsync(Guid wallId, string wallName, int waiting, IReadOnlyCollection<Guid> wallAdminIds) =>
+        GuardAsync(nameof(NotifyAccessRequestedAsync), async _ =>
+        {
+            var who = waiting == 1 ? "1 person asked" : $"{waiting} people asked";
+            await SendToUsersAsync(
+                wallAdminIds,
+                new PushPayload(Title: "Request to join", Body: $"{who} to join {wallName}.", Url: $"/walls/{wallId}", Tag: $"access-requests-{wallId}"),
+                NotificationType.AccessRequested);
+        });
 }

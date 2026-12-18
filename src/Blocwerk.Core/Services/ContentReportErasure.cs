@@ -32,6 +32,7 @@ internal static class ContentReportErasure
         await db.ContentReports
             .Where(r => r.TargetUserId == userId && r.Snapshot != null
                         && (r.TargetKind == ReportTargetKind.Person || r.TargetKind == ReportTargetKind.BetaVideo
+                            || r.TargetKind == ReportTargetKind.AccessRequest
                             || r.Status == ReportStatus.Removed))
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Snapshot, (string?)null), ct);
     }

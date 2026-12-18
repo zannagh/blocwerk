@@ -35,6 +35,13 @@ public interface IPushNotificationService
     /// <summary>Notifies the boulder's setters + creator (except the actor) of a new beta video.</summary>
     Task NotifyBetaAsync(Guid boulderId, Guid actorId);
 
+    /// <summary>
+    /// Tells the wall's admins and owner that people asked to join: "N people asked to join", with no name and no text, under
+    /// one tag per wall so a newer notice replaces the older. The caller sends at most one per wall an hour. Opt-out
+    /// <see cref="NotificationType.AccessRequested"/>.
+    /// </summary>
+    Task NotifyAccessRequestedAsync(Guid wallId, string wallName, int waiting, IReadOnlyCollection<Guid> wallAdminIds) => Task.CompletedTask;
+
     /// <summary>Notifies the wall's members (except the actor) that someone joined.</summary>
     Task NotifyMemberJoinedAsync(Guid wallId, Guid actorId);
 
