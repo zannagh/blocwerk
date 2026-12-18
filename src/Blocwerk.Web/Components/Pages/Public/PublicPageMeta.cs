@@ -29,8 +29,8 @@ public static class PublicPageMeta
     /// <returns>Name and content pairs.</returns>
     public static IReadOnlyList<(string Key, string Value)> ForBoulder(WallDocument wall, BouldersDocumentBoulder boulder, string? origin) =>
         Tags(
-            $"{boulder.Name} ({boulder.Grade}) on {wall.Name}",
-            $"{boulder.Name}, a {boulder.Grade} boulder on {wall.Name}, a public wall on Blocwerk.",
+            string.IsNullOrWhiteSpace(boulder.Grade) ? $"{boulder.Name} on {wall.Name}" : $"{boulder.Name} ({boulder.Grade}) on {wall.Name}",
+            $"{boulder.Name}, a {(string.IsNullOrWhiteSpace(boulder.Grade) ? string.Empty : boulder.Grade + " ")}boulder on {wall.Name}, a public wall on Blocwerk.",
             PhotoUrl(wall),
             origin);
 

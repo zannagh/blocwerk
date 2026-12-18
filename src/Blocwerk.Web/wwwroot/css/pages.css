@@ -2121,6 +2121,8 @@ img.avatar { object-fit: cover; }
 .public-boulder-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--r-lg); box-shadow: 0 1px 2px var(--shadow-sm); text-decoration: none; color: var(--text); }
 .public-boulder-row:hover { border-color: var(--accent); }
 .public-boulder-grade { flex: none; padding: 4px 10px; background: var(--accent); color: var(--on-accent); border-radius: 6px; font-weight: 700; font-size: 0.9rem; }
+.public-boulder-row .public-boulder-grade { min-width: 3.2em; text-align: center; box-sizing: border-box; }
+.public-boulder-page > .public-boulder-setter { margin: 0 0 12px; }
 h1 .public-boulder-grade { vertical-align: middle; margin-left: 6px; font-size: 1rem; }
 .public-boulder-text { display: flex; flex-direction: column; min-width: 0; }
 .public-boulder-name { font-weight: 600; color: var(--text-heading); }
