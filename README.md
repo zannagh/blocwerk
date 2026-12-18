@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-A self-hostable app to set, share and track boulders on your home wall. Take a photo of the wall, let it find the holds, pick a few of them into a line, and log your attempts, sends and flashes. Built for one wall and the handful of people who climb on it, not for a commercial gym.
+A self-hostable app to set, share and track boulders on a climbing wall. Photograph the wall or scan it with an iPhone, let it find the holds, pick a few of them into a line, and log your attempts, sends and flashes. It started on a home wall and is built for one wall or a few, and the people who climb on them. The server and web app live here; [Blocwerk for iPhone](https://github.com/zannagh/blocwerk-companion) is its iOS app. The official instance runs at [blocwerk.app](https://blocwerk.app).
 </p>
 
 <p align="center">
@@ -22,20 +22,22 @@ A self-hostable app to set, share and track boulders on your home wall. Take a p
 
 Blocwerk is built around the thing that makes home walls annoying to track: the wall keeps changing. Holds get stripped, moved and re-set, and everything you ever set on it should survive that. Most of the design follows from there.
 
-* **Set your wall up from photos.** One photo for a small wall, a grid of panel photos for a big one, plus the overhang angle so grades and progression reflect what you actually climb on.
-* **Holds are detected for you.** A YOLO model finds the holds, and an editor lets you fix what it got wrong: move, reshape, recolour, delete, or add the ones it missed.
+* **Set your wall up from photos or a scan.** One photo for a small wall, a grid of panel photos for a big one, plus the overhang angle so grades and progression reflect what you actually climb on. With the iPhone app you can also film the wall with its LiDAR sensor; the scan becomes a 3D model of the wall and the starting point of a new wall (this part needs a 3D runner, see *Self-hosting*).
+* **Holds are detected for you.** A model finds the holds and traces their outlines, and an editor lets you fix what it got wrong: move, reshape, recolour, delete, or add the ones it missed. A hold inventory page lists a wall's holds.
 * **Set boulders by picking holds.** Start, normal and top holds, plus a foothold rule (all kickboard holds on, or only the ones you marked). Save as a draft or publish, name it yourself or let it name one for you.
 * **Font and V grades.** Pick the system you think in and everyone else still sees theirs. If a grade is optimistic, others can propose a different one.
 * **Tick attempts, sends and flashes.** Sessions start and end on their own and get grouped into activities, so you do not have to remember to press start.
 * **Progression that means something.** A rolling rating with an equivalent grade, training volume, and a per-year activity grid.
-* **Wall updates that do not throw your boulders away.** When you reset part of the wall, a guided update carries over the holds that stayed, links the ones that moved between panels, and flags the boulders whose holds actually changed. Old boulders stay viewable at the wall generation they were set on.
-* **The social bits.** Star ratings, favourites, comments, multiple setters per boulder, and beta videos.
-* **Sharing.** Read-only links for a whole wall or a single boulder, and invite links for actual members.
+* **Wall updates that do not throw your boulders away.** When you reset part of the wall, a guided update carries over the holds that stayed, links the ones that moved between panels, and flags the boulders whose holds actually changed. Old boulders stay viewable at the wall generation they were set on, and a boulder that needs a look can be compared between *Now* and *Then*.
+* **The social bits.** Star ratings, favourites, comments, multiple setters per boulder, and beta videos. Anyone with an account can report a comment, video, photo, boulder or person and block people; wall admins review reports. The community rules are agreed to at sign-up.
+* **Sharing.** Read-only links for a whole wall or a single boulder, and invite links for actual members. An instance can name one wall as its demo wall, which anyone can read without an account.
 * **Kiosk mode.** A tablet on the wall registers itself, an admin approves it from their phone, and whoever is climbing just taps their name to log ticks. No logging in with chalky hands.
 * **Training log.** Hangboard and pull-up sets, counted into the same progression.
 * **Installable as a PWA.** Attempts, ratings, favourites and comments are queued offline and replayed when the wifi comes back.
 * **A public REST API.** Personal and wall-scoped API keys. I use a wall key for a Raspberry Pi that posts the attic temperature and uploads a photo of the wall.
 * **TopLogger import.** Pull your gym ascents in and map the gym's grades onto your own. Off unless the instance switches it on ([`docs/toplogger.md`](docs/toplogger.md)).
+* **Sign-in.** Email and password with optional two-factor, GitHub, Google and Microsoft sign-in, and Sign in with Apple when the instance configures it.
+* **The iPhone app.** [Blocwerk for iPhone](https://github.com/zannagh/blocwerk-companion) uses the same accounts and walls, scans walls, works offline and can sync sessions with Apple Health. Push notifications to the app need the instance's Apple push key ([`docs/runbooks/apns.md`](docs/runbooks/apns.md)).
 * **Optional extras.** Web Push notifications, SMTP for signup and password recovery, an admin dashboard, and a Prometheus endpoint.
 
 #### Finding a boulder
@@ -76,7 +78,7 @@ The whole thing is mobile first, because that is what you actually have on you b
 
 ### Self-hosting
 
-The published image is `ghcr.io/zannagh/blocwerk`, multi-arch for `linux/amd64` and `linux/arm64`. There is a working compose file at [`docker/docker-compose.yml`](docker/docker-compose.yml) with Postgres, the app and an OpenTelemetry dashboard. Start from that one, it has the reasoning behind each setting in comments.
+The published image is `ghcr.io/zannagh/blocwerk`, multi-arch for `linux/amd64` and `linux/arm64`. There is a working compose file at [`docker/docker-compose.yml`](docker/docker-compose.yml) with Postgres, the app, the hold-recognition worker and an OpenTelemetry dashboard. Start from that one, it has the reasoning behind each setting in comments. On Kubernetes there is a Helm chart, `oci://ghcr.io/zannagh/charts/blocwerk`, described in [`deploy/chart/README.md`](deploy/chart/README.md).
 
 ```bash
 cp docker/appsettings.template.json docker/appsettings.json
@@ -88,15 +90,30 @@ The app listens on port 5050 over plain HTTP and expects a reverse proxy in fron
 
 A few things worth knowing before you run it:
 
-* **`appsettings.json` wins over environment variables.** Settings are read from the JSON section first and fall back to the env var. If you set `WALLIMAGE__STORAGEPATH` but also have a `Blocwerk:WallImage` section in the mounted JSON, the JSON wins and your volume mount quietly does nothing. Leave a section out of the JSON if you want to drive it from the environment.
+* **`appsettings.json` wins over environment variables, key by key.** A key that is present in the JSON is used; the env var is the fallback for that key. If you set `WALLIMAGE__STORAGEPATH` but the mounted JSON also has `Blocwerk:WallImage:StoragePath`, the JSON wins and your volume mount quietly does nothing. Leave the key out of the JSON if you want to drive it from the environment.
 * **Mount `./dpkeys:/app/keys`.** That is the DataProtection key ring. Without it, every redeploy logs everyone out and makes kiosk registrations, TOTP secrets and TopLogger tokens unreadable.
-* **The detection model is not in the repository.** It is about 100 MB, so it is gitignored. Put `climbingcrux.onnx` in a `models/` folder next to the app (for `dotnet run`, `src/Blocwerk.Web/models/`), or point `HOLDDETECTION__MODELPATH` at wherever you keep it. The model comes from [climbingcrux_model](https://github.com/mkurc1/climbingcrux_model).
+* **The detection model is not in the repository.** It is large, so it is gitignored. Put `climbingcrux.onnx` in a `models/` folder next to the app (for `dotnet run`, `src/Blocwerk.Web/models/`), or point `HOLDDETECTION__MODELPATH` at wherever you keep it. The model comes from [climbingcrux_model](https://github.com/mkurc1/climbingcrux_model).
 * **Email, push and TopLogger are all optional.** Leave `SMTP__*` and `VAPID__*` empty and those features stay dormant instead of breaking.
 * **Signing in with a personal API key is off by default.** It exists for automation (Playwright) against an instance you control. See [`docs/api-key-login.md`](docs/api-key-login.md) before setting `BLOCWERK__AUTH__APIKEYLOGIN__ENABLED`. It also needs an allow-list of user ids, and the same page covers `Blocwerk:Server:TrustedProxies` for the forwarded-headers trust.
 * **Wall roles.** The owner and admins run a wall, moderators may edit holds, members climb, and a **guest** is read-only. Admins change roles in the wall's members list.
 * **Hidden accounts.** `BLOCWERK__HIDDENUSERIDS` (comma-separated user ids) hides accounts, such as an app store review account, from everyone but themselves. See [`docs/hidden-accounts.md`](docs/hidden-accounts.md).
+* **Contact address and community rules.** The legal pages name `info@blocwerk.app` as the operator's address (`BlocwerkContact`) and show the community rules in `src/Blocwerk.Core/Legal/CommunityRules.md`. If you run your own instance, replace both before you open it to other people.
 * **Demo wall.** `BLOCWERK__DEMOWALLID` names a wall marked as the demo, which anyone can read without an account (`GET /api/v1/demo`). It can't be joined or shared. See *Demo wall* in [`docs/companion-api.md`](docs/companion-api.md).
 * Wall photos, panel photos and avatars live in Postgres. Gallery uploads, beta video clips and the derived image cache live on disk, so give them volumes.
+
+#### 3D scans and the optional runner
+
+Everything above works with only the app and Postgres. Turning an iPhone scan into a 3D model of the wall, and the photo-real 3D view, need a **runner**: a machine with a GPU that connects out to your server, claims jobs and posts the results. Without one, scans still upload and are stored, but *Process this scan* waits with "none online"; new walls cannot be started from a scan; the 3D view falls back to the splat worker if you run one, and is otherwise absent.
+
+To use a runner:
+
+* Set `RUNNERS__MODE` to `auto` or `always` (the application default is `auto`; the Helm chart and the production compose file default to `off`, which closes the runner routes).
+* Give the runner a key: a wall admin creates one under the wall's 3D runners, or set `RUNNERS__DEPLOYMENT__ENABLED=true` and `RUNNERS__DEPLOYMENT__KEY` for a runner that serves the whole instance. The runner connects to your server's public HTTPS address.
+* Set `SCAN__CREATEENABLED=true` if new walls should be started from a scan (default off).
+* Scans are large (about 12 GB each). Allow request bodies of 2 GiB on the reverse proxy and keep disk free (`SCAN__MINFREEDISKGB`, default 10).
+* `RUNNERS__WAKE__*` can wake a sleeping machine when there is a job.
+
+The photo-real 3D training runner is in this repository (`docker/splat-worker`, `python -m splatworker.gpurunner`). The pipeline that processes scans (`process-scan`) is a separate project and is not part of this repository; what it exchanges with the server is specified in [`docs/scan-processing.md`](docs/scan-processing.md). [`docs/scan-package.md`](docs/scan-package.md) and [`docs/3d-capture.md`](docs/3d-capture.md) describe the rest.
 
 <p align="center">
 <img alt="Administration dashboard" src="images/admin.webp" />
@@ -134,12 +151,12 @@ docker run --rm --platform linux/arm64 \
   -e RECOGNITION__SERVER=http://host.docker.internal:5050 \
   -e RECOGNITION__INSTANCEKEY \
   -v "$PWD/docker/models:/models:ro" \
-  ghcr.io/zannagh/blocwerk-recognition:0.1.0
+  ghcr.io/zannagh/blocwerk-recognition:0.1.1
 ```
 
-The main projects are `Blocwerk.Core` (entities, services, EF Core), `Blocwerk.Authentication` and `Blocwerk.Web` (Blazor Server, the REST API and everything user-facing). Hold recognition (ONNX detection, the OpenCV outlines and matcher) and the recognition worker live in [zannagh/blocwerk-recognition](https://github.com/zannagh/blocwerk-recognition).
+The main projects are `Blocwerk.Core` (entities, services, EF Core), `Blocwerk.Authentication`, `Blocwerk.Contracts` and `Blocwerk.Client` (the API's types and a client), `Blocwerk.Shared.Ui` and `Blocwerk.Web` (Blazor Server, the REST API and everything user-facing). Hold recognition (ONNX detection, the OpenCV outlines and matcher) and the recognition worker live in [zannagh/blocwerk-recognition](https://github.com/zannagh/blocwerk-recognition).
 
-Two honest limitations while you are in there: the model detects holds but does not segment their shape, so hold outlines are an eight-point polygon you adjust by hand, and its colour classification is bad enough that recolouring with the paint tool is part of the normal workflow.
+Two honest limitations while you are in there: outlines come from a segmentation step that is switched on by default (`HoldDetection:Outlines:Enabled`) and still needs the editor now and then, and the colour classification is bad enough that recolouring with the paint tool is part of the normal workflow.
 
 ### Versioning and releases
 
@@ -154,8 +171,8 @@ Production pulls new images by polling GHCR on a schedule rather than exposing a
 
 ### Issues and feature requests
 
-Open an issue on the [GitHub repository](https://github.com/zannagh/blocwerk/issues). This is a hobby project for my own attic, so I make no promises about turnaround, but bugs do get fixed.
+Open an issue on the [GitHub repository](https://github.com/zannagh/blocwerk/issues). This is a hobby project, so I make no promises about turnaround, but bugs do get fixed. Problems with the hosted instance at blocwerk.app, or with its content, can also go to info@blocwerk.app (the page at `/support`).
 
 ### License
 
-Blocwerk is licensed under the [GNU AGPL v3](LICENSE).
+Blocwerk is licensed under the [GNU AGPL v3](LICENSE), and so is [Blocwerk for iPhone](https://github.com/zannagh/blocwerk-companion).
