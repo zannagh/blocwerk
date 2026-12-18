@@ -38,7 +38,7 @@ ingresses for the dashboard, backups, and every Secret (referenced by name in `s
   fails otherwise); with splat-cpu off, `SPLATSERVICE__URL`/`__APIKEY` are not set. Rollback: `splat.onRunners: false`
   plus `splatCpu.enabled: true`.
 - **3D scan uploads are large** ([docs/scan-package.md](../../docs/scan-package.md#hosting)). The chart sets nothing
-  on the ingress, so the environment must: request bodies up to 2 GiB (a video piece is at most 1 GiB; a scan's
+  on the ingress, so the environment must: request bodies up to 2 GiB (a video piece is at most 512 MiB; a scan's
   result zip uploaded by hand or by a runner at most 2 GiB), preferably unbuffered, and no short limit on how long reading
   a request may take. ingress-nginx: `nginx.ingress.kubernetes.io/proxy-body-size: "2g"` (its default is 1m), `proxy-request-buffering: "off"`, `proxy-read-timeout` and `proxy-send-timeout: "600"`. Traefik: no body limit
   by default, but raise the entry point's `transport.respondingTimeouts.readTimeout` (60 s by default). Size
@@ -68,10 +68,11 @@ kubectl -n blocwerk create secret generic blocwerk-recognition \
 - The worker pulls jobs from the app (`http://<release>:5050`, runner API) one at a time and serves only `/health`
   (liveness) and `/health/ready` (readiness) on 8080. A job it drops when replaced goes back to the queue when its
   lease expires, so the compute gate does not wait for it.
-- Replicas (`recognition.replicas`, default 1) share one photo's outlining: the app splits a big hold outline batch into
-  one job per worker process seen lately, at most `RECOGNITION__OUTLINEMAXCHUNKS` (default 4, at most 8, 1 turns it off) and at
-  least `RECOGNITION__OUTLINEMINCHUNKSEEDS` (default 40) seeds each. Every replica needs ~1.5Gi requested / 3Gi limit and
-  a 2 CPU limit.
+- `recognition.replicas` is 0 or 1 (the schema refuses more). The app can split a big hold outline batch into one job per
+  worker process seen lately, at most `RECOGNITION__OUTLINEMAXCHUNKS` (default 4, at most 8, 1 turns it off) and at least
+  `RECOGNITION__OUTLINEMINCHUNKSEEDS` (default 40) seeds each, which only matters when workers run elsewhere; the chart
+  does not let `web.env` set `RECOGNITION__*`, so these two come through `secrets.app` if you need them. The worker needs
+  ~1.5Gi requested / 3Gi limit and a 2 CPU limit.
 - It reads `models/` of the data volume read-only at `/models` and runs on the web pod's node (the volume is
   ReadWriteOnce). Memory: `JOB_MAX_MEMORY_MB` (`recognition.env`) stays ~450 MB under the memory limit.
 - Its NetworkPolicy has no ingress rule (probes come from the node) and egress only to the web pods and kube-dns
