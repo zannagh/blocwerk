@@ -3,7 +3,7 @@
 // The released worker (main, frozen in ../released/) answers sw-info without a `client` field: a page of this build
 // leaves it alone, and after the worker's update the next page precaches.
 import fs from 'node:fs';
-import { test, expect, controlled, settled } from '../harness/fixtures.mjs';
+import { test, expect, controlled, settled, SHELL_CACHE } from '../harness/fixtures.mjs';
 import { declareRoutes, precacheAsAlice, precacheOutcome, clientRecord, clientCaches, pageVersion, expectClient, expectOfflinePage } from '../harness/client.mjs';
 
 const wallPath = world => `/walls/${world.walls.alpha.id}`;
@@ -36,7 +36,7 @@ const controllerShell = page => page.evaluate(() => new Promise(resolve => {
 async function updateWorker(page, browserName) {
     await page.evaluate(() => navigator.serviceWorker.getRegistration('/').then(reg => reg.update()).catch(() => undefined));
     try {
-        await expect.poll(() => controllerShell(page), { timeout: 10000 }).toBe('blocwerk-shell-v5');
+        await expect.poll(() => controllerShell(page), { timeout: 10000 }).toBe(SHELL_CACHE);
         return;
     } catch (e) {
         if (browserName !== 'chromium') {
@@ -44,7 +44,7 @@ async function updateWorker(page, browserName) {
         }
     }
     await stopActiveWorker(page);
-    await expect.poll(() => controllerShell(page), { timeout: 20000 }).toBe('blocwerk-shell-v5');
+    await expect.poll(() => controllerShell(page), { timeout: 20000 }).toBe(SHELL_CACHE);
 }
 
 // Chromium only: stops the registration's active (released) worker, so the waiting one activates.
@@ -85,7 +85,7 @@ test('a shell that fails leaves the worker working and the client unrecorded', a
         channel.port1.onmessage = e => resolve(e.data);
         navigator.serviceWorker.controller.postMessage({ proto: 1, type: 'sw-info' }, [channel.port2]);
     }));
-    expect(info).toMatchObject({ shell: 'blocwerk-shell-v5', client: null });
+    expect(info).toMatchObject({ shell: SHELL_CACHE, client: null });
     await server.unreachable();
     await expectOfflinePage(page, wallPath(world));
 });
@@ -148,7 +148,7 @@ test('after the released worker updates, the next page precaches and hands off',
     await controlled(page);
     await settled(page);
     expect(await precacheOutcome(page)).toBe('complete');
-    expect((await page.evaluate(() => caches.keys())).filter(n => n.startsWith('blocwerk-shell-'))).toEqual(['blocwerk-shell-v5']);
+    expect((await page.evaluate(() => caches.keys())).filter(n => n.startsWith('blocwerk-shell-'))).toEqual([SHELL_CACHE]);
 
     await server.unreachable();
     await expectClient(page, wallPath(world));

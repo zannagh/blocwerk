@@ -14,6 +14,10 @@ import { outDir, stateFile } from './environment.mjs';
 
 export { expect };
 
+// The shell cache's name, read from the worker itself so a bump is made in one place.
+export const SHELL_CACHE = /const CACHE = '([^']+)'/.exec(
+    fs.readFileSync(new URL('../../../src/Blocwerk.Web/wwwroot/js/service-worker.js', import.meta.url), 'utf8'))[1];
+
 function readState() {
     return JSON.parse(fs.readFileSync(stateFile, 'utf8'));
 }

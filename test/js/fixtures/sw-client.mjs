@@ -52,7 +52,7 @@ export function workerWith({ partition = ALICE, locked = null, record = null, ca
     if (record) {
         state['/__bw/client'] = response(200, JSON.stringify(record));
     }
-    const options = { caches: { [STATE]: state, 'blocwerk-shell-v5': { '/offline.html': response(200, 'offline page') }, ...caches } };
+    const options = { caches: { [STATE]: state, 'blocwerk-shell-v6': { '/offline.html': response(200, 'offline page') }, ...caches } };
     if (timers) {
         options.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
     }
