@@ -41,4 +41,7 @@ public enum NotificationType
 
     /// <summary>Someone reported content on a wall you administer (or anywhere, for an app admin).</summary>
     ContentReported = 1024,
+
+    /// <summary>People asked to join a public wall you administer (one notice an hour, with no names).</summary>
+    AccessRequested = 2048,
 }

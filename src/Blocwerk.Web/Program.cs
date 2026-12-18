@@ -319,6 +319,7 @@ public static class Program
         // GET /api/v1/demo: the demo wall for an app with no account, limited per address like the sign-in routes.
         builder.Services.AddDemoRateLimit();
         builder.Services.AddPublicWallListRateLimit();
+        builder.Services.AddAccessRequestRateLimit();
         builder.Services.AddScoped<Blocwerk.Web.Controllers.DeviceWallSettingsReader>();
 
         // The feed's catch-up and stream routes (PR 1.6): their open-stream caps and their per-address rate limit, also
@@ -521,6 +522,9 @@ public static class Program
 
         // The list of public walls: no route at all unless the instance runs public walls.
         app.MapPublicWallList(app.Services.GetRequiredService<Blocwerk.Core.Access.PublicWallsSwitch>());
+
+        // Request Access: a signed-in person asks to join a public wall, and its admins decide. Answers 404 with the switch off.
+        app.MapWallAccessRequests();
 
         // A capture draft's optional walk-along video (photo-real view only), streamed to disk.
         app.MapCaptureVideoUpload();

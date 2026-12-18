@@ -1088,17 +1088,8 @@ public partial class WallService : IWallService
                 throw new InvalidOperationException("Invalid invite token");
             }
 
-            var existingMembership = await db.WallMembers
-                .FirstOrDefaultAsync(wm => wm.WallId == wall.Id && wm.UserId == user.Id);
-
-            if (existingMembership == null)
+            if (await NewMembers.AddAsync(db, wall.Id, user.Id) is not null)
             {
-                db.WallMembers.Add(new WallMember
-                {
-                    UserId = user.Id,
-                    WallId = wall.Id,
-                    Role = await Access.FormerGuests.JoiningRoleAsync(db, wall.Id, user.Id),
-                });
                 await db.SaveChangesAsync();
                 BlocwerkMetrics.RecordMemberJoined(wall.Id);
                 await _activityLogService.LogAsync(wall.Id, null, ActivityType.MemberJoined);

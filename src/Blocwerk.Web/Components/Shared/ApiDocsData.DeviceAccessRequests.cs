@@ -1,0 +1,41 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+namespace Blocwerk.Web.Components.Shared;
+
+/// <summary>Request Access (ask to join a public wall, and the admins' queue), for the device key reference.</summary>
+internal static partial class ApiDocsData
+{
+    private const string AccessRequestNotes =
+        "Device key only. 404 while the server has public walls switched off, and for a wall that is not public now or is the demo. "
+        + "20 calls a minute per address, then 429.";
+
+    private static ApiEndpointDoc[] DeviceAccessRequestEndpoints =>
+    [
+        new("GET", "/api/v1/walls/{wallId}/access-requests", "Where you stand with a public wall you are not a member of.",
+            [WallParam],
+            null,
+            "{\n  \"phase\": \"canRequest\"\n}",
+            AccessRequestNotes + " phase is canRequest, pending, notAccepted (a decline or a block: the two read the same), alreadyMember or notTakingRequests."),
+        new("POST", "/api/v1/walls/{wallId}/access-requests", "Ask to join the wall. A second ask while one waits changes nothing.",
+            [WallParam],
+            "{\n  \"note\": \"I climb here on Sundays.\",\n  \"shownName\": \"Sam\"\n}",
+            "{\n  \"phase\": \"pending\"\n}",
+            AccessRequestNotes + " Both fields are optional: note at most 280 characters, shownName at most 40 (the admins see it only if your "
+            + "account does not share its info on public walls); a prohibited word is a 400. At most 5 new requests a day per account (429), "
+            + "50 open per wall (phase notTakingRequests). A declined request can be sent again after 30 days; until then, and after a block, "
+            + "the phase is notAccepted. The admins get one notice an hour that says how many asked, with no name."),
+        new("GET", "/api/v1/walls/{wallId}/access-requests/pending", "The wall's pending requests, oldest first.",
+            [WallParam],
+            null,
+            "[\n  { \"id\": \"<guid>\", \"name\": \"Sam\", \"nameIsTheirOwnChoice\": true, \"accountAgeDays\": 12, \"note\": \"…\", \"createdAt\": \"…\" }\n]",
+            AccessRequestNotes + " Admins of the wall (the owner included); 403 for a member without the role, 404 for anybody else. name is the "
+            + "account's own name only when it shares its info on public walls. Never an e-mail address or a user id."),
+        new("POST", "/api/v1/walls/{wallId}/access-requests/{requestId}/decision", "Approve, decline or decline and block a pending request.",
+            [WallParam, new("requestId", "path", "The request.")],
+            "{\n  \"action\": \"approve\"\n}",
+            "{}",
+            AccessRequestNotes + " action is approve (a member), approveAsGuest, decline or declineAndBlock. Admins only. 409 when the request "
+            + "was decided already: a request decides once. The requester is told nothing of a decline except \"not accepted\"."),
+    ];
+}

@@ -1,6 +1,39 @@
 {
   "components": {
     "schemas": {
+      "AccessRequestBody": {
+        "description": "The body of a request to join a public wall.",
+        "properties": {
+          "note": {
+            "description": "Gets or sets an optional note to the wall's admins, at most 280 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "shownName": {
+            "description": "Gets or sets an optional name to show the admins when the account does not share its info, at most 40 characters.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "AccessRequestDecisionBody": {
+        "description": "The body of an admin's decision on a request.",
+        "properties": {
+          "action": {
+            "description": "Gets or sets one of approve, approveAsGuest, decline or declineAndBlock.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "ActivityDurationRequest": {
         "description": "Body of `PATCH /api/v1/me/activities/{id}`.",
         "properties": {
@@ -10654,6 +10687,201 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/access-requests": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The caller's own standing with the wall.",
+        "tags": [
+          "DeviceAccessRequests"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AccessRequestBody"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AccessRequestBody"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AccessRequestBody"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Asks to join the wall, with an optional note.",
+        "tags": [
+          "DeviceAccessRequests"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/access-requests/pending": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The wall's pending requests; its admins only.",
+        "tags": [
+          "DeviceAccessRequests"
+        ]
+      }
+    },
+    "/api/v1/walls/{wallId}/access-requests/{requestId}/decision": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AccessRequestDecisionBody"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AccessRequestDecisionBody"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AccessRequestDecisionBody"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Decides a pending request; the wall's admins only.",
+        "tags": [
+          "DeviceAccessRequests"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/activity": {
       "get": {
         "parameters": [
@@ -20488,6 +20716,9 @@
     },
     {
       "name": "Demo"
+    },
+    {
+      "name": "DeviceAccessRequests"
     },
     {
       "name": "DeviceAdminModeration"
