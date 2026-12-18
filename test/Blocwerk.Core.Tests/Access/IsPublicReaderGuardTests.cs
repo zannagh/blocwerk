@@ -48,7 +48,8 @@ public partial class IsPublicReaderGuardTests
         Assert.Empty(offenders);
     }
 
-    [GeneratedRegex(@"\.IsPublic\b|nameof\(\w*\.?IsPublic\)")]
+    // A member access, a nameof, an object-initialiser or assignment (`IsPublic = …`), or the column by its name in a string.
+    [GeneratedRegex(@"\.IsPublic\b|nameof\(\w*\.?IsPublic\)|\bIsPublic\s*=(?!=)|""IsPublic""")]
     private static partial Regex Reader();
 
     private static bool IsComment(string line) =>

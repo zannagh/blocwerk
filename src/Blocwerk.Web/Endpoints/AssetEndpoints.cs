@@ -42,12 +42,12 @@ public static class AssetEndpoints
     public static void MapAssets(this WebApplication app)
     {
         app.MapMethods(Route, Verbs, HandleAsync)
-            .RequireAuthorization(BlocwerkPolicies.WallSync)
+            .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipalsExceptDevices()
             .RequireDeviceKeySyncRateLimit()
             .RequireAnonymousReadRateLimit();
         app.MapMethods(VariantRoute, Verbs, HandleVariantAsync)
-            .RequireAuthorization(BlocwerkPolicies.WallSync)
+            .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipalsExceptDevices()
             .RequireDeviceKeySyncRateLimit()
             .RequireAnonymousReadRateLimit();

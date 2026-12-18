@@ -21,7 +21,8 @@ public static class WallActivityText
         ActivityType.BoulderRevised => "Revised",
         ActivityType.WallPhotoUploaded or ActivityType.WallPhotoStaged
             or ActivityType.WallPhotoConfirmed or ActivityType.WallPhotoDiscarded => "Photo",
-        ActivityType.WallRecreated or ActivityType.WallReset => "Wall",
+        ActivityType.WallRecreated or ActivityType.WallReset
+            or ActivityType.WallMadePublic or ActivityType.WallMadePrivate => "Wall",
         ActivityType.MemberJoined or ActivityType.MemberRoleChanged
             or ActivityType.MemberRemoved or ActivityType.MemberLeft => "Member",
         ActivityType.AttemptLogged => "Attempt",
@@ -69,6 +70,8 @@ public static class WallActivityText
         ActivityType.MemberRoleChanged => "role was changed",
         ActivityType.MemberRemoved => "removed a member",
         ActivityType.MemberLeft => "left the wall",
+        ActivityType.WallMadePublic => "made the wall public",
+        ActivityType.WallMadePrivate => "made the wall private",
         ActivityType.AttemptLogged => "logged an attempt",
         ActivityType.CommentAdded => "commented on a boulder",
         ActivityType.BetaVideoUploaded => "added a beta video",

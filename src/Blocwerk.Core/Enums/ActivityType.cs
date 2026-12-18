@@ -28,6 +28,12 @@ public enum ActivityType
 
     /// <summary>A member left the wall; the entry's author is the person who left.</summary>
     MemberLeft = 33,
+
+    /// <summary>The owner made the wall public: anyone may read it without an account.</summary>
+    WallMadePublic = 34,
+
+    /// <summary>The owner made a public wall private again.</summary>
+    WallMadePrivate = 35,
     AttemptLogged = 40,
     CommentAdded = 50,
     BetaVideoUploaded = 60,

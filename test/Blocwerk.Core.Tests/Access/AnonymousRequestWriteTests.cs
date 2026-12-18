@@ -70,7 +70,7 @@ public sealed class AnonymousRequestWriteTests
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync();
-        await using var db = new PublicOnlyDbContextFactory(h.RootContextFactory).CreateDbContext();
+        await using var db = new PublicOnlyDbContextFactory(h.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.On).CreateDbContext();
         db.Users.Add(new User { Identifier = "x@test" });
 
         await Assert.ThrowsAsync<AnonymousWriteException>(() => db.SaveChangesAsync());

@@ -141,6 +141,7 @@ public static class CoreServices
         builder.Services.AddScoped<IDbContextFactory<BlocwerkDbContext>, KioskScopedDbContextFactory>();
         builder.Services.AddScoped<Access.ActingUser>();
         builder.Services.AddScoped<Access.AnonymousRequestMark>();
+        builder.Services.AddSingleton(Access.PublicWallsSwitch.Of(config.PublicWalls));
         builder.Services.AddSingleton<PublicOnlyDbContextFactory>();
         builder.Services.AddSingleton<Public.PublicVideoAccess>();
 
@@ -312,6 +313,7 @@ public static class CoreServices
             services.GetRequiredService<BlocwerkSettings>().HoldDetection, services.GetRequiredService<ILogger<ImageRecognitionGate>>()));
 
         builder.Services.AddScoped<IWallService, WallService>();
+        builder.Services.AddScoped<Public.IPublicWallService, Public.PublicWallService>();
         builder.Services.AddScoped<Services.Inventory.IWallHoldInventoryReader, Services.Inventory.WallHoldInventoryReader>();
         builder.Services.AddWall3DView();
         builder.Services.AddReleaseNotes();

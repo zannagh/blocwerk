@@ -49,8 +49,8 @@ public static class TrustedProxies
 
     /// <summary>
     /// Refuses to start a public-facing instance that believes every sender's forwarded address, because every
-    /// per-address limit can then be dodged with a forged header. Not called by anything yet: the instance switch for
-    /// public walls calls it, so an instance without the switch starts as before.
+    /// per-address limit can then be dodged with a forged header. Called at start-up with the instance switch for
+    /// public walls, so an instance without the switch starts as before.
     /// </summary>
     /// <param name="entries">The configured entries.</param>
     /// <param name="publicFacing">Whether the instance serves anonymous readers.</param>

@@ -39,12 +39,12 @@ public static class ShareWallReadEndpoints
     public static void MapShareWallReads(this WebApplication app)
     {
         app.MapGet(View3DRoute, View3DAsync)
-            .RequireAuthorization(BlocwerkPolicies.WallSync)
+            .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipalsExceptDevices()
             .RequireDeviceKeySyncRateLimit()
             .RequireAnonymousReadRateLimit();
         app.MapGet(LeaderboardRoute, LeaderboardAsync)
-            .RequireAuthorization(BlocwerkPolicies.WallSync)
+            .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipalsExceptDevices()
             .RequireDeviceKeySyncRateLimit()
             .RequireAnonymousReadRateLimit();

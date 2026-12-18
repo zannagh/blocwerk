@@ -40,12 +40,12 @@ public static class DocumentEndpoints
     public static void MapWallDocuments(this WebApplication app)
     {
         app.MapMethods(Route, Verbs, HandleAsync)
-            .RequireAuthorization(BlocwerkPolicies.WallSync)
+            .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipalsExceptDevices()
             .RequireDeviceKeySyncRateLimit()
             .RequireAnonymousReadRateLimit();
         app.MapGet(IndexRoute, DataDocumentEndpoints.HandleIndexAsync)
-            .RequireAuthorization(BlocwerkPolicies.WallSync)
+            .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipalsExceptDevices()
             .RequireDeviceKeySyncRateLimit()
             .RequireAnonymousReadRateLimit();

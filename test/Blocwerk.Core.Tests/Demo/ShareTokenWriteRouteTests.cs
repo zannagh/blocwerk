@@ -5,6 +5,7 @@ using System.Security.Claims;
 using Blocwerk.Authentication;
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Tests.Guests;
 using Microsoft.AspNetCore.Authorization;
@@ -42,9 +43,40 @@ public sealed class ShareTokenWriteRouteTests
     };
 
     [Fact]
-    public async Task EveryWriteRoute_RefusesTheShareToken_WithoutACredential()
+    public Task EveryWriteRoute_RefusesTheShareToken_WithoutACredential() => WalkAsync(Token, PublicWallsSwitch.Off);
+
+    /// <summary>
+    /// The "no token, public wall" case: with the instance switch on a caller with nothing at all is admitted to the public
+    /// read routes, and that must open no write either. The same list of routes open to anybody holds.
+    /// </summary>
+    [Fact]
+    public Task EveryWriteRoute_RefusesACallerWithNothing_WithPublicWallsOn() => WalkAsync(null, PublicWallsSwitch.On);
+
+    /// <summary>And with both: a share token on an instance that runs public walls.</summary>
+    [Fact]
+    public Task EveryWriteRoute_RefusesTheShareToken_WithPublicWallsOn() => WalkAsync(Token, PublicWallsSwitch.On);
+
+    /// <summary>The control for the public case: the same evaluation admits a caller with nothing on the document index.</summary>
+    [Fact]
+    public async Task TheSameEvaluation_AdmitsACallerWithNothing_OnTheDocumentIndex_OnlyWithPublicWallsOn()
     {
-        await using var services = Services();
+        var endpoint = Assert.Single(ApiSurfaceAuthorizationTests.AllEndpoints().Where(e => e.RoutePattern.RawText == Web.Endpoints.DocumentEndpoints.IndexRoute));
+        foreach (var (publicWalls, admitted) in new[] { (PublicWallsSwitch.On, true), (PublicWallsSwitch.Off, false) })
+        {
+            await using var services = Services(publicWalls);
+            var policy = await AuthorizationPolicy.CombineAsync(
+                services.GetRequiredService<IAuthorizationPolicyProvider>(),
+                endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(),
+                endpoint.Metadata.GetOrderedMetadata<AuthorizationPolicy>());
+            var http = Request(services, endpoint, null);
+
+            Assert.Equal(admitted, (await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(http.User, http, policy!)).Succeeded);
+        }
+    }
+
+    private static async Task WalkAsync(string? token, PublicWallsSwitch publicWalls)
+    {
+        await using var services = Services(publicWalls);
         var authorization = services.GetRequiredService<IAuthorizationService>();
         var provider = services.GetRequiredService<IAuthorizationPolicyProvider>();
         var admitted = new List<string>();
@@ -63,7 +95,7 @@ public sealed class ShareTokenWriteRouteTests
             }
 
             var policy = await AuthorizationPolicy.CombineAsync(provider, data, policies);
-            var http = Request(services, endpoint);
+            var http = Request(services, endpoint, token);
             if ((await authorization.AuthorizeAsync(http.User, http, policy!)).Succeeded)
             {
                 admitted.Add(key);
@@ -71,12 +103,12 @@ public sealed class ShareTokenWriteRouteTests
         }
 
         Assert.True(routes.Count > 150, $"Only {routes.Count} write routes found: the route table lost its registrations.");
-        Assert.True(admitted.Count == 0, "The share token opens these writes:" + Environment.NewLine + string.Join(Environment.NewLine, admitted));
+        Assert.True(admitted.Count == 0, "These writes open without a credential:" + Environment.NewLine + string.Join(Environment.NewLine, admitted));
         var unlisted = open.Except(OpenToAnybody.Keys).Order(StringComparer.Ordinal).ToList();
         var stale = OpenToAnybody.Keys.Except(open).Order(StringComparer.Ordinal).ToList();
         Assert.True(
             unlisted.Count == 0 && stale.Count == 0,
-            "A write route without a credential must be listed with the reason the share token gives it nothing." + Environment.NewLine
+            "A write route without a credential must be listed with the reason the share token (or a public wall) gives it nothing." + Environment.NewLine
             + "Not listed: " + string.Join(", ", unlisted) + Environment.NewLine + "Listed but gone: " + string.Join(", ", stale));
     }
 
@@ -90,19 +122,23 @@ public sealed class ShareTokenWriteRouteTests
             services.GetRequiredService<IAuthorizationPolicyProvider>(),
             endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(),
             endpoint.Metadata.GetOrderedMetadata<AuthorizationPolicy>());
-        var http = Request(services, endpoint);
+        var http = Request(services, endpoint, Token);
 
         Assert.True((await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(http.User, http, policy!)).Succeeded);
     }
 
-    private static DefaultHttpContext Request(IServiceProvider services, RouteEndpoint endpoint)
+    private static DefaultHttpContext Request(IServiceProvider services, RouteEndpoint endpoint, string? token)
     {
         var http = new DefaultHttpContext
         {
             RequestServices = services,
             User = new ClaimsPrincipal(new ClaimsIdentity()),
         };
-        http.Request.QueryString = new QueryString("?token=" + Token);
+        if (token is not null)
+        {
+            http.Request.QueryString = new QueryString("?token=" + token);
+        }
+
         http.SetEndpoint(endpoint);
         foreach (var parameter in endpoint.RoutePattern.Parameters)
         {
@@ -112,9 +148,10 @@ public sealed class ShareTokenWriteRouteTests
         return http;
     }
 
-    private static ServiceProvider Services()
+    private static ServiceProvider Services(PublicWallsSwitch? publicWalls = null)
     {
         var services = new ServiceCollection().AddLogging().AddAuthorization(AuthenticationServices.AddBlocwerkPolicies);
+        services.AddSingleton(publicWalls ?? PublicWallsSwitch.Off);
         services.AddSingleton<IAuthorizationHandler, WallGalleryImageHandler>();
         services.AddSingleton<IAuthorizationHandler, KioskRouteHandler>();
         services.AddSingleton<IAuthorizationHandler, AppAdminHandler>();

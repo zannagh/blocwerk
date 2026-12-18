@@ -34,6 +34,13 @@ namespace Blocwerk.Core.Tests;
 /// </remarks>
 public class ApiSurfaceAuthorizationTests
 {
+    /// <summary>The sync routes a visitor of a public wall reads too (<see cref="BlocwerkPolicies.PublicRead"/>).</summary>
+    private static readonly HashSet<string> PublicReadRoutes =
+    [
+        AssetEndpoints.Route, AssetEndpoints.VariantRoute, DocumentEndpoints.Route, DocumentEndpoints.IndexRoute,
+        FeedEndpoints.WallChangesRoute, FeedEndpoints.StreamRoute, ShareWallReadEndpoints.View3DRoute, ShareWallReadEndpoints.LeaderboardRoute,
+    ];
+
     /// <summary>The offline client's wall routes a linked device key may read (<see cref="BlocwerkPolicies.WallSync"/>).</summary>
     private const string MeWallsRoute = "api/v1/me/walls";
 
@@ -207,9 +214,11 @@ public class ApiSurfaceAuthorizationTests
             // holding a share token, while rejecting an API-key principal — anything else here
             // either locks out share links or lets a leaked key walk other walls. The offline
             // client's sync routes take its one widening: a linked device key, read as its owner.
-            var expected = SyncRoutes.Contains(route.RoutePattern.RawText)
-                ? BlocwerkPolicies.WallSync
-                : BlocwerkPolicies.WallGalleryImage;
+            // The routes a visitor of a public wall reads take the sync policy's second widening: a caller with nothing,
+            // only while the instance runs public walls (PublicReadPolicyTests).
+            var expected = PublicReadRoutes.Contains(route.RoutePattern.RawText)
+                ? BlocwerkPolicies.PublicRead
+                : SyncRoutes.Contains(route.RoutePattern.RawText) ? BlocwerkPolicies.WallSync : BlocwerkPolicies.WallGalleryImage;
             Assert.Equal(expected, authorize!.Policy);
         }
     }
@@ -228,7 +237,7 @@ public class ApiSurfaceAuthorizationTests
         {
             var endpoint = Assert.Single(endpoints.Where(e => e.RoutePattern.RawText == route));
             Assert.True(ApiKeySurface.Covers(ToPath(route)));
-            Assert.Equal(BlocwerkPolicies.WallSync, endpoint.Metadata.GetMetadata<IAuthorizeData>()?.Policy);
+            Assert.Equal(BlocwerkPolicies.PublicRead, endpoint.Metadata.GetMetadata<IAuthorizeData>()?.Policy);
             Assert.True(endpoint.Metadata.GetMetadata<DeniesApiKeyPrincipals>()?.ExceptDeviceKeys);
             Assert.Equal(FeedEndpoints.RateLimitPolicy, endpoint.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName);
         }
@@ -262,7 +271,7 @@ public class ApiSurfaceAuthorizationTests
         {
             var endpoint = Assert.Single(endpoints.Where(e => e.RoutePattern.RawText == route));
             Assert.True(ApiKeySurface.Covers(ToPath(route)));
-            Assert.Equal(BlocwerkPolicies.WallSync, endpoint.Metadata.GetMetadata<IAuthorizeData>()?.Policy);
+            Assert.Equal(BlocwerkPolicies.PublicRead, endpoint.Metadata.GetMetadata<IAuthorizeData>()?.Policy);
             Assert.True(endpoint.Metadata.GetMetadata<DeniesApiKeyPrincipals>()?.ExceptDeviceKeys);
         }
     }
@@ -299,7 +308,7 @@ public class ApiSurfaceAuthorizationTests
     {
         var admitting = AllEndpoints()
             .Where(e => e.Metadata.GetMetadata<DeniesApiKeyPrincipals>()?.ExceptDeviceKeys == true
-                        || e.Metadata.GetMetadata<IAuthorizeData>()?.Policy is BlocwerkPolicies.WallSync or BlocwerkPolicies.DeviceApiKey)
+                        || e.Metadata.GetMetadata<IAuthorizeData>()?.Policy is BlocwerkPolicies.WallSync or BlocwerkPolicies.PublicRead or BlocwerkPolicies.DeviceApiKey)
             .Select(e => e.RoutePattern.RawText!)
             .Order(StringComparer.Ordinal)
             .ToList();

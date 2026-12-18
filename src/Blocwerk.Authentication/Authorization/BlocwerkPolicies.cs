@@ -44,6 +44,14 @@ public static class BlocwerkPolicies
     public const string WallSync = "WallSync";
 
     /// <summary>
+    /// Guards the routes a reader of a public wall uses (documents, assets, the wall feed, the share reads): everything
+    /// <see cref="WallSync"/> admits, plus a caller with no credential and no share token while the instance switch for
+    /// public walls is on. It only lets the caller ask; the route's grant decides whether the wall is public. With the
+    /// switch off it is <see cref="WallSync"/>. Never a plain personal key, nor a wall, kiosk or installation key.
+    /// </summary>
+    public const string PublicRead = "PublicRead";
+
+    /// <summary>
     /// A linked device key only (a personal key minted by the companion app's sign-in): the <c>/api/v1/me</c> aliases of the
     /// offline client's own-data routes. Never satisfied by a cookie, a plain personal key or any other key.
     /// </summary>

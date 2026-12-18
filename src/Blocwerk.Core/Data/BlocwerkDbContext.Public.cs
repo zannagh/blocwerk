@@ -15,6 +15,13 @@ public partial class BlocwerkDbContext
     public bool PublicOnly { get; set; }
 
     /// <summary>
+    /// True on a public-only context made while the instance switch for public walls is off
+    /// (<c>PublicOnlyDbContextFactory</c>): the sets a public-only context could read answer nothing too, so a wall whose flag is set reads as a private
+    /// wall and a read that skipped the grant still shows nothing.
+    /// </summary>
+    public bool PublicClosed { get; set; }
+
+    /// <summary>
     /// True on a context made in an anonymous web request (<c>AnonymousRequestMark</c>). <c>GuestWriteInterceptor</c>
     /// refuses every save on it. Bulk statements bypass the interceptor and keep their own checks.
     /// </summary>

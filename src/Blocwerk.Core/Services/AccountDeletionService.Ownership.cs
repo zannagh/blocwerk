@@ -88,6 +88,9 @@ public partial class AccountDeletionService
                 .IgnoreQueryFilters()
                 .Where(w => w.Id == transfer.WallId)
                 .ExecuteUpdateAsync(s => s.SetProperty(w => w.OwnerId, transfer.NewOwnerId), ct);
+
+            // The successor confirmed nothing about showing the wall to everyone: it is theirs to make public again.
+            await Access.PublicWalls.ClearOnHandoverAsync(db, transfer.WallId, ct);
         }
 
         // A maintenance lock held by somebody who is leaving would hide the wall from every remaining

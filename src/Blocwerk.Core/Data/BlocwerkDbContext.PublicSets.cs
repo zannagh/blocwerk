@@ -20,6 +20,9 @@ public partial class BlocwerkDbContext
     /// <summary>The name of the public-only query filter.</summary>
     public const string PublicOnlyFilter = "PublicOnly";
 
+    /// <summary>The name of the query filter that closes the public-readable sets while the instance switch is off.</summary>
+    public const string PublicClosedFilter = "PublicClosed";
+
     /// <summary>
     /// The entity types a public-only context may read: the wall itself and what the public documents list. Everything
     /// else in the model is closed to such a context.
@@ -56,11 +59,25 @@ public partial class BlocwerkDbContext
             || WallGeometryModels.Any(m => m.Id == s.GeometryModelId && m.IsActive && Walls.Any(w => w.IsPublic && w.Id == m.WallId)));
 
         CloseTheRest(modelBuilder);
+        CloseWhileSwitchedOff(modelBuilder);
     }
 
     private static void OpenToPublic<T>(ModelBuilder modelBuilder, Expression<Func<T, bool>> filter)
         where T : class =>
         modelBuilder.Entity<T>().HasQueryFilter(PublicOnlyFilter, filter);
+
+    // With the instance switch off a public-only context answers nothing from the sets it could otherwise read (the
+    // wall's own filter says the same for walls, and every other set is closed to it anyway): `!PublicClosed`, built for
+    // the runtime type, as a filter of its own beside the public-only one.
+    private void CloseWhileSwitchedOff(ModelBuilder modelBuilder)
+    {
+        var closed = Expression.Property(Expression.Constant(this), nameof(PublicClosed));
+        foreach (var type in PublicReadableSets.Where(t => t != typeof(Wall)))
+        {
+            modelBuilder.Entity(type).Metadata.SetQueryFilter(
+                PublicClosedFilter, Expression.Lambda(Expression.Not(closed), Expression.Parameter(type, "e")));
+        }
+    }
 
     // Every other entity answers nothing to a public-only context: `!PublicOnly`, built for the runtime type.
     private void CloseTheRest(ModelBuilder modelBuilder)

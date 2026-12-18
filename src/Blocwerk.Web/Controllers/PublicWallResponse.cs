@@ -1,0 +1,9 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+namespace Blocwerk.Web.Controllers;
+
+/// <summary>The wall's "public" setting as the caller sees it.</summary>
+/// <param name="Available">True when the caller may change the setting: they own the wall and it is not the demo.</param>
+/// <param name="IsPublic">Whether anyone may read the wall without an account; false when the setting is not available.</param>
+public sealed record PublicWallResponse(bool Available, bool IsPublic);

@@ -146,6 +146,10 @@ public static class Program
             .ConfigureHoldDetection(settings.HoldDetection)
             .UseRecognitionMode();
 
+        // The instance switch for public walls refuses to start with no trusted proxy listed (reading the settings ran the
+        // same check; this one names the forwarded-headers rule it protects).
+        TrustedProxies.EnsureSet(settings.Server.TrustedProxies, settings.PublicWalls.Enabled, settings.PublicWalls.AllowUntrustedProxy);
+
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(AccountController).Assembly);
 

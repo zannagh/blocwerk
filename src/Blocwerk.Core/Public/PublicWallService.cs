@@ -1,0 +1,138 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Assets.DataDocs;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.Public;
+
+/// <inheritdoc cref="IPublicWallService"/>
+/// <remarks>
+/// Each change is written with its audit entry in one save (the wall's activity log: who, when, public or private), so
+/// there is no change without its entry. A call that changes nothing writes nothing.
+/// </remarks>
+public sealed class PublicWallService(
+    IDbContextFactory<BlocwerkDbContext> contexts,
+    ICurrentUserService currentUser,
+    PublicWallsSwitch publicWalls,
+    DataDocumentStore documents,
+    ILogger<PublicWallService> logger,
+    IKioskContext? kiosk = null) : IPublicWallService
+{
+    /// <summary>The refusal for anybody but the owner.</summary>
+    public const string OwnerOnly = "Only the wall's owner can make it public or private.";
+
+    /// <summary>The refusal while the instance switch is off.</summary>
+    public const string SwitchedOff = "Public walls are switched off on this server.";
+
+    /// <summary>The refusal for the demo wall.</summary>
+    public const string DemoRefusal = "The demo wall can't be made public.";
+
+    /// <summary>The refusal for an incomplete checklist.</summary>
+    public const string ChecklistRefusal = "Confirm every point of the checklist before making the wall public.";
+
+    /// <inheritdoc />
+    public async Task<PublicWallState> StateAsync(Guid wallId, CancellationToken ct = default)
+    {
+        if (kiosk is { IsKiosk: true } || await TryUserAsync() is not { } user)
+        {
+            return PublicWallState.Hidden;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(w => w.Id == wallId, ct);
+        if (wall is null || wall.OwnerId != user.Id || wall.IsDemo)
+        {
+            return PublicWallState.Hidden;
+        }
+
+        // Switched off, the setting shows only for a wall still flagged from before, and only to make it private.
+        var flagged = PublicWalls.IsFlagged(wall);
+        return publicWalls.Enabled || flagged ? new PublicWallState(true, flagged, publicWalls.Enabled) : PublicWallState.Hidden;
+    }
+
+    /// <inheritdoc />
+    public async Task MakePublicAsync(Guid wallId, PublicWallChecklist confirmed, CancellationToken ct = default)
+    {
+        if (!publicWalls.Enabled)
+        {
+            throw new UserFacingException(SwitchedOff);
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        var (wall, user) = await OwnedWallAsync(db, wallId, "Making a wall public", ct);
+        if (wall.IsDemo)
+        {
+            throw new UserFacingException(DemoRefusal);
+        }
+
+        if (!confirmed.IsComplete)
+        {
+            throw new UserFacingException(ChecklistRefusal);
+        }
+
+        if (PublicWalls.IsFlagged(wall))
+        {
+            return;
+        }
+
+        PublicWalls.Flag(wall, true);
+        await SaveWithAuditAsync(db, wall, user, ActivityType.WallMadePublic, ct);
+    }
+
+    /// <inheritdoc />
+    public async Task MakePrivateAsync(Guid wallId, CancellationToken ct = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        var (wall, user) = await OwnedWallAsync(db, wallId, "Making a wall private", ct);
+        if (PublicWalls.IsFlagged(wall))
+        {
+            PublicWalls.Flag(wall, false);
+            await SaveWithAuditAsync(db, wall, user, ActivityType.WallMadePrivate, ct);
+        }
+
+        // Also when nothing changed: a second replica's or an earlier, half-finished call's documents go either way.
+        documents.Drop(wallId, DocumentAudience.Public);
+    }
+
+    // The wall, past the membership filter (an owner needs no member row), only for its owner; never from a kiosk tablet.
+    private async Task<(Wall Wall, User User)> OwnedWallAsync(BlocwerkDbContext db, Guid wallId, string action, CancellationToken ct)
+    {
+        KioskGuard.EnsureNotKiosk(kiosk, db, action);
+        var user = await currentUser.GetCurrentUserAsync();
+        var wall = await db.Walls.IgnoreQueryFilters().FirstOrDefaultAsync(w => w.Id == wallId, ct)
+            ?? throw new InvalidOperationException("Wall not found");
+        if (wall.OwnerId != user.Id)
+        {
+            throw new UnauthorizedAccessException(OwnerOnly);
+        }
+
+        return (wall, user);
+    }
+
+    private async Task SaveWithAuditAsync(BlocwerkDbContext db, Wall wall, User user, ActivityType type, CancellationToken ct)
+    {
+        db.ActivityLog.Add(new ActivityLogEntry { WallId = wall.Id, UserId = user.Id, Type = type });
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Wall {WallId}: {Change} by its owner {UserId}", wall.Id, type, user.Id);
+    }
+
+    private async Task<User?> TryUserAsync()
+    {
+        try
+        {
+            return await currentUser.GetCurrentUserAsync();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+}

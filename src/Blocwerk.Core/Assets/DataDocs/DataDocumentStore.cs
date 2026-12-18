@@ -90,6 +90,30 @@ public sealed class DataDocumentStore
         }
     }
 
+    /// <summary>
+    /// Forgets every document of <paramref name="audience"/> held for <paramref name="wallId"/>: a wall that stops being
+    /// public keeps no public document in memory, whatever the freshness check would say later.
+    /// </summary>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="audience">The class whose documents go.</param>
+    /// <returns>How many documents were dropped.</returns>
+    public int Drop(Guid wallId, DocumentAudience audience)
+    {
+        lock (gate)
+        {
+            var dropped = order.Where(d => d.WallId == wallId && d.Audience == audience).ToList();
+            foreach (var document in dropped)
+            {
+                order.Remove(entries[(document.WallId, document.Audience, document.Kind, document.Sha)]);
+                entries.Remove((document.WallId, document.Audience, document.Kind, document.Sha));
+                current.Remove((document.WallId, document.Audience, document.Kind));
+                bytes -= document.Size;
+            }
+
+            return dropped.Count;
+        }
+    }
+
     private void Trim()
     {
         while (order.Count > 1 && (order.Count > MaxEntries || bytes > MaxBytes))

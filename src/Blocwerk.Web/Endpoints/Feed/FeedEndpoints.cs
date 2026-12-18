@@ -65,11 +65,11 @@ public static class FeedEndpoints
     public static void MapFeed(this WebApplication app)
     {
         app.MapGet(WallChangesRoute, WallChangesAsync)
-            .RequireAuthorization(BlocwerkPolicies.WallSync)
+            .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipalsExceptDevices()
             .RequireRateLimiting(RateLimitPolicy);
         app.MapGet(StreamRoute, FeedStreamEndpoint.HandleAsync)
-            .RequireAuthorization(BlocwerkPolicies.WallSync)
+            .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipalsExceptDevices()
             .RequireRateLimiting(RateLimitPolicy)
             .WithMetadata(new LongPollEndpoint());
