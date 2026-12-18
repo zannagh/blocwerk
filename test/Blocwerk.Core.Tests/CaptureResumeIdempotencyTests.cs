@@ -16,7 +16,8 @@ public class CaptureResumeIdempotencyTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        var captureId = await s.StartCaptureAsync();
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
         Guid modelId;
         await using (var db = h.CreateContext())
@@ -30,7 +31,7 @@ public class CaptureResumeIdempotencyTests
             await db.SaveChangesAsync();
         }
 
-        var solveSubmissions = s.Client.JsonSubmissions.Count;
+        var solveSubmissions = s.Client.MultipartSubmissions.Count(j => j.Kind == "solve-sfm");
         s.Client.Forgotten.Add((await ReadAsync(h)).SolveJobId!);
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
@@ -43,7 +44,7 @@ public class CaptureResumeIdempotencyTests
         var resumed = await read.WallCaptures.SingleAsync();
         Assert.Equal(WallCaptureStatus.Succeeded, resumed.Status);
         Assert.Equal(modelId, resumed.GeometryModelId);
-        Assert.Equal(solveSubmissions, s.Client.JsonSubmissions.Count);
+        Assert.Equal(solveSubmissions, s.Client.MultipartSubmissions.Count(j => j.Kind == "solve-sfm"));
     }
 
     [Fact]
@@ -51,8 +52,9 @@ public class CaptureResumeIdempotencyTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        var captureId = await s.StartCaptureAsync();
-        s.Client.NeverFinish.Add("solve");
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
+        s.Client.NeverFinish.Add("solve-sfm");
         using var shutdown = new CancellationTokenSource();
         var run = s.Processor.ProcessAsync(captureId, shutdown.Token);
 
@@ -72,11 +74,12 @@ public class CaptureResumeIdempotencyTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        var captureId = await s.StartCaptureAsync();
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
         using var shutdown = new CancellationTokenSource();
         s.Client.Submitted = kind =>
         {
-            if (kind == "solve")
+            if (kind == "solve-sfm")
             {
                 shutdown.Cancel();
             }
@@ -89,7 +92,7 @@ public class CaptureResumeIdempotencyTests
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
         Assert.Equal(WallCaptureStatus.Succeeded, (await ReadAsync(h)).Status);
-        Assert.Single(s.Client.JsonSubmissions, j => j.Kind == "solve");
+        Assert.Single(s.Client.MultipartSubmissions, j => j.Kind == "solve-sfm");
     }
 
     [Fact]
@@ -97,8 +100,9 @@ public class CaptureResumeIdempotencyTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        var captureId = await s.StartCaptureAsync();
-        s.Client.NeverFinish.Add("solve");
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
+        s.Client.NeverFinish.Add("solve-sfm");
         for (var deploy = 0; deploy < s.Options.MaxAttempts + 2; deploy++)
         {
             using var shutdown = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));

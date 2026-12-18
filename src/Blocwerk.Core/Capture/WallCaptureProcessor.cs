@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Capture;
 
 /// <summary>
-/// Runs ONE capture end to end: detect markers → solve (compute worker) → import + activate →
+/// Runs ONE capture end to end: reconstruct photos → solve surfaces → import + activate →
 /// textures (compute worker) → notify. Every stage is resumable from the capture row (job ids and
 /// the produced model id are persisted as soon as they exist), so a restarted app continues where
 /// the previous process stopped instead of leaving a capture "running" forever.
@@ -112,25 +112,10 @@ public sealed partial class WallCaptureProcessor(
             throw new CaptureFailedException("The 3D computation service is not configured on this server.");
         }
 
-        if (run.Capture.GeometryModelId is null)
+        if (run.Capture.GeometryModelId is null && !await SfmAndImportOrParkAsync(run, client, ct))
         {
-            // Captures start as Features. Markers is only what a capture queued before markers were retired still carries.
-            if (run.Capture.GeometryMode == WallCaptureGeometryMode.Markers)
-            {
-                await DetectMarkersAsync(run, ct);
-            }
-
-            await MarkBlurryPhotosAsync(run, ct);
-            await FallBackToFeaturesAsync(run, ct);
-            if (run.Capture.GeometryMode == WallCaptureGeometryMode.Markers)
-            {
-                await SolveAndImportAsync(run, client, ct);
-            }
-            else if (!await SfmAndImportOrParkAsync(run, client, ct))
-            {
-                // Parked until a 3D runner reconstructs the photos; the queue wakes it.
-                return;
-            }
+            // Parked until a 3D runner reconstructs the photos. The queue wakes it.
+            return;
         }
 
         var textureError = await TextureAsync(run, client, ct);

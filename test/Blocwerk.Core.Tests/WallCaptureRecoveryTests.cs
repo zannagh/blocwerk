@@ -18,8 +18,9 @@ public class WallCaptureRecoveryTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        var captureId = await s.StartCaptureAsync();
-        var jobId = s.Client.Adopt("solve");
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
+        var jobId = s.Client.Adopt("solve-sfm");
         await SimulateCrashAsync(h, captureId, WallCaptureStatus.Solving, solveJobId: jobId);
 
         var worker = Worker(s);
@@ -32,7 +33,7 @@ public class WallCaptureRecoveryTests
         var capture = await db.WallCaptures.SingleAsync();
         Assert.Equal(WallCaptureStatus.Succeeded, capture.Status);
         Assert.Equal(jobId, capture.SolveJobId);
-        Assert.Empty(s.Client.JsonSubmissions); // resumed, not re-submitted
+        Assert.DoesNotContain(s.Client.MultipartSubmissions, j => j.Kind == "solve-sfm");
         Assert.True((await db.WallGeometryModels.SingleAsync()).IsActive);
     }
 
@@ -41,8 +42,9 @@ public class WallCaptureRecoveryTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        var captureId = await s.StartCaptureAsync();
-        var lost = s.Client.Adopt("solve");
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
+        var lost = s.Client.Adopt("solve-sfm");
         s.Client.Forgotten.Add(lost);
         await SimulateCrashAsync(h, captureId, WallCaptureStatus.Solving, solveJobId: lost);
 
@@ -52,7 +54,7 @@ public class WallCaptureRecoveryTests
         var capture = await db.WallCaptures.SingleAsync();
         Assert.Equal(WallCaptureStatus.Succeeded, capture.Status);
         Assert.NotEqual(lost, capture.SolveJobId);
-        Assert.Single(s.Client.JsonSubmissions);
+        Assert.Single(s.Client.MultipartSubmissions, j => j.Kind == "solve-sfm");
     }
 
     [Fact]
@@ -60,7 +62,8 @@ public class WallCaptureRecoveryTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        var captureId = await s.StartCaptureAsync();
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
         await SimulateCrashAsync(h, captureId, WallCaptureStatus.Texturing, solveJobId: null, attempts: s.Options.MaxAttempts);
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
@@ -138,6 +141,7 @@ public class WallCaptureRecoveryTests
         var capture = await db.WallCaptures.SingleAsync(c => c.Id == captureId);
         capture.Status = status;
         capture.SolveJobId = solveJobId;
+        capture.SfmJobId = "prepared";
         capture.Attempts = attempts;
         await db.SaveChangesAsync();
     }

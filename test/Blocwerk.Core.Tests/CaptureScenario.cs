@@ -99,14 +99,14 @@ internal sealed class CaptureScenario : IDisposable
 
     public WallCaptureProcessor Processor { get; }
 
-    /// <summary>A glyph wall with a started capture of <paramref name="photos"/> distinct photos.</summary>
+    /// <summary>A legacy capture, normally resumed after model import for tests of downstream stages.</summary>
     public async Task<Guid> StartCaptureAsync(
-        int photos = 2, string levelPairs = "14-15", IReadOnlyCollection<int>? leaveEmpty = null, Func<Guid, Task>? beforeStart = null,
-        bool wallMarkers = true)
+        int photos = 2, Func<Guid, Task>? beforeStart = null,
+        bool wallMarkers = true, bool imported = true)
     {
         await Harness.SeedWallAsync(holdCount: 0);
         await WallGlyphSettingsTests.Service(Harness).SetGlyphSettingsAsync(Harness.WallId, wallMarkers, 125);
-        var captureId = (await this.OpenDraftAsync()).CaptureId;
+        var captureId = (await LegacyMarkerCapture.OpenDraftAsync(this)).CaptureId;
         for (var i = 0; i < photos; i++)
         {
             await Service.AddPhotoAsync(captureId, $"IMG_{i}.jpg", ExifJpeg.Build(TinyJpeg(seed: i)), CancellationToken.None);
@@ -117,13 +117,12 @@ internal sealed class CaptureScenario : IDisposable
             await beforeStart(captureId);
         }
 
-        var segments = (await this.SuggestAsync(captureId)).Segments;
-        var declarations = new CaptureDeclarations(
-            segments.Select(s => leaveEmpty?.Contains(s.Index) == true
-                ? s with { VerticalReference = false, DeclaredAngleDeg = null }
-                : s with { VerticalReference = s.Index != 0, DeclaredAngleDeg = s.Index == 0 ? 45 : 0 }).ToList(),
-            CaptureDeclarationRules.ParseLevelPairs(levelPairs).Pairs);
-        await this.QueueAsync(captureId, declarations, "first capture");
+        await LegacyMarkerCapture.QueueAsync(this, captureId, notes: "first capture");
+        if (imported)
+        {
+            await LegacyMarkerCapture.ImportAsync(this, captureId);
+        }
+
         return captureId;
     }
 

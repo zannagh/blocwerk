@@ -4,7 +4,7 @@ namespace Blocwerk.Core.Capture;
 
 /// <summary>
 /// The in-app glyph capture: an admin uploads photos of a marker wall, the server does the rest
-/// (markers, 3D solve on the compute worker, activation, textures). Every write is gated like the
+/// (feature reconstruction, 3D solve on the compute worker, activation, textures). Every write is gated like the
 /// other wall-admin actions — owner or admin of the wall, never from a kiosk tablet — and capture
 /// operations derive the wall from the capture row, never from a client-supplied wall id.
 /// </summary>

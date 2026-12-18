@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.Json.Nodes;
 using Blocwerk.Core.Compute;
 using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +7,7 @@ using NSubstitute;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// The capture pipeline end to end against a fake compute worker: photos → markers → solve request
+/// The capture pipeline end to end against a fake compute worker: photos → feature reconstruction
 /// → import + activation → textures → notification, and every way it can fail.
 /// </summary>
 public class WallCapturePipelineTests
@@ -18,7 +17,8 @@ public class WallCapturePipelineTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        var captureId = await s.StartCaptureAsync();
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
@@ -50,67 +50,16 @@ public class WallCapturePipelineTests
     }
 
     [Fact]
-    public async Task SolveRequest_OmitsRowsThatDeclareNothing()
-    {
-        // An empty row (no angle, not a vertical reference) must not reach the solver: a declared segment
-        // is never merged, so spare filler markers would otherwise split off into a facet of their own.
-        using var h = new WallTestHarness();
-        using var s = new CaptureScenario(h);
-        var captureId = await s.StartCaptureAsync(leaveEmpty: [2]);
-
-        await s.Processor.ProcessAsync(captureId, CancellationToken.None);
-
-        var (_, json) = Assert.Single(s.Client.JsonSubmissions);
-        var segments = JsonNode.Parse(json)!["segments"]!.AsArray();
-        Assert.Equal([0, 1], segments.Select(x => x!["index"]!.GetValue<int>()));
-    }
-
-    [Fact]
-    public async Task SolveRequest_CarriesDeclarationsLevelPairsRawSizeAndFocal()
-    {
-        using var h = new WallTestHarness();
-        using var s = new CaptureScenario(h);
-        var captureId = await s.StartCaptureAsync(levelPairs: "14-15, 8-9");
-
-        await s.Processor.ProcessAsync(captureId, CancellationToken.None);
-
-        var (kind, json) = Assert.Single(s.Client.JsonSubmissions);
-        Assert.Equal("solve", kind);
-        var request = JsonNode.Parse(json)!;
-        Assert.Equal(125, request["markerSizeMm"]!.GetValue<double>());
-        Assert.Equal("DICT_4X4_50", request["dictionary"]!.GetValue<string>());
-        Assert.Equal("segment*6+role", request["idScheme"]!.GetValue<string>());
-        var segments = request["segments"]!.AsArray();
-        Assert.Equal([0, 1, 2], segments.Select(x => x!["index"]!.GetValue<int>()));
-        Assert.Equal(45, segments[0]!["declaredAngleDeg"]!.GetValue<double>());
-        Assert.False(segments[0]!["verticalReference"]!.GetValue<bool>());
-        Assert.True(segments[1]!["verticalReference"]!.GetValue<bool>());
-        Assert.Equal("[[14,15],[8,9]]", request["levelPairs"]!.ToJsonString());
-
-        var photos = request["photos"]!.AsArray();
-        Assert.Equal(["p01", "p02"], photos.Select(p => p!["name"]!.GetValue<string>()));
-        Assert.All(photos, p =>
-        {
-            Assert.Equal(64, p!["width"]!.GetValue<int>());
-            Assert.Equal(48, p["height"]!.GetValue<int>());
-            Assert.Equal(14, p["focal35mm"]!.GetValue<double>());
-            Assert.Matches(@"^cam-[0-9a-f]{24}\|f35=14$", p["cameraGroup"]!.GetValue<string>());
-            Assert.Equal(6, p["markers"]!.AsArray().Count);
-            Assert.Equal(4, p["markers"]![0]!["corners"]!.AsArray().Count);
-            Assert.True(p["markers"]![0]!["refined"]!.GetValue<bool>());
-        });
-    }
-
-    [Fact]
     public async Task PhotosSentForTextures_CarryNoMetadataAtAll()
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        var captureId = await s.StartCaptureAsync();
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
-        var (kind, parts) = Assert.Single(s.Client.MultipartSubmissions);
+        var (kind, parts) = Assert.Single(s.Client.MultipartSubmissions, m => m.Kind == "textures");
         Assert.Equal("textures", kind);
         Assert.Equal("geometry", parts[0].Name);
         var photos = parts.Where(p => p.Name == "photos").ToList();
@@ -130,8 +79,9 @@ public class WallCapturePipelineTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        s.Client.Terminal["solve"] = new ComputeJobStatus { Status = ComputeJobStates.Failed, Error = "gravity is underdetermined" };
-        var captureId = await s.StartCaptureAsync();
+        s.Client.Terminal["solve-sfm"] = new ComputeJobStatus { Status = ComputeJobStates.Failed, Error = "gravity is underdetermined" };
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
@@ -150,7 +100,8 @@ public class WallCapturePipelineTests
         using var s = new CaptureScenario(h);
         s.Settings.GeometryService.ApiKey = "super-secret-key";
         s.Client.SubmitError = ComputeJobErrors.FromStatus(System.Net.HttpStatusCode.Unauthorized, "start the solve job", null, false);
-        var captureId = await s.StartCaptureAsync();
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
@@ -167,8 +118,9 @@ public class WallCapturePipelineTests
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
         s.Settings.GeometryService.JobTimeout = TimeSpan.FromMilliseconds(50);
-        s.Client.NeverFinish.Add("solve");
-        var captureId = await s.StartCaptureAsync();
+        s.Client.NeverFinish.Add("solve-sfm");
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
@@ -187,7 +139,8 @@ public class WallCapturePipelineTests
         s.Client.Download = name => name.EndsWith("_source.json", StringComparison.Ordinal)
             ? "{\"version\":7}"u8.ToArray()
             : name.EndsWith("_mask.png", StringComparison.Ordinal) ? FakeComputeJobClient.MaskPng : CaptureScenario.TinyJpeg();
-        var captureId = await s.StartCaptureAsync();
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
@@ -207,7 +160,8 @@ public class WallCapturePipelineTests
         s.Client.Download = name => name.EndsWith("_mask.png", StringComparison.Ordinal)
             ? "not a png"u8.ToArray()
             : CaptureScenario.TinyJpeg();
-        var captureId = await s.StartCaptureAsync();
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
@@ -224,7 +178,8 @@ public class WallCapturePipelineTests
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
         s.Client.Terminal["textures"] = new ComputeJobStatus { Status = ComputeJobStates.Failed, Error = "photo p01 is 64x48 but was solved as 48x64" };
-        var captureId = await s.StartCaptureAsync();
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
@@ -241,7 +196,8 @@ public class WallCapturePipelineTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        var captureId = await s.StartCaptureAsync();
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
         s.Client.IsConfigured = false;
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);

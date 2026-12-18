@@ -19,8 +19,9 @@ public class CaptureWorkerTrustTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        var captureId = await s.StartCaptureAsync();
-        s.Client.Terminal["solve"] = new ComputeJobStatus
+        MarkerlessFixture.Enable(s);
+        var captureId = await MarkerlessFixture.StartAsync(s);
+        s.Client.Terminal["solve-sfm"] = new ComputeJobStatus
         {
             Status = ComputeJobStates.Failed,
             Error = "Traceback (most recent call last):\n  File \"/app/wallgeometry/solve.py\", line 12, in run\n"

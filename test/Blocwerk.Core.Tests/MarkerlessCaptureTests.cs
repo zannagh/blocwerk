@@ -83,42 +83,31 @@ public class MarkerlessCaptureTests
             [32.0, 12.0], Assert.Single(p!["holds"]!.AsArray())!.AsArray().Select(v => v!.GetValue<double>())));
     }
 
-    [Fact]
-    public async Task ACaptureQueuedInMarkerMode_KeepsTheMarkerSolve_EvenWhenFeaturesAreAvailable()
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task LegacyCaptureWithDetections_UsesFeaturesEvenWithAnOutstandingMarkerJob(bool glyphs, bool running)
     {
         using var h = new WallTestHarness();
         using var s = MarkerlessFixture.Scenario(h, new SwitchableMarkerDetector());
-        var captureId = await s.StartCaptureAsync();
+        s.Client.GeometryJson = MarkerlessFixture.FeatureDoc(anchored: false);
+        var captureId = await s.StartCaptureAsync(wallMarkers: glyphs, imported: false);
+        var oldJob = s.Client.Adopt("solve");
+        if (running)
+        {
+            await CrashAsync(h, captureId, c => c.SolveJobId = oldJob);
+        }
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
         await using var db = h.CreateContext();
         var capture = await db.WallCaptures.SingleAsync();
-        Assert.Equal(WallCaptureStatus.Succeeded, capture.Status);
-        Assert.Equal(WallCaptureGeometryMode.Markers, capture.GeometryMode);
-        Assert.Null(capture.SfmJobId);
-        Assert.Equal(["solve"], s.Client.JsonSubmissions.Select(j => j.Kind));
-        Assert.DoesNotContain(s.Client.MultipartSubmissions, m => m.Kind == MarkerlessCaptureSupport.SolveKind);
-        Assert.Equal(["splat"], s.SplatClient.MultipartSubmissions.Select(m => m.Kind));
-        Assert.Equal(WallGeometryFrameSource.Markers, (await db.WallGeometryModels.SingleAsync()).FrameSource);
-    }
-
-    [Fact]
-    public async Task ACaptureQueuedInMarkerMode_OnAWallWithMarkersSwitchedOff_StillGetsTheMarkerSolve()
-    {
-        // The switch is off by default, also on walls that do have sheets: detection does not depend on it.
-        using var h = new WallTestHarness();
-        using var s = MarkerlessFixture.Scenario(h, new SwitchableMarkerDetector());
-        var captureId = await s.StartCaptureAsync(wallMarkers: false);
-
-        await s.Processor.ProcessAsync(captureId, CancellationToken.None);
-
-        await using var db = h.CreateContext();
-        Assert.False((await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == h.WallId)).GlyphsEnabled);
-        var capture = await db.WallCaptures.SingleAsync();
-        Assert.Equal((WallCaptureStatus.Succeeded, WallCaptureGeometryMode.Markers), (capture.Status, capture.GeometryMode));
-        Assert.Equal(["solve"], s.Client.JsonSubmissions.Select(j => j.Kind));
-        Assert.Equal(WallGeometryFrameSource.Markers, (await db.WallGeometryModels.SingleAsync()).FrameSource);
+        Assert.Equal((WallCaptureStatus.Succeeded, WallCaptureGeometryMode.Features), (capture.Status, capture.GeometryMode));
+        Assert.NotEqual(oldJob, capture.SolveJobId);
+        Assert.NotNull(capture.SfmJobId);
+        Assert.Empty(s.Client.JsonSubmissions);
+        Assert.Single(s.Client.MultipartSubmissions, m => m.Kind == MarkerlessCaptureSupport.SolveKind);
+        Assert.Equal(WallGeometryFrameSource.Features, (await db.WallGeometryModels.SingleAsync()).FrameSource);
     }
 
     [Fact]
@@ -166,7 +155,7 @@ public class MarkerlessCaptureTests
         using var h = new WallTestHarness();
         using var s = MarkerlessFixture.Scenario(h, new SwitchableMarkerDetector { Ids = [] });
         s.Client.GeometryJson = MarkerlessFixture.FeatureDoc(anchored: false);
-        var captureId = await s.StartCaptureAsync(wallMarkers: false);
+        var captureId = await s.StartCaptureAsync(wallMarkers: false, imported: false);
         await using (var before = h.CreateContext())
         {
             Assert.Equal(WallCaptureGeometryMode.Markers, (await before.WallCaptures.SingleAsync()).GeometryMode);
@@ -182,18 +171,19 @@ public class MarkerlessCaptureTests
     }
 
     [Fact]
-    public async Task ACaptureQueuedInMarkerMode_WithFewerThanTwoMarkerPhotos_KeepsTheMarkerSolve_WhenFeaturesAreUnavailable()
+    public async Task ACaptureQueuedInMarkerMode_FailsCleanly_WhenFeaturesAreUnavailable()
     {
         using var h = new WallTestHarness();
         using var s = MarkerlessFixture.Scenario(h, new SwitchableMarkerDetector { Ids = [] }, sfm: false);
-        var captureId = await s.StartCaptureAsync(wallMarkers: false);
+        var captureId = await s.StartCaptureAsync(wallMarkers: false, imported: false);
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
         await using var db = h.CreateContext();
         var capture = await db.WallCaptures.SingleAsync();
-        Assert.Equal((WallCaptureStatus.Failed, WallCaptureGeometryMode.Markers), (capture.Status, capture.GeometryMode));
-        Assert.StartsWith("Only 0 photo(s) show a marker", capture.Error);
+        Assert.Equal(WallCaptureStatus.Failed, capture.Status);
+        Assert.Contains("feature", capture.Error);
+        Assert.Empty(s.Client.JsonSubmissions);
     }
 
     [Fact]
