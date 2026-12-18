@@ -18,11 +18,11 @@ truth, and you copy them over by hand.
   The app part runs under its own `flock -n` (`.autodeploy-app.lock`): a run that overlaps a slower one
   (announce grace plus a flush can outlast the cron minute) exits quietly and leaves the deploy to it.
   `test-autodeploy.sh` is a dry-run harness for these decisions (fake docker, no host access).
-  **The live copy on the IONOS box is separate**: until `autodeploy.sh` is reinstalled there (see
+  **The live copy on the server is separate**: until `autodeploy.sh` is reinstalled there (see
   "Install / update on the box" or `rollout.sh`), the box keeps the plain 30 min cap. The search
   checkpoints per photo, so a deploy that still cuts it costs only the photo in hand.
   Then, from an EXIT trap so it never delays the app, the compute services: `wall-geometry` and
-  `splat-cpu` (only while it runs: since O7 it is off by default, see "splat-cpu" below) are recreated when their image changed, but only after two consecutive idle polls of
+  `splat-cpu` (only while it runs: it is off by default once 3D preparation runs on runners, see "splat-cpu" below) are recreated when their image changed, but only after two consecutive idle polls of
   their authenticated `/v1/info` (no queued or running job). A failed probe counts as busy unless docker
   reports the container unhealthy; a busy service is never overridden. After 240 busy polls it deploys
   anyway (job counts only, no start times, so this can cut a job that just started; see the script).
@@ -153,12 +153,12 @@ from pg_stat_statements order by total_exec_time desc limit 20"'
 If the migration ran before Postgres had the preload (the app updated first), create the extension by hand once:
 `docker compose exec -T postgres psql -U postgres -d blocwerk -c "create extension if not exists pg_stat_statements"`.
 
-## splat-cpu (off by default since O7)
+## splat-cpu (off by default)
 
 `splat-cpu`, the splat worker's CPU half (`splat-prepare` / `splat-finish`), has its own compose profile
 `splat-cpu`, which `COMPOSE_PROFILES` does not list. With `SPLATSERVICE_ONRUNNERS=true` in `.env` the app sends those
 jobs to the 3D runners and the container stays stopped. The flip, its checks and the rollback (flag off, then
-`docker compose --profile splat-cpu up -d splat-cpu`) are in `docs/runbooks/o7-splat-on-runners.md`.
+`docker compose --profile splat-cpu up -d splat-cpu`) are in `docs/runbooks/splat-prep-on-runners.md`.
 `check-prod-compose.sh` fails when the example `.env`'s profiles would start it by default.
 
 ## Renew the GHCR token before it expires
@@ -175,7 +175,7 @@ once mid-rollout. Note the expiry date when you create it and renew a week early
 ## Scripted rollout
 
 `rollout.sh` runs the manual rollout runbook as one guarded script, from your machine over ssh (host alias
-`ROLLOUT_HOST`, default `ionos`; deploy dir `ROLLOUT_DIR`). Run it from a checkout at the commit you are rolling
+`ROLLOUT_HOST`, set in the script's header; deploy dir `ROLLOUT_DIR`). Run it from a checkout at the commit you are rolling
 out: the compose file, `autodeploy.sh`, `prod.env.example` and the latest migration id come from the checkout.
 
 ```sh

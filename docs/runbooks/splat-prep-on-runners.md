@@ -1,7 +1,7 @@
-# Runbook: 3D prep on runners, splat-cpu off the VPS (O7 flip)
+# Runbook: Splat preparation on runners (splat-cpu off the production box)
 
 Moves `splat-prepare` (COLMAP, training bundle) and `splat-finish` (alignment, crop, export) from the `splat-cpu`
-container on the production box to the 3D runners, then stops `splat-cpu`. Background: plan O7 (§3, §4), the
+container on the production box to the 3D runners, then stops `splat-cpu`. Background: the
 compute envelope in `docker/compute-jobs-protocol.md`, the runner side in `docker/splat-worker/README.md`
 ("The CPU half on a runner").
 
@@ -11,7 +11,7 @@ The switch is one flag, `SPLATSERVICE_ONRUNNERS` in the box's `.env` (the compos
 
 ## 0. Rules
 
-- **One SSH login to the box for the whole run.** Every login pings the owner. Open one multiplexed master
+- **One SSH login to the box for the whole run.** Every login may notify the server's owner. Open one multiplexed master
   connection (section 2) and run every step through it; close it at the end.
 - **`gpu-runner-prod` gets an image tag bump only.** Same env file (`../config/runner-prod.env`), same
   `--server https://blocwerk.app`, same state directory. Never repoint it, never rebuild its current image in place.
@@ -21,23 +21,22 @@ The switch is one flag, `SPLATSERVICE_ONRUNNERS` in the box's `.env` (the compos
 
 ## 1. Preconditions (before the day)
 
-1. **Prod runs an app that has O7 PRs 3-5** (staging-o7 released to main, flag still off). Check the image
+1. **Prod runs an app version that can prepare on runners** (flag still off). Check the image
    revision and the migrations in step 4 below: `GpuRunners."Capabilities"` must be wider than 64 characters and
    `GpuJobs` must have `NoRunnerNotifiedAt`.
 2. **Exp verification passed** on the Windows PC with the runner image you are about to give `gpu-runner-prod`
    (marker capture end to end to a photo-real view; an old runner never claims the new kinds; a killed runner's
    prepare is reclaimed).
-3. **`gpu-runner-prod` bumped** (on the PC, not the box; `ssh <runner-host>`, PowerShell). The image must contain #245 and #246 (a runner's
-   prepare child otherwise honours `SPLAT_PROFILE_OVERRIDE=ultra`, which `gpu-runner-prod` sets, and every view trains
-   as ultra; #246: a runner refused captures above 600 images). Use `blocwerk-exp/splat-worker-cuda:o7-4680525` (local on the PC, built from
-   staging-o7 750d26ec + #246). Keep the old tag for the rollback:
+3. **`gpu-runner-prod` bumped** (on the PC, not the box; `ssh <runner-host>`, PowerShell). The image must be built from a current main: an older
+   one lets a runner's prepare child honour `SPLAT_PROFILE_OVERRIDE=ultra`, which `gpu-runner-prod` sets, so every view
+   trains as ultra, and it refuses captures above 600 images. Keep the old tag for the rollback:
 
    ```powershell
    cd C:\path\to\blocwerk-data\compose
    $ts = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
-   Copy-Item docker-compose.yml "docker-compose.yml.bak-pre-o7-$ts"
+   Copy-Item docker-compose.yml "docker-compose.yml.bak-pre-runners-$ts"
    # Edit ONLY the image line of the gpu-runner-prod service, e.g.
-   #   image: blocwerk-exp/splat-worker-cuda:main-b3bde06  ->  image: blocwerk-exp/splat-worker-cuda:o7-<sha>
+   #   image: blocwerk-exp/splat-worker-cuda:<old-tag>  ->  image: blocwerk-exp/splat-worker-cuda:<new-tag>
    # (an editor, or Get-Content | ForEach-Object -replace | Set-Content on that exact line; not the gpu-runner line)
    docker compose -f docker-compose.yml --env-file ..\config\exp.env config --images   # check the two runner tags
    # Only when it is not mid-job (prod admin, 3D runners: idle), recreate it alone:
@@ -45,17 +44,16 @@ The switch is one flag, `SPLATSERVICE_ONRUNNERS` in the box's `.env` (the compos
    docker logs --tail 20 blocwerk-exp-gpu-runner-prod-1    # hello to https://blocwerk.app, no errors
    ```
 
-   On a prod app WITHOUT O7 the new runner is harmless (unknown capabilities are dropped on hello). On a prod app
-   WITH O7, its row then lists `splat-prepare,splat-finish` (step 4).
+   On a prod app that cannot prepare on runners yet, the new runner is harmless (unknown capabilities are dropped on hello). On a prod app
+   that can, its row then lists `splat-prepare,splat-finish` (step 4).
 
    What changes for the prepare once it runs in `gpu-runner-prod` instead of `splat-cpu`: COLMAP runs with the CUDA
    image's defaults (GPU matching, `COLMAP_MAX_FEATURES=16384`, `COLMAP_MAX_MATCHES=32768`) instead of splat-cpu's
-   `.env` values. Since #246 a runner accepts the largest capture any server may send (1000 photos + 400 frames + 15
+   `.env` values. A current runner accepts the largest capture any server may send (1000 photos + 400 frames + 15
    anchors = 1415 images) and grows the prepare timeout with it, unless its own `MAX_PHOTOS` / `SPLAT_TIMEOUT_S` say
    otherwise; the server has already checked the capture against `CAPTURE__MAXPHOTOS` / `CAPTURE__MAXVIDEOFRAMES`.
 4. **Capture videos keep working**: frames are extracted in the app (ffmpeg, `CaptureVideoFrameExtractor`), not by
    splat-cpu; the upload gate (`IsSplatConfigured`) is true with the flag on as long as `RUNNERS__MODE` is not `off`.
-   Verified on exp 2026-10-28 (video upload 200 with the splat worker stopped).
 5. **Every wall that captures needs a runner bound to it** (`GpuRunnerWalls`, the wall's "3D runners" panel) or a
    shared runner, otherwise its prepare waits ("none online") like a training does today.
 
@@ -63,7 +61,7 @@ The switch is one flag, `SPLATSERVICE_ONRUNNERS` in the box's `.env` (the compos
 
 ```sh
 HOST=<host>                         # the ssh alias; add -J <jump-host> below if Tailscale SSH asks for a check
-CP=~/.ssh/cm-blocwerk-o7-%C
+CP=~/.ssh/cm-blocwerk-runners-%C
 ssh -o ControlMaster=yes -o ControlPath="$CP" -o ControlPersist=3h -fN "$HOST"   # the ONLY login
 ssh -o ControlPath="$CP" -O check "$HOST"                                          # "Master running"
 r()  { ssh -o ControlMaster=no -o ControlPath="$CP" "$HOST" "cd /path/to/blocwerk && $*"; }
@@ -82,7 +80,7 @@ only stops being part of `COMPOSE_PROFILES=compute`.
 ```sh
 ts=$(date -u +%Y%m%dT%H%M%SZ)
 rcp docker/docker-compose.prod.yml "$HOST:/path/to/blocwerk/docker-compose.yml.new"
-r "cp -p docker-compose.yml docker-compose.yml.bak-pre-o7-$ts && cp -p .env env.bak-pre-o7-$ts && chmod 600 env.bak-pre-o7-$ts"
+r "cp -p docker-compose.yml docker-compose.yml.bak-pre-runners-$ts && cp -p .env env.bak-pre-runners-$ts && chmod 600 env.bak-pre-runners-$ts"
 r "diff <(docker compose config --no-interpolate) <(docker compose -f docker-compose.yml.new config --no-interpolate)"
 r "docker compose -f docker-compose.yml.new config -q && mv docker-compose.yml.new docker-compose.yml"
 r "grep -c '^SPLATSERVICE_ONRUNNERS=' .env; grep '^COMPOSE_PROFILES=' .env | cut -d= -f1"   # names only
@@ -94,7 +92,7 @@ Expect the diff to show the `splat-cpu` profile and the new `SPLATSERVICE__ONRUN
 ## 4. Checks right before the flip
 
 ```sh
-# a) The app is the O7 build and the schema is there.
+# a) The app is a build that prepares on runners and the schema is there.
 r "docker compose images blocwerk"
 psqlq "select max(\"MigrationId\") from \"__EFMigrationsHistory\""
 psqlq "select character_maximum_length from information_schema.columns where table_name='GpuRunners' and column_name='Capabilities'"
@@ -163,7 +161,7 @@ ssh -o ControlPath="$CP" -O exit "$HOST"                                        
 
 Then, within the day: one real photo-real job (a refinish of an existing view, or a small capture) must produce
 `Kind 4` / `5` rows that `gpu-runner-prod` claims and that end `Succeeded` (3), and the view must update. While no
-runner is online the capture shows "waiting for a 3D runner"; that is the expected state, not a failure (plan §3).
+runner is online the capture shows "waiting for a 3D runner"; that is the expected state, not a failure.
 Soak a week, including one real capture, before removing the `splat-cpu` container or its compose entry.
 
 ## 8. Rollback
@@ -181,7 +179,7 @@ r "docker compose exec -T blocwerk printenv SPLATSERVICE__ONRUNNERS"            
   splat-cpu (time, not data). The sweep cancels queued prepare/finish jobs while the flag is off.
 - To keep `splat-cpu` through a later `docker compose up -d`, also add it to `COMPOSE_PROFILES` (`compute,splat-cpu`)
   in `.env`; otherwise the stopped/started container is left exactly as it is.
-- Full config rollback: `cp -p docker-compose.yml.bak-pre-o7-<ts> docker-compose.yml` and
-  `cp -p env.bak-pre-o7-<ts> .env`, then the two `up -d` lines above.
+- Full config rollback: `cp -p docker-compose.yml.bak-pre-runners-<ts> docker-compose.yml` and
+  `cp -p env.bak-pre-runners-<ts> .env`, then the two `up -d` lines above.
 - `gpu-runner-prod` can stay on the new tag (it still trains and does textures, holds and panels as before); to go
-  back, restore `docker-compose.yml.bak-pre-o7-<ts>` on the PC and `up -d --no-deps gpu-runner-prod` there.
+  back, restore `docker-compose.yml.bak-pre-runners-<ts>` on the PC and `up -d --no-deps gpu-runner-prod` there.

@@ -158,7 +158,7 @@ largest feature counts (6.2 / 7.5 / 10.0 GB at 1 / 2 / 4 threads here). Tiers, b
 with as many threads as fit** (≤ `COLMAP_THREADS`), guided with 1 thread, then **unguided +
 triangulate** (ratio 0.9, no cross-check, then `point_triangulator` on the mapper's model with
 `Mapper.tri_ignore_two_view_tracks 0`). A 16 GB Mac with 12 GB free gets guided at 3 threads (est.
-8.7 GB); with 4 GB free (the budget this very run got while another agent ran tests) it gets
+8.7 GB); with 4 GB free it gets
 unguided + triangulate. `stats.matchingTier` says which ran.
 
 **Retry instead of failing.** When the memory guard kills a step, the step runs again one tier down:

@@ -30,9 +30,8 @@
     <p>
         Blocwerk is self-hosted. Your data is stored in a PostgreSQL database and in file storage on
         servers in Germany operated by @(Hosts), depending on availability; both act as processors
-        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. No analytics, error-tracking or CDN service is used. E-mails (sign-in, notifications) go through a mail provider and push notifications through Apple. Wall photos, panel photos and beta
-        video clips are held as files on that server's disk (older wall photos and clips may still
-        sit inside the database itself); avatars are stored in the database.
+        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. No analytics, error-tracking or CDN service is used. E-mails (sign-in, notifications) go through a mail provider and push notifications through Apple. Wall photos, panel photos and avatars are stored in the database;
+        gallery images and beta video clips are held as files on that server's disk.
     </p>
 
     <h2>Your account and how you sign in</h2>
@@ -249,6 +248,11 @@
         the operator: @BlocwerkContact.Email via ionos. Your address and the message are processed by that
         provider in the course of delivery.
     </p>
+    <p>
+        When someone reports content (see below), an e-mail goes to the operator's address above with the
+        wall, the reported item, the reason, the reporter's note and a copy of the reported content, and the
+        reporter's name and account id.
+    </p>
 
     <h2>Cookies and local storage</h2>
     <p>
@@ -256,21 +260,27 @@
         cookies it does set are:
     </p>
     <ul>
-        <li><strong>Authentication cookie</strong> &mdash; keeps you signed in; expires after 8 hours of inactivity</li>
-        <li><strong>Antiforgery cookie</strong> &mdash; protects form submissions against cross-site request forgery</li>
-        <li><strong><code>cookie_consent</code></strong> &mdash; remembers that you acknowledged this notice</li>
-        <li><strong><code>bw_totp_pending</code></strong> &mdash; short-lived, carries a pending two-factor challenge between steps</li>
-        <li><strong><code>bw_link_intent</code></strong> &mdash; short-lived, carries an account-linking request through the OAuth round trip</li>
+        <li><strong>Authentication cookie</strong> &mdash; keeps you signed in; ends when you close the browser and expires after 8 hours of inactivity, or lasts up to a year if you choose to stay signed in</li>
+        <li><strong>Antiforgery cookie</strong> &mdash; protects form submissions against cross-site request forgery; lasts until you close the browser</li>
+        <li><strong><code>cookie_consent</code></strong> &mdash; remembers that you acknowledged this notice; 1 year</li>
+        <li><strong><code>bw_totp_pending</code></strong> &mdash; carries a pending two-factor challenge between steps; 5 minutes</li>
+        <li><strong><code>bw_link_intent_*</code></strong> &mdash; carries an account-linking request through the OAuth round trip; 10 minutes</li>
+        <li><strong><code>bw_reauth_intent</code></strong> &mdash; carries a request to confirm your identity again before a sensitive change; 10 minutes</li>
+        <li><strong><code>bw_oauth_*</code></strong> (<code>__Host-bw_oauth_*</code> over https) &mdash; one per sign-in attempt, ties the provider's answer to the browser that started it; 10 minutes</li>
+        <li><strong><code>bw_apple_confirm</code></strong> (<code>__Host-bw_apple_confirm</code> over https) &mdash; holds a pending Sign in with Apple confirmation; 15 minutes</li>
         <li>
             <strong><code>bw_login_method</code>, <code>bw_method_counts</code>,
-            <code>bw_method_optout</code>, <code>blocwerk-returning</code></strong> &mdash; remember
-            which sign-in method you use so the login page can offer it first. You can opt out of
-            this on the sign-in page.
+            <code>blocwerk-returning</code></strong> &mdash; remember which sign-in method you use so the login
+            page can offer it first, and that this device has signed in before; 1 year. <strong><code>bw_method_optout</code></strong>
+            records your choice not to be remembered, for 10 minutes. You can opt out of this on the sign-in page.
         </li>
-        <li><strong><code>blocwerk-kiosk</code></strong> &mdash; marks a device as a registered kiosk tablet (see above)</li>
-        <li><strong><code>blocwerk-last-page</code>, <code>blocwerk-zoom-lens-mag</code>, <code>blocwerk-toolbar-placement</code>, <code>blocwerk-wall-view</code></strong> &mdash; interface preferences the server reads on first paint</li>
-        <li><strong><code>blocwerk-boulder-filters</code></strong> &mdash; the boulder list's filters and sort for the walls you last filtered, so they are still set when you come back (your searches are not stored)</li>
-        <li><strong><code>blocwerk-cache-3d</code></strong> &mdash; whether this device keeps 3D data offline (Profile &rarr; Account &rarr; Offline storage)</li>
+        <li><strong><code>bw-signout</code></strong> &mdash; remembers that this device was signed out by the server (for example after a revoked session), so it does not keep retrying; 7 days</li>
+        <li><strong><code>blocwerk-kiosk</code></strong> &mdash; marks a device as a registered kiosk tablet (see above); 5 years</li>
+        <li><strong><code>blocwerk-visit</code>, <code>blocwerk-view3d</code></strong> &mdash; hold the access a share link gave this browser to one wall or its 3D view; they end when that link's grant ends</li>
+        <li><strong><code>blocwerk-last-page</code>, <code>blocwerk-zoom-lens-mag</code>, <code>blocwerk-toolbar-placement</code>, <code>blocwerk-wall-view</code></strong> &mdash; interface preferences the server reads on first paint; 1 year</li>
+        <li><strong><code>blocwerk-boulder-filters</code></strong> &mdash; the boulder list's filters and sort for the walls you last filtered, so they are still set when you come back (your searches are not stored); 1 year, removed when you sign out</li>
+        <li><strong><code>blocwerk-cache-3d</code></strong> &mdash; whether this device keeps 3D data offline (Profile &rarr; Account &rarr; Offline storage); 1 year</li>
+        <li><strong><code>bw-storage-probe-marker</code></strong> &mdash; only set by the storage diagnostics page, to test whether the browser keeps cookies; 400 days</li>
     </ul>
     <p>
         Your browser additionally keeps, on your device only and never sent to us: theme and layout
@@ -301,8 +311,8 @@
         <li><strong>Logs</strong>: 30 days, not backed up. <strong>Metrics</strong>: 90 days, aggregate only.</li>
         <li>
             <strong>Backups</strong>: stored in Frankfurt. File backups are encrypted before they leave the server and kept for up to
-            6 months; database backups are kept for 7 days. Data you or we delete disappears from the backups within that
-            window.
+            6 months; database backups are kept for 7 days. Data you or we delete disappears from the database backups within 7 days and from the file
+            backups within up to 6 months.
         </li>
     </ul>
 

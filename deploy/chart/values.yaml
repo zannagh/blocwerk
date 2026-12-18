@@ -179,11 +179,11 @@ postgres:
     schedule: "30 4 */2 * *"
     timeZone: Europe/Berlin
 
-# Where splat-prepare (COLMAP, training bundle) and splat-finish (alignment, crop, export) run (O7).
+# Where splat-prepare (COLMAP, training bundle) and splat-finish (alignment, crop, export) run.
 #   true:  on 3D runners as jobs (SPLATSERVICE__ONRUNNERS=true). Needs web.env RUNNERS__MODE other than "off" and a
 #          runner advertising splat-prepare + splat-finish; splatCpu below is not needed and stays off.
 #   false: (the app's default) on the splat-cpu worker, so splatCpu.enabled must be true for photo-real 3D at all.
-# The rollback from runners is this flag plus splatCpu.enabled: true (blocwerk docs/runbooks/o7-splat-on-runners.md).
+# The rollback from runners is this flag plus splatCpu.enabled: true (blocwerk docs/runbooks/splat-prep-on-runners.md).
 splat:
   onRunners: false
 
@@ -207,7 +207,7 @@ runners:
     allowHttp: false        # accept a plain http URL (a trusted network only)
 
 # Wall geometry (photos -> 3D wall geometry and facet textures; marker observations only for walls that still have markers). In-memory job queue: one replica.
-# Sized for the O7 budget (compose: mem_limit 1536m): a job above JOB_MAX_MEMORY_MB is stopped with
+# Sized for a 1.5 GiB budget (compose: mem_limit 1536m): a job above JOB_MAX_MEMORY_MB is stopped with
 # failureKind "resource", which the app hands to a 3D runner (textures) or retries later (solve).
 geometry:
   enabled: true
@@ -235,7 +235,7 @@ geometry:
       memory: 128Mi
     limits:
       cpu: "2"
-      memory: 1536Mi        # compose mem_limit (O7); raise JOB_MAX_MEMORY_MB with it
+      memory: 1536Mi        # compose mem_limit; raise JOB_MAX_MEMORY_MB with it
 
 # Recognition worker (hold detection, outlines, markers, presence, panel and texture matching): pulls recognition jobs
 # from the web app over the runner API, one at a time, so the app's memory stays free of ONNX/OpenCV peaks. Needs

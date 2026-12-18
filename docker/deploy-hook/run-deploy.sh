@@ -82,7 +82,7 @@ ANNOUNCE_URL="${ANNOUNCE_URL:-https://blocwerk.app/api/v1/maintenance/announce}"
 # deploy takes, not merely long enough to be noticed: the notice is what the browser shows while
 # the container is gone, and if it expires first the pill drops back to "Session ended" — which
 # invites a reload straight into the service worker's offline page — in the middle of the very
-# deploy it was raised for. A cold IONOS pull of a fresh image plus the recreate runs into minutes,
+# deploy it was raised for. A cold pull on the server of a fresh image plus the recreate runs into minutes,
 # so the default is ten of them.
 #
 # Over-shooting is close to free: clients reload on the instance id CHANGING, never on the notice

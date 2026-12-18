@@ -77,7 +77,7 @@ Setup with the repo's compose file:
 3. `docker compose ps` should show `wall-geometry` as healthy.
 
 **Production with a standalone compose copy (manual step).** If your server runs its own copy of the
-compose file rather than the repo's (the IONOS box does), CI publishing the image doesn't deploy it.
+compose file rather than the repo's (a hand-installed server may), CI publishing the image doesn't deploy it.
 On the box:
 
 1. Add the `wall-geometry` service block from `docker/docker-compose.yml` to the standalone file,

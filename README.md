@@ -110,7 +110,7 @@ To use a runner:
 * Set `RUNNERS__MODE` to `auto` or `always` (the application default is `auto`; the Helm chart and the production compose file default to `off`, which closes the runner routes).
 * Give the runner a key: a wall admin creates one under the wall's 3D runners, or set `RUNNERS__DEPLOYMENT__ENABLED=true` and `RUNNERS__DEPLOYMENT__KEY` for a runner that serves the whole instance. The runner connects to your server's public HTTPS address.
 * Set `SCAN__CREATEENABLED=true` if new walls should be started from a scan (default off).
-* Scans are large (about 12 GB each). Allow request bodies of 2 GiB on the reverse proxy and keep disk free (`SCAN__MINFREEDISKGB`, default 10).
+* Scans are large (a 30-minute scan is about 12 GB; a package may be up to 14 GB by default, `SCAN__MAXPACKAGEGB`). Allow request bodies of 2 GiB on the reverse proxy and keep disk free (`SCAN__MINFREEDISKGB`, default 10).
 * `RUNNERS__WAKE__*` can wake a sleeping machine when there is a job.
 
 The photo-real 3D training runner is in this repository (`docker/splat-worker`, `python -m splatworker.gpurunner`). 3D scans need a runner that runs the scan pipeline (`process-scan`). That pipeline is a separate project, it is not part of this repository and it is not published yet, so a self-hosted instance cannot process scans today. What it exchanges with the server is specified in [`docs/scan-processing.md`](docs/scan-processing.md). [`docs/scan-package.md`](docs/scan-package.md) and [`docs/3d-capture.md`](docs/3d-capture.md) describe the rest.
