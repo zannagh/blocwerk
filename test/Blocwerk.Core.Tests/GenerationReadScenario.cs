@@ -22,7 +22,7 @@ internal static class GenerationReadScenario
     public const int Current = 3;
 
     public static DeviceGenerationReadsController Controller(WallTestHarness h) =>
-        new(h.DbContextFactory, h.CurrentUser)
+        new(h.DbContextFactory, h.CurrentUser, h.BoulderService, Panels(h))
         {
             ControllerContext = new ControllerContext
             {
@@ -30,7 +30,7 @@ internal static class GenerationReadScenario
             },
         };
 
-    public static IWallPanelService Panels(WallTestHarness h) =>
+    private static IWallPanelService Panels(WallTestHarness h) =>
         new WallPanelService(
             h.DbContextFactory, h.CurrentUser, h.HoldDetection, Substitute.For<IHoldOverlapMatcher>(), NullLogger<WallPanelService>.Instance);
 

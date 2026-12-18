@@ -65,6 +65,20 @@ public sealed class DeviceBoulderThenTests
     }
 
     [Fact]
+    public async Task AGenerationNoneOfTheHoldsMapsTo_AnswersNoGeneration_AsABoulderWithNoOlderState()
+    {
+        using var h = new WallTestHarness();
+        var (_, boulderId) = await CarriedBoulderAsync(h);
+
+        // The holds were carried from generation 2 only: nothing of the boulder has a row at generation 1.
+        var then = Then(await GetAsync(h, h.WallId, boulderId, 1));
+        Assert.Null(then.Generation);
+        Assert.Empty(then.Holds);
+        Assert.Empty(then.BoulderHolds);
+        Assert.Equal(0, then.MissingHolds);
+    }
+
+    [Fact]
     public async Task AnArchivedBoulder_StillShowsItsOlderState()
     {
         using var h = new WallTestHarness();
@@ -103,7 +117,7 @@ public sealed class DeviceBoulderThenTests
     }
 
     private static Task<IActionResult> GetAsync(WallTestHarness h, Guid wallId, Guid boulderId, int? generation = null) =>
-        GenerationReadScenario.Controller(h).GetBoulderThen(wallId, boulderId, generation, h.BoulderService, default);
+        GenerationReadScenario.Controller(h).GetBoulderThen(wallId, boulderId, generation, default);
 
     private static DeviceBoulderThen Then(IActionResult result) =>
         Assert.IsType<DeviceBoulderThen>(Assert.IsType<OkObjectResult>(result).Value);

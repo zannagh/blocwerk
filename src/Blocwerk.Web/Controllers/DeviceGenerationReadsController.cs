@@ -29,18 +29,13 @@ namespace Blocwerk.Web.Controllers;
 [DeviceKeyOnly]
 [DeviceKeySyncRateLimit]
 [Produces("application/json")]
-public sealed class DeviceGenerationReadsController : ControllerBase
+public sealed class DeviceGenerationReadsController(
+    IDbContextFactory<BlocwerkDbContext> contexts,
+    ICurrentUserService currentUser,
+    IBoulderService boulders,
+    IWallPanelService panels) : ControllerBase
 {
     private const string Jpeg = "image/jpeg";
-
-    private readonly IDbContextFactory<BlocwerkDbContext> contexts;
-    private readonly ICurrentUserService currentUser;
-
-    public DeviceGenerationReadsController(IDbContextFactory<BlocwerkDbContext> contexts, ICurrentUserService currentUser)
-    {
-        this.contexts = contexts;
-        this.currentUser = currentUser;
-    }
 
     /// <summary>The boulder's holds at an earlier generation: the one named, else the one its "Then" view shows.</summary>
     [HttpGet("api/v1/walls/{wallId:guid}/boulders/{boulderId:guid}/then")]
@@ -48,7 +43,6 @@ public sealed class DeviceGenerationReadsController : ControllerBase
         Guid wallId,
         Guid boulderId,
         [FromQuery] int? generation,
-        [FromServices] IBoulderService boulders,
         CancellationToken ct)
     {
         try
@@ -66,11 +60,18 @@ public sealed class DeviceGenerationReadsController : ControllerBase
 
             if ((generation ?? await boulders.GetHistoricGenerationAsync(boulderId, ct: ct)) is not { } shown)
             {
-                return Ok(new DeviceBoulderThen(null, [], [], 0));
+                return Ok(NoThen);
             }
 
             var rows = await boulders.GetBoulderHoldsAtGenerationAsync(boulderId, shown, ct: ct);
-            return rows is null ? NotFound() : Ok(DeviceGenerationHolds.Of(boulder, shown, rows));
+            if (rows is null)
+            {
+                return NotFound();
+            }
+
+            // As the web: a translation that comes back empty is no hold set for that generation, so there is no
+            // "Then" to draw, not a "Then" with every hold missing.
+            return Ok(rows.Count == 0 ? NoThen : DeviceGenerationHolds.Of(boulder, shown, rows));
         }
         catch (UnauthorizedAccessException)
         {
@@ -80,11 +81,7 @@ public sealed class DeviceGenerationReadsController : ControllerBase
 
     /// <summary>The wall's panels at a generation: per grid cell the newest promoted panel at or below it.</summary>
     [HttpGet("api/v1/walls/{wallId:guid}/generations/{generation:int}/panels")]
-    public async Task<IActionResult> GetPanels(
-        Guid wallId,
-        int generation,
-        [FromServices] IWallPanelService panels,
-        CancellationToken ct)
+    public async Task<IActionResult> GetPanels(Guid wallId, int generation, CancellationToken ct)
     {
         try
         {
@@ -104,6 +101,9 @@ public sealed class DeviceGenerationReadsController : ControllerBase
             return NotFound();
         }
     }
+
+    /// <summary>The answer for a boulder with no older state to show: the app offers no switch.</summary>
+    private static DeviceBoulderThen NoThen => new(null, [], [], 0);
 
     /// <summary>A generation the wall has or had: from 0 up to today's.</summary>
     private static bool Exists(int generation, int current) => generation >= 0 && generation <= current;

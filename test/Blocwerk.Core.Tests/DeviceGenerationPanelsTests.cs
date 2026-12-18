@@ -77,7 +77,7 @@ public sealed class DeviceGenerationPanelsTests
     }
 
     private static Task<IActionResult> GetAsync(WallTestHarness h, Guid wallId, int generation) =>
-        GenerationReadScenario.Controller(h).GetPanels(wallId, generation, GenerationReadScenario.Panels(h), default);
+        GenerationReadScenario.Controller(h).GetPanels(wallId, generation, default);
 
     private static DeviceGenerationPanels Panels(IActionResult result) =>
         Assert.IsType<DeviceGenerationPanels>(Assert.IsType<OkObjectResult>(result).Value);

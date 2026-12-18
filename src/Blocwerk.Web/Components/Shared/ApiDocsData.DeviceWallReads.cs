@@ -44,7 +44,7 @@ internal static partial class ApiDocsData
             "{\n  \"generation\": 2,\n  \"holds\": [ { \"id\": \"<guid>\", \"panelId\": \"<guid>\", \"generation\": 2, \"x\": 0.4, \"y\": 0.3, \"radius\": 0.02 } ],"
                 + "\n  \"boulderHolds\": [ { \"holdId\": \"<guid>\", \"type\": \"Start\", \"usage\": \"HandAndFoot\" } ],\n  \"missingHolds\": 0\n}",
             MembersReadNotes + " holds are spelled as in the holds document. generation is null (and the lists empty) for a boulder "
-                + "with no older state. 404 for a generation the wall never had."),
+                + "with no older state, or when none of its holds maps to that generation. 404 for a generation the wall never had."),
         new("GET", "/api/v1/walls/{wallId}/generations/{generation}/panels", "The wall's panels as they were at a generation.",
             [WallParam, new("generation", "path", "A generation of the wall, from 0 to today's.")],
             null,
