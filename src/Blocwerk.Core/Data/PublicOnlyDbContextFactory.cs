@@ -13,6 +13,12 @@ namespace Blocwerk.Core.Data;
 /// </summary>
 public sealed class PublicOnlyDbContextFactory(RootDbContextFactory inner, Access.PublicWallsSwitch publicWalls) : IDbContextFactory<BlocwerkDbContext>
 {
+    /// <summary>
+    /// Gets a value indicating whether the instance switch is off, so every context made here reads nothing: a public
+    /// read path can stop before any query.
+    /// </summary>
+    public bool Closed => !publicWalls.Enabled;
+
     /// <inheritdoc />
     public BlocwerkDbContext CreateDbContext()
     {

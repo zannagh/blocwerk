@@ -4,11 +4,14 @@
 using System.Net;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
-using Blocwerk.Core.Entities;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Public;
+using Blocwerk.Core.Services;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Public;
@@ -16,8 +19,9 @@ namespace Blocwerk.Core.Tests.Public;
 /// <summary>
 /// A visit's comments and videos, and a clip's bytes and poster, through authentication and the app's own authorization
 /// (<see cref="PublicReadPipeline"/>). A visitor with no token reaches the visit routes only while the instance runs
-/// public walls, and a private wall gives them nothing. On the clip routes only a visitor of a public wall is counted by
-/// the per-address read limit: a share link's viewer and a member are not.
+/// public walls, and a private wall gives them nothing. On the clip routes only a read that takes the visitor's path (no
+/// token, or one that opens nothing) is counted by the per-address read limit, before that path reads anything; a share link's viewer, a kiosk tablet and a member are not, and with
+/// the instance switch off nobody is and no visitor query runs.
 /// </summary>
 public sealed class PublicVisitorRoutePipelineTests
 {
@@ -103,6 +107,97 @@ public sealed class PublicVisitorRoutePipelineTests
         var statuses = await ReadAsync(server, $"/api/beta-videos/{clip}", w.Harness.Owner.Id.ToString());
 
         Assert.All(statuses, s => Assert.Equal(HttpStatusCode.OK, s));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("/thumbnail")]
+    public async Task ACallerWithNothing_AskingForClipsThatDoNotExist_IsCounted_BeforeAnythingIsRead(string file)
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        await using var server = await ServerAsync(w, PublicWallsSwitch.On, VisitorContentWorld.Nobody());
+
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < Burst + 2; i++)
+        {
+            using var response = await server.Client.GetAsync($"/api/beta-videos/{Guid.NewGuid()}{file}");
+            statuses.Add(response.StatusCode);
+        }
+
+        Assert.Equal(
+            [HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.TooManyRequests, HttpStatusCode.TooManyRequests],
+            statuses);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("/thumbnail")]
+    public async Task WithTheSwitchOff_ACallerWithNothing_Gets401_WithoutAQuery_AndIsNotCounted(string file)
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var clip = await w.VideoAsync(w.Sharing);
+
+        // The visitor check's contexts throw when opened and its budget refuses: with the switch off it must answer
+        // without opening one and without counting.
+        var refusing = Substitute.For<IVisitorReadBudget>();
+        var closed = new PublicVideoAccess(
+            new ThrowingRootDbContextFactory(), new PublicOnlyDbContextFactory(w.Harness.RootContextFactory, PublicWallsSwitch.Off), refusing);
+        var videos = new BetaVideoService(
+            w.Harness.DbContextFactory, VisitorContentWorld.Nobody(), w.Harness.ActivityLog, w.Harness.BetaStorage,
+            NullLogger<BetaVideoService>.Instance, publicAccess: closed);
+        await using var server = await PublicReadPipeline.StartAsync(
+            PublicWallsSwitch.Off,
+            services =>
+            {
+                w.AddServices(services, PublicWallsSwitch.Off, VisitorContentWorld.Nobody());
+                services.AddSingleton<IBetaVideoService>(videos);
+                services.AddSingleton(new AnonymousReadRateLimiter(Burst, 1, TimeSpan.FromHours(1)));
+            },
+            app => app.MapBetaVideoFiles());
+
+        var statuses = await ReadAsync(server, $"/api/beta-videos/{clip}{file}", who: null);
+
+        Assert.False(await closed.MayWatchAsync(clip));
+        Assert.All(statuses, s => Assert.Equal(HttpStatusCode.Unauthorized, s));
+        refusing.DidNotReceive().TryTake();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("/thumbnail")]
+    public async Task AShareTokenThatOpensNothing_TakesTheVisitorsPath_AndIsCountedLikeIt(string file)
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var clip = await w.VideoAsync(w.Sharing);
+        await using var server = await ServerAsync(w, PublicWallsSwitch.On, VisitorContentWorld.Nobody());
+
+        var statuses = await ReadAsync(server, $"/api/beta-videos/{clip}{file}?token=made-up", who: null);
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests, HttpStatusCode.TooManyRequests], statuses);
+    }
+
+    [Fact]
+    public async Task AKioskTabletsClipRequests_AreNotCounted()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        await using var server = await PublicReadPipeline.StartAsync(
+            PublicWallsSwitch.On,
+            services =>
+            {
+                w.AddServices(services, PublicWallsSwitch.On, VisitorContentWorld.Nobody());
+                var kiosk = Substitute.For<IKioskContext>();
+                kiosk.IsKiosk.Returns(true);
+                kiosk.KioskWallId.Returns(w.Harness.WallId);
+                services.AddSingleton(kiosk);
+                services.AddSingleton(new AnonymousReadRateLimiter(Burst, 1, TimeSpan.FromHours(1)));
+            },
+            app => app.MapBetaVideoFiles());
+
+        // Whatever the tablet is answered, none of its requests is a 429: it is not counted.
+        var statuses = await ReadAsync(server, $"/api/beta-videos/{Guid.NewGuid()}", who: null);
+
+        Assert.DoesNotContain(HttpStatusCode.TooManyRequests, statuses);
+        Assert.Equal(Burst + 2, statuses.Count);
     }
 
     private static async Task<List<HttpStatusCode>> ReadAsync(PublicReadPipeline server, string path, string? who)

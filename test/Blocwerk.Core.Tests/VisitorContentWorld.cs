@@ -164,14 +164,17 @@ internal sealed class VisitorContentWorld : IDisposable
         services.AddSingleton<IVisitKeys>(visits);
         services.AddSingleton(currentUser);
         services.AddSingleton(Substitute.For<IKioskContext>());
-        services.AddSingleton<IBetaVideoService>(Videos(currentUser, publicWalls));
+        services.AddSingleton<IVisitorReadBudget>(sp => new HttpVisitorReadBudget(sp.GetRequiredService<IHttpContextAccessor>()));
+        services.AddSingleton<IBetaVideoService>(sp => Videos(currentUser, publicWalls, sp.GetRequiredService<IVisitorReadBudget>()));
     }
 
     public void Dispose() => Harness.Dispose();
 
-    private BetaVideoService Videos(ICurrentUserService currentUser, Blocwerk.Core.Access.PublicWallsSwitch? publicWalls = null) => new(
+    private BetaVideoService Videos(
+        ICurrentUserService currentUser, Blocwerk.Core.Access.PublicWallsSwitch? publicWalls = null, IVisitorReadBudget? budget = null) => new(
         Harness.DbContextFactory, currentUser, Harness.ActivityLog, Harness.BetaStorage, NullLogger<BetaVideoService>.Instance,
         publicAccess: new PublicVideoAccess(
             Harness.RootContextFactory,
-            new PublicOnlyDbContextFactory(Harness.RootContextFactory, publicWalls ?? Blocwerk.Core.Access.PublicWallsSwitch.On)));
+            new PublicOnlyDbContextFactory(Harness.RootContextFactory, publicWalls ?? Blocwerk.Core.Access.PublicWallsSwitch.On),
+            budget));
 }

@@ -18,14 +18,31 @@ namespace Blocwerk.Core.Public;
 /// </summary>
 /// <param name="people">Ordinary contexts, for the clip's uploader and their consent.</param>
 /// <param name="publicReads">Public-only contexts, for the boulder.</param>
-public sealed class PublicVideoAccess(RootDbContextFactory people, PublicOnlyDbContextFactory publicReads)
+/// <param name="budget">
+/// The caller's per-address budget, taken before any query: every read that comes this way is a visitor's (no token, a
+/// token that opened nothing, or somebody who is no member), and is counted; with the instance switch off nothing is.
+/// </param>
+public sealed class PublicVideoAccess(RootDbContextFactory people, PublicOnlyDbContextFactory publicReads, IVisitorReadBudget? budget = null)
 {
     /// <summary>True when a visitor may watch <paramref name="videoId"/>.</summary>
     /// <param name="videoId">The clip.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>Whether the clip is on a public wall and its uploader shares their info.</returns>
+    /// <exception cref="VisitorReadLimitedException">The caller's budget is used up.</exception>
     public async Task<bool> MayWatchAsync(Guid videoId, CancellationToken ct = default)
     {
+        // With the instance switch off there are no visitors: no query at all, so a caller with nothing is refused as
+        // cheaply as before public walls.
+        if (publicReads.Closed)
+        {
+            return false;
+        }
+
+        if (budget?.TryTake() == false)
+        {
+            throw new VisitorReadLimitedException();
+        }
+
         await using var db = people.CreateDbContext();
         var clip = await db.BetaVideos.AsNoTracking()
             .Where(v => v.Id == videoId && v.EncodingStatus == BetaVideoEncodingStatus.Ready)
