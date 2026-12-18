@@ -83,6 +83,9 @@ public partial class AccountDeletionService
         // every wall; their contributed content stays on those walls without them.
         await db.WallMembers.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.WallFormerGuests.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
+
+        // Requests to join a public wall: the note and the name they chose are theirs, and a decision about them is no record to keep.
+        await db.WallAccessRequests.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.UserBlocks.Where(x => x.BlockerId == userId || x.BlockedId == userId).ExecuteDeleteAsync(ct);
 
         await EraseFreeTextAsync(db, userId, ct);

@@ -505,6 +505,9 @@ public class ApiSurfaceAuthorizationTests
         // The list of public walls, as an instance that runs them maps it.
         app.MapPublicWallList(Blocwerk.Core.Access.PublicWallsSwitch.On);
 
+        // Request Access for a signed-in browser user (the device key's routes are the controller's).
+        app.MapWallAccessRequests();
+
         // The OpenAPI document: anonymous, outside the API-key prefixes.
         app.MapBlocwerkOpenApi();
         return app;

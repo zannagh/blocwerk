@@ -20,4 +20,7 @@ public enum ReportTargetKind
 
     /// <summary>A person: their profile name or avatar, or their behaviour on the wall.</summary>
     Person = 4,
+
+    /// <summary>A request to join a public wall (<see cref="Entities.WallAccessRequest"/>): its note, reported by the wall's admins.</summary>
+    AccessRequest = 5,
 }

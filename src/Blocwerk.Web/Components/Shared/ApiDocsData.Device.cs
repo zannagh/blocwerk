@@ -155,6 +155,7 @@ internal static partial class ApiDocsData
             .. DeviceSetterEndpoints,
             .. DeviceKioskEndpoints,
             .. DeviceWallAdminEndpoints,
+            .. DeviceAccessRequestEndpoints,
             .. DeviceRunnerEndpoints,
             .. DeviceWallReadEndpoints,
             .. DeviceBoulderActionEndpoints,

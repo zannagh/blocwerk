@@ -88,6 +88,22 @@ internal static class FeedBulkSites
         Excluded(Erase, typeof(Activity), 1, "user-private training activity (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(ClimbingSession), 1, "user-private check-ins (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(WallFormerGuest), 1, "who left a wall as a guest; no wall view shows it (FeedCoverage: excluded)"),
+        Excluded(
+            Core + "Services/ContentReportService.Queue.cs",
+            typeof(WallAccessRequest),
+            1,
+            "an admin removing a reported request declines it (FeedCoverage: excluded)"),
+        Excluded(Erase, typeof(WallAccessRequest), 1, "the erased person's requests to join a public wall; no wall view shows them (FeedCoverage: excluded)"),
+        Excluded(
+            Core + "Public/AccessRequests/WallAccessRequestService.Admin.cs",
+            typeof(WallAccessRequest),
+            1,
+            "an admin's single-use decision on a request (FeedCoverage: excluded); the membership it may add is a tracked WallMember save"),
+        Excluded(
+            Core + "Public/AccessRequests/WallAccessRequestService.Notice.cs",
+            typeof(WallAccessRequest),
+            1,
+            "claims the hour's admin notice on the request row (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(ApiKey), 2, "credentials: wall keys handed to the owner, user keys deleted; no wall view shows them"),
         Excluded(
             Core + "Services/ContentReportErasure.cs",

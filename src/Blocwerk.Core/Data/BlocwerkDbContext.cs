@@ -202,6 +202,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureBoulderSetter(modelBuilder);
         ConfigureHiddenAccounts(modelBuilder);
         ConfigureFormerGuests(modelBuilder);
+        ConfigureAccessRequests(modelBuilder);
         ConfigureActivity(modelBuilder);
         ConfigureApiKey(modelBuilder);
         ConfigureWallTemperatureReading(modelBuilder);
