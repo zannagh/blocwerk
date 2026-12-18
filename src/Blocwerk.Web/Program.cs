@@ -383,6 +383,8 @@ public static class Program
 
         app.MapStaticAssets();
         app.ConfigureCoreApplication();
+        // Before authentication, so it runs after the cookie handler on the way out (see the method).
+        app.UsePublicWallListWithoutCookies(app.Services.GetRequiredService<Blocwerk.Core.Access.PublicWallsSwitch>());
         app.ConfigureAuthenticationMiddlewares();
 
         // After authentication, so it sees who is asking: an anonymous read of a wall can't save anything.
@@ -518,7 +520,7 @@ public static class Program
         app.MapDemoAdmin();
 
         // The list of public walls: no route at all unless the instance runs public walls.
-        app.MapPublicWallList(Blocwerk.Core.Access.PublicWallsSwitch.Of(settings.PublicWalls));
+        app.MapPublicWallList(app.Services.GetRequiredService<Blocwerk.Core.Access.PublicWallsSwitch>());
 
         // A capture draft's optional walk-along video (photo-real view only), streamed to disk.
         app.MapCaptureVideoUpload();

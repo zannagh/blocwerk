@@ -12,7 +12,8 @@ namespace Blocwerk.Authentication.Services;
 /// Whose account a signed-in principal is, read only: the same order as <c>CurrentUserService</c> resolves it (the
 /// <c>uid</c> claim, then the provider identity, then the full identifier), but it never signs anybody out, creates an
 /// account, back-fills an identity or syncs a role. For code that only needs to know who is asking, such as a rate
-/// limit; whether that account may act is still the session's own decision.
+/// limit. It does not say the account may still sign in (erased, suspended): whether it may act is the session's own
+/// decision, and a caller of this checks liveness where it matters.
 /// </summary>
 public static class ReadOnlyCaller
 {
@@ -54,7 +55,7 @@ public static class ReadOnlyCaller
 
     /// <summary>A stable name for the principal's identity, to remember its lookup under; empty when it has none.</summary>
     /// <param name="principal">The request's principal.</param>
-    /// <returns>The provider, subject and identifier joined.</returns>
+    /// <returns>The provider, subject and name joined.</returns>
     public static string IdentityKey(ClaimsPrincipal principal) =>
-        principal.Identity is ClaimsIdentity identity ? $"{identity.GetProvider()}|{identity.ToUserIdentifier()}" : string.Empty;
+        principal.Identity is ClaimsIdentity identity ? $"{identity.GetProvider()}|{identity.ToUserId()}|{identity.ToUserName()}" : string.Empty;
 }

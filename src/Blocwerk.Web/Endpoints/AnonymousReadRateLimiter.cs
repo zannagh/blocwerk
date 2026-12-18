@@ -60,7 +60,7 @@ public sealed class AnonymousReadRateLimiter(
     {
         var http = context.HttpContext;
         if (IsOwnWallOfTheSession(http)
-            || (http.User.Identity?.IsAuthenticated == true && !await strangers.CountsAsync(http, HasPermits(http.Connection.RemoteIpAddress)))
+            || (http.User.Identity?.IsAuthenticated == true && !await strangers.CountsAsync(http, () => HasPermits(http.Connection.RemoteIpAddress)))
             || TryAcquire(http.Connection.RemoteIpAddress))
         {
             return await next(context);
@@ -77,7 +77,8 @@ public sealed class AnonymousReadRateLimiter(
     }
 
     // False once the address's bucket is empty: a signed-in caller is then decided from memory alone, so a caller who
-    // is being refused anyway costs no lookup.
+    // is being refused anyway costs no lookup. Asked only while the instance runs public walls, so with the switch off
+    // no bucket is made for a signed-in caller's address.
     private bool HasPermits(IPAddress? address) =>
         limiter.GetStatistics(FeedAddress.PartitionOf(address)) is not { CurrentAvailablePermits: 0 };
 

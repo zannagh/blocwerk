@@ -20,7 +20,7 @@ internal static partial class ApiDocsData
             [],
             null,
             "{\n  \"walls\": [\n    { \"id\": \"<guid>\", \"name\": \"The Attic\", \"photoSha\": \"<hex or null>\" }\n  ],\n  \"nextPage\": 1\n}",
-            "No key needed. ?page= (0 to 19) and ?limit= (1 to 50, default 20); nextPage is null on the last page. no such route (404) "
+            "No key needed. ?page= (0 to 19) and ?limit= (1 to 50, default 20); nextPage is null on the last page. No such route (404) "
                 + "while the server has public walls switched off. Read a wall with no credential and no token on its /docs, /d/, /a/, "
                 + "/changes and /feed/stream routes; the cover photo is /api/walls/{id}/a/{photoSha}. Nothing about people is "
                 + "listed. 30 requests a minute per address, then 429; cacheable for 5 minutes."),

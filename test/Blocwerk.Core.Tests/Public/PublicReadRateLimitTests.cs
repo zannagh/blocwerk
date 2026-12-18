@@ -132,6 +132,44 @@ public sealed class PublicReadRateLimitTests
     }
 
     [Fact]
+    public async Task BehindABusyAddress_WithItsBucketEmpty_AMemberStillReadsTheirPublicAndTheirPrivateWall()
+    {
+        using var f = await FixtureAsync(caller: null);
+        await using var server = await ServerAsync(f, PublicWallsSwitch.On);
+
+        // Visitors on the same address (gym wifi) empty its bucket.
+        Assert.Equal(Limited, await ReadAsync(server, f.WallId, who: null));
+
+        // The owner of both walls, never seen by the limiter before: nothing is remembered and nothing may be looked up.
+        f.Caller = f.Harness.Owner;
+        var owner = f.Harness.Owner.Id.ToString();
+        var publicWall = await ReadAsync(server, f.WallId, owner);
+        var privateWall = await ReadAsync(server, f.OtherWallId, owner);
+
+        Assert.All(publicWall, s => Assert.Equal(HttpStatusCode.OK, s));
+        Assert.All(privateWall, s => Assert.Equal(HttpStatusCode.OK, s));
+    }
+
+    [Fact]
+    public async Task AnErasedOrSuspendedMembersCookie_IsNotAMembers_ItIsCountedOnAPublicWall()
+    {
+        using var f = await FixtureAsync(caller: null);
+        var gone = await f.Harness.AddMemberAsync("gone@test", WallRole.Member);
+        await using (var db = f.Harness.CreateContext())
+        {
+            await db.Users.IgnoreQueryFilters().Where(u => u.Id == gone.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.SuspendedAt, DateTimeOffset.UtcNow));
+        }
+
+        await using var server = await ServerAsync(f, PublicWallsSwitch.On);
+
+        // Whatever the gate answers an account that may not sign in, the limiter counts it as it counts nobody.
+        var statuses = await ReadAsync(server, f.WallId, gone.Id.ToString());
+
+        Assert.DoesNotContain(HttpStatusCode.TooManyRequests, statuses.Take(Burst));
+        Assert.Equal(HttpStatusCode.TooManyRequests, statuses[^1]);
+    }
+
+    [Fact]
     public void AFloodOfOneKindOfAnswer_ForgetsOnlyItsOwnKind()
     {
         var yes = new ExpiringAnswers<int, bool>(4, TimeSpan.FromMinutes(1));

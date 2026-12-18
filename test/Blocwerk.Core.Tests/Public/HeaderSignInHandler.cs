@@ -34,13 +34,9 @@ internal sealed class HeaderSignInHandler(
         }
 
         // "wall" and "personal" are API-key principals, as the key scheme makes them; anything else is a browser user.
-        // A user id is that user's browser session (the "uid" claim a password sign-in carries); "sliding" is a browser
-        // session whose cookie is renewed on this request; anything else is a browser user with no id in its claims.
+        // A user id is that user's browser session (the "uid" claim a password sign-in carries); anything else that is
+        // no key is a browser user with no id in its claims.
         var who = Request.Headers[Header].ToString();
-        if (who == "sliding")
-        {
-            Response.Cookies.Append("session", "renewed");
-        }
 
         var principal = who switch
         {

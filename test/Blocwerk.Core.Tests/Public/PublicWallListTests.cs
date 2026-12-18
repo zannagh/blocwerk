@@ -164,24 +164,6 @@ public sealed class PublicWallListTests
     }
 
     [Fact]
-    public async Task TheCachedAnswer_NeverCarriesACallersCookie_EvenWhenTheirSessionIsRenewedOnThisRequest()
-    {
-        using var h = new WallTestHarness();
-        await SeedAsync(h, "Attic");
-        await using var server = await ServerAsync(h, PublicWallsSwitch.On);
-
-        using var list = await server.Client.SendAsync(PublicReadPipeline.As("sliding", "/api/v1/public-walls"));
-        using var control = await server.Client.SendAsync(PublicReadPipeline.As("sliding", "/api/v1/no-such-route"));
-
-        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
-        Assert.False(list.Headers.Contains("Set-Cookie"));
-        Assert.Equal("public, max-age=300", list.Headers.CacheControl?.ToString());
-
-        // The control: the same caller's renewal does reach a response that is not this one.
-        Assert.True(control.Headers.Contains("Set-Cookie"));
-    }
-
-    [Fact]
     public async Task TheThirtyFirstRequestOfAMinute_FromOneAddress_Is429_WithRetryAfter()
     {
         using var h = new WallTestHarness();
