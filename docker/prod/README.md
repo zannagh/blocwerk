@@ -1,6 +1,6 @@
 # Production deploy (blocwerk.app)
 
-Production runs `docker/docker-compose.prod.yml` from `/home/patrickweindl/blocwerk` on the box, where
+Production runs `docker/docker-compose.prod.yml` from `/path/to/blocwerk` on the box, where
 it is saved as `docker-compose.yml` next to its `.env` (template: `docker/prod.env.example`) and
 `appsettings.json`. Nothing on the box is deployed by CI: the files in this repo are the source of
 truth, and you copy them over by hand.
@@ -18,11 +18,11 @@ truth, and you copy them over by hand.
   The app part runs under its own `flock -n` (`.autodeploy-app.lock`): a run that overlaps a slower one
   (announce grace plus a flush can outlast the cron minute) exits quietly and leaves the deploy to it.
   `test-autodeploy.sh` is a dry-run harness for these decisions (fake docker, no host access).
-  **The live copy on the IONOS box is separate**: until `autodeploy.sh` is reinstalled there (see
+  **The live copy on the server is separate**: until `autodeploy.sh` is reinstalled there (see
   "Install / update on the box" or `rollout.sh`), the box keeps the plain 30 min cap. The search
   checkpoints per photo, so a deploy that still cuts it costs only the photo in hand.
   Then, from an EXIT trap so it never delays the app, the compute services: `wall-geometry` and
-  `splat-cpu` (only while it runs: since O7 it is off by default, see "splat-cpu" below) are recreated when their image changed, but only after two consecutive idle polls of
+  `splat-cpu` (only while it runs: it is off by default once 3D preparation runs on runners, see "splat-cpu" below) are recreated when their image changed, but only after two consecutive idle polls of
   their authenticated `/v1/info` (no queued or running job). A failed probe counts as busy unless docker
   reports the container unhealthy; a busy service is never overridden. After 240 busy polls it deploys
   anyway (job counts only, no start times, so this can cut a job that just started; see the script).
@@ -40,7 +40,7 @@ truth, and you copy them over by hand.
 Before installing, check that the box's `.env` has the keys this file needs (names only, no values):
 
 ```sh
-ssh ionos 'cd /home/patrickweindl/blocwerk && for k in COMPOSE_PROFILES POSTGRES_HOST_PORT OTEL_UI_HOST_PORT OTEL_OTLP_HOST_PORT; do grep -q "^$k=" .env && echo "$k present" || echo "$k MISSING"; done; grep -c "^COMPOSE_PROFILES=.*compute" .env'
+ssh <host> 'cd /path/to/blocwerk && for k in COMPOSE_PROFILES POSTGRES_HOST_PORT OTEL_UI_HOST_PORT OTEL_OTLP_HOST_PORT; do grep -q "^$k=" .env && echo "$k present" || echo "$k MISSING"; done; grep -c "^COMPOSE_PROFILES=.*compute" .env'
 ```
 
 `COMPOSE_PROFILES` must include `compute` (the last line prints 1), or the compute services are not
@@ -50,11 +50,11 @@ loopback ports in the box's current `docker-compose.yml` before swapping the fil
 
 ```sh
 # from a checkout of the repo on your machine
-scp docker/docker-compose.prod.yml ionos:/home/patrickweindl/blocwerk/docker-compose.yml.new
-scp docker/prod/autodeploy.sh    ionos:/home/patrickweindl/blocwerk/autodeploy.sh.new
+scp docker/docker-compose.prod.yml <host>:/path/to/blocwerk/docker-compose.yml.new
+scp docker/prod/autodeploy.sh    <host>:/path/to/blocwerk/autodeploy.sh.new
 
-ssh ionos
-cd /home/patrickweindl/blocwerk
+ssh <host>
+cd /path/to/blocwerk
 cp docker-compose.yml docker-compose.yml.bak-$(date -u +%Y%m%dT%H%M%SZ)
 cp autodeploy.sh autodeploy.sh.bak-$(date -u +%Y%m%dT%H%M%SZ)
 diff docker-compose.yml docker-compose.yml.new     # expect comment changes and the three port variables
@@ -67,8 +67,8 @@ chmod +x autodeploy.sh.new && mv autodeploy.sh.new autodeploy.sh   # atomic: cro
 stays as it is:
 
 ```
-@reboot sleep 60 && /home/patrickweindl/blocwerk/autodeploy.sh >> /home/patrickweindl/blocwerk/autodeploy.log 2>&1
-* * * * * /home/patrickweindl/blocwerk/autodeploy.sh >> /home/patrickweindl/blocwerk/autodeploy.log 2>&1
+@reboot sleep 60 && /path/to/blocwerk/autodeploy.sh >> /path/to/blocwerk/autodeploy.log 2>&1
+* * * * * /path/to/blocwerk/autodeploy.sh >> /path/to/blocwerk/autodeploy.log 2>&1
 ```
 
 Watch the first runs with `tail -f autodeploy.log`.
@@ -102,7 +102,7 @@ The docker log goes away with the container, so every redeploy empties it. Loki 
 every container's docker log and pushes it to Loki (labels `host="vps"`, `container`, `compose_project`, `compose_service`,
 `stream`), which keeps 30 days and survives redeploys. The app writes no log files (it did until this change, to `./logs`).
 
-**Proxy access log** (Caddy, `/home/patrickweindl/caddy/Caddyfile`, not in this repo): the `blocwerk.app` site writes one JSON
+**Proxy access log** (Caddy, `/path/to/caddy/Caddyfile`, not in this repo): the `blocwerk.app` site writes one JSON
 line per request to `/data/access-logs/blocwerk.app.log` in the `caddy_data` volume, 10 MB per file, 5 old files, none older
 than 7 days (at most 60 MB). Request and response headers are dropped and the `id`, `code`, `state` and `access_token` query
 values are replaced, so a line has the time, client IP, method, host, path, status, size and `duration`. A websocket is one line
@@ -133,9 +133,9 @@ lines to see whether the proxy saw the connection end at the same moment. The bl
 **Reading the logs**
 
 ```sh
-ssh ionos 'cd /home/patrickweindl/blocwerk && docker compose logs --since 6h blocwerk | grep -E "Circuit |Slow "'
+ssh <host> 'cd /path/to/blocwerk && docker compose logs --since 6h blocwerk | grep -E "Circuit |Slow "'
 # also before the last redeploy, in Grafana (Explore, Loki):  {host="vps", compose_service="blocwerk"} |~ "Circuit |Slow "
-ssh ionos 'docker exec caddy-caddy-1 sh -c "grep -h /_blazor /data/access-logs/blocwerk.app*.log"'   # websockets, with duration
+ssh <host> 'docker exec caddy-caddy-1 sh -c "grep -h /_blazor /data/access-logs/blocwerk.app*.log"'   # websockets, with duration
 ```
 
 **Database timings** (`pg_stat_statements`): Postgres preloads the library (`command:` in the compose file, needs a postgres
@@ -145,7 +145,7 @@ databases are left alone), and `autodeploy.sh` resets the counters once the last
 `/administration/db-stats` (top 20 statements by total time and by mean time, read-only) or with psql:
 
 ```sh
-ssh ionos 'cd /home/patrickweindl/blocwerk && docker compose exec -T postgres psql -U postgres -d blocwerk -c "
+ssh <host> 'cd /path/to/blocwerk && docker compose exec -T postgres psql -U postgres -d blocwerk -c "
 select calls, round(total_exec_time) as total_ms, round(mean_exec_time::numeric, 1) as mean_ms, rows, left(query, 120) as query
 from pg_stat_statements order by total_exec_time desc limit 20"'
 ```
@@ -153,12 +153,12 @@ from pg_stat_statements order by total_exec_time desc limit 20"'
 If the migration ran before Postgres had the preload (the app updated first), create the extension by hand once:
 `docker compose exec -T postgres psql -U postgres -d blocwerk -c "create extension if not exists pg_stat_statements"`.
 
-## splat-cpu (off by default since O7)
+## splat-cpu (off by default)
 
 `splat-cpu`, the splat worker's CPU half (`splat-prepare` / `splat-finish`), has its own compose profile
 `splat-cpu`, which `COMPOSE_PROFILES` does not list. With `SPLATSERVICE_ONRUNNERS=true` in `.env` the app sends those
 jobs to the 3D runners and the container stays stopped. The flip, its checks and the rollback (flag off, then
-`docker compose --profile splat-cpu up -d splat-cpu`) are in `docs/runbooks/o7-splat-on-runners.md`.
+`docker compose --profile splat-cpu up -d splat-cpu`) are in `docs/runbooks/splat-prep-on-runners.md`.
 `check-prod-compose.sh` fails when the example `.env`'s profiles would start it by default.
 
 ## Renew the GHCR token before it expires
@@ -168,14 +168,14 @@ every pull fails (`pull failed even after re-authenticating`) and nothing deploy
 once mid-rollout. Note the expiry date when you create it and renew a week early:
 
 1. GitHub, Settings, Developer settings, Personal access tokens: create a new one with `read:packages`
-   (it must be able to read `blocwerk`, `blocwerk-geometry` and `blocwerk-splat-worker`).
+   (it must be able to read `blocwerk`, `blocwerk-geometry`, `blocwerk-splat-worker` and `blocwerk-recognition`).
 2. On the box, edit `.env` and replace the `GHCR_TOKEN=` value (never paste it into a shell command).
 3. `docker logout ghcr.io`; the next cron run logs in again with the new token. Check the log.
 
 ## Scripted rollout
 
 `rollout.sh` runs the manual rollout runbook as one guarded script, from your machine over ssh (host alias
-`ROLLOUT_HOST`, default `ionos`; deploy dir `ROLLOUT_DIR`). Run it from a checkout at the commit you are rolling
+`ROLLOUT_HOST`, set in the script's header; deploy dir `ROLLOUT_DIR`). Run it from a checkout at the commit you are rolling
 out: the compose file, `autodeploy.sh`, `prod.env.example` and the latest migration id come from the checkout.
 
 ```sh

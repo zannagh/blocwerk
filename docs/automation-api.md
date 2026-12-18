@@ -1,6 +1,6 @@
 # Automating a wall update and wall preparation
 
-Rollout scripts can run the panel update ("Update panels + 3D") and prepare a wall for marker captures over the REST API with an API key. **Neither flow needs a browser session any more**, so the API-key browser login ([api-key-login.md](api-key-login.md)) can stay switched off on production for them.
+Rollout scripts can run the panel update ("Update panels + 3D") and, for walls that still have markers, prepare them over the REST API with an API key (new captures are markerless; the marker routes remain for existing marker walls). **Neither flow needs a browser session any more**, so the API-key browser login ([api-key-login.md](api-key-login.md)) can stay switched off on production for them.
 
 Every route calls the same service the page calls, so the rules are the page's rules: the key's owner must be an admin of the wall, kiosk tablets are refused, and the panel update promotes nothing before Apply.
 
@@ -214,7 +214,7 @@ curl -fsS -H "$AUTH" "$BASE/api/walls/$WALL/look-over/findings" \
 
 | Method | Route | Body |
 |---|---|---|
-| POST | `…/look-over/findings/{findingId}/answer` | `{"answer": "Settle"\|"DifferentHold"\|"RemoveHold"\|"UseNewHold"\|"Reassign"\|"Moved"\|"AddHold"\|"Unlink" (or 0 … 7), "expectedBoulderIds": ["<id>", …], "newHoldBoulderIds": ["<id>", …] (optional, `UseNewHold` only), "targetHoldId": "<id>" (`Reassign`, optional with `DifferentHold`), "spot": {"panelId", "x", "y", "r"} (`Moved`)}` |
+| POST | `…/look-over/findings/{findingId}/answer` | `{"answer": "Settle"\|"DifferentHold"\|"RemoveHold"\|"UseNewHold"\|"Reassign"\|"Moved"\|"AddHold"\|"Unlink"\|"ConfirmMove" (or 0 … 8), "expectedBoulderIds": ["<id>", …], "newHoldBoulderIds": ["<id>", …] (optional, `UseNewHold` only), "targetHoldId": "<id>" (`Reassign`, optional with `DifferentHold`), "spot": {"panelId", "x", "y", "r"} (`Moved`)}` |
 | POST | `…/look-over/findings/{findingId}/undo` | — |
 | POST | `…/look-over/finish` | `{"leaveOpen": false}` |
 
@@ -363,7 +363,5 @@ What the preflight entries mean for this run:
 
 ## Still in the browser
 
-* Looking over the wall after an update: "It is this hold" and "It is here" (the other answers, undo and finish have routes).
 * The full step-by-step review of a panel update (moved holds, removals, overlap links below the threshold, touch-up).
-* Generating or editing a marker plan and printing its PDF (the API stores a plan made in the planner).
-* Wall segments' marker bindings and importing a `wall-geometry.json` by hand.
+* Marker plans and wall segments' marker bindings (only for walls that still have markers; the web no longer offers to start them) and importing a `wall-geometry.json` by hand.

@@ -119,7 +119,7 @@ HOLD_APP_LOCK=1 scenario overlapping-run-quiet busy 0 200 3 "calls=[] deferrals=
 HOLD_APP_LOCK=1 scenario overlapping-idle-quiet idle 0 200 none "calls=[] deferrals=none"
 
 # The compute pass (after an app run with nothing to deploy): a running service is pulled and checked, a stopped one
-# is left alone. Since O7 splat-cpu is off by default (own profile, docs/runbooks/o7-splat-on-runners.md), so the
+# is left alone. splat-cpu is off by default (own profile, docs/runbooks/splat-prep-on-runners.md), so the
 # pass must not touch it, let alone start it; while it runs again (rollback) it is updated as before.
 compute_scenario() {
   local name=$1 splat_cid=$2 expect=$3

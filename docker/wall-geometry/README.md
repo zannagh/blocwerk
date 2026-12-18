@@ -337,8 +337,8 @@ shared package's), or in a venv `pip install -r requirements-dev.txt && python -
 
 ## Production (manual step)
 
-The IONOS box runs a **standalone copy** of `docker/docker-compose.yml`, so CI publishing the image
-does not deploy it. On the box, in the compose directory:
+A server may run a **standalone copy** of `docker/docker-compose.yml`, so CI publishing the image
+does not deploy it. On the server, in the compose directory:
 
 1. Add the `wall-geometry` service block from `docker/docker-compose.yml` to the standalone file, and
    the two `GEOMETRYSERVICE__*` lines (`GEOMETRYSERVICE__URL`, `GEOMETRYSERVICE__APIKEY`) to the

@@ -8,7 +8,7 @@ new image is published to GHCR. It verifies GitHub's HMAC signature, then runs
 
 ```
 GitHub release/package published
-  └─ POST  https://blocwerk.zannagh.me/ci/released   (X-Hub-Signature-256, JSON body)
+  └─ POST  https://blocwerk.example/ci/released   (X-Hub-Signature-256, JSON body)
        └─ Caddy routes /ci/released → <host>:9000
             └─ deploy-hook container (this service, serving /ci/{id} via -urlprefix ci)
                  ├─ verify HMAC against $WEBHOOK_SECRET   → reject if it doesn't match
@@ -27,12 +27,12 @@ path is **`/ci/released`** — matching the configured GitHub Payload URL.
    in a Linux container), so create a token with `read:packages` (github.com/settings/tokens) and
    set `GHCR_TOKEN=` in `.env`. *(Or make the package public and leave it empty.)*
 3. **Host path.** Set `COMPOSE_DIR` in `.env` to the absolute host path of the stack
-   (here: `/Volumes/RaidSSD/Services/blocwerk`).
-4. **Route the path.** Caddy blanket-forwards `blocwerk.zannagh.me` to the app (`:5050`), so add a
+   (here: `/path/to/blocwerk`).
+4. **Route the path.** Caddy blanket-forwards `blocwerk.example` to the app (`:5050`), so add a
    rule that sends the webhook path to this receiver (`:9000`) instead:
 
    ```caddy
-   blocwerk.zannagh.me {
+   blocwerk.example {
        handle /ci/released {
            reverse_proxy <host>:9000
        }
@@ -41,7 +41,7 @@ path is **`/ci/released`** — matching the configured GitHub Payload URL.
        }
    }
    ```
-   Then `caddy reload`. The GitHub Payload URL stays `https://blocwerk.zannagh.me/ci/released`
+   Then `caddy reload`. The GitHub Payload URL stays `https://blocwerk.example/ci/released`
    (content type `application/json`).
 
 Then: `docker compose up -d --build deploy-hook`

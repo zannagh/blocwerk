@@ -102,7 +102,7 @@ files). COLMAP would otherwise read the GPS into its database as pose priors. On
 logs stay in the job directory until the TTL; nothing is forwarded anywhere.
 
 **Auxiliary video frames (`vf_*`).** The app sends up to 120 frames of an optional walk-along video
-next to the marker photos, so the splat also covers the side and below views. They are ingested like
+next to the wall photos, so the splat also covers the side and below views. They are ingested like
 photos but share ONE COLMAP camera (`video_<orient>_<w>x<h>`, no prior: COLMAP estimates it from the
 many views). The registration minimum (50 %) counts the photos only; a frame that does not register is
 dropped silently (it is not in the model, so undistort and Brush never see it) and the count is
@@ -158,7 +158,7 @@ largest feature counts (6.2 / 7.5 / 10.0 GB at 1 / 2 / 4 threads here). Tiers, b
 with as many threads as fit** (≤ `COLMAP_THREADS`), guided with 1 thread, then **unguided +
 triangulate** (ratio 0.9, no cross-check, then `point_triangulator` on the mapper's model with
 `Mapper.tri_ignore_two_view_tracks 0`). A 16 GB Mac with 12 GB free gets guided at 3 threads (est.
-8.7 GB); with 4 GB free (the budget this very run got while another agent ran tests) it gets
+8.7 GB); with 4 GB free it gets
 unguided + triangulate. `stats.matchingTier` says which ran.
 
 **Retry instead of failing.** When the memory guard kills a step, the step runs again one tier down:
@@ -810,7 +810,7 @@ bundle or training. Kind `splat` refuses anchor photos (`422`).
 
 ## Capture recipe (from the feasibility study)
 
-- **In the app**: add the walk (30–90 s, MP4/MOV) as the capture's optional video next to the marker
+- **In the app**: add the walk (30–90 s, MP4/MOV) as the capture's optional video next to the wall
   photos; the server sends up to 120 sharp frames as `vf_*` (above). Via `submit.py`, extract frames
   yourself and name them `vf_0001.jpg`, … .
 - **Video walk-along, not a few stills**: walk the wall's length slowly with the phone's **1× camera**
@@ -821,8 +821,8 @@ bundle or training. Kind `splat` refuses anchor photos (`422`).
   and the wall's ends get oblique views; that ties the geometry together.
 - **Pass under volumes and overhangs**: look up into roofs and under big volumes, otherwise they are
   holes/blobs in the splat.
-- **Keep ArUco markers in some frames** so the job can be aligned to the solved wall geometry (the
-  geometry photos themselves can be part of the upload: their names must match the solver's cameras).
+- **Walls that still have ArUco markers**: keep them in some frames so the job can be aligned to the solved wall geometry (the
+  geometry photos themselves can be part of the upload: their names must match the solver's cameras). New captures are markerless.
 - Every spot of the wall should be in 3+ photos from different positions; avoid motion blur (good
   light, slow walk), don't change zoom mid-capture, keep people out of the frame.
 - The study's 14 marker stills registered 14/14 and trained fine; more overlap only helps.

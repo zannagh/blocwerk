@@ -11,7 +11,7 @@
 #  5. prod publishes any port beyond 127.0.0.1, except the ones in EDGE_PUBLISHED (the reverse proxy in front is
 #     the only way in),
 #  6. the services prod.env.example's COMPOSE_PROFILES starts differ from DEFAULT_SERVICES (splat-cpu must stay
-#     off by default since 3D prep runs on runners, O7: a plain `docker compose up -d` must not bring it back),
+#     off by default since 3D prep runs on runners: a plain `docker compose up -d` must not bring it back),
 # unless the difference is listed as intentional below.
 # COMPOSE overrides the compose command (e.g. a standalone `docker-compose` binary).
 set -euo pipefail
@@ -86,7 +86,7 @@ blocwerk:5050:172.20.0.1
 "
 
 # What `docker compose up -d` starts on the box with prod.env.example's COMPOSE_PROFILES, sorted. splat-cpu is
-# missing on purpose (profile `splat-cpu`, only for the O7 rollback: docs/runbooks/o7-splat-on-runners.md).
+# missing on purpose (profile `splat-cpu`, only for the rollback to splat-cpu: docs/runbooks/splat-prep-on-runners.md).
 DEFAULT_SERVICES="blocwerk otel-dashboard postgres recognition wall-geometry"
 
 tmp=$(mktemp -d)

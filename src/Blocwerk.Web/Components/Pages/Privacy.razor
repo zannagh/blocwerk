@@ -6,7 +6,7 @@
 <div class="legal-page">
     <h1>Privacy Policy</h1>
 
-    <p>Last updated: 6 December 2026</p>
+    <p>Last updated: 18 December 2026</p>
 
     <p>
         This policy describes what Blocwerk stores about you, why, and what you can do about it. It
@@ -30,9 +30,9 @@
     <p>
         Blocwerk is self-hosted. Your data is stored in a PostgreSQL database and in file storage on
         servers in Germany operated by @(Hosts), depending on availability; both act as processors
-        under a data processing agreement. Your data does not leave Germany or the EU. Wall photos, panel photos and beta
-        video clips are held as files on that server's disk (older wall photos and clips may still
-        sit inside the database itself); avatars are stored in the database.
+        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider in Germany: short-lived codes for sign-up, password reset and e-mail verification, and messages to the operator about a content report or a block. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
+        and so are the earlier wall photos kept after a reset, the original panel photos from before cropping, photos staged for a wall, hold product pictures and the poster thumbnails of beta clips (older clips may still sit in the database too);
+        gallery images and beta video clips are held as files on that server's disk, and so are scan uploads, captures, training photos and 3D files, under the instance's storage path.
     </p>
 
     <h2>Your account and how you sign in</h2>
@@ -111,7 +111,7 @@
         link that lets someone without an account view that wall and its activity.
     </p>
 
-    <h2 id="apple-health">Apple Health (iPhone app)</h2>
+    <h2 id="apple-health">Apple Health (iPhone and iPad app)</h2>
     <p>
         Off unless you switch it on. The app then reads climbing workouts from Apple Health, also those other
         apps saved there, with their time and their effort score, and matches them to your activities on your
@@ -207,15 +207,29 @@
         and a throttled "last used" timestamp. Revoke a key you no longer need.
     </p>
     <p>
-        Linking the iPhone app to your account uses a short-lived link code and then refresh tokens; like API
+        Linking the iPhone and iPad app to your account uses a short-lived link code and then a device key; like API
         keys, these are stored only as hashes.
+    </p>
+
+    <h2>Reports and blocking</h2>
+    <p>
+        If you report a comment, beta video, gallery photo, boulder or person, we store who reported, what
+        and why (a reason and an optional note of up to 500 characters) and a copy of the reported text, so the
+        report reads the same after an edit. The wall's admins and the operator of this server see the report;
+        wall admins never see who reported, the operator does, to notice misuse. If you block someone, we store
+        that block so their comments, videos and activity are hidden for you; the blocked person is not told,
+        and the operator is notified of the block. Deleting your account removes the blocks you made and the
+        blocks of you; reports stay as the wall's moderation history, with your notes and the copied text about
+        you blanked.
     </p>
 
     <h2>Push notifications</h2>
     <p>
         If you allow notifications in a browser or the app, we store what is needed to deliver them to that
         device: the push endpoint and its encryption keys from your browser's push service, and the browser's
-        user agent so you can tell your devices apart. Turning notifications off on that device deletes them.
+        user agent so you can tell your devices apart. For the iPhone and iPad app we store the device token Apple
+        issues for it and the server it belongs to. Turning notifications off on that device deletes them, and so does
+        deleting the key of that device or your account.
     </p>
 
     <h2>Importing from TopLogger</h2>
@@ -235,6 +249,11 @@
         the operator: @BlocwerkContact.Email via ionos. Your address and the message are processed by that
         provider in the course of delivery.
     </p>
+    <p>
+        When someone reports content (see below), an e-mail goes to the operator's address above with the
+        wall, the reported item, the reason, the reporter's note and a copy of the reported content, and the
+        reporter's name and account id.
+    </p>
 
     <h2>Cookies and local storage</h2>
     <p>
@@ -242,21 +261,28 @@
         cookies it does set are:
     </p>
     <ul>
-        <li><strong>Authentication cookie</strong> &mdash; keeps you signed in; expires after 8 hours of inactivity</li>
-        <li><strong>Antiforgery cookie</strong> &mdash; protects form submissions against cross-site request forgery</li>
-        <li><strong><code>cookie_consent</code></strong> &mdash; remembers that you acknowledged this notice</li>
-        <li><strong><code>bw_totp_pending</code></strong> &mdash; short-lived, carries a pending two-factor challenge between steps</li>
-        <li><strong><code>bw_link_intent</code></strong> &mdash; short-lived, carries an account-linking request through the OAuth round trip</li>
+        <li><strong>Authentication cookie</strong> &mdash; keeps you signed in; ends when you close the browser and expires after 8 hours of inactivity, or lasts up to a year if you choose to stay signed in</li>
+        <li><strong>Antiforgery cookie</strong> &mdash; protects form submissions against cross-site request forgery; lasts until you close the browser</li>
+        <li><strong><code>.AspNetCore.Mvc.CookieTempDataProvider</code></strong> &mdash; holds the address you were going to while you sign in; lasts until you close the browser</li>
+        <li><strong><code>cookie_consent</code></strong> &mdash; remembers that you acknowledged this notice; 1 year</li>
+        <li><strong><code>bw_totp_pending</code></strong> &mdash; carries a pending two-factor challenge between steps; 5 minutes</li>
+        <li><strong><code>bw_link_intent_*</code></strong> &mdash; carries an account-linking request through the OAuth round trip; 10 minutes</li>
+        <li><strong><code>bw_reauth_intent</code></strong> &mdash; carries a request to confirm your identity again before a sensitive change; 10 minutes</li>
+        <li><strong><code>bw_oauth_*</code></strong> (<code>__Host-bw_oauth_*</code> over https) &mdash; one per sign-in attempt, ties the provider's answer to the browser that started it; 10 minutes</li>
+        <li><strong><code>bw_apple_confirm</code></strong> (<code>__Host-bw_apple_confirm</code> over https) &mdash; holds a pending Sign in with Apple confirmation; 15 minutes</li>
         <li>
             <strong><code>bw_login_method</code>, <code>bw_method_counts</code>,
-            <code>bw_method_optout</code>, <code>blocwerk-returning</code></strong> &mdash; remember
-            which sign-in method you use so the login page can offer it first. You can opt out of
-            this on the sign-in page.
+            <code>blocwerk-returning</code></strong> &mdash; remember which sign-in method you use so the login
+            page can offer it first, and that this device has signed in before; 1 year. <strong><code>bw_method_optout</code></strong>
+            records your choice not to be remembered, for 10 minutes. You can opt out of this on the sign-in page.
         </li>
-        <li><strong><code>blocwerk-kiosk</code></strong> &mdash; marks a device as a registered kiosk tablet (see above)</li>
-        <li><strong><code>blocwerk-last-page</code>, <code>blocwerk-zoom-lens-mag</code>, <code>blocwerk-toolbar-placement</code>, <code>blocwerk-wall-view</code></strong> &mdash; interface preferences the server reads on first paint</li>
-        <li><strong><code>blocwerk-boulder-filters</code></strong> &mdash; the boulder list's filters and sort for the walls you last filtered, so they are still set when you come back (your searches are not stored)</li>
-        <li><strong><code>blocwerk-cache-3d</code></strong> &mdash; whether this device keeps 3D data offline (Profile &rarr; Account &rarr; Offline storage)</li>
+        <li><strong><code>bw-signout</code></strong> &mdash; remembers that this device was signed out by the server (for example after a revoked session), so it does not keep retrying; 7 days</li>
+        <li><strong><code>blocwerk-kiosk</code></strong> &mdash; marks a device as a registered kiosk tablet (see above); 5 years</li>
+        <li><strong><code>blocwerk-visit</code>, <code>blocwerk-view3d</code></strong> &mdash; hold the access a share link gave this browser to one wall or its 3D view; they end when that link's grant ends</li>
+        <li><strong><code>blocwerk-last-page</code>, <code>blocwerk-zoom-lens-mag</code>, <code>blocwerk-toolbar-placement</code>, <code>blocwerk-wall-view</code></strong> &mdash; interface preferences the server reads on first paint; 1 year</li>
+        <li><strong><code>blocwerk-boulder-filters</code></strong> &mdash; the boulder list's filters and sort for the walls you last filtered, so they are still set when you come back (your searches are not stored); 1 year, removed when you sign out</li>
+        <li><strong><code>blocwerk-cache-3d</code></strong> &mdash; whether this device keeps 3D data offline (Profile &rarr; Account &rarr; Offline storage); 1 year</li>
+        <li><strong><code>bw-storage-probe-marker</code></strong> &mdash; only set by the storage diagnostics page, to test whether the browser keeps cookies; 400 days</li>
     </ul>
     <p>
         Your browser additionally keeps, on your device only and never sent to us: theme and layout
@@ -286,9 +312,9 @@
         </li>
         <li><strong>Logs</strong>: 30 days, not backed up. <strong>Metrics</strong>: 90 days, aggregate only.</li>
         <li>
-            <strong>Backups</strong>: the database and uploaded files are in encrypted backups kept for up to
-            about six months, on a rolling basis. Data you or we delete disappears from the backups within that
-            window.
+            <strong>Backups</strong>: stored in Frankfurt. File backups are encrypted before they leave the server and kept for up to
+            6 months; database backups are kept for 7 days. Data you or we delete disappears from the database backups within 7 days and from the file
+            backups within up to 6 months.
         </li>
     </ul>
 
@@ -301,7 +327,7 @@
     <p><strong>Deleting your account permanently erases:</strong></p>
     <ul>
         <li>Your name, chosen display name, e-mail address and avatar image</li>
-        <li>Your password, your two-factor secret and every linked GitHub / Google / Microsoft login</li>
+        <li>Your password, your two-factor secret and every linked GitHub / Google / Microsoft / Apple login</li>
         <li>
             Your sign-in tokens and your account's pending verification codes, and your personal
             API keys. Any session still open elsewhere &mdash; another browser, another device
@@ -375,11 +401,12 @@
     <ul>
         <li><strong>GitHub, Google, Microsoft, Apple</strong> &mdash; whichever sign-in you use</li>
         <li><strong>Your browser's push service</strong> &mdash; only if you allow notifications; it carries them, encrypted, to your device</li>
+        <li><strong>Apple Push Notification service</strong> &mdash; only if you allow notifications in the iPhone and iPad app; it carries them to your device</li>
         <li><strong>IONOS SE</strong>, Elgendorfer Str. 57, 56410 Montabaur, Germany &mdash; delivery of verification and reset e-mails</li>
         <li><strong>TopLogger</strong> &mdash; only if you connect it</li>
         <li>
             <strong>Hosting</strong> &mdash; Blocwerk runs on servers in Germany operated by @(Hosts), depending on
-            availability; both act as processors under a data processing agreement. Your data does not leave Germany or the EU.
+            availability; both act as processors under a data processing agreement.
         </li>
     </ul>
     <p>

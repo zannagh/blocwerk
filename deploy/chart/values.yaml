@@ -26,7 +26,7 @@ secrets:
   # Key POSTGRES_PASSWORD: the database password, for Postgres, the web app and the stats-reset CronJob.
   postgres: blocwerk-postgres
   # Optional. Key appsettings.json, mounted read-only at /app/appsettings.json (OAuth clients, JwtKey, admins).
-  # A section present in that file wins over the environment for that section (docs: env-var precedence).
+  # A key present in that file wins over the environment for that key (docs: env-var precedence).
   appsettings: ""
   # Keys COMPUTE_API_KEY (wall-geometry) and SPLAT_API_KEY (splat-cpu): bearer keys between the app and workers.
   compute: blocwerk-compute
@@ -68,7 +68,10 @@ web:
     OTEL_SERVICE_NAME: Blocwerk
     SMTP__PORT: ""
     SMTP__SECURITY: ""
-    # always = photo-real training goes to a 3D runner; off = /api/runners/* is not mapped.
+    # 3D runners (photo-real training, scan processing): auto (the application's default) uses them when one is online,
+    # always requires one, off closes the runner routes: a scan can then be received but not processed. Needed for
+    # scans, together with a runner key (the wall's 3D runners, or RUNNERS__DEPLOYMENT__ENABLED / __KEY).
+    # SCAN__CREATEENABLED=true lets a wall start from a scan; RUNNERS__WAKE__* is set under runners.wake.
     RUNNERS__MODE: "off"
     # Retention of old 3D files: "" or true = log only, false = delete.
     CAPTURE__RETENTIONDRYRUN: ""
@@ -176,11 +179,11 @@ postgres:
     schedule: "30 4 */2 * *"
     timeZone: Europe/Berlin
 
-# Where splat-prepare (COLMAP, training bundle) and splat-finish (alignment, crop, export) run (O7).
+# Where splat-prepare (COLMAP, training bundle) and splat-finish (alignment, crop, export) run.
 #   true:  on 3D runners as jobs (SPLATSERVICE__ONRUNNERS=true). Needs web.env RUNNERS__MODE other than "off" and a
 #          runner advertising splat-prepare + splat-finish; splatCpu below is not needed and stays off.
 #   false: (the app's default) on the splat-cpu worker, so splatCpu.enabled must be true for photo-real 3D at all.
-# The rollback from runners is this flag plus splatCpu.enabled: true (blocwerk docs/runbooks/o7-splat-on-runners.md).
+# The rollback from runners is this flag plus splatCpu.enabled: true (blocwerk docs/runbooks/splat-prep-on-runners.md).
 splat:
   onRunners: false
 
@@ -203,8 +206,8 @@ runners:
     kinds: ["process-scan"] # job kinds that wake the machine
     allowHttp: false        # accept a plain http URL (a trusted network only)
 
-# Wall geometry (marker observations -> 3D wall geometry, photos -> facet textures). In-memory job queue: one replica.
-# Sized for the O7 budget (compose: mem_limit 1536m): a job above JOB_MAX_MEMORY_MB is stopped with
+# Wall geometry (photos -> 3D wall geometry and facet textures; marker observations only for walls that still have markers). In-memory job queue: one replica.
+# Sized for a 1.5 GiB budget (compose: mem_limit 1536m): a job above JOB_MAX_MEMORY_MB is stopped with
 # failureKind "resource", which the app hands to a 3D runner (textures) or retries later (solve).
 geometry:
   enabled: true
@@ -232,7 +235,7 @@ geometry:
       memory: 128Mi
     limits:
       cpu: "2"
-      memory: 1536Mi        # compose mem_limit (O7); raise JOB_MAX_MEMORY_MB with it
+      memory: 1536Mi        # compose mem_limit; raise JOB_MAX_MEMORY_MB with it
 
 # Recognition worker (hold detection, outlines, markers, presence, panel and texture matching): pulls recognition jobs
 # from the web app over the runner API, one at a time, so the app's memory stays free of ONNX/OpenCV peaks. Needs

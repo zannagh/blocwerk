@@ -77,7 +77,7 @@ Setup with the repo's compose file:
 3. `docker compose ps` should show `wall-geometry` as healthy.
 
 **Production with a standalone compose copy (manual step).** If your server runs its own copy of the
-compose file rather than the repo's (the IONOS box does), CI publishing the image doesn't deploy it.
+compose file rather than the repo's (a hand-installed server may), CI publishing the image doesn't deploy it.
 On the box:
 
 1. Add the `wall-geometry` service block from `docker/docker-compose.yml` to the standalone file,
@@ -576,7 +576,7 @@ Open **Capture history**; the error is shown with the capture. A capture is trie
 - A compute service is unreachable. See [When a service is down](#when-a-service-is-down).
 - The photos don't overlap enough, e.g. *"sfm-mapping: only 3/14 images registered … shoot more overlap"*.
 - *"this photo couldn't be read"* at upload: re-export the photo as JPEG.
-- On a wall with markers: no photo shows them, or *"None of the declared segments appears in the photos"*.
+- On a wall that still has markers (new captures are markerless): no photo shows them, or *"None of the declared segments appears in the photos"*.
 
 A model that was computed but **not activated** is kept, and the message says why. Hold positions stay as they are.
 

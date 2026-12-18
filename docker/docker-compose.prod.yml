@@ -1,5 +1,5 @@
 # Blocwerk on the production host (blocwerk.app). THIS file is what production runs: the box keeps a copy
-# of it as /home/patrickweindl/blocwerk/docker-compose.yml (with its .env next to it; template:
+# of it as /path/to/blocwerk/docker-compose.yml (with its .env next to it; template:
 # prod.env.example). Edit it HERE and copy it over (docker/prod/README.md); CI checks it against
 # docker-compose.yml (docker/prod/check-prod-compose.sh). Differences from docker-compose.yml:
 #  * nothing is published to the public interface — Caddy (on the shared `edge` network)
@@ -9,7 +9,7 @@
 #  * no deploy-hook: an inbound webhook is an attack surface on a public host. A cron job polls
 #    GHCR for new images instead (docker/prod/autodeploy.sh).
 #  * no GPU services: this box has no GPU; training runs on the owner's 3D runner. splat-cpu (the CPU half of
-#    the splat worker) sits behind its own off-by-default profile once 3D prep runs on runners (O7).
+#    the splat worker) sits behind its own off-by-default profile once 3D preparation runs on runners.
 #  * bounded container logs (the diagnostics retention, docker/prod/README.md "Diagnostics"): every service
 #    rotates its json-file log by size, so roughly two days of normal volume stay and nothing grows forever.
 #  * Postgres preloads pg_stat_statements (per-statement timings, read at /administration/db-stats).
@@ -119,7 +119,7 @@ services:
       SPLATSERVICE__APIKEY: ${SPLAT_API_KEY:-}
       # true = splat-prepare / splat-finish run on 3D runners as jobs (needs RUNNERS__MODE other than off and a runner
       # advertising splat-prepare + splat-finish); splat-cpu is then not needed. false (default) = splat-cpu as before.
-      # Flip it only with the runbook (docs/runbooks/o7-splat-on-runners.md).
+      # Flip it only with the runbook (docs/runbooks/splat-prep-on-runners.md).
       SPLATSERVICE__ONRUNNERS: ${SPLATSERVICE_ONRUNNERS:-false}
       # always = every photo-real training goes to a 3D runner (never trains on this box);
       # off = the runner API (/api/runners/*) is not mapped.
@@ -242,14 +242,14 @@ services:
       MAX_PHOTOS: ${GEOMETRY_MAX_PHOTOS:-}
       TEXTURES_TIMEOUT_S: ${TEXTURES_TIMEOUT_S:-}
       TEXTURES_MAX_MEGAPIXELS: ${TEXTURES_MAX_MEGAPIXELS:-}
-      # Sized to the 1536m limit below (tools/o7-measure/README.md, The Attic, 719 photos): a 600 MB blend
+      # Sized to the 1536m limit below (tools/o7-measure/README.md, measured on a 719-photo capture): a 600 MB blend
       # budget keeps every quality under ~1.1 GiB; the guard stops a job above 1280 MB as a "resource" failure,
       # which the app defers to a 3D runner (textures) or the next attempt (solve) instead of failing it.
       TEXTURES_BLEND_MAX_BYTES: ${TEXTURES_BLEND_MAX_BYTES:-600000000}
       JOB_MAX_MEMORY_MB: ${GEOMETRY_JOB_MAX_MEMORY_MB:-1280}
       SFM_MAX_SPARSE_MB: ${SFM_MAX_SPARSE_MB:-}
       SFM_TIMEOUT_S: ${SFM_TIMEOUT_S:-}
-    # Shared host: capped at 1.5 GiB (O7). Measured peaks: solve-sfm 0.5 GiB, textures 0.55-1.1 GiB with the
+    # Shared host: capped at 1.5 GiB. Measured peaks: solve-sfm 0.5 GiB, textures 0.55-1.1 GiB with the
     # 600 MB blend budget above; what does not fit is stopped by JOB_MAX_MEMORY_MB before the kernel's OOM killer.
     cpus: 2
     mem_limit: 1536m
@@ -260,10 +260,10 @@ services:
   # The splat worker's CPU half: splat-prepare (COLMAP, training bundle) and splat-finish (alignment,
   # crop, clean-up, export). No GPU, no trainer: SPLAT_WORKER_MODE=cpu refuses the all-in-one `splat`
   # kind, so nothing ever trains on this box.
-  # OFF BY DEFAULT (O7): with SPLATSERVICE_ONRUNNERS=true the app sends prepare and finish to the 3D
+  # OFF BY DEFAULT: with SPLATSERVICE_ONRUNNERS=true the app sends prepare and finish to the 3D
   # runners as jobs, and this container is not needed. Its own profile `splat-cpu`, which
   # COMPOSE_PROFILES does not list, keeps a plain `docker compose up -d` from starting it again.
-  # Only for the rollback (docs/runbooks/o7-splat-on-runners.md): flag off, then
+  # Only for the rollback (docs/runbooks/splat-prep-on-runners.md): flag off, then
   # `docker compose --profile splat-cpu up -d splat-cpu` (SPLATSERVICE_URL=http://splat-cpu:8100).
   # Internal only (polled by the app). While it runs, autodeploy updates it like wall-geometry; a
   # stopped one is left alone.
