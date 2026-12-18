@@ -75,8 +75,19 @@ public sealed class AnonymousCircuitCaps(int perAddress = AnonymousCircuitCaps.P
     /// <param name="connectionId">The connection.</param>
     /// <param name="address">Its client address.</param>
     /// <returns>False when a cap is reached: the connection is refused.</returns>
-    public bool TryEnter(string connectionId, IPAddress? address)
+    public bool TryEnter(string connectionId, IPAddress? address) => TryEnter(connectionId, address, out _);
+
+    /// <summary>
+    /// As <see cref="TryEnter(string, IPAddress?)"/>, and tells whether this call took the place: false for a connection
+    /// that was counted already, whose place a refusal later in the same call must not give back.
+    /// </summary>
+    /// <param name="connectionId">The connection.</param>
+    /// <param name="address">Its client address.</param>
+    /// <param name="newlyEntered">True when this call counted the connection in.</param>
+    /// <returns>False when a cap is reached: the connection is refused.</returns>
+    public bool TryEnter(string connectionId, IPAddress? address, out bool newlyEntered)
     {
+        newlyEntered = false;
         var partition = FeedAddress.PartitionOf(address);
         lock (gate)
         {
@@ -94,6 +105,7 @@ public sealed class AnonymousCircuitCaps(int perAddress = AnonymousCircuitCaps.P
             byAddress[partition] = held + 1;
             byConnection[connectionId] = partition;
             open++;
+            newlyEntered = true;
             return true;
         }
     }

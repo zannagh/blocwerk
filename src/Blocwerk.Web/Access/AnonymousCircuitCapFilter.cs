@@ -40,15 +40,18 @@ public sealed class AnonymousCircuitCapFilter(AnonymousCircuitCaps caps, PublicW
 
         var address = http.Connection.RemoteIpAddress;
         var held = method == StartCircuit && IsSharePage(invocationContext.HubMethodArguments);
-        // The live caps first: a share start they refuse spends none of the address's starts.
-        if (held && !caps.TryEnter(connection.ConnectionId, address))
+
+        // The live caps first: a share start they refuse spends none of the address's starts. A place is given back
+        // only by the call that took it: a second start on a connection already counted keeps its live circuit counted.
+        var took = false;
+        if (held && !caps.TryEnter(connection.ConnectionId, address, out took))
         {
             throw Refused();
         }
 
         if (!caps.TryStart(address))
         {
-            if (held)
+            if (took)
             {
                 caps.Leave(connection.ConnectionId);
             }
@@ -60,7 +63,7 @@ public sealed class AnonymousCircuitCapFilter(AnonymousCircuitCaps caps, PublicW
         {
             return await next(invocationContext);
         }
-        catch when (held)
+        catch when (took)
         {
             caps.Leave(connection.ConnectionId);
             throw;

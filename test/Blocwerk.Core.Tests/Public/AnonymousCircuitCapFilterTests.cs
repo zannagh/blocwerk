@@ -106,6 +106,27 @@ public sealed class AnonymousCircuitCapFilterTests
     }
 
     [Fact]
+    public async Task ASecondStartOnACountedConnection_RefusedOrFailed_LeavesItCounted()
+    {
+        var caps = new AnonymousCircuitCaps(perAddress: 5, total: 10);
+        var filter = new AnonymousCircuitCapFilter(caps, PublicWallsSwitch.On);
+        await filter.InvokeMethodAsync(Invocation("same", SharePage), Started);
+
+        // A second start on the same connection whose circuit fails does not uncount the live one.
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await filter.InvokeMethodAsync(Invocation("same", SharePage), _ => throw new InvalidOperationException("the circuit failed")));
+        Assert.Equal(1, caps.Open);
+
+        // Nor does one the start rate refuses.
+        while (caps.TryStart(System.Net.IPAddress.Parse("203.0.113.9")))
+        {
+        }
+
+        await Assert.ThrowsAsync<HubException>(async () => await filter.InvokeMethodAsync(Invocation("same", SharePage), Started));
+        Assert.Equal(1, caps.Open);
+    }
+
+    [Fact]
     public void ARefusedPageLoad_IsToldWhenTheNextOneComesBack()
     {
         Assert.Equal(120, PublicPageBucket.Burst);
