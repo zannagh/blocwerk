@@ -95,6 +95,18 @@ public partial class CurrentUserService : ICurrentUserService
         InvalidateCache();
     }
 
+    public async Task SetSharesInfoOnPublicWallsAsync(bool shares)
+    {
+        var user = await GetCurrentUserAsync();
+
+        await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
+        dbUser.SharesInfoOnPublicWalls = shares;
+        await dbContext.SaveChangesAsync();
+
+        InvalidateCache();
+    }
+
     public async Task SetPreferFontGradesAsync(bool preferFont)
     {
         var user = await GetCurrentUserAsync();

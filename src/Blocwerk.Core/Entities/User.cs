@@ -137,6 +137,14 @@ public class User : IEquatable<User>
     public bool PreferFontGrades { get; set; } = true;
 
     /// <summary>
+    /// The account's own switch "allow sharing my info on public walls", off until the person turns it on. On, a visitor
+    /// of a public wall may see the name, picture, videos and leaderboard place; off, the person stays unnamed there.
+    /// Read through <see cref="Blocwerk.Core.Public.PublicSharingConsent"/>, never on its own: a hidden or erased account
+    /// is never shared, whatever this says.
+    /// </summary>
+    public bool SharesInfoOnPublicWalls { get; set; }
+
+    /// <summary>
     /// The notification types this user has opted OUT of, stored as a <see cref="NotificationType"/>
     /// bitmask. <see cref="NotificationType.None"/> (0, the default) means every type is on, so any
     /// type added later is on-by-default for existing users. A set bit means that type is disabled.

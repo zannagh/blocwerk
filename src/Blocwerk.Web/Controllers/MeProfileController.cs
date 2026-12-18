@@ -117,6 +117,11 @@ public sealed class MeProfileController : ControllerBase
             await currentUser.SetPreferFontGradesAsync(preferFont);
         }
 
+        if (patch.SharesInfoOnPublicWalls is { } shares)
+        {
+            await currentUser.SetSharesInfoOnPublicWallsAsync(shares);
+        }
+
         foreach (var (type, enabled) in patch.Notifications)
         {
             await currentUser.SetNotificationDisabledAsync(type, disabled: !enabled);

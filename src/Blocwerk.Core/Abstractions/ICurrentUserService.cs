@@ -43,6 +43,14 @@ public interface ICurrentUserService
     Task SetPreferFontGradesAsync(bool preferFont);
 
     /// <summary>
+    /// Turns the current user's "allow sharing my info on public walls" on or off
+    /// (<see cref="Entities.User.SharesInfoOnPublicWalls"/>). Invalidates the cached user.
+    /// </summary>
+    /// <param name="shares">True to allow it.</param>
+    /// <returns>A task that completes when the setting is saved.</returns>
+    Task SetSharesInfoOnPublicWallsAsync(bool shares);
+
+    /// <summary>
     /// Enables or disables a single notification type for the current user. The stored value is an
     /// opt-OUT bitmask (<see cref="Entities.User.DisabledNotifications"/>): <paramref name="disabled"/>
     /// true sets the type's bit (opts out), false clears it (opts back in). Invalidates the cached user.
