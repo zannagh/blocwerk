@@ -45,7 +45,7 @@ internal static class ContentReportTargets
                 .Where(r => r.Id == id && r.Status == AccessRequestStatus.Pending && db.Walls.Any(w => w.Id == r.WallId))
                 .Select(r => new ContentReportTarget(r.WallId, r.UserId, r.Note))
                 .FirstOrDefaultAsync(ct),
-            ReportTargetKind.Person =>FindPersonAsync(db, id, request.WallId, ct),
+            ReportTargetKind.Person => FindPersonAsync(db, id, request.WallId, ct),
             _ => Task.FromResult<ContentReportTarget?>(null),
         };
     }

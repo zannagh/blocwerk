@@ -71,6 +71,7 @@ public sealed partial class ContentReportService
         if (outcome == ReportStatus.Removed)
         {
             await RemoveContentAsync(report, user.Id, ct);
+            await DeclineReportedRequestAsync(db, report, user.Id, ct);
             closing.AddRange(await db.ContentReports
                 .Where(r => r.Id != report.Id && r.TargetKind == report.TargetKind && r.TargetId == report.TargetId && r.Status == ReportStatus.Open)
                 .ToListAsync(ct));
@@ -87,6 +88,24 @@ public sealed partial class ContentReportService
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Report {ReportId} {Outcome} by {UserId} ({Count} closed)", report.Id, outcome, user.Id, closing.Count);
         return (await ViewsAsync(db, [report], withReporter: wallId is null, ct))[0];
+    }
+
+    // "Remove" on a reported request to join a wall declines it (it stays a decline: the requester reads "not accepted").
+    private static async Task DeclineReportedRequestAsync(BlocwerkDbContext db, ContentReport report, Guid adminId, CancellationToken ct)
+    {
+        if (report.TargetKind != ReportTargetKind.AccessRequest)
+        {
+            return;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        await db.WallAccessRequests
+            .Where(r => r.Id == report.TargetId && r.WallId == report.WallId && r.Status == AccessRequestStatus.Pending)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(r => r.Status, AccessRequestStatus.Declined)
+                    .SetProperty(r => r.DecidedAt, now)
+                    .SetProperty(r => r.DecidedByUserId, adminId),
+                ct);
     }
 
     /// <summary>Deletes a reported comment, clip or photo through its own service; one already gone counts as removed.</summary>
@@ -156,8 +175,8 @@ public sealed partial class ContentReportService
                 walls.GetValueOrDefault(r.WallId) ?? string.Empty,
                 r.TargetKind,
                 r.TargetId,
-                r.TargetUserId,
-                r.TargetUserId is { } t && users.TryGetValue(t, out var target) ? target.Name : null,
+                r.TargetKind == ReportTargetKind.AccessRequest ? null : r.TargetUserId,
+                r.TargetKind != ReportTargetKind.AccessRequest && r.TargetUserId is { } t && users.TryGetValue(t, out var target) ? target.Name : null,
                 r.Reason,
                 r.Note,
                 r.Snapshot,

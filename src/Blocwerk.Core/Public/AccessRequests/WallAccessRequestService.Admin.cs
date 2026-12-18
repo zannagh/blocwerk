@@ -81,7 +81,15 @@ public sealed partial class WallAccessRequestService
         if (member is not null)
         {
             db.ActivityLog.Add(new ActivityLogEntry { WallId = wallId, UserId = requesterId, Type = ActivityType.MemberJoined, Timestamp = now });
-            await db.SaveChangesAsync(ct);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException)
+            {
+                // The person joined by an invite link between the check and the save; nothing was decided.
+                throw new UserFacingException("This person is a member already.");
+            }
         }
 
         await transaction.CommitAsync(ct);
