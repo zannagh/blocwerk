@@ -263,7 +263,7 @@ public sealed class VisitorContentTests
         member.GetCurrentUserAsync().Returns(w.Harness.Owner);
 
         // A visitor check that cannot run: its contexts throw. A member's read must not touch it.
-        var unusable = new PublicVideoAccess(new ThrowingRootDbContextFactory(), new PublicOnlyDbContextFactory(w.Harness.RootContextFactory));
+        var unusable = new PublicVideoAccess(new ThrowingRootDbContextFactory(), new PublicOnlyDbContextFactory(w.Harness.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.On));
         var videos = new BetaVideoService(
             w.Harness.DbContextFactory, member, w.Harness.ActivityLog, w.Harness.BetaStorage, NullLogger<BetaVideoService>.Instance,
             publicAccess: unusable);

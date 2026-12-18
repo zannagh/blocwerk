@@ -39,6 +39,7 @@ public class ApiSurfaceAuthorizationTests
     [
         AssetEndpoints.Route, AssetEndpoints.VariantRoute, DocumentEndpoints.Route, DocumentEndpoints.IndexRoute,
         FeedEndpoints.WallChangesRoute, FeedEndpoints.StreamRoute, ShareWallReadEndpoints.View3DRoute, ShareWallReadEndpoints.LeaderboardRoute,
+        VisitorAvatarEndpoints.Route,
     ];
 
     /// <summary>The offline client's wall routes a linked device key may read (<see cref="BlocwerkPolicies.WallSync"/>).</summary>
@@ -308,7 +309,12 @@ public class ApiSurfaceAuthorizationTests
     {
         var admitting = AllEndpoints()
             .Where(e => e.Metadata.GetMetadata<DeniesApiKeyPrincipals>()?.ExceptDeviceKeys == true
-                        || e.Metadata.GetMetadata<IAuthorizeData>()?.Policy is BlocwerkPolicies.WallSync or BlocwerkPolicies.PublicRead or BlocwerkPolicies.DeviceApiKey)
+                        || e.Metadata.GetMetadata<IAuthorizeData>()?.Policy is BlocwerkPolicies.WallSync or BlocwerkPolicies.DeviceApiKey
+
+                        // PublicRead admits a device key as a policy; a route whose filter refuses every key (the visit's
+                        // avatars) still admits none.
+                        || (e.Metadata.GetMetadata<IAuthorizeData>()?.Policy is BlocwerkPolicies.PublicRead
+                            && e.Metadata.GetMetadata<DeniesApiKeyPrincipals>() is not { ExceptDeviceKeys: false }))
             .Select(e => e.RoutePattern.RawText!)
             .Order(StringComparer.Ordinal)
             .ToList();
@@ -468,6 +474,9 @@ public class ApiSurfaceAuthorizationTests
 
         // The demo wall's 3D view and leaderboard for a share link.
         app.MapShareWallReads();
+
+        // A visitor's avatars of a public wall, by the visit's opaque handle.
+        app.MapVisitorAvatars();
 
         // Their manifest sits under /api/walls too; the partition route under /api/me, outside the prefixes.
         app.MapAssetManifest();

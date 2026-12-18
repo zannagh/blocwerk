@@ -177,7 +177,7 @@ public sealed class PublicSharingSettingTests
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0);
         var agreed = await AddAsync(h, "a@test", u => u.SharesInfoOnPublicWalls = true);
-        await using var publicOnly = new PublicOnlyDbContextFactory(h.RootContextFactory).CreateDbContext();
+        await using var publicOnly = new PublicOnlyDbContextFactory(h.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.On).CreateDbContext();
 
         var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => PublicSharingConsent.SharesAsync(publicOnly, agreed.Id));
         Assert.Contains("ordinary context", refusal.Message, StringComparison.Ordinal);

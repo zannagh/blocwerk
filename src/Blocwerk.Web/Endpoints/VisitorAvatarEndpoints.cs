@@ -32,7 +32,7 @@ public static class VisitorAvatarEndpoints
     public static void MapVisitorAvatars(this WebApplication app)
     {
         app.MapGet(Route, HandleAsync)
-            .RequireAuthorization(BlocwerkPolicies.WallSync)
+            .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipals()
             .RequireAnonymousReadRateLimit();
     }

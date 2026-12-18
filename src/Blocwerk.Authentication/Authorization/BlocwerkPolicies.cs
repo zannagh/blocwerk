@@ -44,7 +44,7 @@ public static class BlocwerkPolicies
     public const string WallSync = "WallSync";
 
     /// <summary>
-    /// Guards the routes a reader of a public wall uses (documents, assets, the wall feed, the share reads): everything
+    /// Guards the routes a reader of a public wall uses (documents, assets, the wall feed, the share reads, a visit's avatars): everything
     /// <see cref="WallSync"/> admits, plus a caller with no credential and no share token while the instance switch for
     /// public walls is on. It only lets the caller ask; the route's grant decides whether the wall is public. With the
     /// switch off it is <see cref="WallSync"/>. Never a plain personal key, nor a wall, kiosk or installation key.

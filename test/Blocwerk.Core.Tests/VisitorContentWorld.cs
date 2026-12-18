@@ -138,7 +138,7 @@ internal sealed class VisitorContentWorld : IDisposable
 
         var services = new ServiceCollection()
             .AddSingleton(Harness.RootContextFactory)
-            .AddSingleton(new PublicOnlyDbContextFactory(Harness.RootContextFactory))
+            .AddSingleton(new PublicOnlyDbContextFactory(Harness.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.On))
             .AddSingleton<IVisitKeys>(visits)
             .AddSingleton(currentUser)
             .AddLogging()
@@ -160,5 +160,5 @@ internal sealed class VisitorContentWorld : IDisposable
 
     private BetaVideoService Videos(ICurrentUserService currentUser) => new(
         Harness.DbContextFactory, currentUser, Harness.ActivityLog, Harness.BetaStorage, NullLogger<BetaVideoService>.Instance,
-        publicAccess: new PublicVideoAccess(Harness.RootContextFactory, new PublicOnlyDbContextFactory(Harness.RootContextFactory)));
+        publicAccess: new PublicVideoAccess(Harness.RootContextFactory, new PublicOnlyDbContextFactory(Harness.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.On)));
 }
