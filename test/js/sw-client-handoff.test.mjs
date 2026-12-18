@@ -221,14 +221,14 @@ test('a navigation that hangs 15 s gets offline.html when the client cannot take
 
 test('with offline.html missing from the cache a failed navigation still gets a page, and the next sw-info adds it back', async () => {
     const worker = workerWith();
-    worker.stored.get('blocwerk-shell-v5').delete(abs('/offline.html'));
-    worker.stored.get('blocwerk-shell-v5').delete('/offline.html');
+    worker.stored.get('blocwerk-shell-v6').delete(abs('/offline.html'));
+    worker.stored.get('blocwerk-shell-v6').delete('/offline.html');
     const served = await navigate(worker, '/walls/W1');
     assert.match(served.headers.get('content-type'), /^text\/html/);
     assert.match(await served.text(), /You're offline/);
 
     await info(worker);
-    assert.ok((worker.caches.added || []).some(entry => entry.startsWith('blocwerk-shell-v5 ') && entry.endsWith('/offline.html')));
+    assert.ok((worker.caches.added || []).some(entry => entry.startsWith('blocwerk-shell-v6 ') && entry.endsWith('/offline.html')));
 });
 
 test('the 15 s give-up neither cuts a hand-back from /v/ short nor touches a sign-in or OAuth callback', async () => {
@@ -272,7 +272,7 @@ test("a page that is no UI keeps the app's 5xx: /health's 503 is never offline.h
 
 test('activation never waits for the shell top-up, so a dead host cannot hold navigations back', async () => {
     const worker = workerWith();
-    worker.stored.get('blocwerk-shell-v5').delete('/offline.html');
+    worker.stored.get('blocwerk-shell-v6').delete('/offline.html');
     worker.caches.addHangs = true;
     let pending;
     worker.listeners.activate({ waitUntil: p => { pending = p; } });
@@ -312,7 +312,7 @@ test("the client's files are cache-first, and a /v/ page's /_content/ and /js/ f
     await dispatchFetch(worker, '/js/sw-guard.g1.js', { referrer: `${ORIGIN}/walls/W1` }).settle();
     assert.equal(worker.fetches.length, before + 1, "a Server page's own asset stays network-first");
     // A /v/ page's shell-cached file (not precached) still answers when the network fails.
-    worker.stored.get('blocwerk-shell-v5').set(abs('/js/theme.t1.js'), response(200, 'theme'));
+    worker.stored.get('blocwerk-shell-v6').set(abs('/js/theme.t1.js'), response(200, 'theme'));
     assert.equal(await (await dispatchFetch(worker, '/js/theme.t1.js', client).settle()).text(), 'theme');
     worker.routes['/v/_framework/missing.wasm'] = () => response(404, 'no');
     assert.equal((await dispatchFetch(worker, '/v/_framework/missing.wasm').settle()).status, 404, 'a miss goes to the network');

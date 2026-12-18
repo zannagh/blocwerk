@@ -28,7 +28,7 @@
  * offline-queue.js / blazor-boot.js, which covers the tab-open case; Background Sync would only add
  * closed-tab flushing and needs its own IndexedDB replay in the SW, so it is deferred.
  */
-const CACHE = 'blocwerk-shell-v5';
+const CACHE = 'blocwerk-shell-v6';
 const PROTO = 1;
 
 // ONE imported script, as before PR 3.9: on Linux WebKit (WPE) every further importScripts made the first install

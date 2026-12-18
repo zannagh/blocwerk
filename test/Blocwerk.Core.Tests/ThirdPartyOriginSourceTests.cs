@@ -15,18 +15,67 @@ public class ThirdPartyOriginSourceTests
 {
     private static readonly string RepoRoot = FindRepoRoot();
 
+    // A tag that makes the browser fetch something by itself when the page loads (a plain <a href> is a link the user follows).
+    private static readonly Regex LoadingTag = new(
+        "<(?:link|script|img|iframe|source|video|audio|embed|object|track|input|form)\\b[^>]*>",
+        RegexOptions.IgnoreCase | RegexOptions.Singleline);
+
+    private static readonly Regex OffSiteAttribute = new(
+        "\\b(?:href|src|srcset|poster|data|action|formaction)\\s*=\\s*(?:\"\\s*|'\\s*)(?:https?:)?//",
+        RegexOptions.IgnoreCase);
+
+    private static readonly Regex OffSiteCssUrl = new(
+        "(?:@import\\s*(?:url\\(\\s*)?|url\\(\\s*)[\"']?\\s*(?:https?:)?//",
+        RegexOptions.IgnoreCase);
+
     [Fact]
     public void AppShell_LoadsNothingFromAnotherOrigin()
     {
         var shell = Read("src/Blocwerk.Web/Components/BlocwerkApp.razor");
 
-        // The only absolute URLs a shell may carry are XML-namespace style identifiers; no link, script or preconnect points off-site.
-        var offSite = Regex.Matches(shell, "(?:href|src)\\s*=\\s*\"(?:https?:)?//", RegexOptions.IgnoreCase);
-        Assert.Empty(offSite);
         Assert.DoesNotContain("preconnect", shell, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("dns-prefetch", shell, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("googleapis", shell, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("gstatic", shell, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("@Assets[\"css/fonts.css\"]", shell, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EveryPageShellAndLayout_LoadsNothingFromAnotherOrigin()
+    {
+        var files = SourceFiles("*.razor").Concat(SourceFiles("*.html")).Concat(SourceFiles("*.cshtml")).ToList();
+        Assert.Contains(files, f => f.EndsWith("offline.html", StringComparison.Ordinal));
+        Assert.Contains(files, f => f.EndsWith("OfflineClientShell.razor", StringComparison.Ordinal));
+        Assert.Contains(files, f => f.EndsWith("MainLayout.razor", StringComparison.Ordinal));
+        Assert.Contains(files, f => f.EndsWith("ClientLayout.razor", StringComparison.Ordinal));
+
+        var offenders = new List<string>();
+        foreach (var file in files)
+        {
+            foreach (Match tag in LoadingTag.Matches(File.ReadAllText(file)))
+            {
+                if (OffSiteAttribute.IsMatch(tag.Value))
+                {
+                    offenders.Add(Path.GetRelativePath(RepoRoot, file) + ": " + tag.Value.Trim());
+                }
+            }
+        }
+
+        Assert.True(offenders.Count == 0, "pages must not load from another origin:\n" + string.Join("\n", offenders));
+    }
+
+    [Fact]
+    public void EveryStylesheetUnderWwwroot_ReferencesNoOtherOrigin()
+    {
+        var sheets = Directory.EnumerateFiles(Path.Combine(RepoRoot, "src"), "*.css", SearchOption.AllDirectories)
+            .Where(f => f.Contains(Path.DirectorySeparatorChar + "wwwroot" + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            .ToList();
+        Assert.Contains(sheets, f => f.EndsWith("fonts.css", StringComparison.Ordinal));
+
+        var offenders = sheets.Where(f => OffSiteCssUrl.IsMatch(File.ReadAllText(f))).Select(f => Path.GetRelativePath(RepoRoot, f)).ToList();
+        Assert.True(offenders.Count == 0, "stylesheets must not import or url() another origin:\n" + string.Join("\n", offenders));
     }
 
     [Fact]
@@ -51,19 +100,28 @@ public class ThirdPartyOriginSourceTests
         var css = Read("src/Blocwerk.Web/wwwroot/css/fonts.css");
         Assert.DoesNotContain("http", css, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("font-display: swap", css, StringComparison.Ordinal);
-
         var worker = Read("src/Blocwerk.Web/wwwroot/js/service-worker.js");
+
         var files = Regex.Matches(css, "url\\('\\.\\./fonts/([a-z-]+\\.woff2)'\\)").Select(m => m.Groups[1].Value).ToList();
-        Assert.Equal(4, files.Count);
+        Assert.Equal(9, files.Count);
         foreach (var file in files)
         {
             Assert.True(File.Exists(Path.Combine(RepoRoot, "src/Blocwerk.Web/wwwroot/fonts", file)), file + " is shipped");
-            Assert.Contains("'/fonts/" + file + "'", worker, StringComparison.Ordinal);
+
+            // Only the subsets every page uses are precached; the others load when text in their range appears.
+            var core = file.EndsWith("-latin.woff2", StringComparison.Ordinal) || file.EndsWith("-latin-ext.woff2", StringComparison.Ordinal);
+            Assert.Equal(core, worker.Contains("'/fonts/" + file + "'", StringComparison.Ordinal));
         }
 
         Assert.True(File.Exists(Path.Combine(RepoRoot, "src/Blocwerk.Web/wwwroot/fonts/OFL-BricolageGrotesque.txt")));
         Assert.True(File.Exists(Path.Combine(RepoRoot, "src/Blocwerk.Web/wwwroot/fonts/OFL-Manrope.txt")));
     }
+
+    private static IEnumerable<string> SourceFiles(string pattern) =>
+        Directory.EnumerateFiles(Path.Combine(RepoRoot, "src"), pattern, SearchOption.AllDirectories)
+            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                && !f.Contains(Path.DirectorySeparatorChar + "lib" + Path.DirectorySeparatorChar, StringComparison.Ordinal));
 
     private static string Read(string relative) => File.ReadAllText(Path.Combine(RepoRoot, relative));
 
