@@ -113,7 +113,7 @@ To use a runner:
 * Scans are large (about 12 GB each). Allow request bodies of 2 GiB on the reverse proxy and keep disk free (`SCAN__MINFREEDISKGB`, default 10).
 * `RUNNERS__WAKE__*` can wake a sleeping machine when there is a job.
 
-The photo-real 3D training runner is in this repository (`docker/splat-worker`, `python -m splatworker.gpurunner`). The pipeline that processes scans (`process-scan`) is a separate project and is not part of this repository; what it exchanges with the server is specified in [`docs/scan-processing.md`](docs/scan-processing.md). [`docs/scan-package.md`](docs/scan-package.md) and [`docs/3d-capture.md`](docs/3d-capture.md) describe the rest.
+The photo-real 3D training runner is in this repository (`docker/splat-worker`, `python -m splatworker.gpurunner`). 3D scans need a runner that runs the scan pipeline (`process-scan`). That pipeline is a separate project, it is not part of this repository and it is not published yet, so a self-hosted instance cannot process scans today. What it exchanges with the server is specified in [`docs/scan-processing.md`](docs/scan-processing.md). [`docs/scan-package.md`](docs/scan-package.md) and [`docs/3d-capture.md`](docs/3d-capture.md) describe the rest.
 
 <p align="center">
 <img alt="Administration dashboard" src="images/admin.webp" />
@@ -171,7 +171,7 @@ Production pulls new images by polling GHCR on a schedule rather than exposing a
 
 ### Issues and feature requests
 
-Open an issue on the [GitHub repository](https://github.com/zannagh/blocwerk/issues). This is a hobby project, so I make no promises about turnaround, but bugs do get fixed. Problems with the hosted instance at blocwerk.app, or with its content, can also go to info@blocwerk.app (the page at `/support`).
+Open an issue on the [GitHub repository](https://github.com/zannagh/blocwerk/issues). This is a hobby project, so I make no promises about turnaround, but bugs do get fixed. Problems with the hosted instance at blocwerk.app, or with its content, can also go to info@blocwerk.app (the page at `/support`). For a security problem, write to info@blocwerk.app rather than opening a public issue.
 
 ### License
 

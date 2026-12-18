@@ -1,5 +1,5 @@
 # Blocwerk on the production host (blocwerk.app). THIS file is what production runs: the box keeps a copy
-# of it as /home/patrickweindl/blocwerk/docker-compose.yml (with its .env next to it; template:
+# of it as /path/to/blocwerk/docker-compose.yml (with its .env next to it; template:
 # prod.env.example). Edit it HERE and copy it over (docker/prod/README.md); CI checks it against
 # docker-compose.yml (docker/prod/check-prod-compose.sh). Differences from docker-compose.yml:
 #  * nothing is published to the public interface — Caddy (on the shared `edge` network)

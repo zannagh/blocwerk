@@ -30,7 +30,7 @@
     <p>
         Blocwerk is self-hosted. Your data is stored in a PostgreSQL database and in file storage on
         servers in Germany operated by @(Hosts), depending on availability; both act as processors
-        under a data processing agreement. Your data does not leave Germany or the EU. Wall photos, panel photos and beta
+        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. No analytics, error-tracking or CDN service is used. E-mails (sign-in, notifications) go through a mail provider and push notifications through Apple. Wall photos, panel photos and beta
         video clips are held as files on that server's disk (older wall photos and clips may still
         sit inside the database itself); avatars are stored in the database.
     </p>
@@ -300,8 +300,8 @@
         </li>
         <li><strong>Logs</strong>: 30 days, not backed up. <strong>Metrics</strong>: 90 days, aggregate only.</li>
         <li>
-            <strong>Backups</strong>: the database and uploaded files are in encrypted backups kept for up to
-            about six months, on a rolling basis. Data you or we delete disappears from the backups within that
+            <strong>Backups</strong>: stored in Frankfurt. File backups are encrypted before they leave the server and kept for up to
+            6 months; database backups are kept for 7 days. Data you or we delete disappears from the backups within that
             window.
         </li>
     </ul>
@@ -394,7 +394,7 @@
         <li><strong>TopLogger</strong> &mdash; only if you connect it</li>
         <li>
             <strong>Hosting</strong> &mdash; Blocwerk runs on servers in Germany operated by @(Hosts), depending on
-            availability; both act as processors under a data processing agreement. Your data does not leave Germany or the EU.
+            availability; both act as processors under a data processing agreement.
         </li>
     </ul>
     <p>

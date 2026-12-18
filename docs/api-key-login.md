@@ -2,7 +2,7 @@
 
 Automation (Playwright, scripts) can open a browser session as a user without going through OAuth, by presenting one of that user's **personal** API keys. The feature is **off by default**. When it is off, the route is not mapped and answers 404 like any other unknown path.
 
-Scripts that only run a panel update ("Update panels + 3D") or prepare a wall's markers and marker plan don't need it: those flows have their own API routes with a write key, see [automation-api.md](automation-api.md).
+Scripts that only run a panel update ("Update panels + 3D") or, for a wall that still has markers, prepare its markers and marker plan don't need it: those flows have their own API routes with a write key, see [automation-api.md](automation-api.md).
 
 ## Enabling it
 

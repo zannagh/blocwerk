@@ -27,13 +27,13 @@ The switch is one flag, `SPLATSERVICE_ONRUNNERS` in the box's `.env` (the compos
 2. **Exp verification passed** on the Windows PC with the runner image you are about to give `gpu-runner-prod`
    (marker capture end to end to a photo-real view; an old runner never claims the new kinds; a killed runner's
    prepare is reclaimed).
-3. **`gpu-runner-prod` bumped** (on the PC, not the box; `ssh pc`, PowerShell). The image must contain #245 and #246 (a runner's
+3. **`gpu-runner-prod` bumped** (on the PC, not the box; `ssh <runner-host>`, PowerShell). The image must contain #245 and #246 (a runner's
    prepare child otherwise honours `SPLAT_PROFILE_OVERRIDE=ultra`, which `gpu-runner-prod` sets, and every view trains
    as ultra; #246: a runner refused captures above 600 images). Use `blocwerk-exp/splat-worker-cuda:o7-4680525` (local on the PC, built from
    staging-o7 750d26ec + #246). Keep the old tag for the rollback:
 
    ```powershell
-   cd C:\Users\patri\blocwerk-data\compose
+   cd C:\path\to\blocwerk-data\compose
    $ts = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
    Copy-Item docker-compose.yml "docker-compose.yml.bak-pre-o7-$ts"
    # Edit ONLY the image line of the gpu-runner-prod service, e.g.
@@ -62,11 +62,11 @@ The switch is one flag, `SPLATSERVICE_ONRUNNERS` in the box's `.env` (the compos
 ## 2. Open the one SSH connection
 
 ```sh
-HOST=ionos                         # the ssh alias; add -J mbp below if Tailscale SSH asks for a check
+HOST=<host>                         # the ssh alias; add -J <jump-host> below if Tailscale SSH asks for a check
 CP=~/.ssh/cm-blocwerk-o7-%C
 ssh -o ControlMaster=yes -o ControlPath="$CP" -o ControlPersist=3h -fN "$HOST"   # the ONLY login
 ssh -o ControlPath="$CP" -O check "$HOST"                                          # "Master running"
-r()  { ssh -o ControlMaster=no -o ControlPath="$CP" "$HOST" "cd /home/patrickweindl/blocwerk && $*"; }
+r()  { ssh -o ControlMaster=no -o ControlPath="$CP" "$HOST" "cd /path/to/blocwerk && $*"; }
 rcp() { scp -o ControlMaster=no -o ControlPath="$CP" "$@"; }
 psqlq() { r "docker compose exec -T postgres psql -U postgres -d blocwerk -At -c \"$1\""; }
 ```
@@ -81,7 +81,7 @@ only stops being part of `COMPOSE_PROFILES=compute`.
 
 ```sh
 ts=$(date -u +%Y%m%dT%H%M%SZ)
-rcp docker/docker-compose.prod.yml "$HOST:/home/patrickweindl/blocwerk/docker-compose.yml.new"
+rcp docker/docker-compose.prod.yml "$HOST:/path/to/blocwerk/docker-compose.yml.new"
 r "cp -p docker-compose.yml docker-compose.yml.bak-pre-o7-$ts && cp -p .env env.bak-pre-o7-$ts && chmod 600 env.bak-pre-o7-$ts"
 r "diff <(docker compose config --no-interpolate) <(docker compose -f docker-compose.yml.new config --no-interpolate)"
 r "docker compose -f docker-compose.yml.new config -q && mv docker-compose.yml.new docker-compose.yml"
