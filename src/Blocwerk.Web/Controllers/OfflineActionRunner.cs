@@ -61,6 +61,10 @@ public static class OfflineActionRunner
             // A read-only guest: retrying can never succeed.
             return Error(StatusCodes.Status403Forbidden, ex.Message, permanent: true);
         }
+        catch (TermsNotAcceptedException)
+        {
+            return TermsRefusal();
+        }
         catch (UnauthorizedAccessException)
         {
             // Session gone. Retryable in principle: the queue pauses and prompts re-login.
@@ -93,6 +97,18 @@ public static class OfflineActionRunner
             return Error(StatusCodes.Status500InternalServerError, "The action could not be saved. It stays queued.", permanent: false);
         }
     }
+
+    /// <summary>
+    /// The 403 for an account that has not agreed to the community rules, with the stable code <c>terms-not-accepted</c>.
+    /// Not permanent: the queue keeps the entry (an offline launch can queue a comment before the app knows the account has
+    /// not agreed) and tries it again once the person has agreed. The app branches on the code, pauses the queue and shows
+    /// the rules, so it does not retry on a back-off.
+    /// </summary>
+    public static ObjectResult TermsRefusal() =>
+        new(new OfflineActionError(TermsNotAcceptedException.Refusal, false, TermsNotAcceptedException.Code))
+        {
+            StatusCode = StatusCodes.Status403Forbidden,
+        };
 
     /// <summary>A 400 the queue drops and shows to the person: retrying can never succeed.</summary>
     public static ObjectResult Permanent(string message) =>

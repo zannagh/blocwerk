@@ -247,7 +247,7 @@ public class CrossWallAccessTests
     /// </summary>
     private static async Task<ForeignWall> SeedForeignWallAsync(WallTestHarness h)
     {
-        var member = new User { Identifier = "stranger@test", DisplayName = "Stranger" };
+        var member = new User { Identifier = "stranger@test", DisplayName = "Stranger", TermsAcceptedAt = DateTimeOffset.UtcNow };
         var wall = new Wall
         {
             Name = "Other Wall",

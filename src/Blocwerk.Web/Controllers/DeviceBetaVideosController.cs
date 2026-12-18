@@ -205,6 +205,8 @@ public sealed class DeviceBetaVideosController : ControllerBase
         await receipts.ReleaseAsync(userId, clientRequestId);
         return result switch
         {
+            JsonHttpResult<ApiErrorResponse> { StatusCode: StatusCodes.Status403Forbidden, Value: { Code: TermsNotAcceptedException.Code } } =>
+                OfflineActionRunner.TermsRefusal(),
             JsonHttpResult<ApiErrorResponse> { StatusCode: StatusCodes.Status403Forbidden, Value: { } guest } =>
                 OfflineActionRunner.Error(StatusCodes.Status403Forbidden, guest.Message, permanent: true),
             BadRequest<string> bad => DeviceWriteAnswers.Refused(StatusCodes.Status400BadRequest, bad.Value ?? "Bad upload."),

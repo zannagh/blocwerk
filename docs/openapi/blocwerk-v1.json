@@ -150,6 +150,12 @@
       "ApiErrorResponse": {
         "description": "Uniform error body of the machine API, so a device only has to parse one shape.",
         "properties": {
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "message": {
             "type": "string"
           }

@@ -46,6 +46,7 @@ public sealed class CommunityRulesTests
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync();
+        await h.WithdrawOwnerTermsAsync();
         var kiosk = Substitute.For<IKioskContext>();
         kiosk.IsKiosk.Returns(true);
         kiosk.KioskWallId.Returns(h.WallId);

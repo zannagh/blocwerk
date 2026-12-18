@@ -3,7 +3,7 @@ using Blocwerk.Core.Services;
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>Uniform error body of the machine API, so a device only has to parse one shape.</summary>
-public record ApiErrorResponse(string Message);
+public record ApiErrorResponse(string Message, string? Code = null);
 
 /// <summary>One temperature sample as the API exposes it.</summary>
 public record TemperatureReadingResponse(DateTimeOffset RecordedAt, double TemperatureCelsius);

@@ -40,6 +40,7 @@ public sealed class MeTermsControllerTests
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync();
+        await h.WithdrawOwnerTermsAsync();
 
         Assert.IsType<NoContentResult>(await Controller(new TermsService(h.DbContextFactory, h.CurrentUser)).Accept(default));
 
@@ -51,6 +52,7 @@ public sealed class MeTermsControllerTests
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync();
+        await h.WithdrawOwnerTermsAsync();
         var kiosk = Substitute.For<IKioskContext>();
         kiosk.IsKiosk.Returns(true);
         kiosk.KioskWallId.Returns(h.WallId);
@@ -75,6 +77,7 @@ public sealed class MeTermsControllerTests
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0);
+        await h.WithdrawOwnerTermsAsync();
         Guid keyId;
         await using (var db = h.CreateContext())
         {

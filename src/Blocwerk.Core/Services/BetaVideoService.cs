@@ -76,6 +76,7 @@ public interface IBetaVideoService
     /// </summary>
     /// <exception cref="UnauthorizedAccessException">Nobody is signed in.</exception>
     /// <exception cref="InvalidOperationException">No such boulder, or the caller is not a member of its wall.</exception>
+    /// <exception cref="TermsNotAcceptedException">The account has not agreed to the community rules (a kiosk session is exempt).</exception>
     Task EnsureCanUploadAsync(Guid boulderId);
 
     /// <summary>
@@ -103,6 +104,7 @@ public partial class BetaVideoService : IBetaVideoService
     private readonly IPushNotificationService? pushNotificationService;
     private readonly BetaVideoNormalizationSignal? normalizationSignal;
     private readonly Blocwerk.Core.Public.PublicVideoAccess? publicAccess;
+    private readonly IKioskContext? kioskContext;
 
     public BetaVideoService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
@@ -112,9 +114,11 @@ public partial class BetaVideoService : IBetaVideoService
         ILogger<BetaVideoService> logger,
         IPushNotificationService? pushNotificationService = null,
         BetaVideoNormalizationSignal? normalizationSignal = null,
-        Blocwerk.Core.Public.PublicVideoAccess? publicAccess = null)
+        Blocwerk.Core.Public.PublicVideoAccess? publicAccess = null,
+        IKioskContext? kioskContext = null)
     {
         this.publicAccess = publicAccess;
+        this.kioskContext = kioskContext;
         this.dbContextFactory = dbContextFactory;
         this.currentUserService = currentUserService;
         this.activityLogService = activityLogService;
@@ -167,6 +171,7 @@ public partial class BetaVideoService : IBetaVideoService
             // Boulder has no query filter of its own (only Wall does), so membership is checked
             // explicitly here rather than being assumed from the read having succeeded.
             await EnsureMemberAsync(db, boulder.WallId, user.Id);
+            TermsGuard.EnsureAccepted(user, kioskContext);
 
             var video = new BetaVideo
             {
@@ -454,6 +459,7 @@ public partial class BetaVideoService : IBetaVideoService
         }
 
         await EnsureMemberAsync(db, wallId.Value, user.Id);
+        TermsGuard.EnsureAccepted(user, kioskContext);
     }
 
     public async Task<int> RequestReencodeAsync(bool all)

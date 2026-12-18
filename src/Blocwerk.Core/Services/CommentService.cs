@@ -18,6 +18,7 @@ public interface ICommentService
     /// comment already stored instead of posting it twice.
     /// </summary>
     /// <remarks>Only a member of the boulder's wall may comment (a kiosk acting as a member included).</remarks>
+    /// <exception cref="TermsNotAcceptedException">The account has not agreed to the community rules (a kiosk session is exempt).</exception>
     Task<BoulderComment> AddCommentAsync(Guid boulderId, string text, Guid? clientRequestId = null);
 
     /// <summary>
@@ -84,6 +85,9 @@ public class CommentService : ICommentService
                 _logger.LogWarning("Cannot add comment: boulder {BoulderId} not found for {UserId}", boulderId, user.Id);
                 throw new InvalidOperationException("Boulder not found");
             }
+
+            // After the membership lookup, so a non-member still gets the not-found, never a hint the boulder exists.
+            TermsGuard.EnsureAccepted(user, _kioskContext);
 
             if (clientRequestId.HasValue)
             {
