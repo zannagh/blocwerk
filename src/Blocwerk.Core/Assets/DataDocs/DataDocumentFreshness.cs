@@ -5,6 +5,7 @@ using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Feed;
+using Blocwerk.Core.Public;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Assets.DataDocs;
@@ -49,6 +50,10 @@ internal static class DataDocumentFreshness
             return true;
         }
 
+        // Any user.profile row of a person the document stands for, whatever its audience: a rename, a new picture, and
+        // also the person's own preference rows (a changed "allow sharing my info on public walls" is one). That rebuilds
+        // more than a rename needs, on purpose: a public document names a setter by that switch, so a toggle must make
+        // the name appear or go on the next read.
         var people = document.People.ToArray();
         var renames = db.WallChanges.AsNoTracking()
             .Where(c => c.EntityId != null && people.Contains(c.EntityId.Value) && c.Kind == FeedKinds.UserProfile);
@@ -63,7 +68,10 @@ internal static class DataDocumentFreshness
             return true;
         }
 
-        var now = await CommentsDocumentBuilder.ConsentedAsync(db, document.WallId, document.People, ct);
+        // The public class names by the account's own switch, the kiosk class by the member's kiosk consent.
+        var now = document.Audience == DocumentAudience.Public
+            ? await PublicSetterCredits.SharingAsync(db, document.WallId, document.People, ct)
+            : await CommentsDocumentBuilder.ConsentedAsync(db, document.WallId, document.People, ct);
         return now.SetEquals(named);
     }
 

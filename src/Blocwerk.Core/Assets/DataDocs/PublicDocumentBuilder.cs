@@ -5,6 +5,7 @@ using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Public;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,8 +14,9 @@ namespace Blocwerk.Core.Assets.DataDocs;
 /// <summary>
 /// Builds the documents of the <see cref="DocumentAudience.Public"/> class, on a public-only context and nothing else: the
 /// context's own filters decide what exists (a public wall, its live panels and holds, its published unarchived boulders),
-/// so no query here lifts a filter, and no query selects a person's column (no creator, setter, maintainer or user id; the
-/// byline is <see cref="DocumentAudiences.PublicByline"/>). Hold products are left out: the catalogue is closed to a
+/// so no query here lifts a filter, and no query selects a person's column (no creator, setter, maintainer or user id). The
+/// byline is handed in (<see cref="PublicSetterCredits"/>): the setters who agreed by name, otherwise
+/// <see cref="DocumentAudiences.PublicByline"/>. Hold products are left out: the catalogue is closed to a
 /// public-only context. A wall that is private or missing builds nothing.
 /// </summary>
 internal static class PublicDocumentBuilder
@@ -104,7 +106,8 @@ internal static class PublicDocumentBuilder
     }
 
     /// <summary>The published, unarchived boulders with no person in them, or null when the wall is not public.</summary>
-    public static async Task<BouldersDocument?> BouldersAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    public static async Task<BouldersDocument?> BouldersAsync(
+        BlocwerkDbContext db, Guid wallId, PublicSetterCredits credits, CancellationToken ct)
     {
         EnsurePublicOnly(db);
         if (!await db.Walls.AnyAsync(w => w.Id == wallId, ct))
@@ -127,7 +130,7 @@ internal static class PublicDocumentBuilder
             .ToLookup(h => h.BoulderId, h => new BouldersDocumentHold(h.HoldId, h.Type.ToString(), h.Usage.ToString()));
         var styles = await WallStyleQueries.CatalogAsync(db, wallId, ct);
         var holdTypes = await WallHoldTypeQueries.CatalogAsync(db, wallId, ct);
-        var documented = boulders.OrderBy(b => b.Id).Select(b => Map(b, ids, holds[b.Id], styles, holdTypes)).ToList();
+        var documented = boulders.OrderBy(b => b.Id).Select(b => Map(b, credits.Of(b.Id), ids, holds[b.Id], styles, holdTypes)).ToList();
         var ownStyles = styles.Own.Select(s => new BouldersDocumentStyle(s.Name, (int)s.Flag, s.Hidden)).ToList();
         var ownHoldTypes = holdTypes.Own.Select(t => new BouldersDocumentHoldType(t.Name, (int)t.Flag, t.Hidden)).ToList();
         return new BouldersDocument(
@@ -140,7 +143,7 @@ internal static class PublicDocumentBuilder
 
     // A parent the visitor cannot see (a draft, an archived boulder) is not named: its id would tell that it exists.
     private static BouldersDocumentBoulder Map(
-        PublicBoulderRow b, HashSet<Guid> visible, IEnumerable<BouldersDocumentHold> holds, BoulderStyleCatalog styles,
+        PublicBoulderRow b, string byline, HashSet<Guid> visible, IEnumerable<BouldersDocumentHold> holds, BoulderStyleCatalog styles,
         BoulderHoldTypeCatalog holdTypes) => new(
         b.Id,
         b.Name,
@@ -151,7 +154,7 @@ internal static class PublicDocumentBuilder
         IsArchived: false,
         b.CreatedAt,
         b.PublishedAt,
-        DocumentAudiences.PublicByline,
+        byline,
         b.NoMatch,
         b.KickboardFootholdsOn,
         b.HandsFollowFeet,

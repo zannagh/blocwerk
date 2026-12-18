@@ -9,6 +9,7 @@ using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
@@ -168,6 +169,20 @@ public sealed class PublicSharingSettingTests
         Assert.False(asTheHiddenViewer.IsHiddenFromViewer(hidden));
         Assert.False(await PublicSharingConsent.SharesAsync(asTheHiddenViewer, hidden.Id));
         Assert.False(await PublicSharingConsent.SharesAsync(showingHidden, hidden.Id));
+    }
+
+    [Fact]
+    public async Task Consent_RefusesAPublicOnlyContext_InsteadOfAnsweringNobody()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var agreed = await AddAsync(h, "a@test", u => u.SharesInfoOnPublicWalls = true);
+        await using var publicOnly = new PublicOnlyDbContextFactory(h.RootContextFactory).CreateDbContext();
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => PublicSharingConsent.SharesAsync(publicOnly, agreed.Id));
+        Assert.Contains("ordinary context", refusal.Message, StringComparison.Ordinal);
+        Assert.Throws<InvalidOperationException>(() => PublicSharingConsent.Sharing(publicOnly, publicOnly.Users));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => PublicSharingConsent.SharingAsync(publicOnly, [agreed.Id]));
     }
 
     [Fact]

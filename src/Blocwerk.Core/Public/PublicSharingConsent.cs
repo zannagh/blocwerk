@@ -22,8 +22,16 @@ public static class PublicSharingConsent
     /// <param name="db">The context the users are read on; its hidden list applies.</param>
     /// <param name="users">The users to narrow.</param>
     /// <returns>Those who agreed and are not hidden, suspended, erased or the Ghost.</returns>
+    /// <exception cref="InvalidOperationException"><paramref name="db"/> is a public-only context.</exception>
     public static IQueryable<User> Sharing(BlocwerkDbContext db, IQueryable<User> users)
     {
+        if (db.PublicOnly)
+        {
+            // Users are closed on a public-only context, so the answer there would be "nobody", silently.
+            throw new InvalidOperationException(
+                "Consent is read on an ordinary context (RootDbContextFactory), not on a public-only one: it has no people.");
+        }
+
         var hidden = db.HiddenAccountIds;
         var ghost = GhostUser.Id;
         return users.Where(u => u.SharesInfoOnPublicWalls && u.DeletedAt == null && u.SuspendedAt == null
@@ -31,7 +39,7 @@ public static class PublicSharingConsent
     }
 
     /// <summary>The people among <paramref name="userIds"/> who may be shown to visitors right now.</summary>
-    /// <param name="db">An ordinary context (a public-only one has no people).</param>
+    /// <param name="db">An ordinary context; a public-only one has no people and is refused.</param>
     /// <param name="userIds">The people to ask about.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The ids of those who share their info.</returns>

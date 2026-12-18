@@ -1,13 +1,21 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using System.Text.Json;
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
+using Blocwerk.Authentication.Services;
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.AppleSignIn;
+using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -231,6 +239,42 @@ public sealed class ApiKeyAuthenticationHandlerTests : IDisposable
 
         await SetSuspendedAsync(null);
         Assert.True((await AuthenticateAsync($"Bearer {ValidToken}")).Succeeded);
+    }
+
+    [Fact]
+    public async Task ARealDeviceKeyPrincipal_MayPatchThePublicSharingSwitch_ItIsNotAnApiKeySession()
+    {
+        var key = new ApiKey { Name = "iPhone", Scope = ApiKeyScope.User, UserId = user.Id, KeyHash = "hash", Prefix = "bwk_0123", IsDevice = true };
+        apiKeyService.FindActiveAsync(ValidToken, Arg.Any<CancellationToken>()).Returns(key);
+        var authenticated = await AuthenticateAsync($"Bearer {ValidToken}");
+        Assert.True(authenticated.Succeeded);
+        var http = new DefaultHttpContext { User = authenticated.Principal! };
+
+        // A key resolves to its owner only on a route that opted into authorization, as /api/v1/me/profile does.
+        http.SetEndpoint(new Endpoint(null, new EndpointMetadataCollection(new AuthorizeAttribute()), "profile"));
+        var accessor = Substitute.For<IHttpContextAccessor>();
+        accessor.HttpContext.Returns(http);
+        var session = new ApiKeySessionContext(accessor);
+        var currentUser = new CurrentUserService(
+            new BlocwerkSettings(),
+            dbContextFactory,
+            Substitute.For<IPasswordLoginService>(),
+            Substitute.For<ITotpService>(),
+            authenticationStateProvider: null,
+            accessor: accessor,
+            apiKeySession: session);
+        var controller = new MeProfileController(currentUser, Substitute.For<IAppleSignInService>())
+        {
+            ControllerContext = new ControllerContext { HttpContext = http },
+        };
+
+        var result = await controller.Patch(JsonDocument.Parse("""{ "sharesInfoOnPublicWalls": true }""").RootElement.Clone());
+
+        Assert.True(authenticated.Principal!.IsDeviceKey());
+        Assert.False(session.IsApiKeySession);
+        Assert.True(Assert.IsType<MeProfileResponse>(Assert.IsType<OkObjectResult>(result).Value).SharesInfoOnPublicWalls);
+        await using var db = dbContextFactory.CreateDbContext();
+        Assert.True((await db.Users.FindAsync(user.Id))!.SharesInfoOnPublicWalls);
     }
 
     [Fact]

@@ -79,7 +79,9 @@ public sealed class DataDocumentService(
             return null;
         }
 
-        if (store.Find(wallId, audience, kind, sha) is { } found)
+        // The public class is served its current document only: an older one may name someone who has since withdrawn
+        // their consent, and a sha a visitor kept must not bring that name back.
+        if (audience != DocumentAudience.Public && store.Find(wallId, audience, kind, sha) is { } found)
         {
             return found;
         }
