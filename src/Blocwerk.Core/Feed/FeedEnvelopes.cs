@@ -37,10 +37,6 @@ public static class FeedEnvelopes
         };
     }
 
-    /// <summary>
-    /// The envelope of a row just committed in this process (<see cref="FeedCommit"/>): ids, kind and payload only, with
-    /// <see cref="FeedCommit.Cursor"/>. Never delivered to a client.
-    /// </summary>
     // The public reader's envelope: which thing changed and where the feed stands, and nothing of it. No actor, no payload
     // and no content, so no name, user id or text can ride on a row; the reader fetches its documents again.
     private static FeedEnvelope Signal(WallChange row, Guid epoch, bool tombstone) => new()
@@ -54,6 +50,10 @@ public static class FeedEnvelopes
         Tombstone = tombstone,
     };
 
+    /// <summary>
+    /// The envelope of a row just committed in this process (<see cref="FeedCommit"/>): ids, kind and payload only, with
+    /// <see cref="FeedCommit.Cursor"/>. Never delivered to a client.
+    /// </summary>
     public static FeedEnvelope Committed(WallChange row) => new()
     {
         Cursor = FeedCommit.Cursor.ToString(),

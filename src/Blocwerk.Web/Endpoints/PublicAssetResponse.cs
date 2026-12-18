@@ -3,8 +3,6 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Assets.Resolution;
-using Blocwerk.Core.Data;
-using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Web.Endpoints;
 
@@ -38,7 +36,6 @@ internal static class PublicAssetResponse
         HttpContext http,
         IAssetResolver resolver,
         IImageVariantCache variants,
-        IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         ResolvedAsset asset,
         int width,
         CancellationToken ct)
@@ -53,22 +50,28 @@ internal static class PublicAssetResponse
             return early;
         }
 
-        // The rendition comes from the variant cache (its file, after the first request); its cleaned copy is kept by key.
-        var key = await AssetLegacyVariantKeys.ForAsync(dbContextFactory, asset, ct);
+        // Keyed by the photo's hash alone: no row is read for older cache names on the public path.
+        // The rendition is made from the stored photo, as a member's is (they share the variant cache), and cleaned after.
+        var key = new ImageVariantKey(string.Empty, string.Empty, asset.Hex);
+        var renditionKey = $"{asset.Hex}-{width}";
+        if (HttpMethods.IsHead(http.Request.Method))
+        {
+            // Answered without rendering, as for a member: the length only when the cleaned rendition is at hand.
+            return variants.PeekHashed(key, width) is { } file && PublicPhotoCleaner.Find(renditionKey) is { } kept
+                ? AssetResponse.Head(http, file.ContentType, kept.LongLength)
+                : Results.Empty;
+        }
+
         var variant = await variants.GetOrCreateAsync(key, width, () => resolver.LoadAsync(asset, ct), ct, originalVerified: true);
         if (variant is null)
         {
             return ImageResponse.NotFound(http);
         }
 
-        var body = variant.IsOriginal ? original : PublicPhotoCleaner.Clean($"{asset.Hex}-{width}", variant.Bytes);
-        var type = variant.IsOriginal ? asset.ContentType : variant.ContentType;
-        if (body is null)
-        {
-            return ImageResponse.NotFound(http);
-        }
-
-        return HttpMethods.IsHead(http.Request.Method) ? AssetResponse.Head(http, type, body.LongLength) : Results.File(body, type);
+        var body = variant.IsOriginal ? original : PublicPhotoCleaner.Clean(renditionKey, variant.Bytes);
+        return body is null
+            ? ImageResponse.NotFound(http)
+            : Results.File(body, variant.IsOriginal ? asset.ContentType : variant.ContentType);
     }
 
     // The kept cleaned copy first, so the stored photo is not read again; otherwise it is loaded and cleaned once.

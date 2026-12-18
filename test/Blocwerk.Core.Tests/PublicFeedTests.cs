@@ -3,11 +3,14 @@
 
 using System.Reflection;
 using System.Text;
+using System.Text.Json;
 using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
+using Blocwerk.Web.Endpoints;
 using Blocwerk.Web.Endpoints.Feed;
+using NSubstitute;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
@@ -198,6 +201,100 @@ public sealed class PublicFeedTests
         Assert.NotNull(shareLink);
         Assert.NotNull(otherWall);
         Assert.True(new FeedStreamOptions().MaxPublicPerWall < new FeedStreamOptions().MaxAnonymousPerWall);
+    }
+
+    [Fact]
+    public void APublicViewer_IsNotTheSameAsAShareLinkViewer()
+    {
+        Assert.False(FeedViewer.Public().SameAs(FeedViewer.Anonymous()));
+        Assert.False(FeedViewer.Anonymous().SameAs(FeedViewer.Public()));
+        Assert.True(FeedViewer.Public().SameAs(FeedViewer.Public()));
+    }
+
+    [Fact]
+    public async Task AShareLinkStream_OnAPublicWall_EndsWhenTheTokenIsRotated_InsteadOfGoingOnUnderThePublicGrant()
+    {
+        await using var f = await PublicFixtureAsync();
+        f.Caller = null;
+        await using var run = FeedStreamRun.Open(f, $"?after={await f.BeginningAsync()}&token={FeedRouteFixture.ShareToken}");
+        await f.CommitAsync(true, f.Row(FeedKinds.CommentAdded));
+        await run.Body.WaitUntilAsync(b => b.Events.Count == 1);
+
+        await using (var db = f.Harness.CreateContext())
+        {
+            await db.Walls.Where(w => w.Id == f.WallId).ExecuteUpdateAsync(u => u.SetProperty(w => w.ShareToken, "rotated"));
+        }
+
+        // The caller still has a grant (the wall is public), but not the one the stream was opened under.
+        await f.CommitAsync(true, f.Row(FeedKinds.WallUpdated, entityId: f.WallId), f.Row(FeedKinds.CommentAdded));
+        await run.EndedAsync();
+
+        var bye = run.Body.Frames[^1];
+        Assert.Equal(FeedStreamEvents.Bye, bye.Event);
+        Assert.Equal(FeedStreamEvents.ByeAccess, JsonSerializer.Deserialize<FeedStreamBye>(bye.Data!, FeedJson.Options)!.Reason);
+        Assert.Equal(1, run.Body.Events.Count(e => e.Kind == FeedKinds.CommentAdded));
+    }
+
+    [Fact]
+    public async Task AnOpenPublicStream_ReceivesOnlySignalsOfListedKinds_WhileAMemberActs()
+    {
+        await using var f = await PublicFixtureAsync();
+        f.Caller = null;
+        var owner = f.Harness.Owner;
+        await using var run = FeedStreamRun.Open(f, "?after=" + await f.BeginningAsync());
+        var hold = f.Row(FeedKinds.HoldChanged, actor: owner.Id);
+        hold.DataJson = $"{{\"by\":\"{owner.Id}\"}}";
+
+        await f.CommitAsync(
+            true,
+            f.Row(FeedKinds.CommentAdded, actor: owner.Id),
+            f.Row(FeedKinds.ActivityAdded, FeedAudience.Members, actor: owner.Id),
+            f.Row(FeedKinds.UserProfile, actor: owner.Id, entityId: owner.Id),
+            hold);
+        await f.CommitAsync(true, f.Row(FeedKinds.VideoAdded, actor: owner.Id), f.Row(FeedKinds.BoulderChanged, actor: owner.Id));
+        await run.Body.WaitUntilAsync(b => b.Events.Count == 2);
+
+        Assert.Equal(new[] { FeedKinds.HoldChanged, FeedKinds.BoulderChanged }, run.Body.Events.Select(e => e.Kind).ToArray());
+        Assert.All(run.Body.Events, e => Assert.Null(e.Actor));
+        Assert.All(run.Body.Events, e => Assert.Null(e.Data));
+        Assert.All(run.Body.Events, e => Assert.Null(e.Hydrated));
+        Assert.DoesNotContain(owner.Id.ToString(), run.Body.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(owner.DisplayName, run.Body.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheDemoLeaderboard_IsNotOpenedByThePublicGrant_OnlyByTheShareToken()
+    {
+        await using var f = await PublicFixtureAsync();
+        await using (var db = f.Harness.CreateContext())
+        {
+            await db.Walls.Where(w => w.Id == f.WallId).ExecuteUpdateAsync(u => u.SetProperty(w => w.IsDemo, true));
+        }
+
+        f.Caller = null;
+        var services = (await f.WallChangesAsync()).RequestServices;
+        var progression = Substitute.For<Blocwerk.Core.Services.IProgressionService>();
+
+        var withoutTheToken = await ShareWallReadEndpoints.LeaderboardAsync(
+            f.WallId, "not-the-token", new DefaultHttpContext { RequestServices = services }, progression, default);
+        var withTheToken = await ShareWallReadEndpoints.LeaderboardAsync(
+            f.WallId, FeedRouteFixture.ShareToken, new DefaultHttpContext { RequestServices = services }, progression, default);
+
+        Assert.IsType<Microsoft.AspNetCore.Http.HttpResults.NotFound>(withoutTheToken);
+        Assert.IsNotType<Microsoft.AspNetCore.Http.HttpResults.NotFound>(withTheToken);
+    }
+
+    [Fact]
+    public void OneAddress_HoldsOnlyASmallPartOfAWallsPublicStreams()
+    {
+        var limits = new FeedStreamLimits(new FeedStreamOptions());
+        var wall = Guid.NewGuid();
+        var held = Enumerable.Range(0, 6).Select(_ => limits.TryAcquire(new FeedStreamClaim(null, wall, "one", IsPublicReader: true))).ToList();
+
+        Assert.Equal(4, held.Count(l => l is not null));
+        Assert.NotNull(limits.TryAcquire(new FeedStreamClaim(null, wall, "another", IsPublicReader: true)));
+        Assert.NotNull(limits.TryAcquire(new FeedStreamClaim(null, Guid.NewGuid(), "one", IsPublicReader: true)));
+        Assert.True(new FeedStreamOptions().MaxPublicPerAddressAndWall * 4 <= new FeedStreamOptions().MaxPublicPerWall);
     }
 
     private static async Task<FeedRouteFixture> PublicFixtureAsync()

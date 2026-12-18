@@ -52,8 +52,10 @@ public static class FeedViewers
             ? ForRole(parsed, userId)
             : null;
 
-    /// <summary>True when both viewers see the same shared audiences (and member kinds and byline rule) as the same user.</summary>
+    /// <summary>True when both viewers see the same shared audiences (and member kinds, byline rule and public narrowing) as the same
+    /// user. A share-link reader and a public reader are not the same: a stream opened under one grant ends when the caller
+    /// now holds the other.</summary>
     public static bool SameAs(this FeedViewer viewer, FeedViewer other) =>
         viewer.UserId == other.UserId && viewer.Audiences.SetEquals(other.Audiences) && viewer.MemberKinds.SetEquals(other.MemberKinds)
-        && viewer.IsRestingKiosk == other.IsRestingKiosk;
+        && viewer.IsRestingKiosk == other.IsRestingKiosk && viewer.IsPublicReader == other.IsPublicReader;
 }

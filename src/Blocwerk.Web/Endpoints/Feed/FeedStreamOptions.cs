@@ -54,6 +54,13 @@ public sealed class FeedStreamOptions
     /// <summary>Gets the streams the readers of one public wall may hold together: lower than a share link's, since anyone can open one.</summary>
     public int MaxPublicPerWall { get; init; } = 20;
 
+    /// <summary>
+    /// Gets the public streams one address may hold on one wall: a small part of <see cref="MaxPublicPerWall"/>, so a few
+    /// addresses cannot take a wall's public streams from everyone else. It holds only as far as the address is the real
+    /// one, which needs <c>TrustedProxies</c> to be set.
+    /// </summary>
+    public int MaxPublicPerAddressAndWall { get; init; } = 4;
+
     /// <summary>A value spread by <see cref="Jitter"/> around <paramref name="value"/>.</summary>
     public TimeSpan Spread(TimeSpan value) => value * (1 + (Jitter * ((Random.Shared.NextDouble() * 2) - 1)));
 }

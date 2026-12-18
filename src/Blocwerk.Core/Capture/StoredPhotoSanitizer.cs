@@ -132,6 +132,27 @@ public static class StoredPhotoSanitizer
         }
     }
 
+    /// <summary>
+    /// True when <paramref name="cleaned"/> is what <see cref="SanitizeForPublic"/> leaves: no location, and cleaning it
+    /// again changes nothing. The check the public path runs on its own output, so a stripper that lets something
+    /// through refuses the photo instead of serving it.
+    /// </summary>
+    /// <param name="cleaned">The bytes about to be served to a stranger.</param>
+    /// <returns>Whether the bytes are clean.</returns>
+    public static bool IsCleanForPublic(byte[] cleaned)
+    {
+        try
+        {
+            return ImageMetadataStripper.CanStrip(cleaned)
+                && !ReadExif(cleaned).HasGps
+                && SanitizeForPublic(cleaned).AsSpan().SequenceEqual(cleaned);
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>IFD0's orientation (0 when absent) and whether it points at a GPS IFD. Never throws.</summary>
     private static (ushort Orientation, bool HasGps) ReadExif(byte[] image)
     {

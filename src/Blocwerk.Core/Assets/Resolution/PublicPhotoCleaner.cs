@@ -8,8 +8,8 @@ namespace Blocwerk.Core.Assets.Resolution;
 /// <summary>
 /// The bytes of a photo as the public audience gets them: with every piece of metadata removed (a photo stored before
 /// uploads were cleaned can still carry where it was taken), no colour profile and no embedded thumbnail, keeping only
-/// the orientation (<see cref="StoredPhotoSanitizer.SanitizeForPublic"/>). A photo whose format cannot be cleaned is
-/// refused: a visitor gets no photo sooner than one with a location in it. Cleaned copies are kept in memory by key,
+/// the orientation (<see cref="StoredPhotoSanitizer.SanitizeForPublic"/>). A photo whose format cannot be cleaned, or
+/// that does not pass the inspection of its cleaned copy, is refused: a visitor gets no photo sooner than one with a location in it. Cleaned copies are kept in memory by key,
 /// least recently used first out, up to <see cref="MaxBytes"/> in all.
 /// </summary>
 public static class PublicPhotoCleaner
@@ -46,6 +46,12 @@ public static class PublicPhotoCleaner
             cleaned = StoredPhotoSanitizer.SanitizeForPublic(stored);
         }
         catch (InvalidOperationException)
+        {
+            return null;
+        }
+
+        // Fail closed: what is about to be served is inspected again, once per photo (the result is kept).
+        if (!StoredPhotoSanitizer.IsCleanForPublic(cleaned))
         {
             return null;
         }

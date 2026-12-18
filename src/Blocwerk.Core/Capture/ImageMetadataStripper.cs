@@ -38,9 +38,15 @@ public static class ImageMetadataStripper
     {
         CapturePhotoKind.Jpeg => StripJpeg(image, keepColour: false, plainJfif: true),
         CapturePhotoKind.Png => StripPng(image, keepColour: false),
-        _ when WebpMetadataStripper.IsWebp(image) => WebpMetadataStripper.Strip(image, keepColour: false),
+        _ when WebpMetadataStripper.IsWebp(image) => StripStillWebp(image),
         _ => throw new InvalidDataException("Only JPEG, PNG and WebP photos can be processed."),
     };
+
+    // An animated WebP carries whole frames (ANMF) that are copied as they are, sub-chunks and all: refused for a stranger.
+    private static byte[] StripStillWebp(byte[] image) =>
+        WebpMetadataStripper.Parse(image).Any(c => c.FourCc is "ANIM" or "ANMF")
+            ? throw new InvalidDataException("An animated WebP cannot be cleaned for the public.")
+            : WebpMetadataStripper.Strip(image, keepColour: false);
 
     /// <summary>Whether <see cref="Strip(byte[], bool)"/> handles this format (JPEG, PNG or WebP).</summary>
     public static bool CanStrip(ReadOnlySpan<byte> image) =>
@@ -67,7 +73,9 @@ public static class ImageMetadataStripper
             }
 
             if (piece.IsEntropyData || piece.Length == 2
-                || KeepJpegSegment(piece.Marker, src.AsSpan(piece.Start + 4, piece.Length - 4), keepColour))
+                || (plainJfif
+                    ? KeepPublicJpegSegment(piece.Marker, src.AsSpan(piece.Start + 4, piece.Length - 4))
+                    : KeepJpegSegment(piece.Marker, src.AsSpan(piece.Start + 4, piece.Length - 4), keepColour)))
             {
                 output.Write(src, piece.Start, piece.Length);
             }
@@ -95,6 +103,21 @@ public static class ImageMetadataStripper
         output.Write(payload[..12]);
         output.Write([0x00, 0x00]);
     }
+
+    /// <summary>
+    /// The public copy's allow-list: only the segments a decoder needs (frame headers SOFn, Huffman and arithmetic tables,
+    /// quantization tables, restart interval, scan header, DNL) and the Adobe APP14 marker, which carries nothing but the
+    /// colour transform a CMYK or YCCK photo cannot be shown without. Everything else goes, known or not: every other
+    /// APPn, comments, and the reserved and JPGn markers.
+    /// </summary>
+    private static bool KeepPublicJpegSegment(byte marker, ReadOnlySpan<byte> payload) => marker switch
+    {
+        0xC8 => false,
+        >= 0xC0 and <= 0xCF => true,
+        0xDA or 0xDB or 0xDC or 0xDD => true,
+        0xEE => payload.StartsWith("Adobe"u8),
+        _ => false,
+    };
 
     /// <summary>APP0 only when it is the plain JFIF header (plus, with keepColour, the ICC profile and Adobe marker); every other APPn (EXIF, XMP, IPTC…) and COM go.</summary>
     private static bool KeepJpegSegment(byte marker, ReadOnlySpan<byte> payload, bool keepColour)

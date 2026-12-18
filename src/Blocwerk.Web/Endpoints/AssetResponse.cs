@@ -88,7 +88,7 @@ public static class AssetResponse
     {
         if (asset.ListedForPublic)
         {
-            return await PublicAssetResponse.VariantAsync(http, resolver, variants, dbContextFactory, asset, width, ct);
+            return await PublicAssetResponse.VariantAsync(http, resolver, variants, asset, width, ct);
         }
 
         if (Prepare(http, asset, Etag($"{asset.Hex}-{width}")) is { } early)

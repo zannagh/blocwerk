@@ -187,6 +187,90 @@ public sealed class PublicAssetTests
     }
 
     [Fact]
+    public async Task ARendition_IsCleanedToo_AndAHead_DoesNotRenderOne()
+    {
+        using var f = await PublicFixtureAsync();
+        var stored = ExifJpeg.Build(TestImages.Noise(2700, 1400));
+        Assert.True(StoredPhotoSanitizer.Inspect(stored).HasLocation);
+        var sha = AssetRouteFixture.Hex(stored);
+        await using (var db = f.Harness.CreateContext())
+        {
+            await db.Walls.Where(w => w.Id == f.Harness.WallId).ExecuteUpdateAsync(s => s
+                .SetProperty(w => w.Photo, stored)
+                .SetProperty(w => w.PhotoSha256, ContentHash.Of(stored))
+                .SetProperty(w => w.PhotoContentType, "image/jpeg"));
+        }
+
+        var head = await f.GetAsync(f.Harness.WallId, sha, width: 640, method: "HEAD");
+        var renderedByHead = Directory.Exists(f.VariantRoot) && Directory.EnumerateFiles(f.VariantRoot, "*", SearchOption.AllDirectories).Any();
+        var sized = await f.GetAsync(f.Harness.WallId, sha, width: 640);
+        var headAfter = await f.GetAsync(f.Harness.WallId, sha, width: 640, method: "HEAD");
+
+        var body = AssetRouteFixture.Body(sized);
+        Assert.Equal(StatusCodes.Status200OK, head.Response.StatusCode);
+        Assert.False(renderedByHead);
+        Assert.Equal(StatusCodes.Status200OK, sized.Response.StatusCode);
+        Assert.True(body.Length < stored.Length / 2, "a rendition, not the stored photo");
+        Assert.True(StoredPhotoSanitizer.IsCleanForPublic(body));
+        Assert.Same(PublicPhotoCleaner.Find($"{sha}-640"), PublicPhotoCleaner.Find($"{sha}-640"));
+        Assert.Equal(PublicPhotoCleaner.Find($"{sha}-640"), body);
+        Assert.Equal(body.LongLength, headAfter.Response.ContentLength);
+    }
+
+    [Fact]
+    public async Task AWarmedCleanedCopy_IsNotServed_OnceTheWallIsPrivate()
+    {
+        using var f = await PublicFixtureAsync();
+        Assert.Equal(StatusCodes.Status200OK, (await f.GetAsync(f.Harness.WallId, f.Seeded.Panel)).Response.StatusCode);
+        Assert.Equal(StatusCodes.Status200OK, (await f.GetAsync(f.Harness.WallId, f.Seeded.Panel, width: 640)).Response.StatusCode);
+        Assert.NotNull(PublicPhotoCleaner.Find(f.Seeded.Panel));
+
+        await SetPublicAsync(f, false);
+
+        Assert.Equal(StatusCodes.Status404NotFound, (await f.GetAsync(f.Harness.WallId, f.Seeded.Panel)).Response.StatusCode);
+        Assert.Equal(StatusCodes.Status404NotFound, (await f.GetAsync(f.Harness.WallId, f.Seeded.Panel, width: 640)).Response.StatusCode);
+        Assert.Equal(StatusCodes.Status404NotFound, (await f.GetAsync(f.Harness.WallId, f.Seeded.Panel, method: "HEAD")).Response.StatusCode);
+    }
+
+    [Fact]
+    public void ThePublicCopy_KeepsOnlyKnownJpegSegments_AndTheAdobeColourMarker()
+    {
+        var plain = TestImages.Noise(64, 48);
+        byte[] reserved = [0xFF, 0xF0, 0x00, 0x0B, .. "SECRETSEG"u8];
+        byte[] jpgN = [0xFF, 0xF7, 0x00, 0x0A, .. "JPGNDATA"u8];
+        byte[] adobe = [0xFF, 0xEE, 0x00, 0x0E, .. "Adobe"u8, 0, 100, 0, 0, 0, 0, 1];
+        byte[] comment = [0xFF, 0xFE, 0x00, 0x09, .. "COMMENT"u8];
+        byte[] stored = [0xFF, 0xD8, .. reserved, .. jpgN, .. adobe, .. comment, .. plain.AsSpan(2)];
+
+        var served = PublicPhotoCleaner.Clean(AssetRouteFixture.Hex(stored), stored)!;
+        var text = System.Text.Encoding.Latin1.GetString(served);
+
+        Assert.DoesNotContain("SECRETSEG", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("JPGNDATA", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("COMMENT", text, StringComparison.Ordinal);
+        Assert.Contains("Adobe", text, StringComparison.Ordinal);
+        Assert.True(StoredPhotoSanitizer.IsCleanForPublic(served));
+    }
+
+    [Fact]
+    public void AnAnimatedWebp_IsRefusedToThePublic()
+    {
+        static byte[] Chunk(string fourCc, params byte[] payload) =>
+            [.. System.Text.Encoding.ASCII.GetBytes(fourCc), (byte)payload.Length, 0, 0, 0, .. payload];
+        byte[] body =
+        [
+            .. "WEBP"u8,
+            .. Chunk("VP8X", 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+            .. Chunk("ANIM", 0, 0, 0, 0, 0, 0),
+            .. Chunk("ANMF", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+        ];
+        byte[] webp = [.. "RIFF"u8, (byte)body.Length, 0, 0, 0, .. body];
+
+        Assert.True(Blocwerk.Core.Capture.ImageMetadataStripper.CanStrip(webp));
+        Assert.Null(PublicPhotoCleaner.Clean("animated-webp", webp));
+    }
+
+    [Fact]
     public void TheKeptCopies_AreBoundedInBytes_AndTheLeastRecentlyUsedGoFirst()
     {
         var store = new CleanedPhotoStore(maxBytes: 100);
