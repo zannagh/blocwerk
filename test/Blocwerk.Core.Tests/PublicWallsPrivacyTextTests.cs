@@ -39,6 +39,8 @@ public class PublicWallsPrivacyTextTests
             "It is off until you turn it on",
             "the app asks the server where you stand",
             "Once an admin has decided, the note and the name are deleted",
+            "the report keeps a copy of the note, until the account that wrote it is deleted",
+            "unless the wall's admins have blocked further requests",
         })
         {
             Assert.Contains(claim, page, StringComparison.Ordinal);
