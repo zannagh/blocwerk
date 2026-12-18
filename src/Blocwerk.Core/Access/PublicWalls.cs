@@ -3,7 +3,11 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Feed;
+using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Access;
 
@@ -14,10 +18,13 @@ namespace Blocwerk.Core.Access;
 /// </summary>
 public static class PublicWalls
 {
-    /// <summary>The public walls among <paramref name="walls"/>.</summary>
+    /// <summary>
+    /// The public walls among <paramref name="walls"/> that a visitor may read now: a wall in update mode is not among
+    /// them (its members do not see it either), and reads as a private wall until the update ends.
+    /// </summary>
     /// <param name="walls">The walls to narrow.</param>
-    /// <returns>The walls whose flag is set.</returns>
-    public static IQueryable<Wall> OnlyPublic(this IQueryable<Wall> walls) => walls.Where(w => w.IsPublic);
+    /// <returns>The walls whose flag is set and that are not being updated.</returns>
+    public static IQueryable<Wall> OnlyPublic(this IQueryable<Wall> walls) => walls.Where(w => w.IsPublic && !w.UnderMaintenance);
 
     /// <summary>Whether <paramref name="wall"/> carries the flag (the stored value, whatever the instance switch says).</summary>
     /// <param name="wall">A loaded wall.</param>
@@ -25,24 +32,57 @@ public static class PublicWalls
     internal static bool IsFlagged(Wall wall) => wall.IsPublic;
 
     /// <summary>
-    /// Sets the flag on a loaded wall. The one writer: <c>PublicWallService</c> calls it after its owner, switch, demo and
-    /// checklist checks, and nothing else does.
+    /// Sets the flag in one conditional statement: only where the value differs, only for <paramref name="ownerId"/>'s own
+    /// wall and never for the demo wall, so two overlapping calls cannot both think they changed it. Must run inside the
+    /// caller's transaction, which also holds the audit entry. A change appends <c>wall.updated</c>, so an open stream of a
+    /// visitor decides its access again at once.
     /// </summary>
-    /// <param name="wall">A tracked wall.</param>
+    /// <param name="db">A context with an open transaction.</param>
+    /// <param name="wall">The wall, as read for the owner check.</param>
+    /// <param name="ownerId">The caller, who must own the wall.</param>
     /// <param name="isPublic">The new value.</param>
-    internal static void Flag(Wall wall, bool isPublic) => wall.IsPublic = isPublic;
+    /// <param name="logger">Logs a failed feed append.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>True when this call changed the flag.</returns>
+    internal static async Task<bool> SetAsync(
+        BlocwerkDbContext db, Wall wall, Guid ownerId, bool isPublic, ILogger logger, CancellationToken ct)
+    {
+        var changed = await db.Walls.IgnoreQueryFilters()
+            .Where(w => w.Id == wall.Id && w.OwnerId == ownerId && !w.IsDemo && w.IsPublic != isPublic)
+            .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, isPublic), ct) > 0;
+        if (changed)
+        {
+            await FeedBulkWrite.AppendAsync(
+                db, "PublicWalls.Set", [FeedBulkRows.WallUpdated(wall.Id, wall.CurrentGeneration, FeedAudience.Wall, null)], logger);
+        }
+
+        return changed;
+    }
 
     /// <summary>
     /// Makes <paramref name="wallId"/> private in one statement, when its owner changes without the new owner's doing
     /// (the old owner's account was deleted): the checklist was the old owner's, so the new one starts from a private wall.
+    /// The audit entry has no person as its actor (the Ghost row). The erasure appends the wall's resync itself.
     /// </summary>
-    /// <param name="db">Any context; the membership filter is ignored.</param>
+    /// <param name="db">The erasure's context, inside its transaction; the membership filter is ignored.</param>
     /// <param name="wallId">The wall that changed hands.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>True when the wall was public.</returns>
-    internal static async Task<bool> ClearOnHandoverAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
-        await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId && w.IsPublic)
+    internal static async Task<bool> ClearOnHandoverAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    {
+        var cleared = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId && w.IsPublic)
             .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, false), ct) > 0;
+        if (cleared)
+        {
+            db.ActivityLog.Add(new ActivityLogEntry
+            {
+                WallId = wallId, UserId = GhostUser.Id, Type = ActivityType.WallMadePrivate, Timestamp = DateTimeOffset.UtcNow,
+            });
+            await db.SaveChangesAsync(ct);
+        }
+
+        return cleared;
+    }
 
     /// <summary>
     /// The read grant for <paramref name="wallId"/> on a public-only context: <see cref="WallReadGrantKind.Public"/> when the

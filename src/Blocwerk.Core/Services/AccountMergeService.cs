@@ -211,6 +211,8 @@ public partial class AccountMergeService : IAccountMergeService
     /// </summary>
     private static async Task RepointRestrictForeignKeysAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
     {
+        // A public wall stays public through a merge, on purpose: both accounts are the same person, who made it public.
+        // (An account deletion hands the wall to somebody else, and makes it private: AccountDeletionService.Ownership.)
         await db.Walls.IgnoreQueryFilters().Where(x => x.OwnerId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.OwnerId, targetUserId));
         await db.Boulders.Where(x => x.CreatedByUserId == sourceUserId)

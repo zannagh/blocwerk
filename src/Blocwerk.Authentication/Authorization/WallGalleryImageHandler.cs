@@ -17,12 +17,12 @@ public sealed class WallGalleryImageHandler : AuthorizationHandler<WallGalleryIm
     private readonly IHttpContextAccessor httpContextAccessor;
     private readonly PublicWallsSwitch publicWalls;
 
-    public WallGalleryImageHandler(IHttpContextAccessor httpContextAccessor, PublicWallsSwitch? publicWalls = null)
+    public WallGalleryImageHandler(IHttpContextAccessor httpContextAccessor, PublicWallsSwitch? publicWallsSwitch = null)
     {
         this.httpContextAccessor = httpContextAccessor;
 
         // No switch registered means no public walls: the public read routes then admit exactly what the sync routes do.
-        this.publicWalls = publicWalls ?? PublicWallsSwitch.Off;
+        publicWalls = publicWallsSwitch ?? PublicWallsSwitch.Off;
     }
 
     protected override Task HandleRequirementAsync(

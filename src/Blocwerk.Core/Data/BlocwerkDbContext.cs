@@ -714,7 +714,8 @@ public partial class BlocwerkDbContext : DbContext
 
                 // The third gate, fail closed: a context stamped PublicOnly reads public walls and nothing else,
                 // whoever the current user is, so a read that forgot its own predicate still shows no private wall.
-                && (!PublicOnly || (w.IsPublic && !PublicClosed)));
+                // A public wall in update mode is closed to them too, as it is to its members.
+                && (!PublicOnly || (w.IsPublic && !w.UnderMaintenance && !PublicClosed)));
         });
     }
 

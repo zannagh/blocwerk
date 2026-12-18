@@ -67,10 +67,16 @@ internal sealed class PublicReadPipeline : IAsyncDisposable
     /// <summary>A GET by a signed-in browser user.</summary>
     /// <param name="path">The path and query.</param>
     /// <returns>The request.</returns>
-    public static HttpRequestMessage SignedIn(string path)
+    public static HttpRequestMessage SignedIn(string path) => As("user", path);
+
+    /// <summary>A GET by <paramref name="who"/>: <c>wall</c> or <c>personal</c> for an API key, anything else a browser user.</summary>
+    /// <param name="who">The principal, as <see cref="HeaderSignInHandler"/> reads it.</param>
+    /// <param name="path">The path and query.</param>
+    /// <returns>The request.</returns>
+    public static HttpRequestMessage As(string who, string path)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, path);
-        request.Headers.Add(HeaderSignInHandler.Header, "1");
+        request.Headers.Add(HeaderSignInHandler.Header, who);
         return request;
     }
 

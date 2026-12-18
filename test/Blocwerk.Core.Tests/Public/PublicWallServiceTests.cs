@@ -183,16 +183,133 @@ public sealed class PublicWallServiceTests
         Assert.False(await PublicWalls.ClearOnHandoverAsync(db, h.WallId, default));
 
         Assert.False(await FlagAsync(h));
+        Assert.Equal(
+            [(ActivityType.WallMadePublic, h.Owner.Id), (ActivityType.WallMadePrivate, Blocwerk.Core.Helpers.GhostUser.Id)],
+            await AuditAsync(h));
     }
 
     [Theory]
     [InlineData("0.0.0.0/0")]
     [InlineData("::/0")]
-    public void AProxyNetworkThatListsEverySender_IsNoTrustedProxy(string everyone)
+    [InlineData("0.0.0.0/1")]
+    [InlineData("128.0.0.0/1")]
+    [InlineData("64.0.0.0/7")]
+    [InlineData("2000::/3")]
+    [InlineData("fd00::/15")]
+    public void AProxyNetworkThatIsTooWide_StopsTheStart_AloneOrBesideARealProxy(string wide)
     {
-        Assert.Throws<InvalidOperationException>(() => Blocwerk.Core.Configuration.PublicWallsSettings.Checked(true, false, [everyone]));
-        Assert.True(Blocwerk.Core.Configuration.PublicWallsSettings.Checked(true, false, [everyone, "10.0.0.2"]).Enabled);
+        Assert.Throws<InvalidOperationException>(() => Blocwerk.Core.Configuration.PublicWallsSettings.Checked(true, false, [wide]));
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => Blocwerk.Core.Configuration.PublicWallsSettings.Checked(true, false, ["10.0.0.2", wide]));
+        Assert.Contains(wide, ex.Message, StringComparison.Ordinal);
+        Assert.Contains("/8", ex.Message, StringComparison.Ordinal);
+        Assert.True(Blocwerk.Core.Configuration.PublicWallsSettings.Checked(true, true, [wide]).Enabled);
+        Assert.False(Blocwerk.Core.Configuration.PublicWallsSettings.Checked(false, false, [wide]).Enabled);
+    }
+
+    [Fact]
+    public void ANarrowNetwork_AndASingleAddress_AreTrustedProxies()
+    {
+        Assert.True(Blocwerk.Core.Configuration.PublicWallsSettings.Checked(true, false, ["10.0.0.0/8", "fd00:1::/16", "10.0.0.2", "::1"]).Enabled);
         Assert.Same(PublicWallsSwitch.Off, PublicWallsSwitch.Of(Blocwerk.Core.Configuration.PublicWallsSettings.Off));
+    }
+
+    [Fact]
+    public async Task EachChange_HasOneEntry_InTheOrderOfTheChanges_AndACallThatChangesNothingHasNone()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var service = Service(h);
+
+        await service.MakePublicAsync(h.WallId, Confirmed);
+        await service.MakePublicAsync(h.WallId, Confirmed);
+        await service.MakePrivateAsync(h.WallId);
+        await service.MakePrivateAsync(h.WallId);
+        await service.MakePublicAsync(h.WallId, Confirmed);
+
+        Assert.Equal(
+            [ActivityType.WallMadePublic, ActivityType.WallMadePrivate, ActivityType.WallMadePublic],
+            (await AuditAsync(h)).Select(a => a.Type).ToArray());
+        Assert.True(await FlagAsync(h));
+    }
+
+    [Fact]
+    public async Task TheStatement_ChangesTheFlagOnlyWhereItDiffers_SoASecondOverlappingCallChangesNothing()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        await using var db = h.CreateContext();
+        var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking().SingleAsync(w => w.Id == h.WallId);
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        // Both calls read the wall as private before either wrote: only the first changes it.
+        Assert.True(await PublicWalls.SetAsync(db, wall, h.Owner.Id, true, NullLogger.Instance, default));
+        Assert.False(await PublicWalls.SetAsync(db, wall, h.Owner.Id, true, NullLogger.Instance, default));
+        Assert.False(await PublicWalls.SetAsync(db, wall, Guid.NewGuid(), false, NullLogger.Instance, default));
+        await transaction.CommitAsync();
+
+        Assert.True(await FlagAsync(h));
+    }
+
+    [Fact]
+    public async Task AChange_AppendsWallUpdated_SoAVisitorsStreamDecidesAgain_AndNamesNobody()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+
+        await Service(h).MakePublicAsync(h.WallId, Confirmed);
+        await Service(h).MakePrivateAsync(h.WallId);
+
+        await using var db = h.CreateContext();
+        var rows = await db.WallChanges.IgnoreQueryFilters().AsNoTracking()
+            .Where(c => c.WallId == h.WallId && c.Kind == Blocwerk.Contracts.Feed.FeedKinds.WallUpdated).ToListAsync();
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, r => Assert.Null(r.ActorUserId));
+    }
+
+    [Fact]
+    public async Task AnAccountMerge_KeepsTheWallPublic_BecauseItsOwnerIsTheSamePerson()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        await Service(h).MakePublicAsync(h.WallId, Confirmed);
+        var target = new User { Identifier = "same-person@test", DisplayName = "Same person" };
+        await using (var db = h.CreateContext())
+        {
+            db.Users.Add(target);
+            await db.SaveChangesAsync();
+        }
+
+        await new AccountMergeService(h.DbContextFactory, NullLogger<AccountMergeService>.Instance).MergeUsersAsync(h.Owner.Id, target.Id);
+
+        await using var check = h.CreateContext();
+        Assert.Equal(target.Id, await check.Walls.IgnoreQueryFilters().Where(w => w.Id == h.WallId).Select(w => w.OwnerId).SingleAsync());
+        Assert.True(await FlagAsync(h));
+    }
+
+    [Fact]
+    public async Task AWallInUpdateMode_ReadsAsPrivate_UntilTheUpdateEnds()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 1);
+        await Service(h).MakePublicAsync(h.WallId, Confirmed);
+
+        await SetUpdateModeAsync(h, true);
+        Assert.Equal(WallReadGrantKind.None, await GrantAsync(h, PublicWallsSwitch.On));
+        await using (var db = new PublicOnlyDbContextFactory(h.RootContextFactory, PublicWallsSwitch.On).CreateDbContext())
+        {
+            Assert.Empty(await db.Walls.ToListAsync());
+            Assert.Empty(await db.Holds.ToListAsync());
+        }
+
+        await SetUpdateModeAsync(h, false);
+        Assert.Equal(WallReadGrantKind.Public, await GrantAsync(h, PublicWallsSwitch.On));
+    }
+
+    private static async Task SetUpdateModeAsync(WallTestHarness h, bool on)
+    {
+        await using var db = h.CreateContext();
+        await db.Walls.IgnoreQueryFilters().Where(w => w.Id == h.WallId).ExecuteUpdateAsync(u => u.SetProperty(w => w.UnderMaintenance, on));
     }
 
     private static StoredDataDocument Document(Guid wallId, DocumentAudience audience, Guid epoch)
@@ -223,8 +340,7 @@ public sealed class PublicWallServiceTests
         await using var db = h.CreateContext();
         var entries = await db.ActivityLog.IgnoreQueryFilters().AsNoTracking()
             .Where(a => a.WallId == h.WallId && (a.Type == ActivityType.WallMadePublic || a.Type == ActivityType.WallMadePrivate))
-            .OrderBy(a => a.Type)
             .ToListAsync();
-        return entries.Select(a => (a.Type, a.UserId)).ToList();
+        return entries.OrderBy(a => a.Timestamp).Select(a => (a.Type, a.UserId)).ToList();
     }
 }

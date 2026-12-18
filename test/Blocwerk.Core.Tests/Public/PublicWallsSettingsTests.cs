@@ -71,6 +71,8 @@ public sealed class PublicWallsSettingsTests
     public void TheCheck_IsTheSameForValuesGivenDirectly()
     {
         Assert.Throws<InvalidOperationException>(() => PublicWallsSettings.Checked(true, false, []));
+        Assert.Throws<InvalidOperationException>(() => PublicWallsSettings.Checked(true, false, ["10.0.0.2", "0.0.0.0/0"]));
+        Assert.Throws<InvalidOperationException>(() => PublicWallsSettings.Checked(true, false, ["10.0.0.2", "::/0"]));
         Assert.True(PublicWallsSettings.Checked(true, true, []).Enabled);
         Assert.True(PublicWallsSettings.Checked(true, false, ["10.0.0.2"]).Enabled);
         Assert.False(PublicWallsSettings.Checked(false, false, []).Enabled);

@@ -15,8 +15,8 @@ namespace Blocwerk.Core.Public;
 
 /// <inheritdoc cref="IPublicWallService"/>
 /// <remarks>
-/// Each change is written with its audit entry in one save (the wall's activity log: who, when, public or private), so
-/// there is no change without its entry. A call that changes nothing writes nothing.
+/// Each change is written with its audit entry in one transaction (the wall's activity log: who, when, public or
+/// private), so there is no change without its entry. A call that changes nothing writes nothing.
 /// </remarks>
 public sealed class PublicWallService(
     IDbContextFactory<BlocwerkDbContext> contexts,
@@ -78,13 +78,7 @@ public sealed class PublicWallService(
             throw new UserFacingException(ChecklistRefusal);
         }
 
-        if (PublicWalls.IsFlagged(wall))
-        {
-            return;
-        }
-
-        PublicWalls.Flag(wall, true);
-        await SaveWithAuditAsync(db, wall, user, ActivityType.WallMadePublic, ct);
+        await ChangeAsync(db, wall, user, true, ct);
     }
 
     /// <inheritdoc />
@@ -92,14 +86,27 @@ public sealed class PublicWallService(
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
         var (wall, user) = await OwnedWallAsync(db, wallId, "Making a wall private", ct);
-        if (PublicWalls.IsFlagged(wall))
-        {
-            PublicWalls.Flag(wall, false);
-            await SaveWithAuditAsync(db, wall, user, ActivityType.WallMadePrivate, ct);
-        }
+        await ChangeAsync(db, wall, user, false, ct);
 
         // Also when nothing changed: a second replica's or an earlier, half-finished call's documents go either way.
         documents.Drop(wallId, DocumentAudience.Public);
+    }
+
+    // The flag and its audit entry in one transaction. The statement changes the row only where the value differs and
+    // holds it until the commit, so overlapping calls run one after the other: each change has its entry, the entries'
+    // times (taken after the statement) are in the order of the changes, and a call that changes nothing writes none.
+    private async Task ChangeAsync(BlocwerkDbContext db, Wall wall, User user, bool isPublic, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (await PublicWalls.SetAsync(db, wall, user.Id, isPublic, logger, ct))
+        {
+            var type = isPublic ? ActivityType.WallMadePublic : ActivityType.WallMadePrivate;
+            db.ActivityLog.Add(new ActivityLogEntry { WallId = wall.Id, UserId = user.Id, Type = type, Timestamp = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync(ct);
+            logger.LogInformation("Wall {WallId}: {Change} by its owner {UserId}", wall.Id, type, user.Id);
+        }
+
+        await transaction.CommitAsync(ct);
     }
 
     // The wall, past the membership filter (an owner needs no member row), only for its owner; never from a kiosk tablet.
@@ -107,7 +114,7 @@ public sealed class PublicWallService(
     {
         KioskGuard.EnsureNotKiosk(kiosk, db, action);
         var user = await currentUser.GetCurrentUserAsync();
-        var wall = await db.Walls.IgnoreQueryFilters().FirstOrDefaultAsync(w => w.Id == wallId, ct)
+        var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(w => w.Id == wallId, ct)
             ?? throw new InvalidOperationException("Wall not found");
         if (wall.OwnerId != user.Id)
         {
@@ -115,13 +122,6 @@ public sealed class PublicWallService(
         }
 
         return (wall, user);
-    }
-
-    private async Task SaveWithAuditAsync(BlocwerkDbContext db, Wall wall, User user, ActivityType type, CancellationToken ct)
-    {
-        db.ActivityLog.Add(new ActivityLogEntry { WallId = wall.Id, UserId = user.Id, Type = type });
-        await db.SaveChangesAsync(ct);
-        logger.LogInformation("Wall {WallId}: {Change} by its owner {UserId}", wall.Id, type, user.Id);
     }
 
     private async Task<User?> TryUserAsync()

@@ -182,7 +182,7 @@ public sealed class PublicAudienceDocumentTests
     }
 
     [Fact]
-    public async Task TheWallDocument_NamesNobodyAsMaintainer_ForThePublic_ButStillDoesForAShareLink()
+    public async Task AWallInUpdateMode_IsClosedToThePublic_AndAShareLinkStillReadsItsMaintainer()
     {
         using var f = await PublicFixtureAsync();
         await using (var db = f.Harness.CreateContext())
@@ -194,11 +194,11 @@ public sealed class PublicAudienceDocumentTests
         }
 
         f.Caller = null;
-        var publicWall = await f.DocumentAsync<WallDocument>(DataDocumentKinds.Wall);
         var shared = await f.DocumentAsync<WallDocument>(DataDocumentKinds.Wall, DataDocumentFixture.ShareToken);
 
-        Assert.True(publicWall.UnderMaintenance);
-        Assert.Null(publicWall.MaintenanceByUserId);
+        // While it is updated the wall reads as a private wall to a visitor, so no public document says who updates it.
+        Assert.Null((await f.AccessAsync()).Audience);
+        Assert.Null(await f.Service().IndexAsync(f.WallId, DocumentAudience.Public, default));
         Assert.Equal(f.Setter.Id, shared.MaintenanceByUserId);
     }
 

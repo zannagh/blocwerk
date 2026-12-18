@@ -48,22 +48,15 @@ public static class TrustedProxies
     public static bool IsOpen(IReadOnlyList<string> entries) => entries.Count == 0;
 
     /// <summary>
-    /// Refuses to start a public-facing instance that believes every sender's forwarded address, because every
-    /// per-address limit can then be dodged with a forged header. Called at start-up with the instance switch for
-    /// public walls, so an instance without the switch starts as before.
+    /// Refuses a public-facing instance that would believe every sender's forwarded address. The one definition of that
+    /// check is <see cref="Blocwerk.Core.Configuration.PublicWallsSettings.Checked"/>, which reading the settings runs at
+    /// start-up for the instance switch for public walls; this is the same check under the proxy set-up's name.
     /// </summary>
     /// <param name="entries">The configured entries.</param>
     /// <param name="publicFacing">Whether the instance serves anonymous readers.</param>
     /// <param name="allowUntrusted">The explicit opt-out for an instance that is reachable only through its proxy.</param>
-    public static void EnsureSet(IReadOnlyList<string> entries, bool publicFacing, bool allowUntrusted)
-    {
-        if (publicFacing && IsOpen(entries) && !allowUntrusted)
-        {
-            throw new InvalidOperationException(
-                "Blocwerk:Server:TrustedProxies is empty, so any sender's X-Forwarded-For is believed and per-address limits can be dodged. "
-                + "List the reverse proxy's address or network, or set BLOCWERK__PUBLICWALLS__ALLOWUNTRUSTEDPROXY=true if the app is reachable only through it.");
-        }
-    }
+    public static void EnsureSet(IReadOnlyList<string> entries, bool publicFacing, bool allowUntrusted) =>
+        Blocwerk.Core.Configuration.PublicWallsSettings.Checked(publicFacing, allowUntrusted, entries);
 
     // A bad entry fails startup: silently dropping it would leave the proxy untrusted and every
     // client looking like it came from the proxy's address.

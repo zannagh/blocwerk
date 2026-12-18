@@ -116,9 +116,15 @@
             Cancel();
             message = done;
         }
-        catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException)
+        catch (Blocwerk.Core.Services.UserFacingException ex)
         {
+            // The service's own refusals (switched off, the demo wall, the checklist) are written for the owner.
             message = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "The public wall setting of {WallId} could not be changed", WallId);
+            message = "That didn't work. Reload the page and try again.";
         }
         finally
         {
