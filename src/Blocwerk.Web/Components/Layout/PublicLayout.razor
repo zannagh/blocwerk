@@ -1,0 +1,13 @@
+@inherits LayoutComponentBase
+
+@* The layout of the static pages for a visitor of a public wall. Plain markup only: no component, so nothing on these
+   pages is an interactive root and no circuit ever starts for them (the main layout's banners, prompts and relays all
+   run on a circuit). A test keeps it that way. *@
+
+<header class="public-header">
+    <a class="public-brand" href="/">Blocwerk</a>
+</header>
+
+<main class="public-main">
+    @Body
+</main>

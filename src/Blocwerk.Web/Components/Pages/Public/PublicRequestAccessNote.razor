@@ -1,0 +1,11 @@
+@* Where Request Access will be: for now a visitor is asked to sign in. A plain link, no handler. *@
+
+<p class="public-request-access">
+    Climb here? <a href="@($"/account/login?returnUrl={Uri.EscapeDataString($"/walls/{WallId}")}")">Sign in to request access</a>.
+</p>
+
+@code {
+    /// <summary>The public wall.</summary>
+    [Parameter]
+    public Guid WallId { get; set; }
+}

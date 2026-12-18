@@ -192,6 +192,7 @@ public static class Program
         // (prerender) load so the right experience renders with no client-side flash.
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddSingleton<Blocwerk.Core.Public.IVisitorReadBudget, Endpoints.HttpVisitorReadBudget>();
+        builder.Services.AddSingleton(new Endpoints.PublicWallSet(Endpoints.PublicWallSet.DefaultRefresh));
 
         // Per-circuit cache of the user's live session, so the tab bar and the activity page share
         // one source of truth and the "Session" indicator lights up the moment a session starts.
@@ -389,6 +390,9 @@ public static class Program
 
         // After authentication, so it sees who is asking: an anonymous read of a wall can't save anything.
         app.UseMiddleware<Access.AnonymousRequestMiddleware>();
+
+        // A signed-out visitor of a public wall gets its static pages instead of a circuit.
+        app.UseMiddleware<Access.PublicWallRedirect>();
 
         // After authorization, so it sees who is asking: a read-only guest's write routes end here.
         app.UseMiddleware<Access.GuestWriteMiddleware>();
