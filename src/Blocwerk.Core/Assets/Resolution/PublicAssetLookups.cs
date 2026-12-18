@@ -29,6 +29,25 @@ internal static class PublicAssetLookups
         return await LivePanelAsync(db, wallId, hash, ct) ?? await WallPhotoAsync(db, wallId, hash, ct);
     }
 
+    /// <summary>
+    /// The stored bytes of an asset <see cref="FindAsync"/> found, read on a public-only context again: the wall must still
+    /// be public, and no filter is lifted for the bytes either.
+    /// </summary>
+    public static async Task<byte[]?> LoadAsync(PublicOnlyDbContextFactory publicReads, ResolvedAsset asset, CancellationToken ct)
+    {
+        await using var db = publicReads.CreateDbContext();
+        var id = asset.RowId;
+        var sha = asset.Sha256;
+        return asset.Kind switch
+        {
+            AssetKind.Panel => await db.WallPanels.AsNoTracking()
+                .Where(p => p.Id == id && p.PhotoSha256 == sha).Select(p => p.Photo).FirstOrDefaultAsync(ct),
+            AssetKind.WallPhoto => await db.Walls.AsNoTracking()
+                .Where(w => w.Id == id && w.PhotoSha256 == sha).Select(w => w.Photo).FirstOrDefaultAsync(ct),
+            _ => null,
+        };
+    }
+
     // On the context's own wall filter: no filter is lifted on the public path.
     private static async Task<ResolvedAsset?> WallPhotoAsync(BlocwerkDbContext db, Guid wallId, byte[] hash, CancellationToken ct)
     {

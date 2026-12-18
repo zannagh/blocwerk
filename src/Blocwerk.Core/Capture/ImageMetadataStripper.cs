@@ -23,9 +23,22 @@ public static class ImageMetadataStripper
     /// </summary>
     public static byte[] Strip(byte[] image, bool keepColour) => CapturePhotoFormat.Sniff(image) switch
     {
-        CapturePhotoKind.Jpeg => StripJpeg(image, keepColour),
+        CapturePhotoKind.Jpeg => StripJpeg(image, keepColour, plainJfif: false),
         CapturePhotoKind.Png => StripPng(image, keepColour),
         _ when WebpMetadataStripper.IsWebp(image) => WebpMetadataStripper.Strip(image, keepColour),
+        _ => throw new InvalidDataException("Only JPEG, PNG and WebP photos can be processed."),
+    };
+
+    /// <summary>
+    /// The strictest strip, for bytes a stranger is served: as <see cref="Strip(byte[])"/> (no colour profile either, since
+    /// a profile's description and device tags can name the camera or the screen; the pixels then read as sRGB), and a JPEG's
+    /// JFIF header is rewritten without its embedded thumbnail, which can show what a later crop or blur removed.
+    /// </summary>
+    public static byte[] StripForPublic(byte[] image) => CapturePhotoFormat.Sniff(image) switch
+    {
+        CapturePhotoKind.Jpeg => StripJpeg(image, keepColour: false, plainJfif: true),
+        CapturePhotoKind.Png => StripPng(image, keepColour: false),
+        _ when WebpMetadataStripper.IsWebp(image) => WebpMetadataStripper.Strip(image, keepColour: false),
         _ => throw new InvalidDataException("Only JPEG, PNG and WebP photos can be processed."),
     };
 
@@ -38,7 +51,7 @@ public static class ImageMetadataStripper
     /// for byte, EOI. Whatever follows the primary image's EOI (MPF gain/depth maps with their own
     /// EXIF/GPS, Motion Photo videos, vendor trailers) is dropped.
     /// </summary>
-    private static byte[] StripJpeg(byte[] src, bool keepColour)
+    private static byte[] StripJpeg(byte[] src, bool keepColour, bool plainJfif)
     {
         var pieces = JpegStructure.Parse(src);
         using var output = new MemoryStream(src.Length);
@@ -47,6 +60,12 @@ public static class ImageMetadataStripper
         foreach (var piece in pieces)
         {
             sawScan |= piece.IsEntropyData;
+            if (plainJfif && !piece.IsEntropyData && piece.Length > 2 && piece.Marker == 0xE0)
+            {
+                WritePlainJfif(output, src.AsSpan(piece.Start + 4, piece.Length - 4));
+                continue;
+            }
+
             if (piece.IsEntropyData || piece.Length == 2
                 || KeepJpegSegment(piece.Marker, src.AsSpan(piece.Start + 4, piece.Length - 4), keepColour))
             {
@@ -61,6 +80,20 @@ public static class ImageMetadataStripper
 
         output.Write([0xFF, 0xD9]); // EOI
         return output.ToArray();
+    }
+
+    // The JFIF header without its thumbnail: identifier, version, units and densities kept, thumbnail size 0x0. Any other
+    // APP0 (JFXX, which is only ever a thumbnail) is dropped.
+    private static void WritePlainJfif(MemoryStream output, ReadOnlySpan<byte> payload)
+    {
+        if (!payload.StartsWith("JFIF\0"u8) || payload.Length < 14)
+        {
+            return;
+        }
+
+        output.Write([0xFF, 0xE0, 0x00, 0x10]);
+        output.Write(payload[..12]);
+        output.Write([0x00, 0x00]);
     }
 
     /// <summary>APP0 only when it is the plain JFIF header (plus, with keepColour, the ICC profile and Adobe marker); every other APPn (EXIF, XMP, IPTC…) and COM go.</summary>

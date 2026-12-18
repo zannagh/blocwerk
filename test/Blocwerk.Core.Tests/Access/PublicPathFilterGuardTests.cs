@@ -20,10 +20,51 @@ public sealed class PublicPathFilterGuardTests
         "src/Blocwerk.Core/Services/LiveWallHolds.cs",
         "src/Blocwerk.Core/Services/WallStyleQueries.cs",
         "src/Blocwerk.Core/Services/WallHoldTypeQueries.cs",
+        "src/Blocwerk.Core/Assets/DataDocs/DocumentPoints.cs",
+        "src/Blocwerk.Core/Assets/DataDocs/DataDocumentService.cs",
+        "src/Blocwerk.Core/Assets/DataDocs/DataDocumentBuilder.cs",
+        "src/Blocwerk.Core/Assets/Resolution/AssetResolver.cs",
+        "src/Blocwerk.Core/Assets/Resolution/AssetAccessGate.cs",
+        "src/Blocwerk.Core/Assets/Resolution/AssetBlobLookups.cs",
+        "src/Blocwerk.Core/Assets/Resolution/PublicPhotoCleaner.cs",
+        "src/Blocwerk.Web/Endpoints/PublicAssetResponse.cs",
     ];
 
     /// <summary>"file: trimmed line" entries that may lift a filter on the public path, each with a reason beside it.</summary>
-    private static readonly HashSet<string> Allowed = [];
+    private static readonly HashSet<string> Allowed =
+    [
+        // AssetBlobLookups serves members, share links and kiosks on the request's own context, where the wall and its
+        // resets are looked up by id past the membership filter (the access gate has decided already). The public path
+        // never calls these four: its lookups and its bytes are PublicAssetLookups', on the public-only context.
+        "src/Blocwerk.Core/Assets/Resolution/AssetBlobLookups.cs: var row = await db.Walls.IgnoreQueryFilters().AsNoTracking()",
+        "src/Blocwerk.Core/Assets/Resolution/AssetBlobLookups.cs: var row = await db.WallResets.IgnoreQueryFilters().AsNoTracking()",
+        "src/Blocwerk.Core/Assets/Resolution/AssetBlobLookups.cs: AssetKind.WallPhoto => db.Walls.IgnoreQueryFilters().AsNoTracking()",
+        "src/Blocwerk.Core/Assets/Resolution/AssetBlobLookups.cs: AssetKind.ResetPhoto => db.WallResets.IgnoreQueryFilters().AsNoTracking()",
+    ];
+
+    [Fact]
+    public async Task APublicAssetsBytes_AreReadOnThePublicOnlyContext_AndGoneOnceTheWallIsPrivate()
+    {
+        using var f = new AssetRouteFixture();
+        await f.SeedAsync();
+        f.Caller = null;
+        await SetPublicAsync(f, true);
+        var asset = await f.Resolver().ResolveAsync(f.Harness.WallId, f.Seeded.Panel, null, default);
+        Assert.NotNull(asset);
+        Assert.NotNull(await f.Resolver().LoadAsync(asset, default));
+
+        await SetPublicAsync(f, false);
+
+        // The same resolved asset: its bytes are behind the public-only filter too, not only its lookup.
+        Assert.Null(await f.Resolver().LoadAsync(asset, default));
+    }
+
+    private static async Task SetPublicAsync(AssetRouteFixture f, bool isPublic)
+    {
+        await using var db = f.Harness.CreateContext();
+        (await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstAsync(db.Walls, w => w.Id == f.Harness.WallId)).IsPublic = isPublic;
+        await db.SaveChangesAsync();
+    }
 
     [Fact]
     public void NothingOnThePublicReadPath_LiftsAQueryFilter()

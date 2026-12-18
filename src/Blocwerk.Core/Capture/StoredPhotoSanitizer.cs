@@ -35,7 +35,18 @@ public static class StoredPhotoSanitizer
     /// JPEG, PNG or WebP is structurally broken; the same input always gives the same output, and sanitizing a
     /// sanitized photo changes nothing.
     /// </summary>
-    public static byte[] Sanitize(byte[] image)
+    public static byte[] Sanitize(byte[] image) => Sanitize(image, forPublic: false);
+
+    /// <summary>
+    /// As <see cref="Sanitize(byte[])"/>, for bytes served to a stranger (<see cref="ImageMetadataStripper.StripForPublic"/>):
+    /// no colour profile and no embedded thumbnail either. Only the orientation is kept.
+    /// </summary>
+    /// <param name="image">The stored photo.</param>
+    /// <returns>The bytes to serve.</returns>
+    /// <exception cref="InvalidOperationException">The photo is structurally broken.</exception>
+    public static byte[] SanitizeForPublic(byte[] image) => Sanitize(image, forPublic: true);
+
+    private static byte[] Sanitize(byte[] image, bool forPublic)
     {
         if (!ImageMetadataStripper.CanStrip(image))
         {
@@ -46,7 +57,7 @@ public static class StoredPhotoSanitizer
         byte[] stripped;
         try
         {
-            stripped = ImageMetadataStripper.Strip(image, keepColour: true);
+            stripped = forPublic ? ImageMetadataStripper.StripForPublic(image) : ImageMetadataStripper.Strip(image, keepColour: true);
         }
         catch (InvalidDataException)
         {

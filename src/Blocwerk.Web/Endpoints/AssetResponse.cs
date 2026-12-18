@@ -40,7 +40,7 @@ public static class AssetResponse
     {
         if (asset.ListedForPublic)
         {
-            return await PublicOriginalAsync(http, resolver, asset, ct);
+            return await PublicAssetResponse.OriginalAsync(http, resolver, asset, ct);
         }
 
         if (Prepare(http, asset, Etag(asset.Hex)) is { } early)
@@ -86,7 +86,12 @@ public static class AssetResponse
         int width,
         CancellationToken ct)
     {
-        if (Prepare(http, asset, Etag(asset.ListedForPublic ? $"{asset.Hex}-{width}-public" : $"{asset.Hex}-{width}")) is { } early)
+        if (asset.ListedForPublic)
+        {
+            return await PublicAssetResponse.VariantAsync(http, resolver, variants, dbContextFactory, asset, width, ct);
+        }
+
+        if (Prepare(http, asset, Etag($"{asset.Hex}-{width}")) is { } early)
         {
             return early;
         }
@@ -104,42 +109,9 @@ public static class AssetResponse
             return ImageResponse.NotFound(http);
         }
 
-        // A rendition is re-encoded pixels; a source small enough comes back as stored, so the public copy is cleaned here.
-        var body = asset.ListedForPublic && variant.IsOriginal ? PublicPhotoCleaner.Clean(asset.Hex, variant.Bytes) : variant.Bytes;
-        return body is null
-            ? ImageResponse.NotFound(http)
-            : Results.File(body, variant.IsOriginal ? asset.ContentType : variant.ContentType);
+        return Results.File(variant.Bytes, variant.IsOriginal ? asset.ContentType : variant.ContentType);
     }
 
-    // The public audience never gets the stored bytes: the photo is served without its metadata (PublicPhotoCleaner), under
-    // its own ETag, and refused when it cannot be cleaned.
-    private static async Task<IResult> PublicOriginalAsync(
-        HttpContext http, IAssetResolver resolver, ResolvedAsset asset, CancellationToken ct)
-    {
-        if (Prepare(http, asset, Etag(asset.Hex + "-public")) is { } early)
-        {
-            return early;
-        }
-
-        var stored = await resolver.LoadAsync(asset, ct);
-        var cleaned = stored is null ? null : PublicPhotoCleaner.Clean(asset.Hex, stored);
-        if (cleaned is null)
-        {
-            return ImageResponse.NotFound(http);
-        }
-
-        return HttpMethods.IsHead(http.Request.Method)
-            ? Head(http, asset.ContentType, cleaned.LongLength)
-            : Results.File(cleaned, asset.ContentType);
-    }
-
-    /// <summary>
-    /// A HEAD of a rendition, never rendered: rendering one (a few hundred milliseconds of CPU) to report a length would
-    /// let a HEAD cost what a GET does. A cached rendition answers with its file's length and type. For one not cached
-    /// yet the original is loaded and checked as the GET would check it (cheap once the hash memo has it), so a HEAD
-    /// never claims a 200 the GET would answer with a 404; it then carries the validator and policy but no type and no
-    /// length, which a HEAD may leave out (a cache freshening a stored GET from it keeps the stored ones).
-    /// </summary>
     private static async Task<IResult> HeadOfVariantAsync(
         HttpContext http, IAssetResolver resolver, ResolvedAsset asset, (long Length, string ContentType)? cached, CancellationToken ct)
     {
@@ -151,7 +123,7 @@ public static class AssetResponse
         return await resolver.LoadAsync(asset, ct) is null ? ImageResponse.NotFound(http) : Results.Empty;
     }
 
-    private static string Etag(string value) => $"\"{value}\"";
+    internal static string Etag(string value) => $"\"{value}\"";
 
     /// <summary>
     /// Writes the validator and the revalidate policy; a 304 when the caller already holds these bytes. A
@@ -159,7 +131,7 @@ public static class AssetResponse
     /// <c>Vary: Cookie</c>: nothing on the shared tablet, neither the service worker (which skips no-store) nor the HTTP
     /// cache, may keep it for the next identity.
     /// </summary>
-    private static IResult? Prepare(HttpContext http, ResolvedAsset asset, string etag)
+    internal static IResult? Prepare(HttpContext http, ResolvedAsset asset, string etag)
     {
         if (asset.NoStore)
         {
@@ -181,7 +153,7 @@ public static class AssetResponse
         return ImageResponse.Matches(http.Request, etag) ? Results.StatusCode(StatusCodes.Status304NotModified) : null;
     }
 
-    private static IResult Head(HttpContext http, string type, long length)
+    internal static IResult Head(HttpContext http, string type, long length)
     {
         http.Response.ContentType = type;
         http.Response.ContentLength = length;

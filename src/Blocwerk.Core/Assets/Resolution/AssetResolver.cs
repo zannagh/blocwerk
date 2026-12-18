@@ -77,8 +77,7 @@ public sealed class AssetResolver(
             return await ReadFileAsync(asset, path, ct);
         }
 
-        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var bytes = await AssetBlobLookups.LoadAsync(db, asset, ct);
+        var bytes = await LoadBlobAsync(asset, ct);
         if (bytes is null || verifiedBlobs.Verify(asset, bytes))
         {
             return bytes;
@@ -86,6 +85,18 @@ public sealed class AssetResolver(
 
         await MismatchAsync(asset);
         return null;
+    }
+
+    // A public asset's bytes are read on the public-only context, like its lookup: nothing on that path lifts a filter.
+    private async Task<byte[]?> LoadBlobAsync(ResolvedAsset asset, CancellationToken ct)
+    {
+        if (asset.ListedForPublic)
+        {
+            return publicReads is null ? null : await PublicAssetLookups.LoadAsync(publicReads, asset, ct);
+        }
+
+        await using var db = await dbContextFactory.CreateDbContextAsync(ct);
+        return await AssetBlobLookups.LoadAsync(db, asset, ct);
     }
 
     /// <inheritdoc/>
