@@ -2087,6 +2087,7 @@ img.avatar { object-fit: cover; }
 .request-access-page input, .request-access-page textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-surface); color: var(--text); font: inherit; }
 .request-access-page textarea { min-height: 96px; resize: vertical; }
 .request-access-page .error { color: var(--danger-text); }
+.request-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--danger-bg); color: var(--danger-text); }
 .request-row .request-name { overflow-wrap: anywhere; }
 .request-row .report-note { white-space: pre-wrap; overflow-wrap: anywhere; }
 .request-row .report-actions > * { flex: 0 1 auto; }

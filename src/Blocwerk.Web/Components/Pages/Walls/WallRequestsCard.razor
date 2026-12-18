@@ -13,6 +13,7 @@
             {
                 <p class="hint" role="status">@queue.Message</p>
             }
+            <p class="hint">Names are not checked. Make sure you know the person.</p>
             @foreach (var item in queue.Pending)
             {
                 <div class="report-row request-row" @key="item.Id">
@@ -20,7 +21,7 @@
                         <strong class="request-name">@item.Name</strong>
                         @if (item.NameIsTheirOwnChoice)
                         {
-                            <span class="hint">name they gave</span>
+                            <span class="request-badge">name they gave</span>
                         }
                         <span class="hint">account @AccountAge(item.AccountAgeDays)</span>
                     </div>
