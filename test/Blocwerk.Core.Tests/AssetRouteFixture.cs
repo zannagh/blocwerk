@@ -100,6 +100,7 @@ public sealed class AssetRouteFixture : IDisposable
         services.AddSingleton<Microsoft.EntityFrameworkCore.IDbContextFactory<Blocwerk.Core.Data.BlocwerkDbContext>>(Harness.DbContextFactory);
         services.AddSingleton(CurrentUser);
         services.AddSingleton(Kiosk);
+        services.AddSingleton<Blocwerk.Core.Data.RootDbContextFactory>(Harness.RootContextFactory);
     }
 
     /// <summary>Makes this a kiosk tablet bound to <paramref name="wallId"/>.</summary>

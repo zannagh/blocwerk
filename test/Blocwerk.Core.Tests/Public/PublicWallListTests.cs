@@ -1,0 +1,151 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Text.Json;
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Public;
+using Blocwerk.Web.Controllers;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Blocwerk.Core.Tests.Public;
+
+/// <summary>
+/// The list of public walls: public walls only, by name, with a private wall never in it (not on a page boundary either),
+/// nothing about people in what it answers, a cap on the page size and on the pages, 404 while the switch is off and a
+/// short public cache while it is on.
+/// </summary>
+public sealed class PublicWallListTests
+{
+    [Fact]
+    public async Task TheList_HoldsPublicWallsOnly_ByName_WithTheCoverPhotosSha()
+    {
+        using var h = new WallTestHarness();
+        var ids = await SeedAsync(h, "Cellar", "Attic", "Barn");
+
+        var page = await List(h).PageAsync(0, 20);
+
+        Assert.Equal(["Attic", "Barn", "Cellar"], page.Walls.Select(w => w.Name).ToList());
+        Assert.Equal(ids.Order().ToArray(), page.Walls.Select(w => w.Id).Order().ToArray());
+        Assert.Equal(Blocwerk.Core.Assets.ContentHash.ToHex(Blocwerk.Core.Assets.ContentHash.Of(new byte[] { 7, 7 })), page.Walls[0].PhotoSha);
+        Assert.Null(page.NextPage);
+    }
+
+    [Fact]
+    public async Task APrivateWall_IsOnNoPage_AndNeverTheOneExtraRowOfAPageBoundary()
+    {
+        using var h = new WallTestHarness();
+        await SeedAsync(h, "A", "C", "E");
+        await AddWallAsync(h, "B private", isPublic: false);
+        await AddWallAsync(h, "D private", isPublic: false);
+        var list = List(h);
+
+        var seen = new List<string>();
+        int? next = 0;
+        var pages = 0;
+        while (next is { } page)
+        {
+            var answer = await list.PageAsync(page, 1);
+            seen.AddRange(answer.Walls.Select(w => w.Name));
+            next = answer.NextPage;
+            pages++;
+        }
+
+        Assert.Equal(["A", "C", "E"], seen);
+        Assert.Equal(3, pages);
+    }
+
+    [Fact]
+    public async Task TheAnswer_CarriesIdNameAndPhotoOnly()
+    {
+        using var h = new WallTestHarness();
+        await SeedAsync(h, "Attic");
+
+        var json = JsonSerializer.Serialize(await List(h).PageAsync(0, 20), JsonSerializerOptions.Web);
+        using var document = JsonDocument.Parse(json);
+
+        Assert.Equal(["nextPage", "walls"], document.RootElement.EnumerateObject().Select(p => p.Name).Order().ToList());
+        Assert.Equal(
+            ["id", "name", "photoSha"],
+            document.RootElement.GetProperty("walls")[0].EnumerateObject().Select(p => p.Name).Order().ToList());
+        Assert.DoesNotContain(h.Owner.Id.ToString(), json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ThePageSizeAndThePages_AreCapped()
+    {
+        using var h = new WallTestHarness();
+        await SeedAsync(h, Enumerable.Range(0, PublicWallList.MaxPageSize + 5).Select(i => $"Wall {i:000}").ToArray());
+        var list = List(h);
+
+        var large = await list.PageAsync(0, 10_000);
+        var none = await list.PageAsync(-3, 0);
+        var last = await list.PageAsync(10_000, 1);
+
+        Assert.Equal(PublicWallList.MaxPageSize, large.Walls.Count);
+        Assert.Equal(1, large.NextPage);
+        Assert.Equal("Wall 000", Assert.Single(none.Walls).Name);
+        Assert.Equal($"Wall {PublicWallList.MaxPage:000}", Assert.Single(last.Walls).Name);
+        Assert.Null(last.NextPage);
+    }
+
+    [Fact]
+    public async Task WithTheSwitchOff_TheListIsEmpty_AndTheRouteIs404_NotCached()
+    {
+        using var h = new WallTestHarness();
+        await SeedAsync(h, "Attic");
+        var controller = Controller(h, PublicWallsSwitch.Off);
+
+        Assert.Empty((await List(h, PublicWallsSwitch.Off).PageAsync(0, 20)).Walls);
+        Assert.IsType<NotFoundResult>(await controller.Get());
+        Assert.Equal("no-store", controller.Response.Headers.CacheControl.ToString());
+    }
+
+    [Fact]
+    public async Task WithTheSwitchOn_TheRouteAnswersThePage_ForAShortPublicCache()
+    {
+        using var h = new WallTestHarness();
+        await SeedAsync(h, "Attic", "Barn");
+        var controller = Controller(h, PublicWallsSwitch.On);
+
+        var page = Assert.IsType<PublicWallListPage>(Assert.IsType<OkObjectResult>(await controller.Get(limit: 1)).Value);
+
+        Assert.Equal("Attic", Assert.Single(page.Walls).Name);
+        Assert.Equal(1, page.NextPage);
+        Assert.Equal("public, max-age=300", controller.Response.Headers.CacheControl.ToString());
+    }
+
+    private static PublicWallList List(WallTestHarness h, PublicWallsSwitch? publicWalls = null) =>
+        new(new PublicOnlyDbContextFactory(h.RootContextFactory, publicWalls ?? PublicWallsSwitch.On));
+
+    private static PublicWallsController Controller(WallTestHarness h, PublicWallsSwitch publicWalls) =>
+        new(List(h, publicWalls), publicWalls)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
+        };
+
+    // The harness's own wall stays private; each named wall is public.
+    private static async Task<List<Guid>> SeedAsync(WallTestHarness h, params string[] names)
+    {
+        await h.SeedWallAsync(holdCount: 0);
+        var ids = new List<Guid>();
+        foreach (var name in names)
+        {
+            ids.Add(await AddWallAsync(h, name, isPublic: true));
+        }
+
+        return ids;
+    }
+
+    private static async Task<Guid> AddWallAsync(WallTestHarness h, string name, bool isPublic)
+    {
+        await using var db = h.CreateContext();
+        var wall = new Wall { Name = name, OwnerId = h.Owner.Id, IsPublic = isPublic, Photo = [7, 7], PhotoContentType = "image/jpeg" };
+        db.Walls.Add(wall);
+        db.WallMembers.Add(new WallMember { WallId = wall.Id, UserId = h.Owner.Id, Role = Blocwerk.Core.Enums.WallRole.Admin });
+        await db.SaveChangesAsync();
+        return wall.Id;
+    }
+}

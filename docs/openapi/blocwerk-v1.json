@@ -4936,6 +4936,60 @@
         },
         "type": "object"
       },
+      "PublicWallListItem": {
+        "description": "One public wall in the list anyone may read: its id, its name and its cover photo. Nothing about people: no owner, no\nmember count, no \"last active\".",
+        "properties": {
+          "id": {
+            "description": "The wall.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "photoSha": {
+            "description": "The sha of its cover photo (`/api/walls/{id}/a/{sha}`), or null when it has none.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "photoSha"
+        ],
+        "type": "object"
+      },
+      "PublicWallListPage": {
+        "description": "One page of the public walls.",
+        "properties": {
+          "nextPage": {
+            "description": "The page to ask for next, or null when this is the last one (or the last one served).",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "walls": {
+            "description": "The walls of the page, by name.",
+            "items": {
+              "$ref": "#/components/schemas/PublicWallListItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "walls",
+          "nextPage"
+        ],
+        "type": "object"
+      },
       "RedetectEarlier": {
         "description": "An earlier answer about a spot. It is shown on the card; it is not taken as the truth.",
         "properties": {
@@ -10022,6 +10076,66 @@
         },
         "tags": [
           "MineEndpoints"
+        ]
+      }
+    },
+    "/api/v1/public-walls": {
+      "get": {
+        "parameters": [
+          {
+            "description": "The zero-based page (0 to 19).",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          {
+            "description": "The page size (1 to 50, 20 when left out).",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicWallListPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "One page of the public walls, by name; 404 when this server has public walls switched off.",
+        "tags": [
+          "PublicWalls"
         ]
       }
     },
@@ -20653,6 +20767,9 @@
     },
     {
       "name": "MeWalls"
+    },
+    {
+      "name": "PublicWalls"
     },
     {
       "name": "ScanViewAdmin"

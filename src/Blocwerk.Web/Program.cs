@@ -318,6 +318,7 @@ public static class Program
 
         // GET /api/v1/demo: the demo wall for an app with no account, limited per address like the sign-in routes.
         builder.Services.AddDemoRateLimit();
+        builder.Services.AddPublicWallListRateLimit();
         builder.Services.AddScoped<Blocwerk.Web.Controllers.DeviceWallSettingsReader>();
 
         // The feed's catch-up and stream routes (PR 1.6): their open-stream caps and their per-address rate limit, also

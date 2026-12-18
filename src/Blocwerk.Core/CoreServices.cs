@@ -314,6 +314,7 @@ public static class CoreServices
 
         builder.Services.AddScoped<IWallService, WallService>();
         builder.Services.AddScoped<Public.IPublicWallService, Public.PublicWallService>();
+        builder.Services.AddSingleton<Public.PublicWallList>();
         builder.Services.AddScoped<Services.Inventory.IWallHoldInventoryReader, Services.Inventory.WallHoldInventoryReader>();
         builder.Services.AddWall3DView();
         builder.Services.AddReleaseNotes();
