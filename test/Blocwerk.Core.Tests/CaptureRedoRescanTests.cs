@@ -31,28 +31,6 @@ public class CaptureRedoRescanTests
     }
 
     [Fact]
-    public async Task AStuckResolveMark_IsQueuedAgain_AndItsRunFreesTheWall()
-    {
-        using var h = new WallTestHarness();
-        using var s = new CaptureScenario(h);
-        var captureId = await FinishedAsync(s);
-        await MarkAsync(h, captureId, solve: CaptureResolveMark.Mark + "lost-job", textures: null);
-        await using (var db = h.CreateContext())
-        {
-            (await db.WallGeometryModels.SingleAsync(m => m.IsActive)).IsActive = false;
-            await db.SaveChangesAsync();
-        }
-
-        var worker = new WallModelResolveWorker(s.ResolveQueue, s.Processor, h.RootContextFactory, NullLogger<WallModelResolveWorker>.Instance);
-        Assert.Equal(1, await worker.RequeueStuckAsync(CancellationToken.None));
-        Assert.Equal(captureId, await s.ResolveQueue.DequeueAsync(Timeout()));
-        await s.Processor.ResolveModelAsync(captureId, CancellationToken.None);
-
-        await using var read = h.CreateContext();
-        Assert.False(await CaptureRedoMarks.AnyOnWallAsync(read, h.WallId));
-    }
-
-    [Fact]
     public async Task AMarkALiveRunWorksOn_IsNotQueuedAgain_AndASecondRunDoesNothing()
     {
         using var h = new WallTestHarness();

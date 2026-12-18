@@ -124,12 +124,12 @@ public class JobProgressReaderTests
         await using (var db = h.CreateContext())
         {
             await db.WallCaptures.Where(c => c.Id == id)
-                .ExecuteUpdateAsync(s => s.SetProperty(c => c.SolveJobId, CaptureResolveMark.Mark).SetProperty(c => c.TimelineJson, (string?)null));
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.TexturesJobId, CaptureTextureOutcome.RerenderMark).SetProperty(c => c.TimelineJson, (string?)null));
         }
 
         var job = Assert.Single((await ReadAsync(h)).Jobs);
 
-        Assert.Equal((JobKinds.Resolve, JobStates.Running, (DateTimeOffset?)null, (double?)null), (job.Kind, job.State, job.StartedAt, job.EtaSeconds));
+        Assert.Equal((JobKinds.TextureRerender, JobStates.Running, (DateTimeOffset?)null, (double?)null), (job.Kind, job.State, job.StartedAt, job.EtaSeconds));
     }
 
     [Fact]

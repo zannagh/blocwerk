@@ -38,9 +38,7 @@ internal static class CaptureRedoRescan
         List<Guid> ids;
         await using (var db = dbContextFactory.CreateDbContext())
         {
-            var marked = kind == CaptureRedoKind.Resolve
-                ? db.WallCaptures.Where(c => c.SolveJobId != null && c.SolveJobId.StartsWith(CaptureResolveMark.Mark))
-                : db.WallCaptures.Where(c => c.TexturesJobId != null && c.TexturesJobId.StartsWith(CaptureTextureOutcome.RerenderMark));
+            var marked = CaptureRedoMarks.Redoing(db.WallCaptures);
             ids = await marked.Select(c => c.Id).ToListAsync(ct);
         }
 

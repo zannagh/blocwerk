@@ -8,8 +8,8 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Capture;
 
 /// <summary>
-/// A re-solve or re-render run counts as started on the capture's follow-up record until it ends
-/// (<see cref="CaptureFollowUpRecord.ResolveStarts"/>, <see cref="CaptureFollowUpRecord.RerenderStarts"/>); a graceful
+/// A re-render run counts as started on the capture's follow-up record until it ends
+/// (<see cref="CaptureFollowUpRecord.RerenderStarts"/>); a graceful
 /// shutdown takes the count back. A mark whose runs keep bringing the process down (or keep failing before they can end)
 /// is dropped with a note once <see cref="MaxRedoStarts"/> runs started, instead of being queued again forever.
 /// </summary>
@@ -35,7 +35,7 @@ public sealed partial class WallCaptureProcessor
         }
 
         var record = CaptureFollowUpRecord.Parse(json);
-        var starts = kind == CaptureRedoKind.Resolve ? record.ResolveStarts : record.RerenderStarts;
+        var starts = record.RerenderStarts;
         if (starts < MaxRedoStarts)
         {
             return true;
@@ -46,19 +46,13 @@ public sealed partial class WallCaptureProcessor
             captureId,
             c =>
             {
-                if (kind == CaptureRedoKind.Resolve && CaptureResolveMark.IsResolving(c.SolveJobId))
-                {
-                    c.SolveJobId = null;
-                }
-                else if (kind == CaptureRedoKind.Rerender && CaptureTextureOutcome.IsRerendering(c.TexturesJobId))
+                if (CaptureTextureOutcome.IsRerendering(c.TexturesJobId))
                 {
                     c.TexturesJobId = null;
                 }
             },
             ct);
-        var note = kind == CaptureRedoKind.Resolve
-            ? "Solving the 3D model again was stopped: it did not finish in several tries (the server stopped in it each time). The active model stays."
-            : "Rendering the wall textures again was stopped: it did not finish in several tries (the server stopped in it each time). The previous textures stay.";
+        var note = "Rendering the wall textures again was stopped: it did not finish in several tries (the server stopped in it each time). The previous textures stay.";
         await NoteAsync(captureId, note, ct, r => WithStarts(r, kind, -int.MaxValue / 2));
         return false;
     }
@@ -78,7 +72,6 @@ public sealed partial class WallCaptureProcessor
         }
     }
 
-    private static CaptureFollowUpRecord WithStarts(CaptureFollowUpRecord r, CaptureRedoKind kind, int delta) => kind == CaptureRedoKind.Resolve
-        ? r with { ResolveStarts = Math.Max(0, r.ResolveStarts + delta) }
-        : r with { RerenderStarts = Math.Max(0, r.RerenderStarts + delta) };
+    private static CaptureFollowUpRecord WithStarts(CaptureFollowUpRecord r, CaptureRedoKind kind, int delta) =>
+        r with { RerenderStarts = Math.Max(0, r.RerenderStarts + delta) };
 }

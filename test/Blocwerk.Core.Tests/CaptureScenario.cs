@@ -50,7 +50,7 @@ internal sealed class CaptureScenario : IDisposable
         Service = new WallCaptureService(
             harness.DbContextFactory, harness.CurrentUser, Files, Queue, new FakeComputeJobClientFactory(Client, SplatWorker),
             NullLogger<WallCaptureService>.Instance, kiosk, Video, Options, busyGate, photoConverter: photoConverter,
-            textureQueue: TextureQueue, resolveQueue: ResolveQueue, settings: Settings, gpuJobs: Runners);
+            textureQueue: TextureQueue, settings: Settings, gpuJobs: Runners);
         Processor = new WallCaptureProcessor(
             harness.RootContextFactory, Settings, new FakeComputeJobClientFactory(Client, SplatWorker), Files, Push,
             NullLoggerFactory.Instance, Options, Detector, Video, busyGate, followUps?.Invoke(harness), gpuJobs: Runners,
@@ -85,9 +85,6 @@ internal sealed class CaptureScenario : IDisposable
 
     /// <summary>Captures whose textures are to be rendered again (run them with <c>Processor.RerenderTexturesAsync</c>).</summary>
     public WallTextureRerenderQueue TextureQueue { get; } = new();
-
-    /// <summary>Captures whose model is to be solved again (run them with <c>Processor.ResolveModelAsync</c>).</summary>
-    public WallModelResolveQueue ResolveQueue { get; } = new();
 
     public IPushNotificationService Push { get; } = Substitute.For<IPushNotificationService>();
 

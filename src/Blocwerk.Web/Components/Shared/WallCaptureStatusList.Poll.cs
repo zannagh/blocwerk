@@ -23,7 +23,6 @@ public partial class WallCaptureStatusList
             {
                 await WaitAsync(failures, ct);
                 var watched = running?.Id;
-                var resolving = history.Where(c => c.ModelResolving).ToDictionary(c => c.Id, c => c.GeometryModelId);
                 try
                 {
                     await InvokeAsync(LoadAsyncWithoutRestart);
@@ -42,11 +41,6 @@ public partial class WallCaptureStatusList
                 if (finished is { GeometryModelId: not null } && (!finished.IsRunning || finished.Status == WallCaptureStatus.Splatting)
                     && notified.Add(finished.Id))
                 {
-                    await InvokeAsync(() => OnCompleted.InvokeAsync());
-                }
-                else if (history.Any(c => resolving.TryGetValue(c.Id, out var before) && c.GeometryModelId != before))
-                {
-                    // A model solved again is live: the 3D view reloads as after a capture.
                     await InvokeAsync(() => OnCompleted.InvokeAsync());
                 }
             }

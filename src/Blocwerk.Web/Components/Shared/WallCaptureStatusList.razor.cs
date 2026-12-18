@@ -32,7 +32,7 @@ public partial class WallCaptureStatusList : IAsyncDisposable
     private bool ultraAvailable;
 
     /// <summary>A capture is running, or its wall textures are being rendered (or its model solved) again.</summary>
-    private bool ShouldPoll => running is not null || history.Any(c => c.TexturesRerendering || c.ModelResolving);
+    private bool ShouldPoll => running is not null || history.Any(c => c.TexturesRerendering);
 
     [Parameter]
     public Guid WallId { get; set; }
@@ -163,7 +163,6 @@ public partial class WallCaptureStatusList : IAsyncDisposable
     }
 
     /// <summary>Queues solving the capture's 3D model again from its photos; its photo-real view is kept.</summary>
-    private Task ResolveModelAsync(Guid captureId) => QueuePhotoRealAsync(() => Captures.ResolveModelAsync(captureId));
 
     private async Task QueuePhotoRealAsync(Func<Task<IReadOnlyList<string>>> queue)
     {

@@ -8,7 +8,7 @@ internal static partial class ApiDocsData
 {
     private const string JobsIntro =
         "Running and recent long-running work: captures (per stage), photo-real training on 3D runners (step, total, previews), "
-        + "the server's finish of a trained view, follow-up steps, texture re-renders, re-solves and capture imports. Each job has "
+        + "the server's finish of a trained view, follow-up steps, texture re-renders, capture imports. Each job has "
         + "a state (queued, running, succeeded, skipped, failed, cancelled), a percentage, the remaining time (from its own rate, "
         + "else from the median of recent runs of the same stage; null when unknown), its timestamps and its last error. "
         + "Read-only: a personal key WITHOUT write access is enough. An administrator of the installation sees every wall, a wall "
@@ -31,7 +31,7 @@ internal static partial class ApiDocsData
 
     private const string JobsNote =
         "kind: capture, gpuTraining, gpuTextures (wall textures rendered on a 3D runner), gpuHolds (a capture's holds found on a 3D runner), gpuScan (an iPhone scan processed on the wall's 3D runner), finish, "
-        + "followUp, textureRerender, resolve, import, holdSearch, holdDetection and holdOutline (a wall's photos searched for holds, or the holds' outlines traced: one job per batch of photos, step of totalSteps photos done). etaSource: rate or history. runnerPaused "
+        + "followUp, textureRerender, import, holdSearch, holdDetection and holdOutline (a wall's photos searched for holds, or the holds' outlines traced: one job per batch of photos, step of totalSteps photos done). etaSource: rate or history. runnerPaused "
         + "(GPU training): its runner is paused, or every online runner that may take it is. "
         + "Shortened example; every job carries every field (null when it does not apply).";
 

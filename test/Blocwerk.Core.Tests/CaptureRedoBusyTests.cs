@@ -18,8 +18,6 @@ public class CaptureRedoBusyTests
     private static readonly CaptureScaleReference TenPercent = new(1, [1000, 750], [1600, 750], 1980);
 
     [Theory]
-    [InlineData("resolve:", null)]
-    [InlineData("resolve:job-1", null)]
     [InlineData(null, "rerender:")]
     [InlineData(null, "rerender:job-2")]
     public async Task ACorrection_IsRefused_WhileTheModelIsRedone(string? solveJobId, string? texturesJobId)
@@ -41,7 +39,7 @@ public class CaptureRedoBusyTests
     {
         using var h = new WallTestHarness();
         var (modelId, captureId) = await GeometryCorrectionFixture.SeedAsync(h);
-        await MarkAsync(h, captureId, "job-1", "job-2");
+        await MarkAsync(h, captureId, "resolve:job-1", "job-2");
 
         var result = await GeometryCorrectionFixture.Service(h, new CorrectionFollowUpQueue()).MakeSizesExactAsync(h.WallId, TenPercent);
 
@@ -93,7 +91,7 @@ public class CaptureRedoBusyTests
             olderId = older.Id;
         }
 
-        await MarkAsync(h, captureId, CaptureResolveMark.Mark, null);
+        await MarkAsync(h, captureId, null, CaptureTextureOutcome.RerenderMark);
 
         var activate = await Assert.ThrowsAsync<UserFacingException>(() => glyphs.ActivateGeometryAsync(olderId));
         Assert.StartsWith(CaptureRedoMarks.BusyMessage, activate.Message, StringComparison.Ordinal);

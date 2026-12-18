@@ -83,10 +83,6 @@ public static class CaptureServices
         services.AddSingleton<WallTextureRerenderQueue>();
         services.AddHostedService<WallTextureRerenderWorker>();
 
-        // Solving a finished capture's model again from its photos, beside the capture worker (see WallModelResolveWorker).
-        services.AddSingleton<WallModelResolveQueue>();
-        services.AddHostedService<WallModelResolveWorker>();
-        services.AddScoped<IWallCaptureService, WallCaptureService>();
         services.AddScoped<ICapturePanelPhotoService, CapturePanelPhotoService>();
 
         // Replaying a finished capture on another instance without training (app admins; see CapturePackageService).

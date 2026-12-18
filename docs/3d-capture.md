@@ -20,7 +20,7 @@ The same sweep bounds the rest of the capture store:
   before"; a model a kept one (or the active one) carries textures from (a partial re-capture) is kept with
   it. A model that was never active (stored inactive, or awaiting your decision as "stored, not activated")
   keeps its files as long as a capture keeps its photos. Nothing is touched on a wall while a capture,
-  re-solve, re-render or 3D runner job is in flight.
+  re-render or 3D runner job is in flight.
 - **Models from before this retention.** When a model was replaced was not recorded before, so the update
   counts every inactive model as replaced on the day it is deployed: all of them keep their files for the
   14-day grace first. After that the newest-created one counts as "the one before". That is the model
@@ -403,7 +403,7 @@ refreshes every 5 s while it is visible.
 
 Everything slow shows up in one list: captures (per stage), photo-real training on a 3D runner
 (step, total steps, previews, loss and splat count when the trainer prints them), the server's
-finish of a trained view, each follow-up step, texture re-renders, re-solves and capture imports.
+finish of a trained view, each follow-up step, texture re-renders, capture imports.
 Each job has a state (`queued`, `running`, `succeeded`, `skipped`, `failed`, `cancelled`), a
 percentage, the time it has left, when it started and last moved, and its last error. A GPU training
 also says when its runner is paused (`runnerPaused`), or, while it waits, when every online runner that
@@ -427,7 +427,7 @@ curl -s -H "Authorization: Bearer $BLOCWERK_KEY" \
 The JSON field names are stable (fields may be added, never renamed); the in-app API reference
 (*Settings → API keys*) shows a full example. Every value is derived when it is read, from the rows
 that already track the work plus a few facts stored for it: a capture's stage timeline (when each
-stage, re-render and re-solve started and ended), the runner's latest step and the step its current
+stage and re-render started and ended), the runner's latest step and the step its current
 claim started at, and when each follow-up step started.
 
 **Remaining time** (`etaSeconds`) comes from the job's own rate when it has one (`etaSource:

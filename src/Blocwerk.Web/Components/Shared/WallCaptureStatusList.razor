@@ -105,14 +105,12 @@
                                                     RetrainQuality="@(BetterQuality(capture) is { } better ? CaptureSplatDocuments.QualityName(better) : string.Empty)"
                                                     CanRefinish="@(running is null && capture.CanRefinish && capture.PhotoRealPending is null)"
                                                     CanRerender="capture.CanRerenderTextures" Rerendering="capture.TexturesRerendering"
-                                                    CanResolve="@(running is null && capture.CanResolveModel)" Resolving="capture.ModelResolving"
                                                     Disabled="retraining"
                                                     OnRetrain="() => RetrainAsync(capture.Id, BetterQuality(capture)!.Value)"
                                                     OnRefinish="() => RefinishAsync(capture.Id)"
                                                     Routing="@RoutingOf(capture.Id)" OnPickQuality="() => LoadRoutingAsync(capture.Id)"
                                                     RerenderNote="@RerenderNoteOf(capture.Id)"
-                                                    OnRerender="choice => RerenderTexturesAsync(capture.Id, choice)"
-                                                    OnResolve="() => ResolveModelAsync(capture.Id)" />
+                                                    OnRerender="choice => RerenderTexturesAsync(capture.Id, choice)" />
                             </td>
                         </tr>
                         @if (openCaptureId == capture.Id && openPhotos is not null)

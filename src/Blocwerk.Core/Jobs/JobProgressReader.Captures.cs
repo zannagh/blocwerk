@@ -55,7 +55,6 @@ public sealed partial class JobProgressReader
             .Where(c => c.Status != WallCaptureStatus.Draft);
         var active = scoped.Where(c => RunningStatuses.Contains(c.Status)
             || (c.TexturesJobId != null && c.TexturesJobId.StartsWith(CaptureTextureOutcome.RerenderMark))
-            || (c.SolveJobId != null && c.SolveJobId.StartsWith(CaptureResolveMark.Mark))
             || c.FollowUpRunningSince != null);
         var running = await Project(active.OrderByDescending(c => c.CreatedAt).Take(MaxActiveRows)).ToListAsync(ct);
         var ids = running.Select(r => r.Id).ToList();
@@ -123,12 +122,12 @@ public sealed partial class JobProgressReader
         var lanes = new[]
         {
             (Lane: CaptureTimeline.Rerender, Kind: JobKinds.TextureRerender, Marked: CaptureTextureOutcome.IsRerendering(row.TexturesJobId)),
-            (Lane: CaptureTimeline.Resolve, Kind: JobKinds.Resolve, Marked: CaptureResolveMark.IsResolving(row.SolveJobId)),
+            (Lane: CaptureTimeline.Resolve, Kind: JobKinds.Resolve, Marked: false),
         };
         foreach (var (lane, kind, marked) in lanes)
         {
             var entry = timeline.LastOrDefault(e => e.Stage == lane);
-            var running = marked || entry is { EndedAt: null };
+            var running = marked || (lane != CaptureTimeline.Resolve && entry is { EndedAt: null });
             if (!running && !(entry?.EndedAt >= context.Since))
             {
                 continue;

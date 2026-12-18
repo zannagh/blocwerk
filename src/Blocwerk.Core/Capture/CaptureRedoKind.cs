@@ -6,9 +6,6 @@ namespace Blocwerk.Core.Capture;
 /// <summary>Which background redo of a finished capture's model a mark stands for (<see cref="CaptureRedoMarks"/>).</summary>
 public enum CaptureRedoKind
 {
-    /// <summary>Solving the model again (<see cref="CaptureResolveMark"/>).</summary>
-    Resolve,
-
     /// <summary>Rendering the wall textures again (<see cref="CaptureTextureOutcome.RerenderMark"/>).</summary>
     Rerender,
 }

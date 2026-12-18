@@ -141,7 +141,7 @@ internal sealed class RefreshScenario : IDisposable
         var capture = new WallCaptureService(
             harness.DbContextFactory, acting, Capture.Files, Capture.Queue, new FakeComputeJobClientFactory(Capture.Client, Capture.SplatClient),
             NullLogger<WallCaptureService>.Instance, null, Capture.Video, Capture.Options,
-            textureQueue: Capture.TextureQueue, resolveQueue: Capture.ResolveQueue);
+            textureQueue: Capture.TextureQueue);
         var matcher = Matcher ?? Substitute.For<IHoldOverlapMatcher>();
         var panels = new WallPanelService(harness.DbContextFactory, acting, harness.HoldDetection, matcher, NullLogger<WallPanelService>.Instance);
         return Decorate(new WallRefreshActors(
