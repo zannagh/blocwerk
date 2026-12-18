@@ -39,7 +39,7 @@ public class ApiSurfaceAuthorizationTests
     [
         AssetEndpoints.Route, AssetEndpoints.VariantRoute, DocumentEndpoints.Route, DocumentEndpoints.IndexRoute,
         FeedEndpoints.WallChangesRoute, FeedEndpoints.StreamRoute, ShareWallReadEndpoints.View3DRoute, ShareWallReadEndpoints.LeaderboardRoute,
-        VisitorAvatarEndpoints.Route,
+        VisitorAvatarEndpoints.Route, VisitorContentEndpoints.CommentsRoute, VisitorContentEndpoints.VideosRoute,
     ];
 
     /// <summary>The offline client's wall routes a linked device key may read (<see cref="BlocwerkPolicies.WallSync"/>).</summary>
@@ -477,6 +477,7 @@ public class ApiSurfaceAuthorizationTests
 
         // A visitor's avatars of a public wall, by the visit's opaque handle.
         app.MapVisitorAvatars();
+        app.MapVisitorContent();
 
         // Their manifest sits under /api/walls too; the partition route under /api/me, outside the prefixes.
         app.MapAssetManifest();

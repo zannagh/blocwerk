@@ -156,9 +156,22 @@ internal sealed class VisitorContentWorld : IDisposable
         return Encoding.UTF8.GetString(((MemoryStream)http.Response.Body).ToArray());
     }
 
+    /// <summary>What the visit and clip routes resolve, for a host that maps them itself (the pipeline tests).</summary>
+    public void AddServices(IServiceCollection services, Blocwerk.Core.Access.PublicWallsSwitch publicWalls, ICurrentUserService currentUser)
+    {
+        services.AddSingleton(Harness.RootContextFactory);
+        services.AddSingleton(new PublicOnlyDbContextFactory(Harness.RootContextFactory, publicWalls));
+        services.AddSingleton<IVisitKeys>(visits);
+        services.AddSingleton(currentUser);
+        services.AddSingleton(Substitute.For<IKioskContext>());
+        services.AddSingleton<IBetaVideoService>(Videos(currentUser, publicWalls));
+    }
+
     public void Dispose() => Harness.Dispose();
 
-    private BetaVideoService Videos(ICurrentUserService currentUser) => new(
+    private BetaVideoService Videos(ICurrentUserService currentUser, Blocwerk.Core.Access.PublicWallsSwitch? publicWalls = null) => new(
         Harness.DbContextFactory, currentUser, Harness.ActivityLog, Harness.BetaStorage, NullLogger<BetaVideoService>.Instance,
-        publicAccess: new PublicVideoAccess(Harness.RootContextFactory, new PublicOnlyDbContextFactory(Harness.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.On)));
+        publicAccess: new PublicVideoAccess(
+            Harness.RootContextFactory,
+            new PublicOnlyDbContextFactory(Harness.RootContextFactory, publicWalls ?? Blocwerk.Core.Access.PublicWallsSwitch.On)));
 }

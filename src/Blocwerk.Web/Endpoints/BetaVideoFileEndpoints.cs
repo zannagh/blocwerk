@@ -16,9 +16,10 @@ public static class BetaVideoFileEndpoints
 {
     public static void MapBetaVideoFiles(this WebApplication app)
     {
-        // Signed-out callers are counted per address, as on the wall's asset routes: probing ids costs a visitor's check.
-        app.MapGet("/api/beta-videos/{videoId:guid}", ServeVideoAsync).RequireAnonymousReadRateLimit();
-        app.MapGet("/api/beta-videos/{videoId:guid}/thumbnail", ServeThumbnailAsync).RequireAnonymousReadRateLimit();
+        // No limiter filter here: these routes also serve share links, kiosk tablets and members, whose reads are not
+        // counted. Only a read the service answered for a visitor of a public wall is (CountedVisitor).
+        app.MapGet("/api/beta-videos/{videoId:guid}", ServeVideoAsync);
+        app.MapGet("/api/beta-videos/{videoId:guid}/thumbnail", ServeThumbnailAsync);
     }
 
     /// <summary>
@@ -39,7 +40,10 @@ public static class BetaVideoFileEndpoints
                 return Results.NotFound();
             }
 
-            NoStoreForVisitor(http, video.ForVisitor);
+            if (CountedVisitor(http, video.ForVisitor) is { } refused)
+            {
+                return refused;
+            }
 
             // Withhold a clip that has not been verified web-safe yet: Pending is a brand-new,
             // un-normalized upload and Processing may be mid-swap. Ready serves the normalized
@@ -77,8 +81,7 @@ public static class BetaVideoFileEndpoints
                 return Results.NotFound();
             }
 
-            NoStoreForVisitor(http, thumbnail.ForVisitor);
-            return Results.File(thumbnail.Data, thumbnail.ContentType);
+            return CountedVisitor(http, thumbnail.ForVisitor) ?? Results.File(thumbnail.Data, thumbnail.ContentType);
         }
         catch (UnauthorizedAccessException)
         {
@@ -86,13 +89,23 @@ public static class BetaVideoFileEndpoints
         }
     }
 
-    // A visitor's copy must not outlive the uploader's consent: nobody may keep it, whole, in ranges or as a poster.
-    // Members and share links get the answer as before.
-    private static void NoStoreForVisitor(HttpContext http, bool forVisitor)
+    // A visitor's copy must not outlive the uploader's consent: nobody may keep it, whole, in ranges or as a poster. And
+    // a visitor of a public wall is counted per address, as on the wall's asset routes; the refusal when the bucket is
+    // empty is returned. Members, kiosk tablets and share links get the answer as before, uncounted.
+    private static IResult? CountedVisitor(HttpContext http, bool forVisitor)
     {
-        if (forVisitor)
+        if (!forVisitor)
         {
-            http.Response.Headers.CacheControl = AssetResponse.NoStoreCacheControl;
+            return null;
         }
+
+        http.Response.Headers.CacheControl = AssetResponse.NoStoreCacheControl;
+        if (http.RequestServices?.GetService<AnonymousReadRateLimiter>() is not { } limiter || limiter.TryAcquire(http.Connection.RemoteIpAddress))
+        {
+            return null;
+        }
+
+        http.Response.Headers.RetryAfter = "1";
+        return Results.StatusCode(StatusCodes.Status429TooManyRequests);
     }
 }

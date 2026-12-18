@@ -38,11 +38,11 @@ public static class VisitorContentEndpoints
     public static void MapVisitorContent(this WebApplication app)
     {
         app.MapGet(CommentsRoute, CommentsAsync)
-            .RequireAuthorization(BlocwerkPolicies.WallSync)
+            .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipals()
             .RequireAnonymousReadRateLimit();
         app.MapGet(VideosRoute, VideosAsync)
-            .RequireAuthorization(BlocwerkPolicies.WallSync)
+            .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipals()
             .RequireAnonymousReadRateLimit();
     }
