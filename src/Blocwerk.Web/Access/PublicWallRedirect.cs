@@ -29,7 +29,8 @@ public sealed partial class PublicWallRedirect(RequestDelegate next)
         if (publicWalls.Enabled && Target(context) is { } target && await IsStrangerAsync(context, kiosk))
         {
             // The shared set of public walls (one query every few seconds for everybody), not a query per request.
-            if (await publicSet.ContainsAsync(publicReads, target.WallId))
+            // Not known yet: the caller goes on as before (the wall's own page asks them to sign in).
+            if (await publicSet.ContainsAsync(publicReads, target.WallId) is true)
             {
                 context.Response.Redirect(target.BoulderId is { } boulder
                     ? $"/public/walls/{target.WallId}/boulders/{boulder}"

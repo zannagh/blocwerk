@@ -102,7 +102,8 @@ public sealed class PublicStaticPageTests
         foreach (var file in files)
         {
             var text = File.ReadAllText(file);
-            foreach (var marker in new[] { "@rendermode", "@onclick", "@onchange", "@oninput", "@onsubmit", "@bind", "EventCallback", "<form" })
+            // StreamRendering would start the response before a 404 status or no-store could be set.
+            foreach (var marker in new[] { "@rendermode", "StreamRendering", "@onclick", "@onchange", "@oninput", "@onsubmit", "@bind", "EventCallback", "<form" })
             {
                 Assert.False(text.Contains(marker, StringComparison.Ordinal), $"{Path.GetFileName(file)} has {marker}");
             }
