@@ -14,8 +14,7 @@ namespace Blocwerk.Core.Capture;
 /// the capture worker (<see cref="WallTextureRerenderWorker"/>): only the textures job for the capture's active model,
 /// tracked on <see cref="WallCapture.TexturesJobId"/> (<see cref="CaptureTextureOutcome.RerenderMark"/>). The capture's
 /// status, stage and photo-real state (splat job, GPU jobs) are never touched, so a running photo-real stage goes on;
-/// only the texture half of <c>Error</c> changes. New textures re-place the holds (the chain's step that reads them); after a
-/// re-solve (<see cref="CaptureFollowUpRecord.Rederive"/>) every other follow-up then runs again too.
+/// only the texture half of <c>Error</c> changes. New textures re-place the holds (the chain's step that reads them).
 /// </summary>
 public sealed partial class WallCaptureProcessor
 {
@@ -38,7 +37,7 @@ public sealed partial class WallCaptureProcessor
         else
         {
             await RedoCountedAsync(
-                captureId, CaptureRedoKind.Rerender, async () => rendered = await RenderAndEndAsync(captureId, target.ModelId, target.JobId, target.Quality, ct), ct);
+                captureId, async () => rendered = await RenderAndEndAsync(captureId, target.ModelId, target.JobId, target.Quality, ct), ct);
 
             // Too big for the host's worker: it went to a 3D runner instead (queued now, installed when delivered).
             if (!rendered && await RerenderTargetAsync(captureId, ct) is { OnRunner: true } deferred)

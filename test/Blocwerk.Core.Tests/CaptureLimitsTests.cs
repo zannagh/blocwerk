@@ -20,7 +20,7 @@ public class CaptureLimitsTests
     /// <summary>The Attic capture on prod (99f7723f…): 429 photos, 1958 MB stored.</summary>
     private const long AtticPhotoBytes = 1958L << 20;
 
-    private static readonly CaptureFit[] RedoPaths = [CaptureFit.Start, CaptureFit.Retrain, CaptureFit.Resolve, CaptureFit.Rerender];
+    private static readonly CaptureFit[] RedoPaths = [CaptureFit.Start, CaptureFit.Retrain, CaptureFit.Rerender];
 
     [Fact]
     public void TheAppAndTheWorkersReadTheSameNumbers()
@@ -74,8 +74,8 @@ public class CaptureLimitsTests
     public void TheVideoFramesNeverCountAgainstTheGeometryWorker()
     {
         var options = new WallCapturePipelineOptions();
-        Assert.Null(CaptureLimits.Refusal(150, 120, options, CaptureFit.Resolve, geometryCap: 150));
-        Assert.Contains("3D model service takes at most 150", CaptureLimits.Refusal(151, 0, options, CaptureFit.Resolve, geometryCap: 150));
+        Assert.Null(CaptureLimits.Refusal(150, 120, options, CaptureFit.Rerender, geometryCap: 150));
+        Assert.Contains("3D model service takes at most 150", CaptureLimits.Refusal(151, 0, options, CaptureFit.Rerender, geometryCap: 150));
         Assert.Contains("sends 285 images; the photo-real worker takes at most 284", CaptureLimits.Refusal(150, 120, options, CaptureFit.Retrain, splatCap: 284));
     }
 
@@ -131,7 +131,6 @@ public class CaptureLimitsTests
         var raised = Bind("450", "400");
         Assert.Contains("3D model service takes at most 400", CaptureLimits.Refusal(429, 400, raised, CaptureFit.Start, geometry, splat));
         Assert.Contains("photo-real worker takes at most 640", CaptureLimits.Refusal(429, 400, raised, CaptureFit.Retrain, geometry, splat));
-        Assert.Contains("3D model service takes at most 400", CaptureLimits.Refusal(429, 400, raised, CaptureFit.Resolve, geometry, splat));
         Assert.Contains("3D model service takes at most 400", CaptureLimits.Refusal(429, 400, raised, CaptureFit.Rerender, geometry, splat));
     }
 

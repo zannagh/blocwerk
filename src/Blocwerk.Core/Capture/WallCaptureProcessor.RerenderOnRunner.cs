@@ -39,7 +39,7 @@ public sealed partial class WallCaptureProcessor
         {
             case GpuJobStatus.Succeeded when job.InstalledAt is null:
                 var installed = false;
-                await RedoCountedAsync(captureId, CaptureRedoKind.Rerender, async () => installed = await InstallRunnerTexturesAsync(captureId, target, job, ct), ct);
+                await RedoCountedAsync(captureId, async () => installed = await InstallRunnerTexturesAsync(captureId, target, job, ct), ct);
                 return installed;
             case GpuJobStatus.Succeeded:
                 await EndRerenderAsync(captureId, target.ModelId, null, null, ct);

@@ -19,14 +19,13 @@ public sealed partial class WallCaptureProcessor
     internal const int MaxRedoStarts = CaptureFollowUpChain.MaxRecoveries;
 
     /// <summary>
-    /// Whether the capture's marked <paramref name="kind"/> may be queued again: false (and the mark dropped with a note)
+    /// Whether the capture's marked texture re-render may be queued again: false (and the mark dropped with a note)
     /// once <see cref="MaxRedoStarts"/> runs of it started without ending.
     /// </summary>
     /// <param name="captureId">The capture.</param>
-    /// <param name="kind">The redo.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>Whether to queue it.</returns>
-    internal async Task<bool> MayQueueRedoAsync(Guid captureId, CaptureRedoKind kind, CancellationToken ct)
+    internal async Task<bool> MayQueueRedoAsync(Guid captureId, CancellationToken ct)
     {
         string? json;
         await using (var db = dbContextFactory.CreateDbContext())
@@ -41,7 +40,7 @@ public sealed partial class WallCaptureProcessor
             return true;
         }
 
-        logger.LogWarning("Capture {CaptureId}: {Count} runs of its {Kind} did not end; the mark is dropped", captureId, starts, kind);
+        logger.LogWarning("Capture {CaptureId}: {Count} runs of its texture re-render did not end; the mark is dropped", captureId, starts);
         await ClearMarkAsync(
             captureId,
             c =>
@@ -53,25 +52,25 @@ public sealed partial class WallCaptureProcessor
             },
             ct);
         var note = "Rendering the wall textures again was stopped: it did not finish in several tries (the server stopped in it each time). The previous textures stay.";
-        await NoteAsync(captureId, note, ct, r => WithStarts(r, kind, -int.MaxValue / 2));
+        await NoteAsync(captureId, note, ct, r => WithStarts(r, -int.MaxValue / 2));
         return false;
     }
 
-    /// <summary>Runs <paramref name="work"/> counted as a started run of the capture's <paramref name="kind"/>.</summary>
-    private async Task RedoCountedAsync(Guid captureId, CaptureRedoKind kind, Func<Task> work, CancellationToken ct)
+    /// <summary>Runs <paramref name="work"/> counted as a started run of the capture's texture re-render.</summary>
+    private async Task RedoCountedAsync(Guid captureId, Func<Task> work, CancellationToken ct)
     {
-        await UpdateRecordAsync(captureId, r => WithStarts(r, kind, 1), ct);
+        await UpdateRecordAsync(captureId, r => WithStarts(r, 1), ct);
         try
         {
             await work();
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            await UpdateRecordAsync(captureId, r => WithStarts(r, kind, -1), CancellationToken.None);
+            await UpdateRecordAsync(captureId, r => WithStarts(r, -1), CancellationToken.None);
             throw;
         }
     }
 
-    private static CaptureFollowUpRecord WithStarts(CaptureFollowUpRecord r, CaptureRedoKind kind, int delta) =>
+    private static CaptureFollowUpRecord WithStarts(CaptureFollowUpRecord r, int delta) =>
         r with { RerenderStarts = Math.Max(0, r.RerenderStarts + delta) };
 }
