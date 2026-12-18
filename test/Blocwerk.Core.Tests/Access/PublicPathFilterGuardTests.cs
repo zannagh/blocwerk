@@ -46,6 +46,10 @@ public sealed class PublicPathFilterGuardTests
         // It only clears the flag, by wall id, and runs on the erasure's context, never on a public reader's.
         "src/Blocwerk.Core/Access/PublicWalls.cs: var cleared = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId && w.IsPublic)",
 
+        // The owner's change reading back what is stored (owner, flag, demo mark) inside its own transaction, to tell
+        // "already so" from "the wall changed hands"; by wall id, on the owner's context, never a public reader's.
+        "src/Blocwerk.Core/Access/PublicWalls.cs: var row = await db.Walls.IgnoreQueryFilters().AsNoTracking().Where(w => w.Id == wallId)",
+
         // Not a read either: the owner's own change of the flag, by wall id and owner id, in the owner's transaction.
         "src/Blocwerk.Core/Access/PublicWalls.cs: var changed = await db.Walls.IgnoreQueryFilters()",
         // AssetBlobLookups serves members, share links and kiosks on the request's own context, where the wall and its

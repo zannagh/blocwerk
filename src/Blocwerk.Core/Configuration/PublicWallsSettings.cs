@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Net;
+using System.Net.Sockets;
 using Microsoft.Extensions.Configuration;
 
 namespace Blocwerk.Core.Configuration;
@@ -29,6 +31,11 @@ public sealed class PublicWallsSettings
 
     /// <summary>The shortest IPv6 prefix a trusted proxy network may have while the switch is on.</summary>
     public const int MinIPv6Prefix = 16;
+
+    // ::ffff:0.0.0.0, the first address of the IPv4-mapped range, and the bits before its IPv4 part.
+    private const int MappedIPv4Bits = 96;
+
+    private static readonly IPAddress MappedIPv4Zero = IPAddress.Parse("::ffff:0.0.0.0");
 
     private PublicWallsSettings(bool enabled, bool allowUntrustedProxy)
     {
@@ -82,7 +89,7 @@ public sealed class PublicWallsSettings
             {
                 throw new InvalidOperationException(
                     $"{EnabledVariable} is on but Blocwerk:Server:TrustedProxies lists '{wide}', a network wider than "
-                    + $"/{MinIPv4Prefix} (IPv4) or /{MinIPv6Prefix} (IPv6): senders in it could forge X-Forwarded-For and dodge "
+                    + $"/{MinIPv4Prefix} (IPv4, also as an IPv4-mapped ::ffff: network) or /{MinIPv6Prefix} (IPv6): senders in it could forge X-Forwarded-For and dodge "
                     + "per-address limits. List the reverse proxy's own address or a narrower network, or set "
                     + $"{AllowUntrustedProxyVariable}=true if the app is reachable only through its proxy.");
             }
@@ -91,17 +98,44 @@ public sealed class PublicWallsSettings
         return new PublicWallsSettings(enabled, allowUntrustedProxy);
     }
 
-    // A network entry whose prefix is shorter than the minimum for its family. An entry that is no network, or does not
-    // parse, is not judged here: the forwarded-headers set-up refuses a malformed one on its own.
+    // A network entry whose prefix is shorter than the minimum for its family. An IPv4-mapped IPv6 network
+    // (::ffff:a.b.c.d/n, which is how a dual-stack socket reports an IPv4 sender) is judged as the IPv4 network it is, and
+    // any IPv6 network that holds the whole mapped range holds every IPv4 sender. An entry that is no network, or does
+    // not parse, is not judged here: the forwarded-headers set-up refuses a malformed one on its own.
     private static bool IsTooWide(string entry)
     {
         var slash = entry.IndexOf('/', StringComparison.Ordinal);
-        if (slash < 0 || !int.TryParse(entry.AsSpan(slash + 1).Trim(), out var prefix))
+        if (slash < 0
+            || !IPAddress.TryParse(entry.AsSpan(0, slash).Trim(), out var address)
+            || !int.TryParse(entry.AsSpan(slash + 1).Trim(), out var prefix))
         {
             return false;
         }
 
-        return prefix < (entry.Contains(':', StringComparison.Ordinal) ? MinIPv6Prefix : MinIPv4Prefix);
+        if (address.AddressFamily == AddressFamily.InterNetwork)
+        {
+            return prefix < MinIPv4Prefix;
+        }
+
+        return HoldsTheMappedRange(address.GetAddressBytes(), prefix) ? prefix < MappedIPv4Bits + MinIPv4Prefix : prefix < MinIPv6Prefix;
+    }
+
+    // True when the IPv6 network overlaps ::ffff:0.0.0.0/96 from its start: its first bits (up to 96) are the mapped
+    // range's own, so it is that range, a part of it, or a network around it.
+    private static bool HoldsTheMappedRange(byte[] network, int prefix)
+    {
+        var mapped = MappedIPv4Zero.GetAddressBytes();
+        var bits = Math.Clamp(prefix, 0, MappedIPv4Bits);
+        for (var bit = 0; bit < bits; bit++)
+        {
+            var mask = (byte)(0x80 >> (bit % 8));
+            if ((network[bit / 8] & mask) != (mapped[bit / 8] & mask))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // A value that is neither true nor false stops the start: reading a typo as "off" would hide the mistake, and reading

@@ -59,7 +59,7 @@ public sealed class PublicWallService(
     }
 
     /// <inheritdoc />
-    public async Task MakePublicAsync(Guid wallId, PublicWallChecklist confirmed, CancellationToken ct = default)
+    public async Task<bool> MakePublicAsync(Guid wallId, PublicWallChecklist confirmed, CancellationToken ct = default)
     {
         if (!publicWalls.Enabled)
         {
@@ -78,35 +78,61 @@ public sealed class PublicWallService(
             throw new UserFacingException(ChecklistRefusal);
         }
 
-        await ChangeAsync(db, wall, user, true, ct);
+        return await ChangeAsync(db, wall, user, true, ct);
     }
 
     /// <inheritdoc />
-    public async Task MakePrivateAsync(Guid wallId, CancellationToken ct = default)
+    public async Task<bool> MakePrivateAsync(Guid wallId, CancellationToken ct = default)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
         var (wall, user) = await OwnedWallAsync(db, wallId, "Making a wall private", ct);
-        await ChangeAsync(db, wall, user, false, ct);
+        var changed = await ChangeAsync(db, wall, user, false, ct);
 
         // Also when nothing changed: a second replica's or an earlier, half-finished call's documents go either way.
         documents.Drop(wallId, DocumentAudience.Public);
+        return changed;
     }
 
     // The flag and its audit entry in one transaction. The statement changes the row only where the value differs and
     // holds it until the commit, so overlapping calls run one after the other: each change has its entry, the entries'
     // times (taken after the statement) are in the order of the changes, and a call that changes nothing writes none.
-    private async Task ChangeAsync(BlocwerkDbContext db, Wall wall, User user, bool isPublic, CancellationToken ct)
+    internal async Task<bool> ChangeAsync(BlocwerkDbContext db, Wall wall, User user, bool isPublic, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        if (await PublicWalls.SetAsync(db, wall, user.Id, isPublic, logger, ct))
+        var changed = await PublicWalls.SetAsync(db, wall, user.Id, isPublic, logger, ct);
+        if (changed)
         {
             var type = isPublic ? ActivityType.WallMadePublic : ActivityType.WallMadePrivate;
             db.ActivityLog.Add(new ActivityLogEntry { WallId = wall.Id, UserId = user.Id, Type = type, Timestamp = DateTimeOffset.UtcNow });
             await db.SaveChangesAsync(ct);
             logger.LogInformation("Wall {WallId}: {Change} by its owner {UserId}", wall.Id, type, user.Id);
         }
+        else
+        {
+            await EnsureAlreadySoAsync(db, wall.Id, user.Id, isPublic, ct);
+        }
 
         await transaction.CommitAsync(ct);
+        return changed;
+    }
+
+    // The statement changed nothing: that is the truth only when the flag already has the value asked for. If the wall
+    // changed hands, became the demo or went away between the read and the statement, the call is refused, so making a
+    // wall private never returns normally with the flag still set.
+    private static async Task EnsureAlreadySoAsync(BlocwerkDbContext db, Guid wallId, Guid userId, bool isPublic, CancellationToken ct)
+    {
+        var stored = await PublicWalls.StoredAsync(db, wallId, ct) ?? throw new InvalidOperationException("Wall not found");
+        if (stored.OwnerId != userId)
+        {
+            throw new UnauthorizedAccessException(OwnerOnly);
+        }
+
+        if (stored.Flagged != isPublic)
+        {
+            throw isPublic && stored.IsDemo
+                ? new UserFacingException(DemoRefusal)
+                : new InvalidOperationException("The wall's public setting could not be changed.");
+        }
     }
 
     // The wall, past the membership filter (an owner needs no member row), only for its owner; never from a kiosk tablet.

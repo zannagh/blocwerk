@@ -33,7 +33,7 @@ public static class PublicWalls
 
     /// <summary>
     /// Sets the flag in one conditional statement: only where the value differs, only for <paramref name="ownerId"/>'s own
-    /// wall and never for the demo wall, so two overlapping calls cannot both think they changed it. Must run inside the
+    /// wall, and never to public for the demo wall (any wall can be made private), so two overlapping calls cannot both think they changed it. Must run inside the
     /// caller's transaction, which also holds the audit entry. A change appends <c>wall.updated</c>, so an open stream of a
     /// visitor decides its access again at once.
     /// </summary>
@@ -48,7 +48,7 @@ public static class PublicWalls
         BlocwerkDbContext db, Wall wall, Guid ownerId, bool isPublic, ILogger logger, CancellationToken ct)
     {
         var changed = await db.Walls.IgnoreQueryFilters()
-            .Where(w => w.Id == wall.Id && w.OwnerId == ownerId && !w.IsDemo && w.IsPublic != isPublic)
+            .Where(w => w.Id == wall.Id && w.OwnerId == ownerId && (!isPublic || !w.IsDemo) && w.IsPublic != isPublic)
             .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, isPublic), ct) > 0;
         if (changed)
         {
@@ -57,6 +57,18 @@ public static class PublicWalls
         }
 
         return changed;
+    }
+
+    /// <summary>The owner, the flag and the demo mark of a wall as they are stored now, inside the caller's transaction.</summary>
+    /// <param name="db">A context with an open transaction.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The three values, or null when the wall is gone.</returns>
+    internal static async Task<(Guid OwnerId, bool Flagged, bool IsDemo)?> StoredAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    {
+        var row = await db.Walls.IgnoreQueryFilters().AsNoTracking().Where(w => w.Id == wallId)
+            .Select(w => new { w.OwnerId, Flagged = w.IsPublic, w.IsDemo }).FirstOrDefaultAsync(ct);
+        return row is null ? null : (row.OwnerId, row.Flagged, row.IsDemo);
     }
 
     /// <summary>

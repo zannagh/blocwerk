@@ -27,12 +27,16 @@ public sealed class PublicStreamEndTests
         await run.Body.WaitUntilAsync(b => b.Events.Count == 1);
 
         f.Caller = f.Harness.Owner;
-        await new PublicWallService(
-            f.Harness.DbContextFactory, f.CurrentUser, PublicWallsSwitch.On, new DataDocumentStore(), NullLogger<PublicWallService>.Instance)
+
+        // Nothing but the service writes here: its own wall.updated, woken on its commit, is what ends the stream.
+        var changed = await new PublicWallService(
+            new FeedDbContextFactory(f.Harness, f.Signal), f.CurrentUser, PublicWallsSwitch.On, new DataDocumentStore(),
+            NullLogger<PublicWallService>.Instance)
             .MakePrivateAsync(f.WallId);
         f.Caller = null;
-        await f.CommitAsync(true, f.Row(FeedKinds.WallUpdated, entityId: f.WallId));
         await run.EndedAsync();
+
+        Assert.True(changed);
 
         AssertEndedForAccess(run);
     }

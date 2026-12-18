@@ -22,10 +22,10 @@ public interface IPublicWallService
     /// <param name="wallId">The wall.</param>
     /// <param name="confirmed">The checklist as the owner ticked it.</param>
     /// <param name="ct">Cancellation.</param>
-    /// <returns>A task that completes when the wall is public.</returns>
+    /// <returns>True when this call made it public; false when it was public already.</returns>
     /// <exception cref="UnauthorizedAccessException">The caller is not the wall's owner.</exception>
     /// <exception cref="Services.UserFacingException">The switch is off, the wall is the demo or the checklist is incomplete.</exception>
-    Task MakePublicAsync(Guid wallId, PublicWallChecklist confirmed, CancellationToken ct = default);
+    Task<bool> MakePublicAsync(Guid wallId, PublicWallChecklist confirmed, CancellationToken ct = default);
 
     /// <summary>
     /// Makes the wall private again, at once: the next read without a grant is refused and no public document stays in
@@ -33,7 +33,7 @@ public interface IPublicWallService
     /// </summary>
     /// <param name="wallId">The wall.</param>
     /// <param name="ct">Cancellation.</param>
-    /// <returns>A task that completes when the wall is private.</returns>
+    /// <returns>True when this call made it private; false when it was private already. Never returns with the wall still public.</returns>
     /// <exception cref="UnauthorizedAccessException">The caller is not the wall's owner.</exception>
-    Task MakePrivateAsync(Guid wallId, CancellationToken ct = default);
+    Task<bool> MakePrivateAsync(Guid wallId, CancellationToken ct = default);
 }

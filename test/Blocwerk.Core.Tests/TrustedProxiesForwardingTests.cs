@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Configuration;
 using System.Net;
 using Blocwerk.Web;
 using Blocwerk.Web.Endpoints;
@@ -76,10 +77,10 @@ public sealed class TrustedProxiesForwardingTests
     [Fact]
     public void TheStartupCheck_RefusesAnOpenListOnlyWhenPublicFacingAndNotOptedOut()
     {
-        Assert.Throws<InvalidOperationException>(() => TrustedProxies.EnsureSet([], publicFacing: true, allowUntrusted: false));
-        TrustedProxies.EnsureSet([], publicFacing: true, allowUntrusted: true);
-        TrustedProxies.EnsureSet([], publicFacing: false, allowUntrusted: false);
-        TrustedProxies.EnsureSet(["10.0.0.0/8"], publicFacing: true, allowUntrusted: false);
+        Assert.Throws<InvalidOperationException>(() => PublicWallsSettings.Checked(enabled: true, allowUntrustedProxy: false, []));
+        PublicWallsSettings.Checked(enabled: true, allowUntrustedProxy: true, []);
+        PublicWallsSettings.Checked(enabled: false, allowUntrustedProxy: false, []);
+        PublicWallsSettings.Checked(enabled: true, allowUntrustedProxy: false, ["10.0.0.0/8"]);
         Assert.True(TrustedProxies.IsOpen([]));
         Assert.False(TrustedProxies.IsOpen(["10.0.0.2"]));
     }
