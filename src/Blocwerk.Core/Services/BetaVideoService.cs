@@ -90,7 +90,7 @@ public interface IBetaVideoService
     Task<int> RequestReencodeAsync(bool all);
 }
 
-public class BetaVideoService : IBetaVideoService
+public partial class BetaVideoService : IBetaVideoService
 {
     /// <summary>The browser-produced poster frame is a small JPEG; anything larger is not one.</summary>
     private const int MaxThumbnailBytes = 512 * 1024;
@@ -102,6 +102,7 @@ public class BetaVideoService : IBetaVideoService
     private readonly ILogger<BetaVideoService> logger;
     private readonly IPushNotificationService? pushNotificationService;
     private readonly BetaVideoNormalizationSignal? normalizationSignal;
+    private readonly Blocwerk.Core.Public.PublicVideoAccess? publicAccess;
 
     public BetaVideoService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
@@ -110,8 +111,10 @@ public class BetaVideoService : IBetaVideoService
         IBetaVideoStorage storage,
         ILogger<BetaVideoService> logger,
         IPushNotificationService? pushNotificationService = null,
-        BetaVideoNormalizationSignal? normalizationSignal = null)
+        BetaVideoNormalizationSignal? normalizationSignal = null,
+        Blocwerk.Core.Public.PublicVideoAccess? publicAccess = null)
     {
+        this.publicAccess = publicAccess;
         this.dbContextFactory = dbContextFactory;
         this.currentUserService = currentUserService;
         this.activityLogService = activityLogService;
@@ -307,8 +310,8 @@ public class BetaVideoService : IBetaVideoService
         using var op = BlocwerkMetrics.TimeOperation("BetaVideo.GetContent");
         try
         {
-            await using var db = await OpenReadableAsync(shareToken);
-            var meta = await AccessibleVideos(db, videoId, shareToken)
+            await using var db = await dbContextFactory.CreateDbContextAsync();
+            var meta = await (await ReadableAsync(db, videoId, shareToken))
                 .Select(v => new { v.StoragePath, v.ContentType, v.FileName, v.EncodingStatus, HasData = v.Data != null })
                 .FirstOrDefaultAsync();
 
@@ -330,7 +333,7 @@ public class BetaVideoService : IBetaVideoService
                 return null;
             }
 
-            var bytes = await AccessibleVideos(db, videoId, shareToken).Select(v => v.Data).FirstOrDefaultAsync();
+            var bytes = await (await ReadableAsync(db, videoId, shareToken)).Select(v => v.Data).FirstOrDefaultAsync();
             return bytes is { Length: > 0 }
                 ? new BetaVideoFile(null, bytes, meta.ContentType, meta.FileName, meta.EncodingStatus)
                 : null;
@@ -362,8 +365,8 @@ public class BetaVideoService : IBetaVideoService
         using var op = BlocwerkMetrics.TimeOperation("BetaVideo.GetHls");
         try
         {
-            await using var db = await OpenReadableAsync(shareToken);
-            var meta = await AccessibleVideos(db, videoId, shareToken)
+            await using var db = await dbContextFactory.CreateDbContextAsync();
+            var meta = await (await ReadableAsync(db, videoId, shareToken))
                 .Select(v => new { v.EncodingStatus, v.HasHls })
                 .FirstOrDefaultAsync();
 
@@ -534,8 +537,8 @@ public class BetaVideoService : IBetaVideoService
         using var op = BlocwerkMetrics.TimeOperation(thumbnail ? "BetaVideo.GetThumbnail" : "BetaVideo.GetContent");
         try
         {
-            await using var db = await OpenReadableAsync(shareToken);
-            var bytes = await AccessibleVideos(db, videoId, shareToken).Select(v => v.Thumbnail).FirstOrDefaultAsync();
+            await using var db = await dbContextFactory.CreateDbContextAsync();
+            var bytes = await (await ReadableAsync(db, videoId, shareToken)).Select(v => v.Thumbnail).FirstOrDefaultAsync();
             return bytes is { Length: > 0 }
                 ? new BetaVideoContent(bytes, "image/jpeg")
                 : null;

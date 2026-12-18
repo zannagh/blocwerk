@@ -142,6 +142,7 @@ public static class CoreServices
         builder.Services.AddScoped<Access.ActingUser>();
         builder.Services.AddScoped<Access.AnonymousRequestMark>();
         builder.Services.AddSingleton<PublicOnlyDbContextFactory>();
+        builder.Services.AddSingleton<Public.PublicVideoAccess>();
 
         // The plain scoped BlocwerkDbContext resolves the factory from the SAME scope, so it is
         // stamped by the line above too. Both creation paths are covered by that one decorator.

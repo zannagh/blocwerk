@@ -265,7 +265,10 @@ public sealed class VisitorIdentityTests
         Assert.DoesNotContain("Private Person", sent, StringComparison.Ordinal);
         Assert.DoesNotContain("Left The Wall", sent, StringComparison.Ordinal);
         Assert.DoesNotContain(hidden.Id.ToString(), sent, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("120", sent, StringComparison.Ordinal);
+
+        // No volume and no time: checked on the field names, not on digits (the handles are random hex).
+        Assert.DoesNotContain("volume", sent, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(6, JsonDocument.Parse(sent).RootElement[0].EnumerateObject().Count());
         Assert.Equal(rows.Skip(2).Select(r => r.Name).Order(StringComparer.Ordinal), rows.Skip(2).Select(r => r.Name));
         Assert.Contains(Enumerable.Range(0, 6), _ => !Order(VisitKey.New(WallA)).SequenceEqual(Order(visit)));
     }
