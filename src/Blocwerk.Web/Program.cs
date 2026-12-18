@@ -355,7 +355,7 @@ public static class Program
             headers["Content-Security-Policy"] =
                 "default-src 'self'; " +
                 "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
-                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+                "style-src 'self' 'unsafe-inline'; " +
                 "img-src 'self' data: blob:; " +
 
                 // hls.js plays HLS through Media Source Extensions: the <video> src is a blob: URL for the
@@ -365,7 +365,7 @@ public static class Program
                 "media-src 'self' blob:; " +
                 "connect-src 'self' blob: ws: wss:; " +
                 "worker-src 'self' blob:; " +
-                "font-src 'self' https://fonts.gstatic.com; " +
+                "font-src 'self'; " +
                 "frame-ancestors 'none'";
 
             // The service worker is served from /js/ but must control the whole origin. A worker

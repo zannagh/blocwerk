@@ -82,7 +82,11 @@ const PRECACHE = [
     '/offline.html',
     '/manifest.webmanifest',
     '/icons/icon-192.png',
-    '/icons/icon-512.png'
+    '/icons/icon-512.png',
+    '/fonts/bricolage-latin.woff2',
+    '/fonts/bricolage-latin-ext.woff2',
+    '/fonts/manrope-latin.woff2',
+    '/fonts/manrope-latin-ext.woff2'
 ];
 
 self.addEventListener('install', event => {
@@ -241,6 +245,7 @@ function isOwnAsset(url) {
         || url.pathname.startsWith('/js/')
         || url.pathname.startsWith('/_content/')
         || url.pathname.startsWith('/icons/')
+        || url.pathname.startsWith('/fonts/')
         || url.pathname === '/manifest.webmanifest';
 }
 
