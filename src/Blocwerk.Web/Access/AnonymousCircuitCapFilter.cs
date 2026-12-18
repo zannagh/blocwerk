@@ -2,29 +2,49 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Blocwerk.Web.Access;
 
 /// <summary>
-/// Holds a circuit connection of a caller with nothing to <see cref="AnonymousCircuitCaps"/>: over a cap the connection
-/// is refused before any circuit starts on it (the page then shows its reconnect notice and the caller reloads later).
-/// A signed-in caller, a kiosk tablet and a visit-link session are never counted.
+/// Holds the circuits a caller with nothing starts on a share page to <see cref="AnonymousCircuitCaps"/>, while the
+/// instance runs public walls: over a cap the circuit is refused before it starts (the page shows its reconnect notice).
+/// Every other circuit is never counted: a signed-in caller's, a kiosk tablet's, a visit link's, one on any other page
+/// (help, privacy, the landing page, whose layout runs on a circuit too), and every circuit while the switch is off.
 /// </summary>
+/// <remarks>
+/// The page is read from the circuit's start (<see cref="StartCircuit"/>), the one call that names it. A circuit that
+/// starts on another page and later navigates to a share page is not counted; its start was already bounded.
+/// </remarks>
 /// <param name="caps">The caps.</param>
-public sealed class AnonymousCircuitCapFilter(AnonymousCircuitCaps caps) : IHubFilter
+/// <param name="publicWalls">The instance switch.</param>
+public sealed class AnonymousCircuitCapFilter(AnonymousCircuitCaps caps, PublicWallsSwitch publicWalls) : IHubFilter
 {
+    /// <summary>The hub method that starts a circuit; its arguments name the page.</summary>
+    public const string StartCircuit = "StartCircuit";
+
     /// <inheritdoc />
-    public async Task OnConnectedAsync(HubLifetimeContext context, Func<HubLifetimeContext, Task> next)
+    public async ValueTask<object?> InvokeMethodAsync(HubInvocationContext invocationContext, Func<HubInvocationContext, ValueTask<object?>> next)
     {
-        var http = context.Context.GetHttpContext();
-        if (http is not null && await IsAnonymousAsync(http)
-            && !caps.TryEnter(context.Context.ConnectionId, http.Connection.RemoteIpAddress))
+        var connection = invocationContext.Context;
+        var http = connection.GetHttpContext();
+        var counted = invocationContext.HubMethodName == StartCircuit && http is not null
+            && await CountsAsync(publicWalls, http, invocationContext.HubMethodArguments);
+        if (counted && !caps.TryEnter(connection.ConnectionId, http!.Connection.RemoteIpAddress))
         {
             throw new HubException("Too many open pages from this address. Close some and reload.");
         }
 
-        await next(context);
+        try
+        {
+            return await next(invocationContext);
+        }
+        catch when (counted)
+        {
+            caps.Leave(connection.ConnectionId);
+            throw;
+        }
     }
 
     /// <inheritdoc />
@@ -40,14 +60,19 @@ public sealed class AnonymousCircuitCapFilter(AnonymousCircuitCaps caps) : IHubF
         }
     }
 
-    private static async Task<bool> IsAnonymousAsync(HttpContext http)
+    /// <summary>True when a circuit started with <paramref name="arguments"/> is one the caps hold.</summary>
+    /// <param name="publicWalls">The instance switch.</param>
+    /// <param name="http">The connection's request.</param>
+    /// <param name="arguments">The start's arguments, one of which is the page's address.</param>
+    /// <returns>Whether to count the circuit.</returns>
+    public static async Task<bool> CountsAsync(PublicWallsSwitch publicWalls, HttpContext http, IReadOnlyList<object?> arguments)
     {
-        if (http.User.Identity?.IsAuthenticated == true)
+        if (!publicWalls.Enabled || http.User.Identity?.IsAuthenticated == true || !StartsOnASharePage(arguments))
         {
             return false;
         }
 
-        if (http.RequestServices.GetService<IKioskContext>() is not { } kiosk)
+        if (http.RequestServices?.GetService<IKioskContext>() is not { } kiosk)
         {
             return true;
         }
@@ -55,4 +80,9 @@ public sealed class AnonymousCircuitCapFilter(AnonymousCircuitCaps caps) : IHubF
         await kiosk.InitializeAsync();
         return !kiosk.IsKiosk && kiosk.VisitorExpiresAt is null;
     }
+
+    // The page is the last absolute address among the start's arguments (the first is the app's base address).
+    private static bool StartsOnASharePage(IReadOnlyList<object?> arguments) =>
+        arguments.OfType<string>().LastOrDefault(a => Uri.TryCreate(a, UriKind.Absolute, out _)) is { } page
+        && AnonymousReadRoutes.IsSharePage(new PathString(new Uri(page).AbsolutePath));
 }

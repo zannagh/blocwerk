@@ -32,7 +32,7 @@ public sealed class PublicPageCircuitWalkTests
     public async Task EveryRouteOfTheInteractivePages_SendsASignedOutVisitorOfAPublicWall_ToAStaticPage()
     {
         using var w = await VisitorContentWorld.CreateAsync();
-        await using var app = await StartAsync(w, new AnonymousReadRateLimiter());
+        await using var app = await StartAsync(w, new PublicPageBucket());
         var walked = 0;
 
         foreach (var template in Routes())
@@ -54,7 +54,7 @@ public sealed class PublicPageCircuitWalkTests
     public async Task AStaticPagesLoad_IsCountedPerAddress_BeforeItRuns()
     {
         using var w = await VisitorContentWorld.CreateAsync();
-        await using var app = await StartAsync(w, new AnonymousReadRateLimiter(2, 1, TimeSpan.FromHours(1)));
+        await using var app = await StartAsync(w, new PublicPageBucket(2, TimeSpan.FromHours(1)));
         var statuses = new List<HttpStatusCode>();
 
         for (var i = 0; i < 3; i++)
@@ -70,7 +70,7 @@ public sealed class PublicPageCircuitWalkTests
     public async Task BothStaticPages_AreCounted_ForACallerWithNothing_AndForASignedInStranger()
     {
         using var w = await VisitorContentWorld.CreateAsync();
-        await using var app = await StartAsync(w, new AnonymousReadRateLimiter(3, 1, TimeSpan.FromHours(1)), signIn: true);
+        await using var app = await StartAsync(w, new PublicPageBucket(3, TimeSpan.FromHours(1)), signIn: true);
         var client = app.GetTestClient();
 
         using var wall = await client.GetAsync($"/public/walls/{w.Harness.WallId}");
@@ -91,7 +91,7 @@ public sealed class PublicPageCircuitWalkTests
             .Where(t => !t.Contains("{ShareToken}", StringComparison.Ordinal));
 
     // The app's order for these: the redirect, the static pages' limit, then whatever page would have answered.
-    private static async Task<WebApplication> StartAsync(VisitorContentWorld w, AnonymousReadRateLimiter limiter, bool signIn = false)
+    private static async Task<WebApplication> StartAsync(VisitorContentWorld w, PublicPageBucket limiter, bool signIn = false)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production", ContentRootPath = AppContext.BaseDirectory });
         builder.WebHost.UseTestServer();

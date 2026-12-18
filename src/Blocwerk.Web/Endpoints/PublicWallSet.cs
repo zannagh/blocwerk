@@ -13,7 +13,8 @@ namespace Blocwerk.Web.Endpoints;
 /// it costs nothing and is not public. A wall made private, or put in update mode, leaves it within that interval.
 /// </summary>
 /// <param name="refresh">How old the set may be before the next caller refreshes it.</param>
-public sealed class PublicWallSet(TimeSpan refresh)
+/// <param name="logger">Logs a refresh that failed.</param>
+public sealed class PublicWallSet(TimeSpan refresh, ILogger<PublicWallSet>? logger = null)
 {
     /// <summary>The default refresh interval.</summary>
     public static readonly TimeSpan DefaultRefresh = TimeSpan.FromSeconds(5);
@@ -52,6 +53,7 @@ public sealed class PublicWallSet(TimeSpan refresh)
             catch (Exception ex) when (ex is OperationCanceledException or InvalidOperationException or System.Data.Common.DbException)
             {
                 // Kept as it was; the next caller refreshes.
+                logger?.LogWarning(ex, "The set of public walls could not be refreshed; it is kept as it was");
             }
             finally
             {

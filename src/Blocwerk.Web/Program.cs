@@ -184,8 +184,8 @@ public static class Program
                 // Logging only: why a connection closed, and reconnects the server turned down.
                 o.AddFilter<CircuitConnectionLogFilter>();
 
-                // Callers with nothing (the share pages) hold at most a few circuits per address and a bounded number
-                // in all, so they cannot crowd out members' circuits.
+                // While the instance runs public walls, circuits callers with nothing start on the share pages are held
+                // to a few per address, a bounded number in all and a start rate, so they cannot crowd out members'.
                 o.AddFilter<Access.AnonymousCircuitCapFilter>();
             });
 
@@ -196,8 +196,10 @@ public static class Program
         // (prerender) load so the right experience renders with no client-side flash.
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddSingleton<Blocwerk.Core.Public.IVisitorReadBudget, Endpoints.HttpVisitorReadBudget>();
-        builder.Services.AddSingleton(new Endpoints.PublicWallSet(Endpoints.PublicWallSet.DefaultRefresh));
+        builder.Services.AddSingleton(sp => new Endpoints.PublicWallSet(
+            Endpoints.PublicWallSet.DefaultRefresh, sp.GetService<ILogger<Endpoints.PublicWallSet>>()));
         builder.Services.AddSingleton(new Access.AnonymousCircuitCaps());
+        builder.Services.AddSingleton(new Access.PublicPageBucket());
 
         // Per-circuit cache of the user's live session, so the tab bar and the activity page share
         // one source of truth and the "Session" indicator lights up the moment a session starts.
