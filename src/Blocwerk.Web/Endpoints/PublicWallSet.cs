@@ -31,8 +31,8 @@ public sealed class PublicWallSet(TimeSpan refresh)
     /// <summary>True when <paramref name="wallId"/> is public now, as of the last refresh.</summary>
     /// <param name="publicReads">Makes the public-only context the set is read on.</param>
     /// <param name="wallId">The wall.</param>
-    /// <returns>Whether the wall is in the set.</returns>
-    public async Task<bool> ContainsAsync(PublicOnlyDbContextFactory publicReads, Guid wallId)
+    /// <returns>Whether the wall is in the set; null while no refresh has ever succeeded (not known).</returns>
+    public async Task<bool?> ContainsAsync(PublicOnlyDbContextFactory publicReads, Guid wallId)
     {
         // The refresh is shared, so it runs on a token of its own: a caller that gives up (an aborted request) does not
         // cancel it and leave the set stale for everybody. A refresh that takes too long keeps the set as it was, and the
@@ -49,7 +49,7 @@ public sealed class PublicWallSet(TimeSpan refresh)
                     refreshedAt = Environment.TickCount64;
                 }
             }
-            catch (OperationCanceledException)
+            catch (Exception ex) when (ex is OperationCanceledException or InvalidOperationException or System.Data.Common.DbException)
             {
                 // Kept as it was; the next caller refreshes.
             }
@@ -59,7 +59,7 @@ public sealed class PublicWallSet(TimeSpan refresh)
             }
         }
 
-        return ids.Contains(wallId);
+        return refreshedAt is null ? null : ids.Contains(wallId);
     }
 
     // Callers that find the set stale while another refreshes it use the set as it is.

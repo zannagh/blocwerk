@@ -66,6 +66,23 @@ public sealed class PublicPageCircuitWalkTests
         Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests], statuses);
     }
 
+    [Fact]
+    public async Task BothStaticPages_AreCounted_ForACallerWithNothing_AndForASignedInStranger()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        await using var app = await StartAsync(w, new AnonymousReadRateLimiter(3, 1, TimeSpan.FromHours(1)), signIn: true);
+        var client = app.GetTestClient();
+
+        using var wall = await client.GetAsync($"/public/walls/{w.Harness.WallId}");
+        using var boulder = await client.GetAsync($"/public/walls/{w.Harness.WallId}/boulders/{w.BoulderId}");
+        using var signedIn = await client.SendAsync(PublicReadPipeline.SignedIn($"/public/walls/{w.Harness.WallId}"));
+        using var refused = await client.SendAsync(PublicReadPipeline.SignedIn($"/public/walls/{w.Harness.WallId}/boulders/{w.BoulderId}"));
+
+        Assert.Equal(
+            [HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests],
+            new[] { wall.StatusCode, boulder.StatusCode, signedIn.StatusCode, refused.StatusCode });
+    }
+
     // The non-share routes of the four interactive pages.
     private static IEnumerable<string> Routes() =>
         new[] { typeof(WallDetail), typeof(BoulderDetail), typeof(Wall3D), typeof(WallHoldInventory) }
@@ -74,16 +91,23 @@ public sealed class PublicPageCircuitWalkTests
             .Where(t => !t.Contains("{ShareToken}", StringComparison.Ordinal));
 
     // The app's order for these: the redirect, the static pages' limit, then whatever page would have answered.
-    private static async Task<WebApplication> StartAsync(VisitorContentWorld w, AnonymousReadRateLimiter limiter)
+    private static async Task<WebApplication> StartAsync(VisitorContentWorld w, AnonymousReadRateLimiter limiter, bool signIn = false)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production", ContentRootPath = AppContext.BaseDirectory });
         builder.WebHost.UseTestServer();
+        builder.Services.AddAuthentication(HeaderSignInHandler.Scheme)
+            .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, HeaderSignInHandler>(HeaderSignInHandler.Scheme, null);
         builder.Services.AddSingleton(PublicWallsSwitch.On);
         builder.Services.AddSingleton(new PublicOnlyDbContextFactory(w.Harness.RootContextFactory, PublicWallsSwitch.On));
         builder.Services.AddSingleton(Substitute.For<IKioskContext>());
         builder.Services.AddSingleton(new PublicWallSet(TimeSpan.Zero));
         builder.Services.AddSingleton(limiter);
         var app = builder.Build();
+        if (signIn)
+        {
+            app.UseAuthentication();
+        }
+
         app.UseMiddleware<PublicWallRedirect>();
         app.UseMiddleware<PublicPageReadLimit>();
         app.Run(context => context.Response.WriteAsync(Passed));

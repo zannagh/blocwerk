@@ -21,14 +21,14 @@ public sealed class PublicWallSetTests
         var set = new PublicWallSet(TimeSpan.Zero);
         var reads = new Blocwerk.Core.Data.PublicOnlyDbContextFactory(f.Harness.RootContextFactory, PublicWallsSwitch.On);
 
-        Assert.True(await set.ContainsAsync(reads, f.WallId));
-        Assert.False(await set.ContainsAsync(reads, f.OtherWallId));
+        Assert.Equal(true, await set.ContainsAsync(reads, f.WallId));
+        Assert.Equal(false, await set.ContainsAsync(reads, f.OtherWallId));
         await using (var db = f.Harness.CreateContext())
         {
             await db.Walls.IgnoreQueryFilters().Where(w => w.Id == f.WallId).ExecuteUpdateAsync(u => u.SetProperty(w => w.IsPublic, false));
         }
 
-        Assert.False(await set.ContainsAsync(reads, f.WallId));
+        Assert.Equal(false, await set.ContainsAsync(reads, f.WallId));
         Assert.Equal(TimeSpan.FromSeconds(5), PublicWallSet.DefaultRefresh);
     }
 
@@ -44,13 +44,22 @@ public sealed class PublicWallSetTests
         Assert.DoesNotContain(
             typeof(PublicWallSet).GetMethod(nameof(PublicWallSet.ContainsAsync))!.GetParameters(),
             p => p.ParameterType == typeof(CancellationToken));
-        Assert.True(await set.ContainsAsync(reads, f.WallId));
+        Assert.Equal(true, await set.ContainsAsync(reads, f.WallId));
         await using (var db = f.Harness.CreateContext())
         {
             await db.Walls.IgnoreQueryFilters().Where(w => w.Id == f.WallId).ExecuteUpdateAsync(u => u.SetProperty(w => w.IsPublic, false));
         }
 
-        Assert.True(await set.ContainsAsync(reads, f.WallId));
+        Assert.Equal(true, await set.ContainsAsync(reads, f.WallId));
+    }
+
+    [Fact]
+    public async Task UntilARefreshSucceeds_NoWallIsKnown_AndAStrangerOnOneIsCounted()
+    {
+        var set = new PublicWallSet(TimeSpan.Zero);
+        var unusable = new Blocwerk.Core.Data.PublicOnlyDbContextFactory(new ThrowingRootDbContextFactory(), PublicWallsSwitch.On);
+
+        Assert.Null(await set.ContainsAsync(unusable, Guid.NewGuid()));
     }
 
     // A public wall and the fixture's private one.
