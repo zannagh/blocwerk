@@ -282,6 +282,9 @@ public partial class AccountDeletionService
 
         user.HomeWallId = null;
         user.HealthSyncSince = null;
+
+        // The consent goes with the person: a tombstone agrees to nothing.
+        user.SharesInfoOnPublicWalls = false;
         user.DeletedAt = DateTimeOffset.UtcNow;
 
         await db.SaveChangesAsync(ct);

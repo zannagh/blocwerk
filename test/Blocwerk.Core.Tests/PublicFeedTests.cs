@@ -228,6 +228,15 @@ public sealed class PublicFeedTests
         Assert.False(FeedViewer.Kiosk().SameAs(FeedViewer.KioskActing()));
         Assert.False(FeedViewer.Member(Guid.NewGuid()).SameAs(FeedViewer.Member(Guid.NewGuid())));
         Assert.False(FeedViewer.Anonymous().SameAs(FeedViewer.Kiosk()));
+
+        // One pair per property that differs in that property alone.
+        Assert.False(FeedViewer.Anonymous().SameAs(FeedViewer.KioskActing()));
+        Assert.Empty(FeedViewer.Anonymous().MemberKinds);
+        Assert.NotEmpty(FeedViewer.KioskActing().MemberKinds);
+        Assert.False(FeedViewer.Anonymous().SameAs(FeedViewer.Public()));
+        Assert.True(FeedViewer.Public().IsPublicReader);
+        Assert.False(FeedViewer.Anonymous().IsPublicReader);
+        Assert.True(FeedViewer.Anonymous().Audiences.SetEquals(FeedViewer.Public().Audiences));
     }
 
     [Fact]

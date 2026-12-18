@@ -7,10 +7,13 @@ using System.Security.Claims;
 using System.Text.Json;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Public;
+using Blocwerk.Core.Services;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -83,7 +86,7 @@ public sealed class PublicSharingSettingTests
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0);
-        var other = await h.AddMemberAsync("other@test", Blocwerk.Core.Enums.WallRole.Member);
+        var other = await h.AddMemberAsync("other@test", WallRole.Member);
         var service = MeProfileControllerTests.RealCurrentUser(h, h.Owner);
 
         await service.SetSharesInfoOnPublicWallsAsync(true);
@@ -126,47 +129,196 @@ public sealed class PublicSharingSettingTests
     }
 
     [Fact]
-    public void Consent_NeedsTheSwitch_AndLosesToTheHiddenList_AnErasure_AndTheGhost()
+    public async Task Consent_NeedsTheSwitch_AndLosesToTheHiddenList_ASuspension_AnErasure_AndTheGhost()
     {
-        var agreed = new User { Identifier = "a@test", SharesInfoOnPublicWalls = true };
-        var declined = new User { Identifier = "b@test" };
-        var erased = new User { Identifier = "c@test", SharesInfoOnPublicWalls = true, DeletedAt = DateTimeOffset.UtcNow };
-        var ghost = new User { Id = GhostUser.Id, Identifier = "ghost", SharesInfoOnPublicWalls = true };
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var agreed = await AddAsync(h, "a@test", u => u.SharesInfoOnPublicWalls = true);
+        var declined = await AddAsync(h, "b@test", _ => { });
+        var erased = await AddAsync(h, "c@test", u => (u.SharesInfoOnPublicWalls, u.DeletedAt) = (true, DateTimeOffset.UtcNow));
+        var suspended = await AddAsync(h, "d@test", u => (u.SharesInfoOnPublicWalls, u.SuspendedAt) = (true, DateTimeOffset.UtcNow));
+        var hidden = await AddAsync(h, "e@test", u => u.SharesInfoOnPublicWalls = true);
+        h.DbContextFactory.HiddenAccountIds = [hidden.Id];
+        await using var db = h.CreateContext();
 
-        Assert.True(PublicSharingConsent.Shares(agreed, listedAsHidden: false));
-        Assert.False(PublicSharingConsent.Shares(agreed, listedAsHidden: true));
-        Assert.False(PublicSharingConsent.Shares(declined, listedAsHidden: false));
-        Assert.False(PublicSharingConsent.Shares(erased, listedAsHidden: false));
-        Assert.False(PublicSharingConsent.Shares(ghost, listedAsHidden: false));
-        Assert.False(PublicSharingConsent.Shares(null, listedAsHidden: false));
+        // The Ghost row exists already; the switch is forced on it to prove it is ignored there.
+        Assert.Equal(1, await db.Users.Where(u => u.Id == GhostUser.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.SharesInfoOnPublicWalls, true)));
+
+        var sharing = await PublicSharingConsent.SharingAsync(
+            db, [agreed.Id, declined.Id, erased.Id, suspended.Id, hidden.Id, GhostUser.Id, Guid.NewGuid()]);
+
+        Assert.Equal([agreed.Id], sharing);
+        Assert.True(await PublicSharingConsent.SharesAsync(db, agreed.Id));
+        Assert.False(await PublicSharingConsent.SharesAsync(db, suspended.Id));
+    }
+
+    [Fact]
+    public async Task AHiddenAccount_IsNotShared_EvenWhenItIsTheViewer_OrTheContextShowsHiddenAccounts()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var hidden = await AddAsync(h, "hidden@test", u => u.SharesInfoOnPublicWalls = true);
+        h.DbContextFactory.HiddenAccountIds = [hidden.Id];
+
+        await using var asTheHiddenViewer = h.CreateContext();
+        asTheHiddenViewer.CurrentUserId = hidden.Id;
+        await using var showingHidden = h.CreateContext();
+        showingHidden.ShowHiddenAccounts = true;
+
+        Assert.False(asTheHiddenViewer.IsHiddenFromViewer(hidden));
+        Assert.False(await PublicSharingConsent.SharesAsync(asTheHiddenViewer, hidden.Id));
+        Assert.False(await PublicSharingConsent.SharesAsync(showingHidden, hidden.Id));
+    }
+
+    [Fact]
+    public async Task Consent_IsReadFromTheDatabase_SoAStaleUserObjectCannotKeepItOn()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var service = MeProfileControllerTests.RealCurrentUser(h, h.Owner);
+        await service.SetSharesInfoOnPublicWallsAsync(true);
+        var stale = await service.GetCurrentUserAsync();
+        await using var db = h.CreateContext();
+        Assert.True(await PublicSharingConsent.SharesAsync(db, h.Owner.Id));
+
+        // Turned off elsewhere (another device): the object a long-lived reader still holds says true.
+        await MeProfileControllerTests.RealCurrentUser(h, h.Owner).SetSharesInfoOnPublicWallsAsync(false);
+
+        Assert.True(stale.SharesInfoOnPublicWalls);
+        Assert.False(await PublicSharingConsent.SharesAsync(db, h.Owner.Id));
+        Assert.DoesNotContain(
+            typeof(PublicSharingConsent).GetMethods(BindingFlags.Public | BindingFlags.Static),
+            m => m.GetParameters().Any(p => p.ParameterType == typeof(User)));
+    }
+
+    [Fact]
+    public async Task AToggle_WritesAProfileRowForTheUsersOwnDevices_AndNobodyElse()
+    {
+        using var fixture = new SocialFeedFixture();
+        await fixture.SeedAsync();
+
+        await fixture.ChangeAsync<User>(u => u.Id == fixture.OwnerId, (u, _) => u.SharesInfoOnPublicWalls = true);
+
+        var row = Assert.Single(await fixture.RowsAsync());
+        Assert.Equal(FeedKinds.UserProfile, row.Kind);
+        Assert.Equal((FeedAudience.User, (Guid?)fixture.OwnerId, (Guid?)null), (row.Audience, row.AudienceUserId, row.WallId));
+    }
+
+    [Fact]
+    public async Task TheSwitch_IsNotFlipped_FromAKioskTablet_OrASessionSignedInWithAnApiKey()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var kiosk = Substitute.For<IKioskContext>();
+        kiosk.IsKiosk.Returns(true);
+        var keySession = Substitute.For<IApiKeySessionContext>();
+        keySession.IsApiKeySession.Returns(true);
+
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => Service(h, kioskContext: kiosk).SetSharesInfoOnPublicWallsAsync(true));
+        await Assert.ThrowsAsync<ApiKeySessionRestrictedException>(() => Service(h, apiKeySession: keySession).SetSharesInfoOnPublicWallsAsync(true));
+        Assert.False(await StoredAsync(h, h.Owner.Id));
+    }
+
+    [Fact]
+    public async Task AnErasure_ClearsTheSwitchOnTheTombstone()
+    {
+        using var harness = new WallTestHarness();
+        var fixture = await DeletionFixture.CreateAsync(harness);
+        await using (var db = harness.CreateContext())
+        {
+            await db.Users.Where(u => u.Id == fixture.LeaverId).ExecuteUpdateAsync(s => s.SetProperty(u => u.SharesInfoOnPublicWalls, true));
+        }
+
+        Assert.True(await fixture.Service.DeleteAsync(fixture.LeaverId));
+
+        Assert.False(await StoredAsync(harness, fixture.LeaverId));
     }
 
     [Fact]
     public void NothingReadsTheSetting_OutsideItsOwnCode()
     {
-        string[] allowed =
-        [
-            "src/Blocwerk.Core/Entities/User.cs",
-            "src/Blocwerk.Core/Public/PublicSharingConsent.cs",
-            "src/Blocwerk.Authentication/Services/CurrentUserService.cs",
-            "src/Blocwerk.Web/Controllers/MeProfileResponse.cs",
-            "src/Blocwerk.Web/Controllers/MeProfileController.cs",
-            "src/Blocwerk.Web/Controllers/ProfilePatch.cs",
-            "src/Blocwerk.Web/Components/Shared/ProfilePanes/ProfilePublicSharing.razor",
-        ];
+        // File, and the only lines of it that may name the setting. A new reader fails here until it goes through
+        // PublicSharingConsent.
+        var allowed = new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["src/Blocwerk.Core/Entities/User.cs"] = ["public bool SharesInfoOnPublicWalls { get; set; }"],
+            ["src/Blocwerk.Core/Public/PublicSharingConsent.cs"] = ["return users.Where(u => u.SharesInfoOnPublicWalls && u.DeletedAt == null && u.SuspendedAt == null"],
+            ["src/Blocwerk.Core/Abstractions/ICurrentUserService.cs"] = ["Task SetSharesInfoOnPublicWallsAsync(bool shares);"],
+            ["src/Blocwerk.Authentication/Services/CurrentUserService.cs"] =
+                ["public async Task SetSharesInfoOnPublicWallsAsync(bool shares)", "dbUser.SharesInfoOnPublicWalls = shares;"],
+            ["src/Blocwerk.Core/Capture/CaptureActingUser.cs"] = ["public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();"],
+            ["src/Blocwerk.Web/State/RedetectActingUser.cs"] = ["public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();"],
+            ["src/Blocwerk.Web/Endpoints/DevOwnerCurrentUserService.cs"] = ["public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();"],
+            ["src/Blocwerk.Core/Feed/Social/UserProfileFeedMapper.cs"] = ["nameof(User.SharesInfoOnPublicWalls),"],
+            ["src/Blocwerk.Core/Services/AccountDeletionService.Erase.cs"] = ["user.SharesInfoOnPublicWalls = false;"],
+            ["src/Blocwerk.Web/Controllers/MeProfileResponse.cs"] = ["bool SharesInfoOnPublicWalls)", "user.SharesInfoOnPublicWalls);"],
+            ["src/Blocwerk.Web/Controllers/MeProfileController.cs"] =
+                ["if (patch.SharesInfoOnPublicWalls is { } shares)", "await currentUser.SetSharesInfoOnPublicWallsAsync(shares);"],
+            ["src/Blocwerk.Web/Controllers/ProfilePatch.cs"] =
+                ["bool? SharesInfoOnPublicWalls,", "? (patch with { SharesInfoOnPublicWalls = value.GetBoolean() }, null)"],
+            ["src/Blocwerk.Web/Components/Shared/ProfilePanes/ProfilePublicSharing.razor"] =
+            [
+                "<input type=\"checkbox\" checked=\"@User.SharesInfoOnPublicWalls\" @onchange=\"OnToggleAsync\" @key=\"revision\" />",
+                "await CurrentUserService.SetSharesInfoOnPublicWallsAsync(shares);", "User.SharesInfoOnPublicWalls = shares;",
+            ],
+        };
         var root = RepoRoot();
-        var readers = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories)
+        var offenders = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories)
             .Where(f => f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal))
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Where(f => File.ReadAllText(f).Contains("SharesInfoOnPublicWalls", StringComparison.Ordinal))
-            .Select(f => Path.GetRelativePath(root, f).Replace(Path.DirectorySeparatorChar, '/'))
-            .Where(f => !allowed.Contains(f))
-            .Where(f => !f.EndsWith("CurrentUserService.cs", StringComparison.Ordinal) && !f.EndsWith("ActingUser.cs", StringComparison.Ordinal))
-            .ToList();
+            .Where(f => !InFolder(f, "Migrations") && !InFolder(f, "obj") && !InFolder(f, "bin")))
+        {
+            var relative = Path.GetRelativePath(root, file).Replace(Path.DirectorySeparatorChar, '/');
+            var lines = allowed.GetValueOrDefault(relative) ?? [];
+            offenders.AddRange(File.ReadLines(file)
+                .Select(l => l.Trim())
+                .Where(l => l.Contains("SharesInfoOnPublicWalls", StringComparison.Ordinal) && !IsComment(l) && !lines.Contains(l))
+                .Select(l => $"{relative}: {l}"));
+        }
 
-        Assert.Empty(readers);
+        Assert.Empty(offenders);
+    }
+
+    private static bool InFolder(string file, string folder) =>
+        file.Contains($"{Path.DirectorySeparatorChar}{folder}{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
+
+    private static bool IsComment(string line) =>
+        line.StartsWith("//", StringComparison.Ordinal) || line.StartsWith('*') || line.StartsWith("@*", StringComparison.Ordinal)
+        || line.StartsWith("/*", StringComparison.Ordinal);
+
+    private static async Task<User> AddAsync(WallTestHarness h, string identifier, Action<User> configure)
+    {
+        await using var db = h.CreateContext();
+        var user = new User { Identifier = identifier, DisplayName = identifier };
+        configure(user);
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return user;
+    }
+
+    private static CurrentUserService Service(
+        WallTestHarness h, IKioskContext? kioskContext = null, IApiKeySessionContext? apiKeySession = null)
+    {
+        var accessor = Substitute.For<IHttpContextAccessor>();
+        accessor.HttpContext.Returns(new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [
+                    new Claim(ClaimTypes.NameIdentifier, "subject-" + h.Owner.Id),
+                    new Claim(ClaimTypes.Name, h.Owner.DisplayName),
+                    new Claim("uid", h.Owner.Id.ToString()),
+                ],
+                "Cookies")),
+        });
+        return new CurrentUserService(
+            new BlocwerkSettings(),
+            h.DbContextFactory,
+            Substitute.For<IPasswordLoginService>(),
+            Substitute.For<ITotpService>(),
+            kioskContext: kioskContext,
+            apiKeySession: apiKeySession,
+            authenticationStateProvider: null,
+            accessor: accessor);
     }
 
     private static async Task<bool> StoredAsync(WallTestHarness h, Guid userId)

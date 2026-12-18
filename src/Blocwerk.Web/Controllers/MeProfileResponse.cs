@@ -30,7 +30,7 @@ public sealed record MeProfileResponse(
     string GradeScale,
     IReadOnlyDictionary<string, bool> Notifications,
     bool AppleLinked,
-    bool SharesInfoOnPublicWalls = false)
+    bool SharesInfoOnPublicWalls)
 {
     /// <summary>The anonymous avatar route the web uses too.</summary>
     public static string? AvatarOf(User user) => user.HasAvatar ? $"/api/users/{user.Id}/avatar" : null;

@@ -1,11 +1,20 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
+using Blocwerk.Authentication.Authorization;
 using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Assets.DataDocs;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Feed;
+using Blocwerk.Web.Endpoints;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 
@@ -187,12 +196,22 @@ public sealed class PublicAudienceDocumentTests
     public async Task ThroughThePolicyAndTheGate_AStrangerAndAJunkTokenReadThePublicClass_AndNoTokenIsStoppedFirst()
     {
         using var f = await PublicFixtureAsync();
-        var policy = Blocwerk.Authentication.Authorization.DeviceKeyPolicies.BuildWallSync(
-            new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder());
-        var nobody = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity());
+        var policy = DeviceKeyPolicies.BuildWallSync(new AuthorizationPolicyBuilder());
+        var nobody = new ClaimsPrincipal(new ClaimsIdentity());
+
+        // The routes carry that policy: what is evaluated here is what guards them.
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddAuthorization();
+        await using var app = builder.Build();
+        app.MapWallDocuments();
+        var guarded = ((IEndpointRouteBuilder)app).DataSources.SelectMany(d => d.Endpoints).OfType<RouteEndpoint>()
+            .Where(e => e.RoutePattern.RawText is DocumentEndpoints.IndexRoute or DocumentEndpoints.Route)
+            .ToList();
+        Assert.Equal(2, guarded.Select(e => e.RoutePattern.RawText).Distinct().Count());
+        Assert.All(guarded, e => Assert.Contains(e.Metadata.GetOrderedMetadata<IAuthorizeData>(), a => a.Policy == BlocwerkPolicies.WallSync));
 
         // A signed-in stranger: the policy admits any signed-in person, the gate then gives the public class only.
-        f.Caller = new Blocwerk.Core.Entities.User { Identifier = "stranger@test", DisplayName = "Stranger" };
+        f.Caller = new User { Identifier = "stranger@test", DisplayName = "Stranger" };
         Assert.True(await DeviceKeySyncPolicyTests.AllowsAsync(policy, FeedRouteFixture.SignedIn()));
         var stranger = await f.IndexHttpAsync();
         Assert.Equal(StatusCodes.Status200OK, stranger.Response.StatusCode);
@@ -204,7 +223,7 @@ public sealed class PublicAudienceDocumentTests
         var junk = await f.IndexHttpAsync("junk");
         Assert.Equal(StatusCodes.Status200OK, junk.Response.StatusCode);
         Assert.Equal(DocumentAudience.Public, (await f.AccessAsync("junk")).Audience);
-        var kinds = System.Text.Json.JsonSerializer.Deserialize<DataDocumentIndex>(
+        var kinds = JsonSerializer.Deserialize<DataDocumentIndex>(
             ((MemoryStream)junk.Response.Body).ToArray(), DataDocumentSchema.Options)!.Docs.Select(d => d.Kind).Order().ToArray();
         Assert.Equal(new[] { DataDocumentKinds.Boulders, DataDocumentKinds.Holds, DataDocumentKinds.Wall }, kinds);
 

@@ -97,6 +97,8 @@ public partial class CurrentUserService : ICurrentUserService
 
     public async Task SetSharesInfoOnPublicWallsAsync(bool shares)
     {
+        // A person's own consent: not from a shared wall tablet, and not from a session signed in with an API key.
+        EnsureNotKiosk("Changing what public walls show of you");
         var user = await GetCurrentUserAsync();
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
