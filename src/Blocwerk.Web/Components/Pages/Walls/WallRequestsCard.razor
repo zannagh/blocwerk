@@ -1,0 +1,71 @@
+@using Blocwerk.Core.Public.AccessRequests
+@inject IWallAccessRequestService RequestService
+@* The wall admins' "Requests" card in the wall settings: who asked to join this public wall, with the four decisions. Only
+   the wall's owner and admins are shown the page that holds it, and the service refuses anybody else again. With nothing
+   waiting there is no card at all, so a wall that takes no requests looks as it always did. *@
+
+@if (queue.Pending.Count > 0)
+{
+    <details class="settings-panel settings-card" id="access-requests">
+        <summary class="settings-card-summary"><h2>Requests (@queue.Pending.Count)</h2></summary>
+        <div class="settings-card-body">
+            @if (message is not null)
+            {
+                <p class="hint" role="status">@message</p>
+            }
+            @foreach (var item in queue.Pending)
+            {
+                <div class="report-row" @key="item.Id">
+                    <div class="report-head">
+                        <strong>@item.Name</strong>
+                        <span class="hint">account @AccountAge(item.AccountAgeDays)</span>
+                    </div>
+                    @if (!string.IsNullOrEmpty(item.Note))
+                    {
+                        <p class="report-note">@item.Note</p>
+                    }
+                    <button type="button" class="btn-primary" disabled="@busy" @onclick="() => DecideAsync(item, AccessRequestAction.Approve)">Approve as member</button>
+                    <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => DecideAsync(item, AccessRequestAction.ApproveAsGuest)">Approve as guest</button>
+                    <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => DecideAsync(item, AccessRequestAction.Decline)">Decline</button>
+                    <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => DecideAsync(item, AccessRequestAction.DeclineAndBlock)">Decline and block</button>
+                </div>
+            }
+        </div>
+    </details>
+}
+
+@code {
+    private AccessRequestQueue queue = default!;
+    private string? message;
+    private bool busy;
+
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+
+    /// <summary>Raised after a request was approved, so the page reloads its member list.</summary>
+    [Parameter] public EventCallback OnApproved { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        queue = new AccessRequestQueue(RequestService);
+        await queue.LoadAsync(WallId);
+    }
+
+    private static string AccountAge(int days) => days switch
+    {
+        0 => "made today",
+        1 => "1 day old",
+        < 60 => $"{days} days old",
+        _ => $"{days / 30} months old",
+    };
+
+    private async Task DecideAsync(AccessRequestItem item, AccessRequestAction action)
+    {
+        busy = true;
+        message = await queue.DecideAsync(WallId, item, action);
+        busy = false;
+        if (message is null && action is AccessRequestAction.Approve or AccessRequestAction.ApproveAsGuest)
+        {
+            await OnApproved.InvokeAsync();
+        }
+    }
+}
