@@ -39,6 +39,13 @@ public sealed class FeedFilter
         var shared = viewer.Audiences.ToArray();
         var kinds = viewer.MemberKinds.ToArray();
         var userId = viewer.UserId;
+        if (viewer.IsPublicReader)
+        {
+            // The public reader: wall rows of the listed kinds only, whatever else the row's audience would allow.
+            var listed = PublicFeedKinds.Listed.ToArray();
+            return new FeedFilter(c => c.WallId == wallId && c.Audience == FeedAudience.Wall && listed.Contains(c.Kind));
+        }
+
         return new FeedFilter(c => c.WallId == wallId
             && (shared.Contains(c.Audience)
                 || (c.Audience == FeedAudience.User && userId != null && c.AudienceUserId == userId)

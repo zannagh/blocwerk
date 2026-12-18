@@ -34,6 +34,38 @@ public static class FeedAccessGate
         Guid wallId,
         string? shareToken,
         FeedSession session,
+        CancellationToken cancellationToken,
+        PublicOnlyDbContextFactory? publicReads = null)
+    {
+        var access = await DecideAsync(db, wallId, shareToken, session, cancellationToken);
+        return access.Viewer is null && await PublicReadAsync(publicReads, access, wallId, session, cancellationToken)
+            ? FeedAccess.Grant(FeedViewer.Public(), null)
+            : access;
+    }
+
+    // A public wall is read by whoever has no other grant on it: nobody signed in, or a signed-in stranger. Not a kiosk
+    // tablet (which reads its own wall only), not a device or API key, and never an account that is gone. The check runs on
+    // a public-only context, so a wall that is private or missing is refused the same way. The viewer carries no user id.
+    private static async Task<bool> PublicReadAsync(
+        PublicOnlyDbContextFactory? publicReads, FeedAccess access, Guid wallId, FeedSession session, CancellationToken ct)
+    {
+        if (publicReads is null
+            || access.Refusal is not (FeedAccessRefusal.Unauthenticated or FeedAccessRefusal.NoAccess)
+            || session.Caller.IsApiKey || session.Caller.IsDeviceKey
+            || await IsKioskAsync(session.Kiosk))
+        {
+            return false;
+        }
+
+        await using var publicDb = publicReads.CreateDbContext();
+        return (await PublicWalls.GrantAsync(publicDb, wallId, ct)).Kind == WallReadGrantKind.Public;
+    }
+
+    private static async Task<FeedAccess> DecideAsync(
+        BlocwerkDbContext db,
+        Guid wallId,
+        string? shareToken,
+        FeedSession session,
         CancellationToken cancellationToken)
     {
         if (session.Caller.IsRefusedKey || !await DeviceKeyMayReadAsync(session, cancellationToken))

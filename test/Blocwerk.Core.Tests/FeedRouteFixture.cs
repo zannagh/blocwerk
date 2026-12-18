@@ -232,6 +232,7 @@ internal sealed class FeedRouteFixture : IAsyncDisposable
         var builder = WebApplication.CreateBuilder();
         builder.Services.AddAuthorization();
         builder.Services.AddSingleton<RootDbContextFactory>(Harness.RootContextFactory);
+        builder.Services.AddSingleton(new PublicOnlyDbContextFactory(Harness.RootContextFactory));
         builder.Services.AddSingleton(CurrentUser);
         builder.Services.AddSingleton(Kiosk);
         builder.Services.AddSingleton(KioskKeys);

@@ -45,6 +45,15 @@ public sealed class FeedViewer
     /// </summary>
     public bool IsRestingKiosk { get; }
 
+    /// <summary>
+    /// Gets a value indicating whether this is a reader of a public wall with no other grant on it. It receives only the
+    /// kinds of <see cref="PublicFeedKinds"/>, as signals: no actor, no payload, no content (<see cref="AuthorVisibility"/>).
+    /// </summary>
+    public bool IsPublicReader { get; private init; }
+
+    /// <summary>A reader of a public wall: the wall audience, narrowed to the public kinds, and never a user id.</summary>
+    public static FeedViewer Public() => new([FeedAudience.Wall], null) { IsPublicReader = true };
+
     /// <summary>A share-link or anonymous kiosk viewer.</summary>
     public static FeedViewer Anonymous() => new([FeedAudience.Wall], null);
 
@@ -71,5 +80,5 @@ public sealed class FeedViewer
     /// <summary>True when <paramref name="row"/> may reach this viewer.</summary>
     public bool Allows(WallChange row) => row.Audience == FeedAudience.User
         ? UserId is { } user && row.AudienceUserId == user
-        : Audiences.Contains(row.Audience);
+        : Audiences.Contains(row.Audience) && (!IsPublicReader || PublicFeedKinds.Lists(row.Kind));
 }

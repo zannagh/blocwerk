@@ -23,11 +23,30 @@ public static class ImageMetadataStripper
     /// </summary>
     public static byte[] Strip(byte[] image, bool keepColour) => CapturePhotoFormat.Sniff(image) switch
     {
-        CapturePhotoKind.Jpeg => StripJpeg(image, keepColour),
+        CapturePhotoKind.Jpeg => StripJpeg(image, keepColour, plainJfif: false),
         CapturePhotoKind.Png => StripPng(image, keepColour),
         _ when WebpMetadataStripper.IsWebp(image) => WebpMetadataStripper.Strip(image, keepColour),
         _ => throw new InvalidDataException("Only JPEG, PNG and WebP photos can be processed."),
     };
+
+    /// <summary>
+    /// The strictest strip, for bytes a stranger is served: as <see cref="Strip(byte[])"/> (no colour profile either, since
+    /// a profile's description and device tags can name the camera or the screen; the pixels then read as sRGB), and a JPEG's
+    /// JFIF header is rewritten without its embedded thumbnail, which can show what a later crop or blur removed.
+    /// </summary>
+    public static byte[] StripForPublic(byte[] image) => CapturePhotoFormat.Sniff(image) switch
+    {
+        CapturePhotoKind.Jpeg => StripJpeg(image, keepColour: false, plainJfif: true),
+        CapturePhotoKind.Png => StripPng(image, keepColour: false),
+        _ when WebpMetadataStripper.IsWebp(image) => StripStillWebp(image),
+        _ => throw new InvalidDataException("Only JPEG, PNG and WebP photos can be processed."),
+    };
+
+    // An animated WebP carries whole frames (ANMF) that are copied as they are, sub-chunks and all: refused for a stranger.
+    private static byte[] StripStillWebp(byte[] image) =>
+        WebpMetadataStripper.Parse(image).Any(c => c.FourCc is "ANIM" or "ANMF")
+            ? throw new InvalidDataException("An animated WebP cannot be cleaned for the public.")
+            : WebpMetadataStripper.Strip(image, keepColour: false);
 
     /// <summary>Whether <see cref="Strip(byte[], bool)"/> handles this format (JPEG, PNG or WebP).</summary>
     public static bool CanStrip(ReadOnlySpan<byte> image) =>
@@ -38,17 +57,38 @@ public static class ImageMetadataStripper
     /// for byte, EOI. Whatever follows the primary image's EOI (MPF gain/depth maps with their own
     /// EXIF/GPS, Motion Photo videos, vendor trailers) is dropped.
     /// </summary>
-    private static byte[] StripJpeg(byte[] src, bool keepColour)
+    private static byte[] StripJpeg(byte[] src, bool keepColour, bool plainJfif)
     {
         var pieces = JpegStructure.Parse(src);
         using var output = new MemoryStream(src.Length);
         output.Write(src, 0, 2); // SOI
         var sawScan = false;
+        var sawAdobe = false;
         foreach (var piece in pieces)
         {
             sawScan |= piece.IsEntropyData;
+            if (plainJfif && !piece.IsEntropyData && piece.Length > 2 && piece.Marker == 0xE0)
+            {
+                WritePlainJfif(output, src.AsSpan(piece.Start + 4, piece.Length - 4));
+                continue;
+            }
+
+            if (plainJfif && !piece.IsEntropyData && piece.Length > 2 && piece.Marker == 0xEE)
+            {
+                // Exactly one Adobe marker, and only in its standard form: nothing else may ride on the name.
+                if (!sawAdobe && IsStandardAdobe(src.AsSpan(piece.Start + 4, piece.Length - 4)))
+                {
+                    sawAdobe = true;
+                    output.Write(src, piece.Start, piece.Length);
+                }
+
+                continue;
+            }
+
             if (piece.IsEntropyData || piece.Length == 2
-                || KeepJpegSegment(piece.Marker, src.AsSpan(piece.Start + 4, piece.Length - 4), keepColour))
+                || (plainJfif
+                    ? KeepPublicJpegSegment(piece.Marker)
+                    : KeepJpegSegment(piece.Marker, src.AsSpan(piece.Start + 4, piece.Length - 4), keepColour)))
             {
                 output.Write(src, piece.Start, piece.Length);
             }
@@ -62,6 +102,38 @@ public static class ImageMetadataStripper
         output.Write([0xFF, 0xD9]); // EOI
         return output.ToArray();
     }
+
+    // The JFIF header without its thumbnail: identifier, version, units and densities kept, thumbnail size 0x0. Any other
+    // APP0 (JFXX, which is only ever a thumbnail) is dropped.
+    private static void WritePlainJfif(MemoryStream output, ReadOnlySpan<byte> payload)
+    {
+        if (!payload.StartsWith("JFIF\0"u8) || payload.Length < 14)
+        {
+            return;
+        }
+
+        output.Write([0xFF, 0xE0, 0x00, 0x10]);
+        output.Write(payload[..12]);
+        output.Write([0x00, 0x00]);
+    }
+
+    /// <summary>
+    /// The public copy's allow-list: only the segments a decoder needs (frame headers SOFn, Huffman and arithmetic tables,
+    /// quantization tables, restart interval, scan header, DNL). Everything else goes, known or not: every APPn but the one
+    /// standard Adobe marker (<see cref="IsStandardAdobe"/>), comments, and the reserved and JPGn markers.
+    /// </summary>
+    private static bool KeepPublicJpegSegment(byte marker) => marker switch
+    {
+        0xC8 => false,
+        >= 0xC0 and <= 0xCF => true,
+        0xDA or 0xDB or 0xDC or 0xDD => true,
+        _ => false,
+    };
+
+    // The Adobe APP14 payload is 12 bytes: "Adobe", a 2-byte version, two 2-byte flag words and the colour transform, which
+    // a CMYK or YCCK photo cannot be shown without. A longer or shorter one is not that marker and is dropped.
+    private static bool IsStandardAdobe(ReadOnlySpan<byte> payload) =>
+        payload.Length == 12 && payload.StartsWith("Adobe"u8) && payload[11] <= 2;
 
     /// <summary>APP0 only when it is the plain JFIF header (plus, with keepColour, the ICC profile and Adobe marker); every other APPn (EXIF, XMP, IPTC…) and COM go.</summary>
     private static bool KeepJpegSegment(byte marker, ReadOnlySpan<byte> payload, bool keepColour)

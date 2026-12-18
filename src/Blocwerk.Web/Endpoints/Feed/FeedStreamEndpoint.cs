@@ -33,7 +33,7 @@ internal static class FeedStreamEndpoint
         }
 
         using var lease = host.Limits.TryAcquire(
-            new FeedStreamClaim(access.CallerUserId, wallId, FeedAddress.PartitionOf(http.Connection.RemoteIpAddress)));
+            new FeedStreamClaim(access.CallerUserId, wallId, FeedAddress.PartitionOf(http.Connection.RemoteIpAddress), viewer.IsPublicReader));
         if (lease is null)
         {
             FeedRequestAccess.NoStore(http);

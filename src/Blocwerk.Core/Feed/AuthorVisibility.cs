@@ -22,6 +22,8 @@ public sealed class AuthorVisibility
     private static readonly AuthorVisibility Members = new(showsIds: true, masksUnnamed: false);
     private static readonly AuthorVisibility Outsiders = new(showsIds: false, masksUnnamed: false);
     private static readonly AuthorVisibility RestingKiosk = new(showsIds: false, masksUnnamed: true);
+    private static readonly AuthorVisibility PublicReaders = new(showsIds: false, masksUnnamed: false) { IsPublicReader = true };
+
     private readonly bool showsIds;
 
     private AuthorVisibility(bool showsIds, bool masksUnnamed)
@@ -37,13 +39,20 @@ public sealed class AuthorVisibility
     public bool MasksUnnamed { get; }
 
     /// <summary>
+    /// Gets a value indicating whether this is the public reader's rule: nobody is named, and an envelope carries no actor,
+    /// payload or content at all (<see cref="FeedEnvelopes.Build"/>).
+    /// </summary>
+    public bool IsPublicReader { get; private init; }
+
+    /// <summary>
     /// The rule for <paramref name="viewer"/>: members (and setters) see author ids, everyone else only where the avatar
     /// shows it, and the resting kiosk names consenting members only (<see cref="KioskBylines"/>).
     /// </summary>
     public static AuthorVisibility For(FeedViewer viewer)
     {
         ArgumentNullException.ThrowIfNull(viewer);
-        return viewer.Audiences.Contains(FeedAudience.Members) ? Members
+        return viewer.IsPublicReader ? PublicReaders
+            : viewer.Audiences.Contains(FeedAudience.Members) ? Members
             : viewer.IsRestingKiosk ? RestingKiosk
             : Outsiders;
     }
@@ -57,6 +66,11 @@ public sealed class AuthorVisibility
     /// </summary>
     public FeedActor Describe(FeedAuthor? author, bool named)
     {
+        if (IsPublicReader)
+        {
+            return new FeedActor(null, PlaceholderIdentity.DisplayName, HasAvatar: false, AvatarSha: null);
+        }
+
         if (author is null || author.IsDeleted || GhostUser.Is(author.Id) || string.IsNullOrWhiteSpace(author.Name))
         {
             return new FeedActor(showsIds ? GhostUser.Id : null, PlaceholderIdentity.DisplayName, HasAvatar: false, AvatarSha: null);

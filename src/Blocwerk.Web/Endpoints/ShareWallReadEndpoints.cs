@@ -97,7 +97,8 @@ public static class ShareWallReadEndpoints
     /// <summary>True when the caller holds the wall's share token (or is granted it otherwise) and the wall is the demo.</summary>
     private static async Task<bool> MayReadDemoAsync(HttpContext http, Guid wallId, string token, CancellationToken ct)
     {
-        if ((await FeedRequestAccess.ForWallAsync(http, wallId, token, ct)).Viewer is null)
+        // A token or a membership, never the public grant: a public reader gets no leaderboard here.
+        if ((await FeedRequestAccess.ForWallAsync(http, wallId, token, ct)).Viewer is not { IsPublicReader: false })
         {
             return false;
         }

@@ -34,7 +34,8 @@ internal static class FeedRequestAccess
     public static async Task<FeedAccess> ForWallAsync(HttpContext http, Guid wallId, string? shareToken, CancellationToken ct)
     {
         await using var db = http.RequestServices.GetRequiredService<RootDbContextFactory>().CreateDbContext();
-        return await FeedAccessGate.ForWallAsync(db, wallId, shareToken, SessionOf(http), ct);
+        return await FeedAccessGate.ForWallAsync(
+            db, wallId, shareToken, SessionOf(http), ct, http.RequestServices.GetService<PublicOnlyDbContextFactory>());
     }
 
     public static Task<FeedAccess> ForSelfAsync(HttpContext http) =>
