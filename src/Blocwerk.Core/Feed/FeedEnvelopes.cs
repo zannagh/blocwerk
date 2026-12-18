@@ -15,6 +15,11 @@ public static class FeedEnvelopes
         var hasContent = FeedHydration.HasContent(row.Kind);
         FeedContent? content = null;
         var tombstone = hasContent && (row.EntityId is not { } id || !hydrated.Content.TryGetValue(id, out content));
+        if (visibility.IsPublicReader)
+        {
+            return Signal(row, epoch, tombstone);
+        }
+
         return new FeedEnvelope
         {
             Cursor = new FeedCursor(epoch, FeedPosition.Of(row)).ToString(),
@@ -36,6 +41,19 @@ public static class FeedEnvelopes
     /// The envelope of a row just committed in this process (<see cref="FeedCommit"/>): ids, kind and payload only, with
     /// <see cref="FeedCommit.Cursor"/>. Never delivered to a client.
     /// </summary>
+    // The public reader's envelope: which thing changed and where the feed stands, and nothing of it. No actor, no payload
+    // and no content, so no name, user id or text can ride on a row; the reader fetches its documents again.
+    private static FeedEnvelope Signal(WallChange row, Guid epoch, bool tombstone) => new()
+    {
+        Cursor = new FeedCursor(epoch, FeedPosition.Of(row)).ToString(),
+        WallId = row.WallId,
+        BoulderId = row.BoulderId,
+        Kind = row.Kind,
+        EntityId = row.EntityId,
+        At = row.CreatedAt,
+        Tombstone = tombstone,
+    };
+
     public static FeedEnvelope Committed(WallChange row) => new()
     {
         Cursor = FeedCommit.Cursor.ToString(),

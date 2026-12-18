@@ -53,7 +53,10 @@ public sealed class FeedStreamLimits(FeedStreamOptions options)
         }
     }
 
-    private (string Key, int Cap)[] KeysOf(FeedStreamClaim claim) => claim.UserId is { } user
+    // A public reader is counted by address and by wall even when signed in: a stranger's account is free to make.
+    private (string Key, int Cap)[] KeysOf(FeedStreamClaim claim) => claim.IsPublicReader
+        ? [("addr:" + claim.Address, options.MaxAnonymousPerAddress), ("public:" + claim.WallId, options.MaxPublicPerWall)]
+        : claim.UserId is { } user
         ? [("user:" + user, options.MaxStreamsPerUser)]
         : [("addr:" + claim.Address, options.MaxAnonymousPerAddress), ("wall:" + claim.WallId, options.MaxAnonymousPerWall)];
 

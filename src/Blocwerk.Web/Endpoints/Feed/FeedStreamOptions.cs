@@ -51,6 +51,9 @@ public sealed class FeedStreamOptions
     /// <summary>Gets the open anonymous streams of one wall.</summary>
     public int MaxAnonymousPerWall { get; init; } = 50;
 
+    /// <summary>Gets the streams the readers of one public wall may hold together: lower than a share link's, since anyone can open one.</summary>
+    public int MaxPublicPerWall { get; init; } = 20;
+
     /// <summary>A value spread by <see cref="Jitter"/> around <paramref name="value"/>.</summary>
     public TimeSpan Spread(TimeSpan value) => value * (1 + (Jitter * ((Random.Shared.NextDouble() * 2) - 1)));
 }

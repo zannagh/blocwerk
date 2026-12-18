@@ -7,4 +7,5 @@ namespace Blocwerk.Web.Endpoints.Feed;
 /// <param name="UserId">The signed-in user (a non-member reading through a share token too), or null for nobody and a kiosk.</param>
 /// <param name="WallId">The wall streamed.</param>
 /// <param name="Address">The caller's address partition (<see cref="FeedAddress"/>).</param>
-public sealed record FeedStreamClaim(Guid? UserId, Guid WallId, string Address);
+/// <param name="IsPublicReader">True for a reader of a public wall with no other grant, counted against the public wall cap.</param>
+public sealed record FeedStreamClaim(Guid? UserId, Guid WallId, string Address, bool IsPublicReader = false);

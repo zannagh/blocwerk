@@ -2,7 +2,6 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
-using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Feed;
 using Microsoft.EntityFrameworkCore;
@@ -29,14 +28,9 @@ public static class DocumentAudienceGate
         BlocwerkDbContext db, Guid wallId, string? shareToken, FeedSession session, CancellationToken ct,
         PublicOnlyDbContextFactory? publicReads = null)
     {
-        var access = await FeedAccessGate.ForWallAsync(db, wallId, shareToken, session, ct);
+        var access = await FeedAccessGate.ForWallAsync(db, wallId, shareToken, session, ct, publicReads);
         if (access.Viewer is not { } viewer)
         {
-            if (await PublicReadAsync(publicReads, access, wallId, session, ct))
-            {
-                return DocumentAccess.Grant(DocumentAudience.Public);
-            }
-
             var missing = access.Refusal == FeedAccessRefusal.NoAccess && !session.Caller.IsRefusedKey
                 && (access.AnonymousCaller || !await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId, ct));
             return DocumentAccess.Refuse(access.Refusal, missing);
@@ -48,24 +42,6 @@ public static class DocumentAudienceGate
         }
 
         return DocumentAccess.Grant(DocumentAudiences.Of(viewer));
-    }
-
-    // A public wall is read by whoever has no other grant on it: nobody signed in, or a signed-in stranger. Not a kiosk
-    // tablet (which reads its own wall only), not a device or API key, and never a caller whose key was refused. The check
-    // runs on a public-only context, so a wall that is private or missing is refused the same way.
-    private static async Task<bool> PublicReadAsync(
-        PublicOnlyDbContextFactory? publicReads, FeedAccess access, Guid wallId, FeedSession session, CancellationToken ct)
-    {
-        if (publicReads is null
-            || access.Refusal is not (FeedAccessRefusal.Unauthenticated or FeedAccessRefusal.NoAccess)
-            || session.Caller.IsRefusedKey || session.Caller.IsDeviceKey || session.Caller.IsApiKey
-            || await IsKioskAsync(session.Kiosk))
-        {
-            return false;
-        }
-
-        await using var publicDb = publicReads.CreateDbContext();
-        return (await PublicWalls.GrantAsync(publicDb, wallId, ct)).Kind == WallReadGrantKind.Public;
     }
 
     private static async Task<bool> IsKioskAsync(IKioskContext? kiosk)

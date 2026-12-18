@@ -76,7 +76,8 @@ public static class DocumentAudiences
 
     /// <summary>The class of a granted feed viewer that is not a kiosk tablet.</summary>
     public static DocumentAudience Of(FeedViewer viewer) =>
-        viewer.Audiences.Contains(FeedAudience.Setters) ? DocumentAudience.Setters
+        viewer.IsPublicReader ? DocumentAudience.Public
+        : viewer.Audiences.Contains(FeedAudience.Setters) ? DocumentAudience.Setters
         : viewer.Audiences.Contains(FeedAudience.Members) ? DocumentAudience.Members
         : DocumentAudience.Outsider;
 }
