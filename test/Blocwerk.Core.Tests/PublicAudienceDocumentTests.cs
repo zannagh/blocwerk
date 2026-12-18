@@ -1,10 +1,20 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
+using Blocwerk.Authentication.Authorization;
 using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Assets.DataDocs;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Feed;
+using Blocwerk.Web.Endpoints;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 
@@ -180,6 +190,47 @@ public sealed class PublicAudienceDocumentTests
         f.Caller = null;
 
         Assert.Equal(DocumentAudience.Outsider, (await f.AccessAsync(DataDocumentFixture.ShareToken)).Audience);
+    }
+
+    [Fact]
+    public async Task ThroughThePolicyAndTheGate_AStrangerAndAJunkTokenReadThePublicClass_AndNoTokenIsStoppedFirst()
+    {
+        using var f = await PublicFixtureAsync();
+        var policy = DeviceKeyPolicies.BuildWallSync(new AuthorizationPolicyBuilder());
+        var nobody = new ClaimsPrincipal(new ClaimsIdentity());
+
+        // The routes carry that policy: what is evaluated here is what guards them.
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddAuthorization();
+        await using var app = builder.Build();
+        app.MapWallDocuments();
+        var guarded = ((IEndpointRouteBuilder)app).DataSources.SelectMany(d => d.Endpoints).OfType<RouteEndpoint>()
+            .Where(e => e.RoutePattern.RawText is DocumentEndpoints.IndexRoute or DocumentEndpoints.Route)
+            .ToList();
+        Assert.Equal(2, guarded.Select(e => e.RoutePattern.RawText).Distinct().Count());
+        Assert.All(guarded, e => Assert.Contains(e.Metadata.GetOrderedMetadata<IAuthorizeData>(), a => a.Policy == BlocwerkPolicies.WallSync));
+
+        // A signed-in stranger: the policy admits any signed-in person, the gate then gives the public class only.
+        f.Caller = new User { Identifier = "stranger@test", DisplayName = "Stranger" };
+        Assert.True(await DeviceKeySyncPolicyTests.AllowsAsync(policy, FeedRouteFixture.SignedIn()));
+        var stranger = await f.IndexHttpAsync();
+        Assert.Equal(StatusCodes.Status200OK, stranger.Response.StatusCode);
+        Assert.Equal(DocumentAudience.Public, (await f.AccessAsync()).Audience);
+
+        // Nobody, with a token that opens nothing: the policy lets the request in, the gate gives the public class.
+        f.Caller = null;
+        Assert.True(await DeviceKeySyncPolicyTests.AllowsAsync(policy, nobody, shareToken: "junk"));
+        var junk = await f.IndexHttpAsync("junk");
+        Assert.Equal(StatusCodes.Status200OK, junk.Response.StatusCode);
+        Assert.Equal(DocumentAudience.Public, (await f.AccessAsync("junk")).Audience);
+        var kinds = JsonSerializer.Deserialize<DataDocumentIndex>(
+            ((MemoryStream)junk.Response.Body).ToArray(), DataDocumentSchema.Options)!.Docs.Select(d => d.Kind).Order().ToArray();
+        Assert.Equal(new[] { DataDocumentKinds.Boulders, DataDocumentKinds.Holds, DataDocumentKinds.Wall }, kinds);
+
+        // The same junk token on a private wall opens nothing, and nobody without a token is stopped by the policy
+        // before any gate runs: anonymous public reads need their own policy on these routes.
+        Assert.Equal(StatusCodes.Status404NotFound, (await f.IndexHttpAsync("junk", f.OtherWallId)).Response.StatusCode);
+        Assert.False(await DeviceKeySyncPolicyTests.AllowsAsync(policy, nobody));
     }
 
     private static BouldersDocumentStats BoulderStatsCounts() => new(0, 0, null);

@@ -1,0 +1,48 @@
+@* "Allow sharing my info on public walls" on the Account pane: the person's own switch, off until they turn it on.
+   Off, a visitor of a public wall never sees their name, picture or videos. A hidden or erased account is never shared,
+   whatever the switch says (PublicSharingConsent). Not on a kiosk: the whole Account pane is replaced there, so the
+   switch is only ever flipped on the person's own device. *@
+@inject ICurrentUserService CurrentUserService
+
+<div class="section profile-section-card" id="public-sharing-section">
+    <h2>Public walls</h2>
+    <label class="checkbox-label">
+        @* @key re-syncs the native checkbox after a failed save. *@
+        <input type="checkbox" checked="@User.SharesInfoOnPublicWalls" @onchange="OnToggleAsync" @key="revision" />
+        Allow sharing my info on public walls
+    </label>
+    <p class="member-since">
+        Off: visitors of a public wall who are not members see you under a made-up name, without your picture and
+        without your videos. On: they see your name, your profile picture, the videos you uploaded and your place on the
+        leaderboard. Members of your walls see you as before either way.
+    </p>
+    @if (error != null)
+    {
+        <p class="field-error">@error</p>
+    }
+</div>
+
+@code {
+    private string? error;
+    private int revision;
+
+    /// <summary>The signed-in person, whose switch this is.</summary>
+    [Parameter, EditorRequired]
+    public User User { get; set; } = default!;
+
+    private async Task OnToggleAsync(ChangeEventArgs e)
+    {
+        var shares = e.Value is true;
+        try
+        {
+            await CurrentUserService.SetSharesInfoOnPublicWallsAsync(shares);
+            error = null;
+            User.SharesInfoOnPublicWalls = shares;
+        }
+        catch (Exception)
+        {
+            error = "Couldn't update the setting. Please try again.";
+            revision++;
+        }
+    }
+}

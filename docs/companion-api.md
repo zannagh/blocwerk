@@ -62,11 +62,12 @@ A refusal is `{ message, permanent }`. `permanent: true` means a retry can never
 
 | Route | Body / query | Answer |
 | --- | --- | --- |
-| `GET /api/v1/me/profile` | none | `{ id, name, accountName, customDisplayName, role, memberSince, avatarUrl, homeWallId, gradeScale: "font"\|"v", notifications: { SessionStarted: true, … }, appleLinked }` |
-| `PATCH /api/v1/me/profile` | merge patch: `{ displayName?, homeWallId?, gradeScale?, notifications?: { BoulderAdded: false } }` | the whole profile, as `GET` |
+| `GET /api/v1/me/profile` | none | `{ id, name, accountName, customDisplayName, role, memberSince, avatarUrl, homeWallId, gradeScale: "font"\|"v", notifications: { SessionStarted: true, … }, appleLinked, sharesInfoOnPublicWalls }` |
+| `PATCH /api/v1/me/profile` | merge patch: `{ displayName?, homeWallId?, gradeScale?, sharesInfoOnPublicWalls?, notifications?: { BoulderAdded: false } }` | the whole profile, as `GET` |
 | `GET /api/v1/users/{id}` | `?windowDays=90&groupBy=Week` | `{ id, name, role, memberSince, avatarUrl, progression }` (`progression` as `/api/v1/me/progression`) |
 
 - **PATCH.** A field you leave out stays as it is. `displayName: null` (or blank) resets it to the account name, and `homeWallId: null` clears the home wall. The answer is 400 for an unknown field, a `gradeScale` other than `font` or `v`, an unknown notification type, a non-boolean value, a display name over 256 characters or with invisible or text-direction characters (bidi overrides and isolates, direction marks, zero-width characters; a zero-width joiner between two emoji, as in the woman climbing, is fine; the web's save follows the same rule), or a home wall you are not a member of. A refused body changes nothing. The patch takes the per-key write limit (60, then 1 a second); the reads take the feed's.
+- **sharesInfoOnPublicWalls.** The account's switch "allow sharing my info on public walls": `false` until the person turns it on, `true` or `false` only in a `PATCH` (anything else is a 400). Off, visitors of a public wall who are not members never see the person's name, picture or videos. A hidden, suspended or erased account is never shown to visitors, whatever the switch says.
 - **Other members.** The web page's rule applies: you see a profile when you share a wall with that person (or it is your own). Anyone else, and an unknown id, gets 404. `windowDays` is clamped to 7–365. `avatarUrl` is the web's `/api/users/{id}/avatar`, which needs no key.
 
 ## Push notifications (APNs)

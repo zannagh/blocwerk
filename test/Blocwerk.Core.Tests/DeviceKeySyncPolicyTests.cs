@@ -83,7 +83,7 @@ public sealed class DeviceKeySyncPolicyTests
         Assert.False(FeedRouteFixture.SignedIn().IsNonDeviceApiKey());
     }
 
-    private static async Task<bool> AllowsAsync(AuthorizationPolicy policy, ClaimsPrincipal user, string? shareToken = null)
+    internal static async Task<bool> AllowsAsync(AuthorizationPolicy policy, ClaimsPrincipal user, string? shareToken = null)
     {
         var request = new DefaultHttpContext { User = user };
         if (shareToken is not null)

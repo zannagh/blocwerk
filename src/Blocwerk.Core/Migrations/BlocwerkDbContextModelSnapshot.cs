@@ -3006,6 +3006,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Role")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("SharesInfoOnPublicWalls")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset?>("SuspendedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -3052,6 +3055,7 @@ namespace Blocwerk.Core.Migrations
                             ProgressionGroupBy = 1,
                             ProgressionWindowDays = 60,
                             Role = 1,
+                            SharesInfoOnPublicWalls = false,
                             TotpEnabled = false
                         });
                 });

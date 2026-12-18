@@ -17,6 +17,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="GradeScale"><c>font</c> or <c>v</c>: the scale grade entry opens on.</param>
 /// <param name="Notifications">Each push notification type, true when the owner receives it.</param>
 /// <param name="AppleLinked">True when an Apple ID is linked, so the app can sign in with Apple on this instance.</param>
+/// <param name="SharesInfoOnPublicWalls">The account's "allow sharing my info on public walls" switch; off unless the person turned it on.</param>
 public sealed record MeProfileResponse(
     Guid Id,
     string Name,
@@ -28,7 +29,8 @@ public sealed record MeProfileResponse(
     Guid? HomeWallId,
     string GradeScale,
     IReadOnlyDictionary<string, bool> Notifications,
-    bool AppleLinked)
+    bool AppleLinked,
+    bool SharesInfoOnPublicWalls)
 {
     /// <summary>The anonymous avatar route the web uses too.</summary>
     public static string? AvatarOf(User user) => user.HasAvatar ? $"/api/users/{user.Id}/avatar" : null;
@@ -45,5 +47,6 @@ public sealed record MeProfileResponse(
         user.HomeWallId,
         user.PreferFontGrades ? ProfilePatch.FontScale : ProfilePatch.VScale,
         ProfileNotifications.Enabled(user.DisabledNotifications),
-        appleLinked);
+        appleLinked,
+        user.SharesInfoOnPublicWalls);
 }

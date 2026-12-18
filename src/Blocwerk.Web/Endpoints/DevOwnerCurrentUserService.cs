@@ -32,6 +32,8 @@ internal sealed class DevOwnerCurrentUserService(User owner) : ICurrentUserServi
 
     public Task SetPreferFontGradesAsync(bool preferFont) => throw NotSupported();
 
+    public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();
+
     public Task SetNotificationDisabledAsync(NotificationType type, bool disabled) => throw NotSupported();
 
     public Task SetDisplayNameAsync(string? name) => throw NotSupported();

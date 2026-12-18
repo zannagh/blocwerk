@@ -16,6 +16,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="SetsHomeWall">True when <c>homeWallId</c> was sent.</param>
 /// <param name="HomeWallId">The home wall, or null for none.</param>
 /// <param name="PreferFontGrades">True for Fontainebleau, false for the V scale, null when <c>gradeScale</c> was not sent.</param>
+/// <param name="SharesInfoOnPublicWalls">The "allow sharing my info on public walls" switch, null when <c>sharesInfoOnPublicWalls</c> was not sent.</param>
 /// <param name="Notifications">Per notification type: true to receive it, false to opt out.</param>
 public sealed record ProfilePatch(
     bool SetsDisplayName,
@@ -23,6 +24,7 @@ public sealed record ProfilePatch(
     bool SetsHomeWall,
     Guid? HomeWallId,
     bool? PreferFontGrades,
+    bool? SharesInfoOnPublicWalls,
     IReadOnlyDictionary<NotificationType, bool> Notifications)
 {
     /// <summary>The longest display name the web's field accepts.</summary>
@@ -42,7 +44,7 @@ public sealed record ProfilePatch(
             return (null, "The body must be a JSON object.");
         }
 
-        var patch = new ProfilePatch(false, null, false, null, null, new Dictionary<NotificationType, bool>());
+        var patch = new ProfilePatch(false, null, false, null, null, null, new Dictionary<NotificationType, bool>());
         foreach (var property in body.EnumerateObject())
         {
             var (next, error) = Apply(patch, property);
@@ -63,6 +65,7 @@ public sealed record ProfilePatch(
             "displayName" => ReadDisplayName(patch, property.Value),
             "homeWallId" => ReadHomeWall(patch, property.Value),
             "gradeScale" => ReadGradeScale(patch, property.Value),
+            "sharesInfoOnPublicWalls" => ReadSharesInfo(patch, property.Value),
             "notifications" => ReadNotifications(patch, property.Value),
             _ => (null, $"Unknown field '{property.Name}'."),
         };
@@ -89,6 +92,11 @@ public sealed record ProfilePatch(
             ? (null, $"displayName must be at most {MaxDisplayNameLength} characters.")
             : (patch with { SetsDisplayName = true, DisplayName = name }, null);
     }
+
+    private static (ProfilePatch? Patch, string? Error) ReadSharesInfo(ProfilePatch patch, JsonElement value) =>
+        value.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? (patch with { SharesInfoOnPublicWalls = value.GetBoolean() }, null)
+            : (null, "sharesInfoOnPublicWalls must be true or false.");
 
     private static (ProfilePatch? Patch, string? Error) ReadHomeWall(ProfilePatch patch, JsonElement value)
     {
