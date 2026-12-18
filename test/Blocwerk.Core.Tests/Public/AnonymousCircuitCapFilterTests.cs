@@ -80,6 +80,32 @@ public sealed class AnonymousCircuitCapFilterTests
     }
 
     [Fact]
+    public async Task AShareStartTheLiveCapRefuses_SpendsNoStart_AndAStartTheRateRefuses_HoldsNoLivePlace()
+    {
+        var caps = new AnonymousCircuitCaps(perAddress: 1, total: 10);
+        var filter = new AnonymousCircuitCapFilter(caps, PublicWallsSwitch.On);
+        await filter.InvokeMethodAsync(Invocation("held", SharePage), Started);
+
+        // The address's live place is taken: further share starts are refused without spending its starts.
+        for (var i = 0; i < AnonymousCircuitCaps.StartBurst * 2; i++)
+        {
+            await Assert.ThrowsAsync<HubException>(async () => await filter.InvokeMethodAsync(Invocation($"s{i}", SharePage), Started));
+        }
+
+        Assert.Equal(1, caps.Open);
+        Assert.True(caps.TryStart(System.Net.IPAddress.Parse("203.0.113.9")));
+
+        // Once the starts are used up, a share start is refused and gives its live place back.
+        caps.Leave("held");
+        while (caps.TryStart(System.Net.IPAddress.Parse("203.0.113.9")))
+        {
+        }
+
+        await Assert.ThrowsAsync<HubException>(async () => await filter.InvokeMethodAsync(Invocation("late", SharePage), Started));
+        Assert.Equal(0, caps.Open);
+    }
+
+    [Fact]
     public void ARefusedPageLoad_IsToldWhenTheNextOneComesBack()
     {
         Assert.Equal(120, PublicPageBucket.Burst);

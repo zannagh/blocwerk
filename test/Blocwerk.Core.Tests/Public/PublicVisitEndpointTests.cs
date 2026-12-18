@@ -8,6 +8,7 @@ using Blocwerk.Core.Public;
 using Blocwerk.Web.Access;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Blocwerk.Core.Tests.Public;
@@ -57,6 +58,25 @@ public sealed class PublicVisitEndpointTests
         Assert.Equal(HttpStatusCode.NotFound, elsewhere.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, closed.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, switchedOff.StatusCode);
+    }
+
+    [Fact]
+    public async Task AnArchivedBoulder_AndAWallInUpdateMode_Are404()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var archived = await w.BoulderAsync(b => b.IsArchived = true);
+        await using var server = await ServerAsync(w, PublicWallsSwitch.On, burst: 100);
+
+        using var onArchived = await server.Client.GetAsync($"/api/walls/{w.Harness.WallId}/boulders/{archived}/visit");
+        await using (var db = w.Harness.CreateContext())
+        {
+            await db.Walls.IgnoreQueryFilters().Where(x => x.Id == w.Harness.WallId).ExecuteUpdateAsync(u => u.SetProperty(x => x.UnderMaintenance, true));
+        }
+
+        using var updating = await server.Client.GetAsync($"/api/walls/{w.Harness.WallId}/boulders/{w.BoulderId}/visit");
+
+        Assert.Equal(HttpStatusCode.NotFound, onArchived.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, updating.StatusCode);
     }
 
     [Fact]

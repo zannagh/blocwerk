@@ -40,9 +40,20 @@ public sealed class AnonymousCircuitCapFilter(AnonymousCircuitCaps caps, PublicW
 
         var address = http.Connection.RemoteIpAddress;
         var held = method == StartCircuit && IsSharePage(invocationContext.HubMethodArguments);
-        if (!caps.TryStart(address) || (held && !caps.TryEnter(connection.ConnectionId, address)))
+        // The live caps first: a share start they refuse spends none of the address's starts.
+        if (held && !caps.TryEnter(connection.ConnectionId, address))
         {
-            throw new HubException("Too many open pages from this address. Close some and reload.");
+            throw Refused();
+        }
+
+        if (!caps.TryStart(address))
+        {
+            if (held)
+            {
+                caps.Leave(connection.ConnectionId);
+            }
+
+            throw Refused();
         }
 
         try
@@ -55,6 +66,8 @@ public sealed class AnonymousCircuitCapFilter(AnonymousCircuitCaps caps, PublicW
             throw;
         }
     }
+
+    private static HubException Refused() => new("Too many open pages from this address. Close some and reload.");
 
     /// <inheritdoc />
     public async Task OnDisconnectedAsync(HubLifetimeContext context, Exception? exception, Func<HubLifetimeContext, Exception?, Task> next)
