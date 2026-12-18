@@ -1,8 +1,6 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using System.Security.Cryptography;
-using System.Text;
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Assets;
@@ -15,10 +13,11 @@ namespace Blocwerk.Web.Endpoints;
 
 /// <summary>
 /// <c>GET /api/walls/{wallId}/visits/{visit}/avatars/{handle}</c>: a person's picture for one visit to a public wall.
-/// The route is wall-scoped and takes the visit's opaque handle, never a user id: the handle is a keyed hash of the visit
-/// and the person, so it cannot be turned back into an id and is worthless on the next visit. Someone who shares their
-/// info is served their picture with its metadata removed; everyone else a blurred image the server makes
-/// (<see cref="BlurredAvatar"/>), so their original never reaches a visitor. Every refusal is the same 404.
+/// The route is wall-scoped and takes the visit's opaque handle, never a user id: the handle is a keyed hash under the
+/// visit's server-side secret, so it cannot be computed from an id, turned back into one, or used on the next visit. Someone who shares their
+/// info is served their picture with its metadata removed; everyone else a blurred image the server makes for this visit
+/// (<see cref="HiddenAvatar"/>), so their original never reaches a visitor. The visit is a sealed, expiring token the
+/// server issued for this wall (<see cref="IVisitKeys"/>); any other text in its place opens nothing. Every refusal is the same 404.
 /// </summary>
 public static class VisitorAvatarEndpoints
 {
@@ -42,18 +41,18 @@ public static class VisitorAvatarEndpoints
     {
         http.Response.Headers.CacheControl = AssetResponse.NoStoreCacheControl;
         var services = http.RequestServices;
-        if (VisitKey.TryParse(visit) is not { } key
+        if (services.GetRequiredService<IVisitKeys>().Open(visit, wallId) is not { } key
             || handle.Length != HandleLength
             || !await IsPublicAsync(services.GetRequiredService<PublicOnlyDbContextFactory>(), wallId, ct))
         {
             return Results.NotFound();
         }
 
+        // Whose handle it is comes from the visit's kept map (one lookup, the same time for everyone); whether and how
+        // the person is shown is read now, so a withdrawn consent or a left wall counts at once.
         await using var db = services.GetRequiredService<RootDbContextFactory>().CreateDbContext();
-        var asked = Encoding.ASCII.GetBytes(handle);
-        var person = (await PublicPeople.OfWallAsync(db, wallId, ct))
-            .FirstOrDefault(p => p.HasAvatar && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(VisitorIdentities.HandleOf(key, p.Id)), asked));
-        if (person is null)
+        if (await services.GetRequiredService<VisitHandles>().FindAsync(db, key, handle, ct) is not { } userId
+            || await PublicPeople.OneAsync(db, wallId, userId, ct) is not { HasAvatar: true } person)
         {
             return Results.NotFound();
         }
@@ -67,12 +66,14 @@ public static class VisitorAvatarEndpoints
             return Results.NotFound();
         }
 
-        // By consent: the picture itself without its metadata, or an image the server makes from it.
-        var sha = ContentHash.ToHex(ContentHash.Of(original))!;
+        // By consent: the picture itself without its metadata, or this visit's blur of it. The blur is kept per visit and
+        // handle only, never under the picture's hash: the same image must not turn up on another visit or wall.
         var bytes = person.Shares
-            ? PublicPhotoCleaner.Clean("avatar-" + sha, original)
-            : PublicPhotoCleaner.GetOrMake("blurred-" + sha, () => BlurredAvatar.Make(original));
-        return bytes is null ? Results.NotFound() : Results.File(bytes, person.Shares ? avatar.AvatarContentType ?? Jpeg : Jpeg);
+            ? PublicPhotoCleaner.Clean("avatar-" + ContentHash.ToHex(ContentHash.Of(original)), original)
+            : PublicPhotoCleaner.GetOrMake($"blur-{wallId:N}-{key.CacheName}-{handle}", () => HiddenAvatar.For(original, key, person.Id));
+        return bytes is null
+            ? Results.NotFound()
+            : Results.File(bytes, person.Shares ? avatar.AvatarContentType ?? Jpeg : HiddenAvatar.ContentType);
     }
 
     private static async Task<bool> IsPublicAsync(PublicOnlyDbContextFactory publicReads, Guid wallId, CancellationToken ct)

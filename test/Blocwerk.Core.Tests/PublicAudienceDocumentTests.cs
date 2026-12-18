@@ -157,6 +157,24 @@ public sealed class PublicAudienceDocumentTests
         Assert.All(erased.Boulders, b => Assert.Equal(DocumentAudiences.PublicByline, b.SetBy));
     }
 
+    [Fact]
+    public async Task ASharingSetter_WhoLeftTheWall_IsASetterAgain()
+    {
+        using var f = await PublicFixtureAsync();
+        f.Caller = null;
+        await SetSharingAsync(f, f.Setter.Id, true);
+        var named = await f.DocumentAsync<BouldersDocument>(DataDocumentKinds.Boulders);
+        await using (var db = f.Harness.CreateContext())
+        {
+            await db.WallMembers.Where(m => m.WallId == f.WallId && m.UserId == f.Setter.Id).ExecuteDeleteAsync();
+        }
+
+        var left = await f.DocumentAsync<BouldersDocument>(DataDocumentKinds.Boulders);
+
+        Assert.Equal(f.Setter.DisplayName, named.Boulders.Single(b => b.Id == f.PublishedId).SetBy);
+        Assert.Equal(DocumentAudiences.PublicByline, left.Boulders.Single(b => b.Id == f.PublishedId).SetBy);
+    }
+
     private static async Task SetSharingAsync(DataDocumentFixture f, Guid userId, bool shares)
     {
         await using var db = f.Harness.CreateContext();

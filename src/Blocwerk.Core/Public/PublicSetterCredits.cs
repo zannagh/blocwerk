@@ -10,7 +10,7 @@ namespace Blocwerk.Core.Public;
 
 /// <summary>
 /// Who a visitor of a public wall reads as a boulder's setter: the setters who allow sharing their info
-/// (<see cref="PublicSharingConsent"/>), by name, and "a setter" for everyone else. A boulder with no recorded setter is
+/// (<see cref="PublicSharingConsent"/>) and are still members of the wall, by name, and "a setter" for everyone else. A boulder with no recorded setter is
 /// credited to whoever added it, under the same rule. People are read on an ordinary context, on purpose and here only: a
 /// public-only context has no people at all. No user id leaves this type except beside the document, for its freshness.
 /// </summary>
@@ -50,24 +50,28 @@ public sealed record PublicSetterCredits(
         var people = boulders.ToDictionary(
             b => b.Id,
             b => (IReadOnlyList<Guid>)(setters[b.Id].Any() ? setters[b.Id].Distinct().ToList() : [b.CreatedByUserId]));
-        var names = await SharingNamesAsync(db, people.Values.SelectMany(p => p).Distinct().ToList(), ct);
+        var names = await SharingNamesAsync(db, wallId, people.Values.SelectMany(p => p).Distinct().ToList(), ct);
         var bylines = people.ToDictionary(p => p.Key, p => Byline(p.Value, names));
         return new PublicSetterCredits(bylines, people, names.Keys.ToHashSet());
     }
 
     /// <summary>The people among <paramref name="people"/> who are named to visitors right now.</summary>
     /// <param name="db">An ordinary context.</param>
+    /// <param name="wallId">The wall; only its current members are named.</param>
     /// <param name="people">The people to ask about.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>Those who allow sharing.</returns>
-    public static async Task<IReadOnlySet<Guid>> SharingAsync(BlocwerkDbContext db, IReadOnlyCollection<Guid> people, CancellationToken ct) =>
-        (await SharingNamesAsync(db, people, ct)).Keys.ToHashSet();
+    public static async Task<IReadOnlySet<Guid>> SharingAsync(
+        BlocwerkDbContext db, Guid wallId, IReadOnlyCollection<Guid> people, CancellationToken ct) =>
+        (await SharingNamesAsync(db, wallId, people, ct)).Keys.ToHashSet();
 
+    // Only a current member of the wall is named: a setter who left reads "a setter", whatever their switch says.
     private static async Task<Dictionary<Guid, string>> SharingNamesAsync(
-        BlocwerkDbContext db, IReadOnlyCollection<Guid> people, CancellationToken ct)
+        BlocwerkDbContext db, Guid wallId, IReadOnlyCollection<Guid> people, CancellationToken ct)
     {
         var ids = people.ToArray();
-        var rows = await PublicSharingConsent.Sharing(db, db.Users.AsNoTracking().Where(u => ids.Contains(u.Id)))
+        var members = db.WallMembers.AsNoTracking().Where(m => m.WallId == wallId).Select(m => m.UserId);
+        var rows = await PublicSharingConsent.Sharing(db, db.Users.AsNoTracking().Where(u => ids.Contains(u.Id) && members.Contains(u.Id)))
             .Select(u => new { u.Id, u.DisplayName, u.CustomDisplayName })
             .ToListAsync(ct);
         return rows

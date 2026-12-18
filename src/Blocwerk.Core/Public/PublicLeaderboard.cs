@@ -12,7 +12,7 @@ namespace Blocwerk.Core.Public;
 /// </summary>
 public static class PublicLeaderboard
 {
-    /// <summary>The rows for a visit, in the board's order. A row whose person has no identity is left out.</summary>
+    /// <summary>The rows for a visit, best score first, with the exact scores. A row whose person has no identity is left out.</summary>
     /// <param name="board">The members' board.</param>
     /// <param name="identities">The visit's identities (<see cref="VisitorIdentities.Assign"/>).</param>
     /// <returns>The rows, without user ids, volume or any time.</returns>
@@ -20,6 +20,12 @@ public static class PublicLeaderboard
         IEnumerable<WallLeaderboardEntry> board, IReadOnlyDictionary<Guid, VisitorIdentity> identities) =>
         board.Where(e => identities.ContainsKey(e.UserId))
             .Select(e => (Entry: e, Identity: identities[e.UserId]))
+            .OrderByDescending(x => x.Entry.Score)
+            .ThenByDescending(x => x.Entry.HardestSendScore)
+
+            // A tie is broken by the visit's name, which is new on every visit, never by anything that stays the same
+            // (the order rows were written in, an id): a stable order among equals would tell the people apart.
+            .ThenBy(x => x.Identity.Name, StringComparer.Ordinal)
             .Select(x => new PublicLeaderboardEntry(
                 x.Identity.Name, x.Identity.Hidden, x.Identity.AvatarHandle, x.Entry.HardestSendGrade, x.Entry.HardestSendScore, x.Entry.Score))
             .ToList();

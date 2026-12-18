@@ -18,10 +18,22 @@ public static class PublicPeople
     /// <param name="wallId">The wall.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>One entry per member who may be shown at all.</returns>
-    public static async Task<IReadOnlyList<VisitorPerson>> OfWallAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    public static Task<IReadOnlyList<VisitorPerson>> OfWallAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
+        ReadAsync(db, wallId, null, ct);
+
+    /// <summary>One person of the wall as they are right now, or null when they are not (or no longer) someone a visitor is shown.</summary>
+    /// <param name="db">An ordinary context.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="userId">The person.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The person, or null.</returns>
+    public static async Task<VisitorPerson?> OneAsync(BlocwerkDbContext db, Guid wallId, Guid userId, CancellationToken ct) =>
+        (await ReadAsync(db, wallId, userId, ct)).SingleOrDefault();
+
+    private static async Task<IReadOnlyList<VisitorPerson>> ReadAsync(BlocwerkDbContext db, Guid wallId, Guid? only, CancellationToken ct)
     {
         var hidden = db.HiddenAccountIds;
-        var members = db.WallMembers.AsNoTracking().Where(m => m.WallId == wallId).Select(m => m.UserId);
+        var members = db.WallMembers.AsNoTracking().Where(m => m.WallId == wallId && (only == null || m.UserId == only)).Select(m => m.UserId);
         var users = db.Users.AsNoTracking().Where(u => members.Contains(u.Id) && u.DeletedAt == null && u.SuspendedAt == null && !hidden.Contains(u.Id));
         var sharing = await PublicSharingConsent.Sharing(db, users).Select(u => u.Id).ToListAsync(ct);
         var rows = await users

@@ -5,6 +5,7 @@ using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Public;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,7 +15,7 @@ namespace Blocwerk.Core.Assets.DataDocs;
 /// Builds the documents of the <see cref="DocumentAudience.Public"/> class, on a public-only context and nothing else: the
 /// context's own filters decide what exists (a public wall, its live panels and holds, its published unarchived boulders),
 /// so no query here lifts a filter, and no query selects a person's column (no creator, setter, maintainer or user id). The
-/// byline is handed in (<see cref="Blocwerk.Core.Public.PublicSetterCredits"/>): the setters who agreed by name, otherwise
+/// byline is handed in (<see cref="PublicSetterCredits"/>): the setters who agreed by name, otherwise
 /// <see cref="DocumentAudiences.PublicByline"/>. Hold products are left out: the catalogue is closed to a
 /// public-only context. A wall that is private or missing builds nothing.
 /// </summary>
@@ -106,7 +107,7 @@ internal static class PublicDocumentBuilder
 
     /// <summary>The published, unarchived boulders with no person in them, or null when the wall is not public.</summary>
     public static async Task<BouldersDocument?> BouldersAsync(
-        BlocwerkDbContext db, Guid wallId, Blocwerk.Core.Public.PublicSetterCredits credits, CancellationToken ct)
+        BlocwerkDbContext db, Guid wallId, PublicSetterCredits credits, CancellationToken ct)
     {
         EnsurePublicOnly(db);
         if (!await db.Walls.AnyAsync(w => w.Id == wallId, ct))

@@ -5,6 +5,7 @@ using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Feed;
+using Blocwerk.Core.Public;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Assets.DataDocs;
@@ -69,7 +70,7 @@ internal static class DataDocumentFreshness
 
         // The public class names by the account's own switch, the kiosk class by the member's kiosk consent.
         var now = document.Audience == DocumentAudience.Public
-            ? await Blocwerk.Core.Public.PublicSetterCredits.SharingAsync(db, document.People, ct)
+            ? await PublicSetterCredits.SharingAsync(db, document.WallId, document.People, ct)
             : await CommentsDocumentBuilder.ConsentedAsync(db, document.WallId, document.People, ct);
         return now.SetEquals(named);
     }

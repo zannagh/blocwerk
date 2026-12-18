@@ -230,6 +230,8 @@ public static class Program
         // stack, so the kiosk device cookie is captured once and held for the circuit's life.
         builder.Services.AddScoped<CircuitHandler, KioskCircuitHandler>();
         builder.Services.AddScoped<CircuitHandler, Access.AnonymousCircuitHandler>();
+        builder.Services.AddSingleton<Blocwerk.Core.Public.IVisitKeys, Access.DataProtectedVisitKeys>();
+        builder.Services.AddSingleton<Blocwerk.Core.Public.VisitHandles>();
 
         // A 3D view session's circuit hosts the 3D page and the layout's islands only (View3DComponentActivator), and its
         // grant (member on the wall, device key live) is checked again every minute (View3DCircuitWatchdog).

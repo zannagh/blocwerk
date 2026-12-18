@@ -28,6 +28,11 @@ public sealed class PublicPathFilterGuardTests
         "src/Blocwerk.Core/Assets/Resolution/AssetBlobLookups.cs",
         "src/Blocwerk.Core/Assets/Resolution/PublicPhotoCleaner.cs",
         "src/Blocwerk.Web/Endpoints/PublicAssetResponse.cs",
+        "src/Blocwerk.Web/Endpoints/VisitorAvatarEndpoints.cs",
+        "src/Blocwerk.Core/Public/PublicPeople.cs",
+        "src/Blocwerk.Core/Public/PublicSetterCredits.cs",
+        "src/Blocwerk.Core/Public/VisitHandles.cs",
+        "src/Blocwerk.Core/Public/PublicSharingConsent.cs",
     ];
 
     /// <summary>"file: trimmed line" entries that may lift a filter on the public path, each with a reason beside it.</summary>
