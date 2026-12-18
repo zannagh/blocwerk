@@ -2093,6 +2093,7 @@ img.avatar { object-fit: cover; }
 .request-row .report-actions { gap: 8px; }
 .request-row .report-actions > button, .request-row .report-actions > .confirm-action { width: auto; flex: 0 0 auto; }
 .request-row .report-actions > .confirm-action { flex-basis: 100%; }
+.request-row .btn-primary { padding: 8px 14px; font-size: 0.9rem; }
 .request-row .btn-quiet { background: none; border-color: transparent; box-shadow: none; color: var(--text-secondary); text-decoration: underline; }
 .request-row .btn-quiet:hover { color: var(--text-heading); background: none; }
 
