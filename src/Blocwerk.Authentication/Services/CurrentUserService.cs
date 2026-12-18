@@ -384,8 +384,8 @@ public partial class CurrentUserService : ICurrentUserService
     /// are called straight from interactive Blazor components inside the circuit, where no route
     /// middleware ever runs — hiding the buttons is not a gate.
     /// </remarks>
-    // Every caller is an account-security change (password, second factor), which a session signed
-    // in with an API key is refused as well.
+    // Every caller is a change only the person may make on their own device (password, second factor,
+    // what public walls show of them), which a session signed in with an API key is refused as well.
     private void EnsureNotKiosk(string action)
     {
         ApiKeySessionGuard.EnsureNotApiKeySession(_apiKeySession);

@@ -49,6 +49,10 @@ internal static class DataDocumentFreshness
             return true;
         }
 
+        // Any user.profile row of a person the document stands for, whatever its audience: a rename, a new picture, and
+        // also the person's own preference rows (a changed "allow sharing my info on public walls" is one). That rebuilds
+        // more than a rename needs, on purpose: a public document names a setter by that switch, so a toggle must make
+        // the name appear or go on the next read.
         var people = document.People.ToArray();
         var renames = db.WallChanges.AsNoTracking()
             .Where(c => c.EntityId != null && people.Contains(c.EntityId.Value) && c.Kind == FeedKinds.UserProfile);
