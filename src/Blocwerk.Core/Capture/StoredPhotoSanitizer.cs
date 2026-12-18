@@ -133,9 +133,10 @@ public static class StoredPhotoSanitizer
     }
 
     /// <summary>
-    /// True when <paramref name="cleaned"/> is what <see cref="SanitizeForPublic"/> leaves: no location, and cleaning it
-    /// again changes nothing. The check the public path runs on its own output, so a stripper that lets something
-    /// through refuses the photo instead of serving it.
+    /// A second look at bytes about to be served to a stranger: they must be a format that can be cleaned, carry no GPS
+    /// block, and come out of <see cref="SanitizeForPublic"/> unchanged. This catches a copy that was never cleaned or was
+    /// cleaned by the other (member) rules, and a GPS block that survived. It does not prove the stripper right: a segment
+    /// the stripper wrongly keeps is kept again on the second pass, so its allow-list has its own tests.
     /// </summary>
     /// <param name="cleaned">The bytes about to be served to a stranger.</param>
     /// <returns>Whether the bytes are clean.</returns>

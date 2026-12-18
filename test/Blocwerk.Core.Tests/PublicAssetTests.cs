@@ -212,7 +212,11 @@ public sealed class PublicAssetTests
         Assert.Equal(StatusCodes.Status200OK, sized.Response.StatusCode);
         Assert.True(body.Length < stored.Length / 2, "a rendition, not the stored photo");
         Assert.True(StoredPhotoSanitizer.IsCleanForPublic(body));
-        Assert.Same(PublicPhotoCleaner.Find($"{sha}-640"), PublicPhotoCleaner.Find($"{sha}-640"));
+        var renditionText = System.Text.Encoding.Latin1.GetString(body);
+        Assert.False(StoredPhotoSanitizer.Inspect(body).HasLocation);
+        Assert.DoesNotContain("Exif", renditionText, StringComparison.Ordinal);
+        Assert.DoesNotContain("iPhone", renditionText, StringComparison.Ordinal);
+        Assert.Contains("iPhone", System.Text.Encoding.Latin1.GetString(stored), StringComparison.Ordinal);
         Assert.Equal(PublicPhotoCleaner.Find($"{sha}-640"), body);
         Assert.Equal(StatusCodes.Status200OK, headAfter.Response.StatusCode);
         Assert.Null(headAfter.Response.ContentLength);
@@ -232,6 +236,9 @@ public sealed class PublicAssetTests
         Assert.Equal(StatusCodes.Status404NotFound, (await f.GetAsync(f.Harness.WallId, f.Seeded.Panel)).Response.StatusCode);
         Assert.Equal(StatusCodes.Status404NotFound, (await f.GetAsync(f.Harness.WallId, f.Seeded.Panel, width: 640)).Response.StatusCode);
         Assert.Equal(StatusCodes.Status404NotFound, (await f.GetAsync(f.Harness.WallId, f.Seeded.Panel, method: "HEAD")).Response.StatusCode);
+        Assert.Equal(
+            StatusCodes.Status404NotFound,
+            (await f.GetAsync(f.Harness.WallId, f.Seeded.Panel, width: 640, method: "HEAD")).Response.StatusCode);
     }
 
     [Fact]

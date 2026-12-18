@@ -212,6 +212,25 @@ public sealed class PublicFeedTests
     }
 
     [Fact]
+    public void SameAs_ComparesEveryPropertyOfAViewer()
+    {
+        // SameAs decides whether an open stream may go on. A property added to FeedViewer fails here until SameAs compares
+        // it (or it is decided that it does not change what a stream delivers).
+        var compared = new[]
+        {
+            nameof(FeedViewer.Audiences), nameof(FeedViewer.UserId), nameof(FeedViewer.MemberKinds),
+            nameof(FeedViewer.IsRestingKiosk), nameof(FeedViewer.IsPublicReader),
+        };
+
+        var properties = typeof(FeedViewer).GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name);
+
+        Assert.Equal(compared.Order(), properties.Order());
+        Assert.False(FeedViewer.Kiosk().SameAs(FeedViewer.KioskActing()));
+        Assert.False(FeedViewer.Member(Guid.NewGuid()).SameAs(FeedViewer.Member(Guid.NewGuid())));
+        Assert.False(FeedViewer.Anonymous().SameAs(FeedViewer.Kiosk()));
+    }
+
+    [Fact]
     public async Task AShareLinkStream_OnAPublicWall_EndsWhenTheTokenIsRotated_InsteadOfGoingOnUnderThePublicGrant()
     {
         await using var f = await PublicFixtureAsync();
