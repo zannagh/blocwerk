@@ -8,10 +8,13 @@ namespace Blocwerk.Core.Public;
 /// <summary>
 /// Who the people of a public wall are to one visit. Everything is a keyed hash under the visit's secret, bound to the
 /// wall: nothing is stored, the same person keeps one name for the whole visit, and another visit or another wall gives
-/// other names and handles. Each person's name depends on that person alone (a prefix word and a pool name, several
-/// thousand combinations), so someone joining, leaving or changing their consent moves nobody else's name. Only when two
-/// people would get the same name, or a name equals a member's real one, does the later of them take the next value of
-/// their own hash; no name carries a number.
+/// other names and handles. Each person's name comes from that person's own hash (a prefix word and a pool name, several
+/// thousand combinations), so someone joining, leaving or changing their consent normally changes nobody else's name. The
+/// exception is a collision: when two people would get the same name, the one with the larger hash takes the next value
+/// of their own hash, so that one person's name can change when their collision partner comes or goes. A name never
+/// equals a member's real one and never carries a number. A person for whom no free name is found is left out of the
+/// visit altogether, sooner than shown under a name that is taken. Whether a person has a picture is visible: only then
+/// do they have an avatar handle.
 /// </summary>
 public static class VisitorIdentities
 {
@@ -22,7 +25,17 @@ public static class VisitorIdentities
     /// <param name="key">The visit.</param>
     /// <param name="people">Every person of the wall.</param>
     /// <returns>Per user id, what the visit shows. The ids stay on the server.</returns>
-    public static IReadOnlyDictionary<Guid, VisitorIdentity> Assign(VisitKey key, IEnumerable<VisitorPerson> people)
+    public static IReadOnlyDictionary<Guid, VisitorIdentity> Assign(VisitKey key, IEnumerable<VisitorPerson> people) =>
+        Assign(key, people, PseudonymPool.Names, PseudonymPool.Prefixes);
+
+    /// <summary><see cref="Assign(VisitKey, IEnumerable{VisitorPerson})"/> over a given pool (tests force a tiny one).</summary>
+    /// <param name="key">The visit.</param>
+    /// <param name="people">Every person of the wall.</param>
+    /// <param name="names">The pool names.</param>
+    /// <param name="prefixes">The prefix words.</param>
+    /// <returns>Per user id, what the visit shows.</returns>
+    internal static IReadOnlyDictionary<Guid, VisitorIdentity> Assign(
+        VisitKey key, IEnumerable<VisitorPerson> people, IReadOnlyList<string> names, IReadOnlyList<string> prefixes)
     {
         var all = people.DistinctBy(p => p.Id).ToList();
 
@@ -34,22 +47,34 @@ public static class VisitorIdentities
             result[person.Id] = new VisitorIdentity(person.Name, Hidden: false, person.HasAvatar ? HandleOf(key, person.Id) : null);
         }
 
-        var first = all.Where(p => !p.Shares).ToDictionary(p => p.Id, p => NameOf(key, p.Id, 0));
+        // Among people who would get the same name, the smallest hash keeps it and the others try their next one.
         var taken = new HashSet<string>(StringComparer.Ordinal);
-
-        // Whoever holds a first name alone keeps it; among people with the same one, the smallest hash keeps it.
         foreach (var person in all.Where(p => !p.Shares).OrderBy(p => Order(key, p.Id)).ThenBy(p => p.Id))
         {
-            var name = first[person.Id];
-            for (var attempt = 1; (real.Contains(name) || !taken.Add(name)) && attempt < MaxAttempts; attempt++)
+            if (FreeName(key, person.Id, names, prefixes, real, taken) is { } name)
             {
-                name = NameOf(key, person.Id, attempt);
+                result[person.Id] = new VisitorIdentity(name, Hidden: true, person.HasAvatar ? HandleOf(key, person.Id) : null);
             }
-
-            result[person.Id] = new VisitorIdentity(name, Hidden: true, person.HasAvatar ? HandleOf(key, person.Id) : null);
         }
 
         return result;
+    }
+
+    // The person's first name that is neither a member's real name nor taken, or null after MaxAttempts: then the person
+    // is left out of the visit, sooner than shown under someone else's name.
+    private static string? FreeName(
+        VisitKey key, Guid userId, IReadOnlyList<string> names, IReadOnlyList<string> prefixes, HashSet<string> real, HashSet<string> taken)
+    {
+        for (var attempt = 0; attempt < MaxAttempts; attempt++)
+        {
+            var name = NameOf(key, userId, attempt, names, prefixes);
+            if (!real.Contains(name) && taken.Add(name))
+            {
+                return name;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>This visit's handle of a person's picture: a keyed hash under the visit's secret, bound to the wall.</summary>
@@ -61,11 +86,9 @@ public static class VisitorIdentities
     private static ulong Order(VisitKey key, Guid userId) => BinaryPrimitives.ReadUInt64BigEndian(key.Hash("order", userId));
 
     // A prefix word in front of a pool name, both picked by the person's own hash; never the same word twice.
-    private static string NameOf(VisitKey key, Guid userId, int attempt)
+    private static string NameOf(VisitKey key, Guid userId, int attempt, IReadOnlyList<string> names, IReadOnlyList<string> prefixes)
     {
         var hash = key.Hash("name", userId, attempt);
-        var names = PseudonymPool.Names;
-        var prefixes = PseudonymPool.Prefixes;
         var name = names[(int)(BinaryPrimitives.ReadUInt64BigEndian(hash) % (ulong)names.Count)];
         var at = (int)(BinaryPrimitives.ReadUInt64BigEndian(hash.AsSpan(8)) % (ulong)prefixes.Count);
         var prefix = name.StartsWith(prefixes[at] + " ", StringComparison.Ordinal) ? prefixes[(at + 1) % prefixes.Count] : prefixes[at];

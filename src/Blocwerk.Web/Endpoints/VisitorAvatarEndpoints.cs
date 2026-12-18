@@ -51,10 +51,18 @@ public static class VisitorAvatarEndpoints
         // Whose handle it is comes from the visit's kept map (one lookup, the same time for everyone); whether and how
         // the person is shown is read now, so a withdrawn consent or a left wall counts at once.
         await using var db = services.GetRequiredService<RootDbContextFactory>().CreateDbContext();
-        if (await services.GetRequiredService<VisitHandles>().FindAsync(db, key, handle, ct) is not { } userId
+        if (await services.GetRequiredService<VisitHandles>().FindAsync(key, handle) is not { } userId
             || await PublicPeople.OneAsync(db, wallId, userId, ct) is not { HasAvatar: true } person)
         {
             return Results.NotFound();
+        }
+
+        // This visit's blur is kept per visit and handle only, never under the picture's hash (the same image must not
+        // turn up on another visit or wall), and it is looked for before the picture is read.
+        var blurKey = $"blur-{wallId:N}-{key.CacheName}-{handle}";
+        if (!person.Shares && PublicPhotoCleaner.Find(blurKey) is { } kept)
+        {
+            return Results.File(kept, HiddenAvatar.ContentType);
         }
 
         var avatar = await db.Users.AsNoTracking()
@@ -66,11 +74,10 @@ public static class VisitorAvatarEndpoints
             return Results.NotFound();
         }
 
-        // By consent: the picture itself without its metadata, or this visit's blur of it. The blur is kept per visit and
-        // handle only, never under the picture's hash: the same image must not turn up on another visit or wall.
+        // By consent: the picture itself without its metadata, or this visit's blur of it.
         var bytes = person.Shares
             ? PublicPhotoCleaner.Clean("avatar-" + ContentHash.ToHex(ContentHash.Of(original)), original)
-            : PublicPhotoCleaner.GetOrMake($"blur-{wallId:N}-{key.CacheName}-{handle}", () => HiddenAvatar.For(original, key, person.Id));
+            : PublicPhotoCleaner.GetOrMake(blurKey, () => HiddenAvatar.For(original, key, person.Id));
         return bytes is null
             ? Results.NotFound()
             : Results.File(bytes, person.Shares ? avatar.AvatarContentType ?? Jpeg : HiddenAvatar.ContentType);
