@@ -21,7 +21,10 @@ internal static class PublicDocumentBuilder
 {
     private const string Jpeg = "image/jpeg";
 
-    /// <summary>The wall document without the maintainer, or null when the wall is not public.</summary>
+    /// <summary>
+    /// The wall document without the maintainer, or null when the wall is not public. A segment's measured angle is a fact
+    /// about the wall, not about a person, so the public gets it as everyone else does.
+    /// </summary>
     public static async Task<WallDocument?> WallAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
         EnsurePublicOnly(db);
@@ -54,7 +57,15 @@ internal static class PublicDocumentBuilder
             wall.HasPhoto ? ContentHash.ToHex(wall.PhotoSha256) : null,
             DocumentPoints.From(wall.BorderPoints),
             segments.OrderBy(s => s.SortOrder).ThenBy(s => s.Id)
-                .Select(s => new WallDocumentSegment(s.Id, s.Name, s.Kind.ToString(), s.Angle, s.Yaw, s.SortOrder, DocumentPoints.From(s.Points)!))
+                .Select(s => new WallDocumentSegment(
+                    s.Id,
+                    s.Name,
+                    s.Kind.ToString(),
+                    s.Angle,
+                    s.Yaw,
+                    s.SortOrder,
+                    DocumentPoints.From(s.Points)!,
+                    WallMeasuredAngle.Rounded(s.MeasuredAngle)))
                 .ToList(),
             panels.OrderBy(p => p.Row).ThenBy(p => p.Col).ThenBy(p => p.Id)
                 .Select(p => new WallDocumentPanel(p.Id, p.Col, p.Row, p.Generation, ContentHash.ToHex(p.PhotoSha256), p.PhotoContentType ?? Jpeg))

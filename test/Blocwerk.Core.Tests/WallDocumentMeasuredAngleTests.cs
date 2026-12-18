@@ -5,6 +5,8 @@ using System.Text.Json;
 using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Assets.DataDocs;
 using Blocwerk.Core.Entities;
+using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests;
 
@@ -32,6 +34,26 @@ public sealed class WallDocumentMeasuredAngleTests
             Assert.Equal(45, segment.Angle);
             Assert.Equal(44.3, segment.MeasuredAngle);
         });
+    }
+
+    [Fact]
+    public async Task ThePublic_ReadsTheMeasuredAngleOfAPublicWall_Too()
+    {
+        using var f = new DataDocumentFixture();
+        await f.SeedAsync();
+        await AddSegmentAsync(f, "Main wall", angle: 45, measured: 44.26);
+        await AddSegmentAsync(f, "Unmeasured", angle: 20, measured: null);
+        await using (var db = f.Harness.CreateContext())
+        {
+            (await db.Walls.FirstAsync(w => w.Id == f.WallId)).IsPublic = true;
+            await db.SaveChangesAsync();
+        }
+
+        f.Kiosk.IsKiosk.Returns(false);
+        f.Caller = null;
+        var doc = await f.DocumentAsync<WallDocument>(DataDocumentKinds.Wall);
+
+        Assert.Equal([44.3, null], doc.Segments.OrderBy(s => s.Name).Select(s => s.MeasuredAngle));
     }
 
     [Fact]
