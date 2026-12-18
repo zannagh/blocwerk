@@ -13,20 +13,24 @@
 <div class="public-wall-page">
     @if (view is null)
     {
-        <h1>This wall isn't public</h1>
-        <p>Ask a member of the wall for a link, or sign in if you are one.</p>
+        <PublicHead Tags="@(new[] { ("robots", "noindex") })" />
+        <div class="public-empty">
+            <h1 tabindex="-1">This wall isn't public</h1>
+            <p>Ask a member of the wall for a link, or sign in if you are one.</p>
+        </div>
     }
     else
     {
-        <h1>@view.Wall.Name</h1>
+        <PublicHead Tags="@PublicPageMeta.ForWall(view.Wall, PublicPageMeta.Origin(Http))" />
+        @if (PublicPageMeta.PhotoUrl(view.Wall) is { } photo)
+        {
+            <img class="public-wall-photo" src="@photo" alt="@view.Wall.Name" />
+        }
+
+        <h1 tabindex="-1">@view.Wall.Name</h1>
         @if (!string.IsNullOrWhiteSpace(view.Wall.Description))
         {
             <p class="public-wall-description">@view.Wall.Description</p>
-        }
-
-        @if (AssetUrls.IsSha(view.Wall.PhotoSha))
-        {
-            <img class="public-wall-photo" src="@AssetUrls.WallPhoto(WallId, view.Wall.PhotoSha)" alt="@view.Wall.Name" />
         }
 
         <PublicRequestAccessNote WallId="WallId" />
@@ -34,7 +38,7 @@
         <h2>Boulders</h2>
         @if (view.Boulders.Count == 0)
         {
-            <p>No boulders are set on this wall yet.</p>
+            <p class="public-muted">No boulders are set on this wall yet.</p>
         }
         else
         {
@@ -42,9 +46,13 @@
                 @foreach (var boulder in view.Boulders)
                 {
                     <li>
-                        <a href="@($"/public/walls/{WallId}/boulders/{boulder.Id}")">@boulder.Name</a>
-                        <span class="public-boulder-grade">@boulder.Grade</span>
-                        <span class="public-boulder-setter">set by @boulder.SetBy</span>
+                        <a class="public-boulder-row" href="@($"/public/walls/{WallId}/boulders/{boulder.Id}")">
+                            <span class="public-boulder-grade">@boulder.Grade</span>
+                            <span class="public-boulder-text">
+                                <span class="public-boulder-name">@boulder.Name</span>
+                                <span class="public-boulder-setter">set by @boulder.SetBy</span>
+                            </span>
+                        </a>
                     </li>
                 }
             </ul>

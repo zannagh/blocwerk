@@ -2090,9 +2090,55 @@ img.avatar { object-fit: cover; }
 .request-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--danger-bg); color: var(--danger-text); }
 .request-row .request-name { overflow-wrap: anywhere; }
 .request-row .report-note { white-space: pre-wrap; overflow-wrap: anywhere; }
-.request-row .report-actions > * { flex: 0 1 auto; }
-.public-request-access { margin: 12px 0; overflow-wrap: anywhere; }
-.public-request-access a { color: var(--accent); }
+.request-row .report-actions { gap: 8px; }
+.request-row .report-actions > button, .request-row .report-actions > .confirm-action { width: auto; flex: 0 0 auto; }
+.request-row .report-actions > .confirm-action { flex-basis: 100%; }
+.request-row .btn-quiet { background: none; border-color: transparent; box-shadow: none; color: var(--text-secondary); text-decoration: underline; }
+.request-row .btn-quiet:hover { color: var(--text-heading); background: none; }
+
+/* ========== Public wall pages (static, for a visitor of a public wall: PublicLayout, PublicWallPage, PublicBoulderPage) ========== */
+
+.public-main { max-width: 720px; margin: 0 auto; padding: 16px 16px 24px; min-height: 60vh; overflow-wrap: anywhere; color: var(--text); }
+/* FocusOnNavigate moves focus to the h1 (tabindex -1); a heading takes no input, so it gets no ring. Links keep theirs. */
+.public-main h1:focus, .public-main h1:focus-visible { outline: none; }
+.public-main h1 { font-size: 1.6rem; line-height: 1.2; margin: 4px 0 8px; color: var(--text-heading); }
+.public-main h2 { font-size: 1.1rem; margin: 24px 0 8px; color: var(--text-heading); }
+.public-main a { color: var(--accent); }
+.public-muted { color: var(--text-secondary); }
+.public-empty { padding: 32px 0; text-align: center; }
+.public-wall-photo, .public-panel img { display: block; width: 100%; height: auto; max-height: 460px; object-fit: cover; border-radius: var(--r-lg); background: var(--bg-surface-alt); margin: 0 0 12px; }
+.public-panel { position: relative; margin: 0 0 12px; }
+.public-panel img { max-height: none; object-fit: fill; margin: 0; }
+.public-panel .hold-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; border-radius: var(--r-lg); }
+.public-wall-description { color: var(--text-secondary); line-height: 1.5; margin: 0 0 12px; }
+.public-back { display: inline-block; margin-bottom: 8px; font-size: 0.9rem; text-decoration: none; }
+.public-rule { margin: 8px 0 12px; padding: 10px 12px; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--r-md); }
+.public-join { margin: 16px 0; padding: 16px; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--r-lg); box-shadow: 0 1px 2px var(--shadow-sm); }
+.public-join p { margin: 0 0 12px; }
+.public-main a.public-button { color: var(--on-accent); }
+.public-button { display: inline-block; text-align: center; }
+.public-boulder-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.public-boulder-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--r-lg); box-shadow: 0 1px 2px var(--shadow-sm); text-decoration: none; color: var(--text); }
+.public-boulder-row:hover { border-color: var(--accent); }
+.public-boulder-grade { flex: none; padding: 4px 10px; background: var(--accent); color: var(--on-accent); border-radius: 6px; font-weight: 700; font-size: 0.9rem; }
+h1 .public-boulder-grade { vertical-align: middle; margin-left: 6px; font-size: 1rem; }
+.public-boulder-text { display: flex; flex-direction: column; min-width: 0; }
+.public-boulder-name { font-weight: 600; color: var(--text-heading); }
+.public-boulder-setter { font-size: 0.85rem; color: var(--text-secondary); }
+.public-video { margin: 0 0 16px; }
+.public-video video { display: block; width: 100%; max-height: 70vh; border-radius: var(--r-lg); background: #000; }
+.public-video figcaption { margin-top: 6px; font-size: 0.9rem; }
+.public-comment { margin: 0 0 10px; padding: 12px 14px; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--r-lg); }
+.public-comment-text { margin: 6px 0 0; white-space: pre-wrap; line-height: 1.45; }
+.public-person { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text-heading); }
+.public-person-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.public-person-hidden { padding: 1px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; color: var(--text-secondary); background: var(--bg-surface-alt); border: 1px solid var(--border); }
+.public-comment-skeleton { margin-top: 8px; border-radius: 6px; background: var(--border-light); }
+.public-comment-skeleton-1 { height: 14px; width: 45%; }
+.public-comment-skeleton-2 { height: 28px; width: 75%; }
+.public-comment-skeleton-3 { height: 42px; width: 100%; }
+.public-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; padding: 20px 16px 32px; font-size: 0.85rem; border-top: 1px solid var(--border-light); }
+.public-footer a { color: var(--text-secondary); }
 
 /* ========== Layout tier (desktop breakpoint + manual override) ==========
  *
