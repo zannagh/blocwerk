@@ -32,7 +32,7 @@ public sealed class WallDocumentMeasuredAngleTests
         {
             var segment = Assert.Single(d.Segments);
             Assert.Equal(45, segment.Angle);
-            Assert.Equal(44.3, segment.MeasuredAngle);
+            Assert.Equal(44.26, segment.MeasuredAngle);
         });
     }
 
@@ -53,7 +53,7 @@ public sealed class WallDocumentMeasuredAngleTests
         f.Caller = null;
         var doc = await f.DocumentAsync<WallDocument>(DataDocumentKinds.Wall);
 
-        Assert.Equal([44.3, null], doc.Segments.OrderBy(s => s.Name).Select(s => s.MeasuredAngle));
+        Assert.Equal([44.26, null], doc.Segments.OrderBy(s => s.Name).Select(s => s.MeasuredAngle));
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class WallDocumentMeasuredAngleTests
 
         var doc = await f.DocumentAsync<WallDocument>(DataDocumentKinds.Wall);
 
-        Assert.Equal(-8.0, Assert.Single(doc.Segments).MeasuredAngle);
+        Assert.Equal(-7.96, Assert.Single(doc.Segments).MeasuredAngle);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class WallDocumentMeasuredAngleTests
     }
 
     [Fact]
-    public async Task TheFieldIsNamedMeasuredAngle_InTheBytes()
+    public async Task TheFieldIsNamedMeasuredAngle_AndCarriesTheStoredValue_InTheBytes()
     {
         using var f = new DataDocumentFixture();
         await f.SeedAsync();
@@ -96,7 +96,7 @@ public sealed class WallDocumentMeasuredAngleTests
             .BuildAsync(f.WallId, DocumentAudience.Outsider, DataDocumentKinds.Wall, default);
 
         var segment = JsonDocument.Parse(built!.Json).RootElement.GetProperty("segments")[0];
-        Assert.Equal(44.3, segment.GetProperty("measuredAngle").GetDouble());
+        Assert.Equal(44.26, segment.GetProperty("measuredAngle").GetDouble());
     }
 
     [Fact]

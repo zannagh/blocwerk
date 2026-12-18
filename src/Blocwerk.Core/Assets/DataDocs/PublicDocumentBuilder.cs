@@ -65,7 +65,7 @@ internal static class PublicDocumentBuilder
                     s.Yaw,
                     s.SortOrder,
                     DocumentPoints.From(s.Points)!,
-                    WallMeasuredAngle.Rounded(s.MeasuredAngle)))
+                    WallMeasuredAngle.Stored(s.MeasuredAngle)))
                 .ToList(),
             panels.OrderBy(p => p.Row).ThenBy(p => p.Col).ThenBy(p => p.Id)
                 .Select(p => new WallDocumentPanel(p.Id, p.Col, p.Row, p.Generation, ContentHash.ToHex(p.PhotoSha256), p.PhotoContentType ?? Jpeg))

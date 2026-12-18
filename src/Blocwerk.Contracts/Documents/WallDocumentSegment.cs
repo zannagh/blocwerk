@@ -12,8 +12,8 @@ namespace Blocwerk.Contracts.Documents;
 /// <param name="SortOrder">Its place in the list.</param>
 /// <param name="Points">Its outline.</param>
 /// <param name="MeasuredAngle">
-/// Its angle as a scan measured it, in degrees from vertical (negative for a slab); null when no scan measured it. The
-/// set <paramref name="Angle"/> is never replaced by it.
+/// Its angle as a scan measured it, in degrees from vertical (negative for a slab) and not rounded: a reader rounds it
+/// once for display. Null when no scan measured it. The set <paramref name="Angle"/> is never replaced by it.
 /// </param>
 public sealed record WallDocumentSegment(
     Guid Id,
