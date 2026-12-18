@@ -371,6 +371,9 @@ public static class KioskRestrictions
         // hold or move boulders onto another one. From their own device; WallLookOverService refuses a kiosk too.
         "Blocwerk.Web.Components.Pages.Walls.WallLookOver",
 
+        // Asking to join a public wall: a person on their own device, as themselves, never a shared tablet.
+        "Blocwerk.Web.Components.Pages.Walls.RequestAccessPage",
+
         // The APPROVING half of device pairing. This page is for a wall admin on their own phone,
         // scanning the QR the tablet is showing; a tablet has no business on it. Approving mints a
         // kiosk key, which is precisely the "credential that outlives the session" this list exists

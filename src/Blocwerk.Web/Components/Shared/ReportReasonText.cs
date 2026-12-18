@@ -26,6 +26,7 @@ public static class ReportReasonText
         ReportTargetKind.BetaVideo => "beta video",
         ReportTargetKind.GalleryImage => "photo",
         ReportTargetKind.Boulder => "boulder",
+        ReportTargetKind.AccessRequest => "request",
         _ => "person",
     };
 }

@@ -289,6 +289,7 @@ else
                 @if (_isAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
                 {
                     <WallReportsCard WallId="WallId" WallName="@_wall.Name" WallOwnerId="_wall.OwnerId" OnMemberRemoved="LoadMembersAsync" />
+                    <WallRequestsCard WallId="WallId" OnApproved="LoadMembersAsync" />
                 }
 
                 @if (_currentUserId != Guid.Empty)

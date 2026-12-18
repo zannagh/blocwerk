@@ -1,0 +1,61 @@
+@using Blocwerk.Core.Public.AccessRequests
+@inject IWallAccessRequestService RequestService
+@* The request state and form of the "Request access" page (the page holds the route and the render mode). *@
+
+<div class="request-access-page">
+    @if (loading)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (model.Phase is null)
+    {
+        <p class="empty-msg">This wall isn't taking requests.</p>
+    }
+    else if (model.Phase == AccessRequestPhase.CanRequest)
+    {
+        <h1>Request access</h1>
+        <p>Ask the wall's admins to let you in. They see your name only if your account shares it on public walls.</p>
+        <label>Name to show (optional)
+            <input type="text" maxlength="@RequestAccessModel.MaxName" @bind="shownName" /></label>
+        <label>Note (optional)
+            <textarea maxlength="@RequestAccessModel.MaxNote" @bind="note"></textarea></label>
+        @if (model.Error is not null)
+        {
+            <p class="error" role="alert">@model.Error</p>
+        }
+        <button type="button" class="btn-primary" disabled="@busy" @onclick="AskAsync">Request access</button>
+    }
+    else
+    {
+        <h1>@(model.Phase == AccessRequestPhase.Pending ? "Request sent" : "Request access")</h1>
+        <p role="status">@RequestAccessModel.Line(model.Phase.Value)</p>
+        @if (model.Phase == AccessRequestPhase.AlreadyMember)
+        {
+            <a class="btn-primary" href="/walls/@WallId">Open the wall</a>
+        }
+    }
+</div>
+
+@code {
+    private RequestAccessModel model = default!;
+    private bool loading = true;
+    private bool busy;
+    private string? shownName;
+    private string? note;
+
+    [Parameter] public Guid WallId { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        model = new RequestAccessModel(RequestService);
+        await model.LoadAsync(WallId);
+        loading = false;
+    }
+
+    private async Task AskAsync()
+    {
+        busy = true;
+        await model.AskAsync(WallId, note, shownName);
+        busy = false;
+    }
+}

@@ -1,0 +1,16 @@
+@page "/walls/{WallId:guid}/request-access"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@* "Request access": a signed-in person who opened a public wall they are not a member of asks to join, with an optional name
+   to show the admins (40 characters) and an optional note (280). Afterwards they see "Request sent"; a decline and a block
+   both read "not accepted". Every rule is the service's (see RequestAccessPanel). *@
+
+<PageTitle>Request access - Blocwerk</PageTitle>
+
+<SectionContent SectionName="TopBarTitle">Request access</SectionContent>
+
+<RequestAccessPanel WallId="WallId" />
+
+@code {
+    [Parameter] public Guid WallId { get; set; }
+}

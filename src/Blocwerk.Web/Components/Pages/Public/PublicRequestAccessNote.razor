@@ -1,11 +1,29 @@
-@* Where Request Access will be: for now a visitor is asked to sign in. A plain link, no handler. *@
+@* The line under a public wall's title. A signed-out visitor is asked to sign in (and comes back to the request page); a
+   signed-in person is sent to the request page, which says whether they may ask, already asked or are a member. A plain
+   link either way, no handler: these pages stay static. *@
 
 <p class="public-request-access">
-    Climb here? <a href="@($"/account/login?returnUrl={Uri.EscapeDataString($"/walls/{WallId}")}")">Sign in to request access</a>.
+    Climb here?
+    @if (signedIn)
+    {
+        <a href="@RequestPage">Request access</a><text>.</text>
+    }
+    else
+    {
+        <a href="@($"/account/login?returnUrl={Uri.EscapeDataString(RequestPage)}")">Sign in to request access</a><text>.</text>
+    }
 </p>
 
 @code {
     /// <summary>The public wall.</summary>
     [Parameter]
     public Guid WallId { get; set; }
+
+    /// <summary>The request, to tell a signed-in person from a stranger.</summary>
+    [CascadingParameter]
+    public HttpContext? Http { get; set; }
+
+    private bool signedIn => Http?.User.Identity?.IsAuthenticated == true;
+
+    private string RequestPage => $"/walls/{WallId}/request-access";
 }
