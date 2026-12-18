@@ -1,8 +1,11 @@
 @* "Allow sharing my info on public walls" on the Account pane: the person's own switch, off until they turn it on.
-   Off, a visitor of a public wall never sees their name, picture or videos. A hidden or erased account is never shared,
-   whatever the switch says (PublicSharingConsent). Not on a kiosk: the whole Account pane is replaced there, so the
-   switch is only ever flipped on the person's own device. A session signed in with an API key cannot set it either, so
-   it is not shown the switch at all. *@
+   Off, a visitor of a public wall who is not a member sees a made-up name that changes with every visit, a blurred
+   version of the picture, no videos and no comment text (only placeholders); the scores stay visible under that name
+   where the wall shows a leaderboard. On, the visitor sees the name, the picture, the videos, the comments and the
+   place on the leaderboard. A hidden, suspended or erased account is never shown, whatever the switch says
+   (PublicSharingConsent). The text below is the one the app and the privacy page use; keep the three the same. Not on a
+   kiosk: the whole Account pane is replaced there, so the switch is only ever flipped on the person's own device. A
+   session signed in with an API key cannot set it either, so it is not shown the switch at all. *@
 @inject ICurrentUserService CurrentUserService
 @inject IApiKeySessionContext ApiKeySession
 
@@ -16,9 +19,11 @@
             Allow sharing my info on public walls
         </label>
         <p class="member-since">
-            Off: visitors of a public wall who are not members see you under a made-up name, without your picture and
-            without your videos. On: they see your name, your profile picture, the videos you uploaded and your place on the
-            leaderboard. Members of your walls see you as before either way.
+            Off: visitors of a public wall who are not members see you under a made-up name that changes with every
+            visit, with a blurred version of your picture, and without your videos or the text of your comments. Where a
+            wall shows its leaderboard, your scores on it stay visible under that name. On: they see your name, your
+            profile picture, the videos you uploaded, your comments and, where the wall shows its leaderboard, your place
+            on it. Members of your walls see you as before either way.
         </p>
         @if (error != null)
         {
