@@ -138,7 +138,7 @@ internal sealed class VisitorContentWorld : IDisposable
 
         var services = new ServiceCollection()
             .AddSingleton(Harness.RootContextFactory)
-            .AddSingleton(new PublicOnlyDbContextFactory(Harness.RootContextFactory))
+            .AddSingleton(new PublicOnlyDbContextFactory(Harness.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.On))
             .AddSingleton<IVisitKeys>(visits)
             .AddSingleton(currentUser)
             .AddLogging()
@@ -156,9 +156,25 @@ internal sealed class VisitorContentWorld : IDisposable
         return Encoding.UTF8.GetString(((MemoryStream)http.Response.Body).ToArray());
     }
 
+    /// <summary>What the visit and clip routes resolve, for a host that maps them itself (the pipeline tests).</summary>
+    public void AddServices(IServiceCollection services, Blocwerk.Core.Access.PublicWallsSwitch publicWalls, ICurrentUserService currentUser)
+    {
+        services.AddSingleton(Harness.RootContextFactory);
+        services.AddSingleton(new PublicOnlyDbContextFactory(Harness.RootContextFactory, publicWalls));
+        services.AddSingleton<IVisitKeys>(visits);
+        services.AddSingleton(currentUser);
+        services.AddSingleton(Substitute.For<IKioskContext>());
+        services.AddSingleton<IVisitorReadBudget>(sp => new HttpVisitorReadBudget(sp.GetRequiredService<IHttpContextAccessor>()));
+        services.AddSingleton<IBetaVideoService>(sp => Videos(currentUser, publicWalls, sp.GetRequiredService<IVisitorReadBudget>()));
+    }
+
     public void Dispose() => Harness.Dispose();
 
-    private BetaVideoService Videos(ICurrentUserService currentUser) => new(
+    private BetaVideoService Videos(
+        ICurrentUserService currentUser, Blocwerk.Core.Access.PublicWallsSwitch? publicWalls = null, IVisitorReadBudget? budget = null) => new(
         Harness.DbContextFactory, currentUser, Harness.ActivityLog, Harness.BetaStorage, NullLogger<BetaVideoService>.Instance,
-        publicAccess: new PublicVideoAccess(Harness.RootContextFactory, new PublicOnlyDbContextFactory(Harness.RootContextFactory)));
+        publicAccess: new PublicVideoAccess(
+            Harness.RootContextFactory,
+            new PublicOnlyDbContextFactory(Harness.RootContextFactory, publicWalls ?? Blocwerk.Core.Access.PublicWallsSwitch.On),
+            budget));
 }

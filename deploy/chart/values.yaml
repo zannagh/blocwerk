@@ -91,6 +91,12 @@ web:
     # The demo wall anyone may read without an account (GET /api/v1/demo, docs/companion-api.md): one wall id, and only
     # a wall marked as the demo is answered. "" = no demo; anything but an id stops the start.
     BLOCWERK__DEMOWALLID: ""
+    # Public walls: "true" lets a wall's owner make it readable by anyone without an account. Off by default; while
+    # off no wall can be made public and a wall that was public reads as a private wall. The app refuses to start with
+    # it on and BLOCWERK__SERVER__TRUSTEDPROXIES__0 empty, unless ALLOWUNTRUSTEDPROXY is "true" (the app is reachable
+    # only through its proxy).
+    BLOCWERK__PUBLICWALLS__ENABLED: "false"
+    BLOCWERK__PUBLICWALLS__ALLOWUNTRUSTEDPROXY: "false"
     # TopLogger import (unofficial API; TopLogger could block accounts): off | on | listed (only the comma-separated
     # user ids in TOPLOGGER__USERS). docs/toplogger.md.
     TOPLOGGER__MODE: "off"

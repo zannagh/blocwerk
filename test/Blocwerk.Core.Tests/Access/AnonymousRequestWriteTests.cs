@@ -70,7 +70,7 @@ public sealed class AnonymousRequestWriteTests
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync();
-        await using var db = new PublicOnlyDbContextFactory(h.RootContextFactory).CreateDbContext();
+        await using var db = new PublicOnlyDbContextFactory(h.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.On).CreateDbContext();
         db.Users.Add(new User { Identifier = "x@test" });
 
         await Assert.ThrowsAsync<AnonymousWriteException>(() => db.SaveChangesAsync());
@@ -82,6 +82,7 @@ public sealed class AnonymousRequestWriteTests
     [InlineData("GET", "/api/walls/abc/documents", true, false, false, false)]
     [InlineData("POST", "/api/walls/abc/documents", false, false, false, false)]
     [InlineData("GET", "/api/v1/demo", false, false, false, false)]
+    [InlineData("GET", "/api/v1/public-walls", false, false, false, false)]
     [InlineData("GET", "/api/walls/abc/documents", false, true, false, false)]
     [InlineData("GET", "/api/walls/abc/documents", false, false, true, false)]
     [InlineData("GET", "/login", false, false, false, false)]

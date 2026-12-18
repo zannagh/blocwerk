@@ -136,6 +136,7 @@ An app with no account, signed out or not yet on any wall, finds the instance's 
 | Route | Who | Answer |
 | --- | --- | --- |
 | `GET /api/v1/demo` | anyone, no credential | `{ wallId, name, readToken, updatedAt }`; 404 when the server has no demo |
+| `GET /api/v1/public-walls?page=&limit=` | anyone, no credential | `{ walls: [{ id, name, photoSha }], nextPage }`, by name; `page` 0 to 19, `limit` 1 to 50 (default 20); `nextPage` is `null` on the last page. Nothing about people. The route does not exist (404) while the server has public walls switched off. 30 requests a minute per address, then 429; `public, no-cache` (revalidated on every use). A listed wall is read with no credential and no token on its `/docs`, `/d/`, `/a/`, `/changes` and `/feed/stream` routes. |
 
 - **Reading it.** Send `readToken` as `?token=` on `/api/walls/{wallId}/docs`, `/d/{kind}/{sha}`, `/a/{sha}`, `/manifest`, `/changes` and `/feed/stream`. The reader is an outsider, as with any share link: published boulders only, no ticks, ratings or comments of anybody, no "mine" marks.
 - **Writing.** Nothing. The token opens no write route, and the demo wall can't be joined: it has no members, no invite link, no visitor links, no kiosk and no 3D runner. `invite-link`, `rotate` and `visit-links` answer 404 as on any wall one is not on, and an old invite token answers 404 on `join`; the server refuses the same actions on the web too.
@@ -393,6 +394,8 @@ The native wall settings pages call the web settings card's own service calls. *
 | --- | --- | --- | --- |
 | `GET /api/v1/walls/{w}/settings` | members | none | `{ name, description, angle, underMaintenance, myRole: "Member"\|"Moderator"\|"Admin"\|"Guest", ownerId, photoSha, panelCount, allowAnonymousKiosk, allowKioskKeyboardShortcuts, showScanViewOnKiosk, underMaintenanceByMe, deploymentRunnerOptOut }` (`deploymentRunnerOptOut` is `null` unless the caller is an admin of the wall) |
 | `PATCH /api/v1/walls/{w}/settings` | admins (the owner included) | any of `{ name, description, angle, underMaintenance, allowAnonymousKiosk, allowKioskKeyboardShortcuts, showScanViewOnKiosk, deploymentRunnerOptOut }` | the settings, as `GET` |
+| `GET /api/v1/walls/{w}/public` | members | none | `{ available, isPublic }`. `available` is true for the owner only (not other admins, never the demo wall); `isPublic` is false whenever `available` is. 404 while the server has public walls switched off (`BLOCWERK__PUBLICWALLS__ENABLED`). |
+| `PUT /api/v1/walls/{w}/public` | the owner only | `{ isPublic, visitorsSeeTheWall, photosLookedOver, settersAgreed }` | `{ available, isPublic }`. Going public needs the three checklist fields `true` (400 otherwise); `{ isPublic: false }` makes the wall private at once. 403 for anybody but the owner, 400 for the demo wall, 404 while public walls are switched off. |
 | `PUT /api/v1/walls/{w}/photo?clientRequestId=&autoDetect=true` | admins | the raw photo: `image/jpeg`, `image/png` or `image/heic` | `{ photoSha }` |
 | `PUT /api/v1/walls/{w}/members/{userId}/role` | admins | `{ role: "Member"\|"Moderator"\|"Admin"\|"Guest" }` | `{ userId, role }`; 403 for the owner's role and for taking your own admin role away. See [Guests](#guests) |
 

@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Public;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,9 +17,10 @@ public static class BetaVideoFileEndpoints
 {
     public static void MapBetaVideoFiles(this WebApplication app)
     {
-        // Signed-out callers are counted per address, as on the wall's asset routes: probing ids costs a visitor's check.
-        app.MapGet("/api/beta-videos/{videoId:guid}", ServeVideoAsync).RequireAnonymousReadRateLimit();
-        app.MapGet("/api/beta-videos/{videoId:guid}/thumbnail", ServeThumbnailAsync).RequireAnonymousReadRateLimit();
+        // No limiter filter here: these routes also serve share links, kiosk tablets and members, whose reads are not
+        // counted. A read that takes the visitor's path is, before that path's queries (HttpVisitorReadBudget).
+        app.MapGet("/api/beta-videos/{videoId:guid}", ServeVideoAsync);
+        app.MapGet("/api/beta-videos/{videoId:guid}/thumbnail", ServeThumbnailAsync);
     }
 
     /// <summary>
@@ -60,6 +62,10 @@ public static class BetaVideoFileEndpoints
         {
             return Results.Unauthorized();
         }
+        catch (VisitorReadLimitedException)
+        {
+            return Limited(http);
+        }
     }
 
     /// <summary>The clip's poster frame, or 404 when it has none.</summary>
@@ -84,6 +90,10 @@ public static class BetaVideoFileEndpoints
         {
             return Results.Unauthorized();
         }
+        catch (VisitorReadLimitedException)
+        {
+            return Limited(http);
+        }
     }
 
     // A visitor's copy must not outlive the uploader's consent: nobody may keep it, whole, in ranges or as a poster.
@@ -94,5 +104,13 @@ public static class BetaVideoFileEndpoints
         {
             http.Response.Headers.CacheControl = AssetResponse.NoStoreCacheControl;
         }
+    }
+
+    // A read on a visitor's path whose address used up its budget: counted before that path did any work.
+    private static IResult Limited(HttpContext http)
+    {
+        http.Response.Headers.CacheControl = AssetResponse.NoStoreCacheControl;
+        http.Response.Headers.RetryAfter = "1";
+        return Results.StatusCode(StatusCodes.Status429TooManyRequests);
     }
 }

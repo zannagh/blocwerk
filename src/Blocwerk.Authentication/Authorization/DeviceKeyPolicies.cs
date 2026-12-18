@@ -26,6 +26,17 @@ public static class DeviceKeyPolicies
             .Build();
     }
 
+    /// <summary>
+    /// The sync policy widened by a caller with no credential and no token, only while the instance runs public walls
+    /// (threat review 4.1): nobody, a cookie user or a linked device key. Never a wall, personal or installation key.
+    /// </summary>
+    public static AuthorizationPolicy BuildPublicRead(AuthorizationPolicyBuilder policy)
+    {
+        return policy
+            .AddRequirements(new WallGalleryImageRequirement(admitsDeviceKeys: true, admitsNoCredential: true))
+            .Build();
+    }
+
     /// <summary>A personal key marked as a linked device, on the API-key scheme only, so a browser cookie never satisfies it.</summary>
     public static AuthorizationPolicy BuildDeviceApiKey(AuthorizationPolicyBuilder policy)
     {

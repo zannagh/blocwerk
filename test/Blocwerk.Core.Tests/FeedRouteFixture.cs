@@ -227,20 +227,29 @@ internal sealed class FeedRouteFixture : IAsyncDisposable
         Harness.Dispose();
     }
 
+    /// <summary>What the feed routes resolve, for a host that maps them itself (the pipeline tests).</summary>
+    public void AddServices(IServiceCollection services)
+    {
+        services.AddSingleton<RootDbContextFactory>(Harness.RootContextFactory);
+        services.AddSingleton(new PublicOnlyDbContextFactory(Harness.RootContextFactory, PublicWalls));
+        services.AddSingleton(CurrentUser);
+        services.AddSingleton(Kiosk);
+        services.AddSingleton(KioskKeys);
+        services.AddSingleton(DeviceKeys);
+        services.AddSingleton(CatchUp);
+        var lifetime = Substitute.For<IHostApplicationLifetime>();
+        lifetime.ApplicationStopping.Returns(Stopping.Token);
+        services.AddSingleton(new FeedStreamHost(Hub, Feed, CatchUp, Options, Limits, lifetime));
+    }
+
+    /// <summary>The instance switch the fixture's public reads run under; on unless a test turns it off.</summary>
+    public Blocwerk.Core.Access.PublicWallsSwitch PublicWalls { get; set; } = Blocwerk.Core.Access.PublicWallsSwitch.On;
+
     private WebApplication BuildApp()
     {
         var builder = WebApplication.CreateBuilder();
         builder.Services.AddAuthorization();
-        builder.Services.AddSingleton<RootDbContextFactory>(Harness.RootContextFactory);
-        builder.Services.AddSingleton(new PublicOnlyDbContextFactory(Harness.RootContextFactory));
-        builder.Services.AddSingleton(CurrentUser);
-        builder.Services.AddSingleton(Kiosk);
-        builder.Services.AddSingleton(KioskKeys);
-        builder.Services.AddSingleton(DeviceKeys);
-        builder.Services.AddSingleton(CatchUp);
-        var lifetime = Substitute.For<IHostApplicationLifetime>();
-        lifetime.ApplicationStopping.Returns(Stopping.Token);
-        builder.Services.AddSingleton(new FeedStreamHost(Hub, Feed, CatchUp, Options, Limits, lifetime));
+        AddServices(builder.Services);
         var built = builder.Build();
         built.MapFeed();
         return built;

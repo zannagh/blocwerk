@@ -31,7 +31,7 @@ internal sealed class VisitorSite
         Handles = new VisitHandles(h.RootContextFactory, Clock);
         services = new ServiceCollection()
             .AddSingleton(h.RootContextFactory)
-            .AddSingleton(new PublicOnlyDbContextFactory(h.RootContextFactory))
+            .AddSingleton(new PublicOnlyDbContextFactory(h.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.On))
             .AddSingleton<IVisitKeys>(Keys)
             .AddSingleton(Handles)
             .AddLogging()

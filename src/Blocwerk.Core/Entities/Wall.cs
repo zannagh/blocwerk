@@ -130,7 +130,7 @@ public class Wall
 
     /// <summary>
     /// Whether anybody may read this wall without an account. <b>Default false.</b> Read only by <c>PublicWalls</c> and by
-    /// the wall query filter of a context stamped <see cref="Data.BlocwerkDbContext.PublicOnly"/>; nothing sets it yet.
+    /// the wall query filter of a context stamped <see cref="Data.BlocwerkDbContext.PublicOnly"/>; only the owner sets it, through <c>PublicWallService</c>.
     /// </summary>
     public bool IsPublic { get; set; }
 

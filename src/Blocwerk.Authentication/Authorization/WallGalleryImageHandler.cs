@@ -1,4 +1,5 @@
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,10 +15,14 @@ namespace Blocwerk.Authentication.Authorization;
 public sealed class WallGalleryImageHandler : AuthorizationHandler<WallGalleryImageRequirement>
 {
     private readonly IHttpContextAccessor httpContextAccessor;
+    private readonly PublicWallsSwitch publicWalls;
 
-    public WallGalleryImageHandler(IHttpContextAccessor httpContextAccessor)
+    public WallGalleryImageHandler(IHttpContextAccessor httpContextAccessor, PublicWallsSwitch? publicWallsSwitch = null)
     {
         this.httpContextAccessor = httpContextAccessor;
+
+        // No switch registered means no public walls: the public read routes then admit exactly what the sync routes do.
+        publicWalls = publicWallsSwitch ?? PublicWallsSwitch.Off;
     }
 
     protected override Task HandleRequirementAsync(
@@ -36,6 +41,14 @@ public sealed class WallGalleryImageHandler : AuthorizationHandler<WallGalleryIm
         }
 
         if (context.User.Identity?.IsAuthenticated == true)
+        {
+            context.Succeed(requirement);
+            return Task.CompletedTask;
+        }
+
+        // The public read routes, while the instance runs public walls: nobody at all may ask. This decides only that the
+        // caller is considered; the endpoint's grant answers a public wall and refuses a private or missing one alike.
+        if (requirement.AdmitsNoCredential && publicWalls.Enabled)
         {
             context.Succeed(requirement);
             return Task.CompletedTask;

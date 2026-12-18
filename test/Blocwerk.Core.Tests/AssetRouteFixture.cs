@@ -86,7 +86,22 @@ public sealed class AssetRouteFixture : IDisposable
 
     public AssetResolver Resolver() =>
         new(Harness.DbContextFactory, CurrentUser, ImageStorage, CaptureFiles, FileHashes, Blobs, NullLogger<AssetResolver>.Instance, Kiosk, KioskKeys,
-            new Blocwerk.Core.Data.PublicOnlyDbContextFactory(Harness.RootContextFactory));
+            new Blocwerk.Core.Data.PublicOnlyDbContextFactory(Harness.RootContextFactory, PublicWalls));
+
+    /// <summary>The instance switch the fixture's public reads run under; on unless a test turns it off.</summary>
+    public Blocwerk.Core.Access.PublicWallsSwitch PublicWalls { get; set; } = Blocwerk.Core.Access.PublicWallsSwitch.On;
+
+    /// <summary>What the asset routes resolve, for a host that maps them itself (the pipeline tests).</summary>
+    public void AddServices(IServiceCollection services)
+    {
+        services.AddDeviceKeySyncRateLimit();
+        services.AddSingleton<IAssetResolver>(Resolver());
+        services.AddSingleton(Variants);
+        services.AddSingleton<Microsoft.EntityFrameworkCore.IDbContextFactory<Blocwerk.Core.Data.BlocwerkDbContext>>(Harness.DbContextFactory);
+        services.AddSingleton(CurrentUser);
+        services.AddSingleton(Kiosk);
+        services.AddSingleton<Blocwerk.Core.Data.RootDbContextFactory>(Harness.RootContextFactory);
+    }
 
     /// <summary>Makes this a kiosk tablet bound to <paramref name="wallId"/>.</summary>
     public void BindKiosk(Guid wallId)
@@ -166,11 +181,8 @@ public sealed class AssetRouteFixture : IDisposable
     private WebApplication BuildApp()
     {
         var builder = WebApplication.CreateBuilder();
-        builder.Services.AddDeviceKeySyncRateLimit();
         builder.Services.AddAuthorization();
-        builder.Services.AddSingleton<IAssetResolver>(Resolver());
-        builder.Services.AddSingleton(Variants);
-        builder.Services.AddSingleton<Microsoft.EntityFrameworkCore.IDbContextFactory<Blocwerk.Core.Data.BlocwerkDbContext>>(Harness.DbContextFactory);
+        AddServices(builder.Services);
         var built = builder.Build();
         built.MapAssets();
         return built;

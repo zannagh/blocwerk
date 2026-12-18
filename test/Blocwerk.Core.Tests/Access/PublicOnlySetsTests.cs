@@ -50,7 +50,7 @@ public sealed class PublicOnlySetsTests
     {
         using var h = new WallTestHarness();
         var (privateId, publicId) = await SeedAsync(h);
-        await using var db = new PublicOnlyDbContextFactory(h.RootContextFactory).CreateDbContext();
+        await using var db = new PublicOnlyDbContextFactory(h.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.On).CreateDbContext();
 
         foreach (var type in db.Model.GetEntityTypes().Where(t => t.BaseType is null && !t.IsOwned()).Select(t => t.ClrType))
         {
@@ -81,11 +81,28 @@ public sealed class PublicOnlySetsTests
     }
 
     [Fact]
+    public async Task WithTheInstanceSwitchOff_EverySet_GivesNothing_APublicWallIncluded()
+    {
+        using var h = new WallTestHarness();
+        var (_, publicId) = await SeedAsync(h);
+        await using var db = new PublicOnlyDbContextFactory(h.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.Off).CreateDbContext();
+
+        foreach (var type in db.Model.GetEntityTypes().Where(t => t.BaseType is null && !t.IsOwned()).Select(t => t.ClrType))
+        {
+            var rows = await RowsOfAsync(db, type);
+            Assert.True(rows.Count == 0, $"{type.Name} gave {rows.Count} rows with public walls switched off");
+        }
+
+        Assert.True(db.PublicClosed);
+        Assert.Equal(Blocwerk.Core.Access.WallReadGrantKind.None, (await Blocwerk.Core.Access.PublicWalls.GrantAsync(db, publicId)).Kind);
+    }
+
+    [Fact]
     public async Task APublicReader_SeesPublishedUnarchivedBouldersOnly_AndTheirHolds()
     {
         using var h = new WallTestHarness();
         var (_, publicId) = await SeedAsync(h);
-        await using var db = new PublicOnlyDbContextFactory(h.RootContextFactory).CreateDbContext();
+        await using var db = new PublicOnlyDbContextFactory(h.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.On).CreateDbContext();
 
         var names = await db.Boulders.Select(b => b.Name).Order().ToListAsync();
 
@@ -99,7 +116,7 @@ public sealed class PublicOnlySetsTests
     {
         using var h = new WallTestHarness();
         var (_, publicId) = await SeedAsync(h);
-        await using var db = new PublicOnlyDbContextFactory(h.RootContextFactory).CreateDbContext();
+        await using var db = new PublicOnlyDbContextFactory(h.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.On).CreateDbContext();
 
         Assert.Equal(["active"], await db.WallGeometryModels.Select(m => m.Source).ToListAsync());
         Assert.Equal(["A1"], await db.WallGeometryTextures.Select(t => t.FacetId).ToListAsync());

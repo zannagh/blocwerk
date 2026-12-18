@@ -191,6 +191,7 @@ public static class Program
         // The boulder create/revise pages read the experience cookie server-side on the initial
         // (prerender) load so the right experience renders with no client-side flash.
         builder.Services.AddHttpContextAccessor();
+        builder.Services.AddSingleton<Blocwerk.Core.Public.IVisitorReadBudget, Endpoints.HttpVisitorReadBudget>();
 
         // Per-circuit cache of the user's live session, so the tab bar and the activity page share
         // one source of truth and the "Session" indicator lights up the moment a session starts.
@@ -317,6 +318,7 @@ public static class Program
 
         // GET /api/v1/demo: the demo wall for an app with no account, limited per address like the sign-in routes.
         builder.Services.AddDemoRateLimit();
+        builder.Services.AddPublicWallListRateLimit();
         builder.Services.AddScoped<Blocwerk.Web.Controllers.DeviceWallSettingsReader>();
 
         // The feed's catch-up and stream routes (PR 1.6): their open-stream caps and their per-address rate limit, also
@@ -381,6 +383,8 @@ public static class Program
 
         app.MapStaticAssets();
         app.ConfigureCoreApplication();
+        // Before authentication, so it runs after the cookie handler on the way out (see the method).
+        app.UsePublicWallListWithoutCookies(app.Services.GetRequiredService<Blocwerk.Core.Access.PublicWallsSwitch>());
         app.ConfigureAuthenticationMiddlewares();
 
         // After authentication, so it sees who is asking: an anonymous read of a wall can't save anything.
@@ -514,6 +518,9 @@ public static class Program
 
         // The app admin's demo routes: make, refresh and look over a demo wall (see DemoAdminEndpoints).
         app.MapDemoAdmin();
+
+        // The list of public walls: no route at all unless the instance runs public walls.
+        app.MapPublicWallList(app.Services.GetRequiredService<Blocwerk.Core.Access.PublicWallsSwitch>());
 
         // A capture draft's optional walk-along video (photo-real view only), streamed to disk.
         app.MapCaptureVideoUpload();

@@ -75,7 +75,7 @@ public sealed class PublicOnlyContextTests
     }
 
     private static BlocwerkDbContext PublicOnly(WallTestHarness h) =>
-        new PublicOnlyDbContextFactory(h.RootContextFactory).CreateDbContext();
+        new PublicOnlyDbContextFactory(h.RootContextFactory, Blocwerk.Core.Access.PublicWallsSwitch.On).CreateDbContext();
 
     private static async Task<(Guid PrivateId, Guid PublicId)> SeedAsync(WallTestHarness h)
     {

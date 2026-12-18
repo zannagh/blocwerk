@@ -1,3 +1,6 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
 using System.Net;
 using Microsoft.AspNetCore.HttpOverrides;
 
@@ -12,6 +15,11 @@ namespace Blocwerk.Web;
 /// the reverse proxy. Listing the proxy makes the client IP (and with it the per-IP rate limit on the
 /// API-key login, and every log line) trustworthy even if the port is ever exposed directly. With entries, the
 /// whole chain is walked, so a client behind several listed proxies is still found.
+/// <para>
+/// An instance that runs public walls must not believe every sender: that check (no entry, or a network too wide) is
+/// <see cref="Blocwerk.Core.Configuration.PublicWallsSettings.Checked"/>, run when the settings are read at start-up
+/// (<c>ConfigureCoreServices</c>), before this is applied.
+/// </para>
 /// </remarks>
 public static class TrustedProxies
 {
@@ -46,24 +54,6 @@ public static class TrustedProxies
     /// <param name="entries">The configured entries.</param>
     /// <returns>Whether the list is empty.</returns>
     public static bool IsOpen(IReadOnlyList<string> entries) => entries.Count == 0;
-
-    /// <summary>
-    /// Refuses to start a public-facing instance that believes every sender's forwarded address, because every
-    /// per-address limit can then be dodged with a forged header. Not called by anything yet: the instance switch for
-    /// public walls calls it, so an instance without the switch starts as before.
-    /// </summary>
-    /// <param name="entries">The configured entries.</param>
-    /// <param name="publicFacing">Whether the instance serves anonymous readers.</param>
-    /// <param name="allowUntrusted">The explicit opt-out for an instance that is reachable only through its proxy.</param>
-    public static void EnsureSet(IReadOnlyList<string> entries, bool publicFacing, bool allowUntrusted)
-    {
-        if (publicFacing && IsOpen(entries) && !allowUntrusted)
-        {
-            throw new InvalidOperationException(
-                "Blocwerk:Server:TrustedProxies is empty, so any sender's X-Forwarded-For is believed and per-address limits can be dodged. "
-                + "List the reverse proxy's address or network, or set BLOCWERK__PUBLICWALLS__ALLOWUNTRUSTEDPROXY=true if the app is reachable only through it.");
-        }
-    }
 
     // A bad entry fails startup: silently dropping it would leave the proxy untrusted and every
     // client looking like it came from the proxy's address.

@@ -128,14 +128,19 @@ internal sealed class DataDocumentFixture : IDisposable
         Caller = Harness.Owner;
     }
 
-    public DataDocumentService Service(DataDocumentStore? store = null) => new(
+    /// <summary>The instance switch the fixture's public reads run under; on unless a test turns it off.</summary>
+    public Blocwerk.Core.Access.PublicWallsSwitch PublicWalls { get; set; } = Blocwerk.Core.Access.PublicWallsSwitch.On;
+
+    public DataDocumentService Service(DataDocumentStore? store = null) => Service(PublicWalls, store);
+
+    public DataDocumentService Service(Blocwerk.Core.Access.PublicWallsSwitch publicWalls, DataDocumentStore? store = null) => new(
         Harness.RootContextFactory,
         new DataDocumentBuilder(
-            Harness.RootContextFactory, Harness.WallImageStorage, new Blocwerk.Core.Data.PublicOnlyDbContextFactory(Harness.RootContextFactory)),
+            Harness.RootContextFactory, Harness.WallImageStorage, new Blocwerk.Core.Data.PublicOnlyDbContextFactory(Harness.RootContextFactory, publicWalls)),
         store ?? Store,
         Flights,
         Feed,
-        new Blocwerk.Core.Data.PublicOnlyDbContextFactory(Harness.RootContextFactory));
+        new Blocwerk.Core.Data.PublicOnlyDbContextFactory(Harness.RootContextFactory, publicWalls));
 
     public FeedSession Session() => new(
         new FeedCaller(
@@ -261,21 +266,28 @@ internal sealed class DataDocumentFixture : IDisposable
         return http;
     }
 
+    /// <summary>What the document routes resolve, for a host that maps them itself (the pipeline tests).</summary>
+    public void AddServices(IServiceCollection services)
+    {
+        services.AddSingleton(Harness.RootContextFactory);
+        services.AddSingleton(new Blocwerk.Core.Data.PublicOnlyDbContextFactory(Harness.RootContextFactory, PublicWalls));
+        services.AddSingleton(CurrentUser);
+        services.AddSingleton(Kiosk);
+        services.AddSingleton(KioskKeys);
+        services.AddSingleton(DeviceKeys);
+        services.AddSingleton(SyncLimiter);
+        services.AddSingleton(AnonymousLimiter);
+        services.AddSingleton(_ => Service(PublicWalls));
+        services.AddSingleton(_ => new View3DDocumentService(
+            Harness.DbContextFactory, CurrentUser, Substitute.For<IWall3DViewService>(), new View3DDocumentStore(), TimeProvider.System,
+            NullLogger<View3DDocumentService>.Instance, Kiosk, KioskKeys));
+    }
+
     private WebApplication BuildApp()
     {
         var builder = WebApplication.CreateBuilder();
         builder.Services.AddAuthorization();
-        builder.Services.AddSingleton(Harness.RootContextFactory);
-        builder.Services.AddSingleton(CurrentUser);
-        builder.Services.AddSingleton(Kiosk);
-        builder.Services.AddSingleton(KioskKeys);
-        builder.Services.AddSingleton(DeviceKeys);
-        builder.Services.AddSingleton(SyncLimiter);
-        builder.Services.AddSingleton(AnonymousLimiter);
-        builder.Services.AddSingleton(_ => Service());
-        builder.Services.AddSingleton(_ => new View3DDocumentService(
-            Harness.DbContextFactory, CurrentUser, Substitute.For<IWall3DViewService>(), new View3DDocumentStore(), TimeProvider.System,
-            NullLogger<View3DDocumentService>.Instance, Kiosk, KioskKeys));
+        AddServices(builder.Services);
         var built = builder.Build();
         built.MapWallDocuments();
         return built;

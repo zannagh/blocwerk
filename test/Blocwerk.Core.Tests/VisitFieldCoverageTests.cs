@@ -40,7 +40,13 @@ public sealed class VisitFieldCoverageTests
 
         // Every record of the namespace is either one a visit is sent (above) or one that stays on the server: a new
         // record fails here until it is put on one side.
-        string[] serverOnly = [nameof(VisitorPerson), nameof(PublicSetterCredits)];
+        // (PublicWallChecklist and PublicWallState are the owner's "public wall" setting, never part of a visit.)
+        // (PublicWallListItem and PublicWallListPage are the list of public walls: id, name and cover photo, no visit.)
+        string[] serverOnly =
+        [
+            nameof(VisitorPerson), nameof(PublicSetterCredits), nameof(PublicWallChecklist), nameof(PublicWallState),
+            nameof(PublicWallListItem), nameof(PublicWallListPage),
+        ];
         var records = typeof(VisitorIdentity).Assembly.GetTypes()
             .Where(t => t.Namespace == typeof(VisitorIdentity).Namespace && t.IsPublic && t.GetMethod("<Clone>$") is not null)
             .Select(t => t.Name);

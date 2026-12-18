@@ -182,7 +182,7 @@ public sealed class PublicAudienceDocumentTests
     }
 
     [Fact]
-    public async Task TheWallDocument_NamesNobodyAsMaintainer_ForThePublic_ButStillDoesForAShareLink()
+    public async Task AWallInUpdateMode_IsClosedToThePublic_AndAShareLinkStillReadsItsMaintainer()
     {
         using var f = await PublicFixtureAsync();
         await using (var db = f.Harness.CreateContext())
@@ -194,11 +194,11 @@ public sealed class PublicAudienceDocumentTests
         }
 
         f.Caller = null;
-        var publicWall = await f.DocumentAsync<WallDocument>(DataDocumentKinds.Wall);
         var shared = await f.DocumentAsync<WallDocument>(DataDocumentKinds.Wall, DataDocumentFixture.ShareToken);
 
-        Assert.True(publicWall.UnderMaintenance);
-        Assert.Null(publicWall.MaintenanceByUserId);
+        // While it is updated the wall reads as a private wall to a visitor, so no public document says who updates it.
+        Assert.Null((await f.AccessAsync()).Audience);
+        Assert.Null(await f.Service().IndexAsync(f.WallId, DocumentAudience.Public, default));
         Assert.Equal(f.Setter.Id, shared.MaintenanceByUserId);
     }
 
@@ -264,7 +264,7 @@ public sealed class PublicAudienceDocumentTests
     public async Task ThroughThePolicyAndTheGate_AStrangerAndAJunkTokenReadThePublicClass_AndNoTokenIsStoppedFirst()
     {
         using var f = await PublicFixtureAsync();
-        var policy = DeviceKeyPolicies.BuildWallSync(new AuthorizationPolicyBuilder());
+        var policy = DeviceKeyPolicies.BuildPublicRead(new AuthorizationPolicyBuilder());
         var nobody = new ClaimsPrincipal(new ClaimsIdentity());
 
         // The routes carry that policy: what is evaluated here is what guards them.
@@ -276,7 +276,7 @@ public sealed class PublicAudienceDocumentTests
             .Where(e => e.RoutePattern.RawText is DocumentEndpoints.IndexRoute or DocumentEndpoints.Route)
             .ToList();
         Assert.Equal(2, guarded.Select(e => e.RoutePattern.RawText).Distinct().Count());
-        Assert.All(guarded, e => Assert.Contains(e.Metadata.GetOrderedMetadata<IAuthorizeData>(), a => a.Policy == BlocwerkPolicies.WallSync));
+        Assert.All(guarded, e => Assert.Contains(e.Metadata.GetOrderedMetadata<IAuthorizeData>(), a => a.Policy == BlocwerkPolicies.PublicRead));
 
         // A signed-in stranger: the policy admits any signed-in person, the gate then gives the public class only.
         f.Caller = new User { Identifier = "stranger@test", DisplayName = "Stranger" };
@@ -296,7 +296,8 @@ public sealed class PublicAudienceDocumentTests
         Assert.Equal(new[] { DataDocumentKinds.Boulders, DataDocumentKinds.Holds, DataDocumentKinds.Wall }, kinds);
 
         // The same junk token on a private wall opens nothing, and nobody without a token is stopped by the policy
-        // before any gate runs: anonymous public reads need their own policy on these routes.
+        // before any gate runs while the instance switch is off (the policy evaluated here has no switch, which is off).
+        // With it on, PublicReadPolicyTests and PublicReadPipelineTests cover the caller with nothing.
         Assert.Equal(StatusCodes.Status404NotFound, (await f.IndexHttpAsync("junk", f.OtherWallId)).Response.StatusCode);
         Assert.False(await DeviceKeySyncPolicyTests.AllowsAsync(policy, nobody));
     }

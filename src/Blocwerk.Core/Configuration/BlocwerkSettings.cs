@@ -96,6 +96,12 @@ public class BlocwerkSettings
     public Guid? DemoWallId { get; private set; }
 
     /// <summary>
+    /// The instance switch for public walls (<c>Blocwerk:PublicWalls:Enabled</c>, env
+    /// <c>BLOCWERK__PUBLICWALLS__ENABLED</c>), off by default. See <see cref="PublicWallsSettings"/>.
+    /// </summary>
+    public PublicWallsSettings PublicWalls { get; private set; } = PublicWallsSettings.Off;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="BlocwerkSettings"/> class.
     /// </summary>
     [System.Text.Json.Serialization.JsonConstructor]
@@ -151,6 +157,8 @@ public class BlocwerkSettings
                 : 5001,
             TrustedProxies = ConfigurationLists.Read(section, "Server:TrustedProxies", "SERVER__TRUSTEDPROXIES"),
         };
+
+        PublicWalls = PublicWallsSettings.Read(section, Server.TrustedProxies);
 
         Postgres = new PostgresSettings
         {

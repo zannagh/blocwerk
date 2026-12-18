@@ -27,6 +27,19 @@ internal static partial class ApiDocsData
             "{\n  \"name\": \"The Attic\",\n  \"description\": \"\",\n  \"angle\": 40,\n  \"underMaintenance\": true\n}",
             WallSettingsAnswer,
             WallAdminNotes + " description \"\" clears it; angle 0 to 90; an unknown field is a 400."),
+        new("GET", "/api/v1/walls/{wallId}/public", "Whether the wall is public, and whether you may change that.",
+            [WallParam],
+            null,
+            "{\n  \"available\": true,\n  \"isPublic\": false\n}",
+            "Device key only; members of the wall. available is true for the wall's owner only (not other admins, never the demo wall). "
+            + "404 while the server has public walls switched off."),
+        new("PUT", "/api/v1/walls/{wallId}/public", "Make the wall public (anyone reads it without an account) or private again.",
+            [WallParam],
+            "{\n  \"isPublic\": true,\n  \"visitorsSeeTheWall\": true,\n  \"photosLookedOver\": true,\n  \"settersAgreed\": true\n}",
+            "{\n  \"available\": true,\n  \"isPublic\": true\n}",
+            "Device key only; the wall's owner only (403 for anybody else, admins included). Going public needs all three checklist "
+            + "fields true (400 otherwise); going private needs only isPublic false and takes effect at once. "
+            + "404 while the server has public walls switched off."),
         new("PUT", "/api/v1/walls/{wallId}/photo", "Upload the first photo of a wall that has no photo and no panels yet.",
             [WallParam, ClientRequestIdParam],
             "// the raw photo as the body: image/jpeg, image/png or image/heic",

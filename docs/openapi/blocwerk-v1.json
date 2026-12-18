@@ -5746,6 +5746,40 @@
         },
         "type": "object"
       },
+      "SetPublicWallRequest": {
+        "description": "The body of `PUT /api/v1/walls/{wallId}/public`.",
+        "properties": {
+          "isPublic": {
+            "description": "True to make the wall public, false to make it private again.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "photosLookedOver": {
+            "description": "Checklist, needed to go public: the owner looked over the wall's photos (no person, face or private room).",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "settersAgreed": {
+            "description": "Checklist, needed to go public: the setters know; a setter is named only if their own account allows it.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "visitorsSeeTheWall": {
+            "description": "Checklist, needed to go public: anyone can read the wall's name, photos, holds and published boulders without an account.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "SetRatingRequest": {
         "properties": {
           "boulderId": {
@@ -14378,6 +14412,78 @@
         ]
       }
     },
+    "/api/v1/walls/{wallId}/public": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Whether the caller may change the setting (the owner only) and whether the wall is public.",
+        "tags": [
+          "DevicePublicWall"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wallId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPublicWallRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPublicWallRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPublicWallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Makes the wall public (every checklist point must be true) or private again; the owner only.",
+        "tags": [
+          "DevicePublicWall"
+        ]
+      }
+    },
     "/api/v1/walls/{wallId}/reports": {
       "get": {
         "parameters": [
@@ -20427,6 +20533,9 @@
     },
     {
       "name": "DevicePanelRedetect"
+    },
+    {
+      "name": "DevicePublicWall"
     },
     {
       "name": "DeviceReports"

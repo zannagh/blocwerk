@@ -331,6 +331,7 @@ else
                 @if (!_isAnonymous && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
                 {
                     <DemoAdminCard WallId="WallId" />
+                    <PublicWallCard WallId="WallId" />
                 }
 
                 @* Deleting the wall is a card of its own at the very bottom, collapsed, far from every update control. Only the
