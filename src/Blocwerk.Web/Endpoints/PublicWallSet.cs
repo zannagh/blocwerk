@@ -13,10 +13,13 @@ namespace Blocwerk.Web.Endpoints;
 /// it costs nothing and is not public. A wall made private, or put in update mode, leaves it within that interval.
 /// </summary>
 /// <param name="refresh">How old the set may be before the next caller refreshes it.</param>
-internal sealed class PublicWallSet(TimeSpan refresh)
+public sealed class PublicWallSet(TimeSpan refresh)
 {
     /// <summary>The default refresh interval.</summary>
     public static readonly TimeSpan DefaultRefresh = TimeSpan.FromSeconds(5);
+
+    /// <summary>The longest one refresh may take.</summary>
+    public static readonly TimeSpan RefreshTimeout = TimeSpan.FromSeconds(5);
 
     private readonly SemaphoreSlim refreshing = new(1, 1);
     private IReadOnlySet<Guid> ids = new HashSet<Guid>();
@@ -28,20 +31,27 @@ internal sealed class PublicWallSet(TimeSpan refresh)
     /// <summary>True when <paramref name="wallId"/> is public now, as of the last refresh.</summary>
     /// <param name="publicReads">Makes the public-only context the set is read on.</param>
     /// <param name="wallId">The wall.</param>
-    /// <param name="ct">Cancellation.</param>
     /// <returns>Whether the wall is in the set.</returns>
-    public async Task<bool> ContainsAsync(PublicOnlyDbContextFactory publicReads, Guid wallId, CancellationToken ct)
+    public async Task<bool> ContainsAsync(PublicOnlyDbContextFactory publicReads, Guid wallId)
     {
-        if (IsStale() && await refreshing.WaitAsync(0, ct))
+        // The refresh is shared, so it runs on a token of its own: a caller that gives up (an aborted request) does not
+        // cancel it and leave the set stale for everybody. A refresh that takes too long keeps the set as it was, and the
+        // next caller tries again.
+        if (IsStale() && await refreshing.WaitAsync(0, CancellationToken.None))
         {
             try
             {
                 if (IsStale())
                 {
+                    using var timeout = new CancellationTokenSource(RefreshTimeout);
                     await using var db = publicReads.CreateDbContext();
-                    ids = (await db.Walls.OnlyPublic().AsNoTracking().Select(w => w.Id).ToListAsync(ct)).ToHashSet();
+                    ids = (await db.Walls.OnlyPublic().AsNoTracking().Select(w => w.Id).ToListAsync(timeout.Token)).ToHashSet();
                     refreshedAt = Environment.TickCount64;
                 }
+            }
+            catch (OperationCanceledException)
+            {
+                // Kept as it was; the next caller refreshes.
             }
             finally
             {

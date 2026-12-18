@@ -16,6 +16,7 @@ public static partial class AnonymousReadRoutes
     private static readonly PathString WallApi = new("/api/walls");
     private static readonly PathString BetaVideoApi = new("/api/beta-videos");
     private static readonly PathString UserApi = new("/api/users");
+    private static readonly PathString PublicPages = new("/public/walls");
 
     /// <summary>True for a GET or HEAD route that only reads for a signed-out caller.</summary>
     /// <param name="method">The request method.</param>
@@ -26,7 +27,8 @@ public static partial class AnonymousReadRoutes
         && (path.StartsWithSegments(WallApi)
             || path.StartsWithSegments(BetaVideoApi)
             || (path.StartsWithSegments(UserApi) && AvatarPath().IsMatch(path.Value ?? string.Empty))
-            || IsSharePage(path));
+            || IsSharePage(path)
+            || path.StartsWithSegments(PublicPages));
 
     /// <summary>True for the share pages: a wall or a boulder opened with a share token (rendered, and possibly a circuit).</summary>
     /// <param name="path">The page path, with a leading slash.</param>

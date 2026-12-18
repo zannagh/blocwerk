@@ -1,0 +1,29 @@
+@using Blocwerk.Core.Public
+@* A person as one visit names them: their name or this visit's pseudonym with a "hidden" pill, and their picture by
+   this visit's handle (the original for someone who shares their info, a blurred image otherwise). Never a user id. *@
+
+<span class="public-person">
+    @if (Person.AvatarHandle is { } handle)
+    {
+        <img class="public-person-avatar" alt="" src="@($"/api/walls/{WallId}/visits/{Uri.EscapeDataString(Visit)}/avatars/{handle}")" />
+    }
+    <span class="public-person-name">@Person.Name</span>
+    @if (Person.Hidden)
+    {
+        <span class="public-person-hidden">hidden</span>
+    }
+</span>
+
+@code {
+    /// <summary>The person as this visit names them.</summary>
+    [Parameter, EditorRequired]
+    public VisitorIdentity Person { get; set; } = default!;
+
+    /// <summary>The public wall.</summary>
+    [Parameter]
+    public Guid WallId { get; set; }
+
+    /// <summary>The visit's token, for the avatar route.</summary>
+    [Parameter]
+    public string Visit { get; set; } = string.Empty;
+}

@@ -1,0 +1,71 @@
+@page "/public/walls/{WallId:guid}/boulders/{BoulderId:guid}"
+@layout PublicLayout
+@attribute [AllowAnonymous]
+@using Blocwerk.Contracts.Documents
+@using Blocwerk.Core.Public
+
+@* A boulder of a public wall for a visitor: static server rendering, no circuit and no handler. Each load is a new
+   visit (its own pseudonyms and avatar handles, PW7). People are shown as the server built them: a hidden person's
+   comment is a skeleton block with no text, their avatar a blurred image, their clips left out. *@
+
+<PageTitle>@(view?.Boulder.Name ?? "Boulder") - Blocwerk</PageTitle>
+
+<div class="public-boulder-page">
+    @if (view is null)
+    {
+        <h1>This boulder isn't public</h1>
+        <p>Ask a member of the wall for a link, or sign in if you are one.</p>
+    }
+    else
+    {
+        <a class="public-back" href="@($"/public/walls/{WallId}")">@view.Wall.Name</a>
+        <h1>@view.Boulder.Name <span class="public-boulder-grade">@view.Boulder.Grade</span></h1>
+        <p class="public-boulder-setter">Set by @view.Boulder.SetBy</p>
+
+        @foreach (var panel in Panels())
+        {
+            <div class="public-panel">
+                <img class="boulder-photo" src="@AssetUrls.Hashed(WallId, panel.Sha)" alt="@view.Wall.Name" />
+                <PanelHoldOverlay Holds="HoldsOn(panel.Id)" HighlightedHoldIds="boulderHolds" FootHoldIds="feet" HoldColor="ColorOf" />
+            </div>
+        }
+
+        <PublicRequestAccessNote WallId="WallId" />
+
+        <h2>Beta videos</h2>
+        @if (view.Videos.Count == 0)
+        {
+            <p>No beta videos to show.</p>
+        }
+
+        @foreach (var video in view.Videos)
+        {
+            <figure class="public-video">
+                <video controls preload="none" src="@($"/api/beta-videos/{video.Id}")"
+                       poster="@(video.HasThumbnail ? AssetUrls.VideoThumbnail(WallId, video.Id, null) : null)"></video>
+                <figcaption><PublicPerson Person="video.Author" WallId="WallId" Visit="@view.Visit" /></figcaption>
+            </figure>
+        }
+
+        <h2>Comments</h2>
+        @if (view.Comments.Count == 0)
+        {
+            <p>No comments yet.</p>
+        }
+
+        @foreach (var comment in view.Comments)
+        {
+            <div class="public-comment">
+                <PublicPerson Person="comment.Author" WallId="WallId" Visit="@view.Visit" />
+                @if (comment.Skeleton is { } size)
+                {
+                    <div class="public-comment-skeleton public-comment-skeleton-@size" aria-label="A comment from somebody who keeps their posts private"></div>
+                }
+                else
+                {
+                    <p class="public-comment-text">@comment.Text</p>
+                }
+            </div>
+        }
+    }
+</div>

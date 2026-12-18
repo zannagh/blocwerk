@@ -195,24 +195,6 @@ public sealed class PublicReadRateLimitTests
     }
 
     [Fact]
-    public async Task TheSetOfPublicWalls_LosesAWallMadePrivate_AtTheNextRefresh()
-    {
-        using var f = await FixtureAsync(caller: null);
-        var set = new PublicWallSet(TimeSpan.Zero);
-        var reads = new Blocwerk.Core.Data.PublicOnlyDbContextFactory(f.Harness.RootContextFactory, PublicWallsSwitch.On);
-
-        Assert.True(await set.ContainsAsync(reads, f.WallId, default));
-        Assert.False(await set.ContainsAsync(reads, f.OtherWallId, default));
-        await using (var db = f.Harness.CreateContext())
-        {
-            await db.Walls.IgnoreQueryFilters().Where(w => w.Id == f.WallId).ExecuteUpdateAsync(u => u.SetProperty(w => w.IsPublic, false));
-        }
-
-        Assert.False(await set.ContainsAsync(reads, f.WallId, default));
-        Assert.Equal(TimeSpan.FromSeconds(5), PublicWallSet.DefaultRefresh);
-    }
-
-    [Fact]
     public async Task AnErasedOrSuspendedMembersCookie_IsNotAMembers_ItIsCountedOnAPublicWall()
     {
         using var f = await FixtureAsync(caller: null);

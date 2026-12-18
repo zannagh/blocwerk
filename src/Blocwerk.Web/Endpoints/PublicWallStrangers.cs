@@ -90,7 +90,7 @@ internal sealed class PublicWallStrangers(TimeSpan? publicRefresh = null, int lo
         // A wall that is not public now is decided from the shared set, which costs no per-address lookup: a made-up
         // wall id buys nothing. Only the membership question takes from the address's lookup budget, and with the
         // address bucket empty nothing is looked up at all.
-        if (!await publicWalls.ContainsAsync(publicReads, wallId, http.RequestAborted))
+        if (!await publicWalls.ContainsAsync(publicReads, wallId))
         {
             return false;
         }

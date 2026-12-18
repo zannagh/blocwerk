@@ -46,6 +46,9 @@ public sealed class VisitFieldCoverageTests
         [
             nameof(VisitorPerson), nameof(PublicSetterCredits), nameof(PublicWallChecklist), nameof(PublicWallState),
             nameof(PublicWallListItem), nameof(PublicWallListPage),
+
+            // The static pages' views: rendered as HTML on the server from the records above, never sent as data.
+            nameof(PublicWallView), nameof(PublicBoulderView),
         ];
         var records = typeof(VisitorIdentity).Assembly.GetTypes()
             .Where(t => t.Namespace == typeof(VisitorIdentity).Namespace && t.IsPublic && t.GetMethod("<Clone>$") is not null)

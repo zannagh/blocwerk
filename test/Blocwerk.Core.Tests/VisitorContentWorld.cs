@@ -31,6 +31,9 @@ internal sealed class VisitorContentWorld : IDisposable
 
     public WallTestHarness Harness { get; }
 
+    /// <summary>Gets the server's visit keys, as the app registers them.</summary>
+    public IVisitKeys Visits => visits;
+
     /// <summary>A visit token the server would hand out for the wall.</summary>
     public string NewVisit() => visits.Issue(Harness.WallId);
 
