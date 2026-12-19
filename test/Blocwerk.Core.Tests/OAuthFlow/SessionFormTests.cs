@@ -118,6 +118,36 @@ public sealed class SessionFormTests : IAsyncLifetime
         Assert.Equal("github", browser.Cookie("bw_login_method"));
     }
 
+    [Theory]
+    [InlineData("github", true)]
+    [InlineData("github", false)]
+    [InlineData("google", true)]
+    [InlineData("google", false)]
+    [InlineData("microsoft", true)]
+    [InlineData("microsoft", false)]
+    public async Task ProviderCookieFollowsTheFormChoice(string provider, bool keep)
+    {
+        await RememberGitHubAsync();
+        var fields = new Dictionary<string, string>
+        {
+            ["provider"] = provider,
+            ["__RequestVerificationToken"] = await browser.AntiforgeryTokenAsync(),
+        };
+        if (keep)
+        {
+            fields["keepSignedIn"] = "true";
+        }
+
+        var start = await browser.PostFormAsync("/account/external", fields);
+        var state = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(start.Headers.Location!.Query)["state"].ToString();
+        var code = host.Providers.Issue(provider, "1234");
+        await browser.ReturnFromProviderAsync(state, code);
+        var done = await browser.CompleteAsync(state, code);
+        var cookie = Assert.Single(done.Headers.GetValues("Set-Cookie"), c => c.StartsWith(".AspNetCore.Cookies=", StringComparison.Ordinal));
+        Assert.Equal(keep, cookie.Contains("expires=", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(keep ? provider : null, browser.Cookie("bw_login_method"));
+    }
+
     private async Task RememberGitHubAsync()
     {
         await browser.PostFormAsync("/account/external", new Dictionary<string, string>

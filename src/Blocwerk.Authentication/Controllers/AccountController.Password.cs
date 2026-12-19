@@ -63,6 +63,11 @@ public partial class AccountController
         // Callback.
         await UserCookieSignIn.SignInAsync(HttpContext, user, isPersistent);
 
+        if (!isPersistent)
+        {
+            Response.Cookies.Delete(RememberedMethodCookie);
+        }
+
         var target = string.IsNullOrEmpty(returnUrl) ? "/walls" : returnUrl;
         return LocalRedirect(AppleConfirmationDue(user.Id) ? AppleConfirmPage(target) : target);
     }

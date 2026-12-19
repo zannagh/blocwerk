@@ -22,7 +22,7 @@ public partial class AccountController
     /// (Apple's form POST for Apple) and sealed into this browser's <see cref="OAuthRoundTripCookie"/>, with a fresh
     /// raw nonce for Apple, whose identity token must answer it. Returns the state.
     /// </summary>
-    private string BeginRoundTrip(string provider)
+    private string BeginRoundTrip(string provider, bool persistent = false)
     {
         var state = Guid.NewGuid().ToString();
         _redirectUriProvider.AddRedirectUri(state, new RedirectSettings
@@ -31,7 +31,7 @@ public partial class AccountController
             Provider = provider,
         });
         var nonce = provider == Apple.AppleWebSettings.Provider ? Apple.AppleWebSignIn.NewRawNonce() : string.Empty;
-        _roundTripCookie.Write(Response, state, provider, nonce);
+        _roundTripCookie.Write(Response, state, provider, nonce, persistent);
         HttpContext.Items[AppleNonceItem] = nonce;
         return state;
     }

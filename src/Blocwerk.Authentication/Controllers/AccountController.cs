@@ -170,7 +170,7 @@ public partial class AccountController : Controller
             return await HandleLinkCallbackAsync(code, state, linkUserId, linkProvider, roundTrip.Provider);
         }
 
-        return await SignInWithProviderCodeAsync(code, state, roundTrip.Provider);
+        return await SignInWithProviderCodeAsync(code, state, roundTrip.Provider, roundTrip.Persistent);
     }
 
     // Builds the provider authorize URL (client_id + state + our /oauth-callback redirect, plus the

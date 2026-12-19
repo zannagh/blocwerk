@@ -23,7 +23,8 @@ public partial class AccountController
     public IActionResult ExternalLoginPost(
         [FromForm] string provider,
         [FromForm] string? returnUrl = null,
-        [FromForm] string? remember = null)
+        [FromForm] string? remember = null,
+        [FromForm] bool keepSignedIn = false)
     {
         if (GetProviderAuthConfig(provider) is null)
         {
@@ -33,20 +34,18 @@ public partial class AccountController
         // This is the only point that reliably knows both the provider and the choice: the OAuth state is consumed
         // upstream by /oauth-callback, so it is already gone by the time /account/callback runs. An unchecked box
         // submits nothing, which is an explicit "no".
-        if (remember is "1" or "true")
+        // Also accept the old field from a sign-in page opened before deployment.
+        var persistent = keepSignedIn || remember is "1" or "true";
+        if (persistent)
         {
             Response.Cookies.Append(RememberedMethodCookie, provider, RememberedMethodCookieOptions());
         }
         else
         {
             Response.Cookies.Delete(RememberedMethodCookie);
-
-            // Carry the explicit opt-out across the OAuth round-trip so Callback won't auto-remember this provider on
-            // the very login the user just opted out of.
-            SetMethodOptOutMarker();
         }
 
-        return StartExternalLogin(provider, returnUrl);
+        return StartExternalLogin(provider, returnUrl, persistent);
     }
 
     /// <summary>
@@ -63,18 +62,17 @@ public partial class AccountController
             return Redirect("/oauth-select");
         }
 
-        SetMethodOptOutMarker();
         return StartExternalLogin(provider, returnUrl);
     }
 
-    private IActionResult StartExternalLogin(string provider, string? returnUrl)
+    private IActionResult StartExternalLogin(string provider, string? returnUrl, bool persistent = false)
     {
         if (!string.IsNullOrEmpty(returnUrl))
         {
             TempData["ReturnUrl"] = returnUrl;
         }
 
-        var state = BeginRoundTrip(provider);
+        var state = BeginRoundTrip(provider, persistent);
         return RedirectToProviderOr(provider, state, "/oauth-select");
     }
 }

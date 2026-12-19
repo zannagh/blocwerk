@@ -5,10 +5,12 @@ using Blocwerk.Authentication.Controllers;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.DevicePasswordSignIn;
@@ -20,6 +22,45 @@ namespace Blocwerk.Core.Tests.DevicePasswordSignIn;
 public sealed class WebPasswordLockoutTests
 {
     private const string Password = "correct-horse-1";
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task PasswordChoiceSurvivesTheSecondFactor(bool secondFactor, bool keep)
+    {
+        using var h = new WallTestHarness();
+        var protection = new EphemeralDataProtectionProvider();
+        var totp = new TotpService(protection);
+        var secret = totp.GenerateSecret();
+        var user = await AddUserAsync(h, failures: 0);
+        await using var db = h.CreateContext();
+        user.TotpEnabled = secondFactor;
+        user.TotpSecretProtected = totp.Protect(secret);
+        db.Update(user);
+        await db.SaveChangesAsync();
+
+        var auth = Substitute.For<IAuthenticationService>();
+        await using var services = new ServiceCollection().AddSingleton(auth).BuildServiceProvider();
+        var controller = Controller(h, protection);
+        controller.HttpContext.RequestServices = services;
+        controller.Request.Headers.Cookie = "bw_login_method=github";
+        await controller.PasswordLogin("anna", Password, keep);
+        if (secondFactor)
+        {
+            var pending = controller.Response.Headers.SetCookie.Single(c => c!.StartsWith("bw_totp_pending=", StringComparison.Ordinal));
+            controller = Controller(h, protection);
+            controller.HttpContext.RequestServices = services;
+            controller.Request.Headers.Cookie = pending!.Split(';')[0] + "; bw_login_method=github";
+            await controller.TotpVerify(DevicePasswordSignInTestHost.CodeFor(secret));
+        }
+
+        await auth.Received().SignInAsync(
+            Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<System.Security.Claims.ClaimsPrincipal>(),
+            Arg.Is<AuthenticationProperties>(p => p.IsPersistent == keep && p.ExpiresUtc.HasValue == keep));
+        Assert.Equal(!keep, controller.Response.Headers.SetCookie.Any(c => c!.StartsWith("bw_login_method=", StringComparison.Ordinal)));
+    }
 
     [Fact]
     public async Task TwoFactorOn_TheRightPasswordKeepsTheFailureCount()
@@ -63,12 +104,12 @@ public sealed class WebPasswordLockoutTests
         return user;
     }
 
-    private static AccountController Controller(WallTestHarness h)
+    private static AccountController Controller(WallTestHarness h, EphemeralDataProtectionProvider? protection = null)
     {
         var passwords = new PasswordService();
         var url = Substitute.For<IUrlHelper>();
         url.IsLocalUrl(Arg.Any<string>()).Returns(true);
-        var protection = new EphemeralDataProtectionProvider();
+        protection ??= new EphemeralDataProtectionProvider();
         return new AccountController(
             null!, null!, null!, null!, h.DbContextFactory, null!, new PasswordLoginService(h.DbContextFactory, passwords), passwords,
             new LoginLockoutService(h.DbContextFactory), new TotpService(protection), null!, null!, protection, null!)

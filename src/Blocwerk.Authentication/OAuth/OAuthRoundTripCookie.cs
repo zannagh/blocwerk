@@ -45,14 +45,14 @@ public sealed class OAuthRoundTripCookie(IDataProtectionProvider dataProtection,
     private TimeProvider Clock => clock ?? TimeProvider.System;
 
     /// <summary>Writes the cookie for a round trip to <paramref name="provider"/> under <paramref name="state"/>.</summary>
-    public void Write(HttpResponse response, string state, string provider, string nonce = "")
+    public void Write(HttpResponse response, string state, string provider, string nonce = "", bool persistent = false)
     {
         var expires = Clock.GetUtcNow().Add(Ttl).ToUnixTimeSeconds();
         var secure = response.HttpContext.Request.IsHttps;
         DropOldest(response, secure);
         response.Cookies.Append(
             NameFor(state, secure),
-            protector.Protect($"{state}|{provider}|{nonce}|{expires}"),
+            protector.Protect($"{state}|{provider}|{nonce}|{expires}|{(persistent ? 1 : 0)}"),
             Options(Ttl, secure));
     }
 
@@ -110,7 +110,7 @@ public sealed class OAuthRoundTripCookie(IDataProtectionProvider dataProtection,
         try
         {
             var parts = protector.Unprotect(raw).Split('|');
-            return parts.Length == 4 && long.TryParse(parts[3], out var expires) ? expires : 0;
+            return parts.Length is 4 or 5 && long.TryParse(parts[3], out var expires) ? expires : 0;
         }
         catch (CryptographicException)
         {
@@ -142,7 +142,7 @@ public sealed class OAuthRoundTripCookie(IDataProtectionProvider dataProtection,
         try
         {
             var parts = protector.Unprotect(raw).Split('|');
-            if (parts.Length != 4
+            if (parts.Length is not (4 or 5)
                 || !long.TryParse(parts[3], out var expires)
                 || DateTimeOffset.FromUnixTimeSeconds(expires) < Clock.GetUtcNow()
                 || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(parts[0]), Encoding.UTF8.GetBytes(state)))
@@ -150,7 +150,7 @@ public sealed class OAuthRoundTripCookie(IDataProtectionProvider dataProtection,
                 return null;
             }
 
-            return new OAuthRoundTrip(parts[1], parts[2]);
+            return new OAuthRoundTrip(parts[1], parts[2], parts.Length == 5 && parts[4] == "1");
         }
         catch (CryptographicException)
         {

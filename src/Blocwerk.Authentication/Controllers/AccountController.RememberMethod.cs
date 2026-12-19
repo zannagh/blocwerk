@@ -12,10 +12,6 @@ public partial class AccountController
     // auto-remember threshold we set RememberedMethodCookie for the user automatically.
     private const string MethodCountsCookie = "bw_method_counts";
 
-    // Transient marker set by ExternalLogin when the user explicitly UNticked "remember my method" for
-    // this login. Callback honours it (no auto-remember this time) and clears it, but keeps counting.
-    private const string MethodOptOutCookie = "bw_method_optout";
-
     // Reaching this many sign-ins with one provider auto-enables remember-my-method for it.
     private const int AutoRememberThreshold = 3;
 
@@ -34,7 +30,7 @@ public partial class AccountController
     /// provider crosses <see cref="AutoRememberThreshold"/>, auto-enables remember-my-method for it —
     /// unless the user explicitly opted out on THIS login (the count still advances either way).
     /// </summary>
-    private void TrackProviderUsageAndMaybeRemember(string provider)
+    private void TrackProviderUsageAndMaybeRemember(string provider, bool persistent)
     {
         if (string.IsNullOrEmpty(provider))
         {
@@ -45,33 +41,10 @@ public partial class AccountController
         var used = MethodUsageCounts.Increment(counts, provider);
         Response.Cookies.Append(MethodCountsCookie, MethodUsageCounts.Serialize(counts), MethodCountsCookieOptions());
 
-        // An explicit opt-out wins for the current login, but the count above still grows so the
-        // threshold accumulates over time.
-        var explicitlyOptedOut = Request.Cookies.ContainsKey(MethodOptOutCookie);
-        if (explicitlyOptedOut)
-        {
-            Response.Cookies.Delete(MethodOptOutCookie);
-        }
-
-        if (used >= AutoRememberThreshold && !explicitlyOptedOut)
+        if (persistent && used >= AutoRememberThreshold)
         {
             Response.Cookies.Append(RememberedMethodCookie, provider, RememberedMethodCookieOptions());
         }
-    }
-
-    // Marks the explicit "don't remember my method" choice so it survives the OAuth round-trip to
-    // Callback. Short-lived: Callback clears it, and it self-expires if the round-trip never completes.
-    private void SetMethodOptOutMarker()
-    {
-        Response.Cookies.Append(MethodOptOutCookie, "1", new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = Request.IsHttps,
-            SameSite = SameSiteMode.Lax,
-            IsEssential = true,
-            MaxAge = TimeSpan.FromMinutes(10),
-            Path = "/",
-        });
     }
 
     private CookieOptions MethodCountsCookieOptions() => new()
