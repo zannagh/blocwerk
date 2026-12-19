@@ -23,6 +23,11 @@ public partial class Wall3DStage
 
     private async Task<bool> PassDataNoticeAsync(Wall3DView view)
     {
+        if (PublicSchematic)
+        {
+            return true;
+        }
+
         var go = await noticeGate.PassAsync(() => AskGateAsync(view), () => InvokeAsync(StateHasChanged));
         if (!go && !disposed)
         {

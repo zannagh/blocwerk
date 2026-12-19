@@ -82,6 +82,30 @@ public partial class Wall3D
 
         _loaded = Key;
         _result = null;
+        feed?.Dispose();
+        feed = null;
+        if (await DecideGuestAsync(WallId, ShareToken))
+        {
+            canReviewLinks = false;
+            correction = null;
+            if (RendererInfo.IsInteractive)
+            {
+                var key = Key;
+                var page = await PublicReader.ReadAsync(WallId, BoulderId);
+                if (key == Key)
+                {
+                    GuestPage = page;
+                    _result = page?.Model;
+                    if (page is null)
+                    {
+                        EndPublicView();
+                    }
+                }
+            }
+
+            return;
+        }
+
         OpenFeed();
         await ReloadAsync();
     }

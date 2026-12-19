@@ -1,6 +1,7 @@
 @page "/walls/{WallId:guid}/boulders/{BoulderId:guid}"
 @page "/walls/{WallId:guid}/boulders/{BoulderId:guid}/shared/{ShareToken}"
 @rendermode InteractiveServer
+@inherits GuestWallComponent
 @inject IBoulderService BoulderService
 @inject IBoulderFeedbackService FeedbackService
 @inject IBoulderProjectService ProjectService
@@ -20,9 +21,23 @@
 @using Blocwerk.Web.State
 @implements IAsyncDisposable
 
+@if (PublicAccessLost)
+{
+    <p role="status">This wall isn't public any more</p>
+    return;
+}
+@if (IsPublicGuest)
+{
+    <PublicGuestWatch @key="WallId" WallId="WallId" BoulderId="BoulderId" Revoked="EndPublicView" />
+}
+
 <PageTitle>@(_boulder?.Name ?? "Boulder") - Blocwerk</PageTitle>
 
-@if (_boulder == null)
+@if (GuestPage is not null && _boulder is null)
+{
+    <p>This boulder isn't public.</p>
+}
+else if (_boulder == null)
 {
     <p class="loading">Loading...</p>
 }
@@ -33,6 +48,7 @@ else if (WallUpdateModeNotice.HidesFrom(_boulder.Wall, _currentUserId))
 }
 else
 {
+    <CascadingValue Value="GuestPage">
     <div class="boulder-detail">
         @* The two-column row on the desktop tier. It exists so the sticky photo column has a
            containing block that ends where the rail ends: a sticky box sticks within its parent,
@@ -175,7 +191,7 @@ else
             </div>
         }
 
-        @if (!_boulder.IsHistoric && !_boulder.IsArchived)
+        @if (!IsPublicGuest && !_boulder.IsHistoric && !_boulder.IsArchived)
         {
             <BoulderMovesNotice WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" NeedsReview="_boulder.NeedsReview"
                                 CanManage="CanManageBoulder && !_isAnonymous" HasThen="CanViewHistoric" OnArchive="ArchiveBoulder"
@@ -503,17 +519,30 @@ else
            so there this is simply the rest of the stack, in this order. *@
         <div class="boulder-wide-col">
         <div class="boulder-wide-group">
+        @if (IsPublicGuest)
+        {
+            @* Public boulder placeholders and visit content belong here. *@
+        }
+        else
+        {
         <BoulderComments @ref="_commentList" BoulderId="BoulderId" WallId="WallId" ShareToken="@ShareToken"
                          CurrentUserId="_currentUserId" IsAnonymous="_isAnonymous" ReadOnly="_isGuest" CanModerate="CanModerate" />
+        }
         </div>
 
         <div class="boulder-wide-group">
+        @if (!IsPublicGuest)
+        {
         <BoulderBetaVideos @ref="_betaVideos" BoulderId="BoulderId" WallId="WallId" CurrentUserId="_currentUserId"
                            IsAnonymous="_isAnonymous" ShareToken="@ShareToken" ReadOnly="_isGuest"
                            CanModerate="CanModerate" Uploaded="OnBetaVideoUploaded" />
+        }
 
         <BoulderVariantsCard WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" />
+        @if (!IsPublicGuest)
+        {
         <BoulderVariantActions Boulder="_boulder" CanEdit="CanManageBoulder" IsAnonymous="ReadOnlyViewer" />
+        }
 
         <BoulderStylesPanel Boulder="_boulder" CanEdit="CanManageBoulder" />
         <BoulderHoldTypePanel Boulder="_boulder" CanEdit="CanManageBoulder" />
@@ -521,11 +550,15 @@ else
         </div>
 
         <div class="boulder-wide-group">
+        @if (!IsPublicGuest)
+        {
         <BoulderActivityFeed @ref="_activityFeed" BoulderId="BoulderId" WallId="WallId" ShareToken="@ShareToken"
                              CurrentUserId="_currentUserId" ReadOnly="@(ReadOnlyViewer || !_canWriteAttempts)" OnDeleteAttempt="DeleteAttempt" />
+        }
         </div>
         </div>
     </div>
+    </CascadingValue>
 }
 
 @if (!string.IsNullOrEmpty(_toast))
@@ -823,6 +856,8 @@ else
     [JSInvokable]
     public async Task OnOfflineQueueFlushed()
     {
+        if (IsPublicGuest) return;
+
         // Each read-back is independent: the four queued actions land in four different places, and
         // one of them failing says nothing about the other three. Running them under a single
         // try/catch meant a failed favourite read skipped the comment and activity reloads
@@ -1037,7 +1072,7 @@ else
     {
         try
         {
-            return await WallPanelService.GetPanelHoldsAsync(WallId, panelId, includeStaged: false);
+            return GuestPage?.OnPanel(panelId) ?? await WallPanelService.GetPanelHoldsAsync(WallId, panelId, includeStaged: false);
         }
         catch (Exception)
         {
@@ -1115,7 +1150,7 @@ else
     /// Ghost system row) and for one whose creator has since deleted their account — never the raw
     /// name of a system row. Also null-safe, which the direct <c>CreatedBy.Name</c> deref was not.
     /// </summary>
-    private string CreatorDisplay => BoulderSetterNames.Describe(null, _boulder?.CreatedBy);
+    private string CreatorDisplay => GuestPage?.Credits[BoulderId] ?? BoulderSetterNames.Describe(null, _boulder?.CreatedBy);
 
     private string PhotoUrl => _showHistoric && _historicGeneration is { } g
         ? AssetUrls.WallPhoto(WallId, _historicPhotoSha, ShareToken, g)
@@ -1229,6 +1264,14 @@ else
         _isProject = false;
         _rating = new(null, 0, null);
         _publishError = null;
+        _statsFeed?.Dispose();
+        _statsFeed = null;
+        if (await DecideGuestAsync(WallId, ShareToken))
+        {
+            if (RendererInfo.IsInteractive) await LoadPublicBoulderAsync();
+            return;
+        }
+
         OpenStatsFeed();
         _restoreChecked = true;
         StateHasChanged();
@@ -1434,7 +1477,7 @@ else
 
     private async Task LoadWallHolds()
     {
-        _wallHolds = await FetchWallHoldsAsync();
+        _wallHolds = GuestPage?.Wall.Holds.ToList() ?? await FetchWallHoldsAsync();
         _colorRuleHolds = _boulder is { FootColorOnly: { Length: > 0 } color } && _wallHolds != null
             ? _wallHolds.Where(h => h.Color == color && !_boulderHoldIds.Contains(h.Id)).ToList()
             : [];
@@ -1483,7 +1526,7 @@ else
             // generation — the photos its holds were placed on — not today's re-photographed ones.
             // Its holds carry the superseded panel rows' ids, so those rows are also what makes
             // RenderPanelId resolve them instead of dropping them onto the centre panel.
-            var panels = _showHistoric && _historicGeneration is { } gen
+            var panels = GuestPage is not null ? GuestPage.Panels : _showHistoric && _historicGeneration is { } gen
                 ? await WallPanelService.GetPanelsAsync(WallId, gen)
                 : await WallPanelService.GetPanelsAsync(WallId);
             _livePanels = panels.Where(p => p.IsLive).ToList();
@@ -1561,7 +1604,7 @@ else
             _startPanelRow = start.Row;
         }
 
-        _compare = await LoadCompareAsync();
+        _compare = IsPublicGuest ? null : await LoadCompareAsync();
     }
 
     /// <summary>
@@ -1599,7 +1642,7 @@ else
         List<HoldLinkPair> links;
         try
         {
-            links = [.. await WallPanelService.GetHoldLinksAsync(WallId)];
+            links = GuestPage?.Links ?? [.. await WallPanelService.GetHoldLinksAsync(WallId)];
         }
         catch (Exception)
         {
@@ -1662,7 +1705,7 @@ else
             IReadOnlyList<PanelHold> panelHolds;
             try
             {
-                panelHolds = await WallPanelService.GetPanelHoldsAsync(WallId, panel.Id, false);
+                panelHolds = GuestPage?.OnPanel(panel.Id) ?? await WallPanelService.GetPanelHoldsAsync(WallId, panel.Id, false);
             }
             catch (Exception)
             {

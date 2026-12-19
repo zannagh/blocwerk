@@ -28,12 +28,20 @@ public partial class Wall3DStage
     [Parameter]
     public string? ShareToken { get; set; }
 
+    [Parameter]
+    public bool PublicSchematic { get; set; }
+
     [Inject]
     private View3DDocumentStore Documents { get; set; } = null!;
 
     private async Task<IJSObjectReference> InvokeMountAsync(IJSObjectReference wall3d, Wall3DView view, JsonElement? restore)
     {
         var options = MountOptions(restore);
+        if (PublicSchematic)
+        {
+            return await wall3d.InvokeAsync<IJSObjectReference>("mount", stage, view, options);
+        }
+
         try
         {
             return await wall3d.InvokeAsync<IJSObjectReference>("mount", stage, DocumentPayload(view), options);
