@@ -14,6 +14,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="Timestamp">When it happened.</param>
 /// <param name="SubjectUserId">The person a member row is about (joined, role changed, removed, left), or null.</param>
 /// <param name="SubjectUserName">Their name as the web shows it, or null.</param>
+/// <param name="AttemptId">The reader’s own linked attempt on the boulder feed, otherwise null.</param>
 public sealed record DeviceActivityItem(
     Guid Id,
     string Type,
@@ -24,4 +25,5 @@ public sealed record DeviceActivityItem(
     string? Details,
     DateTimeOffset Timestamp,
     Guid? SubjectUserId = null,
-    string? SubjectUserName = null);
+    string? SubjectUserName = null,
+    Guid? AttemptId = null);

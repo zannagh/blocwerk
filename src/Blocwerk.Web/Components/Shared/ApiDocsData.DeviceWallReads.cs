@@ -22,7 +22,7 @@ internal static partial class ApiDocsData
             [WallParam, BoulderParam, PageParam],
             null,
             null,
-            MembersReadNotes),
+            MembersReadNotes + " Only your own linked AttemptLogged rows have an attemptId. Older unmatched rows and all other rows have null."),
         new("GET", "/api/v1/walls/{wallId}/leaderboard", "The members' leaderboard: hardest send, score and volume.",
             [WallParam],
             null,

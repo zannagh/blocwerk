@@ -21,6 +21,27 @@ namespace Blocwerk.Core.Tests;
 public sealed class DeviceWallReadsControllerTests
 {
     [Fact]
+    public async Task OnlyTheReadersLinkedBoulderAttemptsHaveAnAttemptId()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var boulder = await VisitFixture.SeedBoulderAsync(h, h.WallId);
+        await h.AttemptService.LogAttemptAsync(boulder, AttemptType.Attempt);
+        h.ActingUser = await h.AddMemberAsync("member@test", WallRole.Member);
+        var mine = await h.AttemptService.LogAttemptAsync(boulder, AttemptType.Send);
+        await AddAsync(
+            h,
+            new ActivityLogEntry { WallId = h.WallId, BoulderId = boulder, UserId = h.ActingUser.Id, Type = ActivityType.AttemptLogged },
+            new ActivityLogEntry { WallId = h.WallId, BoulderId = boulder, UserId = h.ActingUser.Id, Type = ActivityType.CommentAdded });
+        var activity = new ActivityLogService(h.DbContextFactory, h.CurrentUser);
+
+        var rows = Page(await Controller(h).GetBoulderActivity(h.WallId, boulder, activity, h.BoulderService)).Items;
+        Assert.Equal(4, rows.Count);
+        Assert.Equal(mine.Id, Assert.Single(rows, row => row.AttemptId != null).AttemptId);
+        Assert.All(Page(await Controller(h).GetActivity(h.WallId, activity)).Items, row => Assert.Null(row.AttemptId));
+    }
+
+    [Fact]
     public async Task AMember_ReadsTheWallAndBoulderActivity_NewestFirst_Paged()
     {
         using var h = new WallTestHarness();

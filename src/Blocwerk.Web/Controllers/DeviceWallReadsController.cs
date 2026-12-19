@@ -7,6 +7,7 @@ using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.LookOver;
 using Blocwerk.Core.Services;
@@ -74,6 +75,7 @@ public sealed class DeviceWallReadsController : ControllerBase
 
     /// <summary>One boulder's activity, newest first, a page at a time (the web shows 5).</summary>
     [HttpGet("boulders/{boulderId:guid}/activity")]
+    [ProducesResponseType<DeviceActivityPage>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetBoulderActivity(
         Guid wallId,
         Guid boulderId,
@@ -93,7 +95,7 @@ public sealed class DeviceWallReadsController : ControllerBase
         return await ReadAsync(async () =>
         {
             var (items, total) = await activity.GetBoulderActivityAsync(boulderId, at, size);
-            return Ok(Page(items, total, at, size, caller.UserId));
+            return Ok(Page(items, total, at, size, caller.UserId, includeOwnAttempts: true));
         });
     }
 
@@ -177,17 +179,17 @@ public sealed class DeviceWallReadsController : ControllerBase
     private static (int Size, int Page) Paging(int page, int pageSize) =>
         (Math.Clamp(pageSize, 1, MaxPageSize), Math.Clamp(page, 0, MaxPage));
 
-    private static DeviceActivityPage Page(List<ActivityLogEntry> items, int total, int page, int size, Guid viewerId)
+    private static DeviceActivityPage Page(List<ActivityLogEntry> items, int total, int page, int size, Guid viewerId, bool includeOwnAttempts = false)
     {
         var viewer = FeedViewer.Member(viewerId);
         return new DeviceActivityPage(
-            items.Select(item => Item(item, viewer)).ToList(),
+            items.Select(item => Item(item, viewer, includeOwnAttempts ? viewerId : null)).ToList(),
             total,
             page,
             size);
     }
 
-    private static DeviceActivityItem Item(ActivityLogEntry item, FeedViewer viewer)
+    private static DeviceActivityItem Item(ActivityLogEntry item, FeedViewer viewer, Guid? attemptOwner)
     {
         var author = LeafAuthors.Describe(item.User, viewer);
 
@@ -203,7 +205,8 @@ public sealed class DeviceWallReadsController : ControllerBase
             item.Details,
             item.Timestamp,
             subject?.Id,
-            subject?.Name);
+            subject?.Name,
+            item.Type == ActivityType.AttemptLogged && item.UserId == attemptOwner ? item.AttemptId : null);
     }
 
     private async Task<WallCaller?> CallerAsync(Guid wallId, CancellationToken ct)
