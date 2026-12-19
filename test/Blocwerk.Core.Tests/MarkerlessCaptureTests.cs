@@ -104,6 +104,7 @@ public class MarkerlessCaptureTests
         var capture = await db.WallCaptures.SingleAsync();
         Assert.Equal((WallCaptureStatus.Succeeded, WallCaptureGeometryMode.Features), (capture.Status, capture.GeometryMode));
         Assert.NotEqual(oldJob, capture.SolveJobId);
+        Assert.Equal(running ? [oldJob] : [], s.Client.Cancelled);
         Assert.NotNull(capture.SfmJobId);
         Assert.Empty(s.Client.JsonSubmissions);
         Assert.Single(s.Client.MultipartSubmissions, m => m.Kind == MarkerlessCaptureSupport.SolveKind);

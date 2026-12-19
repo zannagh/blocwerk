@@ -28,7 +28,7 @@ public sealed partial class WallCaptureProcessor
     private const long MaxSparseBytes = 512L * 1024 * 1024;
 
     /// <summary>Resume pre-retirement captures without ever polling a marker job as a feature solve.</summary>
-    private async Task FallBackToFeaturesAsync(CaptureRun run, CancellationToken ct)
+    private async Task FallBackToFeaturesAsync(CaptureRun run, IComputeJobClient geometry, CancellationToken ct)
     {
         var capture = run.Capture;
         if (capture.GeometryMode != WallCaptureGeometryMode.Markers)
@@ -42,9 +42,15 @@ public sealed partial class WallCaptureProcessor
         }
 
         // Persist both changes together so a restart cannot mistake an old job for solve-sfm.
+        var markerJob = capture.SolveJobId;
         await UpdateAsync(capture.Id, c => (c.GeometryMode, c.SolveJobId) = (WallCaptureGeometryMode.Features, null), ct);
         capture.GeometryMode = WallCaptureGeometryMode.Features;
         capture.SolveJobId = null;
+        if (markerJob is not null && !CaptureResolveMark.IsResolving(markerJob))
+        {
+            // Nobody reads the marker solve any more: it must not hold the worker's queue ahead of the feature solve.
+            await geometry.CancelAsync(markerJob, ct);
+        }
     }
 
     private async Task SfmAndImportAsync(CaptureRun run, IComputeJobClient geometry, CancellationToken ct)
@@ -63,7 +69,7 @@ public sealed partial class WallCaptureProcessor
             return;
         }
 
-        await FallBackToFeaturesAsync(run, ct);
+        await FallBackToFeaturesAsync(run, geometry, ct);
         await MarkBlurryPhotosAsync(run, ct);
         var anchors = await AnchorsAsync(capture, ct);
         var json = await ReconstructAndSolveAsync(run, geometry, anchors, ct);
