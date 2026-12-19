@@ -31,12 +31,8 @@ public partial class AccountController
             return Redirect("/oauth-select");
         }
 
-        // This is the only point that reliably knows both the provider and the choice: the OAuth state is consumed
-        // upstream by /oauth-callback, so it is already gone by the time /account/callback runs. An unchecked box
-        // submits nothing, which is an explicit "no".
-        // Also accept the old field from a sign-in page opened before deployment.
-        var persistent = keepSignedIn || remember is "1" or "true";
-        if (persistent)
+        // A form opened before deployment consented only to remembering the method.
+        if (keepSignedIn || remember is "1" or "true")
         {
             Response.Cookies.Append(RememberedMethodCookie, provider, RememberedMethodCookieOptions());
         }
@@ -45,7 +41,7 @@ public partial class AccountController
             Response.Cookies.Delete(RememberedMethodCookie);
         }
 
-        return StartExternalLogin(provider, returnUrl, persistent);
+        return StartExternalLogin(provider, returnUrl, keepSignedIn);
     }
 
     /// <summary>
