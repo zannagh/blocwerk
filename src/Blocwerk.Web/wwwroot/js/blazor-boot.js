@@ -68,6 +68,9 @@
             return;
         }
         status = next;
+        if (!circuitOpened && next !== 'connected') {
+            window.bwHideStartRetry?.();
+        }
 
         // Starts the probe on 'failed' and stops it on anything else.
         probeDelay = PROBE_MS;
@@ -317,6 +320,7 @@
                 },
                 onCircuitOpened: function () {
                     circuitOpened = true;
+                    window.bwCircuitStarted?.();
                     // The watchdog called a start that seemed stuck down, and the circuit got through after all.
                     if (markedDown) {
                         markedDown = false;
