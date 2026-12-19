@@ -10,9 +10,9 @@ using Microsoft.AspNetCore.Components.Server.Circuits;
 namespace Blocwerk.Web.Access;
 
 /// <summary>
-/// Stamps the circuit of a signed-out visitor of a share page as anonymous (<see cref="AnonymousRequestMark"/>), so a handler
+/// Stamps the circuit of a signed-out visitor of a share or public wall page as anonymous (<see cref="AnonymousRequestMark"/>), so a handler
 /// that page renders cannot save: a circuit has its own scope, which the request middleware never touches. The mark follows
-/// the page: it is set while the circuit shows a share page and lifted when the visitor goes to any other page, which may
+/// the page: it is set while the circuit shows a share or public wall page and lifted when the visitor goes to any other page, which may
 /// need to write (sign-in, joining). A kiosk tablet and a visitor link are never stamped.
 /// </summary>
 public sealed class AnonymousCircuitHandler(
@@ -28,7 +28,7 @@ public sealed class AnonymousCircuitHandler(
     public override async Task OnConnectionUpAsync(Circuit circuit, CancellationToken cancellationToken)
     {
         // Who the circuit belongs to does not change while it lives (signing in loads a new page), so it is read once and
-        // every later navigation is judged at once, with no window in which a share page runs unmarked.
+        // every later navigation is judged at once, with no window in which a share or public wall page runs unmarked.
         var state = await authentication.GetAuthenticationStateAsync();
         await kiosk.InitializeAsync();
         stranger = state.User.Identity?.IsAuthenticated != true && !kiosk.IsKiosk && kiosk.VisitorExpiresAt is null;

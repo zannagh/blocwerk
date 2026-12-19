@@ -24,15 +24,13 @@ public sealed partial class PublicWallRedirect(RequestDelegate next)
     public async Task InvokeAsync(
         HttpContext context, IKioskContext kiosk, PublicWallsSwitch publicWalls, PublicOnlyDbContextFactory publicReads, Endpoints.PublicWallSet publicSet)
     {
-        if (publicWalls.Enabled && !TryLiveWall(context.Request.Path, out _) && Target(context) is { } target && await IsStrangerAsync(context, kiosk))
+        if (publicWalls.Enabled && Target(context) is { } wallId && await IsStrangerAsync(context, kiosk))
         {
             // The shared set of public walls (one query every few seconds for everybody), not a query per request.
             // Not known yet: the caller goes on as before (the wall's own page asks them to sign in).
-            if (await publicSet.ContainsAsync(publicReads, target.WallId) is true)
+            if (await publicSet.ContainsAsync(publicReads, wallId) is true)
             {
-                context.Response.Redirect(target.BoulderId is { } boulder
-                    ? $"/public/walls/{target.WallId}/boulders/{boulder}"
-                    : $"/public/walls/{target.WallId}");
+                context.Response.Redirect($"/public/walls/{wallId}");
                 return;
             }
         }
@@ -53,24 +51,17 @@ public sealed partial class PublicWallRedirect(RequestDelegate next)
     }
 
     // A GET of a wall's page or one of its pages, not a share link's (those have their own path and stay as they are).
-    private static (Guid WallId, Guid? BoulderId)? Target(HttpContext context)
+    private static Guid? Target(HttpContext context)
     {
-        if (!HttpMethods.IsGet(context.Request.Method) || WallPage().Match(context.Request.Path.Value ?? string.Empty) is not { Success: true } match
+        if (!HttpMethods.IsGet(context.Request.Method) || TryLiveWall(context.Request.Path, out _)
+            || WallPage().Match(context.Request.Path.Value ?? string.Empty) is not { Success: true } match
             || match.Value.Contains("/shared/", StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
 
         // The pattern only shapes the path; a value that is no id is no page of a wall, and goes on to the router's 404.
-        if (!Guid.TryParse(match.Groups["wall"].Value, out var wallId))
-        {
-            return null;
-        }
-
-        return match.Groups["boulder"].Success && match.Groups["rest"].Value.TrimEnd('/').Length == 0
-            && Guid.TryParse(match.Groups["boulder"].Value, out var boulderId)
-            ? (wallId, boulderId)
-            : (wallId, null);
+        return Guid.TryParse(match.Groups["wall"].Value, out var wallId) ? wallId : null;
     }
 
     private static async Task<bool> IsStrangerAsync(HttpContext context, IKioskContext kiosk)
@@ -85,7 +76,7 @@ public sealed partial class PublicWallRedirect(RequestDelegate next)
     }
 
     [GeneratedRegex(
-        @"^/walls/(?<wall>[0-9a-fA-F-]{36})(/boulders/(?<boulder>[0-9a-fA-F-]{36}))?(?<rest>/[^?]*)?/?$",
+        @"^/walls/(?<wall>[0-9a-fA-F-]{36})(/[^?]*)?$",
         RegexOptions.IgnoreCase)]
     private static partial Regex WallPage();
 }

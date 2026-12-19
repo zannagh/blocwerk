@@ -5,7 +5,7 @@
 @inject PublicWallPages Pages
 
 @* The page a visitor of a public wall gets: static server rendering, no circuit and no handler, so nothing on it can
-   write. Signed-out visitors of a public wall are sent here (PublicWallRedirect); members keep the interactive pages.
+   write. It remains available for link previews and when a public circuit cannot start.
    A wall that is not public now (private, in update mode, or the instance switch off) answers 404. *@
 
 <PageTitle>@(view?.Wall.Name ?? "Wall") - Blocwerk</PageTitle>

@@ -401,7 +401,7 @@ public static class Program
         // After authentication, so it sees who is asking: an anonymous read of a wall can't save anything.
         app.UseMiddleware<Access.AnonymousRequestMiddleware>();
 
-        // A signed-out visitor of a public wall gets its static pages instead of a circuit.
+        // Secondary wall pages keep the static fallback for signed-out visitors.
         app.UseMiddleware<Access.PublicWallRedirect>();
 
         // A load of a visitor's static page is counted per address before its queries run.
