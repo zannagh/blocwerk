@@ -39,7 +39,7 @@ public partial class AccountController
 
         if (!hadCookie)
         {
-            return TotpFailure(returnUrl: null);
+            return TotpFailure(returnUrl: null, keepSignedIn: true);
         }
 
         // The account re-read, the lockout, the code, the replay guard and the success write live in
@@ -52,7 +52,7 @@ public partial class AccountController
 
         if (outcome != Services.TotpCheckOutcome.WrongCode)
         {
-            return TotpFailure(returnUrl);
+            return TotpFailure(returnUrl, isPersistent);
         }
 
         // A wrong code already counted toward the persisted, per-user lockout (the security cap).
@@ -73,7 +73,7 @@ public partial class AccountController
             return Redirect(challenge);
         }
 
-        return TotpFailure(returnUrl);
+        return TotpFailure(returnUrl, isPersistent);
     }
 
     /// <summary>
@@ -139,9 +139,9 @@ public partial class AccountController
 
     // Generic challenge failure: back to the sign-in page with the same non-specific error the password
     // path uses, so a caller can never tell a bad code from a lost/expired session.
-    private IActionResult TotpFailure(string? returnUrl)
+    private IActionResult TotpFailure(string? returnUrl, bool keepSignedIn)
     {
-        var target = "/oauth-select?perror=1";
+        var target = keepSignedIn ? "/oauth-select?perror=1" : "/oauth-select?perror=1&keep=0";
         if (!string.IsNullOrEmpty(returnUrl))
         {
             target += $"&returnUrl={Uri.EscapeDataString(returnUrl)}";

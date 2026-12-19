@@ -31,7 +31,7 @@ public class PasswordSignInWithoutHashTests
 
         var result = await Controller(h).PasswordLogin(loginUsername, "any-password-1");
 
-        Assert.Equal("/oauth-select?perror=1", Assert.IsType<RedirectResult>(result).Url);
+        Assert.Equal("/oauth-select?perror=1&keep=0", Assert.IsType<RedirectResult>(result).Url);
     }
 
     private static AccountController Controller(WallTestHarness h)

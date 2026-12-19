@@ -31,7 +31,7 @@ public partial class AccountController
         var check = await _credentials.CheckPasswordAsync(username, password);
         if (check.User is not { } user)
         {
-            return PasswordFailure(returnUrl);
+            return PasswordFailure(returnUrl, keepSignedIn);
         }
 
         // TOTP SEAM: the password is now verified. If the user has a second factor enabled, do NOT sign
@@ -74,9 +74,9 @@ public partial class AccountController
 
     // Generic failure: back to the sign-in page with a non-specific error. Never distinguishes
     // "no such user" from "wrong password".
-    private IActionResult PasswordFailure(string? returnUrl)
+    private IActionResult PasswordFailure(string? returnUrl, bool keepSignedIn)
     {
-        var target = "/oauth-select?perror=1";
+        var target = keepSignedIn ? "/oauth-select?perror=1" : "/oauth-select?perror=1&keep=0";
         if (!string.IsNullOrEmpty(returnUrl))
         {
             target += $"&returnUrl={Uri.EscapeDataString(returnUrl)}";

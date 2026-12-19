@@ -78,7 +78,7 @@ public partial class AccountController : Controller
 
     [HttpGet("/account/login")]
     [AllowAnonymous]
-    public IActionResult Login(string? returnUrl = null, string? error = null)
+    public IActionResult Login(string? returnUrl = null, string? error = null, string? keep = null)
     {
         // Only carry a local returnUrl. A crafted absolute/cross-site value can't cause an open
         // redirect (LocalRedirect guards the return leg), but dropping it here fails fast and keeps a
@@ -97,7 +97,7 @@ public partial class AccountController : Controller
         // case so silent re-auth can never spin into a redirect loop.
         if (!string.IsNullOrEmpty(error))
         {
-            return Redirect(BuildOAuthSelectUrl(returnUrl, error));
+            return Redirect(BuildOAuthSelectUrl(returnUrl, error, keep != "0"));
         }
 
         // Silent re-auth: if the visitor previously chose "remember my sign-in method" and that
@@ -117,7 +117,7 @@ public partial class AccountController : Controller
 
         // Carry returnUrl to the selection page so the provider buttons preserve it too — the click
         // path then matches the silent path instead of relying on TempData alone.
-        return Redirect(BuildOAuthSelectUrl(returnUrl, error: null));
+        return Redirect(BuildOAuthSelectUrl(returnUrl, error: null, keepSignedIn: keep != "0"));
     }
 
     [HttpGet("/account/callback")]
@@ -128,12 +128,9 @@ public partial class AccountController : Controller
         {
             // The user cancelled or denied at the provider (no code returned) — route through the
             // normal error path rather than dead-ending on a bare 400.
-            if (!string.IsNullOrEmpty(state))
-            {
-                _roundTripCookie.Delete(Response, state);
-            }
-
-            return Redirect("/account/login?error=cancelled");
+            // Taking the round trip spends its cookie and tells whether the sign-in form's box was ticked.
+            var cancelled = _roundTripCookie.Take(Request, Response, state);
+            return Redirect(LoginFailure("cancelled", cancelled?.Persistent ?? true));
         }
 
         // Only the browser that started this round trip may complete it. Everything below — step-up,
@@ -220,7 +217,17 @@ public partial class AccountController : Controller
         return $"{config.Value.AuthUrl}?{queryString}";
     }
 
-    private static string BuildOAuthSelectUrl(string? returnUrl, string? error)
+    /// <summary>
+    /// The sign-in page's failure address for <paramref name="error"/>. An unticked "Keep me signed in" rides along as
+    /// the plain flag <c>keep=0</c>, which only leaves the box unticked on the page: it never sets a cookie. A round
+    /// trip started by the silent re-auth was not started from the form, but a remembered method means the box was ticked.
+    /// </summary>
+    private string LoginFailure(string error, bool persistent) =>
+        persistent || Request.Cookies.ContainsKey(RememberedMethodCookie)
+            ? $"/account/login?error={error}"
+            : $"/account/login?error={error}&keep=0";
+
+    private static string BuildOAuthSelectUrl(string? returnUrl, string? error, bool keepSignedIn = true)
     {
         var query = new List<string>();
         if (!string.IsNullOrEmpty(error))
@@ -231,6 +238,11 @@ public partial class AccountController : Controller
         if (!string.IsNullOrEmpty(returnUrl))
         {
             query.Add($"returnUrl={Uri.EscapeDataString(returnUrl)}");
+        }
+
+        if (!keepSignedIn)
+        {
+            query.Add("keep=0");
         }
 
         return query.Count == 0 ? "/oauth-select" : $"/oauth-select?{string.Join("&", query)}";

@@ -24,7 +24,7 @@ public partial class AccountController
             var info = await ExchangeCodeForIdentityAsync(code, state, provider);
             if (info is null)
             {
-                return Redirect("/account/login?error=auth_failed");
+                return Redirect(LoginFailure("auth_failed", persistent));
             }
 
             var claims = new List<Claim>
@@ -69,7 +69,7 @@ public partial class AccountController
         catch (Exception ex)
         {
             Log.Error("[Web Authentication] Authentication callback error: {Message}", ex.Message);
-            return Redirect("/account/login?error=callback_failed");
+            return Redirect(LoginFailure("callback_failed", persistent));
         }
     }
 }

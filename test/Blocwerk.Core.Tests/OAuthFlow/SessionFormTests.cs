@@ -148,6 +148,52 @@ public sealed class SessionFormTests : IAsyncLifetime
         Assert.Equal(keep ? provider : null, browser.Cookie("bw_login_method"));
     }
 
+    [Theory]
+    [InlineData(true, "/account/login?error=cancelled")]
+    [InlineData(false, "/account/login?error=cancelled&keep=0")]
+    public async Task ACancelledProviderCarriesAnUntickedChoiceBackToTheSignInPage(bool keep, string expected)
+    {
+        var state = await StartAsync("github", keep);
+
+        var done = await browser.CompleteAsync(state, string.Empty);
+
+        Assert.Equal(expected, done.Headers.Location?.ToString());
+        var back = await browser.GetAsync(done.Headers.Location!.ToString());
+        Assert.Equal(keep ? "/oauth-select?error=cancelled" : "/oauth-select?error=cancelled&keep=0", back.Headers.Location?.ToString());
+        Assert.Equal(keep ? "github" : null, browser.Cookie("bw_login_method"));
+        Assert.Equal("anonymous", await browser.WhoAmIAsync());
+    }
+
+    [Theory]
+    [InlineData("github")]
+    [InlineData("google")]
+    public async Task AFailedProviderCarriesAnUntickedChoiceBack(string provider)
+    {
+        var state = await StartAsync(provider, keep: false);
+
+        var done = await browser.CompleteAsync(state, "a-code-the-provider-never-issued");
+
+        Assert.EndsWith("&keep=0", done.Headers.Location?.ToString());
+        Assert.StartsWith("/account/login?error=", done.Headers.Location?.ToString());
+        Assert.Equal("anonymous", await browser.WhoAmIAsync());
+    }
+
+    private async Task<string> StartAsync(string provider, bool keep)
+    {
+        var fields = new Dictionary<string, string>
+        {
+            ["provider"] = provider,
+            ["__RequestVerificationToken"] = await browser.AntiforgeryTokenAsync(),
+        };
+        if (keep)
+        {
+            fields["keepSignedIn"] = "true";
+        }
+
+        var start = await browser.PostFormAsync("/account/external", fields);
+        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(start.Headers.Location!.Query)["state"].ToString();
+    }
+
     private async Task RememberGitHubAsync()
     {
         await browser.PostFormAsync("/account/external", new Dictionary<string, string>

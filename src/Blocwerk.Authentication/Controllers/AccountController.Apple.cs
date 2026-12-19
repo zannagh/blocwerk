@@ -33,7 +33,7 @@ public partial class AccountController
         if (!_apple.TryTakeTicket(code, state, out var ticket))
         {
             Log.Warning("[Web Authentication] Apple callback refused: no code was parked for this round trip.");
-            return Redirect("/account/login?error=auth_failed");
+            return Redirect(LoginFailure("auth_failed", roundTrip.Persistent));
         }
 
         try
@@ -56,7 +56,7 @@ public partial class AccountController
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Log.Error("[Web Authentication] Apple callback error: {Message}", ex.Message);
-            return Redirect("/account/login?error=callback_failed");
+            return Redirect(LoginFailure("callback_failed", roundTrip.Persistent));
         }
     }
 
@@ -64,13 +64,13 @@ public partial class AccountController
     {
         if (subject is null)
         {
-            return Redirect("/account/login?error=auth_failed");
+            return Redirect(LoginFailure("auth_failed", persistent));
         }
 
         var user = await _apple.FindOrCreateUserAsync(subject, name, HttpContext.RequestAborted);
         if (user is null)
         {
-            return Redirect("/account/login?error=auth_failed");
+            return Redirect(LoginFailure("auth_failed", persistent));
         }
 
         // An Apple ID linked in the app opens a web session only once the owner confirmed it here: after a sign-in to

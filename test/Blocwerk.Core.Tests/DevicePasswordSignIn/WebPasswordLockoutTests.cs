@@ -62,6 +62,49 @@ public sealed class WebPasswordLockoutTests
         Assert.Equal(!keep, controller.Response.Headers.SetCookie.Any(c => c!.StartsWith("bw_login_method=", StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData(true, "/oauth-select?perror=1")]
+    [InlineData(false, "/oauth-select?perror=1&keep=0")]
+    public async Task AFailedPasswordCarriesAnUntickedChoiceBack(bool keep, string expected)
+    {
+        using var h = new WallTestHarness();
+        await AddUserAsync(h, failures: 0);
+
+        var result = await Controller(h).PasswordLogin("anna", "not-the-password", keep);
+
+        Assert.Equal(expected, Assert.IsType<RedirectResult>(result).Url);
+    }
+
+    [Theory]
+    [InlineData(true, "/oauth-select?perror=1")]
+    [InlineData(false, "/oauth-select?perror=1&keep=0")]
+    public async Task AFailedSecondFactorCarriesAnUntickedChoiceBack(bool keep, string expected)
+    {
+        using var h = new WallTestHarness();
+        var protection = new EphemeralDataProtectionProvider();
+        var totp = new TotpService(protection);
+        var user = await AddUserAsync(h, failures: 0);
+        await using (var db = h.CreateContext())
+        {
+            user.TotpSecretProtected = totp.Protect(totp.GenerateSecret());
+            db.Update(user);
+            await db.SaveChangesAsync();
+        }
+
+        var controller = Controller(h, protection);
+        await controller.PasswordLogin("anna", Password, keep);
+        var last = string.Empty;
+        for (var attempt = 0; attempt < 10 && !last.StartsWith("/oauth-select", StringComparison.Ordinal); attempt++)
+        {
+            var pending = controller.Response.Headers.SetCookie.Last(c => c!.StartsWith("bw_totp_pending=", StringComparison.Ordinal));
+            controller = Controller(h, protection);
+            controller.Request.Headers.Cookie = pending!.Split(';')[0];
+            last = Assert.IsType<RedirectResult>(await controller.TotpVerify("000000")).Url;
+        }
+
+        Assert.Equal(expected, last);
+    }
+
     [Fact]
     public async Task TwoFactorOn_TheRightPasswordKeepsTheFailureCount()
     {
@@ -83,7 +126,7 @@ public sealed class WebPasswordLockoutTests
 
         var result = await Controller(h).PasswordLogin("anna", Password);
 
-        Assert.Equal("/oauth-select?perror=1", Assert.IsType<RedirectResult>(result).Url);
+        Assert.Equal("/oauth-select?perror=1&keep=0", Assert.IsType<RedirectResult>(result).Url);
     }
 
     private static async Task<User> AddUserAsync(WallTestHarness h, int failures, TimeSpan? lockedFor = null)
