@@ -1,0 +1,8 @@
+@inject GuestWalls Guests
+@if (Guests.Available)
+{
+    <div class="guest-entry">
+        <a class="btn btn-secondary" href="/public/walls">Continue as a guest</a>
+        <small>Look at public walls without an account</small>
+    </div>
+}

@@ -126,6 +126,16 @@ public sealed class PublicPageLookTests
             Assert.Contains(link, html, StringComparison.Ordinal);
         }
 
+        Assert.Equal(signedIn ? 0 : 3, html.Split("class=\"nav-item\"").Length - 1);
+        foreach (var marker in new[]
+        {
+            "href=\"/public/walls\"", "href=\"/tools\"", "href=\"/account/login\" data-enhance-nav=\"false\"",
+            ">Walls<", ">Tools<", ">Profile<", "tabbar-toggle", "tabbar-restore",
+        })
+        {
+            Assert.Equal(!signedIn, html.Contains(marker, StringComparison.Ordinal));
+        }
+
         Assert.Equal(signedIn, html.Contains("Open Blocwerk", StringComparison.Ordinal));
         Assert.Equal(!signedIn, html.Contains("/account/login?returnUrl=%2Fpublic%2Fwalls%2Fabc", StringComparison.Ordinal));
     }
@@ -152,13 +162,10 @@ public sealed class PublicPageLookTests
         Assert.Equal(StatusCodes.Status200OK, ok.Response.StatusCode);
     }
 
-    private static PublicWallPages Pages(VisitorContentWorld w) =>
-        new(new PublicOnlyDbContextFactory(w.Harness.RootContextFactory, PublicWallsSwitch.On), w.Harness.RootContextFactory, w.Visits);
-
-    private static async Task<string> RenderAsync<T>(HttpContext? http, Dictionary<string, object?> parameters)
+    internal static async Task<string> RenderAsync<T>(HttpContext? http, Dictionary<string, object?> parameters, IServiceCollection? services = null)
         where T : IComponent
     {
-        await using var provider = new ServiceCollection().BuildServiceProvider();
+        await using var provider = (services ?? new ServiceCollection()).BuildServiceProvider();
         await using var renderer = new HtmlRenderer(provider, NullLoggerFactory.Instance);
         return await renderer.Dispatcher.InvokeAsync(async () =>
         {
@@ -185,7 +192,10 @@ public sealed class PublicPageLookTests
         });
     }
 
-    private sealed class Host : ComponentBase
+    private static PublicWallPages Pages(VisitorContentWorld w) =>
+        new(new PublicOnlyDbContextFactory(w.Harness.RootContextFactory, PublicWallsSwitch.On), w.Harness.RootContextFactory, w.Visits);
+
+    internal sealed class Host : ComponentBase
     {
         [Parameter]
         public RenderFragment? Content { get; set; }
@@ -193,7 +203,7 @@ public sealed class PublicPageLookTests
         protected override void BuildRenderTree(RenderTreeBuilder builder) => builder.AddContent(0, Content);
     }
 
-    private sealed class CapturingResponseFeature : IHttpResponseFeature
+    internal sealed class CapturingResponseFeature : IHttpResponseFeature
     {
         private readonly List<(Func<object, Task> Callback, object State)> starting = [];
 

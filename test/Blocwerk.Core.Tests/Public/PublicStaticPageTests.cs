@@ -117,14 +117,19 @@ public sealed class PublicStaticPageTests
         var layout = File.ReadAllText(Path.Combine(root, "src", "Blocwerk.Web", "Components", "Layout", "PublicLayout.razor"));
         var app = File.ReadAllText(Path.Combine(root, "src", "Blocwerk.Web", "Components", "BlocwerkApp.razor"));
 
-        foreach (var page in new[] { typeof(PublicWallPage), typeof(PublicBoulderPage) })
+        foreach (var page in new[] { typeof(PublicWallsPage), typeof(PublicWallPage), typeof(PublicBoulderPage) })
         {
             var attribute = Assert.Single(page.GetCustomAttributes(typeof(LayoutAttribute), inherit: true).Cast<LayoutAttribute>());
             Assert.Equal(typeof(Blocwerk.Web.Components.Layout.PublicLayout), attribute.LayoutType);
+            Assert.True(Blocwerk.Authentication.Kiosk.KioskRestrictions.IsBlockedPageType(page));
+            Assert.True(page.IsDefined(typeof(Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute), inherit: true));
         }
 
-        // The layout holds no component at all, so it can hold no interactive one; the root sets no render mode.
-        Assert.DoesNotMatch(@"<[A-Z]", layout);
+        // Inline the one permitted static child before checking for interactive roots.
+        var bar = File.ReadAllText(Path.Combine(root, "src", "Blocwerk.Web", "Components", "Layout", "GuestTabBar.razor"));
+        var markup = layout.Replace("<GuestTabBar />", bar, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"<[A-Z]", markup);
+        Assert.DoesNotContain("rendermode", markup, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("rendermode", app, StringComparison.OrdinalIgnoreCase);
     }
 

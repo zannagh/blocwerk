@@ -4414,3 +4414,12 @@ a.wall-update-link, a.wall-inventory-link {
 .browse-list-divider::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--border); }
 .boulder-hold-type-note { margin: 0; color: var(--text-secondary); font-size: 0.82rem; }
 .hold-type-badge { margin: 8px 0; }
+
+.guest-entry { display: grid; gap: 6px; margin-top: 20px; text-align: center; }
+.guest-entry a { justify-content: center; text-decoration: none; }
+.public-footer:has(+ .bw-tabbar) { padding-bottom: calc(32px + var(--bw-tabbar-h)); }
+.public-main:has(> .wall-list) { padding: 0; max-width: none; }
+.public-main .page-title { margin: 0; line-height: inherit; }
+.guest-intro { margin-bottom: 16px; }
+.guest-demo { align-self: flex-start; margin-top: 4px; padding: 2px 8px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 0.8rem; }
+.guest-pages { display: flex; gap: 24px; margin-top: 16px; }

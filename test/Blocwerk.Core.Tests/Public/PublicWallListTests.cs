@@ -200,7 +200,7 @@ public sealed class PublicWallListTests
         new(new PublicOnlyDbContextFactory(h.RootContextFactory, publicWalls ?? PublicWallsSwitch.On));
 
     // The harness's own wall stays private; each named wall is public.
-    private static async Task<List<Guid>> SeedAsync(WallTestHarness h, params string[] names)
+    internal static async Task<List<Guid>> SeedAsync(WallTestHarness h, params string[] names)
     {
         await h.SeedWallAsync(holdCount: 0);
         var ids = new List<Guid>();
