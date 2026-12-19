@@ -89,7 +89,31 @@
         }
     };
 
+    const startHref = win.location?.href;
+
+    // Nobody looks at a hidden tab, and its timers and socket may be frozen: start waiting again once it is shown.
+    function waitUntilVisible(since) {
+        if (win.document.visibilityState !== 'hidden') {
+            return false;
+        }
+        win.document.addEventListener('visibilitychange', () => {
+            clearTimeout(retryTimer);
+            retryTimer = setTimeout(() => checkDown(since, offerRetry), START_TIMEOUT_MS);
+        }, { once: true });
+        return true;
+    }
+
+    // Some pages work without a circuit (a PIN, a device code): never reload under someone who is typing.
+    function formInUse() {
+        const doc = win.document;
+        return /^(INPUT|TEXTAREA|SELECT)$/.test(doc.activeElement?.tagName ?? '')
+            || Array.from(doc.querySelectorAll('input:not([type=hidden]), textarea')).some(f => f.value !== f.defaultValue);
+    }
+
     function offerRetry(since) {
+        if (waitUntilVisible(since)) {
+            return;
+        }
         const banner = win.document.getElementById('bw-start-failed');
         banner.hidden = false;
         win.addEventListener('offline', () => {
@@ -102,7 +126,11 @@
         retryTimer = setTimeout(() => checkDown(since, retry), RETRY_MS);
     }
 
-    function retry() {
+    function retry(since) {
+        // The button stays in every case; only the automatic reload is skipped.
+        if (waitUntilVisible(since) || formInUse() || win.location?.href !== startHref) {
+            return;
+        }
         // Only reload if the next document can see how many times we already tried.
         try {
             const count = Number(win.sessionStorage.getItem(RETRY_KEY));

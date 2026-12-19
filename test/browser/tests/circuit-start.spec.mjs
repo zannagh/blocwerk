@@ -25,7 +25,7 @@ test('a refused StartCircuit offers a fresh page load', async ({ page, world, br
     const banner = page.locator('#bw-start-failed');
     await expect(banner).toBeVisible({ timeout: 18000 });
     expect(refused).toBe(true);
-    await expect(banner).toContainText("This page couldn't connect");
+    await expect(banner).toContainText("This page is still trying to connect");
     await Promise.all([
         page.waitForEvent('load'),
         banner.getByRole('button', { name: 'Try again' }).click(),

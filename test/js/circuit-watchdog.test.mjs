@@ -19,6 +19,7 @@ function page(opts = {}) {
     const conn = { status: 'connected', opened: false, lastChangeAt: 0, marked: 0, reloads: 0 };
     const comments = opts.markers ? ['Blazor:{"type":"server","prerenderId":"1","key":{}}', 'Blazor:{"prerenderId":"1"}'] : [' a comment '];
     const banner = { hidden: true };
+    const shown = [];
     const storage = opts.storage ?? new Map();
     const win = {
         sessionStorage: {
@@ -27,8 +28,13 @@ function page(opts = {}) {
             removeItem: key => storage.delete(key),
         },
         addEventListener: () => {},
+        location: { href: 'https://x/walls' },
         document: {
             documentElement: {},
+            visibilityState: opts.hidden ? 'hidden' : 'visible',
+            activeElement: opts.focus ? { tagName: opts.focus } : null,
+            querySelectorAll: () => opts.fields ?? [],
+            addEventListener: (type, fn) => { shown.push(fn); },
             getElementById: id => id === 'bw-start-failed' ? banner : null,
             createTreeWalker: () => {
                 let i = 0;
@@ -52,6 +58,7 @@ function page(opts = {}) {
     return {
         conn, sockets, win, banner,
         open: url => new win.WebSocket(url),
+        show: () => { win.document.visibilityState = 'visible'; shown.splice(0).forEach(fn => fn()); },
         advance: async ms => {
             const end = now + ms;
             for (const t of timers.filter(x => !x.done && x.at <= end).sort((a, b) => a.at - b.at)) {
@@ -184,4 +191,40 @@ test('a reconnect or a terminal failure takes precedence over startup recovery',
         assert.equal(p.banner.hidden, true);
         assert.equal(p.conn.marked, 0);
     }
+});
+
+test('no automatic reload under someone typing or after a navigation; the button stays', async () => {
+    const moved = page({ serverUp: true, markers: true });
+    const cases = [
+        page({ serverUp: true, markers: true, focus: 'INPUT' }),
+        page({ serverUp: true, markers: true, fields: [{ value: '12', defaultValue: '' }] }),
+        moved,
+    ];
+    for (const p of cases) {
+        await p.advance(10000);
+        assert.equal(p.banner.hidden, false);
+        moved.win.location.href = 'https://x/help';
+        await p.advance(30000);
+        assert.equal(p.conn.reloads, 0);
+        assert.equal(p.banner.hidden, false);
+    }
+});
+
+test('a hidden tab shows and reloads nothing until it has been visible for a while', async () => {
+    const p = page({ serverUp: true, markers: true, hidden: true });
+    await p.advance(10000);
+    await p.advance(60000);
+    assert.equal(p.banner.hidden, true);
+    p.show();
+    await p.advance(9999);
+    assert.equal(p.banner.hidden, true);
+    await p.advance(1);
+    assert.equal(p.banner.hidden, false);
+    p.win.document.visibilityState = 'hidden';
+    await p.advance(30000);
+    assert.equal(p.conn.reloads, 0, 'hidden when the reload was due');
+    p.show();
+    await p.advance(10000);
+    await p.advance(30000);
+    assert.equal(p.conn.reloads, 1);
 });
