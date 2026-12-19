@@ -109,7 +109,7 @@ a.provider-button.password-submit { justify-content: center; text-decoration: no
 .password-login { margin-top: 20px; }
 .password-divider {
     display: flex; align-items: center; text-align: center;
-    color: var(--text-secondary); font-size: 0.85rem; margin: 0 0 16px;
+    color: var(--text-secondary); font-size: 0.85rem; margin: 22px 0 16px;
 }
 .password-divider::before, .password-divider::after {
     content: ""; flex: 1; height: 1px; background: var(--border);
