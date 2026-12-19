@@ -150,7 +150,11 @@ test('a deleted attempt leaves the activity of the tablet and of the member, liv
         const own = cora.locator('.activity-feed');
         await expect(own).toContainText('Cora sent this');
 
-        await cora.locator('.history-section .attempt-row', { hasText: 'Send' }).locator('.delete-btn').first().click();
+        await expect(cora.getByRole('heading', { name: 'History', exact: true })).toHaveCount(0);
+        await expect(tablet.locator('.delete-btn')).toHaveCount(0);
+        await expect(cora.locator('.title-row .boulder-status.send')).toBeVisible();
+        await own.locator('.activity-row', { hasText: 'Cora sent this' }).getByRole('button', { name: 'Delete this log' }).click();
+        await expect(cora.locator('.title-row .boulder-status.send')).toHaveCount(0);
         await expect(tablet).not.toContainText('Cora sent this');
         await expect(own).not.toContainText('Cora sent this');
 
@@ -172,6 +176,7 @@ test('acting as a member, the tablet shows the names that member sees', async ({
 
     await expect(commentRow(page, world.social.unconsentedComment).locator('.comment-author')).toHaveText('Dave');
     await expect(page.locator('.activity-feed')).toContainText('Dave flashed this');
+    await expect(page.locator('.activity-row', { hasText: 'Dave flashed this' }).locator('.delete-btn')).toHaveCount(0);
     await expect(page.locator('.bw-grade-proposal-notice')).toContainText('has been proposed by Dave');
 
     // The tablet is shared: the picked member keeps the favourite toggle but has no projects on it.

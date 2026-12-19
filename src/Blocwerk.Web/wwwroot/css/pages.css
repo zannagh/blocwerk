@@ -1065,7 +1065,7 @@ a.wall3d-link {
     background: var(--bg-surface); border-radius: 6px; margin-bottom: 4px;
     box-shadow: 0 1px 2px var(--shadow-sm); font-size: 0.85rem;
 }
-/* The row's chip (WallActivityText.Chip): the boulder history's .attempt-type pill, one fixed width so the texts line up. */
+/* The row's chip (WallActivityText.Chip): the .attempt-type pill, one fixed width so the texts line up. */
 .attempt-type.activity-chip { flex: 0 0 auto; min-width: 6em; padding: 2px 6px; text-align: center; font-size: 0.62rem; letter-spacing: 0.03em; }
 .attempt-type.boulder { background: var(--info-bg); color: var(--info-text); }
 .attempt-type.member { background: var(--success-bg); color: var(--success-text); }
@@ -1419,23 +1419,11 @@ a.wall3d-link {
 .comment-time { font-size: 0.75rem; color: var(--text-secondary); }
 .comment-text { font-size: 0.9rem; color: var(--text); margin: 0; }
 
-.history-section { margin-bottom: 20px; }
-.history-section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin-bottom: 8px; }
-.attempt-row {
-    display: flex; align-items: center; gap: 8px; padding: 10px 12px;
-    background: var(--bg-surface); border-radius: 8px; margin-bottom: 6px;
-    box-shadow: 0 1px 3px var(--shadow-sm);
-}
-.attempt-info { flex: 1; display: flex; align-items: center; gap: 8px; }
 .attempt-type {
     padding: 2px 8px; border-radius: 4px; font-size: 0.75rem;
     font-weight: 700; text-transform: uppercase;
 }
 .attempt-type.attempt { background: var(--warning-bg); color: var(--warning-text); }
-.attempt-type.send { background: var(--success-bg); color: var(--success-text); }
-.attempt-type.flash { background: var(--danger-bg); color: var(--danger-text); }
-.attempt-user { font-size: 0.9rem; color: var(--text); }
-.attempt-time { font-size: 0.8rem; color: var(--text-secondary); }
 
 /* ========== Wall Create ========== */
 

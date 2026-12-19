@@ -26,28 +26,45 @@
             <div class="activity-row" @key="item.Id">
                 <UserAvatar UserId="author.Id" Name="@author.Name"
                             HasAvatar="author.HasAvatar" CssClass="avatar-sm" />
-                <span class="activity-text">@Describe(item, author.Name)</span>
+                <span class="activity-text">
+                    @Describe(item, author.Name)
+                    @if (item.Attempt is { } attempt && attempt.Timestamp.UtcDateTime.Date != item.Timestamp.UtcDateTime.Date)
+                    {
+                        <span> (climbed @attempt.Timestamp.ToString("yyyy-MM-dd"))</span>
+                    }
+                </span>
                 <span class="activity-time"><LocalTime Value="@item.Timestamp" Format="LocalTimeFormat.Relative" /></span>
+                @if (DeleteButtons.OwnAttempt(item, CurrentUserId, ReadOnly, ShareToken) is Guid id)
+                {
+                    <button type="button" class="delete-btn" @onclick="() => OnDeleteAttempt.InvokeAsync(id)"
+                            title="Delete this log" aria-label="Delete this log">&times;</button>
+                }
             </div>
         }
         @if (_items.Count == 0)
         {
             <p class="empty-msg">No activity yet.</p>
         }
-        @if (_total > (_page + 1) * 5)
+        @if (_page > 0 || _total > (_page + 1) * 5)
         {
             <div class="activity-pager">
                 @if (_page > 0)
                 {
                     <button class="pager-btn" @onclick="() => LoadAsync(_page - 1)">&larr; Newer</button>
                 }
-                <button class="pager-btn" @onclick="() => LoadAsync(_page + 1)">Older &rarr;</button>
+                @if (_total > (_page + 1) * 5)
+                {
+                    <button class="pager-btn" @onclick="() => LoadAsync(_page + 1)">Older &rarr;</button>
+                }
             </div>
         }
     }
 </div>
 
 @code {
+    [Parameter] public Guid CurrentUserId { get; set; }
+    [Parameter] public bool ReadOnly { get; set; } = true;
+    [Parameter] public EventCallback<Guid> OnDeleteAttempt { get; set; }
     [Parameter] public Guid BoulderId { get; set; }
 
     /// <summary>

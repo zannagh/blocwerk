@@ -37,7 +37,7 @@ else
         @* The two-column row on the desktop tier. It exists so the sticky photo column has a
            containing block that ends where the rail ends: a sticky box sticks within its parent,
            and with .boulder-detail as that parent the photo rode down over the full-width
-           activity/comments/history row below. display:contents on the phone tier. *@
+           activity/comments row below. display:contents on the phone tier. *@
         <div class="boulder-main-row">
         @* Left column on the desktop tier: everything that describes THIS boulder on the wall —
            header, notices, view toggle, banners and the photo itself. Both column wrappers are
@@ -498,7 +498,7 @@ else
         </div>
 
         @* Full-width row under both columns on the desktop tier, in three fixed groups that are its grid cells:
-           comments; beta videos, variants, styles and hold type; history and activity. Fixed so a section never
+           comments; beta videos, variants, styles and hold type; activity. Fixed so a section never
            moves to another column as content loads. The row and its groups are display:contents on the phone tier,
            so there this is simply the rest of the stack, in this order. *@
         <div class="boulder-wide-col">
@@ -521,28 +521,8 @@ else
         </div>
 
         <div class="boulder-wide-group">
-        @if (!_isAnonymous && _attempts.Count > 0)
-        {
-            <div class="history-section">
-                <h2>History</h2>
-                @foreach (var attempt in _attempts)
-                {
-                    <div class="attempt-row">
-                        <div class="attempt-info">
-                            <span class="attempt-type @attempt.Type.ToString().ToLower()">@attempt.Type</span>
-                            <span class="attempt-user">@attempt.User.Name</span>
-                        </div>
-                        <span class="attempt-time"><LocalTime Value="@attempt.Timestamp" Format="LocalTimeFormat.DateTime" /></span>
-                        @if (attempt.UserId == _currentUserId)
-                        {
-                            <button class="delete-btn" @onclick="() => DeleteAttempt(attempt.Id)" title="Delete this log" aria-label="Delete this log">&times;</button>
-                        }
-                    </div>
-                }
-            </div>
-        }
-
-        <BoulderActivityFeed @ref="_activityFeed" BoulderId="BoulderId" WallId="WallId" ShareToken="@ShareToken" />
+        <BoulderActivityFeed @ref="_activityFeed" BoulderId="BoulderId" WallId="WallId" ShareToken="@ShareToken"
+                             CurrentUserId="_currentUserId" ReadOnly="@(ReadOnlyViewer || !_canWriteAttempts)" OnDeleteAttempt="DeleteAttempt" />
         </div>
         </div>
     </div>
@@ -617,7 +597,7 @@ else
     private string? _loadedShareToken;
 
     private Boulder? _boulder;
-    private List<Attempt> _attempts = [];
+    private bool _canWriteAttempts;
     private AttemptSummary _summary = new(0, false, false);
     private Guid _currentUserId;
     private bool _isAnonymous;
@@ -1232,6 +1212,7 @@ else
         _boulder = null;
         _isAnonymous = false;
         _isGuest = false;
+        _canWriteAttempts = false;
         _isShareGuest = false;
         _currentUserId = Guid.Empty;
         _isCreator = false;
@@ -1353,6 +1334,7 @@ else
             // point yet the server would accept the revise.
             _isAdmin = membership?.Role == WallRole.Admin || wall?.OwnerId == _currentUserId;
             _isGuest = membership?.Role == WallRole.Guest;
+            _canWriteAttempts = membership != null || _isAdmin;
         }
 
         _boulderHoldIds = _boulder.BoulderHolds.Select(bh => bh.HoldId).ToHashSet();
@@ -1801,7 +1783,6 @@ else
         _boulder = await Cache.GetBoulderAsync(BoulderId);
         if (!_isAnonymous)
         {
-            _attempts = await AttemptService.GetAttemptsForBoulderAsync(BoulderId);
             _summary = await AttemptService.GetBoulderSummaryForUserAsync(BoulderId);
         }
     }
@@ -1870,7 +1851,7 @@ else
 
     // A backdated log runs the server path directly (not the offline queue), so it needs a live
     // circuit — acceptable for a deliberate "log an old ascent" action. The picked wall-clock time
-    // is stored verbatim (offset zero) so the history shows exactly what was chosen.
+    // is stored verbatim (offset zero) to preserve the chosen climb date.
     private Task LogBackdated(AttemptType type) => Guard(async () =>
     {
         var when = new DateTimeOffset(DateTime.SpecifyKind(_backdateTime, DateTimeKind.Unspecified), TimeSpan.Zero);
@@ -1888,6 +1869,10 @@ else
     {
         await AttemptService.DeleteAttemptAsync(attemptId);
         await LoadBoulder();
+        if (_activityFeed != null)
+        {
+            await _activityFeed.ReloadAsync();
+        }
     }, "Could not delete that attempt");
 
     private Task ClearRating() => Guard(async () =>

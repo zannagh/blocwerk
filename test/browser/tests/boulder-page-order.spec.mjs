@@ -1,6 +1,6 @@
 // The boulder page on a phone, top to bottom: the header (name, grade with the ascent icon, edit, 3D), the image, the
 // ascent buttons, the details (name, setters, date), "Log at a specific time", the Project and Favorite toggles, the
-// rating, comments, beta videos, variants, styles, hold type, history and activity. The favourite left the header.
+// rating, comments, beta videos, variants, styles, hold type and activity. The favourite left the header.
 import { test, expect, signIn, saved } from '../harness/fixtures.mjs';
 
 test.use({ phone: 'iPhone 16 Pro' });

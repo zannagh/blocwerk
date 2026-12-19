@@ -31,7 +31,7 @@ public static class WallActivityText
         _ => "Other",
     };
 
-    /// <summary>The chip's colour class: attempts as in the boulder history, boulders and members tinted, the rest neutral.</summary>
+    /// <summary>The chip's colour class: attempts, boulders and members tinted, the rest neutral.</summary>
     public static string ChipTone(ActivityType type) => type switch
     {
         ActivityType.AttemptLogged => "attempt",
