@@ -1138,8 +1138,18 @@ div.bw-conn-pill { cursor: default; }
 
 /* Blazor toggles this element with an inline `display: block`, so the flex layout has to
    live on an inner wrapper rather than on #blazor-error-ui itself. */
+#blazor-error-ui { display: none; }
+
+#bw-start-failed button {
+    background: transparent;
+    border: 0;
+    font: inherit;
+    font-weight: 700;
+    min-height: 44px;
+}
+
+#bw-start-failed,
 #blazor-error-ui {
-    display: none;
     position: fixed;
     left: 0; right: 0;
     bottom: 0;

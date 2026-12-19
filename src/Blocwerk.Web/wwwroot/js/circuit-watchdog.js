@@ -14,13 +14,17 @@
  * and either way, if the device is offline or the server does not answer, it calls blocwerkConnection.markDown().
  * That is the same 'failed' the framework's own give-up reports, so the pill says Offline/Reconnecting, the status
  * bubbles say "Switched to offline mode", and the probe gets the circuit back once the server answers. A socket that
- * closes with the server still answering is left alone: that is a navigation, or the framework's own business.
+ * closes with the server still answering is left alone. But a StartCircuit refusal can leave the socket open
+ * with no reconnect event. If the server answers the start check, offer a reload while we wait for an open.
  */
 (function (win) {
     'use strict';
 
     const DROP_GRACE_MS = 2000;
     const START_TIMEOUT_MS = 10000;
+    const RETRY_MS = 30000;
+    const RETRY_KEY = 'bw-circuit-start-retries';
+    const MAX_RELOADS = 3;
     const PROBE_URL = '/alive';
     const PROBE_TIMEOUT_MS = 4000;
 
@@ -48,15 +52,96 @@
         return !!c && c.status() === 'connected' && c.lastChangeAt() < since && !(untilOpened && c.circuitOpened());
     }
 
-    function checkDown(since, untilOpened) {
+    function checkDown(since, onStalledStart) {
+        const untilOpened = !!onStalledStart;
         if (!silent(since, untilOpened)) {
             return;
         }
         deviceOrServerDown().then(down => {
-            if (down && silent(since, untilOpened)) {
+            if (!silent(since, untilOpened)) {
+                return;
+            }
+            if (down || win.navigator.onLine === false) {
+                hideRetry();
                 connection().markDown();
+            } else if (untilOpened && !win.blocwerkCircuitFailed?.()) {
+                onStalledStart(since);
             }
         });
+    }
+
+    let retryTimer;
+    function hideRetry() {
+        clearTimeout(retryTimer);
+        const banner = win.document.getElementById('bw-start-failed');
+        if (banner) {
+            banner.hidden = true;
+        }
+    }
+
+    win.bwHideStartRetry = hideRetry;
+    win.bwCircuitStarted = function () {
+        hideRetry();
+        try {
+            win.sessionStorage.removeItem(RETRY_KEY);
+        } catch {
+            // Storage unavailable: manual retry only.
+        }
+    };
+
+    const startHref = win.location?.href;
+
+    // Nobody looks at a hidden tab, and its timers and socket may be frozen: start waiting again once it is shown.
+    function waitUntilVisible(since) {
+        if (win.document.visibilityState !== 'hidden') {
+            return false;
+        }
+        win.document.addEventListener('visibilitychange', () => {
+            clearTimeout(retryTimer);
+            retryTimer = setTimeout(() => checkDown(since, offerRetry), START_TIMEOUT_MS);
+        }, { once: true });
+        return true;
+    }
+
+    // Some pages work without a circuit (a PIN, a device code): never reload under someone who is typing.
+    function formInUse() {
+        const doc = win.document;
+        return /^(INPUT|TEXTAREA|SELECT)$/.test(doc.activeElement?.tagName ?? '')
+            || Array.from(doc.querySelectorAll('input:not([type=hidden]), textarea')).some(f => f.value !== f.defaultValue);
+    }
+
+    function offerRetry(since) {
+        if (waitUntilVisible(since)) {
+            return;
+        }
+        const banner = win.document.getElementById('bw-start-failed');
+        banner.hidden = false;
+        win.addEventListener('offline', () => {
+            hideRetry();
+            if (silent(since, true)) {
+                connection().markDown();
+            }
+        }, { once: true });
+
+        retryTimer = setTimeout(() => checkDown(since, retry), RETRY_MS);
+    }
+
+    function retry(since) {
+        // The button stays in every case; only the automatic reload is skipped.
+        if (waitUntilVisible(since) || formInUse() || win.location?.href !== startHref) {
+            return;
+        }
+        // Only reload if the next document can see how many times we already tried.
+        try {
+            const count = Number(win.sessionStorage.getItem(RETRY_KEY));
+            if (count >= MAX_RELOADS) {
+                return;
+            }
+            win.sessionStorage.setItem(RETRY_KEY, String(count + 1));
+        } catch {
+            return;
+        }
+        connection().reload();
     }
 
     // Whether the page as loaded asked for a circuit: the prerender's server component markers.
@@ -76,7 +161,7 @@
 
     function onSocketClosed() {
         const closedAt = Date.now();
-        setTimeout(() => checkDown(closedAt, false), DROP_GRACE_MS);
+        setTimeout(() => checkDown(closedAt), DROP_GRACE_MS);
     }
 
     const Native = win.WebSocket;
@@ -96,7 +181,7 @@
     const wanted = wantsCircuit();
     setTimeout(() => {
         if (wanted) {
-            checkDown(loadedAt, true);
+            checkDown(loadedAt, offerRetry);
         }
     }, START_TIMEOUT_MS);
 })(window);

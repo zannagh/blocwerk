@@ -30,6 +30,7 @@
             return;
         }
         failed = true;
+        window.bwHideStartRetry?.();
         document.documentElement.setAttribute('data-enhance-nav', 'false');
     }
 

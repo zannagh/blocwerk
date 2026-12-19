@@ -119,6 +119,14 @@
         </div>
     </div>
 
+    @* A late start can still succeed. Keep this separate from the terminal #blazor-error-ui. *@
+    <div id="bw-start-failed" role="alert" hidden>
+        <div class="bw-error-ui-inner">
+            <span class="bw-error-ui-text">This page is still trying to connect. If it doesn't load, too many pages may be open from your network: close some, then try again.</span>
+            <button type="button" class="bw-error-ui-action" onclick="location.reload()">Try again</button>
+        </div>
+    </div>
+
     @* Blazor unhides this on an unhandled exception on the circuit. Without it a failed
        server-side call is silent, which is how a button ends up stuck in its "busy" state
        with nothing shown to the user. *@
