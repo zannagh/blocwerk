@@ -81,6 +81,7 @@ public sealed class AnonymousRequestWriteTests
     [InlineData("HEAD", "/api/walls/abc/documents", false, false, false, true)]
     [InlineData("GET", "/api/walls/abc/documents", true, false, false, false)]
     [InlineData("POST", "/api/walls/abc/documents", false, false, false, false)]
+    [InlineData("GET", "/public/walls", false, false, false, true)]
     [InlineData("GET", "/api/v1/demo", false, false, false, false)]
     [InlineData("GET", "/api/v1/public-walls", false, false, false, false)]
     [InlineData("GET", "/api/walls/abc/documents", false, true, false, false)]

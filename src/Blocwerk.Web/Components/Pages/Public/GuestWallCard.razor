@@ -1,0 +1,34 @@
+@using Blocwerk.Core.Public
+
+<a href="@Href" class="wall-card">
+    <div class="wall-card-photo">
+        @if (AssetUrls.IsSha(Wall.PhotoSha))
+        {
+            <img src="@ResponsiveImage.AtWidth(AssetUrls.WallPhoto(Wall.Id, Wall.PhotoSha, Token), 640)"
+                 loading="lazy" decoding="async" alt="" />
+        }
+        else
+        {
+            <div class="no-photo">No Photo</div>
+        }
+    </div>
+    <div class="wall-card-info">
+        <h3>@Wall.Name</h3>
+        @if (Token is not null)
+        {
+            <span class="guest-demo">Demo</span>
+        }
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public PublicWallListItem Wall { get; set; } = null!;
+
+    [Parameter]
+    public string? Token { get; set; }
+
+    private string Href => Token is null
+        ? $"/public/walls/{Wall.Id}"
+        : $"/walls/{Wall.Id}/shared/{Uri.EscapeDataString(Token)}";
+}
