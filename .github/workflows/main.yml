@@ -167,6 +167,11 @@ jobs:
         with:
           node-version: 22
 
+      # The scripts under wwwroot/js and the generated client stylesheets. A glob, as Node 22 takes no directory here.
+      - name: Test (JavaScript)
+        if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true'
+        run: node --test "test/js/**/*.test.mjs"
+
       - name: Offline client bundle budget
         if: needs.determine-jobs.outputs.tests_passed_in_pr != 'true'
         run: |
