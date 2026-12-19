@@ -26,6 +26,7 @@ public sealed partial class WallCaptureProcessor
     {
         if (await RerenderTargetAsync(captureId, ct) is not { } target)
         {
+            await ResumeRederiveAsync(captureId, ct);
             return;
         }
 
@@ -51,6 +52,30 @@ public sealed partial class WallCaptureProcessor
             await followUps.RerunAsync(captureId, PlaceHoldsFollowUpStep.StepKey, ct);
             await followUps.RunMissingAsync(captureId, ct);
         }
+    }
+
+    /// <summary>
+    /// Finishes the follow-ups of a model that was solved again before re-solves were retired and that a previous process
+    /// left unfinished (the record is still marked <see cref="CaptureFollowUpRecord.Rederive"/>). A pending texture
+    /// re-render finishes them itself once it is done.
+    /// </summary>
+    private async Task ResumeRederiveAsync(Guid captureId, CancellationToken ct)
+    {
+        if (followUps is null)
+        {
+            return;
+        }
+
+        await using (var db = dbContextFactory.CreateDbContext())
+        {
+            var textures = await db.WallCaptures.AsNoTracking().Where(c => c.Id == captureId).Select(c => c.TexturesJobId).FirstOrDefaultAsync(ct);
+            if (CaptureTextureOutcome.IsRerendering(textures))
+            {
+                return;
+            }
+        }
+
+        await followUps.RunMissingAsync(captureId, ct);
     }
 
     /// <summary>Renders the textures and clears the mark with the outcome; true when they were made.</summary>

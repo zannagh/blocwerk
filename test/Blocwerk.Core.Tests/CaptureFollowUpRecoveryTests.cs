@@ -92,6 +92,46 @@ public class CaptureFollowUpRecoveryTests
         Assert.Equal(0, record.Recoveries);
     }
 
+    [Fact]
+    public async Task ARederiveMarkLeftByARestart_IsQueuedOnStart_AndItsFollowUpsFinish()
+    {
+        using var h = new WallTestHarness();
+        var log = new List<string>();
+        var chain = FollowUpChains.Build(h.RootContextFactory, new ScriptedFollowUpStep("place", 100, log));
+        using var s = new CaptureScenario(h, followUps: _ => chain);
+        var (captureId, _) = await CaptureFollowUpChainTests.SeedAsync(h);
+        await SetAsync(h, captureId, CaptureFollowUpRecord.Empty with { Rederive = true });
+        var worker = new WallTextureRerenderWorker(
+            s.TextureQueue, s.Processor, h.RootContextFactory, NullLogger<WallTextureRerenderWorker>.Instance, chain: chain);
+
+        Assert.Equal(1, await worker.RecoverRederiveAsync(default));
+        await s.Processor.RerenderTexturesAsync(await s.TextureQueue.DequeueAsync(Timeout()), default);
+
+        Assert.Equal(["place"], log);
+        var record = await RecordAsync(h, captureId);
+        Assert.False(record.Rederive);
+        Assert.Equal(0, record.Recoveries);
+        Assert.Equal(0, await worker.RecoverRederiveAsync(default));
+    }
+
+    [Fact]
+    public async Task ARederiveMark_IsDroppedWithANote_AfterTooManyStarts()
+    {
+        using var h = new WallTestHarness();
+        using var s = new CaptureScenario(h);
+        var (captureId, _) = await CaptureFollowUpChainTests.SeedAsync(h);
+        var chain = FollowUpChains.Build(h.RootContextFactory, new ScriptedFollowUpStep("place", 100, []));
+        await SetAsync(h, captureId, CaptureFollowUpRecord.Empty with { Rederive = true, Recoveries = CaptureFollowUpChain.MaxRecoveries });
+        var worker = new WallTextureRerenderWorker(
+            s.TextureQueue, s.Processor, h.RootContextFactory, NullLogger<WallTextureRerenderWorker>.Instance, chain: chain);
+
+        Assert.Equal(0, await worker.RecoverRederiveAsync(default));
+
+        var record = await RecordAsync(h, captureId);
+        Assert.False(record.Rederive);
+        Assert.Contains("restarts in a row", record.Note);
+    }
+
     private static async Task SetAsync(WallTestHarness h, Guid captureId, CaptureFollowUpRecord record)
     {
         await using var db = h.CreateContext();
