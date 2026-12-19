@@ -198,6 +198,8 @@ public static class Program
         builder.Services.AddSingleton<Blocwerk.Core.Public.IVisitorReadBudget, Endpoints.HttpVisitorReadBudget>();
         builder.Services.AddSingleton(sp => new Endpoints.PublicWallSet(
             Endpoints.PublicWallSet.DefaultRefresh, sp.GetService<ILogger<Endpoints.PublicWallSet>>()));
+        builder.Services.AddSingleton<Endpoints.GuestWalls>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<Endpoints.GuestWalls>());
         builder.Services.AddSingleton(new Access.AnonymousCircuitCaps());
         builder.Services.AddSingleton(new Access.PublicPageBucket());
 

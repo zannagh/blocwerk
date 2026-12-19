@@ -1,12 +1,7 @@
 @inherits LayoutComponentBase
 
-@* The layout of the static pages for a visitor of a public wall. Plain markup only: no component, so nothing on these
-   pages is an interactive root and no circuit ever starts for them (the main layout's banners, prompts and relays all
-   run on a circuit). A test keeps it that way. The header is the app's own top bar; a signed-in visitor is offered the
-   app, anybody else a sign-in that comes back to this page. *@
-
 <header class="bw-topbar public-header">
-    <a class="app-title" href="/">Blocwerk</a>
+    <a class="app-title" href="@(SignedIn ? "/" : "/public/walls")">Blocwerk</a>
     <div class="header-actions">
         @if (SignedIn)
         {
@@ -28,6 +23,11 @@
     <a href="/privacy">Privacy</a>
     <a href="/support">Contact and support</a>
 </footer>
+
+@if (!SignedIn)
+{
+    <GuestTabBar />
+}
 
 @code {
     /// <summary>The request, to tell a signed-in visitor from a stranger and to come back to this page after signing in.</summary>

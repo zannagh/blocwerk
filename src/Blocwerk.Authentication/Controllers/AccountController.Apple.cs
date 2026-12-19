@@ -33,7 +33,7 @@ public partial class AccountController
         if (!_apple.TryTakeTicket(code, state, out var ticket))
         {
             Log.Warning("[Web Authentication] Apple callback refused: no code was parked for this round trip.");
-            return Redirect("/account/login?error=auth_failed");
+            return Redirect(LoginFailure("auth_failed", roundTrip.Persistent));
         }
 
         try
@@ -51,26 +51,26 @@ public partial class AccountController
                 return await HandleAppleLinkAsync(subject, linkUserId, state);
             }
 
-            return await SignInWithAppleAsync(subject, ticket.Name);
+            return await SignInWithAppleAsync(subject, ticket.Name, roundTrip.Persistent);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Log.Error("[Web Authentication] Apple callback error: {Message}", ex.Message);
-            return Redirect("/account/login?error=callback_failed");
+            return Redirect(LoginFailure("callback_failed", roundTrip.Persistent));
         }
     }
 
-    private async Task<IActionResult> SignInWithAppleAsync(string? subject, string? name)
+    private async Task<IActionResult> SignInWithAppleAsync(string? subject, string? name, bool persistent)
     {
         if (subject is null)
         {
-            return Redirect("/account/login?error=auth_failed");
+            return Redirect(LoginFailure("auth_failed", persistent));
         }
 
         var user = await _apple.FindOrCreateUserAsync(subject, name, HttpContext.RequestAborted);
         if (user is null)
         {
-            return Redirect("/account/login?error=auth_failed");
+            return Redirect(LoginFailure("auth_failed", persistent));
         }
 
         // An Apple ID linked in the app opens a web session only once the owner confirmed it here: after a sign-in to
@@ -84,8 +84,8 @@ public partial class AccountController
 
         // The exact user id as the "uid" claim, as a password sign-in: the session resolves by id, never through the
         // UserIdentities lookup an Apple ID is not part of.
-        await UserCookieSignIn.SignInAsync(HttpContext, user, isPersistent: false);
-        TrackProviderUsageAndMaybeRemember(AppleWebSettings.Provider);
+        await UserCookieSignIn.SignInAsync(HttpContext, user, persistent);
+        TrackProviderUsageAndMaybeRemember(AppleWebSettings.Provider, persistent);
 
         var returnUrl = TempData["ReturnUrl"] as string ?? "/walls";
         return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : "/walls");

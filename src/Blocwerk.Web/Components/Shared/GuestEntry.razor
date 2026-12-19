@@ -1,0 +1,10 @@
+@inject GuestWalls Guests
+@inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
+@* A kiosk tablet is not for browsing: it never offers the guest entry. *@
+@if (Guests.Available && !KioskContext.IsKiosk)
+{
+    <div class="guest-entry">
+        <a class="btn btn-secondary" href="/public/walls">Continue as a guest</a>
+        <small>Look at public walls without an account</small>
+    </div>
+}

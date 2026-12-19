@@ -25,6 +25,10 @@ public sealed class PublicWallSet(TimeSpan refresh, ILogger<PublicWallSet>? logg
     private readonly SemaphoreSlim refreshing = new(1, 1);
     private IReadOnlySet<Guid> ids = new HashSet<Guid>();
     private long? refreshedAt;
+    private volatile bool hasListedWalls;
+
+    /// <summary>Gets a value indicating whether the last refresh found a non-demo wall.</summary>
+    public bool HasListedWalls => hasListedWalls;
 
     /// <summary>Gets how old the set may be.</summary>
     public TimeSpan Refresh { get; } = refresh;
@@ -34,6 +38,12 @@ public sealed class PublicWallSet(TimeSpan refresh, ILogger<PublicWallSet>? logg
     /// <param name="wallId">The wall.</param>
     /// <returns>Whether the wall is in the set; null while no refresh has ever succeeded (not known).</returns>
     public async Task<bool?> ContainsAsync(PublicOnlyDbContextFactory publicReads, Guid wallId)
+    {
+        await RefreshAsync(publicReads);
+        return refreshedAt is null ? null : ids.Contains(wallId);
+    }
+
+    internal async Task RefreshAsync(PublicOnlyDbContextFactory publicReads)
     {
         // The refresh is shared, so it runs on a token of its own: a caller that gives up (an aborted request) does not
         // cancel it and leave the set stale for everybody. A refresh that takes too long keeps the set as it was, and the
@@ -46,7 +56,10 @@ public sealed class PublicWallSet(TimeSpan refresh, ILogger<PublicWallSet>? logg
                 {
                     using var timeout = new CancellationTokenSource(RefreshTimeout);
                     await using var db = publicReads.CreateDbContext();
-                    ids = (await db.Walls.OnlyPublic().AsNoTracking().Select(w => w.Id).ToListAsync(timeout.Token)).ToHashSet();
+                    var current = await db.Walls.OnlyPublic().AsNoTracking()
+                        .Select(w => new { w.Id, w.IsDemo }).ToListAsync(timeout.Token);
+                    ids = current.Select(w => w.Id).ToHashSet();
+                    hasListedWalls = current.Any(w => !w.IsDemo);
                     refreshedAt = Environment.TickCount64;
                 }
             }
@@ -60,8 +73,6 @@ public sealed class PublicWallSet(TimeSpan refresh, ILogger<PublicWallSet>? logg
                 refreshing.Release();
             }
         }
-
-        return refreshedAt is null ? null : ids.Contains(wallId);
     }
 
     // Callers that find the set stale while another refreshes it use the set as it is.

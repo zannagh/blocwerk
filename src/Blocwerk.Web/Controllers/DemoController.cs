@@ -45,8 +45,7 @@ public sealed class DemoController(IDbContextFactory<BlocwerkDbContext> contexts
         }
 
         await using var db = await contexts.CreateDbContextAsync(ct);
-        var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking()
-            .Where(w => w.Id == wallId && w.IsDemo && w.ShareToken != null && !w.Members.Any())
+        var wall = await GuestWalls.Demo(db, wallId)
             .Select(w => new { w.Id, w.Name, w.ShareToken, w.CreatedAt })
             .FirstOrDefaultAsync(ct);
         if (wall is null)

@@ -21,6 +21,17 @@ public sealed class AppleWebConfirmationTests : IDisposable
 
     private readonly AppleAccountControllerBed bed = new();
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AppleSessionUsesTheSealedChoice(bool persistent)
+    {
+        await bed.AppleCallbackAsync("001.new", persistent: persistent);
+        await bed.Authentication.Received().SignInAsync(
+            Arg.Any<HttpContext>(), Arg.Any<string>(), Arg.Any<System.Security.Claims.ClaimsPrincipal>(),
+            Arg.Is<AuthenticationProperties>(p => p.IsPersistent == persistent && p.ExpiresUtc.HasValue == persistent));
+    }
+
     [Fact]
     public async Task AnAppLinkedAppleId_WithoutConfirmation_OpensNoWebSession()
     {
@@ -182,7 +193,7 @@ public sealed class AppleWebConfirmationTests : IDisposable
         var (foreign, _) = await bed.AppleCallbackAsync("001.origin", tokenNonce: AppleWebSignIn.NewRawNonce());
 
         Assert.Equal("/account/login?error=auth_failed", Assert.IsType<RedirectResult>(relayed).Url);
-        Assert.Equal("/account/login?error=auth_failed", Assert.IsType<RedirectResult>(foreign).Url);
+        Assert.Equal("/account/login?error=auth_failed&keep=0", Assert.IsType<RedirectResult>(foreign).Url);
         await AssertNoSignInAsync();
 
         var (own, _) = await bed.AppleCallbackAsync("001.origin");

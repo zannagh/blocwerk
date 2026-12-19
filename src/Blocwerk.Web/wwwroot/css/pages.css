@@ -45,7 +45,7 @@
 .oauth-container .header { text-align: center; margin-bottom: 32px; }
 .oauth-container .header h1 { color: var(--text-heading); font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
 .oauth-container .header p { color: var(--text-secondary); font-size: 1rem; }
-.oauth-container .providers { display: flex; flex-direction: column; gap: 12px; }
+.oauth-container .providers { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 
 .oauth-error {
     background: var(--danger-bg, rgba(198, 40, 40, 0.12));
@@ -80,12 +80,11 @@ a.provider-button.password-submit { justify-content: center; text-decoration: no
     transition: all 0.2s; background: var(--bg-surface); color: var(--text);
     cursor: pointer;
 }
-/* The provider choices are submit buttons of one form: same look as a link, full width, the page's font. */
-.providers button.provider-button { width: 100%; font-family: inherit; line-height: inherit; text-align: left; }
+.providers button.provider-button { justify-content: center; padding: 10px 0; min-height: 48px; }
 .provider-button:hover { transform: translateY(-1px); box-shadow: 0 4px 12px var(--shadow-lg); }
 .github:hover { border-color: #333; background: #333; color: white; }
-.microsoft:hover { border-color: #0078d4; background: #0078d4; color: white; }
-.google:hover { border-color: #db4437; background: #db4437; color: white; }
+.microsoft:hover { border-color: #0078d4; }
+.google:hover { border-color: #db4437; }
 
 /* Sign in with Apple (Apple HIG): black with white logo and title on a light page, white with black on a dark one;
    the system font; the colours stay put on hover. */
@@ -101,15 +100,7 @@ a.provider-button.password-submit { justify-content: center; text-decoration: no
 [data-theme="dark"] .provider-button.apple,
 [data-theme="dark"] .provider-button.apple:hover { background: #fff; border-color: #fff; color: #000; }
 
-.provider-icon { width: 24px; height: 24px; margin-right: 12px; flex-shrink: 0; }
-.provider-text { flex: 1; text-align: left; }
-
-.remember-method {
-    display: flex; align-items: center; gap: 10px;
-    margin-top: 20px; cursor: pointer;
-    color: var(--text-secondary); font-size: 0.9rem;
-}
-.remember-method input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--secondary); cursor: pointer; }
+.provider-icon { width: 24px; height: 24px; flex-shrink: 0; }
 
 .oauth-container .footer { text-align: center; margin-top: 24px; color: var(--text-secondary); font-size: 0.85rem; }
 
@@ -118,7 +109,7 @@ a.provider-button.password-submit { justify-content: center; text-decoration: no
 .password-login { margin-top: 20px; }
 .password-divider {
     display: flex; align-items: center; text-align: center;
-    color: var(--text-secondary); font-size: 0.85rem; margin: 0 0 16px;
+    color: var(--text-secondary); font-size: 0.85rem; margin: 22px 0 16px;
 }
 .password-divider::before, .password-divider::after {
     content: ""; flex: 1; height: 1px; background: var(--border);
@@ -4423,3 +4414,12 @@ a.wall-update-link, a.wall-inventory-link {
 .browse-list-divider::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--border); }
 .boulder-hold-type-note { margin: 0; color: var(--text-secondary); font-size: 0.82rem; }
 .hold-type-badge { margin: 8px 0; }
+
+.guest-entry { display: grid; gap: 6px; margin-top: 20px; text-align: center; }
+.guest-entry a { justify-content: center; text-decoration: none; }
+.public-footer:has(+ .bw-tabbar) { padding-bottom: calc(32px + var(--bw-tabbar-h)); }
+.public-main:has(> .wall-list) { padding: 0; max-width: none; }
+.public-main .page-title { margin: 0; line-height: inherit; }
+.guest-intro { margin-bottom: 16px; }
+.guest-demo { align-self: flex-start; margin-top: 4px; padding: 2px 8px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 0.8rem; }
+.guest-pages { display: flex; gap: 24px; margin-top: 16px; }

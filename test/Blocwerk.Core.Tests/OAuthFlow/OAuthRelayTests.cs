@@ -194,7 +194,7 @@ public sealed class OAuthRelayTests : IAsyncLifetime
 
         var done = await owner.CompleteAsync(second, code);
 
-        Assert.Equal("/account/login?error=auth_failed", done.Headers.Location?.ToString());
+        Assert.Equal("/account/login?error=auth_failed&keep=0", done.Headers.Location?.ToString());
         Assert.Equal("anonymous", await owner.WhoAmIAsync());
     }
 

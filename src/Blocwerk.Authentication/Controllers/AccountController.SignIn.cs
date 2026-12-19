@@ -17,14 +17,14 @@ public partial class AccountController
     /// cookie. The callback reaches this only for a round trip this browser started, not to Apple, with no step-up or
     /// link intent pending.
     /// </summary>
-    private async Task<IActionResult> SignInWithProviderCodeAsync(string code, string state, string provider)
+    private async Task<IActionResult> SignInWithProviderCodeAsync(string code, string state, string provider, bool persistent)
     {
         try
         {
             var info = await ExchangeCodeForIdentityAsync(code, state, provider);
             if (info is null)
             {
-                return Redirect("/account/login?error=auth_failed");
+                return Redirect(LoginFailure("auth_failed", persistent));
             }
 
             var claims = new List<Claim>
@@ -50,12 +50,13 @@ public partial class AccountController
 
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             var principal = new ClaimsPrincipal(identity);
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
+            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal,
+                Services.UserCookieSignIn.BuildProperties(persistent));
 
             // Returning-visitor + remember-method bookkeeping. Both are best-effort UX cookies, so they
             // ride on this successful sign-in and never affect the redirect below.
             SetReturningVisitorCookie();
-            TrackProviderUsageAndMaybeRemember(info.Value.Provider);
+            TrackProviderUsageAndMaybeRemember(info.Value.Provider, persistent);
 
             var returnUrl = TempData["ReturnUrl"] as string ?? "/walls";
             if (await AppleConfirmationDueAsync(info.Value.Provider, info.Value.ProviderUserId))
@@ -68,7 +69,7 @@ public partial class AccountController
         catch (Exception ex)
         {
             Log.Error("[Web Authentication] Authentication callback error: {Message}", ex.Message);
-            return Redirect("/account/login?error=callback_failed");
+            return Redirect(LoginFailure("callback_failed", persistent));
         }
     }
 }

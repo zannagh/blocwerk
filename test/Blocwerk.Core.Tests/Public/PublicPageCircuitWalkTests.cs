@@ -67,20 +67,21 @@ public sealed class PublicPageCircuitWalkTests
     }
 
     [Fact]
-    public async Task BothStaticPages_AreCounted_ForACallerWithNothing_AndForASignedInStranger()
+    public async Task AllStaticPages_AreCounted_ForACallerWithNothing_AndForASignedInStranger()
     {
         using var w = await VisitorContentWorld.CreateAsync();
-        await using var app = await StartAsync(w, new PublicPageBucket(3, TimeSpan.FromHours(1)), signIn: true);
+        await using var app = await StartAsync(w, new PublicPageBucket(4, TimeSpan.FromHours(1)), signIn: true);
         var client = app.GetTestClient();
 
+        using var list = await client.GetAsync("/public/walls");
         using var wall = await client.GetAsync($"/public/walls/{w.Harness.WallId}");
         using var boulder = await client.GetAsync($"/public/walls/{w.Harness.WallId}/boulders/{w.BoulderId}");
         using var signedIn = await client.SendAsync(PublicReadPipeline.SignedIn($"/public/walls/{w.Harness.WallId}"));
         using var refused = await client.SendAsync(PublicReadPipeline.SignedIn($"/public/walls/{w.Harness.WallId}/boulders/{w.BoulderId}"));
 
         Assert.Equal(
-            [HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests],
-            new[] { wall.StatusCode, boulder.StatusCode, signedIn.StatusCode, refused.StatusCode });
+            [HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests],
+            new[] { list.StatusCode, wall.StatusCode, boulder.StatusCode, signedIn.StatusCode, refused.StatusCode });
     }
 
     // The non-share routes of the four interactive pages.

@@ -51,12 +51,13 @@ internal sealed class AppleAccountControllerBed : IDisposable
         string? cookies = null,
         string? state = null,
         bool relayed = false,
-        string? tokenNonce = null)
+        string? tokenNonce = null,
+        bool persistent = false)
     {
         state ??= Guid.NewGuid().ToString();
         var code = $"code-{Guid.NewGuid():N}";
         var rawNonce = AppleWebSignIn.NewRawNonce();
-        var roundTrip = RoundTripCookie(state, rawNonce);
+        var roundTrip = RoundTripCookie(state, rawNonce, persistent);
         Assert.True(Harness.Web.AcceptCallback(state, code, null));
         Harness.NextIdToken = Harness.Apple.IdToken(subject, AppleWebSignIn.AuthorizeParameters(tokenNonce ?? rawNonce)["nonce"]);
 
@@ -66,10 +67,10 @@ internal sealed class AppleAccountControllerBed : IDisposable
     }
 
     /// <summary>The round-trip cookie <c>/account/external?provider=apple</c> writes for <paramref name="state"/>.</summary>
-    public string RoundTripCookie(string state, string rawNonce)
+    public string RoundTripCookie(string state, string rawNonce, bool persistent = false)
     {
         var start = new DefaultHttpContext();
-        new OAuthRoundTripCookie(protection).Write(start.Response, state, AppleWebSettings.Provider, rawNonce);
+        new OAuthRoundTripCookie(protection).Write(start.Response, state, AppleWebSettings.Provider, rawNonce, persistent);
         return SetCookie(start.Response, OAuthRoundTripCookie.NameFor(state, secure: false))!;
     }
 

@@ -12,6 +12,7 @@
 @inject NavigationManager Navigation
 @inject WallCacheState WallCache
 @inject IJSRuntime JS
+@inject GuestWalls Guests
 
 <div class="app-shell">
     <header class="bw-topbar">
@@ -33,7 +34,7 @@
                     </form>
                 </Authorized>
                 <NotAuthorized>
-                    <a href="/account/login" class="header-link" data-enhance-nav="false">Login</a>
+                    <a href="/account/login" class="header-link" data-enhance-nav="false">@(ShowGuestBar ? "Sign in" : "Login")</a>
                 </NotAuthorized>
             </AuthorizeView>
         </div>
@@ -183,6 +184,10 @@
                 <polyline points="6 15 12 9 18 15" />
             </svg>
         </button>
+    }
+    else if (ShowGuestBar)
+    {
+        <GuestTabBar />
     }
 
     @if (_showReauthToast && !_reauthDismissed)
@@ -357,6 +362,9 @@
     private string HomeWallHref =>
         _homeWallId is { } homeWallId ? $"/walls/{homeWallId}" : "/walls";
 
+    private bool ShowGuestBar =>
+        GuestTabBar.ShownInMainLayout(_signedIn, KioskContext, Guests.Available, new Uri(Navigation.Uri).AbsolutePath);
+
     // The brand text is the one always-visible way "home", so on a kiosk it has to land somewhere a
     // resting tablet can actually render. The old hard-coded /walls is [Authorize]: with nobody picked
     // the tablet is anonymous, so it was bounced to a login nobody is meant to complete there and the
@@ -365,7 +373,7 @@
     private string BrandHref =>
         Blocwerk.Core.Abstractions.KioskViewing.ViewableWallId(KioskContext) is { } brandWallId
             ? $"/walls/{brandWallId}"
-            : "/walls";
+            : ShowGuestBar ? "/public/walls" : "/walls";
 
     // The kiosk Home tab always points at the one wall the tablet is registered to, taken from the
     // validated kiosk context — never from the URL. Falls back to /walls, which the kiosk restriction

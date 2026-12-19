@@ -109,7 +109,7 @@ public sealed class OAuthRoundTripTests : IAsyncLifetime
 
         var done = await browser.CompleteAsync(state, string.Empty);
 
-        Assert.Equal("/account/login?error=cancelled", done.Headers.Location?.ToString());
+        Assert.Equal("/account/login?error=cancelled&keep=0", done.Headers.Location?.ToString());
         Assert.Equal("anonymous", await browser.WhoAmIAsync());
     }
 }
