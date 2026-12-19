@@ -83,6 +83,7 @@ public static class CaptureServices
         services.AddSingleton<WallTextureRerenderQueue>();
         services.AddHostedService<WallTextureRerenderWorker>();
 
+        services.AddScoped<IWallCaptureService, WallCaptureService>();
         services.AddScoped<ICapturePanelPhotoService, CapturePanelPhotoService>();
 
         // Replaying a finished capture on another instance without training (app admins; see CapturePackageService).
