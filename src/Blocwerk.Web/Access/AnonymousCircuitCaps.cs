@@ -13,13 +13,13 @@ namespace Blocwerk.Web.Access;
 /// <item><description>Every circuit such a caller starts or resumes, on any page, takes from a start rate per address
 /// (an IPv6 caller per /64): <see cref="StartBurst"/> at once, then one every <see cref="StartEvery"/>. A client can name
 /// any page, or start on a help page and add components later, so the rate is not tied to the page.</description></item>
-/// <item><description>Circuits started on a share page are also held live: at most <see cref="PerAddress"/> open from one
+/// <item><description>Circuits started on a share or public wall page are also held live: at most <see cref="PerAddress"/> open from one
 /// address and <see cref="Total"/> in all.</description></item>
 /// </list>
 /// Why the start rate: a circuit whose connection closes is kept to be resumed, and the instance keeps at most a fixed
 /// number of those (the oldest go first). A caller who keeps opening and closing circuits would fill that store with
 /// circuits nobody resumes and push out the ones members come back to; the start rate bounds how fast one address can
-/// add to it. Visitors of a public wall get static pages and no circuit at all.
+/// add to it.
 /// </summary>
 /// <param name="perAddress">The most circuits one address may hold.</param>
 /// <param name="total">The most anonymous circuits in all.</param>

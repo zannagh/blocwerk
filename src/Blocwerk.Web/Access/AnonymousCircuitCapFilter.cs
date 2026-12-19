@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
+using Blocwerk.Core.Data;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Blocwerk.Web.Access;
@@ -10,7 +11,7 @@ namespace Blocwerk.Web.Access;
 /// <summary>
 /// Applies <see cref="AnonymousCircuitCaps"/> while the instance runs public walls: a caller with nothing (nobody signed in,
 /// no kiosk tablet, no visit link) takes from the start rate on every circuit start and resume, whatever the page, and a
-/// circuit they start on a share page is held to the live caps. Over a limit the call is refused before the circuit
+/// circuit they start on a share or public wall page is held to the live caps. Over a limit the call is refused before the circuit
 /// starts. Signed-in callers, kiosk tablets and visit links are never limited, and with the switch off nothing is.
 /// </summary>
 /// <remarks>
@@ -39,7 +40,8 @@ public sealed class AnonymousCircuitCapFilter(AnonymousCircuitCaps caps, PublicW
         }
 
         var address = http.Connection.RemoteIpAddress;
-        var held = method == StartCircuit && IsSharePage(invocationContext.HubMethodArguments);
+        var held = method == StartCircuit && (IsSharePage(invocationContext.HubMethodArguments)
+            || await IsPublicPageAsync(http, invocationContext.HubMethodArguments));
 
         // The live caps first: a share start they refuse spends none of the address's starts. A place is given back
         // only by the call that took it: a second start on a connection already counted keeps its live circuit counted.
@@ -70,6 +72,18 @@ public sealed class AnonymousCircuitCapFilter(AnonymousCircuitCaps caps, PublicW
         }
     }
 
+    private static async Task<bool> IsPublicPageAsync(HttpContext http, IReadOnlyList<object?> arguments)
+    {
+        if (arguments.Count < 2 || arguments[1] is not string page || !Uri.TryCreate(page, UriKind.Absolute, out var uri)
+            || uri.Scheme is not ("http" or "https") || !PublicWallRedirect.TryLiveWall(uri.AbsolutePath, out var wallId))
+        {
+            return false;
+        }
+
+        await using var db = http.RequestServices.GetRequiredService<PublicOnlyDbContextFactory>().CreateDbContext();
+        return (await PublicWalls.GrantAsync(db, wallId, http.RequestAborted)).IsGranted;
+    }
+
     private static HubException Refused() => new("Too many open pages from this address. Close some and reload.");
 
     /// <inheritdoc />
@@ -85,7 +99,7 @@ public sealed class AnonymousCircuitCapFilter(AnonymousCircuitCaps caps, PublicW
         }
     }
 
-    /// <summary>True when a circuit started with <paramref name="arguments"/> is on a share page.</summary>
+    /// <summary>True when a circuit started with <paramref name="arguments"/> is on a share or public wall page.</summary>
     /// <param name="arguments">The start's arguments: base address, page, components, state.</param>
     /// <returns>Whether the page is a share page.</returns>
     public static bool IsSharePage(IReadOnlyList<object?> arguments) =>

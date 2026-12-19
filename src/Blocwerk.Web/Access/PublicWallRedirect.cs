@@ -9,10 +9,8 @@ using Blocwerk.Core.Data;
 namespace Blocwerk.Web.Access;
 
 /// <summary>
-/// Sends a signed-out visitor of a public wall to its static pages (no circuit, no handler): a wall page or any of its
-/// other pages to <c>/public/walls/{w}</c>, a boulder to <c>/public/walls/{w}/boulders/{b}</c>. Signed-in callers,
-/// kiosk tablets, visitor-link sessions, share links (their own path) and every wall that is not public now go on as
-/// before, so a member keeps the interactive pages and a private wall still asks to sign in.
+/// Keeps secondary pages of a public wall on the static fallback for signed-out visitors.
+/// The four read-only views decide their own grants on each load.
 /// </summary>
 public sealed partial class PublicWallRedirect(RequestDelegate next)
 {
@@ -26,7 +24,7 @@ public sealed partial class PublicWallRedirect(RequestDelegate next)
     public async Task InvokeAsync(
         HttpContext context, IKioskContext kiosk, PublicWallsSwitch publicWalls, PublicOnlyDbContextFactory publicReads, Endpoints.PublicWallSet publicSet)
     {
-        if (publicWalls.Enabled && Target(context) is { } target && await IsStrangerAsync(context, kiosk))
+        if (publicWalls.Enabled && !TryLiveWall(context.Request.Path, out _) && Target(context) is { } target && await IsStrangerAsync(context, kiosk))
         {
             // The shared set of public walls (one query every few seconds for everybody), not a query per request.
             // Not known yet: the caller goes on as before (the wall's own page asks them to sign in).
@@ -40,6 +38,18 @@ public sealed partial class PublicWallRedirect(RequestDelegate next)
         }
 
         await next(context);
+    }
+
+    internal static bool TryLiveWall(PathString path, out Guid wallId)
+    {
+        wallId = default;
+        var parts = (path.Value ?? string.Empty).Trim('/').Split('/');
+        return parts.Length >= 2 && parts[0].Equals("walls", StringComparison.OrdinalIgnoreCase)
+            && Guid.TryParse(parts[1], out wallId)
+            && (parts.Length == 2
+                || (parts.Length == 3 && (parts[2].Equals("3d", StringComparison.OrdinalIgnoreCase)
+                    || parts[2].Equals("inventory", StringComparison.OrdinalIgnoreCase)))
+                || (parts.Length == 4 && parts[2].Equals("boulders", StringComparison.OrdinalIgnoreCase) && Guid.TryParse(parts[3], out _)));
     }
 
     // A GET of a wall's page or one of its pages, not a share link's (those have their own path and stay as they are).

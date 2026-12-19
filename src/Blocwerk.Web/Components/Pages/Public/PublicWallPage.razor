@@ -22,7 +22,7 @@
     }
     else
     {
-        <PublicHead Tags="@PublicPageMeta.ForWall(view.Wall, PublicPageMeta.Origin(Http))" />
+        <PublicHead Canonical="@($"/walls/{WallId}")" Tags="@PublicPageMeta.ForWall(view.Wall, PublicPageMeta.Origin(Http))" />
         @if (PublicPageMeta.PhotoUrl(view.Wall) is { } photo)
         {
             <img class="public-wall-photo" src="@photo" alt="@view.Wall.Name" />

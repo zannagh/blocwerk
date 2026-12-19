@@ -18,9 +18,7 @@ using NSubstitute;
 namespace Blocwerk.Core.Tests.Public;
 
 /// <summary>
-/// A signed-out visitor of a public wall never reaches the interactive wall and boulder pages (or any other page of the
-/// wall): they are sent to the static ones, so no circuit and no handler is ever theirs. Everybody else, every wall that
-/// is not public, share links and every wall with the switch off go on as before.
+/// Read pages pass through. Other wall pages retain the signed-out static fallback.
 /// </summary>
 public sealed class PublicWallRedirectTests
 {
@@ -33,8 +31,9 @@ public sealed class PublicWallRedirectTests
     [InlineData("/boulders/{b}", "/boulders/{b}")]
     [InlineData("/boulders/{b}/", "/boulders/{b}")]
     [InlineData("/", "")]
-    [InlineData("/boulders/{b}/variants", "")]
-    public async Task ASignedOutVisitor_OfAPublicWall_GoesToItsStaticPage(string page, string target)
+    [InlineData("/boulders/{b}/variants", "/")]
+    [InlineData("/update", "/")]
+    public async Task OnlySecondaryPagesRedirect(string page, string target)
     {
         using var w = await VisitorContentWorld.CreateAsync();
         await using var app = await StartAsync(w, PublicWallsSwitch.On, Substitute.For<IKioskContext>());
@@ -42,8 +41,14 @@ public sealed class PublicWallRedirectTests
 
         using var response = await app.GetTestClient().GetAsync($"/walls/{w.Harness.WallId}{page.Replace("{b}", boulder)}");
 
+        if (target != "/")
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return;
+        }
+
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal($"/public/walls/{w.Harness.WallId}{target.Replace("{b}", boulder)}", response.Headers.Location?.OriginalString);
+        Assert.Equal($"/public/walls/{w.Harness.WallId}", response.Headers.Location?.OriginalString);
     }
 
     [Fact]

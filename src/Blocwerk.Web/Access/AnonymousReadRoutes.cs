@@ -28,6 +28,7 @@ public static partial class AnonymousReadRoutes
             || path.StartsWithSegments(BetaVideoApi)
             || (path.StartsWithSegments(UserApi) && AvatarPath().IsMatch(path.Value ?? string.Empty))
             || IsSharePage(path)
+            || PublicWallRedirect.TryLiveWall(path, out _)
             || path.StartsWithSegments(PublicPages));
 
     /// <summary>True for the share pages: a wall or a boulder opened with a share token (rendered, and possibly a circuit).</summary>

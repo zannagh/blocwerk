@@ -28,6 +28,6 @@
     public string? Token { get; set; }
 
     private string Href => Token is null
-        ? $"/public/walls/{Wall.Id}"
+        ? $"/walls/{Wall.Id}"
         : $"/walls/{Wall.Id}/shared/{Uri.EscapeDataString(Token)}";
 }

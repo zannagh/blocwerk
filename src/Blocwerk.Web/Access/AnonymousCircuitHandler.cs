@@ -55,7 +55,7 @@ public sealed class AnonymousCircuitHandler(
     private void Update()
     {
         var path = new PathString("/" + navigation.ToBaseRelativePath(navigation.Uri).Split('?', '#')[0]);
-        if (stranger && AnonymousReadRoutes.IsSharePage(path))
+        if (stranger && (AnonymousReadRoutes.IsSharePage(path) || PublicWallRedirect.TryLiveWall(path, out _)))
         {
             mark.Mark();
         }
