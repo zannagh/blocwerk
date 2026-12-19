@@ -158,7 +158,7 @@ public class ActivityLogService : IActivityLogService
             throw new UnauthorizedAccessException($"Boulder {boulderId} is not readable by this caller.");
         }
 
-        return await PageAsync(db, a => a.BoulderId == boulderId, reader.RestingKiosk ? boulder.WallId : null, page, pageSize);
+        return await PageAsync(db, a => a.BoulderId == boulderId, reader.RestingKiosk ? boulder.WallId : null, page, pageSize, includeAttempt: true);
     }
 
     /// <summary>
@@ -211,7 +211,8 @@ public class ActivityLogService : IActivityLogService
         Expression<Func<ActivityLogEntry, bool>> predicate,
         Guid? restingKioskWall,
         int page,
-        int pageSize)
+        int pageSize,
+        bool includeAttempt = false)
     {
         // The resting kiosk reads one published, unarchived boulder's log here (checked by the caller), which is all of
         // KioskActivityVisibility a boulder's entries are subject to; only the bylines differ.
@@ -220,10 +221,14 @@ public class ActivityLogService : IActivityLogService
             .Where(predicate)
             .Include(a => a.User)
             .Include(a => a.SubjectUser)
-            .OrderByDescending(a => a.Timestamp);
+            .AsQueryable();
+        if (includeAttempt)
+        {
+            query = query.Include(a => a.Attempt);
+        }
 
         var total = await query.CountAsync();
-        var items = await query.Skip(page * pageSize).Take(pageSize).ToListAsync();
+        var items = await query.OrderByDescending(a => a.Timestamp).Skip(page * pageSize).Take(pageSize).ToListAsync();
         if (restingKioskWall is { } wallId)
         {
             await MaskForKioskAsync(db, wallId, items, _kioskContext);

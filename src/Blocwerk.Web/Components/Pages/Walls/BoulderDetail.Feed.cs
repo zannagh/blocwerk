@@ -95,7 +95,6 @@ public partial class BoulderDetail
             return read;
         }
 
-        read.Attempts = await AttemptService.GetAttemptsForBoulderAsync(boulderId);
         read.Summary = await AttemptService.GetBoulderSummaryForUserAsync(boulderId);
         read.Rating = await FeedbackService.GetRatingAsync(boulderId);
         read.Favorite = await FeedbackService.IsFavoritedAsync(boulderId);
@@ -110,7 +109,6 @@ public partial class BoulderDetail
             _activeProposal = read.Proposal;
         }
 
-        _attempts = read.Attempts ?? _attempts;
         _summary = read.Summary ?? _summary;
         _rating = read.Rating ?? _rating;
         _isFavorite = read.Favorite ?? _isFavorite;

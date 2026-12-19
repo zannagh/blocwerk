@@ -17,8 +17,6 @@ internal sealed class BoulderStatsRead
 
     public GradeProposal? Proposal { get; set; }
 
-    public List<Attempt>? Attempts { get; set; }
-
     public AttemptSummary? Summary { get; set; }
 
     public RatingInfo? Rating { get; set; }

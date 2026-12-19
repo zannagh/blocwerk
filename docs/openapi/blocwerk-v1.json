@@ -642,6 +642,139 @@
         ],
         "type": "object"
       },
+      "DeviceActivityItem": {
+        "description": "One activity row as the web wall and boulder pages list it.",
+        "properties": {
+          "attemptId": {
+            "description": "The reader’s own linked attempt on the boulder feed, otherwise null.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "avatarUrl": {
+            "description": "The author's avatar, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "boulderId": {
+            "description": "The boulder it is about, or null for a wall-wide row.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "details": {
+            "description": "The row's free text, e.g. a boulder name or \"12 holds detected\".",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "id": {
+            "description": "The row.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "subjectUserId": {
+            "description": "The person a member row is about (joined, role changed, removed, left), or null.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subjectUserName": {
+            "description": "Their name as the web shows it, or null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timestamp": {
+            "description": "When it happened.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "description": "The kind, e.g. BoulderCreated, AttemptLogged, CommentAdded, BetaVideoUploaded, MemberJoined.",
+            "type": "string"
+          },
+          "userId": {
+            "description": "The author, or null when shown as Ghost (an erased account or the system).",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userName": {
+            "description": "The author's name as the web shows it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "userId",
+          "userName",
+          "avatarUrl",
+          "boulderId",
+          "details",
+          "timestamp"
+        ],
+        "type": "object"
+      },
+      "DeviceActivityPage": {
+        "description": "A page of activity, newest first, with the Newer / Older paging of the web.",
+        "properties": {
+          "items": {
+            "description": "The rows of this page.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceActivityItem"
+            },
+            "type": "array"
+          },
+          "page": {
+            "description": "This page, from 0.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "pageSize": {
+            "description": "Rows per page.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "totalCount": {
+            "description": "Every row there is.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "totalCount",
+          "page",
+          "pageSize"
+        ],
+        "type": "object"
+      },
       "DeviceBoulderActionRequests": {
         "description": "The bodies of the companion app's boulder actions.",
         "properties": {
@@ -11116,7 +11249,11 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceActivityPage"
+                }
+              }
             },
             "description": "OK"
           }
