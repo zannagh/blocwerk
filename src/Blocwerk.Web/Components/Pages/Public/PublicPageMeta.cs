@@ -75,6 +75,18 @@ public static class PublicPageMeta
     private static string Clip(string text)
     {
         var one = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return one.Length <= DescriptionLimit ? one : one[..(DescriptionLimit - 1)] + "…";
+        if (one.Length <= DescriptionLimit)
+        {
+            return one;
+        }
+
+        // Whole characters only: a cut inside a surrogate pair or an emoji sequence would leave half of it.
+        var end = 0;
+        while (end < one.Length && end + System.Globalization.StringInfo.GetNextTextElementLength(one, end) <= DescriptionLimit - 1)
+        {
+            end += System.Globalization.StringInfo.GetNextTextElementLength(one, end);
+        }
+
+        return one[..end] + "…";
     }
 }

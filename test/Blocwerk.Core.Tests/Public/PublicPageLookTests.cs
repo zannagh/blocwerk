@@ -53,6 +53,47 @@ public sealed class PublicPageLookTests
     }
 
     [Fact]
+    public async Task AWallWithoutAPhoto_UsesTheFirstPanelsPhoto_InGridOrder()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var wall = (await Pages(w).WallAsync(w.Harness.WallId))!.Wall;
+        var first = new string('1', 64);
+        var second = new string('2', 64);
+        var withPanels = wall with
+        {
+            PhotoSha = null,
+            Panels = [new(Guid.NewGuid(), 1, 0, 1, second, "image/jpeg"), new(Guid.NewGuid(), 0, 0, 1, first, "image/jpeg")],
+        };
+
+        var tags = PublicPageMeta.ForWall(withPanels, "https://blocwerk.example").ToDictionary(t => t.Key, t => t.Value);
+
+        Assert.Contains(first, PublicPageMeta.PhotoUrl(withPanels), StringComparison.Ordinal);
+        Assert.Contains(first, tags["og:image"], StringComparison.Ordinal);
+        Assert.DoesNotContain(second, tags["og:image"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ALongDescription_IsCutAtAWholeCharacter_NeverInsideAnEmoji()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var wall = (await Pages(w).WallAsync(w.Harness.WallId))!.Wall;
+        var family = "\U0001F468\u200D\U0001F469\u200D\U0001F467";
+
+        foreach (var pad in new[] { 195, 196, 197, 198, 199 })
+        {
+            var text = new string('a', pad) + family + family;
+            var cut = PublicPageMeta.ForWall(wall with { Description = text }, null).Single(t => t.Key == "og:description").Value;
+
+            Assert.True(cut.Length <= 200, cut.Length.ToString());
+            Assert.EndsWith("…", cut, StringComparison.Ordinal);
+            var body = cut[..^1];
+            Assert.True(body.Length == 0 || !char.IsHighSurrogate(body[^1]), "cut inside a surrogate pair");
+            Assert.True(!body.EndsWith('\u200D'), "cut inside an emoji sequence");
+            Assert.True(body.Length == pad || body == text[..body.Length] && (body.Length == pad + family.Length || body.Length == pad), $"half a family kept at {pad}");
+        }
+    }
+
+    [Fact]
     public async Task TheBoulderTags_NameNoPerson_NotTheSetterNorACommenter()
     {
         using var w = await VisitorContentWorld.CreateAsync();
