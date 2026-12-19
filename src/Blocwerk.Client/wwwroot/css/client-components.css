@@ -13,6 +13,11 @@
 .photo-editor[data-hold-drag] .hold-overlay circle,
 .photo-editor[data-hold-drag] .hold-overlay polygon,
 .photo-editor[data-hold-drag] .hold-overlay rect { touch-action: none; }
+.photo-editor[data-hold-squeeze] .hold-overlay circle,
+.photo-editor[data-hold-squeeze] .hold-overlay polygon,
+.photo-editor[data-hold-squeeze] .hold-overlay path,
+.photo-editor[data-hold-squeeze] .hold-overlay rect { touch-action: none; }
+.photo-editor .hold-overlay [data-pull-dot] { touch-action: none; }
 .photo-editor[data-shape-tool] [data-shape-handle] { touch-action: none; }
 .photo-editor[data-shape-tool="eraser"] .hold-overlay,
 .photo-editor[data-shape-tool="eraser"] .wall-photo,
