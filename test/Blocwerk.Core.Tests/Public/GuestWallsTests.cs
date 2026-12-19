@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Data;
@@ -15,6 +16,7 @@ using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -57,6 +59,58 @@ public sealed class GuestWallsTests
         Assert.Contains("Continue as a guest", await PublicPageLookTests.RenderAsync<OAuthSelect>(null, new(), services));
     }
 
+    [Fact]
+    public async Task AnUntickedChoiceStaysUntickedOnTheSignInPageAndNeverTouchesAnythingElse()
+    {
+        using var h = new WallTestHarness();
+        using var apple = new AppleWebHarness();
+        var (services, _) = Services(h);
+        services.AddSingleton(new BlocwerkSettings(new ConfigurationBuilder().Build()));
+        services.AddSingleton(apple.Web);
+        services.AddSingleton(Substitute.For<AntiforgeryStateProvider>());
+        var unticked = await PublicPageLookTests.RenderAsync<OAuthSelect>(null, new() { ["Keep"] = "0" }, services);
+        Assert.DoesNotContain("name=\"keepSignedIn\" value=\"true\" checked", unticked);
+        Assert.Contains("name=\"keepSignedIn\" value=\"true\"", unticked);
+        foreach (var other in new[] { "1", "", "yes", null })
+        {
+            var html = await PublicPageLookTests.RenderAsync<OAuthSelect>(null, new() { ["Keep"] = other }, services);
+            Assert.Contains("name=\"keepSignedIn\" value=\"true\" checked", html);
+        }
+    }
+
+    [Fact]
+    public async Task AKioskTabletIsNeverOfferedTheGuestEntry()
+    {
+        using var h = new WallTestHarness();
+        await PublicWallListTests.SeedAsync(h, "Board");
+        var (services, guests) = Services(h);
+        await guests.RefreshAsync(default);
+        Assert.Contains("Continue as a guest", await PublicPageLookTests.RenderAsync<GuestEntry>(null, new(), services));
+        var kiosk = Substitute.For<IKioskContext>();
+        kiosk.IsKiosk.Returns(true);
+        services.AddSingleton(kiosk);
+        Assert.DoesNotContain("Continue as a guest", await PublicPageLookTests.RenderAsync<GuestEntry>(null, new(), services));
+    }
+
+    [Fact]
+    public async Task ADemoWithAnEmptyShareTokenIsNoDemo()
+    {
+        using var h = new WallTestHarness();
+        await DemoSourceScenario.SeedAsync(h);
+        var demo = await DemoSourceScenario.CopyAsync(h);
+        await using (var db = h.RootContextFactory.CreateDbContext())
+        {
+            db.Walls.IgnoreQueryFilters().Single(w => w.Id == demo.WallId).ShareToken = string.Empty;
+            await db.SaveChangesAsync();
+        }
+
+        var (services, guests) = Services(h, demo.WallId);
+        await guests.RefreshAsync(default);
+        Assert.Null(await guests.DemoAsync(default));
+        Assert.False(guests.Available);
+        Assert.Contains("No wall is public yet.", await ListAsync(services));
+    }
+
     [Theory]
     [InlineData("/tools", true)]
     [InlineData("/guides", true)]
@@ -69,6 +123,21 @@ public sealed class GuestWallsTests
     [InlineData("/oauth-select", false)]
     public void OnlyToolsAndGuidesAddTheBarInMainLayout(string path, bool expected) =>
         Assert.Equal(expected, GuestTabBar.IsToolsPage(path));
+
+    [Fact]
+    public void TheGuestBarIsNotForSignedInPeopleKiosksOrVisitLinkSessions()
+    {
+        var plain = Substitute.For<IKioskContext>();
+        var kiosk = Substitute.For<IKioskContext>();
+        kiosk.IsKiosk.Returns(true);
+        var visitor = Substitute.For<IKioskContext>();
+        visitor.VisitorWallId.Returns(Guid.NewGuid());
+        Assert.True(GuestTabBar.ShownInMainLayout(false, plain, true, "/tools"));
+        Assert.False(GuestTabBar.ShownInMainLayout(true, plain, true, "/tools"));
+        Assert.False(GuestTabBar.ShownInMainLayout(false, kiosk, true, "/tools"));
+        Assert.False(GuestTabBar.ShownInMainLayout(false, visitor, true, "/tools"));
+        Assert.False(GuestTabBar.ShownInMainLayout(false, plain, false, "/tools"));
+    }
 
     [Fact]
     public async Task OnlyPublicWallsAreListedTwentyAtATime()
@@ -132,7 +201,8 @@ public sealed class GuestWallsTests
             new Dictionary<string, string?> { ["Blocwerk:DemoWallId"] = demo?.ToString() }).Build());
         var reads = new PublicOnlyDbContextFactory(h.RootContextFactory, enabled ? PublicWallsSwitch.On : PublicWallsSwitch.Off);
         var guests = new GuestWalls(reads, new PublicWallSet(TimeSpan.Zero), h.RootContextFactory, settings, NullLogger<GuestWalls>.Instance);
-        return (new ServiceCollection().AddSingleton(guests).AddSingleton(new PublicWallList(reads)), guests);
+        return (new ServiceCollection().AddSingleton(guests).AddSingleton(new PublicWallList(reads))
+            .AddSingleton(Substitute.For<IKioskContext>()), guests);
     }
 
     private static async Task<string> ListAsync(IServiceCollection services, int page = 0, int status = 200)

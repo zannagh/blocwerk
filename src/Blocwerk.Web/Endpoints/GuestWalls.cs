@@ -13,9 +13,10 @@ namespace Blocwerk.Web.Endpoints;
 /// <summary>Keeps guest entry available even when nobody has followed a direct wall link since startup.</summary>
 public sealed class GuestWalls(
     PublicOnlyDbContextFactory reads, PublicWallSet walls, RootDbContextFactory root,
-    BlocwerkSettings settings, ILogger<GuestWalls> logger) : BackgroundService
+    BlocwerkSettings settings, ILogger<GuestWalls> logger, TimeSpan? interval = null) : BackgroundService
 {
     private volatile bool demoReady;
+    private bool failing;
 
     /// <summary>Gets a value indicating whether to offer guest browsing, without a query on the sign-in path.</summary>
     public bool Available => !reads.Closed && (walls.HasListedWalls || demoReady);
@@ -35,13 +36,17 @@ public sealed class GuestWalls(
         var demo = await Demo(db, id)
             .Select(w => new { w.Name, w.ShareToken, Sha = w.Photo != null ? w.PhotoSha256 : null })
             .SingleOrDefaultAsync(ct);
-        return demo is null ? null : (new PublicWallListItem(id, demo.Name, ContentHash.ToHex(demo.Sha)), demo.ShareToken!);
+
+        // An empty token is no token; it is not compared in SQL.
+        return demo is null || string.IsNullOrEmpty(demo.ShareToken)
+            ? null
+            : (new PublicWallListItem(id, demo.Name, ContentHash.ToHex(demo.Sha)), demo.ShareToken);
     }
 
     // The app and the website publish the same demo. Never expose a real wall's token through a mistaken setting.
     internal static IQueryable<Wall> Demo(BlocwerkDbContext db, Guid id) =>
         db.Walls.IgnoreQueryFilters().AsNoTracking()
-            .Where(w => w.Id == id && w.IsDemo && w.ShareToken != null && w.ShareToken != string.Empty && !w.Members.Any());
+            .Where(w => w.Id == id && w.IsDemo && w.ShareToken != null && !w.Members.Any());
 
     internal async Task RefreshAsync(CancellationToken ct)
     {
@@ -60,14 +65,28 @@ public sealed class GuestWalls(
             try
             {
                 await RefreshAsync(stoppingToken);
+                if (failing)
+                {
+                    failing = false;
+                    logger.LogInformation("The guest demo check works again");
+                }
             }
-            catch (Exception ex) when (ex is InvalidOperationException or System.Data.Common.DbException or TimeoutException)
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
+                return;
+            }
+            catch (Exception ex)
+            {
+                // Whatever fails here must never escape and stop the host. Log once per change of state, not every pass.
                 demoReady = false;
-                logger.LogWarning(ex, "Could not check the guest demo");
+                if (!failing)
+                {
+                    failing = true;
+                    logger.LogWarning(ex, "Could not check the guest demo");
+                }
             }
 
-            await Task.Delay(PublicWallSet.DefaultRefresh, stoppingToken);
+            await Task.Delay(interval ?? PublicWallSet.DefaultRefresh, stoppingToken);
         }
     }
 }

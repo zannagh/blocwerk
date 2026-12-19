@@ -58,7 +58,7 @@
                    autocomplete="current-password" required />
             <button type="submit" class="provider-button password-submit">Sign in</button>
             <label class="password-remember">
-                <input type="checkbox" name="keepSignedIn" value="true" checked />
+                <input type="checkbox" name="keepSignedIn" value="true" checked="@(Keep != "0")" />
                 <span>Keep me signed in on this device</span>
             </label>
             <div class="password-links" style="display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-size:0.9rem;">
@@ -178,6 +178,8 @@
     [SupplyParameterFromQuery(Name = "reset")] public string? ResetDone { get; set; }
     // A Sign in with Apple whose Apple ID was linked in the app comes back with ?apple=confirm until the owner confirms it.
     [SupplyParameterFromQuery(Name = "apple")] public string? AppleNotice { get; set; }
+    // Only sets the box: a failed sign-in carries an unticked choice back (keep=0). It never sets a cookie.
+    [Parameter, SupplyParameterFromQuery(Name = "keep")] public string? Keep { get; set; }
     [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
     // A failed registration redirects back here with ?kerror=1, which force-opens the disclosure so
     // its error is visible; otherwise it stays collapsed and out of the way of normal sign-in.

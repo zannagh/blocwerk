@@ -362,8 +362,8 @@
     private string HomeWallHref =>
         _homeWallId is { } homeWallId ? $"/walls/{homeWallId}" : "/walls";
 
-    private bool ShowGuestBar => !_signedIn && !KioskContext.IsKiosk && Guests.Available
-        && GuestTabBar.IsToolsPage(new Uri(Navigation.Uri).AbsolutePath);
+    private bool ShowGuestBar =>
+        GuestTabBar.ShownInMainLayout(_signedIn, KioskContext, Guests.Available, new Uri(Navigation.Uri).AbsolutePath);
 
     // The brand text is the one always-visible way "home", so on a kiosk it has to land somewhere a
     // resting tablet can actually render. The old hard-coded /walls is [Authorize]: with nobody picked
