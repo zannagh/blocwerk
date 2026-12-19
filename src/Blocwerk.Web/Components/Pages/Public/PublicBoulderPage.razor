@@ -13,19 +13,27 @@
 <div class="public-boulder-page">
     @if (view is null)
     {
-        <h1>This boulder isn't public</h1>
-        <p>Ask a member of the wall for a link, or sign in if you are one.</p>
+        <PublicHead Tags="@(new[] { ("robots", "noindex") })" />
+        <div class="public-empty">
+            <h1 tabindex="-1">This boulder isn't public</h1>
+            <p>Ask a member of the wall for a link, or sign in if you are one.</p>
+        </div>
     }
     else
     {
-        <a class="public-back" href="@($"/public/walls/{WallId}")">@view.Wall.Name</a>
-        <h1>@view.Boulder.Name <span class="public-boulder-grade">@view.Boulder.Grade</span></h1>
+        <PublicHead Tags="@PublicPageMeta.ForBoulder(view.Wall, view.Boulder, PublicPageMeta.Origin(Http))" />
+        <a class="public-back" href="@($"/public/walls/{WallId}")">&larr; @view.Wall.Name</a>
+        <h1 tabindex="-1">@view.Boulder.Name @if (!string.IsNullOrWhiteSpace(view.Boulder.Grade)) { <span class="public-boulder-grade">@view.Boulder.Grade</span> }</h1>
         <p class="public-boulder-setter">Set by @view.Boulder.SetBy</p>
+        @if (!string.IsNullOrWhiteSpace(view.Boulder.CustomRule))
+        {
+            <p class="public-rule"><strong>Rule:</strong> @view.Boulder.CustomRule</p>
+        }
 
         @foreach (var panel in Panels())
         {
             <div class="public-panel">
-                <img class="boulder-photo" src="@AssetUrls.Hashed(WallId, panel.Sha)" alt="@view.Wall.Name" />
+                <img class="boulder-photo" src="@AssetUrls.Hashed(WallId, panel.Sha)" alt="@($"{view.Boulder.Name} on {view.Wall.Name}")" />
                 <PanelHoldOverlay Holds="HoldsOn(panel.Id)" HighlightedHoldIds="boulderHolds" FootHoldIds="feet" HoldColor="ColorOf" />
             </div>
         }
@@ -35,7 +43,7 @@
         <h2>Beta videos</h2>
         @if (view.Videos.Count == 0)
         {
-            <p>No beta videos to show.</p>
+            <p class="public-muted">No beta videos to show.</p>
         }
 
         @foreach (var video in view.Videos)
@@ -50,7 +58,7 @@
         <h2>Comments</h2>
         @if (view.Comments.Count == 0)
         {
-            <p>No comments yet.</p>
+            <p class="public-muted">No comments yet.</p>
         }
 
         @foreach (var comment in view.Comments)

@@ -33,10 +33,10 @@
                     <button type="button" class="btn-primary" disabled="@busy" @onclick="() => DecideAsync(item, AccessRequestAction.Approve)">Approve as member</button>
                     <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => DecideAsync(item, AccessRequestAction.ApproveAsGuest)">Approve as guest</button>
                     <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => DecideAsync(item, AccessRequestAction.Decline)">Decline</button>
-                    <ConfirmAction Label="Decline and block" ConfirmLabel="Decline and block" Disabled="busy"
+                    <ConfirmAction Label="Decline and block" TriggerClass="btn-secondary btn-quiet" ConfirmLabel="Decline and block" Disabled="busy"
                                    Question="Decline this request and block this account from asking this wall again? Nothing unblocks it yet."
                                    OnConfirm="() => DecideAsync(item, AccessRequestAction.DeclineAndBlock)" />
-                    <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => reporting = item">Report</button>
+                    <button type="button" class="btn-secondary btn-quiet" disabled="@busy" @onclick="() => reporting = item">Report</button>
                     </div>
                 </div>
             }

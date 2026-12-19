@@ -41,15 +41,7 @@ public partial class PublicBoulderPage
     {
         view = await Pages.BoulderAsync(WallId, BoulderId, await ViewerAsync());
 
-        // Never kept: the page carries a visit's token, and the wall may go private at any moment.
-        if (Http is not null)
-        {
-            Http.Response.Headers.CacheControl = "no-store";
-            if (view is null)
-            {
-                Http.Response.StatusCode = StatusCodes.Status404NotFound;
-            }
-        }
+        PublicResponse.Apply(Http, view is not null);
 
         if (view is null)
         {

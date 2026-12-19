@@ -1,18 +1,18 @@
-@* The line under a public wall's title. A signed-out visitor is asked to sign in (and comes back to the request page); a
+@* The "join" card of a public wall's pages. A signed-out visitor is asked to sign in (and comes back to the request page); a
    signed-in person is sent to the request page, which says whether they may ask, already asked or are a member. A plain
    link either way, no handler: these pages stay static. *@
 
-<p class="public-request-access">
-    Climb here?
+<section class="public-join public-request-access">
+    <p>Want to climb here? Ask the wall's admins to let you in.</p>
     @if (signedIn)
     {
-        <a href="@RequestPage">Request access</a><text>.</text>
+        <a class="btn-primary public-button" href="@RequestPage">Request access</a>
     }
     else
     {
-        <a href="@($"/account/login?returnUrl={Uri.EscapeDataString(RequestPage)}")">Sign in to request access</a><text>.</text>
+        <a class="btn-primary public-button" href="@($"/account/login?returnUrl={Uri.EscapeDataString(RequestPage)}")">Sign in to request access</a>
     }
-</p>
+</section>
 
 @code {
     /// <summary>The public wall.</summary>

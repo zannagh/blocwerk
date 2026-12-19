@@ -1,0 +1,22 @@
+@* The head tags of a public page (PublicPageMeta): "robots" and the Open Graph ones. The name of the tag decides whether it
+   is a name or a property. Static markup, no handler. *@
+
+<HeadContent>
+    @foreach (var (key, value) in Tags)
+    {
+        @if (key.StartsWith("og:", StringComparison.Ordinal))
+        {
+            <meta property="@key" content="@value" />
+        }
+        else
+        {
+            <meta name="@key" content="@value" />
+        }
+    }
+</HeadContent>
+
+@code {
+    /// <summary>The tags, as <see cref="PublicPageMeta"/> builds them.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<(string Key, string Value)> Tags { get; set; } = [];
+}

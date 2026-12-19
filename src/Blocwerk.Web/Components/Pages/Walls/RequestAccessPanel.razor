@@ -16,14 +16,14 @@
         <h1>Request access</h1>
         <p>Ask the wall's admins to let you in. They see your name only if your account shares it on public walls.</p>
         <label>Name to show (optional)
-            <input type="text" maxlength="@RequestAccessModel.MaxName" @bind="shownName" /></label>
+            <input type="text" disabled="@(!ready)" maxlength="@RequestAccessModel.MaxName" @bind="shownName" /></label>
         <label>Note (optional)
-            <textarea maxlength="@RequestAccessModel.MaxNote" @bind="note"></textarea></label>
+            <textarea disabled="@(!ready)" maxlength="@RequestAccessModel.MaxNote" @bind="note"></textarea></label>
         @if (model.Error is not null)
         {
             <p class="error" role="alert">@model.Error</p>
         }
-        <button type="button" class="btn-primary" disabled="@busy" @onclick="AskAsync">Request access</button>
+        <button type="button" class="btn-primary" disabled="@(busy || !ready)" @onclick="AskAsync">Request access</button>
     }
     else
     {
@@ -40,6 +40,7 @@
     private RequestAccessModel model = default!;
     private bool loading = true;
     private bool busy;
+    private bool ready;
     private string? shownName;
     private string? note;
 
@@ -50,6 +51,16 @@
         model = new RequestAccessModel(RequestService);
         await model.LoadAsync(WallId);
         loading = false;
+    }
+
+    // The prerendered form is replaced when the circuit attaches, and what was typed before is lost: the fields wait for it.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            ready = true;
+            StateHasChanged();
+        }
     }
 
     private async Task AskAsync()
