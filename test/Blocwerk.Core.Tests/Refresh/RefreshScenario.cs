@@ -83,7 +83,7 @@ internal sealed class RefreshScenario : IDisposable
     public async Task SeedMarkerWallWithEarlierCaptureAsync()
     {
         MarkerlessFixture.Enable(Capture);
-        var earlier = await Capture.StartCaptureAsync();
+        var earlier = await Capture.StartCaptureAsync(imported: false);
         await using (var db = harness.CreateContext())
         {
             var capture = await db.WallCaptures.FindAsync(earlier);
