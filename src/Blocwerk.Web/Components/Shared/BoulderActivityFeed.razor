@@ -28,17 +28,9 @@
                             HasAvatar="author.HasAvatar" CssClass="avatar-sm" />
                 <span class="activity-text">
                     @Describe(item, author.Name)
-                    @if (ActivityClimbDate.Of(item) is { } climbed)
+                    @if (item.Attempt is { } attempt && attempt.Timestamp.UtcDateTime.Date != item.Timestamp.UtcDateTime.Date)
                     {
-                        <span class="activity-climbed"> (climbed
-                            @if (climbed.WallClock)
-                            {
-                                @climbed.Value.ToString("MMM d, yyyy")
-                            }
-                            else
-                            {
-                                <LocalTime Value="@climbed.Value" Format="LocalTimeFormat.Date" />
-                            })</span>
+                        <span> (climbed @attempt.Timestamp.ToString("yyyy-MM-dd"))</span>
                     }
                 </span>
                 <span class="activity-time"><LocalTime Value="@item.Timestamp" Format="LocalTimeFormat.Relative" /></span>

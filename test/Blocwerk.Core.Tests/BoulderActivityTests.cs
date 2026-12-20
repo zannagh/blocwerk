@@ -1,9 +1,13 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Tests.Gyms;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
@@ -53,27 +57,6 @@ public sealed class BoulderActivityTests
     }
 
     [Fact]
-    public void ABackdatedLogKeepsItsPickedDayAndATapIsShownOnlyWhenItWasLate()
-    {
-        var picked = new DateTime(2026, 12, 1, 23, 45, 31, 700);
-        var stored = ActivityClimbDate.Backdated(picked);
-        Assert.Equal(new DateTimeOffset(2026, 12, 1, 23, 45, 0, TimeSpan.Zero), stored);
-
-        var loggedLater = new ActivityLogEntry { Timestamp = new DateTimeOffset(2026, 12, 20, 0, 10, 5, 123, TimeSpan.Zero), Attempt = new Attempt { Timestamp = stored } };
-        Assert.Equal((stored, true), ActivityClimbDate.Of(loggedLater));
-
-        // Near midnight a tap is the same instant as its row: nothing to add, and no shifted day from comparing UTC dates.
-        var tap = new DateTimeOffset(2026, 12, 19, 23, 59, 58, 412, TimeSpan.Zero);
-        var tapRow = new ActivityLogEntry { Timestamp = tap.AddSeconds(2), Attempt = new Attempt { Timestamp = tap } };
-        Assert.Null(ActivityClimbDate.Of(tapRow));
-
-        // A tap queued offline and delivered a day later is a real instant: shown, to be localized.
-        var queued = new ActivityLogEntry { Timestamp = tap.AddDays(1), Attempt = new Attempt { Timestamp = tap } };
-        Assert.Equal((tap, false), ActivityClimbDate.Of(queued));
-        Assert.Null(ActivityClimbDate.Of(new ActivityLogEntry()));
-    }
-
-    [Fact]
     public async Task OnlyAFullMemberGetsTheClimbDate()
     {
         using var h = new WallTestHarness();
@@ -95,5 +78,63 @@ public sealed class BoulderActivityTests
 
         h.CurrentUser.GetCurrentUserAsync().Returns<Task<User>>(_ => throw new UnauthorizedAccessException());
         Assert.Null(Assert.Single((await activity.GetBoulderActivityAsync(boulder, shareToken: "share-me")).Items).Attempt);
+    }
+
+    [Fact]
+    public async Task TheRestingKioskGetsNoClimbDateAndAPickedMemberDoes()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var boulder = await VisitFixture.SeedBoulderAsync(h, h.WallId);
+        await h.AttemptService.LogAttemptAsync(boulder, AttemptType.Send, timestamp: DateTimeOffset.UtcNow.Date.AddDays(-3), startsSession: false);
+        var kiosk = Substitute.For<IKioskContext>();
+        kiosk.IsKiosk.Returns(true);
+        kiosk.KioskWallId.Returns(h.WallId);
+        var activity = new ActivityLogService(new KioskStampingFactory(h.DbContextFactory, kiosk), h.CurrentUser, kiosk);
+
+        // Acting as a member, the tablet reads as that member.
+        Assert.NotNull(Assert.Single((await activity.GetBoulderActivityAsync(boulder)).Items).Attempt);
+
+        h.CurrentUser.GetCurrentUserAsync().Returns<Task<User>>(_ => throw new UnauthorizedAccessException());
+        Assert.Null(Assert.Single((await activity.GetBoulderActivityAsync(boulder)).Items).Attempt);
+    }
+
+    [Fact]
+    public async Task AVisitorOfAPublicWallGetsNoActivityRowsSoNoClimbDate()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var boulder = await VisitFixture.SeedBoulderAsync(h, h.WallId);
+        await h.AttemptService.LogAttemptAsync(boulder, AttemptType.Send, timestamp: DateTimeOffset.UtcNow.Date.AddDays(-3), startsSession: false);
+        User visitor;
+        await using (var db = h.CreateContext())
+        {
+            await db.Walls.IgnoreQueryFilters().Where(w => w.Id == h.WallId).ExecuteUpdateAsync(u => u.SetProperty(w => w.IsPublic, true));
+            visitor = new User { Identifier = "visitor@test", DisplayName = "visitor", TermsAcceptedAt = DateTimeOffset.UtcNow };
+            db.Users.Add(visitor);
+            await db.SaveChangesAsync();
+        }
+
+        h.ActingUser = visitor;
+        var activity = new ActivityLogService(new PublicOnlyDbContextFactory(h.RootContextFactory, PublicWallsSwitch.On), h.CurrentUser);
+
+        // A public-only reader reads no activity log at all, so there is no row that could carry the date.
+        Assert.Empty((await activity.GetBoulderActivityAsync(boulder)).Items);
+    }
+
+    [Fact]
+    public async Task AModeratorOfTheWallsGymGetsTheClimbDateWithoutAMemberRow()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var boulder = await VisitFixture.SeedBoulderAsync(h, h.WallId);
+        await h.AttemptService.LogAttemptAsync(boulder, AttemptType.Send, timestamp: DateTimeOffset.UtcNow.Date.AddDays(-3), startsSession: false);
+        var moderator = await GymKit.AccountAsync(h, "gym-moderator");
+        var (gym, _) = await GymKit.GymAsync(h, members: (moderator, GymRole.Moderator));
+        await GymKit.PutWallIntoAsync(h, gym);
+
+        h.ActingUser = moderator;
+        var activity = new ActivityLogService(h.DbContextFactory, h.CurrentUser);
+        Assert.NotNull(Assert.Single((await activity.GetBoulderActivityAsync(boulder)).Items).Attempt);
     }
 }

@@ -163,11 +163,23 @@ public class ActivityLogService : IActivityLogService
         return await PageAsync(db, a => a.BoulderId == boulderId, reader.RestingKiosk ? boulder.WallId : null, page, pageSize, includeAttempt);
     }
 
-    // The context carries the signed-in caller; the wall filter lets a public wall through for non-members too.
-    private static Task<bool> IsFullMemberAsync(BlocwerkDbContext db, Guid wallId) =>
-        db.Walls.AnyAsync(w => w.Id == wallId
-            && (w.OwnerId == db.CurrentUserId
-                || w.Members.Any(m => m.UserId == db.CurrentUserId && m.Role != WallRole.Guest)));
+    // The context carries the signed-in caller. A public wall's visitor reads it without a role; a gym role counts as
+    // the same role on the gym's walls (GymWallAccess).
+    private static async Task<bool> IsFullMemberAsync(BlocwerkDbContext db, Guid wallId)
+    {
+        var userId = db.CurrentUserId;
+        var wall = await db.Walls.AsNoTracking()
+            .Where(w => w.Id == wallId)
+            .Select(w => new { w.OwnerId, Role = w.Members.Where(m => m.UserId == userId).Select(m => (WallRole?)m.Role).FirstOrDefault() })
+            .FirstOrDefaultAsync();
+        if (wall is null || userId == Guid.Empty)
+        {
+            return false;
+        }
+
+        var role = GymWallAccess.Effective(wall.Role, await GymWallAccess.RoleAsync(db, wallId, userId));
+        return wall.OwnerId == userId || role is not (null or WallRole.Guest);
+    }
 
     /// <summary>
     /// A share token takes the anonymous path (the wall filter must stay open for it to resolve

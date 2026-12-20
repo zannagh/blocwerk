@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>
-/// Everyone's log on one boulder for the companion app, newest first: the list of climbs the web boulder page used to show, from the same
+/// Everyone's log on one boulder for the companion app, newest first, from the same
 /// service calls (<see cref="IBoulderService.GetBoulderAsync"/> for the boulder,
 /// <see cref="IAttemptService.GetAttemptsForBoulderAsync"/> for the rows), so it sees exactly what the owner's browser sees.
 /// </summary>
