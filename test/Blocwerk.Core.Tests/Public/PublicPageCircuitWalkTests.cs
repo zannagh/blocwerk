@@ -19,17 +19,15 @@ using NSubstitute;
 namespace Blocwerk.Core.Tests.Public;
 
 /// <summary>
-/// The circuit walk (threat review §5): the interactive wall, boulder, 3D and hold inventory pages are what an anonymous
-/// circuit could fire handlers on. A signed-out visitor of a public wall never gets one of them: every route of those
-/// pages (but the share links') sends them to a static page with no handler, so there is no handler to fire. Read from
-/// the pages' own route attributes, so a new route of theirs is walked too. A static page's load is counted per address.
+/// Walk the real route attributes. Each interactive public route must be recognized by the circuit
+/// caps and the anonymous request write guard. Static fallback pages keep their rate limit.
 /// </summary>
 public sealed class PublicPageCircuitWalkTests
 {
     private const string Passed = "passed";
 
     [Fact]
-    public async Task EveryRouteOfTheInteractivePages_SendsASignedOutVisitorOfAPublicWall_ToAStaticPage()
+    public async Task EveryPublicInteractiveRoute_IsAnAnonymousReadCoveredByLiveCaps()
     {
         using var w = await VisitorContentWorld.CreateAsync();
         await using var app = await StartAsync(w, new PublicPageBucket());
@@ -42,8 +40,10 @@ public sealed class PublicPageCircuitWalkTests
                 .Replace("{BoulderId:guid}", w.BoulderId.ToString(), StringComparison.Ordinal);
             using var response = await app.GetTestClient().GetAsync(path);
 
-            Assert.True(response.StatusCode == HttpStatusCode.Redirect, $"{template} answered {response.StatusCode}");
-            Assert.StartsWith($"/public/walls/{w.Harness.WallId}", response.Headers.Location?.OriginalString, StringComparison.Ordinal);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.True(AnonymousReadRoutes.IsRead("GET", path));
+            Assert.True(PublicWallRedirect.TryLiveWall(path, out var id));
+            Assert.Equal(w.Harness.WallId, id);
             walked++;
         }
 

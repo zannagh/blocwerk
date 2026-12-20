@@ -35,7 +35,7 @@ public partial class WallDetail
     // writes. Null until the first read has finished (nothing is written before it).
     private WallListFilter? savedFilter;
 
-    private bool PersistsListFilters => string.IsNullOrEmpty(ShareToken) && !KioskContext.IsKiosk;
+    private bool PersistsListFilters => !IsPublicGuest && string.IsNullOrEmpty(ShareToken) && !KioskContext.IsKiosk;
 
     private static WallListFilter DefaultListFilter { get; } =
         new(string.Empty, null, null, false, false, false, false, false, false, false, (int)SortMode.Newest);

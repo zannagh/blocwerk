@@ -114,6 +114,12 @@
         if (waitUntilVisible(since)) {
             return;
         }
+        // Only the signed-out public prerender offers a static copy. It has no circuit or fallback marker.
+        const fallback = win.document.getElementById('bw-public-fallback')?.dataset.href;
+        if (fallback && win.location.href === startHref && /^\/public\/walls\/[a-f0-9-]+(?:\/boulders\/[a-f0-9-]+)?$/i.test(fallback)) {
+            win.location.replace(fallback);
+            return;
+        }
         const banner = win.document.getElementById('bw-start-failed');
         banner.hidden = false;
         win.addEventListener('offline', () => {

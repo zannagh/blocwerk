@@ -1,0 +1,39 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Contracts.Documents;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Geometry.View3D;
+using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Services;
+
+namespace Blocwerk.Core.Public;
+
+/// <summary>One detached page. Children share the same projection, never a member cache or a database context.</summary>
+public sealed record PublicGuestPage(
+    Wall Wall,
+    string? PhotoSha,
+    List<WallPanelInfo> Panels,
+    List<HoldLinkPair> Links,
+    BoulderStyleCatalog Styles,
+    BoulderHoldTypeCatalog HoldTypes,
+    IReadOnlyList<HoldsDocumentProduct> Products,
+    IReadOnlyDictionary<Guid, string> Credits,
+    Wall3DViewResult Model)
+{
+    public IReadOnlyList<WallMeasuredAngle> Angles => Wall.Segments
+        .Where(s => s.Kind == WallSegmentKind.Wall && WallMeasuredAngle.Stored(s.MeasuredAngle) is not null)
+        .Select(s => new WallMeasuredAngle(s.Name, s.Angle, s.MeasuredAngle!.Value)).ToList();
+
+    public IReadOnlyList<PanelHold> OnPanel(Guid id) => Wall.Holds.Where(h => h.WallPanelId == id)
+        .Select(h => new PanelHold(h.Id, h.X, h.Y, h.Radius, h.Color, h.Category, h.ShapePoints, h.IsVirtual, h.ShapeHoles,
+            h.KeptUnconfirmedGeneration.HasValue, h.StackedOnHoldId, h.PullDx, h.PullDy, h.SqueezeDx, h.SqueezeDy)).ToList();
+
+    public IReadOnlyList<BoulderVariantView> Variants(Guid id)
+    {
+        var parent = Wall.Boulders.First(b => b.Id == id).ParentBoulderId ?? id;
+        return Wall.Boulders.Where(b => b.Id != id && (b.Id == parent || b.ParentBoulderId == parent))
+            .OrderByDescending(b => b.Id == parent).ThenBy(b => b.Name)
+            .Select(b => new BoulderVariantView(b.Id, b.Name, b.Grade, b.IsHistoric, b.Id == parent)).ToList();
+    }
+}

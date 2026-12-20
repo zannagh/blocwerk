@@ -91,7 +91,7 @@ public partial class WallDetail
     // that has not loaded.
     private void RememberPage()
     {
-        if (!RendererInfo.IsInteractive || _wall is null || _isEditing || _pageGone || _loadedWallId == Guid.Empty)
+        if (IsPublicGuest || !RendererInfo.IsInteractive || _wall is null || _isEditing || _pageGone || _loadedWallId == Guid.Empty)
         {
             return;
         }

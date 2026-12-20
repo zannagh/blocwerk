@@ -1,0 +1,56 @@
+@implements IDisposable
+@using Blocwerk.Core.Public
+@inject PublicGuestReader Reader
+
+@if (!RendererInfo.IsInteractive && Http?.User.Identity?.IsAuthenticated == false)
+{
+    <span hidden id="bw-public-fallback" data-href="@Fallback"></span>
+}
+
+@code {
+    [CascadingParameter] private HttpContext? Http { get; set; }
+    [Parameter] public Guid WallId { get; set; }
+    [Parameter] public Guid? BoulderId { get; set; }
+    [Parameter] public EventCallback Revoked { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private string Fallback => BoulderId is { } id ? $"/public/walls/{WallId}/boulders/{id}" : $"/public/walls/{WallId}";
+    private readonly PeriodicTimer timer = new(TimeSpan.FromSeconds(10));
+    private bool disposed;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ = WatchAsync();
+        }
+    }
+
+    // The grant and the wall's stamp only. No subscription to member events, stats or people.
+    private async Task WatchAsync()
+    {
+        var wall = WallId;
+        var seen = await PublicGuestReader.RetryOnceAsync(() => Reader.StampAsync(wall));
+        while (seen is not null && await timer.WaitForNextTickAsync())
+        {
+            var now = await PublicGuestReader.RetryOnceAsync(() => Reader.StampAsync(wall));
+            if (now is not null && now != seen && !disposed)
+            {
+                await InvokeAsync(() => Changed.InvokeAsync());
+            }
+
+            seen = now;
+        }
+
+        if (!disposed)
+        {
+            await InvokeAsync(() => Revoked.InvokeAsync());
+        }
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        timer.Dispose();
+    }
+}

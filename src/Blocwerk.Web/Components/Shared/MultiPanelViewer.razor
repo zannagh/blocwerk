@@ -38,7 +38,7 @@ else
             <PanelCompareDivider />
         }
 
-        @if (HybridZoom.Enabled && !HistoricMode)
+        @if (GuestPage is null && HybridZoom.Enabled && !HistoricMode)
         {
             @* Hybrid zoom: a "Look underneath" chip while a volume is in the zoomed view, opening a small 3D inset
                of it (VolumeInset3D). Pinned outside the zooming viewport. *@
@@ -130,6 +130,8 @@ else
 }
 
 @code {
+    [CascadingParameter] private Blocwerk.Core.Public.PublicGuestPage? GuestPage { get; set; }
+
     /// <summary>Whether the full-screen landscape takeover is up over the current panel.</summary>
     private bool _stageOpen;
 
@@ -155,7 +157,7 @@ else
                         <div class="scan-zoom-layer" aria-hidden="true" data-bw-scan="@scanZoom"
                              data-bw-lens="@ScanLensUrl(panel)" data-bw-lens-panel="@panel.Id"></div>
                     }
-                    else if (HybridZoom.Enabled && !HistoricMode)
+                    else if (GuestPage is null && HybridZoom.Enabled && !HistoricMode)
                     {
                         @* Hybrid zoom (experimental): hybrid-zoom.js fills this with a sharper close-up from the 3D
                            capture once the viewer is zoomed in, laid over exactly the panel rectangle it shows, so the

@@ -25,6 +25,8 @@ else if (value != BoulderStyle.None)
 }
 
 @code {
+    [CascadingParameter] private Blocwerk.Core.Public.PublicGuestPage? GuestPage { get; set; }
+
     /// <summary>Gets or sets the boulder.</summary>
     [Parameter, EditorRequired] public Boulder Boulder { get; set; } = null!;
 
@@ -47,7 +49,7 @@ else if (value != BoulderStyle.None)
         if (catalogWallId != Boulder.WallId)
         {
             catalogWallId = Boulder.WallId;
-            catalog = await WallStyles.GetCatalogAsync(catalogWallId);
+            catalog = GuestPage?.Styles ?? await WallStyles.GetCatalogAsync(catalogWallId);
         }
     }
 

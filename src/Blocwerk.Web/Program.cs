@@ -202,6 +202,9 @@ public static class Program
         builder.Services.AddHostedService(sp => sp.GetRequiredService<Endpoints.GuestWalls>());
         builder.Services.AddSingleton(new Access.AnonymousCircuitCaps());
         builder.Services.AddSingleton(new Access.PublicPageBucket());
+        builder.Services.AddScoped<Access.CircuitGuestReadBudget>();
+        builder.Services.AddScoped<Blocwerk.Core.Public.IGuestReadBudget>(sp => sp.GetRequiredService<Access.CircuitGuestReadBudget>());
+        builder.Services.AddScoped<CircuitHandler>(sp => sp.GetRequiredService<Access.CircuitGuestReadBudget>());
 
         // Per-circuit cache of the user's live session, so the tab bar and the activity page share
         // one source of truth and the "Session" indicator lights up the moment a session starts.
@@ -401,7 +404,7 @@ public static class Program
         // After authentication, so it sees who is asking: an anonymous read of a wall can't save anything.
         app.UseMiddleware<Access.AnonymousRequestMiddleware>();
 
-        // A signed-out visitor of a public wall gets its static pages instead of a circuit.
+        // Secondary wall pages keep the static fallback for signed-out visitors.
         app.UseMiddleware<Access.PublicWallRedirect>();
 
         // A load of a visitor's static page is counted per address before its queries run.

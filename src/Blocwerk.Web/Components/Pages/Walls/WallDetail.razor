@@ -1,6 +1,7 @@
 @page "/walls/{WallId:guid}"
 @page "/walls/{WallId:guid}/shared/{ShareToken}"
 @rendermode InteractiveServer
+@inherits GuestWallComponent
 @inject IWallService WallService
 @inject IUserBlockService BlockService
 @inject IWallPanelService WallPanelService
@@ -22,6 +23,16 @@
 @using Blocwerk.Core.Detection.Outlines
 @using Blocwerk.Core.Helpers
 
+@if (PublicAccessLost)
+{
+    <p role="status">@PublicEndText</p>
+    return;
+}
+@if (IsPublicGuest)
+{
+    <PublicGuestWatch @key="WallId" WallId="WallId" Revoked="EndPublicView" Changed="ReloadPublicWallAsync" />
+}
+
 <PageTitle>@(_wall?.Name ?? "Wall") - Blocwerk</PageTitle>
 
 @if (_wall == null)
@@ -40,9 +51,12 @@ else
     @* PageClasses is pipe-separated per page: only page 4 (the boulder list) gets a surface of its
        own — full-bleed slide, sticky list head, fold marker. See the .boulders-page block in
        pages.css. *@
+    <CascadingValue Value="GuestPage">
     <WallCarousel @ref="_carousel" InitialPage="@InitialCarouselPage" Locked="_isEditing"
                   PageClasses="|||boulders-page|" PageViews="@CarouselPageViews">
         <Page1>
+            @if (!IsPublicGuest)
+            {
             @* Activity is visible to all wall members; settings/shape/API keys stay admin-only. A kiosk tablet reads
                activity per boulder only (BoulderActivityFeed), never this wall-wide log. Starts closed on every visit. *@
             <details class="settings-panel settings-card">
@@ -84,6 +98,7 @@ else
                 </div>
             </details>
 
+            }
             @* The one way into a wall update: upload, one review, apply (wall admins, own device only). Here on the
                settings page rather than under "View in 3D" on the overview, where a stray tap started an update. *@
             @if (_isAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
@@ -337,7 +352,7 @@ else
 
                 @* Deleting the wall is a card of its own at the very bottom, collapsed, far from every update control. Only the
                    owner can delete a wall (WallService.DeleteWallAsync), so only the owner sees it; other admins leave instead. *@
-                @if (_isAdmin && _wall.OwnerId == _currentUserId && !_showBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+                @if (_isAdmin && _currentUserId != Guid.Empty && _wall.OwnerId == _currentUserId && !_showBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
                 {
                     <LazySettingsCard Title="Delete this wall" Class="settings-panel settings-card danger-card">
                             <section class="danger-zone" aria-labelledby="danger-zone-title">
@@ -355,7 +370,11 @@ else
 
         <Page2>
             @* Members (visible to all wall members) + leaderboard *@
-            @if (_isMember)
+            @if (IsPublicGuest)
+            {
+                @* Public wall placeholders belong here. *@
+            }
+            else if (_isMember)
             {
                 <div class="settings-panel">
                     <h2>Members</h2>
@@ -514,7 +533,7 @@ else
                     {
                         <div class="bw-anon-notice">
                             <span>Viewing as guest.</span>
-                            <a href="/account/login">Log in</a> to create boulders and log attempts.
+                            <a href="@GuestAccessHref(WallId)">@GuestAccessLabel</a> to create boulders and log attempts.
                         </div>
                     }
 
@@ -651,6 +670,7 @@ else
                                who reaches it with zero live panels; virtual-hold tools stay too. *@
                             <WallPhotoEditor WallId="_wall.Id"
                                              Holds="_holds"
+                                             PhotoUrlOverride="@GuestPhoto"
                                              ShowKeptHolds="_showKeptHolds"
                                              BorderPoints="_borderPoints"
                                              CanEdit="_canEditHolds && _isEditing"
@@ -711,10 +731,13 @@ else
                             <span class="stat-value">@ActiveBoulderCount</span>
                             <span class="stat-label">Boulders</span>
                         </button>
+                        @if (!IsPublicGuest)
+                        {
                         <button type="button" class="stat clickable" @onclick="GoToMembers">
                             <span class="stat-value">@_wall.Members.Count</span>
                             <span class="stat-label">Members</span>
                         </button>
+                        }
                     </div>
 
                     @* The actions under the numbers, as buttons rather than a fifth stat tile. Invite: any member
@@ -1019,13 +1042,16 @@ else
         </Page4>
 
         <Page5>
-            @* Wall details: temperature and gallery *@
+            @if (!IsPublicGuest)
+            {
             <WallTemperaturePanel WallId="WallId" />
 
             <WallGalleryPanel WallId="WallId" ShareToken="@ShareToken"
                               IsAdmin="_isAdmin" CurrentUserId="_currentUserId" />
+            }
         </Page5>
     </WallCarousel>
+    </CascadingValue>
 }
 
 @* Nothing opens this dialog on a tablet any more (the consent line that did is hidden above), but
@@ -1394,7 +1420,7 @@ else
 
         if (_fCreated)
         {
-            src = src.Where(i => AnyMember(i, m => m.Boulder.CreatedByUserId == _currentUserId));
+            src = src.Where(i => _currentUserId != Guid.Empty && AnyMember(i, m => m.Boulder.CreatedByUserId == _currentUserId));
         }
 
         var minScore = ScoreOf(_gradeMin);
@@ -1432,18 +1458,19 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        await DecideGuestAsync(WallId, ShareToken);
         // The prerender pass loads nothing and shows "Loading...": the interactive render replaces its output anyway,
         // so loading the wall there doubled every visit's server work and held the navigation's response for it.
         if (!RendererInfo.IsInteractive)
         {
-            await RedirectSignedOutOnPrerenderAsync();
+            if (!IsPublicGuest) await RedirectSignedOutOnPrerenderAsync();
             return;
         }
 
         Cache.Changed += OnCacheChanged;
 
         // Back from a boulder: the page as it was left renders at once, and the load below refreshes it.
-        var restored = RestoreFromPageMemory();
+        var restored = !IsPublicGuest && RestoreFromPageMemory();
         await RefreshRestoredPageAsync(restored, () => LoadWallAndListFiltersAsync(restored));
     }
 
@@ -1470,6 +1497,7 @@ else
         _show3D = false;
         CloseSearch();
         StateHasChanged();
+        await DecideGuestAsync(WallId, ShareToken);
         await LoadWallAndListFiltersAsync(restored: false);
     }
 
@@ -1477,6 +1505,13 @@ else
     {
         _loadedWallId = WallId;
         _loadedShareToken = ShareToken;
+        if (IsPublicGuest)
+        {
+            await LoadPublicWallAsync();
+            return;
+        }
+
+        _isAnonymous = false;
         await LoadWall(withMemberData: true);
         await OpenJobListForPhotoWorkAsync();
     }
@@ -1645,7 +1680,7 @@ else
     /// </summary>
     private void OnCacheChanged(WallCacheChange change)
     {
-        if (change.Scope == WallCacheChangeScope.WallList || change.WallId != WallId || _isEditing)
+        if (IsPublicGuest || change.Scope == WallCacheChangeScope.WallList || change.WallId != WallId || _isEditing)
         {
             return;
         }

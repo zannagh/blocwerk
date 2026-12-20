@@ -2,6 +2,10 @@
    is a name or a property. Static markup, no handler. *@
 
 <HeadContent>
+    @if (Canonical is not null)
+    {
+        <link rel="canonical" href="@Canonical" />
+    }
     @foreach (var (key, value) in Tags)
     {
         @if (key.StartsWith("og:", StringComparison.Ordinal))
@@ -16,6 +20,8 @@
 </HeadContent>
 
 @code {
+    [Parameter] public string? Canonical { get; set; }
+
     /// <summary>The tags, as <see cref="PublicPageMeta"/> builds them.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<(string Key, string Value)> Tags { get; set; } = [];
