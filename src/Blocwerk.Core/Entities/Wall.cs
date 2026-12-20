@@ -142,6 +142,15 @@ public class Wall
     public Guid? DemoSourceWallId { get; set; }
 
     /// <summary>
+    /// The gym this wall is a spray wall of; null on a home wall. The gym's admins and moderators hold the same role on
+    /// the wall (<c>GymWallAccess</c>), and the wall is public whatever <see cref="IsPublic"/> says (<c>PublicWalls</c>).
+    /// </summary>
+    public Guid? GymId { get; set; }
+
+    [ForeignKey(nameof(GymId))]
+    public Gym? Gym { get; set; }
+
+    /// <summary>
     /// On a wall copied into a demo: how many days (1-7) every copied time moves back. Drawn once, at the wall's first
     /// copy, and kept for every later copy and refresh, so comparing copies never reveals the real days. Null on a wall
     /// never copied. Set only by the demo copy.

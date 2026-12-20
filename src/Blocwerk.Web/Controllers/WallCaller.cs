@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -52,6 +53,10 @@ public sealed record WallCaller(Guid UserId, Guid OwnerId, WallRole? Role)
             .Where(w => w.Id == wallId)
             .Select(w => new { w.OwnerId, Role = w.Members.Where(m => m.UserId == user.Id).Select(m => (WallRole?)m.Role).FirstOrDefault() })
             .FirstOrDefaultAsync(ct);
-        return wall is null ? null : new WallCaller(user.Id, wall.OwnerId, wall.Role);
+
+        // A role in the wall's gym counts as the same role on the wall.
+        return wall is null
+            ? null
+            : new WallCaller(user.Id, wall.OwnerId, GymWallAccess.Effective(wall.Role, await GymWallAccess.RoleAsync(db, wallId, user.Id, ct)));
     }
 }

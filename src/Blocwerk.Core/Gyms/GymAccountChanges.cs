@@ -1,0 +1,87 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.Gyms;
+
+/// <summary>What happens to a person's gyms and gym roles when their account is erased or merged into another.</summary>
+internal static class GymAccountChanges
+{
+    /// <summary>
+    /// The erased person's roles go. A gym they own passes to its longest-standing other admin. With none it stays with
+    /// the erased account (nobody can act as it) and is hidden: its name and address were theirs to give, so they leave
+    /// the list and the search, and its walls are no longer public through it, until an app admin hands it over or shows
+    /// it again.
+    /// </summary>
+    /// <param name="db">The erasure's context, inside its transaction.</param>
+    /// <param name="userId">The erased account.</param>
+    /// <param name="logger">Logs a failed feed append.</param>
+    /// <param name="ct">Cancellation.</param>
+    public static async Task EraseAsync(BlocwerkDbContext db, Guid userId, ILogger logger, CancellationToken ct)
+    {
+        var closed = new List<(Guid Id, int Generation)>();
+        foreach (var gym in await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == userId).ToListAsync(ct))
+        {
+            var heir = await db.GymMembers.IgnoreQueryFilters()
+                .Where(m => m.GymId == gym.Id && m.UserId != userId && m.Role == GymRole.Admin && m.User.DeletedAt == null)
+                .OrderBy(m => m.CreatedAt).Select(m => (Guid?)m.UserId).FirstOrDefaultAsync(ct);
+            gym.OwnerId = heir ?? userId;
+            if (heir is null && !gym.IsHidden)
+            {
+                gym.IsHidden = true;
+                db.GymLog.Add(new GymLogEntry { GymId = gym.Id, ActorId = GhostUser.Id, Type = GymLogType.Hidden, Details = "owner erased" });
+                closed.AddRange(await GymWallRevocation.WallsAsync(db, gym.Id, ct));
+            }
+        }
+
+        db.GymMembers.RemoveRange(await db.GymMembers.IgnoreQueryFilters().Where(m => m.UserId == userId).ToListAsync(ct));
+        await db.SaveChangesAsync(ct);
+        if (db.Database.CurrentTransaction is not null)
+        {
+            await GymWallRevocation.ClosedAsync(db, closed, logger);
+        }
+    }
+
+    /// <summary>
+    /// The source's gyms and roles become the target's; where both hold a role in a gym the higher one stays. A gym the
+    /// source owned always has the target as its owner and admin afterwards, so a merge leaves no gym without one.
+    /// </summary>
+    public static async Task MergeAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
+    {
+        var rows = await db.GymMembers.IgnoreQueryFilters().Where(m => m.UserId == sourceUserId || m.UserId == targetUserId).ToListAsync();
+        foreach (var source in rows.Where(m => m.UserId == sourceUserId))
+        {
+            if (rows.FirstOrDefault(m => m.UserId == targetUserId && m.GymId == source.GymId) is { } target)
+            {
+                target.Role = source.Role == GymRole.Admin ? GymRole.Admin : target.Role;
+            }
+            else
+            {
+                db.GymMembers.Add(new GymMember { GymId = source.GymId, UserId = targetUserId, Role = source.Role, CreatedAt = source.CreatedAt });
+            }
+
+            db.GymMembers.Remove(source);
+        }
+
+        foreach (var gym in await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == sourceUserId).ToListAsync())
+        {
+            gym.OwnerId = targetUserId;
+
+            // The owner is always an admin: also where the source's own row was missing or the target's was a moderator's.
+            if (db.GymMembers.Local.FirstOrDefault(m => m.GymId == gym.Id && m.UserId == targetUserId && db.Entry(m).State != EntityState.Deleted) is { } row)
+            {
+                row.Role = GymRole.Admin;
+            }
+            else
+            {
+                db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = targetUserId, Role = GymRole.Admin });
+            }
+        }
+    }
+}

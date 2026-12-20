@@ -27,6 +27,9 @@ FeedEpochs:
 GpuJobs: BundlePath BundleSha256 Error FailedRunnerIdsJson FinishJobId InstalledPreviewPath PreparedPath PreviewFinishJobId PreviewFormat PreviewPath RefinishStateJson ResultFormat ResultPath ResultStatsJson Stage
 GradeProposals: ProposedGrade
 GymGradePoints: Grade
+GymLog: Details
+GymMembers:
+Gyms: Address Name
 HangboardSessions: Notes
 HoldDuplicateDismissals:
 HoldGenerationLinks:

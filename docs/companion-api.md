@@ -639,6 +639,26 @@ The rule exists so that a leaked key can never become a permanent takeover: a ne
 - **Photo.** It follows as the web uploads it right after creating: `PUT /api/v1/walls/{wallId}/photo?clientRequestId=…&autoDetect=true`. With `autoDetect=false` the photo is stored without detecting holds, the web create page's "I'll mark the holds myself".
 - **Markers.** The web form's "This wall has markers" switch is not part of this route: markers are no longer offered for new walls; a wall starts from photos or an iPhone scan.
 
+## Gyms
+
+A gym is a public place that contains walls: its spray walls are ordinary walls with a gym. Anybody signed in adds a gym and becomes its owner; the owner names admins and moderators. Climbers do not join a gym. **Device key only**, `no-store`; reads count in the key's sync bucket, writes in its write bucket. A refusal is `{ message }`: 400 for a bad body, 403 without the role (also a suspended account), 404 for a gym that does not exist or is hidden.
+
+| Route | Who | Body | Answer |
+| --- | --- | --- | --- |
+| `GET /api/v1/gyms?page=&limit=` | any signed-in account | none | `{ gyms: [gym], nextPage }`, by name; `limit` 1 to 50 (default 20), `page` 0 to 19; `nextPage` is null on the last page. Hidden gyms are never listed. |
+| `GET /api/v1/gyms/search?name=&town=` | any signed-in account | none | `[gym]`, at most 50: the duplicate check before adding one. `name` (two characters or more) is looked for in the name, `town` (optional) in the address; case is ignored. |
+| `GET /api/v1/gyms/{g}` | any signed-in account | none | `gym`: `{ id, name, kind: "Gym"\|"Crag", address, latitude, longitude, externalGymId, isHidden, isOwner, myRole: "Admin"\|"Moderator"\|null }`. A hidden gym is read by its maintainers and app admins only. |
+| `POST /api/v1/gyms` | any signed-in account | `{ name, address, latitude?, longitude?, kind?, externalGymId? }` | 201 `gym`. `name` at most 256 characters, `address` at most 512; coordinates only together; `kind` is `Gym` (a crag is refused for now); the word filter applies. At most 3 new gyms a day per account. 403 `terms_not_accepted` before the agreement to the community rules. |
+| `PUT /api/v1/gyms/{g}` | the gym's admins | as `POST`, the whole gym | `gym` |
+| `GET /api/v1/gyms/{g}/members` | the gym's admins and moderators | none | `[{ userId, name, role, isOwner }]` |
+| `PUT /api/v1/gyms/{g}/members/{userId}` | the gym's admins | `{ role: "Admin"\|"Moderator" }` | 204. The owner's role cannot be changed (400). |
+| `DELETE /api/v1/gyms/{g}/members/{userId}` | the gym's admins, or the person themselves | none | 204. The owner cannot be removed (400). |
+| `GET /api/v1/gyms/{g}/walls` | any signed-in account | none | `[{ id, name, photoSha256 }]`: every wall for the gym's maintainers; for anybody else the walls they are a member of and, while the server has public walls switched on, the others that are not being updated. |
+
+- **Roles reach the walls.** A gym admin is an admin of each of the gym's walls and a gym moderator a moderator, with no member row on the wall: the wall routes above answer them as they answer the wall's own admins and moderators. A role on a wall gives nothing in the gym.
+- **A gym's wall is public** while the server has public walls switched on, whatever its own setting says, and cannot be made private while it belongs to the gym: `GET /api/v1/walls/{w}/public` answers `available: false` for it and `PUT` with `{ isPublic: false }` is a 400. A home wall (no gym) is as before.
+- **App admins** hand a gym over to another account, hide it and delete it; these have no device route yet. Reporting a gym comes with the web pages.
+
 ## Rules
 
 - **Who gets in.** The `/api/v1/me` write routes use the `DeviceApiKey` policy and answer any other caller 404. The sync routes use the `WallSync` policy and the `DenyApiKeyPrincipalsExceptDevices()` filter. Both admit a device key and refuse every other key with the same bare 404 as before: a plain personal key, a wall key, a kiosk key or an installation key. The `/api/v1/me` routes (walls, changes, mine) use the `DeviceApiKey` policy, so a browser cookie does not work there either.
