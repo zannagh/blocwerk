@@ -32,7 +32,10 @@ public static class FeedViewers
             return null;
         }
 
-        return wall.OwnerId == userId ? FeedViewer.Setter(userId) : ForRole(wall.Role, userId);
+        // A role in the wall's gym reads as the same role on the wall.
+        return wall.OwnerId == userId
+            ? FeedViewer.Setter(userId)
+            : ForRole(Access.GymWallAccess.Effective(wall.Role, await Access.GymWallAccess.RoleAsync(db, wallId, userId, cancellationToken)), userId);
     }
 
     /// <summary>The viewer of a member with <paramref name="role"/>, or null for no membership.</summary>

@@ -35,6 +35,9 @@ public sealed class PublicWallService(
     /// <summary>The refusal for the demo wall.</summary>
     public const string DemoRefusal = "The demo wall can't be made public.";
 
+    /// <summary>The refusal of making a gym's wall private.</summary>
+    public const string GymWallRefusal = "A gym's wall is always public. Take it out of the gym first.";
+
     /// <summary>The refusal for an incomplete checklist.</summary>
     public const string ChecklistRefusal = "Confirm every point of the checklist before making the wall public.";
 
@@ -48,7 +51,8 @@ public sealed class PublicWallService(
 
         await using var db = await contexts.CreateDbContextAsync(ct);
         var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(w => w.Id == wallId, ct);
-        if (wall is null || wall.OwnerId != user.Id || wall.IsDemo)
+        // A gym's wall has no such setting: it is public through its gym.
+        if (wall is null || wall.OwnerId != user.Id || wall.IsDemo || wall.GymId is not null)
         {
             return PublicWallState.Hidden;
         }
@@ -86,6 +90,11 @@ public sealed class PublicWallService(
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
         var (wall, user) = await OwnedWallAsync(db, wallId, "Making a wall private", ct);
+        if (wall.GymId is not null)
+        {
+            throw new UserFacingException(GymWallRefusal);
+        }
+
         var changed = await ChangeAsync(db, wall, user, false, ct);
 
         // Also when nothing changed: a second replica's or an earlier, half-finished call's documents go either way.

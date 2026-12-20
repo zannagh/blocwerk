@@ -38,6 +38,9 @@ internal static class WallLessEntities
         // Wall Training: a person's own photos, and who may upload them. Access is decided by TrainingGate.
         typeof(TrainingAccess), typeof(TrainingProject), typeof(TrainingBundle), typeof(TrainingExport), typeof(TrainingSplit),
 
+        // A gym and who maintains it: a place of its own that contains walls. Who may change it is decided by GymService.
+        typeof(Gym), typeof(GymMember), typeof(GymLogEntry),
+
         // The shared hold catalogue: every wall picks from it, so it belongs to none. Who may change it is decided by
         // HoldProductRights (its creator and app admins); a hold that is a product names its wall itself.
         typeof(HoldManufacturer), typeof(HoldProduct),
