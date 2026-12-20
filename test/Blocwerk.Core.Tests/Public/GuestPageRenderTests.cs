@@ -94,12 +94,13 @@ public sealed class GuestPageRenderTests
 
     private static string Root([CallerFilePath] string here = "") => new FileInfo(here).Directory!.Parent!.Parent!.Parent!.FullName;
 
-    private static Dictionary<string, object?> Route(VisitorContentWorld w, Guid? boulder = null) => boulder is null
+    internal static Dictionary<string, object?> Route(VisitorContentWorld w, Guid? boulder = null) => boulder is null
         ? new() { [nameof(WallDetail.WallId)] = w.Harness.WallId }
         : new() { [nameof(BoulderDetail.WallId)] = w.Harness.WallId, [nameof(BoulderDetail.BoulderId)] = boulder };
 
-    private static async Task<(string Html, string[] Called)> RenderAsync<TPage>(
-        VisitorContentWorld w, ICurrentUserService user, Dictionary<string, object?> parameters, bool interactive = true, IGuestReadBudget? budget = null)
+    internal static async Task<(string Html, string[] Called)> RenderAsync<TPage>(
+        VisitorContentWorld w, ICurrentUserService user, Dictionary<string, object?> parameters, bool interactive = true, IGuestReadBudget? budget = null,
+        string query = "")
         where TPage : IComponent
     {
         var h = w.Harness;
@@ -113,7 +114,7 @@ public sealed class GuestPageRenderTests
             .AddSingleton(user).AddSingleton(budget)
             .AddSingleton(new PublicOnlyDbContextFactory(h.RootContextFactory, PublicWallsSwitch.On))
             .AddSingleton(h.RootContextFactory).AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory)
-            .AddSingleton<NavigationManager>(new OfflineClientViews.TestNavigation($"walls/{h.WallId}"))
+            .AddSingleton<NavigationManager>(new OfflineClientViews.TestNavigation($"walls/{h.WallId}{query}")).AddSupplyValueFromQueryProvider()
             .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())
             .BuildServiceProvider();
         var services = new GuestPageServices(given);
