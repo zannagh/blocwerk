@@ -1,10 +1,9 @@
 <Project InitialTargets="DecideVersioningBehavior">
   <Target Name="DecideVersioningBehavior">
-    <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
+    <!-- The repo's tool manifest (.config/dotnet-tools.json) pins GitVersion, so the version installed on the
+         machine does not matter: a newer major rejects GitVersion.yml and these arguments. -->
+    <PropertyGroup>
       <GitVersionTool>dotnet gitversion</GitVersionTool>
-    </PropertyGroup>
-    <PropertyGroup Condition="'$(OS)' != 'Windows_NT'">
-      <GitVersionTool>dotnet-gitversion</GitVersionTool>
     </PropertyGroup>
     <PropertyGroup>
       <RepositoryRoot>$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildThisFileDirectory),
@@ -51,26 +50,8 @@
           Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'">
     <Message Importance="high" Text="Running global versioning init."
              Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'" />
-    <PropertyGroup>
-      <GitVersionToolInstalled Condition="Exists($(GitVersionMarkerFile))">true</GitVersionToolInstalled>
-    </PropertyGroup>
-    <Exec Condition="'$(GitVersionToolInstalled)' != 'true'" Command="dotnet tool list -g"
-          ConsoleToMsBuild="true" IgnoreExitCode="true">
-      <Output TaskParameter="ConsoleOutput" PropertyName="GlobalToolsList" />
-    </Exec>
-
-    <PropertyGroup Condition="'$(GitVersionToolInstalled)' != 'true'">
-      <GitVersionToolInstalled
-        Condition=" '$(GlobalToolsList)' != '' and $(GlobalToolsList.Contains('gitversion.tool')) ">
-        true</GitVersionToolInstalled>
-      <GitVersionToolInstalled Condition="'$(GitVersionToolInstalled)' == ''">false</GitVersionToolInstalled>
-    </PropertyGroup>
-
-    <Exec Condition="'$(GitVersionToolInstalled)' != 'true'"
-          Command="dotnet tool update --global gitversion.tool --version '6.*'" />
-
-    <Message Condition="'$(GitVersionToolInstalled)' != 'true'" Importance="High"
-             Text="🔧 GitVersion.Tool installed: $(GitVersionToolInstalled)" />
+    <Exec Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'"
+          Command="dotnet tool restore" WorkingDirectory="$(RepositoryRoot)" StandardOutputImportance="low" />
 
     <Message Text="Operating GitVersion in: $(RepositoryRoot)" Importance="High"
              Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'" />
