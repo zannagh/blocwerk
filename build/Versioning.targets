@@ -1,10 +1,5 @@
 <Project InitialTargets="DecideVersioningBehavior">
   <Target Name="DecideVersioningBehavior">
-    <!-- The repo's tool manifest (.config/dotnet-tools.json) pins GitVersion, so the version installed on the
-         machine does not matter: a newer major rejects GitVersion.yml and these arguments. -->
-    <PropertyGroup>
-      <GitVersionTool>dotnet gitversion</GitVersionTool>
-    </PropertyGroup>
     <PropertyGroup>
       <RepositoryRoot>$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildThisFileDirectory),
         'GitVersion.yml'))</RepositoryRoot>
@@ -46,23 +41,18 @@
     </PropertyGroup>
   </Target>
 
+  <!-- Once per build, whatever the number of projects and build nodes: build/tasks/GitVersionOnce.cs. -->
+  <UsingTask TaskName="GitVersionOnce" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)tasks/GitVersionOnce.cs" />
+    </Task>
+  </UsingTask>
+
   <Target Name="GlobalVersioningInit" AfterTargets="DecideVersioningBehavior"
           Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'">
-    <Message Importance="high" Text="Running global versioning init."
-             Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'" />
-    <Exec Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'"
-          Command="dotnet tool restore" WorkingDirectory="$(RepositoryRoot)" StandardOutputImportance="low" />
-
-    <Message Text="Operating GitVersion in: $(RepositoryRoot)" Importance="High"
-             Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'" />
-    <Exec Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'"
-          Command="$(GitVersionTool) /output json" StdOutEncoding="utf-8" StdErrEncoding="utf-8"
-          ConsoleToMsBuild="true" WorkingDirectory="$(RepositoryRoot)">
-      <Output TaskParameter="ConsoleOutput" PropertyName="GitVersionJson" />
-    </Exec>
-
-    <WriteLinesToFile Condition="!Exists($(GitVersionMarkerFile)) or $(RunGitVersion) == 'true'"
-                      File="$(GitVersionMarkerFile)" Lines="$(GitVersionJson)" Overwrite="true" Encoding="UTF-8" />
+    <Message Importance="high" Text="Running global versioning init." />
+    <GitVersionOnce RepositoryRoot="$(RepositoryRoot)" MarkerFile="$(GitVersionMarkerFile)" GitSha="$(GitSha)" />
   </Target>
 
   <Target Name="GlobalVersioning" AfterTargets="GlobalVersioningInit"

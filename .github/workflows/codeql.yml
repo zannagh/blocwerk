@@ -77,8 +77,10 @@ jobs:
         with:
           versionSpec: '6.x'
 
-      - name: Install GitVersion
-        run: dotnet tool install --global gitversion.tool --version '6.*'
+      # GitVersion as .config/dotnet-tools.json pins it, restored once before the first build (build/Versioning.targets
+      # runs it; it restores it itself only where this step is missing, as on a developer's machine).
+      - name: Restore the pinned .NET tools
+        run: dotnet tool restore
 
       - name: Update project files with version
         uses: gittools/actions/gitversion/command@v4.2.0

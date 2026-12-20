@@ -113,8 +113,10 @@ jobs:
         with:
           versionSpec: '6.x'
 
-      - name: Install GitVersion
-        run: dotnet tool install --global gitversion.tool --version '6.*'
+      # GitVersion as .config/dotnet-tools.json pins it, restored once before the first build (build/Versioning.targets
+      # runs it; it restores it itself only where this step is missing, as on a developer's machine).
+      - name: Restore the pinned .NET tools
+        run: dotnet tool restore
 
       - name: Update project files with version
         uses: gittools/actions/gitversion/command@v4.2.0
@@ -313,6 +315,11 @@ jobs:
         with:
           global-json-file: "global.json"
 
+      # GitVersion as .config/dotnet-tools.json pins it, restored once before the first build (build/Versioning.targets
+      # runs it; it restores it itself only where this step is missing, as on a developer's machine).
+      - name: Restore the pinned .NET tools
+        run: dotnet tool restore
+
       - name: Test (Core, shard ${{ matrix.shard }})
         env:
           SHARD: ${{ matrix.shard }}
@@ -367,6 +374,11 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           global-json-file: "global.json"
+
+      # GitVersion as .config/dotnet-tools.json pins it, restored once before the first build (build/Versioning.targets
+      # runs it; it restores it itself only where this step is missing, as on a developer's machine).
+      - name: Restore the pinned .NET tools
+        run: dotnet tool restore
 
       - name: Test (Postgres tier)
         # The job context (the service's mapped port) is only available at step level.
@@ -449,6 +461,11 @@ jobs:
       # refuses the repository as dubious ownership.
       - name: Prepare the container for the build's GitVersion
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # GitVersion as .config/dotnet-tools.json pins it, restored once before the first build (build/Versioning.targets
+      # runs it; it restores it itself only where this step is missing, as on a developer's machine).
+      - name: Restore the pinned .NET tools
+        run: dotnet tool restore
 
       # Only the harness's npm packages: the image's Node runs it, and its browsers sit in PLAYWRIGHT_BROWSERS_PATH.
       - name: Install the harness

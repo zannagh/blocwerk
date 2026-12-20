@@ -49,6 +49,13 @@ for (const [signal, code] of [['SIGTERM', 143], ['SIGHUP', 129], ['SIGINT', 130]
     });
 }
 
+test('a signal before the teardown knows what was started still stops it', async t => {
+    const { run, exit, pid } = await start(t, 'early');
+    run.kill('SIGTERM');
+    assert.equal(await exit, 143);
+    assert.ok(await untilGone(pid), 'the started process is still running');
+});
+
 test('an exit that skipped the teardown stops what was started', async t => {
     const { exit, pid } = await start(t, 'exit');
     assert.equal(await exit, 3);

@@ -3,7 +3,8 @@
  * returned and a run that ended by itself or by one Ctrl-C; a signal during the setup, a SIGTERM or SIGHUP (a closed
  * terminal, a timeout that kills the runner) or a second Ctrl-C left the app and the Postgres container running.
  *
- *   - SIGTERM and SIGHUP, and SIGINT while the setup runs: stop everything, then exit with the signal's code.
+ *   - SIGTERM and SIGHUP, and SIGINT while the setup runs: stop everything, then exit with the signal's code. The
+ *     teardown knows only what the setup has registered with it so far, so `stopNow` always runs after it, too.
  *   - SIGINT after the setup is left to Playwright, which ends the run and calls the teardown.
  *   - Any other exit that skipped the teardown: `stopNow`, which may only do synchronous work.
  */
@@ -23,7 +24,10 @@ export function guardRun(stop, stopNow) {
     };
     for (const [signal, code] of Object.entries(SIGNALS)) {
         const handler = () => {
-            stop().catch(() => stopNow()).finally(() => process.exit(code));
+            stop().catch(() => undefined).finally(() => {
+                stopNow();
+                process.exit(code);
+            });
         };
         handlers.set(signal, handler);
         process.on(signal, handler);

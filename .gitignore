@@ -480,3 +480,4 @@ src/Blocwerk.Web/wall-images/
 
 # ASP.NET Core data protection key rings written by local runs (secret material)
 .aspnet/
+.gitversion.done.lock

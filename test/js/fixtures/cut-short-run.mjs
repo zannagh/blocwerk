@@ -10,7 +10,10 @@ const stop = async () => {
     child.kill('SIGKILL');
     await gone;
 };
-const guard = guardRun(stop, () => child.kill('SIGKILL'));
+// 'early': the signal comes while the setup has started something its teardown does not know yet (the harness's
+// Postgres container during its wait): the teardown stops nothing and releases the guard, as the harness's does.
+const early = async () => guard.release();
+const guard = guardRun(mode === 'early' ? early : stop, () => child.kill('SIGKILL'));
 if (mode === 'ready') {
     guard.ready();
 }
