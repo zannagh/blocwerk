@@ -35,6 +35,10 @@ internal static class GymKit
         return new GymService(h.DbContextFactory, current, publicWalls ?? PublicWallsSwitch.On, documents ?? new DataDocumentStore(), NullLogger<GymService>.Instance, kiosk);
     }
 
+    /// <summary>The service over a given current-user service: the real one refuses a suspended account itself.</summary>
+    public static GymService ServiceWith(WallTestHarness h, ICurrentUserService current, PublicWallsSwitch publicWalls) =>
+        new(h.DbContextFactory, current, publicWalls, new DataDocumentStore(), NullLogger<GymService>.Instance);
+
     /// <summary>Logging by grade as <paramref name="who"/>.</summary>
     public static GymAscentService AscentsAs(WallTestHarness h, User who, IKioskContext? kiosk = null)
     {

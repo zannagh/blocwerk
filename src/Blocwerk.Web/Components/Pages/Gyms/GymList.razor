@@ -17,6 +17,24 @@
         <input @bind="town" @bind:event="oninput" @bind:after="SearchAsync" placeholder="Town" class="join-input" aria-label="Town" />
     </div>
 
+    @if (own.Count > 0)
+    {
+        @* The reader's own gyms, hidden ones too: a hidden gym is in no list and no search, and this is the way back to it. *@
+        <h2>Your gyms</h2>
+        <div class="wall-cards">
+            @foreach (var gym in own)
+            {
+                <a href="/gyms/@gym.Id" class="wall-card gym-card">
+                    <div class="wall-card-info">
+                        <h3>@gym.Name</h3>
+                        <span class="member-count">@gym.Address@(gym.IsHidden ? " · hidden" : string.Empty)</span>
+                    </div>
+                </a>
+            }
+        </div>
+        <h2>All gyms</h2>
+    }
+
     @if (error is not null)
     {
         <p class="empty-state" role="alert">@error</p>

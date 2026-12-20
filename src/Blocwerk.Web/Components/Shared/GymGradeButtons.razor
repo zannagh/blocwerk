@@ -53,6 +53,9 @@
     private string? error;
     private bool busy;
 
+    // The tap whose climb is not known to be saved yet.
+    private (string Grade, AttemptType Type, Guid Key)? pending;
+
     /// <summary>The gym the climbs are logged in.</summary>
     [Parameter, EditorRequired]
     public Guid GymId { get; set; }
@@ -63,11 +66,29 @@
 
     protected override Task OnInitializedAsync() => RunAsync(() => Task.CompletedTask);
 
-    /// <summary>Logs a climb of <paramref name="grade"/> with the result chosen.</summary>
-    internal Task LogAsync(string grade) => RunAsync(() => Ascents.LogAsync(GymId, grade, type, clientRequestId: Guid.NewGuid()));
+    /// <summary>
+    /// Logs a climb of <paramref name="grade"/> with the result chosen. One tap is one replay key: a second tap while the
+    /// first is being saved does nothing, and a tap that failed and is tapped again sends the key it had, so the climb
+    /// is stored once.
+    /// </summary>
+    internal Task LogAsync(string grade)
+    {
+        if (busy)
+        {
+            return Task.CompletedTask;
+        }
+
+        var tap = pending is { } open && open.Grade == grade && open.Type == type ? open : (Grade: grade, Type: type, Key: Guid.NewGuid());
+        pending = tap;
+        return RunAsync(async () =>
+        {
+            await Ascents.LogAsync(GymId, tap.Grade, tap.Type, clientRequestId: tap.Key);
+            pending = null;
+        });
+    }
 
     /// <summary>Deletes one of the reader's climbs here.</summary>
-    internal Task DeleteAsync(Guid ascentId) => RunAsync(() => Ascents.DeleteMineAsync(GymId, ascentId));
+    internal Task DeleteAsync(Guid ascentId) => busy ? Task.CompletedTask : RunAsync(() => Ascents.DeleteMineAsync(GymId, ascentId));
 
     // The change, then the list read again: what is shown is what is stored. A refusal is shown in the service's words.
     private async Task RunAsync(Func<Task> change)

@@ -8,6 +8,7 @@
 @using Blocwerk.Contracts.Feed
 @using Blocwerk.Core.Feed
 @inject NavigationManager Navigation
+@inject ICurrentUserService CurrentUser
 @implements IDisposable
 
 <PageTitle>Home walls - Blocwerk</PageTitle>
@@ -125,8 +126,8 @@
 
     private async Task ReloadWallsAsync()
     {
-        // A gym's walls are reached through the gym (the other half of the browser), also by its admins, who read them all.
-        _walls = (await Cache.GetMyWallsAsync()).Where(w => w.GymId is null).ToList();
+        var all = await Cache.GetMyWallsAsync();
+        _walls = await ReaderIdAsync() is { } reader ? WallBrowse.HomeWalls(all, reader) : all;
         DisposeWatches();
         foreach (var wall in _walls)
         {
@@ -135,6 +136,19 @@
         }
 
         await LoadPhotoShasAsync();
+    }
+
+    // Nobody on a resting tablet: it lists its own wall as before.
+    private async Task<Guid?> ReaderIdAsync()
+    {
+        try
+        {
+            return (await CurrentUser.GetCurrentUserAsync()).Id;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private async Task LoadPhotoShasAsync()

@@ -34,9 +34,9 @@ public sealed class GymServiceTests
         var fresh = await GymKit.AccountAsync(h, "fresh");
         fresh.TermsAcceptedAt = null;
 
-        // A suspended account reads nothing whatever the installation allows; nobody signed in reads only what is
-        // public, so nothing while the public walls are switched off (GymSignedOutTests has the switched-on side).
-        foreach (var (who, publicWalls) in new[] { ((User?)null, PublicWallsSwitch.Off), (suspended, PublicWallsSwitch.Off), (suspended, PublicWallsSwitch.On) })
+        // Nobody signed in and a suspended account read only what is public, so nothing while the public walls are
+        // switched off (GymSignedOutTests and GymReachAndRoleFixTests have the switched-on side).
+        foreach (var (who, publicWalls) in new[] { ((User?)null, PublicWallsSwitch.Off), (suspended, PublicWallsSwitch.Off) })
         {
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, publicWalls).CreateAsync(GymKit.Draft));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, publicWalls).GetAsync(gymId));

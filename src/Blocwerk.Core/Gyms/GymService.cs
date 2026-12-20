@@ -84,6 +84,16 @@ public sealed partial class GymService(
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<GymView>> MineAsync(CancellationToken ct = default)
+    {
+        var (db, userId) = await OpenReaderAsync(ct);
+        await using var held = db;
+        return userId == Guid.Empty
+            ? []
+            : await Views(db, db.Gyms.Where(g => g.Members.Any(m => m.UserId == userId)).OrderBy(g => g.Name).ThenBy(g => g.Id), userId).ToListAsync(ct);
+    }
+
+    /// <inheritdoc />
     public async Task<GymPage> ListAsync(int page, int limit, CancellationToken ct = default)
     {
         page = Math.Clamp(page, 0, MaxPage);
@@ -215,7 +225,8 @@ public sealed partial class GymService(
 
     // A reader and a context of theirs. Nobody signed in reads too, as nobody (the empty id, which is no member, no
     // maintainer and no app admin), while the installation's public walls are switched on: what is not hidden of a gym
-    // is public. A suspended or deleted account stays refused.
+    // is public. A suspended or deleted account reads the same public data, as nobody and never through its own roles
+    // (the web's current-user service refuses it before, which lands in the same place).
     private async Task<(BlocwerkDbContext Db, Guid UserId)> OpenReaderAsync(CancellationToken ct)
     {
         User? user;
@@ -230,7 +241,7 @@ public sealed partial class GymService(
 
         if (user is { IsSuspended: true } or { DeletedAt: not null })
         {
-            throw new UnauthorizedAccessException("This account can't use gyms.");
+            user = publicWalls.Enabled ? null : throw new UnauthorizedAccessException("This account can't use gyms.");
         }
 
         var db = await contexts.CreateDbContextAsync(ct);

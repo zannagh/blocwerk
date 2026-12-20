@@ -15,8 +15,8 @@ namespace Blocwerk.Web.State;
 /// page that reads <see cref="Wall.Members"/> alone would treat them as a stranger.
 /// </summary>
 /// <remarks>
-/// It never gives more than <see cref="GymWallAccess.Effective"/>: when the gym role cannot be read the answer is the
-/// member row's, which is the lesser one. A home wall costs no query.
+/// It never gives more than <see cref="GymWallAccess.Effective"/>. A home wall costs no query; for a gym's wall the
+/// gym role is read, and a failed read throws to the page (it gives no answer in place of one).
 /// </remarks>
 public sealed class WallStandings(IDbContextFactory<BlocwerkDbContext> contexts)
 {

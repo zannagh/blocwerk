@@ -44,7 +44,7 @@ public sealed class DeviceGymsControllerTests
         Refused(await As(h, owner).Create(new DeviceGymRequest { Name = "Fels", Address = "Schwarzwald", Kind = "1" }, default), 400);
         Refused(await As(h, owner).Create(new DeviceGymRequest { Name = "Blockhaus" }, default), 400, GymService.NameAndAddressMessage);
         Refused(await As(h, suspended).Create(body, default), 403);
-        Refused(await As(h, suspended).List(ct: default), 403);
+        Refused(await As(h, suspended).Members(gymId, default), 403);
         Refused(await As(h, stranger).Update(gymId, body, default), 403, GymAnswers.MaintainersOnly);
         Refused(await As(h, stranger).Members(gymId, default), 403);
         Refused(await As(h, stranger).Get(Guid.NewGuid(), default), 404, GymService.NotFoundMessage);

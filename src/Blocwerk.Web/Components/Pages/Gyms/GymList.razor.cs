@@ -13,6 +13,7 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 public partial class GymList
 {
     private List<GymView>? gyms;
+    private IReadOnlyList<GymView> own = [];
     private int? nextPage;
     private string name = string.Empty;
     private string town = string.Empty;
@@ -23,7 +24,11 @@ public partial class GymList
 
     private bool Searching => name.Trim().Length >= 2;
 
-    protected override Task OnInitializedAsync() => ReadAsync(() => LoadAsync(0));
+    protected override Task OnInitializedAsync() => ReadAsync(async () =>
+    {
+        own = await Gyms.MineAsync();
+        await LoadAsync(0);
+    });
 
     private Task SearchAsync() => ReadAsync(async () =>
     {
