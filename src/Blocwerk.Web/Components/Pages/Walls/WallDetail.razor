@@ -30,7 +30,7 @@
 }
 @if (IsPublicGuest)
 {
-    <PublicGuestWatch @key="WallId" WallId="WallId" Revoked="EndPublicView" Changed="ReloadPublicWallAsync" />
+    <PublicGuestWatch @key="WallId" WallId="WallId" Shown="@GuestPage?.Stamp" Revoked="EndPublicView" Changed="ReloadPublicWallAsync" />
 }
 
 <PageTitle>@(_wall?.Name ?? "Wall") - Blocwerk</PageTitle>
@@ -530,7 +530,7 @@ else
                     {
                         <DemoSignInNotice />
                     }
-                    else if (_isAnonymous)
+                    else if (_isAnonymous && !IsPublicGuest)
                     {
                         <div class="bw-anon-notice">
                             <span>Viewing as guest.</span>

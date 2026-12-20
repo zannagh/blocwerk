@@ -1,6 +1,6 @@
 /* Greyed out, still readable: the secondary text colour on the usual surfaces instead of the browser's faded look. */
 .guest-disabled { border: 0; margin: 0; padding: 0; min-width: 0; }
-.guest-disabled-hint { margin: 0 0 8px; }
+.guest-disabled-hint { margin: 14px 0 8px; }
 .guest-disabled ::deep :is(input, select, textarea, button) {
     opacity: 1; cursor: not-allowed; color: var(--text-secondary); -webkit-text-fill-color: var(--text-secondary);
 }
