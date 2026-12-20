@@ -67,6 +67,7 @@ public partial class AccountDeletionService
         await db.HangboardSessions.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.PullupSessions.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.ClimbingSessions.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.GymAscents.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.BoulderFavorites.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.BoulderProjects.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
 

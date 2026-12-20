@@ -41,6 +41,9 @@ internal static class WallLessEntities
         // A gym and who maintains it: a place of its own that contains walls. Who may change it is decided by GymService.
         typeof(Gym), typeof(GymMember), typeof(GymLogEntry),
 
+        // A person's own climbs logged by grade in a gym: part of their training log, on no wall.
+        typeof(GymAscent),
+
         // The shared hold catalogue: every wall picks from it, so it belongs to none. Who may change it is decided by
         // HoldProductRights (its creator and app admins); a hold that is a product names its wall itself.
         typeof(HoldManufacturer), typeof(HoldProduct),

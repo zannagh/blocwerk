@@ -86,6 +86,25 @@ public sealed class GymAccountTests
         }
     }
 
+    [Fact]
+    public async Task ClimbsLoggedByGrade_GoWithAnErasedAccount_AndMoveWithAMergedOne()
+    {
+        using var h = new WallTestHarness();
+        var (leaver, source, target) = (await GymKit.AccountAsync(h, "leaver"), await GymKit.AccountAsync(h, "source"), await GymKit.AccountAsync(h, "target"));
+        var (gymId, _) = await GymKit.GymAsync(h);
+        await GymKit.AscentsAs(h, leaver).LogAsync(gymId, "6A", AttemptType.Send);
+        var moved = await GymKit.AscentsAs(h, source).LogAsync(gymId, "6B", AttemptType.Flash);
+        var kept = await GymKit.AscentsAs(h, target).LogAsync(gymId, "6C", AttemptType.Send);
+
+        await EraseAsync(h, leaver.Id);
+        await new AccountMergeService(h.DbContextFactory, NullLogger<AccountMergeService>.Instance).MergeUsersAsync(source.Id, target.Id);
+
+        await using var db = h.CreateContext();
+        var left = await db.GymAscents.OrderBy(a => a.Grade).ToListAsync();
+        Assert.Equal([(moved.Id, target.Id), (kept.Id, target.Id)], left.Select(a => (a.Id, a.UserId)));
+        Assert.Equal(2, (await GymKit.AscentsAs(h, target).ListMineAsync(gymId, 0, 20)).Ascents.Count);
+    }
+
     private static async Task EraseAsync(WallTestHarness h, Guid userId)
     {
         await using (var db = h.CreateContext())

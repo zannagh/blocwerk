@@ -7,12 +7,14 @@ namespace Blocwerk.Web.Controllers;
 /// </summary>
 public record SessionResponse(
     Guid Id,
-    Guid WallId,
+    Guid? WallId,
     DateTimeOffset StartedAt,
     DateTimeOffset? EndedAt,
     string? WallName = null,
     SessionProjectResponse? Project = null,
-    DateTimeOffset? ClosesAt = null);
+    DateTimeOffset? ClosesAt = null,
+    Guid? GymId = null,
+    string? GymName = null);
 
 public record AttemptResponse(
     Guid Id,
