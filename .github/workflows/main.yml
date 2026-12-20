@@ -57,24 +57,9 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: |
-          # A PR is checked out as its merge commit: the first parent is the base branch, so the diff is the PR's change.
-          # Code is everything but Markdown, docs/ (except the generated OpenAPI file, which a test compares with the
-          # code) and deploy/chart/.
+          # Assigned first, so a failing script fails the step (bash -e).
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
-            # Assigned first, so a failing git diff fails the step (bash -e) instead of reading as "no code".
-            # --no-renames lists both paths of a move, so moving code into docs/ still counts as a code change.
-            changed="$(git diff --name-only --no-renames HEAD^1 HEAD)"
-            HAS_CODE=false
-            while IFS= read -r file; do
-              if [[ -z "$file" || "$file" =~ \.md$ || "$file" =~ ^deploy/chart/ ]]; then
-                continue
-              fi
-              if [[ "$file" =~ ^docs/ && ! "$file" =~ ^docs/openapi/ ]]; then
-                continue
-              fi
-              HAS_CODE=true
-              break
-            done <<< "$changed"
+            HAS_CODE="$(build/pr-has-code.sh HEAD)"
             echo "has_code_changes=$HAS_CODE" >> "$GITHUB_OUTPUT"
             exit 0
           fi
