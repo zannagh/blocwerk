@@ -119,6 +119,18 @@ public sealed class PublicGuestReader(
         return kept.Page with { Model = Schematic(kept.Page.Wall, kept.Json, boulderId, kept.Page.Links), Stamp = kept.Stamp };
     }
 
+    /// <summary>What members who share left on one boulder, for the guest of the last decision. Nothing when the wall is not public.</summary>
+    public async Task<PublicGuestBoulder> BoulderAsync(Guid wallId, Guid boulderId, CancellationToken ct = default)
+    {
+        if (!await StillPublicAsync(wallId))
+        {
+            return PublicGuestBoulder.None;
+        }
+
+        await using var people = root.CreateDbContext();
+        return await PublicGuestBoulder.LoadAsync(people, wallId, boulderId, viewer, ct);
+    }
+
     private async Task<(PublicGuestPage Page, string? Json)?> BuildAsync(BlocwerkDbContext db, Guid wallId, PublicSetterCredits credits, CancellationToken ct)
     {
         var rowData = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => new
