@@ -1,0 +1,6 @@
+.guest-wall-banner {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    padding: 12px 14px; margin-bottom: 12px;
+    background: var(--accent-soft); color: var(--text-heading); border-radius: var(--r-md); font-weight: 600;
+}
+.guest-wall-banner .btn-primary { width: auto; margin: 0; text-decoration: none; }

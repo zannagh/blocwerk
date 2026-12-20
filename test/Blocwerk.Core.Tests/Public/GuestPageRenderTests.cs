@@ -48,10 +48,17 @@ public sealed class GuestPageRenderTests
         Assert.Contains("All boulders", wall.Html, StringComparison.Ordinal);
         Assert.Contains($"by {w.Sharing.DisplayName}", named.Html, StringComparison.Ordinal);
         Assert.Contains("by a setter", other.Html, StringComparison.Ordinal);
+
+        // The wall page's way in is its banner (GuestWallDemoTests); the "Viewing as guest" notice stays on the boulder page.
+        Assert.DoesNotContain("Viewing as guest", wall.Html, StringComparison.Ordinal);
         foreach (var page in new[] { wall, named, other })
         {
-            Assert.Contains(signedIn ? $"href=\"/walls/{h.WallId}/request-access\"" : "href=\"/account/login\"", page.Html, StringComparison.Ordinal);
-            Assert.Contains(signedIn ? "Request access</a>" : "Log in</a>", page.Html, StringComparison.Ordinal);
+            if (page != wall)
+            {
+                Assert.Contains(signedIn ? $"href=\"/walls/{h.WallId}/request-access\"" : "href=\"/account/login\"", page.Html, StringComparison.Ordinal);
+                Assert.Contains(signedIn ? "Request access</a>" : "Log in</a>", page.Html, StringComparison.Ordinal);
+            }
+
             Assert.DoesNotContain(signedIn ? "Log in" : "Request access", page.Html, StringComparison.Ordinal);
             foreach (var secret in new[] { w.Hidden.DisplayName, w.Hidden.Id.ToString(), w.Sharing.Id.ToString(), h.Owner.Id.ToString() })
             {
@@ -94,12 +101,13 @@ public sealed class GuestPageRenderTests
 
     private static string Root([CallerFilePath] string here = "") => new FileInfo(here).Directory!.Parent!.Parent!.Parent!.FullName;
 
-    private static Dictionary<string, object?> Route(VisitorContentWorld w, Guid? boulder = null) => boulder is null
+    internal static Dictionary<string, object?> Route(VisitorContentWorld w, Guid? boulder = null) => boulder is null
         ? new() { [nameof(WallDetail.WallId)] = w.Harness.WallId }
         : new() { [nameof(BoulderDetail.WallId)] = w.Harness.WallId, [nameof(BoulderDetail.BoulderId)] = boulder };
 
-    private static async Task<(string Html, string[] Called)> RenderAsync<TPage>(
-        VisitorContentWorld w, ICurrentUserService user, Dictionary<string, object?> parameters, bool interactive = true, IGuestReadBudget? budget = null)
+    internal static async Task<(string Html, string[] Called)> RenderAsync<TPage>(
+        VisitorContentWorld w, ICurrentUserService user, Dictionary<string, object?> parameters, bool interactive = true, IGuestReadBudget? budget = null,
+        string query = "")
         where TPage : IComponent
     {
         var h = w.Harness;
@@ -113,7 +121,7 @@ public sealed class GuestPageRenderTests
             .AddSingleton(user).AddSingleton(budget)
             .AddSingleton(new PublicOnlyDbContextFactory(h.RootContextFactory, PublicWallsSwitch.On))
             .AddSingleton(h.RootContextFactory).AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory)
-            .AddSingleton<NavigationManager>(new OfflineClientViews.TestNavigation($"walls/{h.WallId}"))
+            .AddSingleton<NavigationManager>(new OfflineClientViews.TestNavigation($"walls/{h.WallId}{query}")).AddSupplyValueFromQueryProvider()
             .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())
             .BuildServiceProvider();
         var services = new GuestPageServices(given);

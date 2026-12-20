@@ -8,6 +8,11 @@ namespace Blocwerk.Web.Components.Pages.Walls;
 
 public partial class WallDetail
 {
+    // A guest's carousel ends with the boulder list: climate and gallery are members' pages and are not built.
+    private static readonly string GuestPageViews = string.Join('|', CarouselViews.Take(4));
+
+    private int? GuestPageLimit => IsPublicGuest ? 4 : null;
+
     private string? GuestPhoto => GuestPage is null ? null : AssetUrls.WallPhoto(WallId, GuestPage.PhotoSha);
 
     private Task ReloadPublicWallAsync() => LoadPublicWallAsync(keepFilters: true);

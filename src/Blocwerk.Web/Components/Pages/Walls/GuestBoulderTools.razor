@@ -1,0 +1,25 @@
+@* The parts of the boulder list a guest of a public wall is shown greyed out: "+ New", and the filters about the
+   reader's own climbing. Look-alikes without handlers or bindings; search, sort and the grade range stay real. *@
+@if (Filters)
+{
+    <GuestDisabled>
+        <div class="filter-checks">
+            @foreach (var label in Own)
+            {
+                <label class="filter-check"><input type="checkbox" /> @label</label>
+            }
+        </div>
+    </GuestDisabled>
+}
+else
+{
+    <button type="button" class="btn-add-boulder guest-new" disabled title="@GuestDisabled.Why">+ New</button>
+}
+
+@code {
+    private static readonly string[] Own =
+        ["Attempted by me", "Done by me", "Not done by me", "My favourites", "Created by me", "Has beta video", "Needs review"];
+
+    /// <summary>True for the filters, false for the "+ New" button.</summary>
+    [Parameter] public bool Filters { get; set; }
+}

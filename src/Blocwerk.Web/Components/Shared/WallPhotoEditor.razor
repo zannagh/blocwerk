@@ -595,7 +595,7 @@
         }
         else
         {
-            <span class="option-hint">Pick a tool to edit the wall — or tap a hold to see its name.</span>
+            <span class="option-hint">@(Guest is null ? "Pick a tool to edit the wall — or tap a hold to see its name." : "Tap a hold to see its name.")</span>
         }
     </div>;
 
@@ -1119,6 +1119,9 @@
     /// panel's photo endpoint; single-image callers leave this null and keep the computed URL.
     /// </summary>
     [Parameter] public string? PhotoUrlOverride { get; set; }
+
+    /// <summary>Set for a guest of a public wall, who is offered no editing: the idle hint then names no tools.</summary>
+    [CascadingParameter] private Blocwerk.Core.Public.PublicGuestPage? Guest { get; set; }
     [Parameter] public EventCallback<Hold> OnHoldAdded { get; set; }
     [Parameter] public EventCallback<Hold> OnHoldUpdated { get; set; }
     [Parameter] public EventCallback<Guid> OnHoldDeleted { get; set; }

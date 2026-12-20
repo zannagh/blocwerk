@@ -1,0 +1,96 @@
+@using Blocwerk.Core.Helpers
+@using Blocwerk.Core.Public
+@* A wall admin's settings cards as a guest of a public wall is shown them: look-alikes drawn here, all inside one
+   disabled group. None of the real panels is mounted, so nothing loads and nothing can write. The wall's name,
+   description, angle and its own styles and hold types are the public values the page already has; every other control
+   shows a neutral default. API keys, kiosk pairing, share links, reports, requests, photo privacy, runners and deleting
+   the wall are not drawn at all. *@
+@if (Page is { } guest)
+{
+    <GuestDisabled Hint="A preview of the wall's settings below: only this wall's admins can change them.">
+        <details class="settings-panel settings-card">
+            <summary class="settings-card-summary"><h2>Wall Settings</h2></summary>
+            <div class="settings-card-body">
+                <div class="form-group">
+                    <label for="guest-wall-name">Name</label>
+                    <input id="guest-wall-name" class="form-input" value="@guest.Wall.Name" />
+                </div>
+                <div class="form-group">
+                    <label for="guest-wall-description">Description</label>
+                    <textarea id="guest-wall-description" class="form-input" rows="2">@guest.Wall.Description</textarea>
+                </div>
+                <div class="form-group">
+                    <label class="filter-check"><input type="checkbox" /> Update mode: hide this wall from others</label>
+                </div>
+                <div class="update-actions">
+                    <h3 class="update-actions-title">Update the wall</h3>
+                    <p class="field-hint">After a visit: upload the new panel photos, check everything in one review, then apply.</p>
+                    <button type="button" class="btn-primary update-action">Update wall</button>
+                </div>
+            </div>
+        </details>
+
+        <details class="settings-panel settings-card">
+            <summary class="settings-card-summary"><h2>Wall Shape</h2></summary>
+            <div class="settings-card-body">
+                <div class="form-group">
+                    <label for="guest-wall-angle">Fallback angle: @guest.Wall.Angle&deg; <span class="segment-angle-word">@WallAngleRange.Label(guest.Wall.Angle)</span></label>
+                    <input id="guest-wall-angle" type="range" class="angle-slider" min="@WallAngleRange.Min" max="@WallAngleRange.Max" value="@guest.Wall.Angle" />
+                </div>
+                <button type="button" class="btn-secondary">Wall border &amp; shape</button>
+            </div>
+        </details>
+
+        <details class="settings-panel settings-card">
+            <summary class="settings-card-summary"><h2>3D and scans</h2></summary>
+            <div class="settings-card-body">
+                <h3 class="glyph-heading">3D model</h3>
+                <button type="button" class="btn-secondary">Compute the 3D model</button>
+                <button type="button" class="btn-secondary">Holds and volumes on the 3D model</button>
+                <button type="button" class="btn-secondary">3D scans of this wall</button>
+            </div>
+        </details>
+
+        <details class="settings-panel settings-card">
+            <summary class="settings-card-summary"><h2>Boulder styles</h2></summary>
+            <div class="settings-card-body">
+                <ul class="wall-styles-list">
+                    @foreach (var style in guest.Styles.Own.Where(s => !s.Hidden))
+                    {
+                        <li class="wall-styles-row">
+                            <input class="form-input" aria-label="@($"Name of {style.Name}")" value="@style.Name" />
+                            <button type="button" class="apikey-btn">Hide</button>
+                        </li>
+                    }
+                </ul>
+                <div class="wall-styles-row">
+                    <input class="form-input" aria-label="New style name" placeholder="e.g. Slab" />
+                    <button type="button" class="apikey-btn">Add style</button>
+                </div>
+            </div>
+        </details>
+
+        <details class="settings-panel settings-card">
+            <summary class="settings-card-summary"><h2>Hold types</h2></summary>
+            <div class="settings-card-body">
+                <ul class="wall-styles-list">
+                    @foreach (var type in guest.HoldTypes.Own.Where(t => !t.Hidden))
+                    {
+                        <li class="wall-styles-row">
+                            <input class="form-input" aria-label="@($"Name of {type.Name}")" value="@type.Name" />
+                            <button type="button" class="apikey-btn">Hide</button>
+                        </li>
+                    }
+                </ul>
+                <div class="wall-styles-row">
+                    <input class="form-input" aria-label="New hold type name" placeholder="e.g. Undercling" />
+                    <button type="button" class="apikey-btn">Add hold type</button>
+                </div>
+            </div>
+        </details>
+    </GuestDisabled>
+}
+
+@code {
+    [CascadingParameter] private PublicGuestPage? Page { get; set; }
+}

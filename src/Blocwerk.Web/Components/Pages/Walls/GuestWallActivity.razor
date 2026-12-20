@@ -1,0 +1,29 @@
+@using Blocwerk.Core.Public
+@using Blocwerk.Web.Components.Shared
+@* The wall's activity card as a guest of a public wall gets it: the rows of members who share their info as they are
+   (the projection holds nothing else), then the same made-up rows on every wall. *@
+<details class="settings-panel settings-card">
+    <summary class="settings-card-summary"><h2>Activity</h2></summary>
+    <div class="settings-card-body">
+        @foreach (var item in Page?.People.Activity ?? [])
+        {
+            <div class="activity-row">
+                <span class="attempt-type activity-chip @WallActivityText.ChipTone(item.Type)">@WallActivityText.Chip(item.Type)</span>
+                <span class="activity-text">@item.Name @WallActivityText.Verb(item.Type)</span>
+                <span class="activity-time">@item.On.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</span>
+            </div>
+        }
+        <p class="hint">@PlaceholderRow.Note</p>
+        @for (var i = 0; i < Rows; i++)
+        {
+            <PlaceholderRow Avatar="false" Bars="s,l,s" />
+        }
+    </div>
+</details>
+
+@code {
+    /// <summary>The made-up rows, the same number on every wall.</summary>
+    public const int Rows = 4;
+
+    [CascadingParameter] private PublicGuestPage? Page { get; set; }
+}

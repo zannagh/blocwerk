@@ -47,8 +47,17 @@ public sealed class VisitFieldCoverageTests
             ["PublicGuestPage.Credits"] = "per boulder the byline by consent, else \"a setter\"; keyed by boulder, never by person",
             ["PublicGuestPage.Model"] = "the schematic 3D geometry; no scan, texture or splat",
             ["PublicGuestPage.Angles"] = "measured segment angles, computed from Wall",
+
+            // The members a guest is shown as themselves: those who share their info, by name only. Nobody else is read.
+            ["PublicGuestPage.People"] = "the sharing members below; everybody else is a made-up row the page draws",
+            ["PublicGuestPeople.Members"] = "names of the current members who share, by consent; no id, role or picture",
+            ["PublicGuestPeople.Activity"] = "what those members set, commented or uploaded on a published boulder",
+            ["PublicGuestActivity.Type"] = "boulder created or revised, comment, beta video; never an attempt or an entry about a second person",
+            ["PublicGuestActivity.On"] = "the day (UTC) of that entry of someone who shares; no time of day, never of a tick",
+            ["PublicGuestPage.Stamp"] = "a hash of the bylines and the sharing members' names, for the watching page to compare",
+            ["PublicGuestActivity.Name"] = "the name by consent",
         };
-        var types = new[] { typeof(VisitorIdentity), typeof(PublicComment), typeof(PublicVideo), typeof(PublicLeaderboardEntry), typeof(PublicGuestPage) };
+        var types = new[] { typeof(VisitorIdentity), typeof(PublicComment), typeof(PublicVideo), typeof(PublicLeaderboardEntry), typeof(PublicGuestPage), typeof(PublicGuestPeople), typeof(PublicGuestActivity) };
 
         // Every record of the namespace is either one a visit is sent (above) or one that stays on the server: a new
         // record fails here until it is put on one side.
@@ -74,6 +83,7 @@ public sealed class VisitFieldCoverageTests
         Assert.Equal(
             ["PublicComment.At"],
             fields.Where(f => f.PropertyType == typeof(DateTimeOffset) || f.PropertyType == typeof(DateTimeOffset?) || f.PropertyType == typeof(DateTime)).Select(f => f.Key));
+        Assert.Equal(["PublicGuestActivity.On"], fields.Where(f => f.PropertyType == typeof(DateOnly) || f.PropertyType == typeof(DateOnly?)).Select(f => f.Key));
         Assert.DoesNotContain(fields, f => f.Key.Contains("UserId", StringComparison.Ordinal));
         Assert.Equal(["PublicComment.Id", "PublicVideo.Id"], fields.Where(f => f.PropertyType == typeof(Guid) || f.PropertyType == typeof(Guid?)).Select(f => f.Key).Order());
     }

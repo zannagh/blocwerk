@@ -21,6 +21,12 @@ public sealed record PublicGuestPage(
     IReadOnlyDictionary<Guid, string> Credits,
     Wall3DViewResult Model)
 {
+    /// <summary>Gets the members a guest is shown as themselves; everybody else is a placeholder the page makes up.</summary>
+    public PublicGuestPeople People { get; init; } = PublicGuestPeople.None;
+
+    /// <summary>Gets the stamp this page was read under: what a watching page compares the wall's stamp with.</summary>
+    public string? Stamp { get; init; }
+
     public IReadOnlyList<WallMeasuredAngle> Angles => Wall.Segments
         .Where(s => s.Kind == WallSegmentKind.Wall && WallMeasuredAngle.Stored(s.MeasuredAngle) is not null)
         .Select(s => new WallMeasuredAngle(s.Name, s.Angle, s.MeasuredAngle!.Value)).ToList();

@@ -30,7 +30,7 @@ public partial class WallDetail
         get
         {
             var page = Array.FindIndex(CarouselViews, v => v.Length > 0 && string.Equals(v, View, StringComparison.OrdinalIgnoreCase));
-            return page >= 0 ? page : 2;
+            return page >= 0 && page < (GuestPageLimit ?? CarouselViews.Length) ? page : 2;
         }
     }
 
