@@ -1,0 +1,230 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Assets;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Moderation;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.Gyms;
+
+/// <inheritdoc cref="IGymService"/>
+public sealed partial class GymService(
+    IDbContextFactory<BlocwerkDbContext> contexts,
+    ICurrentUserService currentUser,
+    PublicWallsSwitch publicWalls,
+    ILogger<GymService> logger,
+    IKioskContext? kiosk = null) : IGymService
+{
+    /// <summary>The gyms on one page; a larger limit is cut to this. Also the most a search answers.</summary>
+    public const int MaxPageSize = 50;
+
+    /// <summary>The last page served (zero-based).</summary>
+    public const int MaxPage = 19;
+
+    /// <summary>How many gyms one account may add in 24 hours.</summary>
+    public const int DailyLimit = 3;
+
+    /// <summary>The answer for a gym that does not exist or is hidden from the caller.</summary>
+    public const string NotFoundMessage = "Gym not found";
+
+    /// <summary>The refusal of a missing or too long name or address.</summary>
+    public const string NameAndAddressMessage = "A gym needs a name (at most 256 characters) and an address (at most 512).";
+
+    /// <summary>The refusal of a crag.</summary>
+    public const string CragMessage = "Crags can't be added yet.";
+
+    /// <summary>The refusal of coordinates that are half given or off the globe.</summary>
+    public const string CoordinatesMessage = "Give latitude (-90 to 90) and longitude (-180 to 180) together, or neither.";
+
+    /// <summary>The refusal past <see cref="DailyLimit"/>.</summary>
+    public const string LimitMessage = "You can add at most 3 gyms a day.";
+
+    /// <inheritdoc />
+    public async Task<GymView> CreateAsync(GymDraft draft, CancellationToken ct = default)
+    {
+        var (name, address) = Validate(draft);
+        var (db, user) = await OpenAsync("Adding a gym", ct);
+        await using var held = db;
+        TermsGuard.EnsureAccepted(user, kiosk);
+        await EnsureExternalGymAsync(db, draft.ExternalGymId, ct);
+        var since = DateTimeOffset.UtcNow.AddDays(-1);
+        if (await db.Gyms.CountAsync(g => g.OwnerId == user.Id && g.CreatedAt > since, ct) >= DailyLimit)
+        {
+            throw new UserFacingException(LimitMessage);
+        }
+
+        var gym = new Gym
+        {
+            Name = name, Address = address, Kind = draft.Kind, Latitude = draft.Latitude, Longitude = draft.Longitude,
+            ExternalGymId = draft.ExternalGymId, OwnerId = user.Id,
+        };
+        db.Gyms.Add(gym);
+        db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = user.Id, Role = GymRole.Admin });
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Gym {GymId} added by {UserId}", gym.Id, user.Id);
+        return ViewOf(gym, user.Id, GymRole.Admin);
+    }
+
+    /// <inheritdoc />
+    public async Task<GymView?> GetAsync(Guid gymId, CancellationToken ct = default)
+    {
+        var (db, user) = await OpenAsync(null, ct);
+        await using var held = db;
+        var appAdmin = await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct);
+        return await Views(db.Gyms.Where(g => g.Id == gymId && (!g.IsHidden || appAdmin || g.Members.Any(m => m.UserId == user.Id))), user.Id)
+            .FirstOrDefaultAsync(ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<GymPage> ListAsync(int page, int limit, CancellationToken ct = default)
+    {
+        page = Math.Clamp(page, 0, MaxPage);
+        limit = Math.Clamp(limit, 1, MaxPageSize);
+        var (db, user) = await OpenAsync(null, ct);
+        await using var held = db;
+
+        // One more than the page, to know whether another follows.
+        var rows = await Views(db.Gyms.Where(g => !g.IsHidden).OrderBy(g => g.Name).ThenBy(g => g.Id).Skip(page * limit).Take(limit + 1), user.Id)
+            .ToListAsync(ct);
+        return new GymPage(rows.Take(limit).ToList(), rows.Count > limit && page < MaxPage ? page + 1 : null);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<GymView>> SearchAsync(string? name, string? town, CancellationToken ct = default)
+    {
+        var (db, user) = await OpenAsync(null, ct);
+        await using var held = db;
+        var term = name?.Trim().ToLowerInvariant() ?? string.Empty;
+        var place = town?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (term.Length < 2)
+        {
+            return [];
+        }
+
+        return await Views(
+                db.Gyms.Where(g => !g.IsHidden && g.Name.ToLower().Contains(term) && (place == string.Empty || g.Address.ToLower().Contains(place)))
+                    .OrderBy(g => g.Name).ThenBy(g => g.Id).Take(MaxPageSize),
+                user.Id)
+            .ToListAsync(ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<GymView> UpdateAsync(Guid gymId, GymDraft draft, CancellationToken ct = default)
+    {
+        var (name, address) = Validate(draft);
+        var (db, user) = await OpenAsync("Changing a gym", ct);
+        await using var held = db;
+        var gym = await GymForAsync(db, gymId, user.Id, adminsOnly: true, ct);
+        if (draft.ExternalGymId != gym.ExternalGymId)
+        {
+            await EnsureExternalGymAsync(db, draft.ExternalGymId, ct);
+        }
+
+        (gym.Name, gym.Address, gym.Latitude, gym.Longitude, gym.ExternalGymId, gym.UpdatedAt) =
+            (name, address, draft.Latitude, draft.Longitude, draft.ExternalGymId, DateTimeOffset.UtcNow);
+        await db.SaveChangesAsync(ct);
+        return ViewOf(gym, user.Id, gym.Members.FirstOrDefault(m => m.UserId == user.Id)?.Role);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<GymWallView>> WallsAsync(Guid gymId, CancellationToken ct = default)
+    {
+        var (db, user) = await OpenAsync(null, ct);
+        await using var held = db;
+        var gym = await GymForAsync(db, gymId, user.Id, adminsOnly: null, ct);
+
+        // The caller's own: the wall filter lets in a member of the wall and a maintainer of the gym. Read first, as
+        // lifting the filter for the public ones would lift it inside a subquery too.
+        var mine = await db.Walls.Where(w => w.GymId == gymId).Select(w => w.Id).ToListAsync(ct);
+        var open = publicWalls.Enabled && !gym.IsHidden;
+        var rows = await db.Walls.IgnoreQueryFilters().AsNoTracking()
+            .Where(w => w.GymId == gymId && !w.IsDemo && (mine.Contains(w.Id) || (open && !w.UnderMaintenance)))
+            .OrderBy(w => w.Name).ThenBy(w => w.Id)
+            .Select(w => new { w.Id, w.Name, PhotoSha256 = w.Photo != null ? w.PhotoSha256 : null })
+            .ToListAsync(ct);
+        return rows.Select(w => new GymWallView(w.Id, w.Name, ContentHash.ToHex(w.PhotoSha256))).ToList();
+    }
+
+    private static IQueryable<GymView> Views(IQueryable<Gym> gyms, Guid userId) => gyms.AsNoTracking().Select(g => new GymView(
+        g.Id, g.Name, g.Kind, g.Address, g.Latitude, g.Longitude, g.ExternalGymId, g.IsHidden, g.OwnerId == userId,
+        g.Members.Where(m => m.UserId == userId).Select(m => (GymRole?)m.Role).FirstOrDefault()));
+
+    private static GymView ViewOf(Gym g, Guid userId, GymRole? role) =>
+        new(g.Id, g.Name, g.Kind, g.Address, g.Latitude, g.Longitude, g.ExternalGymId, g.IsHidden, g.OwnerId == userId, role);
+
+    private static (string Name, string Address) Validate(GymDraft draft)
+    {
+        var (name, address) = (draft.Name?.Trim(), draft.Address?.Trim());
+        if (string.IsNullOrEmpty(name) || name.Length > Gym.NameMaxLength || string.IsNullOrEmpty(address) || address.Length > Gym.AddressMaxLength)
+        {
+            throw new UserFacingException(NameAndAddressMessage);
+        }
+
+        if (draft.Kind != GymKind.Gym)
+        {
+            throw new UserFacingException(CragMessage);
+        }
+
+        if ((draft.Latitude is null) != (draft.Longitude is null) || draft.Latitude is < -90 or > 90 || draft.Longitude is < -180 or > 180)
+        {
+            throw new UserFacingException(CoordinatesMessage);
+        }
+
+        ProhibitedWordList.EnsureAllowed(name, address);
+        return (name, address);
+    }
+
+    private static async Task EnsureExternalGymAsync(BlocwerkDbContext db, Guid? externalGymId, CancellationToken ct)
+    {
+        if (externalGymId is { } id && !await db.ExternalGyms.AnyAsync(e => e.Id == id, ct))
+        {
+            throw new UserFacingException("The linked TopLogger gym does not exist.");
+        }
+    }
+
+    // The caller and a context of theirs. Signed out, suspended or deleted: refused before anything is read.
+    private async Task<(BlocwerkDbContext Db, User User)> OpenAsync(string? write, CancellationToken ct)
+    {
+        var user = await currentUser.GetCurrentUserAsync();
+        if (user.IsSuspended || user.DeletedAt is not null)
+        {
+            throw new UnauthorizedAccessException("This account can't use gyms.");
+        }
+
+        if (write is not null)
+        {
+            KioskGuard.EnsureNotKiosk(kiosk, write);
+        }
+
+        var db = await contexts.CreateDbContextAsync(ct);
+        db.CurrentUserId = user.Id;
+        return (db, user);
+    }
+
+    // The gym with its roles, tracked. Hidden, it is there only for its maintainers and app admins. adminsOnly true asks
+    // for an admin, false for any maintainer, null for nobody in particular; an app admin passes each.
+    private static async Task<Gym> GymForAsync(BlocwerkDbContext db, Guid gymId, Guid userId, bool? adminsOnly, CancellationToken ct)
+    {
+        var appAdmin = await AppAdminGuard.IsAppAdminAsync(db, userId, ct);
+        var gym = await db.Gyms.Include(g => g.Members).FirstOrDefaultAsync(g => g.Id == gymId, ct);
+        var role = gym?.Members.FirstOrDefault(m => m.UserId == userId)?.Role;
+        if (gym is null || (gym.IsHidden && role is null && !appAdmin))
+        {
+            throw new InvalidOperationException(NotFoundMessage);
+        }
+
+        if (!appAdmin && adminsOnly is { } admins && (admins ? role != GymRole.Admin : role is null))
+        {
+            throw new UnauthorizedAccessException($"User {userId} does not maintain gym {gymId}.");
+        }
+
+        return gym;
+    }
+}

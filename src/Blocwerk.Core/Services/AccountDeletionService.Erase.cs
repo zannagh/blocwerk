@@ -87,6 +87,7 @@ public partial class AccountDeletionService
         // Requests to join a public wall: the note and the name they chose are theirs, and a decision about them is no record to keep.
         await db.WallAccessRequests.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.UserBlocks.Where(x => x.BlockerId == userId || x.BlockedId == userId).ExecuteDeleteAsync(ct);
+        await Gyms.GymAccountChanges.EraseAsync(db, userId, ct);
 
         await EraseFreeTextAsync(db, userId, ct);
 
