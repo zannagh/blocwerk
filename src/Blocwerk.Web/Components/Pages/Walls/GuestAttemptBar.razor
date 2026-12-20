@@ -1,0 +1,51 @@
+@* Attempt, Send and Flash for a guest of a public wall: three disabled look-alikes in the usual place, and the way in
+   under them. This is not BoulderAttemptBar: the buttons carry no action attribute for the offline queue, the bar has no
+   handler and reads nothing about the reader's own climbing. *@
+<div class="attempt-section">
+    <div class="attempt-buttons">
+        <button type="button" class="attempt-btn try" disabled title="@Hint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true">
+                <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
+                <path d="M8 12h8" />
+            </svg>
+            <span>Attempt</span>
+        </button>
+        <button type="button" class="attempt-btn send" disabled title="@Hint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+            <span>Send</span>
+        </button>
+        <button type="button" class="attempt-btn flash" disabled title="@Hint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+            <span>Flash</span>
+        </button>
+    </div>
+    <p class="hint guest-attempt-hint">
+        @if (SignedIn)
+        {
+            <a href="/walls/@WallId/request-access">Request access</a> <span>to log your climbs</span>
+        }
+        else
+        {
+            <a href="/account/login?returnUrl=@(Uri.EscapeDataString($"/walls/{WallId}/boulders/{BoulderId}"))">Sign in</a> <span>and request access to log your climbs</span>
+        }
+    </p>
+</div>
+
+@code {
+    /// <summary>Why the buttons are greyed out.</summary>
+    public const string Hint = "Sign in and request access to log your climbs";
+
+    /// <summary>The public wall.</summary>
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+
+    /// <summary>The boulder a signed-out guest comes back to after signing in.</summary>
+    [Parameter, EditorRequired] public Guid BoulderId { get; set; }
+
+    /// <summary>Whether the guest is signed in (and so only lacks membership).</summary>
+    [Parameter] public bool SignedIn { get; set; }
+}

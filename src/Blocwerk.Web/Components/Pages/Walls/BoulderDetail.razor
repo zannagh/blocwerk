@@ -423,6 +423,7 @@ else
             {
                 <div class="bw-anon-notice">You're visiting as a guest: look around, nothing can be logged or changed.</div>
             }
+            else if (IsPublicGuest) { <GuestAttemptBar WallId="WallId" BoulderId="BoulderId" SignedIn="PublicReader.SignedIn" /> }
             else
             {
                 <div class="bw-anon-notice">
@@ -519,10 +520,7 @@ else
            so there this is simply the rest of the stack, in this order. *@
         <div class="boulder-wide-col">
         <div class="boulder-wide-group">
-        @if (IsPublicGuest)
-        {
-            @* Public boulder placeholders and visit content belong here. *@
-        }
+        @if (IsPublicGuest) { <GuestBoulderContent Content="guestContent" Section="GuestBoulderPart.Comments" WallId="WallId" /> }
         else
         {
         <BoulderComments @ref="_commentList" BoulderId="BoulderId" WallId="WallId" ShareToken="@ShareToken"
@@ -537,6 +535,7 @@ else
                            IsAnonymous="_isAnonymous" ShareToken="@ShareToken" ReadOnly="_isGuest"
                            CanModerate="CanModerate" Uploaded="OnBetaVideoUploaded" />
         }
+        @if (IsPublicGuest) { <GuestBoulderContent Content="guestContent" Section="GuestBoulderPart.Videos" WallId="WallId" /> }
 
         <BoulderVariantsCard WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" />
         @if (!IsPublicGuest)
@@ -555,6 +554,7 @@ else
         <BoulderActivityFeed @ref="_activityFeed" BoulderId="BoulderId" WallId="WallId" ShareToken="@ShareToken"
                              CurrentUserId="_currentUserId" ReadOnly="@(ReadOnlyViewer || !_canWriteAttempts)" OnDeleteAttempt="DeleteAttempt" />
         }
+        @if (IsPublicGuest) { <GuestBoulderContent Content="guestContent" Section="GuestBoulderPart.Activity" WallId="WallId" /> }
         </div>
         </div>
     </div>
