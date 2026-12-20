@@ -61,6 +61,10 @@ public sealed partial class GuestWallDemoTests
         Assert.Contains($"{w.Sharing.DisplayName} commented on a boulder", html, StringComparison.Ordinal);
         Assert.Equal(1, Count(html, "class=\"member-row\""));
         Assert.DoesNotContain("logged an attempt", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<time", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Pick a tool", html, StringComparison.Ordinal);
+        Assert.Contains("Tap a hold to see its name.", html, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/walls/{h.WallId}/inventory\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain($"{w.Sharing.DisplayName} removed", html, StringComparison.Ordinal);
         Assert.Equal(1, Count(html, "class=\"activity-row\""));
 
@@ -151,11 +155,16 @@ public sealed partial class GuestWallDemoTests
 
         var page = await reader.ReadAsync(h.WallId);
         var before = await reader.StampAsync(h.WallId);
+
+        // The page carries the stamp it was read under: the watch compares with it from its first check on.
+        Assert.Equal(before, page!.Stamp);
         await w.SetSharingAsync(w.Sharing.Id, false);
 
         Assert.NotNull(page);
         Assert.Equal([w.Sharing.DisplayName], page.People.Members);
-        Assert.Equal(ActivityType.CommentAdded, Assert.Single(page.People.Activity).Type);
+        var row = Assert.Single(page.People.Activity);
+        Assert.Equal(ActivityType.CommentAdded, row.Type);
+        Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow), row.On);
         var state = JsonSerializer.Serialize(page.People);
         Assert.DoesNotContain(w.Hidden.DisplayName, state, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(w.Hidden.Id.ToString(), state, StringComparison.OrdinalIgnoreCase);
@@ -170,6 +179,81 @@ public sealed partial class GuestWallDemoTests
         var after = await PublicGuestPeople.LoadAsync(h.RootContextFactory.CreateDbContext(), h.WallId);
         Assert.Empty(after.Members);
         Assert.Empty(after.Activity);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASignedInGuest_IsNotShownASharerTheyBlocked_NorOneWhoBlockedThem(bool viewerBlocks)
+    {
+        using var w = await WorldAsync();
+        var h = w.Harness;
+        var viewer = await w.VisitorBlockingAsync(w.Hidden);
+        var stranger = await w.VisitorBlockingAsync(w.Hidden);
+        await using (var db = h.CreateContext())
+        {
+            db.UserBlocks.Add(viewerBlocks
+                ? new UserBlock { BlockerId = viewer.Id, BlockedId = w.Sharing.Id }
+                : new UserBlock { BlockerId = w.Sharing.Id, BlockedId = viewer.Id });
+            await db.SaveChangesAsync();
+        }
+
+        h.ActingUser = viewer;
+        var (html, _) = await GuestPageRenderTests.RenderAsync<WallDetail>(w, h.CurrentUser, GuestPageRenderTests.Route(w));
+        var others = await PublicGuestPeople.LoadAsync(h.RootContextFactory.CreateDbContext(), h.WallId, stranger.Id);
+
+        Assert.DoesNotContain(w.Sharing.DisplayName, html, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, Count(html, "class=\"member-row\""));
+        Assert.Equal(0, Count(html, "class=\"activity-row\""));
+        Assert.Equal(PlaceholderRows, Count(html, "class=\"ph-row"));
+
+        // The block is the viewer's own: another signed-in guest still sees the sharer.
+        Assert.Single(others.Members);
+        Assert.Single(others.Activity);
+    }
+
+    /// <summary>One sharer's row, lost again by each thing that must hide it. Every case fails when its filter goes.</summary>
+    [Theory]
+    [InlineData("none", 1, 1)]
+    [InlineData("left the wall", 0, 0)]
+    [InlineData("suspended", 0, 0)]
+    [InlineData("boulder archived", 1, 0)]
+    [InlineData("about a second person", 1, 0)]
+    [InlineData("comment deleted", 1, 0)]
+    public async Task ASharersRow_IsGone_WhenTheyLeave_AreSuspended_OrItsBoulderOrCommentIs(string change, int members, int rows)
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var h = w.Harness;
+        await w.CommentAsync(w.Sharing, "shared-comment");
+        await using (var db = h.CreateContext())
+        {
+            var entry = Entry(w, w.Sharing, ActivityType.CommentAdded, w.BoulderId);
+            db.Add(entry);
+            await db.SaveChangesAsync();
+            switch (change)
+            {
+                case "left the wall":
+                    await db.WallMembers.Where(m => m.WallId == h.WallId && m.UserId == w.Sharing.Id).ExecuteDeleteAsync();
+                    break;
+                case "suspended":
+                    await db.Users.Where(u => u.Id == w.Sharing.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.SuspendedAt, DateTimeOffset.UtcNow));
+                    break;
+                case "boulder archived":
+                    await db.Boulders.Where(b => b.Id == w.BoulderId).ExecuteUpdateAsync(s => s.SetProperty(b => b.IsArchived, true));
+                    break;
+                case "about a second person":
+                    await db.ActivityLog.Where(a => a.Id == entry.Id).ExecuteUpdateAsync(s => s.SetProperty(a => a.SubjectUserId, w.Hidden.Id));
+                    break;
+                case "comment deleted":
+                    await db.BoulderComments.Where(c => c.UserId == w.Sharing.Id).ExecuteDeleteAsync();
+                    break;
+            }
+        }
+
+        var people = await PublicGuestPeople.LoadAsync(h.RootContextFactory.CreateDbContext(), h.WallId);
+
+        Assert.Equal(members, people.Members.Count);
+        Assert.Equal(rows, people.Activity.Count);
     }
 
     /// <summary>The guest parts are drawn, not wired: nothing in them can load or write, and the wall page mounts them for a guest only.</summary>
@@ -204,6 +288,8 @@ public sealed partial class GuestWallDemoTests
         wall.JoinToken = "secret-invite";
         var draft = new Boulder { WallId = wall.Id, Name = "Draft", CreatedByUserId = w.Sharing.Id, IsDraft = true };
         db.Add(draft);
+        db.Add(new BoulderComment { BoulderId = w.BoulderId, UserId = w.Sharing.Id, Text = "shared-comment" });
+        db.Add(new BoulderComment { BoulderId = w.BoulderId, UserId = w.Hidden.Id, Text = "hidden-comment" });
         db.AddRange(
             Entry(w, w.Sharing, ActivityType.CommentAdded, w.BoulderId),
             Entry(w, w.Hidden, ActivityType.CommentAdded, w.BoulderId),

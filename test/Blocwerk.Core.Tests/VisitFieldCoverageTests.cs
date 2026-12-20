@@ -53,7 +53,8 @@ public sealed class VisitFieldCoverageTests
             ["PublicGuestPeople.Members"] = "names of the current members who share, by consent; no id, role or picture",
             ["PublicGuestPeople.Activity"] = "what those members set, commented or uploaded on a published boulder",
             ["PublicGuestActivity.Type"] = "boulder created or revised, comment, beta video; never an attempt or an entry about a second person",
-            ["PublicGuestActivity.At"] = "the time of that entry of someone who shares, never of a tick",
+            ["PublicGuestActivity.On"] = "the day (UTC) of that entry of someone who shares; no time of day, never of a tick",
+            ["PublicGuestPage.Stamp"] = "a hash of the bylines and the sharing members' names, for the watching page to compare",
             ["PublicGuestActivity.Name"] = "the name by consent",
         };
         var types = new[] { typeof(VisitorIdentity), typeof(PublicComment), typeof(PublicVideo), typeof(PublicLeaderboardEntry), typeof(PublicGuestPage), typeof(PublicGuestPeople), typeof(PublicGuestActivity) };
@@ -80,8 +81,9 @@ public sealed class VisitFieldCoverageTests
 
         Assert.Equal(decided.Keys.Order(), fields.Select(f => f.Key).Order());
         Assert.Equal(
-            ["PublicComment.At", "PublicGuestActivity.At"],
+            ["PublicComment.At"],
             fields.Where(f => f.PropertyType == typeof(DateTimeOffset) || f.PropertyType == typeof(DateTimeOffset?) || f.PropertyType == typeof(DateTime)).Select(f => f.Key));
+        Assert.Equal(["PublicGuestActivity.On"], fields.Where(f => f.PropertyType == typeof(DateOnly) || f.PropertyType == typeof(DateOnly?)).Select(f => f.Key));
         Assert.DoesNotContain(fields, f => f.Key.Contains("UserId", StringComparison.Ordinal));
         Assert.Equal(["PublicComment.Id", "PublicVideo.Id"], fields.Where(f => f.PropertyType == typeof(Guid) || f.PropertyType == typeof(Guid?)).Select(f => f.Key).Order());
     }

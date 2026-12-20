@@ -48,10 +48,17 @@ public sealed class GuestPageRenderTests
         Assert.Contains("All boulders", wall.Html, StringComparison.Ordinal);
         Assert.Contains($"by {w.Sharing.DisplayName}", named.Html, StringComparison.Ordinal);
         Assert.Contains("by a setter", other.Html, StringComparison.Ordinal);
+
+        // The wall page's way in is its banner (GuestWallDemoTests); the "Viewing as guest" notice stays on the boulder page.
+        Assert.DoesNotContain("Viewing as guest", wall.Html, StringComparison.Ordinal);
         foreach (var page in new[] { wall, named, other })
         {
-            Assert.Contains(signedIn ? $"href=\"/walls/{h.WallId}/request-access\"" : "href=\"/account/login\"", page.Html, StringComparison.Ordinal);
-            Assert.Contains(signedIn ? "Request access</a>" : "Log in</a>", page.Html, StringComparison.Ordinal);
+            if (page != wall)
+            {
+                Assert.Contains(signedIn ? $"href=\"/walls/{h.WallId}/request-access\"" : "href=\"/account/login\"", page.Html, StringComparison.Ordinal);
+                Assert.Contains(signedIn ? "Request access</a>" : "Log in</a>", page.Html, StringComparison.Ordinal);
+            }
+
             Assert.DoesNotContain(signedIn ? "Log in" : "Request access", page.Html, StringComparison.Ordinal);
             foreach (var secret in new[] { w.Hidden.DisplayName, w.Hidden.Id.ToString(), w.Sharing.Id.ToString(), h.Owner.Id.ToString() })
             {
