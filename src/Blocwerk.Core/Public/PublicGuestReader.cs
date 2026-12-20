@@ -89,7 +89,7 @@ public sealed class PublicGuestReader(
 
     /// <summary>What a watching page compares: it changes when a boulder comes or goes or a byline changes. Null when the wall is not public.</summary>
     public async Task<string?> StampAsync(Guid wallId, CancellationToken ct = default) =>
-        await StillPublicAsync(wallId) ? Stamp(await CreditsAsync(wallId, ct)) : null;
+        await StillPublicAsync(wallId) ? await StampAsync(await CreditsAsync(wallId, ct), wallId, ct) : null;
 
     public async Task<PublicGuestPage?> ReadAsync(Guid wallId, Guid? boulderId = null, CancellationToken ct = default)
     {
@@ -101,7 +101,7 @@ public sealed class PublicGuestReader(
         }
 
         var credits = await CreditsAsync(wallId, ct);
-        var stamp = Stamp(credits);
+        var stamp = await StampAsync(credits, wallId, ct);
         if (held is not { } kept || kept.Page.Wall.Id != wallId || kept.Stamp != stamp || Environment.TickCount64 - kept.At > Keep.TotalMilliseconds)
         {
             held = null;
@@ -184,7 +184,10 @@ public sealed class PublicGuestReader(
         await using var people = root.CreateDbContext();
         var products = await ProductsAsync(people, wall.Holds, ct);
         var page = new PublicGuestPage(
-            wall, ContentHash.ToHex(rowData.PhotoSha256), panels, links, styles, types, products, ids.ToDictionary(id => id, credits.Of), Schematic(wall, json, null, links));
+            wall, ContentHash.ToHex(rowData.PhotoSha256), panels, links, styles, types, products, ids.ToDictionary(id => id, credits.Of), Schematic(wall, json, null, links))
+        {
+            People = await PublicGuestPeople.LoadAsync(people, wallId, ct),
+        };
         return (await PublicWalls.GrantAsync(db, wallId, ct)).IsGranted ? (page, json) : null;
     }
 
@@ -222,8 +225,13 @@ public sealed class PublicGuestReader(
         return await HoldsDocumentProducts.ForAsync(catalogue, holds.Select(h => h.HoldProductId), ct) ?? [];
     }
 
-    private static string Stamp(PublicSetterCredits credits) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-        System.Text.Encoding.UTF8.GetBytes(string.Join('\n', credits.Bylines.OrderBy(b => b.Key).Select(b => $"{b.Key:N}{b.Value}")))));
+    // The bylines and the members who share: a page reloads when somebody starts or stops sharing.
+    private async Task<string> StampAsync(PublicSetterCredits credits, Guid wallId, CancellationToken ct)
+    {
+        await using var people = root.CreateDbContext();
+        var lines = credits.Bylines.OrderBy(b => b.Key).Select(b => $"{b.Key:N}{b.Value}").Concat(await PublicGuestPeople.NamesAsync(people, wallId, ct));
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', lines))));
+    }
 
     private bool Take() => !(Limited = budget?.TryTake() == false);
 

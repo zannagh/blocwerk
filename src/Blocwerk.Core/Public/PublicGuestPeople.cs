@@ -1,0 +1,71 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Core.Public;
+
+/// <summary>
+/// The people a guest of a public wall is shown as themselves: the wall's current members who share their info
+/// (<see cref="PublicSharingConsent"/> is the only judge). Nobody else is read at all, not even to be counted: every
+/// query here starts from the sharing members, so no row, name, id, time or number of anyone else leaves the database.
+/// </summary>
+/// <param name="Members">The names of the members who share, in name order.</param>
+/// <param name="Activity">Their newest activity on public boulders, newest first.</param>
+public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyList<PublicGuestActivity> Activity)
+{
+    /// <summary>The most activity rows a guest is shown.</summary>
+    public const int ActivityRows = 5;
+
+    // What one member did on a boulder, alone, and what a visitor of that boulder is shown of them anyway: setting, a
+    // comment, a video. Never an attempt, and never an entry about the wall, its holds or a second member.
+    private static readonly ActivityType[] Shown =
+        [ActivityType.BoulderCreated, ActivityType.BoulderRevised, ActivityType.CommentAdded, ActivityType.BetaVideoUploaded];
+
+    /// <summary>Gets nobody.</summary>
+    public static PublicGuestPeople None { get; } = new([], []);
+
+    /// <summary>The names of the wall's members who share their info.</summary>
+    /// <param name="db">An ordinary context (consent is not read on a public-only one).</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The names, in name order.</returns>
+    public static async Task<IReadOnlyList<string>> NamesAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct = default) =>
+        (await Sharing(db, wallId).Select(u => new { u.DisplayName, u.CustomDisplayName }).ToListAsync(ct))
+            .Select(u => Name(u.DisplayName, u.CustomDisplayName))
+            .Where(n => n.Length > 0)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    /// <summary>The members who share and what they did lately on the wall's published, unarchived boulders.</summary>
+    /// <param name="db">An ordinary context.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The people.</returns>
+    public static async Task<PublicGuestPeople> LoadAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct = default)
+    {
+        var sharing = Sharing(db, wallId);
+        var visible = db.Boulders.Where(b => b.WallId == wallId && !b.IsDraft && !b.IsArchived).Select(b => (Guid?)b.Id);
+        var rows = await db.ActivityLog.AsNoTracking()
+            .Where(a => a.WallId == wallId && Shown.Contains(a.Type) && a.SubjectUserId == null && visible.Contains(a.BoulderId))
+            .Join(sharing, a => a.UserId, u => u.Id, (a, u) => new { a.Type, a.Timestamp, u.DisplayName, u.CustomDisplayName })
+            .OrderByDescending(a => a.Timestamp)
+            .Take(ActivityRows)
+            .ToListAsync(ct);
+        var activity = rows.Select(a => new PublicGuestActivity(a.Type, a.Timestamp, Name(a.DisplayName, a.CustomDisplayName)))
+            .Where(a => a.Name.Length > 0)
+            .ToList();
+        return new PublicGuestPeople(await NamesAsync(db, wallId, ct), activity);
+    }
+
+    private static IQueryable<User> Sharing(BlocwerkDbContext db, Guid wallId)
+    {
+        var members = db.WallMembers.AsNoTracking().Where(m => m.WallId == wallId).Select(m => m.UserId);
+        return PublicSharingConsent.Sharing(db, db.Users.AsNoTracking().Where(u => members.Contains(u.Id)));
+    }
+
+    private static string Name(string? name, string? custom) => (string.IsNullOrWhiteSpace(custom) ? name : custom)?.Trim() ?? string.Empty;
+}
