@@ -179,6 +179,28 @@ The highest bump since the last release wins: after `1.4.1`, fixes and chores bu
 * Only a release pushes the plain version tag (`ghcr.io/zannagh/blocwerk:0.1.1`), which the release's Helm chart points at. A push to `main` pushes `0.1.2-17` and `latest` (a release pushes `latest` too); a push to `staging` pushes `0.1.2-preview.3` and `staging`.
 * Versions look like `0.1.1` for releases and `0.1.2-17` for prereleases.
 
+### Pull request titles
+
+Pull requests are squash-merged, so the title becomes the commit on `main`. The `PR title` workflow fails a pull request whose title is not a [conventional commit](https://www.conventionalcommits.org/):
+
+```
+type(optional-scope)!: subject
+```
+
+For example `feat(gyms): log climbs by grade` or `fix: blank 404 on public pages`. The title is one line of at most 72 characters, and a space follows the colon.
+
+| Type | Use it for | Version |
+|---|---|---|
+| `feat` | something a user or an API client can newly do | minor |
+| `fix` | a bug fix | patch |
+| `perf` | the same behaviour, faster | patch |
+| any type with `!`, as in `feat!:` or `fix(api)!:` | a change that breaks an API client, a deployment or stored data | major |
+| `refactor`, `chore`, `ci`, `docs`, `build`, `test`, `style`, `revert` | everything users do not notice | none |
+
+The version column is what a type stands for. Today GitVersion still numbers every build of `main` as the next patch, whatever the type.
+
+Two titles that GitHub writes are rejected and need a new title: `Revert "…"` from the revert button (use `revert: …`) and Dependabot's `Bump x from 1 to 2` (use `chore(deps): …`).
+
 Production pulls new images by polling GHCR on a schedule rather than exposing an inbound webhook, and it waits on `/health/ready-to-deploy` so a deploy never lands in the middle of somebody's wall update.
 
 ### Issues and feature requests
