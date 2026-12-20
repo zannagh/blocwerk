@@ -82,6 +82,8 @@ internal static class GuestRoutesWithoutAWall
         ["DELETE api/v1/gyms/{gymId:guid}/ascents/{ascentId:guid}"] = GymLog,
         ["POST api/v1/gyms/{gymId:guid}/sessions"] = GymLog,
         ["POST api/v1/gyms/{gymId:guid}/sessions/{sessionId:guid}/finish"] = GymLog,
+        ["POST api/v1/gyms/{gymId:guid}/sessions/{sessionId:guid}/keep"] = GymLog,
+        ["DELETE api/v1/me/gym-ascents/{ascentId:guid}"] = GymLog,
         ["POST api/v1/join/{token}"] = "Joining never changes an existing membership, and a former guest rejoins as a guest.",
         ["POST visit/{token}/start"] = "A visitor link, used without an account.",
         ["POST device-link/confirm"] = Account,

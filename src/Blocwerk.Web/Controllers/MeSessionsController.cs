@@ -30,12 +30,15 @@ public sealed class MeSessionsController : ControllerBase
         this.sessionService = sessionService;
     }
 
-    /// <summary>The live session, or 404 when none is open.</summary>
+    /// <summary>
+    /// The live wall session, or 404 when none is open. A session in a gym is not answered here: these routes always
+    /// name a wall. It is read at <c>GET /api/v1/gyms/sessions/active</c>.
+    /// </summary>
     [HttpGet("active")]
     public async Task<IActionResult> GetActive()
     {
         var session = await sessionService.GetActiveSessionAsync();
-        if (session is null)
+        if (session is null or { GymId: not null })
         {
             return NotFound(new ApiErrorResponse("No session is currently open."));
         }
