@@ -88,13 +88,18 @@ public partial class SessionPage
         {
             logged = live.WallId is { } wallId
                 ? SessionLoggedBoulder.From(await Attempts.GetMyAttemptsAsync(wallId), live.StartedAt)
-                : SessionLoggedBoulder.FromGym((await GymAscents.ListMineAsync(live.GymId, 0, GymService.MaxPageSize)).Ascents, live.StartedAt);
+                : SessionLoggedBoulder.FromGym((await GradeClimbsAsync(live.GymId)).Ascents, live.StartedAt);
         }
         catch (Exception)
         {
             // The list keeps what it showed; the next change reads it again.
         }
     }
+
+    // In the session's gym; a session in no place shows the climbs logged without a gym.
+    private Task<GymAscentPage> GradeClimbsAsync(Guid? gymId) => gymId is null
+        ? GymAscents.ListWithoutGymAsync(0, GymService.MaxPageSize)
+        : GymAscents.ListMineAsync(gymId, 0, GymService.MaxPageSize);
 
     private async Task TickAsync(CancellationToken ct)
     {
