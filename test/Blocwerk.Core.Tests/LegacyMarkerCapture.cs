@@ -12,8 +12,7 @@ namespace Blocwerk.Core.Tests;
 
 /// <summary>
 /// A capture queued the way it was before markers were retired: a Markers-mode row with detections, a plan and
-/// declarations. New captures can no longer be started like that, but the marker solve and re-solve still run for
-/// captures that already exist, and these helpers create them directly.
+/// declarations. Downstream tests can resume from an already imported historical model.
 /// </summary>
 internal static class LegacyMarkerCapture
 {
@@ -73,6 +72,18 @@ internal static class LegacyMarkerCapture
         capture.CreatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync();
         s.Queue.Enqueue(captureId);
+    }
+
+    internal static async Task ImportAsync(CaptureScenario scenario, Guid captureId)
+    {
+        var harness = scenario.Harness;
+        var imported = await WallGlyphSettingsTests.Service(harness).ImportGeometryAsync(
+            harness.WallId, scenario.Client.GeometryJson, "In-app capture: first capture", WallCaptureProcessor.ModelSource(captureId));
+        Assert.True(imported.Succeeded, string.Join(" ", imported.Errors));
+        await using var db = harness.CreateContext();
+        var capture = await db.WallCaptures.SingleAsync(c => c.Id == captureId);
+        capture.GeometryModelId = imported.Model!.Id;
+        await db.SaveChangesAsync();
     }
 
     private static async Task<WallMarkerLayout> LayoutAsync(Blocwerk.Core.Data.BlocwerkDbContext db, Guid captureId)

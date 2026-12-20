@@ -11,7 +11,7 @@ namespace Blocwerk.Core.Capture.Replay;
 /// <summary>
 /// What a package carries of its source's history, and how the target maps it onto its own:
 /// <list type="bullet">
-/// <item>a capture whose model was solved again (<see cref="WallCaptureProcessor.ResolveModelAsync"/>) kept the trained view
+/// <item>a capture whose model was solved again (the former re-solve worker) kept the trained view
 /// of its first model (the same <c>.spz</c> and frame, shared with the new model); the export binds the view's GPU job to
 /// the capture's current model, which the target then installs the finished view on;</item>
 /// <item>the marker plan is matched by its content, not by its revision number (the target numbers its own revisions);</item>
@@ -51,13 +51,13 @@ public sealed partial class CapturePackageService
     /// <summary>
     /// Whether the package's trained view belongs to its model: trained for it, or (a package from a source that exported
     /// a re-solved capture as it is) trained for an earlier model of the capture that the model was solved again from
-    /// and registered to, i.e. in the same frame (<see cref="WallCaptureProcessor.ResolveModelAsync"/> activates only such).
+    /// and registered to, i.e. in the same frame (the former worker activated only registered models).
     /// </summary>
     internal static bool ViewFitsModel(CapturePackageManifest m)
     {
         var (model, job) = (m.Rows.Model, m.Rows.GpuJob);
         return job.GeometryModelId == model.Id
-               || (model.Source == WallCaptureProcessor.ResolvedModelSource(m.CaptureId)
+               || (model.Source == $"capture {m.CaptureId:N} re-solve"
                    && RegisteredGeometry.Carried(model.Json).ReferenceModelId is not null
                    && !FrameLineage.IsReset(model.Json));
     }

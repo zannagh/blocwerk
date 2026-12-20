@@ -4,7 +4,7 @@ namespace Blocwerk.Core.Capture;
 
 /// <summary>
 /// The in-app glyph capture: an admin uploads photos of a marker wall, the server does the rest
-/// (markers, 3D solve on the compute worker, activation, textures). Every write is gated like the
+/// (feature reconstruction, 3D solve on the compute worker, activation, textures). Every write is gated like the
 /// other wall-admin actions — owner or admin of the wall, never from a kiosk tablet — and capture
 /// operations derive the wall from the capture row, never from a client-supplied wall id.
 /// </summary>
@@ -111,14 +111,6 @@ public interface IWallCaptureService
     /// still fits the worker, relative duration). Admin only. Empty when the capture has no readable model.
     /// </summary>
     Task<IReadOnlyList<TextureQualityEstimate>> EstimateTextureQualitiesAsync(Guid captureId);
-
-    /// <summary>
-    /// Solves the 3D model of a finished capture whose model is active again from its kept photos (same solve request, in
-    /// the background), registers it to the active model and activates it only when that holds (else it is stored and the
-    /// reason noted). The photo-real view is kept (no GPU job); textures and follow-ups are redone for the new model.
-    /// Admin only, never from a kiosk. Returns the problems that prevent it (empty = queued).
-    /// </summary>
-    Task<IReadOnlyList<string>> ResolveModelAsync(Guid captureId);
 
     /// <summary>
     /// The photos of any capture (draft or finished), for reuse as panel photos. Admin only, never a

@@ -93,6 +93,28 @@ public class CaptureFollowUpRecoveryTests
     }
 
     [Fact]
+    public async Task ARederiveMarkLeftByARestart_IsQueuedOnStart_AndItsFollowUpsFinish()
+    {
+        using var h = new WallTestHarness();
+        var log = new List<string>();
+        var chain = FollowUpChains.Build(h.RootContextFactory, new ScriptedFollowUpStep("place", 100, log));
+        using var s = new CaptureScenario(h, followUps: _ => chain);
+        var (captureId, _) = await CaptureFollowUpChainTests.SeedAsync(h);
+        await SetAsync(h, captureId, CaptureFollowUpRecord.Empty with { Rederive = true });
+        var worker = new WallTextureRerenderWorker(
+            s.TextureQueue, s.Processor, h.RootContextFactory, NullLogger<WallTextureRerenderWorker>.Instance, chain: chain);
+
+        Assert.Equal(1, await worker.RecoverRederiveAsync(default));
+        await s.Processor.RerenderTexturesAsync(await s.TextureQueue.DequeueAsync(Timeout()), default);
+
+        Assert.Equal(["place"], log);
+        var record = await RecordAsync(h, captureId);
+        Assert.False(record.Rederive);
+        Assert.Equal(0, record.Recoveries);
+        Assert.Equal(0, await worker.RecoverRederiveAsync(default));
+    }
+
+    [Fact]
     public async Task ARederiveMark_IsDroppedWithANote_AfterTooManyStarts()
     {
         using var h = new WallTestHarness();
@@ -100,18 +122,12 @@ public class CaptureFollowUpRecoveryTests
         var (captureId, _) = await CaptureFollowUpChainTests.SeedAsync(h);
         var chain = FollowUpChains.Build(h.RootContextFactory, new ScriptedFollowUpStep("place", 100, []));
         await SetAsync(h, captureId, CaptureFollowUpRecord.Empty with { Rederive = true, Recoveries = CaptureFollowUpChain.MaxRecoveries });
-        using var worker = new WallModelResolveWorker(
-            s.ResolveQueue, s.Processor, h.RootContextFactory, NullLogger<WallModelResolveWorker>.Instance, chain);
+        var worker = new WallTextureRerenderWorker(
+            s.TextureQueue, s.Processor, h.RootContextFactory, NullLogger<WallTextureRerenderWorker>.Instance, chain: chain);
 
-        await worker.StartAsync(CancellationToken.None);
-        CaptureFollowUpRecord record = await RecordAsync(h, captureId);
-        for (var i = 0; i < 200 && record.Rederive; i++)
-        {
-            await Task.Delay(10);
-            record = await RecordAsync(h, captureId);
-        }
+        Assert.Equal(0, await worker.RecoverRederiveAsync(default));
 
-        await worker.StopAsync(CancellationToken.None);
+        var record = await RecordAsync(h, captureId);
         Assert.False(record.Rederive);
         Assert.Contains("restarts in a row", record.Note);
     }

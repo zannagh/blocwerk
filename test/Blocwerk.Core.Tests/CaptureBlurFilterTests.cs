@@ -62,9 +62,9 @@ public class CaptureBlurFilterTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         s.Client.GeometryJson = CaptureScenario.GeometryWithCameras(Enumerable.Range(1, 5).Select(CaptureComputeDocuments.PhotoName).ToArray());
-        var captureId = await s.StartCaptureAsync(photos: 6, beforeStart: async id =>
+        var captureId = await s.StartCaptureAsync(photos: 6, imported: false, beforeStart: async id =>
         {
             await using var db = h.CreateContext();
             await db.WallCapturePhotos.Where(p => p.CaptureId == id)

@@ -37,7 +37,7 @@ public class CaptureVideoPipelineTests
     }
 
     [Fact]
-    public async Task Frames_NeverReachDetectionTheSolveOrThePhotoList_AndTheVideoIsDeleted()
+    public async Task Frames_NeverReachDetectionOrThePhotoList_AndTheVideoIsDeleted()
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
@@ -54,8 +54,6 @@ public class CaptureVideoPipelineTests
 
         var detector = (FakeMarkerDetectionService)s.Detector;
         Assert.Equal(2, detector.Calls.Count); // one per uploaded photo, none for the 5 frames
-        var solve = Assert.Single(s.Client.JsonSubmissions, j => j.Kind == "solve");
-        Assert.DoesNotContain(CaptureSplatDocuments.FramePrefix, solve.Json, StringComparison.Ordinal);
         Assert.Equal(2, (await s.Service.GetPhotosAsync(captureId)).Count);
 
         await using var check = h.CreateContext();

@@ -12,7 +12,7 @@ namespace Blocwerk.Web.Controllers;
 
 /// <summary>
 /// <c>GET /api/v1/admin/jobs</c>: the long-running jobs (captures per stage, GPU training, finishing, follow-up steps,
-/// texture re-renders, re-solves, imports) with state, percentage, remaining time, timestamps and the last error. Read-only,
+/// texture re-renders, imports) with state, percentage, remaining time, timestamps and the last error. Read-only,
 /// so a PERSONAL key without write access is enough; the scheme is pinned to the API key (no cookie, no antiforgery). The
 /// service decides what the key's owner sees: every wall for an administrator of the installation, the walls they
 /// administer otherwise. Wall, kiosk and installation keys are refused by the policy.

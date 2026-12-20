@@ -42,7 +42,7 @@ public sealed partial class JobProgressReader
     }
 
     /// <summary>
-    /// The captures with something running (status, a re-render or re-solve mark, a running follow-up step), all of them, and
+    /// The captures with something running (status, a re-render mark, a running follow-up step), all of them, and
     /// apart from those the newest <see cref="MaxRows"/> with something that ended within the window: the cap never cuts off
     /// a running job.
     /// </summary>
@@ -55,7 +55,6 @@ public sealed partial class JobProgressReader
             .Where(c => c.Status != WallCaptureStatus.Draft);
         var active = scoped.Where(c => RunningStatuses.Contains(c.Status)
             || (c.TexturesJobId != null && c.TexturesJobId.StartsWith(CaptureTextureOutcome.RerenderMark))
-            || (c.SolveJobId != null && c.SolveJobId.StartsWith(CaptureResolveMark.Mark))
             || c.FollowUpRunningSince != null);
         var running = await Project(active.OrderByDescending(c => c.CreatedAt).Take(MaxActiveRows)).ToListAsync(ct);
         var ids = running.Select(r => r.Id).ToList();
@@ -117,18 +116,18 @@ public sealed partial class JobProgressReader
         _ => JobStates.Succeeded,
     };
 
-    /// <summary>The newest texture re-render and re-solve of the capture, when one runs or ended within the window.</summary>
+    /// <summary>The newest texture re-render, including historical re-solves that ended within the window.</summary>
     private static IEnumerable<JobProgressItem> LaneItems(JobCaptureRow row, List<CaptureTimelineEntry> timeline, JobProgressReadContext context)
     {
         var lanes = new[]
         {
             (Lane: CaptureTimeline.Rerender, Kind: JobKinds.TextureRerender, Marked: CaptureTextureOutcome.IsRerendering(row.TexturesJobId)),
-            (Lane: CaptureTimeline.Resolve, Kind: JobKinds.Resolve, Marked: CaptureResolveMark.IsResolving(row.SolveJobId)),
+            (Lane: CaptureTimeline.Resolve, Kind: JobKinds.Resolve, Marked: false),
         };
         foreach (var (lane, kind, marked) in lanes)
         {
             var entry = timeline.LastOrDefault(e => e.Stage == lane);
-            var running = marked || entry is { EndedAt: null };
+            var running = marked || (lane != CaptureTimeline.Resolve && entry is { EndedAt: null });
             if (!running && !(entry?.EndedAt >= context.Since))
             {
                 continue;

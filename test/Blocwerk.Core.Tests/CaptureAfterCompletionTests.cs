@@ -81,11 +81,11 @@ public class CaptureAfterCompletionTests
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
         var captureId = await s.StartCaptureAsync();
-        var jobId = s.Client.Adopt("solve");
+        var jobId = s.Client.Adopt("textures");
         await using (var db = h.CreateContext())
         {
             var capture = await db.WallCaptures.SingleAsync(c => c.Id == captureId);
-            (capture.Status, capture.SolveJobId, capture.Attempts) = (WallCaptureStatus.Solving, jobId, 0);
+            (capture.Status, capture.TexturesJobId, capture.Attempts) = (WallCaptureStatus.Texturing, jobId, 0);
             await db.SaveChangesAsync();
         }
 

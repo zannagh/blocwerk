@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// A re-solve or re-render mark no run clears (its run failed before it could) is queued again by the idle workers, so
+/// A re-render mark no run clears (its run failed before it could) is queued again by the idle workers, so
 /// the wall does not stay busy until a restart; a mark a live run works on is left alone, and a second run of the same
 /// capture never starts beside it.
 /// </summary>
@@ -28,28 +28,6 @@ public class CaptureRedoRescanTests
 
         await using var db = h.CreateContext();
         Assert.False(await CaptureRedoMarks.AnyOnWallAsync(db, h.WallId));
-    }
-
-    [Fact]
-    public async Task AStuckResolveMark_IsQueuedAgain_AndItsRunFreesTheWall()
-    {
-        using var h = new WallTestHarness();
-        using var s = new CaptureScenario(h);
-        var captureId = await FinishedAsync(s);
-        await MarkAsync(h, captureId, solve: CaptureResolveMark.Mark + "lost-job", textures: null);
-        await using (var db = h.CreateContext())
-        {
-            (await db.WallGeometryModels.SingleAsync(m => m.IsActive)).IsActive = false;
-            await db.SaveChangesAsync();
-        }
-
-        var worker = new WallModelResolveWorker(s.ResolveQueue, s.Processor, h.RootContextFactory, NullLogger<WallModelResolveWorker>.Instance);
-        Assert.Equal(1, await worker.RequeueStuckAsync(CancellationToken.None));
-        Assert.Equal(captureId, await s.ResolveQueue.DequeueAsync(Timeout()));
-        await s.Processor.ResolveModelAsync(captureId, CancellationToken.None);
-
-        await using var read = h.CreateContext();
-        Assert.False(await CaptureRedoMarks.AnyOnWallAsync(read, h.WallId));
     }
 
     [Fact]

@@ -9,17 +9,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// Re-solve and re-render runs count as started until they end: a graceful shutdown takes the count back, and a mark
+/// Re-render runs count as started until they end: a graceful shutdown takes the count back, and a mark
 /// whose runs keep not ending is dropped with a note instead of being queued again forever.
 /// </summary>
 public class CaptureRedoStartsTests
 {
     [Theory]
-    [InlineData(CaptureRedoKind.Resolve, 2, true)]
-    [InlineData(CaptureRedoKind.Resolve, 3, false)]
-    [InlineData(CaptureRedoKind.Rerender, 2, true)]
-    [InlineData(CaptureRedoKind.Rerender, 3, false)]
-    public async Task AMarkWhoseRunsKeepNotEnding_IsDroppedWithANote(CaptureRedoKind kind, int starts, bool queued)
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    public async Task AMarkWhoseRunsKeepNotEnding_IsDroppedWithANote(int starts, bool queued)
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
@@ -28,24 +26,14 @@ public class CaptureRedoStartsTests
         {
             var capture = await db.WallCaptures.SingleAsync(c => c.Id == captureId);
             var record = CaptureFollowUpRecord.Parse(capture.FollowUpJson);
-            if (kind == CaptureRedoKind.Resolve)
-            {
-                capture.SolveJobId = CaptureResolveMark.Mark + "job";
-                capture.FollowUpJson = (record with { ResolveStarts = starts }).ToJson();
-            }
-            else
-            {
-                capture.TexturesJobId = CaptureTextureOutcome.RerenderMark + "job";
-                capture.FollowUpJson = (record with { RerenderStarts = starts }).ToJson();
-            }
+
+            capture.TexturesJobId = CaptureTextureOutcome.RerenderMark + "job";
+            capture.FollowUpJson = (record with { RerenderStarts = starts }).ToJson();
 
             await db.SaveChangesAsync();
         }
 
-        var requeued = kind == CaptureRedoKind.Resolve
-            ? await new WallModelResolveWorker(s.ResolveQueue, s.Processor, h.RootContextFactory, NullLogger<WallModelResolveWorker>.Instance)
-                .RequeueStuckAsync(CancellationToken.None)
-            : await new WallTextureRerenderWorker(s.TextureQueue, s.Processor, h.RootContextFactory, NullLogger<WallTextureRerenderWorker>.Instance)
+        var requeued = await new WallTextureRerenderWorker(s.TextureQueue, s.Processor, h.RootContextFactory, NullLogger<WallTextureRerenderWorker>.Instance)
                 .RequeueStuckAsync(CancellationToken.None);
 
         Assert.Equal(queued ? 1 : 0, requeued);
@@ -58,26 +46,26 @@ public class CaptureRedoStartsTests
     }
 
     [Fact]
-    public async Task AReSolveRun_CountsWhileItRuns_AndAGracefulShutdownTakesItBack()
+    public async Task ARerenderRun_CountsWhileItRuns_AndAGracefulShutdownTakesItBack()
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
         var captureId = await FinishedAsync(s);
-        s.Client.NeverFinish.Add("solve");
-        Assert.Empty(await s.Service.ResolveModelAsync(captureId));
+        s.Client.NeverFinish.Add("textures");
+        Assert.Empty(await s.Service.RerenderTexturesAsync(captureId));
 
         using var shutdown = new CancellationTokenSource();
-        var run = Task.Run(() => s.Processor.ResolveModelAsync(captureId, shutdown.Token));
-        for (var i = 0; i < 400 && (await RecordAsync(h, captureId)).ResolveStarts == 0; i++)
+        var run = Task.Run(() => s.Processor.RerenderTexturesAsync(captureId, shutdown.Token));
+        for (var i = 0; i < 400 && (await RecordAsync(h, captureId)).RerenderStarts == 0; i++)
         {
             await Task.Delay(10);
         }
 
-        Assert.Equal(1, (await RecordAsync(h, captureId)).ResolveStarts);
+        Assert.Equal(1, (await RecordAsync(h, captureId)).RerenderStarts);
         await shutdown.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
 
-        Assert.Equal(0, (await RecordAsync(h, captureId)).ResolveStarts);
+        Assert.Equal(0, (await RecordAsync(h, captureId)).RerenderStarts);
         await using var db = h.CreateContext();
         Assert.True(await CaptureRedoMarks.AnyOnWallAsync(db, h.WallId));
     }

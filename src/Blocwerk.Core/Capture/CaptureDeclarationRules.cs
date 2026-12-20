@@ -103,7 +103,7 @@ public static class CaptureDeclarationRules
 
     /// <summary>
     /// Rows the admin named but gave neither an angle nor the gravity flag. The solver never hears about such a
-    /// segment (see <c>CaptureComputeDocuments.BuildSolveRequest</c>), so its markers are merged into the wall face
+    /// segment, so its markers are merged into the wall face
     /// they are coplanar with — right for spare filler markers, a surprise for a surface the admin meant as its own
     /// face. Not an error: the capture still starts; the admin is told what will happen.
     /// </summary>

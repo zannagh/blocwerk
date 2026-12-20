@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Capture;
 
 /// <summary>
-/// The re-solve and re-render workers' idle rescan: a worker that waited <see cref="WallCapturePipelineOptions.RedoRescanInterval"/>
+/// The re-render worker's idle rescan: a worker that waited <see cref="WallCapturePipelineOptions.RedoRescanInterval"/>
 /// without work queues again every capture still carrying its mark that no run of this process is working on (a run that
 /// failed before it could clear the mark), so the wall does not stay busy until a restart.
 /// </summary>
@@ -29,25 +29,23 @@ internal static class CaptureRedoRescan
     }
 
     /// <summary>
-    /// The captures marked for <paramref name="kind"/> that no run of <paramref name="processor"/> is working on and that
+    /// The captures marked for texture re-render that no run of <paramref name="processor"/> is working on and that
     /// may run again (a mark whose runs keep not ending is dropped here, <see cref="WallCaptureProcessor.MayQueueRedoAsync"/>).
     /// </summary>
     public static async Task<List<Guid>> StuckAsync(
-        RootDbContextFactory dbContextFactory, CaptureRedoKind kind, WallCaptureProcessor processor, CancellationToken ct)
+        RootDbContextFactory dbContextFactory, WallCaptureProcessor processor, CancellationToken ct)
     {
         List<Guid> ids;
         await using (var db = dbContextFactory.CreateDbContext())
         {
-            var marked = kind == CaptureRedoKind.Resolve
-                ? db.WallCaptures.Where(c => c.SolveJobId != null && c.SolveJobId.StartsWith(CaptureResolveMark.Mark))
-                : db.WallCaptures.Where(c => c.TexturesJobId != null && c.TexturesJobId.StartsWith(CaptureTextureOutcome.RerenderMark));
+            var marked = CaptureRedoMarks.Redoing(db.WallCaptures);
             ids = await marked.Select(c => c.Id).ToListAsync(ct);
         }
 
         var stuck = new List<Guid>();
         foreach (var id in ids.Where(id => !processor.IsRedoing(id)))
         {
-            if (await processor.MayQueueRedoAsync(id, kind, ct))
+            if (await processor.MayQueueRedoAsync(id, ct))
             {
                 stuck.Add(id);
             }

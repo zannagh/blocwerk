@@ -29,7 +29,6 @@ public sealed partial class WallCaptureService(
     CaptureVideoUploadSlots? uploadSlots = null,
     ICapturePhotoConverter? photoConverter = null,
     WallTextureRerenderQueue? textureQueue = null,
-    WallModelResolveQueue? resolveQueue = null,
     BlocwerkSettings? settings = null,
     Runners.GpuJobQueue? gpuJobs = null) : IWallCaptureService
 {

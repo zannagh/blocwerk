@@ -22,9 +22,6 @@ public enum CaptureFit
     /// <summary>A retrain of the photo-real view.</summary>
     Retrain = Splat,
 
-    /// <summary>A re-solve of the 3D model.</summary>
-    Resolve = Geometry,
-
     /// <summary>A texture re-render on the server.</summary>
     Rerender = Geometry,
 }
