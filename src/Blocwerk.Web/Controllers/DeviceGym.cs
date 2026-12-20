@@ -16,10 +16,12 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="IsHidden">True while an app admin has it hidden.</param>
 /// <param name="IsOwner">True when the caller maintains it.</param>
 /// <param name="MyRole">Admin, Moderator or null.</param>
+/// <param name="SyncedFromTopLogger">True when the caller also imports this gym from TopLogger: climbs logged here by grade may count twice.</param>
 public sealed record DeviceGym(
-    Guid Id, string Name, string Kind, string Address, double? Latitude, double? Longitude, Guid? ExternalGymId, bool IsHidden, bool IsOwner, string? MyRole)
+    Guid Id, string Name, string Kind, string Address, double? Latitude, double? Longitude, Guid? ExternalGymId, bool IsHidden, bool IsOwner, string? MyRole,
+    bool SyncedFromTopLogger = false)
 {
     /// <summary>The app's shape of <paramref name="gym"/>.</summary>
     public static DeviceGym From(GymView gym) => new(
-        gym.Id, gym.Name, gym.Kind.ToString(), gym.Address, gym.Latitude, gym.Longitude, gym.ExternalGymId, gym.IsHidden, gym.IsOwner, gym.MyRole?.ToString());
+        gym.Id, gym.Name, gym.Kind.ToString(), gym.Address, gym.Latitude, gym.Longitude, gym.ExternalGymId, gym.IsHidden, gym.IsOwner, gym.MyRole?.ToString(), gym.SyncedFromTopLogger);
 }

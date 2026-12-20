@@ -70,7 +70,7 @@ public sealed partial class GymService(
         db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = user.Id, Role = GymRole.Admin });
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Gym {GymId} added by {UserId}", gym.Id, user.Id);
-        return ViewOf(gym, user.Id, GymRole.Admin);
+        return await ViewOfAsync(db, gym, user.Id, GymRole.Admin, ct);
     }
 
     /// <inheritdoc />
@@ -79,7 +79,7 @@ public sealed partial class GymService(
         var (db, user) = await OpenAsync(null, ct);
         await using var held = db;
         var appAdmin = await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct);
-        return await Views(db.Gyms.Where(g => g.Id == gymId && (!g.IsHidden || appAdmin || g.Members.Any(m => m.UserId == user.Id))), user.Id)
+        return await Views(db, db.Gyms.Where(g => g.Id == gymId && (!g.IsHidden || appAdmin || g.Members.Any(m => m.UserId == user.Id))), user.Id)
             .FirstOrDefaultAsync(ct);
     }
 
@@ -92,7 +92,7 @@ public sealed partial class GymService(
         await using var held = db;
 
         // One more than the page, to know whether another follows.
-        var rows = await Views(db.Gyms.Where(g => !g.IsHidden).OrderBy(g => g.Name).ThenBy(g => g.Id).Skip(page * limit).Take(limit + 1), user.Id)
+        var rows = await Views(db, db.Gyms.Where(g => !g.IsHidden).OrderBy(g => g.Name).ThenBy(g => g.Id).Skip(page * limit).Take(limit + 1), user.Id)
             .ToListAsync(ct);
         return new GymPage(rows.Take(limit).ToList(), rows.Count > limit && page < MaxPage ? page + 1 : null);
     }
@@ -110,6 +110,7 @@ public sealed partial class GymService(
         }
 
         return await Views(
+                db,
                 db.Gyms.Where(g => !g.IsHidden && g.Name.ToLower().Contains(term) && (place == string.Empty || g.Address.ToLower().Contains(place)))
                     .OrderBy(g => g.Name).ThenBy(g => g.Id).Take(MaxPageSize),
                 user.Id)
@@ -131,7 +132,7 @@ public sealed partial class GymService(
         (gym.Name, gym.Address, gym.Latitude, gym.Longitude, gym.ExternalGymId, gym.UpdatedAt) =
             (name, address, draft.Latitude, draft.Longitude, draft.ExternalGymId, DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(ct);
-        return ViewOf(gym, user.Id, gym.Members.FirstOrDefault(m => m.UserId == user.Id)?.Role);
+        return await ViewOfAsync(db, gym, user.Id, gym.Members.FirstOrDefault(m => m.UserId == user.Id)?.Role, ct);
     }
 
     /// <inheritdoc />
@@ -153,12 +154,14 @@ public sealed partial class GymService(
         return rows.Select(w => new GymWallView(w.Id, w.Name, ContentHash.ToHex(w.PhotoSha256))).ToList();
     }
 
-    private static IQueryable<GymView> Views(IQueryable<Gym> gyms, Guid userId) => gyms.AsNoTracking().Select(g => new GymView(
+    private static IQueryable<GymView> Views(BlocwerkDbContext db, IQueryable<Gym> gyms, Guid userId) => gyms.AsNoTracking().Select(g => new GymView(
         g.Id, g.Name, g.Kind, g.Address, g.Latitude, g.Longitude, g.ExternalGymId, g.IsHidden, g.OwnerId == userId,
-        g.Members.Where(m => m.UserId == userId).Select(m => (GymRole?)m.Role).FirstOrDefault()));
+        g.Members.Where(m => m.UserId == userId).Select(m => (GymRole?)m.Role).FirstOrDefault(),
+        g.ExternalGymId != null && db.ExternalAscents.Any(a => a.UserId == userId && a.ExternalGymId == g.ExternalGymId)));
 
-    private static GymView ViewOf(Gym g, Guid userId, GymRole? role) =>
-        new(g.Id, g.Name, g.Kind, g.Address, g.Latitude, g.Longitude, g.ExternalGymId, g.IsHidden, g.OwnerId == userId, role);
+    private static async Task<GymView> ViewOfAsync(BlocwerkDbContext db, Gym g, Guid userId, GymRole? role, CancellationToken ct) =>
+        new(g.Id, g.Name, g.Kind, g.Address, g.Latitude, g.Longitude, g.ExternalGymId, g.IsHidden, g.OwnerId == userId, role,
+            g.ExternalGymId is { } linked && await db.ExternalAscents.AnyAsync(a => a.UserId == userId && a.ExternalGymId == linked, ct));
 
     private static (string Name, string Address) Validate(GymDraft draft)
     {

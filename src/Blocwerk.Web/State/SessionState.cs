@@ -69,7 +69,7 @@ public sealed class SessionState
     public Task<string?> SetProjectAsync(Guid? boulderId) => EditAsync(s => sessionService.SetProjectAsync(s.Id, boulderId));
 
     /// <summary>"Still climbing"; answers why not when it was refused.</summary>
-    public Task<string?> KeepAsync() => EditAsync(s => sessionService.KeepSessionAsync(s.Id));
+    public Task<string?> KeepAsync() => EditAsync(s => sessionService.KeepSessionAsync(s.Id, s.GymId));
 
     /// <summary>Ends the live session and answers the history entry it became, if any.</summary>
     public async Task<Guid?> FinishAsync()
@@ -79,7 +79,7 @@ public sealed class SessionState
             return null;
         }
 
-        var finished = await sessionService.FinishSessionAsync(session.Id);
+        var finished = await sessionService.FinishSessionAsync(session.Id, session.GymId);
         Current = null;
         loaded = true;
         Changed?.Invoke();

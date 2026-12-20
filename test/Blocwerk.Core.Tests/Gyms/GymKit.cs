@@ -35,6 +35,21 @@ internal static class GymKit
         return new GymService(h.DbContextFactory, current, publicWalls ?? PublicWallsSwitch.On, documents ?? new DataDocumentStore(), NullLogger<GymService>.Instance, kiosk);
     }
 
+    /// <summary>Logging by grade as <paramref name="who"/>.</summary>
+    public static GymAscentService AscentsAs(WallTestHarness h, User who, IKioskContext? kiosk = null)
+    {
+        var current = Substitute.For<ICurrentUserService>();
+        current.GetCurrentUserAsync().Returns(who);
+        return new GymAscentService(h.DbContextFactory, current, NullLogger<GymAscentService>.Instance, kiosk);
+    }
+
+    /// <summary>Hides the gym, as an app admin does.</summary>
+    public static async Task HideAsync(WallTestHarness h, Guid gymId)
+    {
+        await using var db = h.CreateContext();
+        await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).ExecuteUpdateAsync(s => s.SetProperty(g => g.IsHidden, true));
+    }
+
     /// <summary>A signed-in account on no wall and in no gym, which agreed to the rules; an app admin when asked.</summary>
     public static async Task<User> AccountAsync(WallTestHarness h, string name, bool appAdmin = false, bool suspended = false)
     {

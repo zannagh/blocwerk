@@ -41,7 +41,7 @@ public static class DemoWallCopyPlan
         typeof(ContentReport),
 
         // The climbers' own records that name the wall: Health workouts, training, outdoor ticks, phones.
-        typeof(Activity), typeof(HangboardSession), typeof(PullupSession), typeof(ExternalAscent), typeof(ApnsDevice),
+        typeof(Activity), typeof(HangboardSession), typeof(PullupSession), typeof(ExternalAscent), typeof(GymAscent), typeof(ApnsDevice),
 
         // Access: nobody joins, visits, pairs a device with or runs jobs for the demo.
         typeof(WallMember), typeof(ApiKey), typeof(WallVisitLink), typeof(GpuRunnerWall), typeof(GpuRunnerApproval),
