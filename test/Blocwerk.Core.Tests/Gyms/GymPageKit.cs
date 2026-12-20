@@ -4,6 +4,7 @@
 using System.Collections;
 using System.Reflection;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Gyms;
@@ -12,7 +13,6 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.JSInterop;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -25,32 +25,34 @@ internal sealed class GymPageKit : IComponentActivator
 {
     private readonly List<IComponent> made = [];
 
-    private GymPageKit(string html, OfflineClientViews.TestNavigation navigation, IJSRuntime js)
+    private GymPageKit(string path)
     {
-        (Html, Navigation, Js) = (html, navigation, js);
+        Navigation = new SiteNavigation(path);
     }
 
-    public string Html { get; private set; }
+    public string Html { get; private set; } = string.Empty;
 
-    public OfflineClientViews.TestNavigation Navigation { get; }
+    public NavigationManager Navigation { get; }
 
-    public IJSRuntime Js { get; }
-
-    /// <summary>Renders <typeparamref name="TPage"/> at <paramref name="path"/> as <paramref name="who"/>; <paramref name="browse"/> is the list chosen last.</summary>
+    /// <summary>Renders <typeparamref name="TPage"/> at <paramref name="path"/> as <paramref name="who"/>.</summary>
     public static async Task<GymPageKit> RenderAsync<TPage>(
-        WallTestHarness h, User who, string path, Dictionary<string, object?>? parameters = null, string? browse = null)
+        WallTestHarness h, User? who, string path, Dictionary<string, object?>? parameters = null, PublicWallsSwitch? publicWalls = null)
         where TPage : IComponent
     {
-        var current = Substitute.For<ICurrentUserService>();
-        current.GetCurrentUserAsync().Returns(who);
-        var js = Substitute.For<IJSRuntime>();
-        js.InvokeAsync<string?>("bwPrefs.getWallBrowse", Arg.Any<object?[]?>()).Returns(new ValueTask<string?>(browse));
-        var kit = new GymPageKit(string.Empty, new OfflineClientViews.TestNavigation(path), js);
+        var current = who is null ? VisitorContentWorld.Nobody() : Substitute.For<ICurrentUserService>();
+        if (who is not null)
+        {
+            current.GetCurrentUserAsync().Returns(who);
+        }
+
+        publicWalls ??= PublicWallsSwitch.On;
+        var kit = new GymPageKit(path);
         var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
-            .AddSingleton(current).AddSingleton(js).AddSingleton<IComponentActivator>(kit)
-            .AddSingleton<IGymService>(GymKit.ServiceAs(h, who)).AddSingleton<IGymAscentService>(GymKit.AscentsAs(h, who))
+            .AddSingleton(current).AddSingleton<IComponentActivator>(kit)
+            .AddSingleton<IGymService>(GymKit.ServiceAs(h, who, publicWalls)).AddSingleton(publicWalls)
+            .AddSingleton<IGymAscentService>(new GymAscentService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GymAscentService>.Instance))
             .AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory)
-            .AddSingleton<NavigationManager>(kit.Navigation).AddSupplyValueFromQueryProvider()
+            .AddSingleton(kit.Navigation).AddSupplyValueFromQueryProvider()
             .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())
             .BuildServiceProvider();
         await using var renderer = new InteractiveHtmlRenderer(new GuestPageServices(given));
@@ -78,6 +80,14 @@ internal sealed class GymPageKit : IComponentActivator
         }
 
         return string.Join('\n', found);
+    }
+
+    // The site at its root: where a page sends its reader is read from Uri.
+    private sealed class SiteNavigation : NavigationManager
+    {
+        public SiteNavigation(string path) => Initialize("http://localhost/", "http://localhost/" + path);
+
+        protected override void NavigateToCore(string uri, bool forceLoad) => Uri = ToAbsoluteUri(uri).ToString();
     }
 
     private static void Collect(object? value, int depth, List<string> found)

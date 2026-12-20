@@ -2,9 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Gyms;
-using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
-using Microsoft.JSInterop;
 
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
@@ -20,33 +18,12 @@ public partial class GymList
     private string town = string.Empty;
     private string? error;
 
-    /// <summary>Gets or sets <c>?show=gyms</c>: the gyms were chosen on purpose, so the page stays whatever was chosen before.</summary>
-    [SupplyParameterFromQuery(Name = "show")]
-    public string? Show { get; set; }
-
     [Inject]
     private IGymService Gyms { get; set; } = null!;
 
-    [Inject]
-    private NavigationManager Navigation { get; set; } = null!;
-
-    [Inject]
-    private IJSRuntime JS { get; set; } = null!;
-
     private bool Searching => name.Trim().Length >= 2;
 
-    protected override async Task OnInitializedAsync()
-    {
-        // The menu entry leads here; somebody who chose the home walls last returns to them.
-        if (Show != WallBrowse.Gyms && await WallBrowse.ReadAsync(JS) == WallBrowse.Home)
-        {
-            Navigation.NavigateTo(WallBrowse.HomeWallsHref, replace: true);
-            return;
-        }
-
-        await WallBrowse.RememberAsync(JS, WallBrowse.Gyms);
-        await ReadAsync(() => LoadAsync(0));
-    }
+    protected override Task OnInitializedAsync() => ReadAsync(() => LoadAsync(0));
 
     private Task SearchAsync() => ReadAsync(async () =>
     {

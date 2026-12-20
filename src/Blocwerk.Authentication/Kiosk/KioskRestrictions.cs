@@ -318,6 +318,7 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Gyms.GymList",
         "Blocwerk.Web.Components.Pages.Gyms.GymCreate",
         "Blocwerk.Web.Components.Pages.Gyms.GymPage",
+        "Blocwerk.Web.Components.Pages.Public.PublicGymsPage",
 
         // The static pages for a signed-out visitor of a public wall: a tablet reads its own wall through its own pages,
         // and is never sent to these (PublicWallRedirect leaves kiosk sessions alone).

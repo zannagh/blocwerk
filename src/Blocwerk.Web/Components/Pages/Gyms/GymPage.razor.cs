@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Assets;
 using Blocwerk.Core.Gyms;
 using Microsoft.AspNetCore.Components;
 
@@ -21,6 +22,9 @@ public partial class GymPage
 {
     private GymView? gym;
     private IReadOnlyList<GymWallView> walls = [];
+
+    // The card photos' hashes as the asset reader gives them to this reader; a wall without one keeps the plain photo url.
+    private IReadOnlyDictionary<Guid, string> photos = new Dictionary<Guid, string>();
     private bool preferFont = true;
     private bool loading = true;
 
@@ -34,6 +38,9 @@ public partial class GymPage
     [Inject]
     private ICurrentUserService CurrentUser { get; set; } = null!;
 
+    [Inject]
+    private IAssetHashReader AssetHashes { get; set; } = null!;
+
     protected override async Task OnParametersSetAsync()
     {
         (gym, walls) = (null, []);
@@ -43,6 +50,7 @@ public partial class GymPage
             if (gym is not null)
             {
                 walls = await Gyms.WallsAsync(GymId);
+                photos = await AssetHashes.WallPhotosAsync(walls.Select(w => w.Id).ToList()) ?? photos;
                 preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
             }
         }

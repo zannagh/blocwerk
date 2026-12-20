@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Access;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
@@ -33,14 +34,16 @@ public sealed class GymServiceTests
         var fresh = await GymKit.AccountAsync(h, "fresh");
         fresh.TermsAcceptedAt = null;
 
-        foreach (var who in new[] { null, suspended })
+        // A suspended account reads nothing whatever the installation allows; nobody signed in reads only what is
+        // public, so nothing while the public walls are switched off (GymSignedOutTests has the switched-on side).
+        foreach (var (who, publicWalls) in new[] { ((User?)null, PublicWallsSwitch.Off), (suspended, PublicWallsSwitch.Off), (suspended, PublicWallsSwitch.On) })
         {
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who).CreateAsync(GymKit.Draft));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who).GetAsync(gymId));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who).ListAsync(0, 20));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who).SearchAsync("Block", null));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who).WallsAsync(gymId));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who).RemoveMemberAsync(gymId, Guid.NewGuid()));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, publicWalls).CreateAsync(GymKit.Draft));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, publicWalls).GetAsync(gymId));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, publicWalls).ListAsync(0, 20));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, publicWalls).SearchAsync("Block", null));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, publicWalls).WallsAsync(gymId));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, publicWalls).RemoveMemberAsync(gymId, Guid.NewGuid()));
         }
 
         await Assert.ThrowsAsync<TermsNotAcceptedException>(() => GymKit.ServiceAs(h, fresh).CreateAsync(GymKit.Draft));

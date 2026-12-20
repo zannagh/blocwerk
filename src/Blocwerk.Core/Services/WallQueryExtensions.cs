@@ -48,6 +48,7 @@ public static class WallQueryExtensions
             ShowScanViewOnKiosk = w.ShowScanViewOnKiosk,
             DeploymentRunnerOptOut = w.DeploymentRunnerOptOut,
             IsDemo = w.IsDemo,
+            GymId = w.GymId,
             LinksFinalizedGeneration = w.LinksFinalizedGeneration,
             GlyphsEnabled = w.GlyphsEnabled,
             MarkerSizeMm = w.MarkerSizeMm,

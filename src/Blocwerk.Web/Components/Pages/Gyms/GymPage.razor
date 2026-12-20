@@ -59,7 +59,7 @@
                                 <div class="wall-card-photo">
                                     @if (wall.PhotoSha256 is not null)
                                     {
-                                        <img src="@ResponsiveImage.AtWidth(AssetUrls.WallPhoto(wall.Id, wall.PhotoSha256), 640)" loading="lazy" decoding="async" alt="@wall.Name" />
+                                        <img src="@ResponsiveImage.AtWidth(AssetUrls.WallPhoto(wall.Id, photos.GetValueOrDefault(wall.Id)), 640)" loading="lazy" decoding="async" alt="@wall.Name" />
                                     }
                                     else
                                     {

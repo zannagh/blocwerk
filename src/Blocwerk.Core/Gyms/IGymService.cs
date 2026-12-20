@@ -7,8 +7,10 @@ namespace Blocwerk.Core.Gyms;
 
 /// <summary>
 /// Public gyms: any signed-in, unsuspended person adds one and maintains it, names admins and moderators, and reads the
-/// others. App admins hand a gym over, hide it or delete it. Every call refuses a caller who is not signed in or is
-/// suspended with <see cref="UnauthorizedAccessException"/>; a gym the caller cannot read is "Gym not found".
+/// others. App admins hand a gym over, hide it or delete it. Every call refuses a suspended caller with
+/// <see cref="UnauthorizedAccessException"/>, and every write one who is not signed in. The four reads (one gym, the
+/// list, the search, a gym's walls) also answer nobody signed in while the installation's public walls are switched
+/// on: what is not hidden, and of the walls the public ones. A gym the caller cannot read is "Gym not found".
 /// </summary>
 public interface IGymService
 {

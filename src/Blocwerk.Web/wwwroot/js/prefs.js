@@ -17,7 +17,6 @@ window.bwPrefs = (function () {
     const TOOLBAR_PLACEMENT_SIDEBAR = 'sidebar';
     const TOOLBAR_PLACEMENT_TOPBAR = 'topbar';
     const WALL_VIEW_KEY = 'blocwerk-wall-view';
-    const WALL_BROWSE_KEY = 'blocwerk-wall-browse';
     const CACHE_3D_KEY = 'blocwerk-cache-3d';
     const BOULDER_FILTERS_KEY = 'blocwerk-boulder-filters';
     const ONE_YEAR = 60 * 60 * 24 * 365;
@@ -187,17 +186,6 @@ window.bwPrefs = (function () {
             const v = typeof value === 'string' ? value : '';
             writeCookie(WALL_VIEW_KEY, v);
             return v;
-        },
-
-        // Which of the browser's two lists was opened last: 'gyms' or 'home' (WallBrowse.cs). Anything else reads as unset.
-        getWallBrowse: function () {
-            const v = readCookie(WALL_BROWSE_KEY);
-            return v === 'gyms' || v === 'home' ? v : null;
-        },
-        setWallBrowse: function (value) {
-            if (value === 'gyms' || value === 'home') {
-                writeCookie(WALL_BROWSE_KEY, value);
-            }
         },
 
         setToolbarPlacement: function (value) {

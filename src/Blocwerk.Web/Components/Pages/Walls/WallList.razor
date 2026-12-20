@@ -8,7 +8,6 @@
 @using Blocwerk.Contracts.Feed
 @using Blocwerk.Core.Feed
 @inject NavigationManager Navigation
-@inject IJSRuntime JS
 @implements IDisposable
 
 <PageTitle>Home walls - Blocwerk</PageTitle>
@@ -89,7 +88,6 @@
     {
         Cache.Changed += OnCacheChanged;
         Cache.FeedDelivered += OnFeedDelivered;
-        await WallBrowse.RememberAsync(JS, WallBrowse.Home);
         await ReloadWallsAsync();
     }
 

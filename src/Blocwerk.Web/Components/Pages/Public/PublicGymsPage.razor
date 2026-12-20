@@ -1,0 +1,79 @@
+@page "/public/gyms"
+@page "/public/gyms/{GymId:guid}"
+@layout PublicLayout
+@attribute [AllowAnonymous]
+@using Blocwerk.Core.Gyms
+@using Blocwerk.Core.Public
+@inject IGymService Gyms
+@inject Blocwerk.Core.Access.PublicWallsSwitch PublicWalls
+
+@* The gyms for somebody who is not signed in: static, read-only, no circuit. It reads what IGymService answers nobody:
+   the gyms that are not hidden, and of a gym's walls the public ones. Every write (adding a gym, logging a climb) is on
+   the signed-in pages; here there is only the way in. *@
+<PageTitle>@(gym?.Name ?? "Gyms") - Blocwerk</PageTitle>
+<PublicHead Tags="@(new[] { ("robots", "noindex") })" />
+
+<div class="wall-list">
+    @if (!found)
+    {
+        <h1 class="page-title" tabindex="-1">Gyms</h1>
+        <p>@(PublicWalls.Enabled ? "Gym not found." : "Public gyms aren't available.")</p>
+    }
+    else if (gym is not null)
+    {
+        <h1 class="page-title" tabindex="-1">@gym.Name</h1>
+        <p class="guest-intro">@gym.Address</p>
+        <p class="guest-intro">
+            <a href="@Login" data-enhance-nav="false">Log in</a> to log your climbs here by grade
+            · <a href="/signup">Create an account</a>
+        </p>
+        <h2>Walls</h2>
+        @if (walls.Count == 0)
+        {
+            <p>This gym has no public walls here yet.</p>
+        }
+        <div class="wall-cards">
+            @foreach (var wall in walls)
+            {
+                <GuestWallCard Wall="wall" />
+            }
+        </div>
+        <nav class="guest-pages" aria-label="Gyms"><a href="/public/gyms">All gyms</a></nav>
+    }
+    else
+    {
+        <div class="list-header">
+            <h1 class="page-title" tabindex="-1">Gyms</h1>
+        </div>
+        <p class="guest-intro">
+            You're looking around as a guest.
+            <a href="@Login" data-enhance-nav="false">Log in</a> to add a gym or log your climbs
+            · <a href="/public/walls">Public walls</a>
+        </p>
+        @if (list.Count == 0)
+        {
+            <p>No gyms yet.</p>
+        }
+        <div class="wall-cards">
+            @foreach (var item in list)
+            {
+                <a href="/public/gyms/@item.Id" class="wall-card gym-card">
+                    <div class="wall-card-info">
+                        <h3>@item.Name</h3>
+                        <span class="member-count">@item.Address</span>
+                    </div>
+                </a>
+            }
+        </div>
+        <nav class="guest-pages" aria-label="Gym pages">
+            @if (page > 0)
+            {
+                <a href="@($"/public/gyms?page={page - 1}")">Previous</a>
+            }
+            @if (nextPage is { } next)
+            {
+                <a href="@($"/public/gyms?page={next}")">Next</a>
+            }
+        </nav>
+    }
+</div>

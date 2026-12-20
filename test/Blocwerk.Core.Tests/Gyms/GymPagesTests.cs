@@ -9,7 +9,7 @@ using Blocwerk.Web.Components.Pages.Gyms;
 using Blocwerk.Web.Components.Pages.Walls;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.EntityFrameworkCore;
-using NSubstitute;
+using GymPage = Blocwerk.Web.Components.Pages.Gyms.GymPage;
 
 namespace Blocwerk.Core.Tests.Gyms;
 
@@ -17,7 +17,7 @@ namespace Blocwerk.Core.Tests.Gyms;
 public sealed class GymPagesTests
 {
     [Fact]
-    public async Task TheBrowser_ListsGymsNotTheHiddenOnes_AndReturnsToTheListChosenLast()
+    public async Task TheBrowser_ListsGymsNotTheHiddenOnes_AndSwitchesToTheHomeWalls()
     {
         using var h = new WallTestHarness();
         var reader = await GymKit.AccountAsync(h, "reader");
@@ -25,30 +25,28 @@ public sealed class GymPagesTests
         await GymKit.HideAsync(h, hidden);
 
         var first = await GymPageKit.RenderAsync<GymList>(h, reader, "gyms");
-        var chosen = await GymPageKit.RenderAsync<GymList>(h, reader, "gyms?show=gyms", browse: WallBrowse.Home);
-        var back = await GymPageKit.RenderAsync<GymList>(h, reader, "gyms", browse: WallBrowse.Home);
 
         Assert.Contains($"href=\"/gyms/{open}\"", first.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("Kellerwand", first.Html + first.State(), StringComparison.Ordinal);
         Assert.Contains("href=\"/walls\"", first.Html, StringComparison.Ordinal);
         Assert.Contains("href=\"/gyms/create\"", first.Html, StringComparison.Ordinal);
+        Assert.Matches("aria-current=\"page\"[^>]*>Gyms</a>", first.Html);
         Assert.EndsWith("/gyms", first.Navigation.Uri, StringComparison.Ordinal);
-        await first.Js.Received().InvokeAsync<Microsoft.JSInterop.Infrastructure.IJSVoidResult>("bwPrefs.setWallBrowse", Arg.Is<object?[]?>(a => (string)a![0]! == WallBrowse.Gyms));
-
-        // Chosen on purpose, the gyms stay; reached through the menu, somebody who chose the home walls returns to them.
-        Assert.Contains("Blockhaus", chosen.Html, StringComparison.Ordinal);
-        Assert.EndsWith("/walls", back.Navigation.Uri, StringComparison.Ordinal);
-        Assert.DoesNotContain("Blockhaus", back.Html, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task HomeWalls_KeepTheirRoute_ListNoGymWall_AndOfferTheSwitch()
+    public async Task HomeWalls_KeepTheirRoute_TheMenuIsUnchanged_AndAGymListsItsWalls()
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0);
         var page = typeof(WallList).GetCustomAttributes(typeof(Microsoft.AspNetCore.Components.RouteAttribute), false);
         Assert.Equal("/walls", Assert.IsType<Microsoft.AspNetCore.Components.RouteAttribute>(Assert.Single(page)).Template);
-        Assert.Equal(("/walls", "/gyms"), (WallBrowse.HomeWallsHref, WallBrowse.MenuHref));
+        Assert.Equal(("/walls", "/gyms"), (WallBrowse.HomeWallsHref, WallBrowse.GymsHref));
+
+        // The menu is as it was: its first entry still reads "Walls" and still leads to /walls.
+        var tab = File.ReadAllText(Path.Combine(FeedBulkSiteScanner.RepoRoot(), "src/Blocwerk.Web/Components/Layout/SessionTab.razor"));
+        Assert.Contains("<a href=\"/walls\" class=\"nav-item\">", tab, StringComparison.Ordinal);
+        Assert.Contains("<span>Walls</span>", tab, StringComparison.Ordinal);
 
         // The owner's own wall is a home wall until it is put into a gym; then the gym page lists it.
         var (gymId, _) = await GymKit.GymAsync(h);

@@ -24,6 +24,13 @@ public sealed partial class PublicWallRedirect(RequestDelegate next)
     public async Task InvokeAsync(
         HttpContext context, IKioskContext kiosk, PublicWallsSwitch publicWalls, PublicOnlyDbContextFactory publicReads, Endpoints.PublicWallSet publicSet)
     {
+        // The gyms and one gym: somebody not signed in reads the static pages; adding a gym still asks them to sign in.
+        if (publicWalls.Enabled && GymTarget(context) is { } gyms && await IsStrangerAsync(context, kiosk))
+        {
+            context.Response.Redirect(gyms);
+            return;
+        }
+
         if (publicWalls.Enabled && Target(context) is { } wallId && await IsStrangerAsync(context, kiosk))
         {
             // The shared set of public walls (one query every few seconds for everybody), not a query per request.
@@ -62,6 +69,17 @@ public sealed partial class PublicWallRedirect(RequestDelegate next)
 
         // The pattern only shapes the path; a value that is no id is no page of a wall, and goes on to the router's 404.
         return Guid.TryParse(match.Groups["wall"].Value, out var wallId) ? wallId : null;
+    }
+
+    internal static string? GymTarget(HttpContext context)
+    {
+        var parts = (context.Request.Path.Value ?? string.Empty).Trim('/').Split('/');
+        if (!HttpMethods.IsGet(context.Request.Method) || parts.Length > 2 || !parts[0].Equals("gyms", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        return parts.Length == 1 ? "/public/gyms" : Guid.TryParse(parts[1], out var gymId) ? $"/public/gyms/{gymId}" : null;
     }
 
     private static async Task<bool> IsStrangerAsync(HttpContext context, IKioskContext kiosk)
