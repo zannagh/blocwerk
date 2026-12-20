@@ -33,7 +33,7 @@ public sealed class GymSessionTests
         var live = await w.Sessions.GetActiveSessionAsync();
 
         Assert.NotNull((await w.SessionAsync(onWall.Id)).EndedAt);
-        Assert.Equal((inGym.Id, (Guid?)null, (Guid?)gymId, "Blockhaus"), (live!.Id, live.WallId, live.GymId, live.Gym?.Name));
+        Assert.Equal((inGym.Id, (Guid?)null, (Guid?)gymId, "Blockhaus"), (live!.Id, live.WallId, live.GymId, live.GymName));
         var back = await w.StartAsync();
         Assert.NotNull((await w.SessionAsync(inGym.Id)).EndedAt);
         Assert.Equal(((Guid?)w.Harness.WallId, (Guid?)null), (back.WallId, back.GymId));

@@ -36,11 +36,11 @@ internal static class GymKit
     }
 
     /// <summary>Logging by grade as <paramref name="who"/>.</summary>
-    public static GymAscentService AscentsAs(WallTestHarness h, User who)
+    public static GymAscentService AscentsAs(WallTestHarness h, User who, IKioskContext? kiosk = null)
     {
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
-        return new GymAscentService(h.DbContextFactory, current, NullLogger<GymAscentService>.Instance);
+        return new GymAscentService(h.DbContextFactory, current, NullLogger<GymAscentService>.Instance, kiosk);
     }
 
     /// <summary>Hides the gym, as an app admin does.</summary>
