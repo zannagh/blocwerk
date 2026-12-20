@@ -6,6 +6,7 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests;
 
@@ -33,6 +34,27 @@ public sealed class WallBoulderAttemptsControllerTests
         Assert.Equal(2, rows.Count);
         Assert.Equal((member.Id, member.Name, "Flash", false), (rows[0].UserId, rows[0].UserName, rows[0].Type, rows[0].Mine));
         Assert.Equal((h.Owner.Id, "Attempt", true), (rows[1].UserId, rows[1].Type, rows[1].Mine));
+        Assert.Equal(2, rows.Select(r => r.Id).Intersect(await AttemptIdsAsync(h)).Count()); // a member gets the attempts' own ids
+    }
+
+    [Fact]
+    public async Task AGuest_GetsTheListWithoutOtherPeoplesAttemptIds_AndKeepsTheirOwn()
+    {
+        using var h = new WallTestHarness();
+        var boulder = await SeedAsync(h);
+        var guest = await h.AddMemberAsync("guest@test", WallRole.Guest);
+        var theirs = new Attempt { BoulderId = boulder, UserId = h.Owner.Id, Type = AttemptType.Send };
+        var own = new Attempt { BoulderId = boulder, UserId = guest.Id, Type = AttemptType.Attempt, Timestamp = theirs.Timestamp.AddHours(-1) };
+        await AddAttemptsAsync(h, theirs, own);
+        h.ActingUser = guest;
+
+        var rows = Rows(await Controller(h).GetAttempts(h.WallId, boulder));
+
+        Assert.Equal(2, rows.Count);
+        Assert.Equal((h.Owner.Id, "Send", theirs.Timestamp, false), (rows[0].UserId, rows[0].Type, rows[0].Timestamp, rows[0].Mine));
+        Assert.NotEqual(theirs.Id, rows[0].Id);
+        Assert.NotEqual(Guid.Empty, rows[0].Id);
+        Assert.Equal((own.Id, true), (rows[1].Id, rows[1].Mine));
     }
 
     [Fact]
@@ -66,8 +88,14 @@ public sealed class WallBoulderAttemptsControllerTests
         await db.SaveChangesAsync();
     }
 
+    private static async Task<List<Guid>> AttemptIdsAsync(WallTestHarness h)
+    {
+        await using var db = h.CreateContext();
+        return await db.Attempts.Select(a => a.Id).ToListAsync();
+    }
+
     private static WallBoulderAttemptsController Controller(WallTestHarness h) =>
-        new(h.BoulderService, h.AttemptService, h.CurrentUser)
+        new(h.BoulderService, h.AttemptService, h.CurrentUser, h.DbContextFactory)
         {
             ControllerContext = new ControllerContext
             {

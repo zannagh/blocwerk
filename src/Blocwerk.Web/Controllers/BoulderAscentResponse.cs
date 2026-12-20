@@ -4,7 +4,7 @@
 namespace Blocwerk.Web.Controllers;
 
 /// <summary>One row of a boulder's history as the web boulder page lists it: who logged what, and when.</summary>
-/// <param name="Id">The attempt's id.</param>
+/// <param name="Id">The attempt's id. For a guest of the wall, on other people's rows: an id that only tells the rows of this answer apart.</param>
 /// <param name="UserId">The climber.</param>
 /// <param name="UserName">The climber's display name, as the web shows it.</param>
 /// <param name="Type">"Attempt", "Send" or "Flash".</param>
