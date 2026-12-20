@@ -263,7 +263,7 @@ public sealed partial class GuestWallDemoTests
         var web = Path.Combine(Root(), "src", "Blocwerk.Web", "Components");
         var parts = Directory.GetFiles(Path.Combine(web, "Pages", "Walls"), "Guest*.razor").Append(Path.Combine(web, "Shared", "PlaceholderRow.razor")).ToList();
 
-        Assert.Equal(8, parts.Count);
+        Assert.Equal(10, parts.Count);
         foreach (var part in parts)
         {
             var source = File.ReadAllText(part);
@@ -277,6 +277,10 @@ public sealed partial class GuestWallDemoTests
         Assert.Equal(8, mounted.Count);
         Assert.All(mounted, l => Assert.StartsWith("@if (IsPublicGuest) { <Guest", l.TrimStart(), StringComparison.Ordinal));
         Assert.Equal(PlaceholderRow.Note, "Visible to members of this wall");
+
+        var onBoulder = File.ReadAllLines(Path.Combine(web, "Pages", "Walls", "BoulderDetail.razor")).Where(l => l.Contains("<Guest", StringComparison.Ordinal)).ToList();
+        Assert.Equal(4, onBoulder.Count);
+        Assert.All(onBoulder, l => Assert.Contains("if (IsPublicGuest) { <Guest", l, StringComparison.Ordinal));
     }
 
     private static async Task<VisitorContentWorld> WorldAsync()
