@@ -10,7 +10,7 @@
             <div class="activity-row">
                 <span class="attempt-type activity-chip @WallActivityText.ChipTone(item.Type)">@WallActivityText.Chip(item.Type)</span>
                 <span class="activity-text">@item.Name @WallActivityText.Verb(item.Type)</span>
-                <span class="activity-time"><LocalTime Value="@item.At" Format="LocalTimeFormat.Relative" /></span>
+                <span class="activity-time">@item.On.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</span>
             </div>
         }
         <p class="hint">@PlaceholderRow.Note</p>

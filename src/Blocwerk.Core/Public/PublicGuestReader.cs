@@ -28,6 +28,9 @@ public sealed class PublicGuestReader(
     // One projection per circuit: stepping between boulders reuses it while the wall's stamp stands.
     private (string Stamp, long At, PublicGuestPage Page, string? Json)? held;
 
+    // The signed-in guest of the last decision: their blocks decide which sharing members they are shown.
+    private Guid? viewer;
+
     /// <summary>Gets a value indicating whether the last guest decision found somebody signed in.</summary>
     public bool SignedIn { get; private set; }
 
@@ -69,7 +72,7 @@ public sealed class PublicGuestReader(
             return false;
         }
 
-        var viewer = await ViewerAsync();
+        viewer = await ViewerAsync();
         SignedIn = viewer is not null;
         if (viewer is null)
         {
@@ -113,7 +116,7 @@ public sealed class PublicGuestReader(
             held = kept = (stamp, Environment.TickCount64, built.Page, built.Json);
         }
 
-        return kept.Page with { Model = Schematic(kept.Page.Wall, kept.Json, boulderId, kept.Page.Links) };
+        return kept.Page with { Model = Schematic(kept.Page.Wall, kept.Json, boulderId, kept.Page.Links), Stamp = kept.Stamp };
     }
 
     private async Task<(PublicGuestPage Page, string? Json)?> BuildAsync(BlocwerkDbContext db, Guid wallId, PublicSetterCredits credits, CancellationToken ct)
@@ -186,7 +189,7 @@ public sealed class PublicGuestReader(
         var page = new PublicGuestPage(
             wall, ContentHash.ToHex(rowData.PhotoSha256), panels, links, styles, types, products, ids.ToDictionary(id => id, credits.Of), Schematic(wall, json, null, links))
         {
-            People = await PublicGuestPeople.LoadAsync(people, wallId, ct),
+            People = await PublicGuestPeople.LoadAsync(people, wallId, viewer, ct),
         };
         return (await PublicWalls.GrantAsync(db, wallId, ct)).IsGranted ? (page, json) : null;
     }
@@ -229,7 +232,7 @@ public sealed class PublicGuestReader(
     private async Task<string> StampAsync(PublicSetterCredits credits, Guid wallId, CancellationToken ct)
     {
         await using var people = root.CreateDbContext();
-        var lines = credits.Bylines.OrderBy(b => b.Key).Select(b => $"{b.Key:N}{b.Value}").Concat(await PublicGuestPeople.NamesAsync(people, wallId, ct));
+        var lines = credits.Bylines.OrderBy(b => b.Key).Select(b => $"{b.Key:N}{b.Value}").Concat(await PublicGuestPeople.NamesAsync(people, wallId, viewer, ct));
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', lines))));
     }
 

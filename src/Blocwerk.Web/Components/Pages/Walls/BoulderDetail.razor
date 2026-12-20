@@ -28,7 +28,7 @@
 }
 @if (IsPublicGuest)
 {
-    <PublicGuestWatch @key="WallId" WallId="WallId" BoulderId="BoulderId" Revoked="EndPublicView" Changed="LoadPublicBoulderAsync" />
+    <PublicGuestWatch @key="WallId" WallId="WallId" BoulderId="BoulderId" Shown="@GuestPage?.Stamp" Revoked="EndPublicView" Changed="LoadPublicBoulderAsync" />
 }
 
 <PageTitle>@(_boulder?.Name ?? "Boulder") - Blocwerk</PageTitle>

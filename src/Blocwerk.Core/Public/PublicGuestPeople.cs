@@ -12,6 +12,8 @@ namespace Blocwerk.Core.Public;
 /// The people a guest of a public wall is shown as themselves: the wall's current members who share their info
 /// (<see cref="PublicSharingConsent"/> is the only judge). Nobody else is read at all, not even to be counted: every
 /// query here starts from the sharing members, so no row, name, id, time or number of anyone else leaves the database.
+/// A signed-in guest is not shown a member they blocked or who blocked them, as on the boulder page; the filter runs in
+/// the database too, so no id of either side is carried anywhere.
 /// </summary>
 /// <param name="Members">The names of the members who share, in name order.</param>
 /// <param name="Activity">Their newest activity on public boulders, newest first.</param>
@@ -31,10 +33,11 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
     /// <summary>The names of the wall's members who share their info.</summary>
     /// <param name="db">An ordinary context (consent is not read on a public-only one).</param>
     /// <param name="wallId">The wall.</param>
+    /// <param name="viewerId">The signed-in guest, whose blocks apply in both directions, or null.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The names, in name order.</returns>
-    public static async Task<IReadOnlyList<string>> NamesAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct = default) =>
-        (await Sharing(db, wallId).Select(u => new { u.DisplayName, u.CustomDisplayName }).ToListAsync(ct))
+    public static async Task<IReadOnlyList<string>> NamesAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId = null, CancellationToken ct = default) =>
+        (await Sharing(db, wallId, viewerId).Select(u => new { u.DisplayName, u.CustomDisplayName }).ToListAsync(ct))
             .Select(u => Name(u.DisplayName, u.CustomDisplayName))
             .Where(n => n.Length > 0)
             .Order(StringComparer.OrdinalIgnoreCase)
@@ -43,28 +46,38 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
     /// <summary>The members who share and what they did lately on the wall's published, unarchived boulders.</summary>
     /// <param name="db">An ordinary context.</param>
     /// <param name="wallId">The wall.</param>
+    /// <param name="viewerId">The signed-in guest, whose blocks apply in both directions, or null.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The people.</returns>
-    public static async Task<PublicGuestPeople> LoadAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct = default)
+    public static async Task<PublicGuestPeople> LoadAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId = null, CancellationToken ct = default)
     {
-        var sharing = Sharing(db, wallId);
+        var sharing = Sharing(db, wallId, viewerId);
         var visible = db.Boulders.Where(b => b.WallId == wallId && !b.IsDraft && !b.IsArchived).Select(b => (Guid?)b.Id);
         var rows = await db.ActivityLog.AsNoTracking()
             .Where(a => a.WallId == wallId && Shown.Contains(a.Type) && a.SubjectUserId == null && visible.Contains(a.BoulderId))
+
+            // A comment or a video that was deleted or removed since takes its row along: the entry alone is no proof.
+            .Where(a => a.Type != ActivityType.CommentAdded || db.BoulderComments.Any(c => c.BoulderId == a.BoulderId && c.UserId == a.UserId))
+            .Where(a => a.Type != ActivityType.BetaVideoUploaded || db.BetaVideos.Any(v =>
+                v.BoulderId == a.BoulderId && v.UploadedByUserId == a.UserId && v.EncodingStatus == BetaVideoEncodingStatus.Ready))
             .Join(sharing, a => a.UserId, u => u.Id, (a, u) => new { a.Type, a.Timestamp, u.DisplayName, u.CustomDisplayName })
             .OrderByDescending(a => a.Timestamp)
             .Take(ActivityRows)
             .ToListAsync(ct);
-        var activity = rows.Select(a => new PublicGuestActivity(a.Type, a.Timestamp, Name(a.DisplayName, a.CustomDisplayName)))
+        var activity = rows
+            .Select(a => new PublicGuestActivity(a.Type, DateOnly.FromDateTime(a.Timestamp.UtcDateTime), Name(a.DisplayName, a.CustomDisplayName)))
             .Where(a => a.Name.Length > 0)
             .ToList();
-        return new PublicGuestPeople(await NamesAsync(db, wallId, ct), activity);
+        return new PublicGuestPeople(await NamesAsync(db, wallId, viewerId, ct), activity);
     }
 
-    private static IQueryable<User> Sharing(BlocwerkDbContext db, Guid wallId)
+    private static IQueryable<User> Sharing(BlocwerkDbContext db, Guid wallId, Guid? viewerId)
     {
         var members = db.WallMembers.AsNoTracking().Where(m => m.WallId == wallId).Select(m => m.UserId);
-        return PublicSharingConsent.Sharing(db, db.Users.AsNoTracking().Where(u => members.Contains(u.Id)));
+        var sharing = PublicSharingConsent.Sharing(db, db.Users.AsNoTracking().Where(u => members.Contains(u.Id)));
+        return viewerId is { } viewer
+            ? sharing.Where(u => !db.UserBlocks.Any(b => (b.BlockerId == viewer && b.BlockedId == u.Id) || (b.BlockerId == u.Id && b.BlockedId == viewer)))
+            : sharing;
     }
 
     private static string Name(string? name, string? custom) => (string.IsNullOrWhiteSpace(custom) ? name : custom)?.Trim() ?? string.Empty;
