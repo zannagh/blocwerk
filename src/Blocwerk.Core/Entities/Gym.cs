@@ -1,0 +1,63 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using Blocwerk.Core.Enums;
+
+namespace Blocwerk.Core.Entities;
+
+/// <summary>
+/// A public place people climb at: a gym, later a crag. It contains walls (<see cref="Wall.GymId"/>, its spray walls) and
+/// is maintained by its owner and the admins they name (<see cref="GymMember"/>). Unlike a home wall it has an address.
+/// </summary>
+public class Gym
+{
+    /// <summary>The longest name.</summary>
+    public const int NameMaxLength = 256;
+
+    /// <summary>The longest address.</summary>
+    public const int AddressMaxLength = 512;
+
+    [Key]
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    [MaxLength(NameMaxLength)]
+    public required string Name { get; set; }
+
+    public GymKind Kind { get; set; }
+
+    /// <summary>Street and town as one text; the duplicate check looks for the town in it.</summary>
+    [MaxLength(AddressMaxLength)]
+    public required string Address { get; set; }
+
+    public double? Latitude { get; set; }
+
+    public double? Longitude { get; set; }
+
+    /// <summary>The maintainer: whoever added the gym, until an app admin hands it to someone else. Always an admin member too.</summary>
+    public Guid OwnerId { get; set; }
+
+    [ForeignKey(nameof(OwnerId))]
+    public User Owner { get; set; } = null!;
+
+    /// <summary>The same gym on TopLogger, when known.</summary>
+    public Guid? ExternalGymId { get; set; }
+
+    [ForeignKey(nameof(ExternalGymId))]
+    public ExternalGym? ExternalGym { get; set; }
+
+    /// <summary>
+    /// Set by an app admin (moderation): the gym is in no list or search, only its admins and app admins read it, and
+    /// its walls are no longer public through it.
+    /// </summary>
+    public bool IsHidden { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public ICollection<GymMember> Members { get; set; } = [];
+
+    public ICollection<Wall> Walls { get; set; } = [];
+}

@@ -153,7 +153,7 @@ public partial class AccountDeletionService : IAccountDeletionService
         var trainingPhotos = await TrainingFileNamesAsync(db, userId, ct);
         var feedWalls = await FeedAccountRows.WallsAsync(db, userId, logger);
         await TransferWallOwnershipAsync(db, userId, transfers, ct);
-        await ErasePersonalRowsAsync(db, userId, tokenOwnership, ct);
+        await ErasePersonalRowsAsync(db, userId, tokenOwnership, logger, ct);
         await ScrubUserRowAsync(db, user, ct);
         await AssertNoWallLeftToADeletedOwnerAsync(db, transfers, ct);
         await FeedAccountRows.EraseAsync(db, userId, feedWalls, logger);

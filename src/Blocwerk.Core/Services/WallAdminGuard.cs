@@ -6,7 +6,8 @@ namespace Blocwerk.Core.Services;
 
 /// <summary>
 /// Shared "is this user allowed to administer that wall" check for the machine-facing services.
-/// The wall owner counts as an admin even without an explicit member row.
+/// The wall owner counts as an admin even without an explicit member row, and so does an admin of the wall's gym
+/// (a gym moderator as a moderator): <see cref="Access.GymWallAccess"/>.
 /// </summary>
 /// <remarks>
 /// Every check here is ALSO the kiosk's wall gate. The owner branches below deliberately
@@ -41,7 +42,8 @@ internal static class WallAdminGuard
         return await db.Walls
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .AnyAsync(w => w.Id == wallId && w.OwnerId == actingUserId, ct);
+            .AnyAsync(w => w.Id == wallId && w.OwnerId == actingUserId, ct)
+            || await Access.GymWallAccess.RoleAsync(db, wallId, actingUserId, ct) == GymRole.Admin;
     }
 
     public static async Task EnsureWallAdminAsync(
@@ -86,7 +88,8 @@ internal static class WallAdminGuard
         return await db.Walls
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .AnyAsync(w => w.Id == wallId && w.OwnerId == actingUserId, ct);
+            .AnyAsync(w => w.Id == wallId && w.OwnerId == actingUserId, ct)
+            || await Access.GymWallAccess.RoleAsync(db, wallId, actingUserId, ct) is not null;
     }
 
     /// <summary>

@@ -23,8 +23,9 @@ public static class PublicWalls
     /// them (its members do not see it either), and reads as a private wall until the update ends.
     /// </summary>
     /// <param name="walls">The walls to narrow.</param>
-    /// <returns>The walls whose flag is set and that are not being updated.</returns>
-    public static IQueryable<Wall> OnlyPublic(this IQueryable<Wall> walls) => walls.Where(w => w.IsPublic && !w.UnderMaintenance);
+    /// <returns>The walls whose flag is set, or that belong to a gym that is not hidden, and that are not being updated.</returns>
+    public static IQueryable<Wall> OnlyPublic(this IQueryable<Wall> walls) =>
+        walls.Where(w => (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance);
 
     /// <summary>Whether <paramref name="wall"/> carries the flag (the stored value, whatever the instance switch says).</summary>
     /// <param name="wall">A loaded wall.</param>

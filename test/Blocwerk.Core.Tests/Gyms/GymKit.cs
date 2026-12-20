@@ -1,0 +1,77 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Assets.DataDocs;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests.Gyms;
+
+/// <summary>What the gym tests share: a service for one acting person, accounts, a stored gym and a wall put into it.</summary>
+internal static class GymKit
+{
+    public static readonly GymDraft Draft = new("Blockhaus", GymKind.Gym, "Musterstr. 1, Freiburg", null, null, null);
+
+    /// <summary>The service as <paramref name="who"/> (nobody when null: the caller is not signed in).</summary>
+    public static GymService ServiceAs(
+        WallTestHarness h, User? who, PublicWallsSwitch? publicWalls = null, IKioskContext? kiosk = null, DataDocumentStore? documents = null)
+    {
+        var current = Substitute.For<ICurrentUserService>();
+        if (who is null)
+        {
+            current.GetCurrentUserAsync().Returns<User>(_ => throw new UnauthorizedAccessException("Not signed in"));
+        }
+        else
+        {
+            current.GetCurrentUserAsync().Returns(who);
+        }
+
+        return new GymService(h.DbContextFactory, current, publicWalls ?? PublicWallsSwitch.On, documents ?? new DataDocumentStore(), NullLogger<GymService>.Instance, kiosk);
+    }
+
+    /// <summary>A signed-in account on no wall and in no gym, which agreed to the rules; an app admin when asked.</summary>
+    public static async Task<User> AccountAsync(WallTestHarness h, string name, bool appAdmin = false, bool suspended = false)
+    {
+        await using var db = h.CreateContext();
+        var user = new User
+        {
+            Identifier = name + "@test", DisplayName = name, TermsAcceptedAt = DateTimeOffset.UtcNow,
+            Role = appAdmin ? IdentityRole.Admin : IdentityRole.User, SuspendedAt = suspended ? DateTimeOffset.UtcNow : null,
+        };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return user;
+    }
+
+    /// <summary>A gym owned by a new account, with the people given their roles. Returns the gym and its owner.</summary>
+    public static async Task<(Guid GymId, User Owner)> GymAsync(WallTestHarness h, string name = "Blockhaus", params (User User, GymRole Role)[] members)
+    {
+        var owner = await AccountAsync(h, "owner-of-" + name);
+        await using var db = h.CreateContext();
+        var gym = new Gym { Name = name, Address = "Musterstr. 1, Freiburg", OwnerId = owner.Id };
+        db.Gyms.Add(gym);
+        db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = owner.Id, Role = GymRole.Admin });
+        db.GymMembers.AddRange(members.Select(m => new GymMember { GymId = gym.Id, UserId = m.User.Id, Role = m.Role }));
+        await db.SaveChangesAsync();
+        return (gym.Id, owner);
+    }
+
+    /// <summary>Puts the harness's wall into the gym (creating a wall inside a gym comes with the web pages).</summary>
+    public static async Task PutWallIntoAsync(WallTestHarness h, Guid? gymId)
+    {
+        await using var db = h.CreateContext();
+        await db.Walls.IgnoreQueryFilters().Where(x => x.Id == h.WallId).ExecuteUpdateAsync(s => s.SetProperty(x => x.GymId, gymId));
+    }
+
+    public static async Task<List<(Guid UserId, GymRole Role)>> RolesAsync(WallTestHarness h, Guid gymId)
+    {
+        await using var db = h.CreateContext();
+        return (await db.GymMembers.Where(m => m.GymId == gymId).OrderBy(m => m.CreatedAt).ToListAsync()).Select(m => (m.UserId, m.Role)).ToList();
+    }
+}

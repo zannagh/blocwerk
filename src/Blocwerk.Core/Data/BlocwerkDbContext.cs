@@ -203,6 +203,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureHiddenAccounts(modelBuilder);
         ConfigureFormerGuests(modelBuilder);
         ConfigureAccessRequests(modelBuilder);
+        ConfigureGyms(modelBuilder);
         ConfigureActivity(modelBuilder);
         ConfigureApiKey(modelBuilder);
         ConfigureWallTemperatureReading(modelBuilder);
@@ -710,13 +711,17 @@ public partial class BlocwerkDbContext : DbContext
             // gate is open. null means "not a kiosk" and leaves the filter as it always was.
             entity.HasQueryFilter(w =>
                 (PublicOnly || CurrentUserId == Guid.Empty
-                    || w.Members.Any(m => m.UserId == CurrentUserId))
+                    || w.Members.Any(m => m.UserId == CurrentUserId)
+
+                    // A gym's admins and moderators are those of its walls, with no member row of their own.
+                    || (w.GymId != null && GymMembers.Any(m => m.GymId == w.GymId && m.UserId == CurrentUserId)))
                 && (KioskWallId == null || w.Id == KioskWallId)
 
                 // The third gate, fail closed: a context stamped PublicOnly reads public walls and nothing else,
                 // whoever the current user is, so a read that forgot its own predicate still shows no private wall.
-                // A public wall in update mode is closed to them too, as it is to its members.
-                && (!PublicOnly || (w.IsPublic && !w.UnderMaintenance && !PublicClosed)));
+                // A public wall in update mode is closed to them too, as it is to its members. A gym's wall is public
+                // without the flag, unless the gym is hidden.
+                && (!PublicOnly || ((w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && !PublicClosed)));
         });
     }
 

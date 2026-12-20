@@ -14,6 +14,7 @@ internal static class GuestRoutesWithoutAWall
     private const string Guarded = "Data guard: the wall is named in the body or through a row the save touches.";
     private const string Tablet = "Tablet registration and sessions; any write as a picked guest meets the data guard.";
     private const string Operator = "Installation key or app administrator.";
+    private const string Gym = "A gym and its maintainers; no wall data. On the gym's walls a guest's own member row still meets the data guard.";
 
     private const string WallTraining = "The caller's own training photo, no wall; needs the instance switch (TrainingGate).";
 
@@ -72,6 +73,10 @@ internal static class GuestRoutesWithoutAWall
         ["POST api/v1/me/wall-training/projects/{projectId:guid}/detect-again"] = WallTraining,
         ["POST api/v1/me/wall-training/projects/{projectId:guid}/confirm"] = WallTraining,
         ["POST api/v1/walls"] = "Creates the caller's own new wall.",
+        ["POST api/v1/gyms"] = Gym,
+        ["PUT api/v1/gyms/{gymId:guid}"] = Gym,
+        ["PUT api/v1/gyms/{gymId:guid}/members/{userId:guid}"] = Gym,
+        ["DELETE api/v1/gyms/{gymId:guid}/members/{userId:guid}"] = Gym,
         ["POST api/v1/join/{token}"] = "Joining never changes an existing membership, and a former guest rejoins as a guest.",
         ["POST visit/{token}/start"] = "A visitor link, used without an account.",
         ["POST device-link/confirm"] = Account,

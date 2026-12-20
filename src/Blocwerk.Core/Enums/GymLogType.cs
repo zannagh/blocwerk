@@ -1,0 +1,23 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+namespace Blocwerk.Core.Enums;
+
+/// <summary>What a <see cref="Entities.GymLogEntry"/> records. Stored as its number; append only.</summary>
+public enum GymLogType
+{
+    /// <summary>An app admin handed the gym to another person (the subject).</summary>
+    HandedOver = 0,
+
+    /// <summary>An app admin hid the gym.</summary>
+    Hidden = 1,
+
+    /// <summary>An app admin showed the gym again.</summary>
+    Shown = 2,
+
+    /// <summary>An admin gave the subject a role (named in the details).</summary>
+    MemberSet = 3,
+
+    /// <summary>An admin removed the subject's role, or the subject gave it up.</summary>
+    MemberRemoved = 4,
+}
