@@ -136,6 +136,9 @@ public sealed partial class WallAccessRequestService
             .Select(w => (Guid?)w.OwnerId).FirstOrDefaultAsync(ct) ?? throw new AccessRequestsUnavailableException();
         var role = await db.WallMembers.IgnoreQueryFilters().Where(m => m.WallId == wallId && m.UserId == user.Id)
             .Select(m => (WallRole?)m.Role).FirstOrDefaultAsync(ct);
+
+        // An admin of the wall's gym decides as the wall's own admins do; a moderator of it is a member who does not.
+        role = Access.GymWallAccess.Effective(role, await Access.GymWallAccess.RoleAsync(db, wallId, user.Id, ct));
         if (ownerId != user.Id && role is null)
         {
             throw new AccessRequestsUnavailableException();

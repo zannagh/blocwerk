@@ -10,6 +10,7 @@
 @inject IBoulderFeedbackService FeedbackService
 @inject IActivityLogService ActivityLogService
 @inject ICurrentUserService CurrentUserService
+@inject WallStandings Standings
 @inject IKioskService KioskService
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 @inject CircuitEditActivity EditActivity
@@ -1748,16 +1749,12 @@ else
             try
             {
                 var user = await CurrentUserService.GetCurrentUserAsync();
-                var membership = _wall?.Members.FirstOrDefault(m => m.UserId == user.Id);
-                var isOwner = _wall?.OwnerId == user.Id;
-                if (membership != null || isOwner)
+                if (_wall is not null && await Standings.OfAsync(_wall, user.Id) is { IsMember: true } caller)
                 {
                     _currentUserId = user.Id;
                     _isAnonymous = false;
                     _isMember = true;
-                    _isAdmin = membership?.Role == WallRole.Admin || isOwner;
-                    _isModerator = membership?.Role == WallRole.Moderator;
-                    _isGuest = membership?.Role == WallRole.Guest;
+                    (_isAdmin, _isModerator, _isGuest) = (caller.IsAdmin, caller.IsModerator, caller.IsGuest);
                 }
             }
             catch (UnauthorizedAccessException ex)
@@ -1774,12 +1771,10 @@ else
                 if (_wall != null)
                 {
                     var user = await CurrentUserService.GetCurrentUserAsync();
-                    var membership = _wall.Members.FirstOrDefault(m => m.UserId == user.Id);
+                    var caller = await Standings.OfAsync(_wall, user.Id);
                     _currentUserId = user.Id;
-                    _isMember = membership != null;
-                    _isAdmin = membership?.Role == WallRole.Admin || _wall.OwnerId == user.Id;
-                    _isModerator = membership?.Role == WallRole.Moderator;
-                    _isGuest = membership?.Role == WallRole.Guest;
+                    _isMember = caller.Role is not null;
+                    (_isAdmin, _isModerator, _isGuest) = (caller.IsAdmin, caller.IsModerator, caller.IsGuest);
                 }
             }
             catch (UnauthorizedAccessException)

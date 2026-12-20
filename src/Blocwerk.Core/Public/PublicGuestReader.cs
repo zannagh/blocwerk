@@ -79,9 +79,11 @@ public sealed class PublicGuestReader(
             return true;
         }
 
-        // Every membership counts, including the read-only Guest role.
+        // Every membership counts, including the read-only Guest role, and so does a role in the wall's gym: its
+        // admins and moderators run the wall without a member row and never get the guest view of it.
         await using var db = root.CreateDbContext();
-        return !await db.Walls.AnyAsync(w => w.Id == wallId && (w.OwnerId == viewer || w.Members.Any(m => m.UserId == viewer)));
+        return !await db.Walls.AnyAsync(w => w.Id == wallId && (w.OwnerId == viewer || w.Members.Any(m => m.UserId == viewer)))
+            && await GymWallAccess.RoleAsync(db, wallId, viewer.Value) is null;
     }
 
     public async Task<bool> StillPublicAsync(Guid wallId)

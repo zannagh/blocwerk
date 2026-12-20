@@ -603,7 +603,9 @@ public partial class BetaVideoService : IBetaVideoService
     /// </summary>
     private static async Task EnsureMemberAsync(BlocwerkDbContext db, Guid wallId, Guid userId)
     {
-        var isMember = await db.WallMembers.AnyAsync(m => m.WallId == wallId && m.UserId == userId);
+        // A gym's admins and moderators run its walls without a member row.
+        var isMember = await db.WallMembers.AnyAsync(m => m.WallId == wallId && m.UserId == userId)
+            || await Access.GymWallAccess.RoleAsync(db, wallId, userId) is not null;
         if (!isMember)
         {
             throw new InvalidOperationException("Only wall members can do this");

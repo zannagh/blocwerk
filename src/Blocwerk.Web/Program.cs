@@ -216,6 +216,7 @@ public static class Program
         builder.Services.AddScoped<ICircuitFeedViewer, CircuitFeedViewer>();
         builder.Services.AddScoped<WallFeedLink>();
         builder.Services.AddScoped<WallCacheState>();
+        builder.Services.AddScoped<WallStandings>();
         builder.Services.AddScoped<WallPageMemory>();
 
         // Per-circuit answer to "may this session drive the global keyboard shortcuts?". Scoped so

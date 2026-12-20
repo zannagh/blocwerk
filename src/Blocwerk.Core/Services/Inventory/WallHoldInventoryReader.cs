@@ -56,7 +56,8 @@ public sealed class WallHoldInventoryReader(
             return WallHoldInventoryRead.Refused(WallHoldInventoryStatus.NotFound);
         }
 
-        var editor = !shared && (wall.OwnerId == viewer.Value || wall.Role is WallRole.Admin or WallRole.Moderator);
+        var editor = !shared && (wall.OwnerId == viewer.Value || wall.Role is WallRole.Admin or WallRole.Moderator
+            || await Access.GymWallAccess.RoleAsync(db, wallId, viewer.Value, ct) is not null);
         return new WallHoldInventoryRead(WallHoldInventoryStatus.Shown, wall.Name, editor, holds, document.Panels);
     }
 
