@@ -929,6 +929,42 @@
         ],
         "type": "object"
       },
+      "DeviceGymAscentRequest": {
+        "description": "Body of `POST /api/v1/gyms/{gymId}/ascents`.",
+        "properties": {
+          "clientRequestId": {
+            "description": "Optional replay key, unique per user: the same key again answers the climb already saved. Never the empty id.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "grade": {
+            "description": "The grade, Font or V (e.g. `6B`, `V5`); stored as Font.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "loggedAt": {
+            "description": "When it was climbed; now when left out.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "description": "Attempt, Send or Flash.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "DeviceGymRequest": {
         "description": "The body of `POST /api/v1/gyms` and `PUT /api/v1/gyms/{gymId}`.",
         "properties": {
@@ -989,6 +1025,20 @@
         "properties": {
           "role": {
             "description": "Admin or Moderator.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DeviceGymSessionRequest": {
+        "description": "Body of `POST /api/v1/gyms/{gymId}/sessions`; may be left out.",
+        "properties": {
+          "clientRequestId": {
+            "description": "Optional replay key, unique per user: the same key again answers the session already started. Never the empty id.",
+            "format": "uuid",
             "type": [
               "null",
               "string"
@@ -7700,6 +7750,160 @@
         ]
       }
     },
+    "/api/v1/gyms/{gymId}/ascents": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One page of the caller's climbs in the gym, newest first: `?page=0&amp;limit=20` (at most 50 a page, 20 pages).",
+        "tags": [
+          "DeviceGymAscents"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymAscentRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymAscentRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymAscentRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Logs a climb by its grade; the same `clientRequestId` again answers the climb it made.",
+        "tags": [
+          "DeviceGymAscents"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/ascents/{ascentId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ascentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Deletes one of the caller's climbs in the gym.",
+        "tags": [
+          "DeviceGymAscents"
+        ]
+      }
+    },
     "/api/v1/gyms/{gymId}/members": {
       "get": {
         "parameters": [
@@ -7834,6 +8038,109 @@
         "summary": "Makes a person an admin or a moderator of the gym, or changes their role; admins only.",
         "tags": [
           "DeviceGyms"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sessions": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymSessionRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymSessionRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymSessionRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Starts a session in the gym, ending any session that was still open.",
+        "tags": [
+          "DeviceGymAscents"
+        ]
+      }
+    },
+    "/api/v1/gyms/{gymId}/sessions/{sessionId}/finish": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gymId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Ends this session of the caller in the gym; a repeat answers the same again.",
+        "tags": [
+          "DeviceGymAscents"
         ]
       }
     },
@@ -21331,6 +21638,9 @@
     },
     {
       "name": "DeviceGenerationReads"
+    },
+    {
+      "name": "DeviceGymAscents"
     },
     {
       "name": "DeviceGyms"

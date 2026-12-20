@@ -647,13 +647,31 @@ A gym is a public place that contains walls: its spray walls are ordinary walls 
 | --- | --- | --- | --- |
 | `GET /api/v1/gyms?page=&limit=` | any signed-in account | none | `{ gyms: [gym], nextPage }`, by name; `limit` 1 to 50 (default 20), `page` 0 to 19; `nextPage` is null on the last page. Hidden gyms are never listed. |
 | `GET /api/v1/gyms/search?name=&town=` | any signed-in account | none | `[gym]`, at most 50: the duplicate check before adding one. `name` (two characters or more) is looked for in the name, `town` (optional) in the address; case is ignored. |
-| `GET /api/v1/gyms/{g}` | any signed-in account | none | `gym`: `{ id, name, kind: "Gym"\|"Crag", address, latitude, longitude, externalGymId, isHidden, isOwner, myRole: "Admin"\|"Moderator"\|null }`. A hidden gym is read by its maintainers and app admins only. |
+| `GET /api/v1/gyms/{g}` | any signed-in account | none | `gym`: `{ id, name, kind: "Gym"\|"Crag", address, latitude, longitude, externalGymId, isHidden, isOwner, myRole: "Admin"\|"Moderator"\|null, syncedFromTopLogger }`. A hidden gym is read by its maintainers and app admins only. |
 | `POST /api/v1/gyms` | any signed-in account | `{ name, address, latitude?, longitude?, kind?, externalGymId? }` | 201 `gym`. `name` at most 256 characters, `address` at most 512; coordinates only together; `kind` is `Gym` (a crag is refused for now); the word filter applies. At most 3 new gyms a day per account. 403 `terms_not_accepted` before the agreement to the community rules. |
 | `PUT /api/v1/gyms/{g}` | the gym's admins | as `POST`, the whole gym | `gym` |
 | `GET /api/v1/gyms/{g}/members` | the gym's admins and moderators | none | `[{ userId, name, role, isOwner }]` |
 | `PUT /api/v1/gyms/{g}/members/{userId}` | the gym's admins | `{ role: "Admin"\|"Moderator" }` | 204. The owner's role cannot be changed (400). |
 | `DELETE /api/v1/gyms/{g}/members/{userId}` | the gym's admins, or the person themselves | none | 204. The owner cannot be removed (400). |
 | `GET /api/v1/gyms/{g}/walls` | any signed-in account | none | `[{ id, name, photoSha256 }]`: every wall for the gym's maintainers; for anybody else the walls they are a member of and, while the server has public walls switched on, the others that are not being updated. |
+
+### Logging by grade
+
+In a gym a climb is logged by its grade alone: no boulder, no wall. These climbs are the caller's own. Nobody else reads them; they reach other people only through what is shared today (the rating and progression a wall mate may see).
+
+| Route | Who | Body | Answer |
+|---|---|---|---|
+| `GET /api/v1/gyms/{g}/ascents?page=&limit=` | the caller, their own | none | `{ ascents: [ascent], nextPage }`, newest first; paging as for the gyms. `ascent`: `{ id, gymId, grade, type: "Attempt"\|"Send"\|"Flash", loggedAt, clientRequestId, activityId }`. Also answered while the gym is hidden. |
+| `POST /api/v1/gyms/{g}/ascents` | any signed-in account | `{ grade, type, loggedAt?, clientRequestId? }` | `ascent`. `grade` is a Font or V grade, stored and answered as Font (show it in the profile's scale, as a boulder's). The same `clientRequestId` from the same user answers the climb already saved; the empty id, or one used in another gym, is a 400. |
+| `DELETE /api/v1/gyms/{g}/ascents/{id}` | the caller, their own | none | 204; 404 for a climb that is not theirs or not in this gym. |
+| `POST /api/v1/gyms/{g}/sessions` | any signed-in account | `{ clientRequestId? }` or none | the session, as `POST /api/v1/me/sessions` answers, with `gymId` and `gymName` set and `wallId` and `wallName` null. Ends any session still open. |
+| `POST /api/v1/gyms/{g}/sessions/{id}/finish` | the caller, their own | none | as `POST /api/v1/me/sessions/{id}/finish`; 404 for a session that is not in this gym. |
+
+- **One live session**, on a wall or in a gym, never both: `wallId` is null for a gym session on every session answer (`/api/v1/me/sessions/active` too), so read it as optional. A gym session ends, is finished and closes by itself as a wall session does; what counts as climbing is a climb logged in that gym. It takes no project.
+- **Stats.** A send or a flash counts in the rating, each one on its own (two sends of 6B are two climbs). Every climb is part of an activity, counted in `boulderCount` and listed in the activity's and the day's boulders as one row per grade. Apple Health times attach to that activity as to any other. There is no gym leaderboard.
+- **Counting twice.** `syncedFromTopLogger` on a gym is true when it is linked to a TopLogger gym the caller has imported climbs from. Nothing removes the double: tell people that what they log here by grade is counted beside their TopLogger import.
+- **A hidden gym** takes no climbs and no session (404), its maintainers included; what was logged before stays in the list and in the stats. A deleted gym leaves the climbs with their people, without a gym.
+- Deleting the account deletes the climbs; merging two accounts moves them.
 
 - **Roles reach the walls.** A gym admin is an admin of each of the gym's walls and a gym moderator a moderator, with no member row on the wall: the wall routes above answer them as they answer the wall's own admins and moderators. A role on a wall gives nothing in the gym.
 - **A gym's wall is public** while the server has public walls switched on, whatever its own setting says, and cannot be made private while it belongs to the gym: `GET /api/v1/walls/{w}/public` answers `available: false` for it and `PUT` with `{ isPublic: false }` is a 400. A home wall (no gym) is as before.
