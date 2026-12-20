@@ -22,13 +22,13 @@ public partial class BoulderDetail
         guestContent = null;
         var key = (WallId, BoulderId);
         var page = await PublicReader.ReadAsync(key.WallId, key.BoulderId);
-        var content = page?.Wall.Boulders.Any(b => b.Id == key.BoulderId) == true ? await PublicReader.BoulderAsync(key.WallId, key.BoulderId) : null;
+        var content = page?.Wall.Boulders.Any(b => b.Id == key.BoulderId) == true ? await PublicReader.BoulderAsync(key.WallId, key.BoulderId) : PublicGuestBoulder.None;
         if (key != (WallId, BoulderId) || !IsPublicGuest)
         {
             return;
         }
 
-        if (page is null)
+        if (page is null || content is null)
         {
             EndPublicView();
             return;

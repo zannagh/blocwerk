@@ -42,13 +42,21 @@ public sealed record PublicGuestBoulder(
 
         var sharing = PublicGuestPeople.Sharing(db, wallId, viewerId);
         var comments = await db.BoulderComments.AsNoTracking().Where(c => c.BoulderId == boulderId)
-            .Join(sharing, c => c.UserId, u => u.Id, (c, u) => new { c.Id, c.Text, c.CreatedAt, u.DisplayName, u.CustomDisplayName })
+            .Join(
+                sharing,
+                c => c.UserId,
+                u => u.Id,
+                (c, u) => new { c.Id, c.Text, c.CreatedAt, u.DisplayName, u.CustomDisplayName })
             .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
             .Take(Most)
             .ToListAsync(ct);
         var videos = await db.BetaVideos.AsNoTracking()
             .Where(v => v.BoulderId == boulderId && v.EncodingStatus == BetaVideoEncodingStatus.Ready)
-            .Join(sharing, v => v.UploadedByUserId, u => u.Id, (v, u) => new { v.Id, v.CreatedAt, HasThumbnail = v.Thumbnail != null, u.DisplayName, u.CustomDisplayName })
+            .Join(
+                sharing,
+                v => v.UploadedByUserId,
+                u => u.Id,
+                (v, u) => new { v.Id, v.CreatedAt, HasThumbnail = v.Thumbnail != null, u.DisplayName, u.CustomDisplayName })
             .OrderByDescending(v => v.CreatedAt).ThenBy(v => v.Id)
             .Take(Most)
             .ToListAsync(ct);

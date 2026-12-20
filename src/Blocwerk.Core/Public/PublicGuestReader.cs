@@ -119,12 +119,17 @@ public sealed class PublicGuestReader(
         return kept.Page with { Model = Schematic(kept.Page.Wall, kept.Json, boulderId, kept.Page.Links), Stamp = kept.Stamp };
     }
 
-    /// <summary>What members who share left on one boulder, for the guest of the last decision. Nothing when the wall is not public.</summary>
-    public async Task<PublicGuestBoulder> BoulderAsync(Guid wallId, Guid boulderId, CancellationToken ct = default)
+    /// <summary>What sharing members left on a boulder. Empty when the wall is not public; null when the budget is used up (one read per boulder).</summary>
+    public async Task<PublicGuestBoulder?> BoulderAsync(Guid wallId, Guid boulderId, CancellationToken ct = default)
     {
         if (!await StillPublicAsync(wallId))
         {
             return PublicGuestBoulder.None;
+        }
+
+        if (!Take())
+        {
+            return null;
         }
 
         await using var people = root.CreateDbContext();

@@ -3,11 +3,15 @@
 
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Public;
 using Blocwerk.Web.Components.Pages.Walls;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Public;
 
@@ -43,6 +47,7 @@ public sealed partial class GuestBoulderDemoTests
 
         // Attempt, Send and Flash: greyed-out look-alikes that carry no action, and the way in under them.
         Assert.Equal(3, AttemptButton().Matches(plain).Count);
+        Assert.Equal(3, Count(plain, $"disabled title=\"{(signedIn ? GuestAttemptBar.MemberHint : GuestAttemptBar.Hint)}\""));
         Assert.DoesNotContain("data-bw-action", html, StringComparison.Ordinal);
         Assert.Contains(
             signedIn
@@ -118,6 +123,7 @@ public sealed partial class GuestBoulderDemoTests
         await EverybodyWasHereAsync(w, w.BoulderId);
         var viewer = await w.VisitorBlockingAsync(w.Hidden);
         var wallId = h.WallId;
+        var boulderId = w.BoulderId;
         await using (var db = h.CreateContext())
         {
             var sharer = db.Users.Where(u => u.Id == w.Sharing.Id);
@@ -146,7 +152,7 @@ public sealed partial class GuestBoulderDemoTests
                     await boulder.ExecuteUpdateAsync(s => s.SetProperty(b => b.IsDraft, true));
                     break;
                 case "boulder of another wall":
-                    wallId = Guid.NewGuid();
+                    boulderId = await ElsewhereAsync(w);
                     break;
                 case "clip not ready":
                     await db.BetaVideos.ExecuteUpdateAsync(s => s.SetProperty(v => v.EncodingStatus, BetaVideoEncodingStatus.Pending));
@@ -159,7 +165,7 @@ public sealed partial class GuestBoulderDemoTests
             await db.SaveChangesAsync();
         }
 
-        var content = await PublicGuestBoulder.LoadAsync(h.RootContextFactory.CreateDbContext(), wallId, w.BoulderId, viewer.Id);
+        var content = await PublicGuestBoulder.LoadAsync(h.RootContextFactory.CreateDbContext(), wallId, boulderId, viewer.Id);
 
         Assert.Equal((comments, videos, activity), (content.Comments.Count, content.Videos.Count, content.Activity.Count));
 
@@ -170,6 +176,60 @@ public sealed partial class GuestBoulderDemoTests
         Assert.DoesNotContain(w.Hidden.Id.ToString(), state, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(w.Sharing.Id.ToString(), state, StringComparison.OrdinalIgnoreCase);
         Assert.All(content.Comments, c => Assert.True(c is { Id: null, At: null, Skeleton: null, Author: { Hidden: false, AvatarHandle: null } }));
+    }
+
+    [Fact]
+    public async Task OpeningABoulder_CostsOneRead_IsRefusedWhenTheAddressHasNoneLeft_AndReadsNothingOnceTheWallIsPrivate()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var h = w.Harness;
+        await EverybodyWasHereAsync(w, w.BoulderId);
+        var budget = Substitute.For<IGuestReadBudget>();
+        budget.TryTake().Returns(true);
+        var reader = new PublicGuestReader(
+            new PublicOnlyDbContextFactory(h.RootContextFactory, PublicWallsSwitch.On), h.RootContextFactory, VisitorContentWorld.Nobody(), Substitute.For<IKioskContext>(), budget);
+
+        var shown = await reader.BoulderAsync(h.WallId, w.BoulderId);
+        budget.TryTake().Returns(false);
+        var refused = await reader.BoulderAsync(h.WallId, w.BoulderId);
+        var limited = reader.Limited;
+        var onceThenNone = Substitute.For<IGuestReadBudget>();
+        onceThenNone.TryTake().Returns(true, false);
+        var page = (await GuestPageRenderTests.RenderAsync<BoulderDetail>(w, VisitorContentWorld.Nobody(), GuestPageRenderTests.Route(w, w.BoulderId), budget: onceThenNone)).Html;
+        budget.TryTake().Returns(true);
+        await w.SetPublicAsync(false);
+        budget.ClearReceivedCalls();
+        var afterwards = await reader.BoulderAsync(h.WallId, w.BoulderId);
+
+        Assert.Single(shown!.Comments);
+        budget.DidNotReceive().TryTake();
+        Assert.Null(refused);
+        Assert.True(limited);
+        Assert.Contains("Too many page loads from this address", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("shared-comment", page, StringComparison.Ordinal);
+
+        // The grant is asked again on every boulder: a wall that went private has nothing, and costs nothing.
+        Assert.Same(PublicGuestBoulder.None, afterwards);
+    }
+
+    // The sharer is a member of a second wall too, with a comment, a ready clip and an entry on a boulder there.
+    private static async Task<Guid> ElsewhereAsync(VisitorContentWorld w)
+    {
+        await using var db = w.Harness.CreateContext();
+        var other = new Wall { Name = "Elsewhere", OwnerId = w.Sharing.Id };
+        var boulder = new Boulder { WallId = other.Id, Name = "There", CreatedByUserId = w.Sharing.Id };
+        db.AddRange(
+            other,
+            new WallMember { WallId = other.Id, UserId = w.Sharing.Id, Role = WallRole.Admin },
+            boulder,
+            new BoulderComment { BoulderId = boulder.Id, UserId = w.Sharing.Id, Text = "elsewhere" },
+            new BetaVideo
+            {
+                BoulderId = boulder.Id, UploadedByUserId = w.Sharing.Id, ContentType = "video/mp4", Data = [1], EncodingStatus = BetaVideoEncodingStatus.Ready,
+            },
+            new ActivityLogEntry { WallId = other.Id, UserId = w.Sharing.Id, Type = ActivityType.CommentAdded, BoulderId = boulder.Id });
+        await db.SaveChangesAsync();
+        return boulder.Id;
     }
 
     // Both members commented, posted a clip, climbed and rated; the log has an entry for each of it.
@@ -201,7 +261,7 @@ public sealed partial class GuestBoulderDemoTests
     [GeneratedRegex(" b-[a-z0-9]+(=\"\")?")]
     private static partial Regex ScopeAttribute();
 
-    [GeneratedRegex("<button type=\"button\" class=\"attempt-btn (try|send|flash)\" disabled title=\"Sign in and request access to log your climbs\">")]
+    [GeneratedRegex("<button type=\"button\" class=\"attempt-btn (try|send|flash)\" disabled title=\"[^\"]+\">")]
     private static partial Regex AttemptButton();
 
     [GeneratedRegex("<(button|input|select|textarea)\\b[^>]*>")]
