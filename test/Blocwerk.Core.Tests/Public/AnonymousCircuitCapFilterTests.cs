@@ -144,7 +144,7 @@ public sealed class AnonymousCircuitCapFilterTests
         var page = $"{Base}walls/{w.Harness.WallId}";
         var reads = new PublicOnlyDbContextFactory(w.Harness.RootContextFactory, PublicWallsSwitch.On);
         var http = Http();
-        http.RequestServices = new ServiceCollection().AddSingleton(reads).BuildServiceProvider();
+        http.RequestServices = new ServiceCollection().AddSingleton(reads).AddSingleton(new Blocwerk.Web.Endpoints.PublicWallSet(TimeSpan.Zero)).BuildServiceProvider();
         await filter.InvokeMethodAsync(Invocation("wall", page, http: http), Started);
         Assert.Equal(1, caps.Open);
         await Assert.ThrowsAsync<HubException>(async () => await filter.InvokeMethodAsync(

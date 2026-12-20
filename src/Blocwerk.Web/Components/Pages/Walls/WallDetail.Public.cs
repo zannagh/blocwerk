@@ -10,10 +10,13 @@ public partial class WallDetail
 {
     private string? GuestPhoto => GuestPage is null ? null : AssetUrls.WallPhoto(WallId, GuestPage.PhotoSha);
 
-    private async Task LoadPublicWallAsync()
+    private Task ReloadPublicWallAsync() => LoadPublicWallAsync(keepFilters: true);
+
+    private async Task LoadPublicWallAsync(bool keepFilters = false)
     {
         _isAnonymous = true;
         _isAdmin = _isMember = _isModerator = _isGuest = _canCreateAnonymously = _isEditing = false;
+        SyncEditLease();
         _currentUserId = Guid.Empty;
         _members = null;
         _activityItems = null;
@@ -23,7 +26,11 @@ public partial class WallDetail
         _editingPanel = null;
         _editingPanelHolds = [];
         _kioskDialogOpen = false;
-        ApplyListFilter(DefaultListFilter);
+        if (!keepFilters)
+        {
+            ApplyListFilter(DefaultListFilter);
+        }
+
         var wallId = WallId;
         var page = await PublicReader.ReadAsync(wallId);
         if (wallId != WallId || !IsPublicGuest)

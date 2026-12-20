@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
+using Blocwerk.Core.Capture.Corrections;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -84,11 +85,7 @@ public sealed class PublicGuestReaderTests
 
         var reader = Reader(w);
         var wallPage = Assert.IsType<PublicGuestPage>(await reader.ReadAsync(wallId));
-        var page = Assert.IsType<PublicGuestPage>(await reader.ReadAsync(wallId, w.BoulderId, withContent: true));
-        Assert.NotEqual(wallPage.Visit, page.Visit);
-        Assert.Equal(clip, Assert.Single(page.Videos).Id);
-        Assert.Contains(page.Comments, c => c.Text == "shared-comment");
-        Assert.Contains(page.Comments, c => c.Text is null && c.Skeleton is not null);
+        var page = Assert.IsType<PublicGuestPage>(await reader.ReadAsync(wallId, w.BoulderId));
         Assert.Equal(w.Sharing.DisplayName, page.Credits[variant]);
         Assert.Equal(variant, Assert.Single(page.Variants(w.BoulderId)).Id);
         Assert.Equal(hold.Id, Assert.Single(page.OnPanel(panel.Id)).Id);
@@ -103,15 +100,10 @@ public sealed class PublicGuestReaderTests
         Assert.Equal(product.Id, Assert.Single(inventory.Holds!.Holds).Product);
         var serialized = JsonSerializer.Serialize(new { wallPage, page, inventory }, new JsonSerializerOptions { ReferenceHandler = ReferenceHandler.IgnoreCycles });
         foreach (var secret in new[] { "secret-invite", "secret-share", "secret-comment", w.Hidden.DisplayName, w.Hidden.Id.ToString(),
-            w.Sharing.Id.ToString(), hiddenClip.ToString(), draft.ToString(), archived.ToString(), w.Harness.Owner.Id.ToString() })
+            w.Sharing.Id.ToString(), hiddenClip.ToString(), clip.ToString(), "shared-comment", draft.ToString(), archived.ToString(), w.Harness.Owner.Id.ToString() })
         {
             Assert.DoesNotContain(secret, serialized, StringComparison.OrdinalIgnoreCase);
         }
-
-        w.Harness.ActingUser = await w.VisitorBlockingAsync(w.Sharing);
-        var blocked = await Reader(w, w.Harness.CurrentUser).ReadAsync(wallId, w.BoulderId, withContent: true);
-        Assert.Empty(blocked!.Videos);
-        Assert.Null(Assert.Single(blocked.Comments).Text);
     }
 
     [Theory]
@@ -127,7 +119,8 @@ public sealed class PublicGuestReaderTests
         await db.Walls.ExecuteUpdateAsync(s => s.SetProperty(x => x.UnderMaintenance, maintenance).SetProperty(x => x.IsPublic, maintenance));
         Assert.False(await reader.StillPublicAsync(id));
         Assert.False(await reader.IsGuestAsync(id, null));
-        Assert.Null(await reader.ReadAsync(id, w.BoulderId, withContent: true));
+        Assert.Null(await reader.ReadAsync(id, w.BoulderId));
+        Assert.Null(await reader.StampAsync(id));
         Assert.Null(await reader.InventoryAsync(id));
     }
 
@@ -138,6 +131,18 @@ public sealed class PublicGuestReaderTests
     {
         using var w = await VisitorContentWorld.CreateAsync();
         var h = w.Harness;
+        await w.CommentAsync(w.Sharing, "kept");
+        var video = await w.VideoAsync(w.Sharing);
+        Guid hold, comment;
+        await using (var seed = h.CreateContext())
+        {
+            var panel = new WallPanel { WallId = h.WallId, Photo = [1], Generation = 0 };
+            var placed = new Hold { WallId = h.WallId, WallPanelId = panel.Id, X = 0.3, Y = 0.4 };
+            seed.AddRange(panel, placed);
+            await seed.SaveChangesAsync();
+            (hold, comment) = (placed.Id, await seed.BoulderComments.Select(c => c.Id).SingleAsync());
+        }
+
         h.ActingUser = await w.VisitorBlockingAsync(w.Hidden);
         if (!signedIn)
         {
@@ -146,9 +151,13 @@ public sealed class PublicGuestReaderTests
 
         var reader = Reader(w, h.CurrentUser);
         Assert.True(await reader.IsGuestAsync(h.WallId, null));
-        Assert.NotNull(await reader.ReadAsync(h.WallId, w.BoulderId, withContent: true));
+        Assert.Equal(signedIn, reader.SignedIn);
+        Assert.NotNull(await reader.ReadAsync(h.WallId, w.BoulderId));
         var projects = new BoulderProjectService(h.DbContextFactory, h.CurrentUser, Substitute.For<IKioskContext>(), h.FeedbackService, NullLogger<BoulderProjectService>.Instance);
         var comments = new CommentService(h.DbContextFactory, h.CurrentUser, h.ActivityLog, NullLogger<CommentService>.Instance);
+        var panels = new WallPanelService(h.DbContextFactory, h.CurrentUser, h.HoldDetection, Substitute.For<IHoldOverlapMatcher>(), NullLogger<WallPanelService>.Instance);
+        var styles = new WallStyleService(h.DbContextFactory, h.CurrentUser, Substitute.For<IKioskContext>(), NullLogger<WallStyleService>.Instance);
+        var corrections = new WallGeometryCorrectionService(h.DbContextFactory, h.CurrentUser, new CorrectionFollowUpQueue(), NullLogger<WallGeometryCorrectionService>.Instance);
         var id = w.BoulderId;
         Func<Task>[] writes =
         [
@@ -160,20 +169,78 @@ public sealed class PublicGuestReaderTests
             () => comments.AddCommentAsync(id, "test"), () => h.BoulderService.ArchiveBoulderAsync(id),
             () => h.WallService.AddHoldAsync(h.WallId, 0.5, 0.5, 0.1, null), () => h.BoulderService.DeleteBoulderAsync(id),
             () => h.WallService.DeleteWallAsync(h.WallId),
+            () => h.WallService.UpdateHoldAsync(hold, new HoldEdit { X = 0.1, Y = 0.1, Radius = 0.1 }), () => h.WallService.DeleteHoldAsync(hold),
+            () => panels.CreateHoldLinkAsync(h.WallId, hold, Guid.NewGuid()), () => h.BoulderService.PublishBoulderAsync(id),
+            () => comments.DeleteCommentAsync(comment), () => h.BetaVideoService.DeleteVideoAsync(video),
+            () => h.BoulderService.SetVariantsAsync(id, []), () => h.BoulderService.SetBoulderStyleAsync(id, BoulderStyle.Tension, true),
+            () => h.BoulderService.SetBoulderHoldTypesAsync(id, BoulderHoldType.Jug), () => h.WallHoldTypes.AddAsync(h.WallId, "Mine"),
+            () => styles.AddAsync(h.WallId, "Mine"), () => corrections.DropSurfaceAsync(h.WallId, "f1"),
         ];
-        foreach (var write in writes)
+        for (var i = 0; i < writes.Length; i++)
         {
-            var error = await Record.ExceptionAsync(write);
-            Assert.True(error is UnauthorizedAccessException or InvalidOperationException, $"{write.Method.Name}: {error}");
+            // Nobody signed in is refused as such; a signed-in stranger as no member, or as if the thing did not exist.
+            var error = await Record.ExceptionAsync(writes[i]);
+            var refused = error is UnauthorizedAccessException || (signedIn && error is InvalidOperationException
+                && (error.Message.StartsWith("Only ", StringComparison.Ordinal) || error.Message.Contains("not found", StringComparison.Ordinal)));
+            Assert.True(refused, $"write {i}: {error}");
         }
 
         await using var db = h.CreateContext();
         Assert.Empty(db.Attempts);
-        Assert.Empty(db.BoulderComments);
+        Assert.Equal("kept", (await db.BoulderComments.SingleAsync()).Text);
+        Assert.Equal(0.3, (await db.Holds.SingleAsync(x => x.Id == hold)).X);
+        Assert.Empty(db.HoldLinks);
         Assert.False((await db.Boulders.SingleAsync()).IsArchived);
     }
 
-    private static PublicGuestReader Reader(VisitorContentWorld w, ICurrentUserService? user = null, IKioskContext? kiosk = null, bool enabled = true) =>
+    [Fact]
+    public async Task AWallIsBuiltOncePerCircuit_CountedPerAddress_AndAgainWhenItsStampChanges()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var id = w.Harness.WallId;
+        await using (var db = w.Harness.CreateContext())
+        {
+            await db.Boulders.ExecuteUpdateAsync(s => s.SetProperty(b => b.CreatedByUserId, w.Sharing.Id));
+        }
+
+        var allow = true;
+        var budget = Substitute.For<IGuestReadBudget>();
+        budget.TryTake().Returns(_ => allow);
+        var reader = Reader(w, budget: budget);
+        var first = await reader.ReadAsync(id);
+        var step = await reader.ReadAsync(id, w.BoulderId);
+        var stamp = await reader.StampAsync(id);
+        Assert.Same(first!.Wall, step!.Wall);
+        Assert.Equal(w.Sharing.DisplayName, step.Credits[w.BoulderId]);
+        budget.Received(1).TryTake();
+
+        // The setter stops sharing: the watch sees another stamp, and the next read builds the wall again.
+        await w.SetSharingAsync(w.Sharing.Id, false);
+        Assert.NotEqual(stamp, await reader.StampAsync(id));
+        var after = await reader.ReadAsync(id, w.BoulderId);
+        Assert.DoesNotContain(w.Sharing.DisplayName, after!.Credits.Values);
+        budget.Received(2).TryTake();
+
+        allow = false;
+        await w.BoulderAsync(_ => { });
+        Assert.Null(await reader.ReadAsync(id));
+        Assert.True(reader.Limited);
+        Assert.Null(await reader.InventoryAsync(id));
+    }
+
+    [Fact]
+    public async Task AFailedCheckIsRunOnceMore_BeforeItCountsAsRevoked()
+    {
+        var calls = 0;
+        Func<Task<string?>> failsOnce = () => ++calls == 1 ? throw new InvalidCastException("gone") : Task.FromResult<string?>("stamp");
+
+        Assert.Equal("stamp", await PublicGuestReader.RetryOnceAsync(failsOnce, TimeSpan.Zero));
+        Assert.Equal(2, calls);
+        Assert.Null(await PublicGuestReader.RetryOnceAsync(() => throw new InvalidCastException("gone"), TimeSpan.Zero));
+    }
+
+    private static PublicGuestReader Reader(
+        VisitorContentWorld w, ICurrentUserService? user = null, IKioskContext? kiosk = null, bool enabled = true, IGuestReadBudget? budget = null) =>
         new(new PublicOnlyDbContextFactory(w.Harness.RootContextFactory, enabled ? PublicWallsSwitch.On : PublicWallsSwitch.Off),
-            w.Harness.RootContextFactory, w.Visits, user ?? VisitorContentWorld.Nobody(), kiosk ?? Substitute.For<IKioskContext>());
+            w.Harness.RootContextFactory, user ?? VisitorContentWorld.Nobody(), kiosk ?? Substitute.For<IKioskContext>(), budget);
 }

@@ -7,7 +7,7 @@
 
 @if (PublicAccessLost)
 {
-    <p role="status">This wall isn't public any more</p>
+    <p role="status">@PublicEndText</p>
     return;
 }
 @if (IsPublicGuest)

@@ -8,12 +8,14 @@ public partial class BoulderDetail
     private async Task LoadPublicBoulderAsync()
     {
         _isAnonymous = true;
+        _showGradeForm = false;
+        SyncBoulderEditLease();
         _summary = new(0, false, false);
         _activityFeed = null;
         _commentList = null;
         _betaVideos = null;
         var key = (WallId, BoulderId);
-        var page = await PublicReader.ReadAsync(key.WallId, key.BoulderId, withContent: true);
+        var page = await PublicReader.ReadAsync(key.WallId, key.BoulderId);
         if (key != (WallId, BoulderId) || !IsPublicGuest)
         {
             return;

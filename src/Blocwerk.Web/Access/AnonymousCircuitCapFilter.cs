@@ -80,8 +80,10 @@ public sealed class AnonymousCircuitCapFilter(AnonymousCircuitCaps caps, PublicW
             return false;
         }
 
-        await using var db = http.RequestServices.GetRequiredService<PublicOnlyDbContextFactory>().CreateDbContext();
-        return (await PublicWalls.GrantAsync(db, wallId, http.RequestAborted)).IsGranted;
+        // The shared set (one query every few seconds for everybody), so a refused start costs no query. Not known yet: held.
+        var services = http.RequestServices;
+        return await services.GetRequiredService<Endpoints.PublicWallSet>()
+            .ContainsAsync(services.GetRequiredService<PublicOnlyDbContextFactory>(), wallId) is not false;
     }
 
     private static HubException Refused() => new("Too many open pages from this address. Close some and reload.");

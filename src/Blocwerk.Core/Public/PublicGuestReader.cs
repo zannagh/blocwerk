@@ -21,8 +21,41 @@ namespace Blocwerk.Core.Public;
 
 /// <summary>Decides the interactive public audience and projects only the fields its components can use.</summary>
 public sealed class PublicGuestReader(
-    PublicOnlyDbContextFactory reads, RootDbContextFactory root, IVisitKeys visits, ICurrentUserService current, IKioskContext kiosk)
+    PublicOnlyDbContextFactory reads, RootDbContextFactory root, ICurrentUserService current, IKioskContext kiosk, IGuestReadBudget? budget = null)
 {
+    private static readonly TimeSpan Keep = TimeSpan.FromMinutes(1);
+
+    // One projection per circuit: stepping between boulders reuses it while the wall's stamp stands.
+    private (string Stamp, long At, PublicGuestPage Page, string? Json)? held;
+
+    /// <summary>Gets a value indicating whether the last guest decision found somebody signed in.</summary>
+    public bool SignedIn { get; private set; }
+
+    /// <summary>Gets a value indicating whether the last read was refused because the address's budget is used up.</summary>
+    public bool Limited { get; private set; }
+
+    /// <summary>Runs <paramref name="check"/> again once before an error counts as an answer.</summary>
+    public static async Task<string?> RetryOnceAsync(Func<Task<string?>> check, TimeSpan? wait = null)
+    {
+        try
+        {
+            return await check();
+        }
+        catch (Exception)
+        {
+            await Task.Delay(wait ?? TimeSpan.FromSeconds(1));
+        }
+
+        try
+        {
+            return await check();
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     public async Task<bool> IsGuestAsync(Guid wallId, string? shareToken)
     {
         if (reads.Closed || !string.IsNullOrEmpty(shareToken))
@@ -36,7 +69,9 @@ public sealed class PublicGuestReader(
             return false;
         }
 
-        if (await ViewerAsync() is not { } viewer)
+        var viewer = await ViewerAsync();
+        SignedIn = viewer is not null;
+        if (viewer is null)
         {
             return true;
         }
@@ -52,14 +87,37 @@ public sealed class PublicGuestReader(
         return (await PublicWalls.GrantAsync(db, wallId)).Kind == WallReadGrantKind.Public;
     }
 
-    public async Task<PublicGuestPage?> ReadAsync(Guid wallId, Guid? boulderId = null, bool withContent = false, CancellationToken ct = default)
+    /// <summary>What a watching page compares: it changes when a boulder comes or goes or a byline changes. Null when the wall is not public.</summary>
+    public async Task<string?> StampAsync(Guid wallId, CancellationToken ct = default) =>
+        await StillPublicAsync(wallId) ? Stamp(await CreditsAsync(wallId, ct)) : null;
+
+    public async Task<PublicGuestPage?> ReadAsync(Guid wallId, Guid? boulderId = null, CancellationToken ct = default)
     {
         await using var db = reads.CreateDbContext();
         if (!(await PublicWalls.GrantAsync(db, wallId, ct)).IsGranted)
         {
+            held = null;
             return null;
         }
 
+        var credits = await CreditsAsync(wallId, ct);
+        var stamp = Stamp(credits);
+        if (held is not { } kept || kept.Page.Wall.Id != wallId || kept.Stamp != stamp || Environment.TickCount64 - kept.At > Keep.TotalMilliseconds)
+        {
+            held = null;
+            if (!Take() || await BuildAsync(db, wallId, credits, ct) is not { } built)
+            {
+                return null;
+            }
+
+            held = kept = (stamp, Environment.TickCount64, built.Page, built.Json);
+        }
+
+        return kept.Page with { Model = Schematic(kept.Page.Wall, kept.Json, boulderId, kept.Page.Links) };
+    }
+
+    private async Task<(PublicGuestPage Page, string? Json)?> BuildAsync(BlocwerkDbContext db, Guid wallId, PublicSetterCredits credits, CancellationToken ct)
+    {
         var rowData = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => new
         {
             w.Id, w.Name, w.Description, w.Angle, w.CurrentGeneration, w.BorderPoints,
@@ -123,31 +181,17 @@ public sealed class PublicGuestReader(
         var types = await WallHoldTypeQueries.CatalogAsync(db, wallId, ct);
         var json = await db.WallGeometryModels.AsNoTracking().Where(m => m.WallId == wallId && m.IsActive)
             .Select(m => m.Json).FirstOrDefaultAsync(ct);
-        var model = Schematic(wall, json, boulderId, links);
         await using var people = root.CreateDbContext();
-        var credits = await PublicSetterCredits.LoadAsync(people, wallId, ct);
         var products = await ProductsAsync(people, wall.Holds, ct);
-        var visit = visits.Issue(wallId);
-        IReadOnlyList<PublicComment> comments = [];
-        IReadOnlyList<PublicVideo> videos = [];
-        if (withContent && boulderId is { } id && ids.Contains(id))
-        {
-            var key = visits.Open(visit, wallId) ?? throw new InvalidOperationException("Invalid visit.");
-            var identities = VisitorIdentities.Assign(key, await PublicPeople.OfWallAsync(people, wallId, ct));
-            var viewer = await ViewerAsync();
-            comments = await PublicVisitContent.CommentsAsync(people, id, identities, viewer, ct);
-            videos = await PublicVisitContent.VideosAsync(people, id, identities, viewer, ct);
-        }
-
-        return (await PublicWalls.GrantAsync(db, wallId, ct)).IsGranted
-            ? new PublicGuestPage(wall, ContentHash.ToHex(rowData.PhotoSha256), panels, links, styles, types, products, ids.ToDictionary(id => id, credits.Of), visit, comments, videos, model)
-            : null;
+        var page = new PublicGuestPage(
+            wall, ContentHash.ToHex(rowData.PhotoSha256), panels, links, styles, types, products, ids.ToDictionary(id => id, credits.Of), Schematic(wall, json, null, links));
+        return (await PublicWalls.GrantAsync(db, wallId, ct)).IsGranted ? (page, json) : null;
     }
 
     public async Task<WallHoldInventoryRead?> InventoryAsync(Guid wallId, CancellationToken ct = default)
     {
         await using var db = reads.CreateDbContext();
-        if (!(await PublicWalls.GrantAsync(db, wallId, ct)).IsGranted
+        if (!Take() || !(await PublicWalls.GrantAsync(db, wallId, ct)).IsGranted
             || await PublicDocumentBuilder.WallAsync(db, wallId, ct) is not { } wall
             || await PublicDocumentBuilder.HoldsAsync(db, wallId, ct) is not { } document)
         {
@@ -176,6 +220,17 @@ public sealed class PublicGuestReader(
         }
 
         return await HoldsDocumentProducts.ForAsync(catalogue, holds.Select(h => h.HoldProductId), ct) ?? [];
+    }
+
+    private static string Stamp(PublicSetterCredits credits) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        System.Text.Encoding.UTF8.GetBytes(string.Join('\n', credits.Bylines.OrderBy(b => b.Key).Select(b => $"{b.Key:N}{b.Value}")))));
+
+    private bool Take() => !(Limited = budget?.TryTake() == false);
+
+    private async Task<PublicSetterCredits> CreditsAsync(Guid wallId, CancellationToken ct)
+    {
+        await using var people = root.CreateDbContext();
+        return await PublicSetterCredits.LoadAsync(people, wallId, ct);
     }
 
     private async Task<Guid?> ViewerAsync()

@@ -202,6 +202,9 @@ public static class Program
         builder.Services.AddHostedService(sp => sp.GetRequiredService<Endpoints.GuestWalls>());
         builder.Services.AddSingleton(new Access.AnonymousCircuitCaps());
         builder.Services.AddSingleton(new Access.PublicPageBucket());
+        builder.Services.AddScoped<Access.CircuitGuestReadBudget>();
+        builder.Services.AddScoped<Blocwerk.Core.Public.IGuestReadBudget>(sp => sp.GetRequiredService<Access.CircuitGuestReadBudget>());
+        builder.Services.AddScoped<CircuitHandler>(sp => sp.GetRequiredService<Access.CircuitGuestReadBudget>());
 
         // Per-circuit cache of the user's live session, so the tab bar and the activity page share
         // one source of truth and the "Session" indicator lights up the moment a session starts.

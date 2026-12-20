@@ -23,12 +23,12 @@
 
 @if (PublicAccessLost)
 {
-    <p role="status">This wall isn't public any more</p>
+    <p role="status">@PublicEndText</p>
     return;
 }
 @if (IsPublicGuest)
 {
-    <PublicGuestWatch @key="WallId" WallId="WallId" BoulderId="BoulderId" Revoked="EndPublicView" />
+    <PublicGuestWatch @key="WallId" WallId="WallId" BoulderId="BoulderId" Revoked="EndPublicView" Changed="LoadPublicBoulderAsync" />
 }
 
 <PageTitle>@(_boulder?.Name ?? "Boulder") - Blocwerk</PageTitle>
@@ -426,7 +426,7 @@ else
             else
             {
                 <div class="bw-anon-notice">
-                    <a href="/account/login">Log in</a> to log attempts and comment.
+                    <a href="@GuestAccessHref(WallId)">@GuestAccessLabel</a> to log attempts and comment.
                 </div>
             }
         }

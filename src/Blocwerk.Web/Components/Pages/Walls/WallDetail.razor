@@ -25,12 +25,12 @@
 
 @if (PublicAccessLost)
 {
-    <p role="status">This wall isn't public any more</p>
+    <p role="status">@PublicEndText</p>
     return;
 }
 @if (IsPublicGuest)
 {
-    <PublicGuestWatch @key="WallId" WallId="WallId" Revoked="EndPublicView" />
+    <PublicGuestWatch @key="WallId" WallId="WallId" Revoked="EndPublicView" Changed="ReloadPublicWallAsync" />
 }
 
 <PageTitle>@(_wall?.Name ?? "Wall") - Blocwerk</PageTitle>
@@ -352,7 +352,7 @@ else
 
                 @* Deleting the wall is a card of its own at the very bottom, collapsed, far from every update control. Only the
                    owner can delete a wall (WallService.DeleteWallAsync), so only the owner sees it; other admins leave instead. *@
-                @if (_isAdmin && _wall.OwnerId == _currentUserId && !_showBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+                @if (_isAdmin && _currentUserId != Guid.Empty && _wall.OwnerId == _currentUserId && !_showBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
                 {
                     <LazySettingsCard Title="Delete this wall" Class="settings-panel settings-card danger-card">
                             <section class="danger-zone" aria-labelledby="danger-zone-title">
@@ -533,7 +533,7 @@ else
                     {
                         <div class="bw-anon-notice">
                             <span>Viewing as guest.</span>
-                            <a href="/account/login">Log in</a> to create boulders and log attempts.
+                            <a href="@GuestAccessHref(WallId)">@GuestAccessLabel</a> to create boulders and log attempts.
                         </div>
                     }
 
@@ -1420,7 +1420,7 @@ else
 
         if (_fCreated)
         {
-            src = src.Where(i => AnyMember(i, m => m.Boulder.CreatedByUserId == _currentUserId));
+            src = src.Where(i => _currentUserId != Guid.Empty && AnyMember(i, m => m.Boulder.CreatedByUserId == _currentUserId));
         }
 
         var minScore = ScoreOf(_gradeMin);

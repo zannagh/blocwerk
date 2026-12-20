@@ -19,9 +19,6 @@ public sealed record PublicGuestPage(
     BoulderHoldTypeCatalog HoldTypes,
     IReadOnlyList<HoldsDocumentProduct> Products,
     IReadOnlyDictionary<Guid, string> Credits,
-    string Visit,
-    IReadOnlyList<PublicComment> Comments,
-    IReadOnlyList<PublicVideo> Videos,
     Wall3DViewResult Model)
 {
     public IReadOnlyList<WallMeasuredAngle> Angles => Wall.Segments
