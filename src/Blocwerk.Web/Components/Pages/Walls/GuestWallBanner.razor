@@ -1,0 +1,25 @@
+@* The first thing on a public wall's settings page for somebody who is not a member: what is missing and the way in.
+   A plain link either way, no handler. Where a signed-in person stands with their request is the request page's to
+   say: this page does not ask. *@
+<div class="guest-wall-banner" role="note">
+    <span>@Text</span>
+    @if (SignedIn)
+    {
+        <a class="btn-primary" href="/walls/@WallId/request-access">Request access</a>
+    }
+    else
+    {
+        <a class="btn-primary" href="/account/login?returnUrl=@(Uri.EscapeDataString($"/walls/{WallId}"))">Sign in</a>
+    }
+</div>
+
+@code {
+    /// <summary>The banner's line.</summary>
+    public const string Text = "Sign in and request access to get full functionality";
+
+    /// <summary>The public wall.</summary>
+    [Parameter, EditorRequired] public Guid WallId { get; set; }
+
+    /// <summary>Whether the guest is signed in (and so only lacks membership).</summary>
+    [Parameter] public bool SignedIn { get; set; }
+}

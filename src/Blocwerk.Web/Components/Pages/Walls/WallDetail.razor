@@ -52,9 +52,11 @@ else
        own — full-bleed slide, sticky list head, fold marker. See the .boulders-page block in
        pages.css. *@
     <CascadingValue Value="GuestPage">
-    <WallCarousel @ref="_carousel" InitialPage="@InitialCarouselPage" Locked="_isEditing"
-                  PageClasses="|||boulders-page|" PageViews="@CarouselPageViews">
+    <WallCarousel @ref="_carousel" InitialPage="@InitialCarouselPage" Locked="_isEditing" Limit="@GuestPageLimit"
+                  PageClasses="|||boulders-page|" PageViews="@(IsPublicGuest ? GuestPageViews : CarouselPageViews)">
         <Page1>
+            @* A guest of a public wall: the way in, then the activity card with what members who share allow. *@
+            @if (IsPublicGuest) { <GuestWallBanner WallId="WallId" SignedIn="PublicReader.SignedIn" /><GuestWallActivity /> }
             @if (!IsPublicGuest)
             {
             @* Activity is visible to all wall members; settings/shape/API keys stay admin-only. A kiosk tablet reads
@@ -366,14 +368,13 @@ else
                     </LazySettingsCard>
                 }
             }
+            @* An admin's settings as greyed-out look-alikes; none of the real panels above is mounted for a guest. *@
+            @if (IsPublicGuest) { <GuestWallSettings /> }
         </Page1>
 
         <Page2>
             @* Members (visible to all wall members) + leaderboard *@
-            @if (IsPublicGuest)
-            {
-                @* Public wall placeholders belong here. *@
-            }
+            @if (IsPublicGuest) { <GuestWallPeople /> }
             else if (_isMember)
             {
                 <div class="settings-panel">
@@ -766,6 +767,7 @@ else
                         {
                             <WallVisitLinkButton WallId="WallId" />
                         }
+                        @if (IsPublicGuest) { <GuestWallActions /> }
                         <Wall3DLink WallId="WallId" ShareToken="@ShareToken">
                             3D View
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -783,6 +785,7 @@ else
                             Show holds the last update did not find (@KeptHoldCount)
                         </label>
                     }
+                    @if (IsPublicGuest) { <GuestWallActions Hint="true" /> }
 
                     @* A panel update left findings nobody checked: members read a neutral note down here; admins and
                        moderators get theirs above the photo (see the top of this page). Not behind a share link. *@
@@ -863,6 +866,7 @@ else
                             {
                                 <a href="/walls/@WallId/boulders/create" class="btn-add-boulder">+ New</a>
                             }
+                            @if (IsPublicGuest) { <GuestBoulderTools /> }
                         </div>
                     </div>
                     <BoulderBrowser Browse="Browsing" Rows="browseRows" HrefFor="BrowseHref" MineCounts="MineCounts" Styles="_styleCatalog" HoldTypes="_holdTypeCatalog" />
@@ -894,6 +898,7 @@ else
                     {
                         <a href="/walls/@WallId/boulders/create" class="btn-add-boulder">+ New</a>
                     }
+                    @if (IsPublicGuest) { <GuestBoulderTools /> }
                 </div>
 
                 var (browseLabel, browseIcon) = BrowseIcons.Describe(Browsing, _styleCatalog, _holdTypeCatalog);
@@ -987,6 +992,7 @@ else
                                         <label class="filter-check"><input type="checkbox" @bind="_fNeedsReview" /> Needs review</label>
                                     </div>
                                 }
+                                @if (IsPublicGuest) { <GuestBoulderTools Filters="true" /> }
                             </div>
                         </div>
                         }

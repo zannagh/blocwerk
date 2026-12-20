@@ -38,6 +38,9 @@
     [Parameter] public bool Locked { get; set; }
     [Parameter] public string? PageClasses { get; set; }
 
+    /// <summary>Builds only the first pages when set: a viewer who is not shown the last ones gets no slide or dot for them.</summary>
+    [Parameter] public int? Limit { get; set; }
+
     /// <summary>
     /// Pipe-separated <c>?view=</c> value per page, empty for the page a bare URL opens on. When set, the URL follows
     /// the page the carousel is on, so a history entry returns to it. Null leaves the URL alone.
@@ -72,7 +75,7 @@
         var i = 0;
         foreach (var p in list)
         {
-            if (p != null)
+            if (p != null && (Limit is null || i < Limit))
             {
                 yield return (p, i);
                 i++;
