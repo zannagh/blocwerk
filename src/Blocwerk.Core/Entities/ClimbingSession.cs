@@ -5,8 +5,8 @@ using Blocwerk.Core.Services.Sessions;
 namespace Blocwerk.Core.Entities;
 
 /// <summary>
-/// A live climbing session: the user has told the app they are on a wall right now. It is
-/// deliberately lightweight — a start time and the wall — and auto-closes once it goes quiet,
+/// A live climbing session: the user has told the app they are on a wall, or in a gym, right now. It is
+/// deliberately lightweight — a start time and the place — and auto-closes once it goes quiet,
 /// so a forgotten session never runs forever.
 /// </summary>
 public class ClimbingSession
@@ -19,10 +19,17 @@ public class ClimbingSession
     [ForeignKey(nameof(UserId))]
     public User User { get; set; } = null!;
 
-    public Guid WallId { get; set; }
+    /// <summary>The wall of a wall session. A session has exactly one of this and <see cref="GymId"/>.</summary>
+    public Guid? WallId { get; set; }
 
     [ForeignKey(nameof(WallId))]
-    public Wall Wall { get; set; } = null!;
+    public Wall? Wall { get; set; }
+
+    /// <summary>The gym of a gym session, where climbs are logged by grade (<see cref="GymAscent"/>).</summary>
+    public Guid? GymId { get; set; }
+
+    [ForeignKey(nameof(GymId))]
+    public Gym? Gym { get; set; }
 
     public DateTimeOffset StartedAt { get; set; } = DateTimeOffset.UtcNow;
 
@@ -50,6 +57,10 @@ public class ClimbingSession
     /// <summary>Filled on read: <see cref="ProjectBoulderId"/> as the owner may see it, null when archived.</summary>
     [NotMapped]
     public SessionProject? Project { get; set; }
+
+    /// <summary>Filled on read: the name of the gym of a gym session. <see cref="Gym"/> itself is never loaded onto a session.</summary>
+    [NotMapped]
+    public string? GymName { get; set; }
 
     /// <summary>Filled on read: when inactivity would close the session, null once ended.</summary>
     [NotMapped]

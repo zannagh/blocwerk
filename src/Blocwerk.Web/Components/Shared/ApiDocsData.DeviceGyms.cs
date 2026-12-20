@@ -12,7 +12,15 @@ internal static partial class ApiDocsData
 
     private const string GymJson =
         "{\n  \"id\": \"<guid>\", \"name\": \"Blockhaus\", \"kind\": \"Gym\", \"address\": \"Musterstr. 1, Freiburg\",\n"
-        + "  \"latitude\": null, \"longitude\": null, \"externalGymId\": null, \"isHidden\": false, \"isOwner\": true, \"myRole\": \"Admin\"\n}";
+        + "  \"latitude\": null, \"longitude\": null, \"externalGymId\": null, \"isHidden\": false, \"isOwner\": true, \"myRole\": \"Admin\",\n  \"syncedFromTopLogger\": false\n}";
+
+    private const string GymAscentJson =
+        "{\n  \"id\": \"<guid>\", \"gymId\": \"<guid>\", \"grade\": \"6B\", \"type\": \"Send\",\n"
+        + "  \"loggedAt\": \"2026-12-20T18:05:00+00:00\", \"clientRequestId\": null, \"activityId\": \"<guid>\"\n}";
+
+    private const string GymSessionJson =
+        "{\n  \"id\": \"<guid>\", \"wallId\": null, \"gymId\": \"<guid>\", \"gymName\": \"Blockhaus\",\n"
+        + "  \"startedAt\": \"2026-12-20T18:00:00+00:00\", \"endedAt\": null, \"closesAt\": \"2026-12-20T22:00:00+00:00\"\n}";
 
     private static ApiParamDoc GymParam => new("gymId", "path", "A gym.");
 
@@ -58,5 +66,43 @@ internal static partial class ApiDocsData
             "[\n  { \"id\": \"<guid>\", \"name\": \"Spray wall\", \"photoSha256\": \"<hex>\" }\n]",
             GymNotes + " Every wall for the gym's maintainers; for anybody else the walls they are a member of and, while the server has "
             + "public walls switched on, the others that are not being updated. A gym's wall is public whatever its own setting says."),
+        new("GET", "/api/v1/gyms/{gymId}/ascents", "Your own climbs logged by grade in the gym, newest first, in pages.",
+            [GymParam, new("page", "query", "Zero-based page, 0 to 19."), new("limit", "query", "Climbs a page, 1 to 50 (default 20).")],
+            null,
+            "{\n  \"ascents\": [ " + "{ … }" + " ],\n  \"nextPage\": null\n}",
+            GymNotes + " Yours only: nobody else reads them. Also answered while the gym is hidden."),
+        new("POST", "/api/v1/gyms/{gymId}/ascents", "Log a climb by its grade.", [GymParam],
+            "{\n  \"grade\": \"6B\",\n  \"type\": \"Send\",\n  \"clientRequestId\": \"<guid>\"\n}",
+            GymAscentJson,
+            GymNotes + " grade is a Font or V grade (6B, V5) and is stored and answered as Font; type is Attempt, Send or Flash; loggedAt is optional "
+            + "(now) and at most five minutes ahead of the server. The same clientRequestId again answers the climb already saved; the empty id, or one used in another gym, is a 400. "
+            + "Sends and flashes count in your rating and every climb in your activities. When the gym's syncedFromTopLogger is true, "
+            + "what you log here may count twice."),
+        new("DELETE", "/api/v1/gyms/{gymId}/ascents/{ascentId}", "Delete one of your climbs in the gym.",
+            [GymParam, new("ascentId", "path", "The climb.")], null, null,
+            GymNotes + " 204. 404 for a climb that is not yours or not in this gym."),
+        new("POST", "/api/v1/gyms/{gymId}/sessions", "Start a session in the gym, ending any session that was still open.", [GymParam],
+            "{\n  \"clientRequestId\": \"<guid>\"\n}",
+            GymSessionJson,
+            GymNotes + " The body may be left out. It is your one live session, with gymId and gymName in place of wallId and "
+            + "wallName. The /api/v1/me/sessions routes always name a wall and never answer it: read it at "
+            + "GET /api/v1/gyms/sessions/active. It closes by itself like a wall session, by what is logged in the gym."),
+        new("GET", "/api/v1/gyms/sessions/active", "Your live session, when it is in a gym.", [], null, GymSessionJson,
+            GymNotes + " 404 when no session is open or the open one is on a wall."),
+        new("POST", "/api/v1/gyms/{gymId}/sessions/{sessionId}/keep", "\"Still climbing\": inactivity of this gym session counts from now.",
+            [GymParam, new("sessionId", "path", "The session.")], null, GymSessionJson,
+            GymNotes + " 409 once the session has ended."),
+        new("GET", "/api/v1/me/gym-ascents", "All your climbs logged by grade, whichever gym, newest first, in pages.",
+            [new("page", "query", "Zero-based page, 0 to 19."), new("limit", "query", "Climbs a page, 1 to 50 (default 20).")],
+            null,
+            "{\n  \"ascents\": [ " + "{ … }" + " ],\n  \"nextPage\": null\n}",
+            GymNotes + " Also the climbs of a gym that was deleted since: their gymId is null."),
+        new("DELETE", "/api/v1/me/gym-ascents/{ascentId}", "Delete one of your climbs, whichever gym.",
+            [new("ascentId", "path", "The climb.")], null, null,
+            GymNotes + " 204. 404 for a climb that is not yours."),
+        new("POST", "/api/v1/gyms/{gymId}/sessions/{sessionId}/finish", "End this session of yours in the gym.",
+            [GymParam, new("sessionId", "path", "The session.")], null,
+            "{\n  \"session\": { … },\n  \"autoClosed\": false,\n  \"activity\": { … }\n}",
+            GymNotes + " Answers as POST /api/v1/me/sessions/{id}/finish does for a wall session; a repeat answers the same again."),
     ];
 }

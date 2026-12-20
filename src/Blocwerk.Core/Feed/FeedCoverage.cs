@@ -44,7 +44,7 @@ public static class FeedCoverage
         [typeof(WallTemperatureReading)] = "sensor telemetry every few minutes; the wall card polls it, and no viewer's state depends on a sample",
         [typeof(Activity)] = "a user's own training activity (ascents grouped by time gap), derived from their attempts; no "
             + "wall view shows it, and the attempt's tick.mine already tells the user's devices",
-        [typeof(ClimbingSession)] = "a user's own check-in at a wall, read only by themselves (/api/me/sessions, their session "
+        [typeof(ClimbingSession)] = "a user's own check-in at a wall or in a gym, read only by themselves (/api/me/sessions, their session "
             + "state); no other viewer of the wall sees it",
     };
 

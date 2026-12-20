@@ -15,7 +15,7 @@ public partial class SessionService
     // Once for the row that changed under us, and once more for good measure.
     private const int CloseAttempts = 3;
 
-    public async Task<ClimbingSession?> FinishSessionAsync(Guid sessionId)
+    public async Task<ClimbingSession?> FinishSessionAsync(Guid sessionId, Guid? gymId = null)
     {
         using var op = BlocwerkMetrics.TimeOperation("Session.Finish");
         try
@@ -23,7 +23,7 @@ public partial class SessionService
             var user = await _currentUserService.GetCurrentUserAsync();
             return await RetryOnConcurrentCloseAsync(user.Id, async db =>
             {
-                var session = await db.ClimbingSessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == user.Id);
+                var session = await db.ClimbingSessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == user.Id && s.GymId == gymId);
                 if (session is { EndedAt: null })
                 {
                     await SessionClosing.CloseAsync(db, session, _clock.GetUtcNow());
@@ -33,7 +33,7 @@ public partial class SessionService
 
                 if (session is not null)
                 {
-                    session.Wall = (await db.Walls.Where(w => w.Id == session.WallId).WithoutPhotos().FirstOrDefaultAsync())!;
+                    await SessionDetails.PlaceAsync(db, session);
                     await SessionDetails.FillAsync(db, session, _clock.GetUtcNow());
                 }
 

@@ -18,7 +18,7 @@ public partial class SessionService
     public const string ProjectNotOnWallMessage = "This boulder is not on the wall of your session.";
 
     public Task<SessionEdit> SetProjectAsync(Guid sessionId, Guid? boulderId) =>
-        EditLiveAsync("Session.SetProject", sessionId, async (db, session) =>
+        EditLiveAsync("Session.SetProject", sessionId, null, async (db, session) =>
         {
             if (boulderId is { } id && await SessionDetails.ReadableAsync(db, session.WallId, id) is null)
             {
@@ -29,8 +29,8 @@ public partial class SessionService
             return null;
         });
 
-    public Task<SessionEdit> KeepSessionAsync(Guid sessionId) =>
-        EditLiveAsync("Session.Keep", sessionId, (_, session) =>
+    public Task<SessionEdit> KeepSessionAsync(Guid sessionId, Guid? gymId = null) =>
+        EditLiveAsync("Session.Keep", sessionId, gymId, (_, session) =>
         {
             session.KeptAt = _clock.GetUtcNow();
             return Task.FromResult<string?>(null);
@@ -38,7 +38,7 @@ public partial class SessionService
 
     // The change answers why it is refused, or null once it is made on the tracked row.
     private async Task<SessionEdit> EditLiveAsync(
-        string operation, Guid sessionId, Func<BlocwerkDbContext, ClimbingSession, Task<string?>> change)
+        string operation, Guid sessionId, Guid? gymId, Func<BlocwerkDbContext, ClimbingSession, Task<string?>> change)
     {
         using var op = BlocwerkMetrics.TimeOperation(operation);
         try
@@ -46,7 +46,7 @@ public partial class SessionService
             var user = await _currentUserService.GetCurrentUserAsync();
             return await RetryOnConcurrentCloseAsync(user.Id, async db =>
             {
-                var session = await db.ClimbingSessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == user.Id);
+                var session = await db.ClimbingSessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == user.Id && s.GymId == gymId);
                 if (session is null)
                 {
                     return SessionEdit.NotFound;
@@ -65,7 +65,7 @@ public partial class SessionService
                 }
 
                 await db.SaveChangesAsync();
-                await db.AttachVisibleWallsWithoutPhotosAsync();
+                await SessionDetails.PlaceAsync(db, session);
                 await SessionDetails.FillAsync(db, session, now);
                 return new SessionEdit(session);
             });

@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Components;
@@ -30,6 +31,9 @@ public partial class SessionPage
 
     [Inject]
     private IAttemptService Attempts { get; set; } = null!;
+
+    [Inject]
+    private IGymAscentService GymAscents { get; set; } = null!;
 
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
@@ -82,7 +86,9 @@ public partial class SessionPage
 
         try
         {
-            logged = SessionLoggedBoulder.From(await Attempts.GetMyAttemptsAsync(live.WallId), live.StartedAt);
+            logged = live.WallId is { } wallId
+                ? SessionLoggedBoulder.From(await Attempts.GetMyAttemptsAsync(wallId), live.StartedAt)
+                : SessionLoggedBoulder.FromGym((await GymAscents.ListMineAsync(live.GymId, 0, GymService.MaxPageSize)).Ascents, live.StartedAt);
         }
         catch (Exception)
         {

@@ -73,7 +73,8 @@ public partial class AccountDeletionService : IAccountDeletionService
             TrainingSessionsRemoved =
                 await db.HangboardSessions.CountAsync(s => s.UserId == userId, ct)
                 + await db.PullupSessions.CountAsync(s => s.UserId == userId, ct)
-                + await db.ClimbingSessions.CountAsync(s => s.UserId == userId, ct),
+                + await db.ClimbingSessions.CountAsync(s => s.UserId == userId, ct)
+                + await db.GymAscents.CountAsync(a => a.UserId == userId, ct),
             BetaVideosRemoved = await db.BetaVideos.CountAsync(v => v.UploadedByUserId == userId, ct),
             TrainingPhotosRemoved = await db.TrainingProjects.CountAsync(p => p.OwnerUserId == userId, ct),
         };

@@ -16,5 +16,10 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="IsHidden">True while an app admin has it hidden; only its maintainers and app admins read it then.</param>
 /// <param name="IsOwner">True when the reader maintains it.</param>
 /// <param name="MyRole">The reader's role in it, or null.</param>
+/// <param name="SyncedFromTopLogger">
+/// True when the gym is linked to a TopLogger gym the reader has imported climbs from: what they also log here by grade
+/// counts twice, and nothing removes the double.
+/// </param>
 public sealed record GymView(
-    Guid Id, string Name, GymKind Kind, string Address, double? Latitude, double? Longitude, Guid? ExternalGymId, bool IsHidden, bool IsOwner, GymRole? MyRole);
+    Guid Id, string Name, GymKind Kind, string Address, double? Latitude, double? Longitude, Guid? ExternalGymId, bool IsHidden, bool IsOwner, GymRole? MyRole,
+    bool SyncedFromTopLogger = false);

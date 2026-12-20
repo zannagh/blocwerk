@@ -77,8 +77,8 @@ public sealed class AdminDashboardService : IAdminDashboardService
             .ToDictionaryAsync(x => x.WallId, x => x.Last, cancellationToken);
 
         var activeSessions = await db.ClimbingSessions
-            .Where(s => s.EndedAt == null)
-            .GroupBy(s => s.WallId)
+            .Where(s => s.EndedAt == null && s.WallId != null)
+            .GroupBy(s => s.WallId!.Value)
             .Select(g => new { WallId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.WallId, x => x.Count, cancellationToken);
 

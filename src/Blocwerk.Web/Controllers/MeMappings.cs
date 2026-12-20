@@ -17,7 +17,9 @@ internal static class MeMappings
             session.Project is { } project
                 ? new SessionProjectResponse(project.BoulderId, project.WallId, project.Name, project.Grade)
                 : null,
-            session.ClosesAt);
+            session.ClosesAt,
+            session.GymId,
+            session.GymName);
     }
 
     public static AttemptResponse ToResponse(this Attempt attempt)

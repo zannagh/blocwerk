@@ -75,19 +75,28 @@ internal static class SessionClosing
         session.AutoClosed = true;
     }
 
-    // The last item logged on the session's wall in an unbroken chain from its start, or from the climber's last "still
+    // The last item logged on the session's wall, or in its gym (by grade, or on one of its walls), in an unbroken chain from its start, or from the climber's last "still
     // climbing" (no pause longer than the activity gap), else that moment itself. What was logged on a later visit is not part of this session.
     private static async Task<DateTimeOffset> LastSignAsync(BlocwerkDbContext db, ClimbingSession session, DateTimeOffset now, CancellationToken ct)
     {
         var from = session.KeptAt ?? session.StartedAt;
 
         // Past the filters, by explicit owner and wall: an admin removing the climber closes their session too.
+        // A gym session: also what was logged on a boulder of one of the gym's walls.
+        var gymId = session.GymId;
         var logged = await db.Attempts
             .IgnoreQueryFilters()
-            .Where(a => a.UserId == session.UserId && a.Boulder.WallId == session.WallId
-                && a.Timestamp >= from && a.Timestamp <= now)
+            .Where(a => a.UserId == session.UserId && a.Timestamp >= from && a.Timestamp <= now
+                && (gymId == null ? a.Boulder.WallId == session.WallId : a.Boulder.Wall.GymId == gymId))
             .Select(a => a.Timestamp)
             .ToListAsync(ct);
+        if (gymId is not null)
+        {
+            logged.AddRange(await db.GymAscents
+                .Where(a => a.UserId == session.UserId && a.GymId == gymId && a.LoggedAt >= from && a.LoggedAt <= now)
+                .Select(a => a.LoggedAt)
+                .ToListAsync(ct));
+        }
 
         var last = from;
         foreach (var timestamp in logged.Order())

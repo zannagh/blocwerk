@@ -2,6 +2,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
@@ -202,7 +203,13 @@ public partial class ProgressionService : IProgressionService
             // Current rating = the rolling score as of now, independent of the view window.
             var ratingAttempts = attempts.Where(a => a.Timestamp >= now.AddDays(-RatingWindowDays)).ToList();
             var ratingAscents = ascents.Where(a => a.LoggedAt >= now.AddDays(-RatingWindowDays)).ToList();
-            var boulderScore = CalculateBoulderScore(ratingAttempts, ratingAscents);
+
+            // Climbs logged by grade in a gym are the third source, with the same trailing window.
+            var gymAscents = await db.GymAscents
+                .Where(a => a.UserId == userId && a.LoggedAt >= cutoff.AddDays(-RatingWindowDays))
+                .ToListAsync();
+            var ratingGym = GymAscentStats.SendScores(gymAscents.Where(a => a.LoggedAt >= now.AddDays(-RatingWindowDays)));
+            var boulderScore = CalculateBoulderScore(ratingAttempts, ratingAscents, ratingGym);
             var boulderGrade = GradeScoring.ScoreToGrade(boulderScore);
 
             var hangboard = await db.HangboardSessions
@@ -219,7 +226,7 @@ public partial class ProgressionService : IProgressionService
 
             // Boulder is a rolling rating per bucket (smooth, continuous); training and volume are
             // per-period sums. Reuses the rows already loaded above.
-            var buckets = BuildBuckets(groupBy, cutoff, attempts, ascents, hangboard, pullups, activities, length);
+            var buckets = BuildBuckets(groupBy, cutoff, attempts, ascents, gymAscents, hangboard, pullups, activities, length);
 
             return new UserProgression(boulderScore, boulderGrade, trainingScore, windowDays, groupBy, buckets);
         }
@@ -266,8 +273,15 @@ public partial class ProgressionService : IProgressionService
                 .Where(p => p.UserId == user.Id).Select(p => (DateTimeOffset?)p.Timestamp).MinAsync();
             var minExternal = await db.ExternalAscents
                 .Where(a => a.UserId == user.Id).Select(a => (DateTimeOffset?)a.LoggedAt).MinAsync();
+            var minGym = await db.GymAscents
+                .Where(a => a.UserId == user.Id).Select(a => (DateTimeOffset?)a.LoggedAt).MinAsync();
 
             var earliestYears = new List<int>();
+            if (minGym.HasValue)
+            {
+                earliestYears.Add(minGym.Value.UtcDateTime.Year);
+            }
+
             if (minAttempt.HasValue)
             {
                 earliestYears.Add(minAttempt.Value.UtcDateTime.Year);
@@ -353,7 +367,13 @@ public partial class ProgressionService : IProgressionService
                 .Select(t => new DateTimeOffset(ExternalLocalDate(t).ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero))
                 .ToList();
 
-            var allTimestamps = attempts.Concat(hangboard).Concat(pullups).Concat(externalStamps).ToList();
+            // Climbs logged by grade carry their real time, like attempts.
+            var gym = await db.GymAscents
+                .Where(a => a.UserId == user.Id && a.LoggedAt >= since && a.LoggedAt < until)
+                .Select(a => a.LoggedAt)
+                .ToListAsync();
+
+            var allTimestamps = attempts.Concat(hangboard).Concat(pullups).Concat(externalStamps).Concat(gym).ToList();
 
             var result = new List<DayActivity>();
             for (var date = startDate; date <= endDate; date = date.AddDays(1))
@@ -455,8 +475,14 @@ public partial class ProgressionService : IProgressionService
                         ExternalClimbLabel(best.ClimbName, best.MappedGrade), best.MappedGrade, g.Max(a => a.Type), g.Count());
                 }));
 
+            var gymAscents = await db.GymAscents
+                .Where(a => a.UserId == user.Id && a.LoggedAt >= dayStart && a.LoggedAt < dayEnd)
+                .ToListAsync();
+            boulders.AddRange(GymAscentStats.Rows(gymAscents));
+
             TimeSpan? sessionDuration = null;
             var allTimestamps = attempts.Select(a => a.Timestamp)
+                .Concat(gymAscents.Select(a => a.LoggedAt))
                 .Concat(hangboard.Select(h => h.Timestamp))
                 .Concat(pullups.Select(p => p.Timestamp))
                 .ToList();
@@ -615,6 +641,8 @@ public partial class ProgressionService : IProgressionService
             boulders.AddRange(ascents.Select(a =>
                 new BoulderAttemptSummary(ExternalClimbLabel(a.ClimbName, a.MappedGrade), a.MappedGrade, a.Type, 1)));
 
+            boulders.AddRange(GymAscentStats.Rows(await db.GymAscents.Where(a => a.ActivityId == activityId).ToListAsync()));
+
             var hangboard = await db.HangboardSessions.Where(h => h.ActivityId == activityId).ToListAsync();
             var pullups = await db.PullupSessions.Where(p => p.ActivityId == activityId).ToListAsync();
 
@@ -771,18 +799,19 @@ public partial class ProgressionService : IProgressionService
 
     /// <summary>Native-only rating (wall leaderboard). External ascents are gym-scoped, not wall-scoped.</summary>
     private static double CalculateBoulderScore(List<Attempt> attempts) =>
-        CalculateBoulderScore(attempts, []);
+        CalculateBoulderScore(attempts, [], []);
 
     /// <summary>
-    /// Rolling boulder rating: the top-10 highest send scores across both native attempts and imported
-    /// ascents, averaged. Both go through the same <see cref="GradeScoring"/> path; imported ascents
+    /// Rolling boulder rating: the top-10 highest send scores across native attempts, imported ascents and
+    /// climbs logged by grade in a gym (<see cref="GymAscentStats.SendScores"/>), averaged. Both go through the same <see cref="GradeScoring"/> path; imported ascents
     /// scored via their resolved <see cref="ExternalAscent.MappedGrade"/>. Distinct climbs only, so a
     /// climb logged twice never double-counts.
     /// </summary>
-    private static double CalculateBoulderScore(List<Attempt> attempts, List<ExternalAscent> ascents)
+    private static double CalculateBoulderScore(List<Attempt> attempts, List<ExternalAscent> ascents, IEnumerable<int> gymScores)
     {
         var scores = NativeSendScores(attempts)
             .Concat(ExternalSendScores(ascents))
+            .Concat(gymScores)
             .OrderByDescending(s => s)
             .Take(10)
             .ToList();
@@ -898,6 +927,7 @@ public partial class ProgressionService : IProgressionService
         DateTimeOffset cutoff,
         List<Attempt> attempts,
         List<ExternalAscent> ascents,
+        List<GymAscent> gymAscents,
         List<HangboardSession> hangboard,
         List<PullupSession> pullups,
         List<Activity> activities,
@@ -921,7 +951,8 @@ public partial class ProgressionService : IProgressionService
             var bucketPull = pullups.Where(p => p.Timestamp >= from && p.Timestamp < to).ToList();
             var bucketVolume = activities.Where(a => a.StartedAt >= from && a.StartedAt < to).Sum(length);
 
-            var bScore = CalculateBoulderScore(ratingAttempts, ratingAscents);
+            var ratingGym = GymAscentStats.SendScores(gymAscents.Where(a => a.LoggedAt >= to.AddDays(-RatingWindowDays) && a.LoggedAt < to));
+            var bScore = CalculateBoulderScore(ratingAttempts, ratingAscents, ratingGym);
             var tScore = CalculateTrainingScore(bucketHang, bucketPull);
 
             buckets.Add(new ProgressionBucket(

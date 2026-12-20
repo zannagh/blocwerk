@@ -164,6 +164,8 @@ public partial class AccountMergeService : IAccountMergeService
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, targetUserId));
         await db.ClimbingSessions.Where(x => x.UserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, targetUserId));
+        await db.GymAscents.Where(x => x.UserId == sourceUserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, targetUserId));
         await db.ApiKeys.Where(x => x.UserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UserId, targetUserId));
 

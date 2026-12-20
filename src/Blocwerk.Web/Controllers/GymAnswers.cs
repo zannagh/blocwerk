@@ -33,9 +33,10 @@ internal static class GymAnswers
         {
             return DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex is KioskRestrictedException ? ex.Message : MaintainersOnly);
         }
-        catch (UserFacingException ex)
+        catch (Exception ex) when (ex is UserFacingException or ArgumentOutOfRangeException { ParamName: "clientRequestId" })
         {
-            return DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, ex.Message);
+            // A bad request, and a replay key that is empty or was used for something else: never retried.
+            return DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, ex is ArgumentOutOfRangeException key ? key.Message.Split(" (Parameter")[0] : ex.Message);
         }
         catch (InvalidOperationException ex) when (ex.Message is GymService.NotFoundMessage or GymService.MemberNotFoundMessage)
         {
