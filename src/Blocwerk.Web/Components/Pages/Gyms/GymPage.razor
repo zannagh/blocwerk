@@ -1,0 +1,79 @@
+@page "/gyms/{GymId:guid}"
+@rendermode InteractiveServer
+@attribute [Authorize]
+
+<PageTitle>@(gym?.Name ?? "Gym") - Blocwerk</PageTitle>
+
+<div class="gym-page">
+    @if (loading)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (gym is null)
+    {
+        @* A gym that does not exist and one hidden from this reader answer alike. *@
+        <h1 class="page-title">Gym</h1>
+        <p class="empty-msg">Gym not found.</p>
+        <a href="@WallBrowse.GymsHref" class="btn-secondary">All gyms</a>
+    }
+    else
+    {
+        <header class="gym-head">
+            <h1 class="page-title">@gym.Name</h1>
+            <p class="gym-address">@gym.Address</p>
+            @if (gym.IsHidden)
+            {
+                <p class="gym-note" role="status">This gym is hidden: only its maintainers see it, and nothing can be logged in it.</p>
+            }
+            @if (gym.MyRole is { } role)
+            {
+                <span class="gym-role">You are its @(gym.IsOwner ? "maintainer" : role.ToString().ToLowerInvariant())</span>
+            }
+        </header>
+
+        <WallCarousel InitialPage="0">
+            <Page1>
+                <div class="section">
+                    <h2>Log by grade</h2>
+                    @if (gym.SyncedFromTopLogger)
+                    {
+                        <p class="gym-note" role="note">You also import this gym from TopLogger. What you log here may count twice.</p>
+                    }
+                    @if (!gym.IsHidden)
+                    {
+                        <GymGradeButtons GymId="gym.Id" PreferFont="preferFont" />
+                    }
+                </div>
+            </Page1>
+            <Page2>
+                <div class="section">
+                    <h2>Walls</h2>
+                    @if (walls.Count == 0)
+                    {
+                        <p class="session-hint">This gym has no walls here yet.</p>
+                    }
+                    <div class="wall-cards">
+                        @foreach (var wall in walls)
+                        {
+                            <a href="/walls/@wall.Id" class="wall-card">
+                                <div class="wall-card-photo">
+                                    @if (wall.PhotoSha256 is not null)
+                                    {
+                                        <img src="@ResponsiveImage.AtWidth(AssetUrls.WallPhoto(wall.Id, wall.PhotoSha256), 640)" loading="lazy" decoding="async" alt="@wall.Name" />
+                                    }
+                                    else
+                                    {
+                                        <div class="no-photo">No Photo</div>
+                                    }
+                                </div>
+                                <div class="wall-card-info"><h3>@wall.Name</h3></div>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </Page2>
+        </WallCarousel>
+
+        <a href="@WallBrowse.GymsHref" class="session-all-walls">All gyms</a>
+    }
+</div>

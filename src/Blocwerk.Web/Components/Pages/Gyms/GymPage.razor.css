@@ -1,0 +1,5 @@
+.gym-page { padding: 16px; max-width: var(--page-max, 600px); margin: 0 auto; }
+.gym-head { margin-bottom: 12px; }
+.gym-address { color: var(--text-secondary); margin: 4px 0; }
+.gym-role { font-size: 0.85rem; color: var(--text-secondary); }
+.gym-note { padding: 8px 10px; border-radius: 6px; background: var(--warning-bg); margin: 8px 0; font-size: 0.9rem; }

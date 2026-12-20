@@ -3,7 +3,7 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
-@* The first tab: Walls, or Session while one is live. An island of its own, because the layout is static: the tab has to
+@* The first tab: Gyms (the browser of gyms and home walls), or Session while one is live. An island of its own, because the layout is static: the tab has to
    change the moment a logged climb starts a session, or another device ends it. The session page links to all walls. *@
 @if (SessionState.HasActiveSession)
 {
@@ -18,14 +18,14 @@
 }
 else
 {
-    <a href="/walls" class="nav-item">
+    <a href="@WallBrowse.MenuHref" class="nav-item" data-nav-also="/walls">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
             <rect x="3" y="3" width="7" height="7" />
             <rect x="14" y="3" width="7" height="7" />
             <rect x="3" y="14" width="7" height="7" />
             <rect x="14" y="14" width="7" height="7" />
         </svg>
-        <span>Walls</span>
+        <span>Gyms</span>
     </a>
 }
 

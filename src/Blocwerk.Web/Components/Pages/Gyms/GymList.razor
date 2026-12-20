@@ -1,0 +1,52 @@
+@page "/gyms"
+@rendermode InteractiveServer
+@attribute [Authorize]
+
+<PageTitle>Gyms - Blocwerk</PageTitle>
+
+<div class="wall-list">
+    <div class="list-header">
+        <h1 class="page-title">Gyms</h1>
+        <a href="/gyms/create" class="btn-create">+ Add a gym</a>
+    </div>
+
+    <WallBrowseSwitch Gyms="true" />
+
+    <div class="join-section">
+        <input @bind="name" @bind:event="oninput" @bind:after="SearchAsync" placeholder="Search by name..." class="join-input" aria-label="Gym name" />
+        <input @bind="town" @bind:event="oninput" @bind:after="SearchAsync" placeholder="Town" class="join-input" aria-label="Town" />
+    </div>
+
+    @if (error is not null)
+    {
+        <p class="empty-state" role="alert">@error</p>
+    }
+    else if (gyms is null)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (gyms.Count == 0)
+    {
+        <div class="empty-state">
+            <p>@(Searching ? "No gym matches. You can add it." : "No gyms yet. Add the first one!")</p>
+        </div>
+    }
+    else
+    {
+        <div class="wall-cards">
+            @foreach (var gym in gyms)
+            {
+                <a href="/gyms/@gym.Id" class="wall-card gym-card">
+                    <div class="wall-card-info">
+                        <h3>@gym.Name</h3>
+                        <span class="member-count">@gym.Address</span>
+                    </div>
+                </a>
+            }
+        </div>
+        @if (nextPage is not null && !Searching)
+        {
+            <button type="button" class="btn-secondary" @onclick="MoreAsync">More gyms</button>
+        }
+    }
+</div>

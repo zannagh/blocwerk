@@ -1,0 +1,94 @@
+@using Blocwerk.Core.Entities
+@using Blocwerk.Core.Enums
+@using Blocwerk.Core.Gyms
+@using Blocwerk.Core.Helpers
+@using Blocwerk.Core.Services
+@inject IGymAscentService Ascents
+
+@* Logging by grade: pick how it went, tap the grade. The climbs are the person's own (IGymAscentService reads and
+   writes the caller's rows only), so nothing here names anybody else. *@
+<section class="grade-log" aria-label="Log a climb by grade">
+    <div class="grade-types" role="radiogroup" aria-label="How it went">
+        @foreach (var option in Types)
+        {
+            <button type="button" role="radio" aria-checked="@(type == option ? "true" : "false")"
+                    class="grade-type @(type == option ? "active" : string.Empty)" @onclick="() => type = option">@option</button>
+        }
+    </div>
+    <div class="grade-buttons">
+        @foreach (var grade in PreferFont ? GradeScale.FontGrades : GradeScale.VGrades)
+        {
+            <button type="button" class="grade-button" disabled="@busy" @onclick="() => LogAsync(grade)">@grade</button>
+        }
+    </div>
+
+    @if (error is not null)
+    {
+        <p class="session-hint" role="alert">@error</p>
+    }
+
+    <h2>Your climbs here</h2>
+    @if (mine.Count == 0)
+    {
+        <p class="session-hint">Nothing logged yet.</p>
+    }
+    @foreach (var ascent in mine)
+    {
+        <div class="summary-row" @key="ascent.Id">
+            <span class="summary-name"><span class="mini-grade">@GradeScale.Display(ascent.Grade, PreferFont)</span></span>
+            <span class="summary-meta">
+                <span class="result-badge @ascent.Type.ToString().ToLowerInvariant()">@ascent.Type</span>
+                <LocalTime Value="@ascent.LoggedAt" Format="LocalTimeFormat.DateTime" />
+                <button type="button" class="grade-remove" aria-label="@($"Delete the {ascent.Grade} climb")" @onclick="() => DeleteAsync(ascent.Id)">×</button>
+            </span>
+        </div>
+    }
+</section>
+
+@code {
+    private static readonly AttemptType[] Types = [AttemptType.Attempt, AttemptType.Send, AttemptType.Flash];
+
+    private IReadOnlyList<GymAscent> mine = [];
+    private AttemptType type = AttemptType.Send;
+    private string? error;
+    private bool busy;
+
+    /// <summary>The gym the climbs are logged in.</summary>
+    [Parameter, EditorRequired]
+    public Guid GymId { get; set; }
+
+    /// <summary>Whether the grades are shown on the Font scale, else on the V scale; they are stored as Font.</summary>
+    [Parameter]
+    public bool PreferFont { get; set; } = true;
+
+    protected override Task OnInitializedAsync() => RunAsync(() => Task.CompletedTask);
+
+    /// <summary>Logs a climb of <paramref name="grade"/> with the result chosen.</summary>
+    internal Task LogAsync(string grade) => RunAsync(() => Ascents.LogAsync(GymId, grade, type, clientRequestId: Guid.NewGuid()));
+
+    /// <summary>Deletes one of the reader's climbs here.</summary>
+    internal Task DeleteAsync(Guid ascentId) => RunAsync(() => Ascents.DeleteMineAsync(GymId, ascentId));
+
+    // The change, then the list read again: what is shown is what is stored. A refusal is shown in the service's words.
+    private async Task RunAsync(Func<Task> change)
+    {
+        (busy, error) = (true, null);
+        try
+        {
+            await change();
+            mine = (await Ascents.ListMineAsync(GymId, 0, 20)).Ascents;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KioskRestrictedException)
+        {
+            error = ex.Message;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            error = "This account can't log climbs.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

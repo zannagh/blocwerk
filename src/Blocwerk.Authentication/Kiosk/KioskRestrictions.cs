@@ -313,6 +313,12 @@ public static class KioskRestrictions
         // The live session is the climber's own, on their own device; a shared tablet never shows one.
         "Blocwerk.Web.Components.Pages.Sessions.SessionPage",
 
+        // Gyms: a tablet belongs to one wall. Finding, adding and logging in a gym is done on a person's own device, and
+        // /gyms is under no allowed prefix either.
+        "Blocwerk.Web.Components.Pages.Gyms.GymList",
+        "Blocwerk.Web.Components.Pages.Gyms.GymCreate",
+        "Blocwerk.Web.Components.Pages.Gyms.GymPage",
+
         // The static pages for a signed-out visitor of a public wall: a tablet reads its own wall through its own pages,
         // and is never sent to these (PublicWallRedirect leaves kiosk sessions alone).
         "Blocwerk.Web.Components.Pages.Public.PublicWallsPage",

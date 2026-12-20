@@ -8,15 +8,18 @@
 @using Blocwerk.Contracts.Feed
 @using Blocwerk.Core.Feed
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 @implements IDisposable
 
-<PageTitle>My Walls - Blocwerk</PageTitle>
+<PageTitle>Home walls - Blocwerk</PageTitle>
 
 <div class="wall-list">
     <div class="list-header">
-        <h1 class="page-title">My Walls</h1>
+        <h1 class="page-title">Home walls</h1>
         <a href="/walls/create" class="btn-create">+ New Wall</a>
     </div>
+
+    <WallBrowseSwitch Gyms="false" />
 
     <div class="join-section">
         <input @bind="_shareToken" placeholder="Paste invite link or token..." class="join-input" />
@@ -86,6 +89,7 @@
     {
         Cache.Changed += OnCacheChanged;
         Cache.FeedDelivered += OnFeedDelivered;
+        await WallBrowse.RememberAsync(JS, WallBrowse.Home);
         await ReloadWallsAsync();
     }
 
@@ -123,7 +127,8 @@
 
     private async Task ReloadWallsAsync()
     {
-        _walls = await Cache.GetMyWallsAsync();
+        // A gym's walls are reached through the gym (the other half of the browser), also by its admins, who read them all.
+        _walls = (await Cache.GetMyWallsAsync()).Where(w => w.GymId is null).ToList();
         DisposeWatches();
         foreach (var wall in _walls)
         {
