@@ -22,17 +22,18 @@ public partial class SessionService
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
 
-            // Nobody starts in a hidden gym, its maintainers included: it takes no climbs either.
-            if (!await db.Gyms.AnyAsync(g => g.Id == gymId && !g.IsHidden))
-            {
-                throw new InvalidOperationException(GymService.NotFoundMessage);
-            }
-
+            // First, so a retried start answers its session also once the gym was hidden.
             if (await ReplayedStartAsync(db, user.Id, clientRequestId, _clock.GetUtcNow()) is { } replayed)
             {
                 return replayed.GymId == gymId
                     ? replayed
                     : throw new ArgumentOutOfRangeException(nameof(clientRequestId), ReusedRequestIdMessage);
+            }
+
+            // Nobody starts in a hidden gym, its maintainers included: it takes no climbs either.
+            if (!await db.Gyms.AnyAsync(g => g.Id == gymId && !g.IsHidden))
+            {
+                throw new InvalidOperationException(GymService.NotFoundMessage);
             }
 
             var session = await RetryOnConcurrentCloseAsync(user.Id, closing => ReplaceOpenSessionAsync(closing, user.Id, null, gymId, clientRequestId));

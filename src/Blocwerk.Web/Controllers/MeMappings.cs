@@ -19,7 +19,7 @@ internal static class MeMappings
                 : null,
             session.ClosesAt,
             session.GymId,
-            session.Gym?.Name);
+            session.GymName);
     }
 
     public static AttemptResponse ToResponse(this Attempt attempt)

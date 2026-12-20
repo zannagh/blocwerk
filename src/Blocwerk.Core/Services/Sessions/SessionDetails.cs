@@ -10,11 +10,14 @@ namespace Blocwerk.Core.Services.Sessions;
 /// <summary>Fills what a session shows beside its row: its project and when inactivity would close it.</summary>
 internal static class SessionDetails
 {
-    /// <summary>Puts the session's wall (without its photos) or gym on the row; either may be gone or out of the caller's sight.</summary>
+    /// <summary>
+    /// Puts the session's wall (without its photos) or its gym's name on the row; either may be gone or out of the
+    /// caller's sight. Only the name is read: a gym row on a tracked session would be saved with it.
+    /// </summary>
     public static async Task PlaceAsync(BlocwerkDbContext db, ClimbingSession session, CancellationToken ct = default)
     {
         session.Wall = session.WallId is { } wallId ? await db.Walls.Where(w => w.Id == wallId).WithoutPhotos().FirstOrDefaultAsync(ct) : null;
-        session.Gym = session.GymId is { } gymId ? await db.Gyms.AsNoTracking().FirstOrDefaultAsync(g => g.Id == gymId, ct) : null;
+        session.GymName = session.GymId is { } gymId ? await db.Gyms.Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync(ct) : null;
     }
 
     public static async Task FillAsync(BlocwerkDbContext db, ClimbingSession session, DateTimeOffset now, CancellationToken ct = default)

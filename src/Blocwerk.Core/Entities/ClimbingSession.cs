@@ -58,6 +58,10 @@ public class ClimbingSession
     [NotMapped]
     public SessionProject? Project { get; set; }
 
+    /// <summary>Filled on read: the name of the gym of a gym session. <see cref="Gym"/> itself is never loaded onto a session.</summary>
+    [NotMapped]
+    public string? GymName { get; set; }
+
     /// <summary>Filled on read: when inactivity would close the session, null once ended.</summary>
     [NotMapped]
     public DateTimeOffset? ClosesAt { get; set; }

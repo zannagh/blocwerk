@@ -34,15 +34,18 @@ public interface ISessionService
     /// <summary>
     /// Ends one of the user's sessions and returns it with <see cref="ClimbingSession.ActivityId"/>, if it entered the
     /// history. Safe to repeat: a session already closed is returned as it is. Null for an unknown or someone else's,
-    /// and, with <paramref name="gymId"/>, for one that is not in that gym.
+    /// and for one that is not in <paramref name="gymId"/>: without a gym only a wall session is found.
     /// </summary>
     Task<ClimbingSession?> FinishSessionAsync(Guid sessionId, Guid? gymId = null);
 
-    /// <summary>Sets the project of one of the user's live sessions, replacing the last one; null clears it.</summary>
+    /// <summary>Sets the project of one of the user's live wall sessions, replacing the last one; null clears it.</summary>
     Task<SessionEdit> SetProjectAsync(Guid sessionId, Guid? boulderId);
 
-    /// <summary>"Still climbing": inactivity of one of the user's live sessions counts from now.</summary>
-    Task<SessionEdit> KeepSessionAsync(Guid sessionId);
+    /// <summary>
+    /// "Still climbing": inactivity of one of the user's live sessions counts from now. Without <paramref name="gymId"/>
+    /// only a wall session is found, with it only a session in that gym.
+    /// </summary>
+    Task<SessionEdit> KeepSessionAsync(Guid sessionId, Guid? gymId = null);
 }
 
 public partial class SessionService : ISessionService
@@ -132,7 +135,7 @@ public partial class SessionService : ISessionService
                 return null;
             }
 
-            session.Gym = session.GymId is { } gymId ? await db.Gyms.AsNoTracking().FirstOrDefaultAsync(g => g.Id == gymId) : null;
+            session.GymName = session.GymId is { } gymId ? await db.Gyms.Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync() : null;
             if (!await SessionClosing.CloseIfExpiredAsync(db, session, _clock.GetUtcNow()))
             {
                 await SessionDetails.FillAsync(db, session, _clock.GetUtcNow());

@@ -23,7 +23,7 @@ public partial class SessionService
             var user = await _currentUserService.GetCurrentUserAsync();
             return await RetryOnConcurrentCloseAsync(user.Id, async db =>
             {
-                var session = await db.ClimbingSessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == user.Id && (gymId == null || s.GymId == gymId));
+                var session = await db.ClimbingSessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == user.Id && s.GymId == gymId);
                 if (session is { EndedAt: null })
                 {
                     await SessionClosing.CloseAsync(db, session, _clock.GetUtcNow());
