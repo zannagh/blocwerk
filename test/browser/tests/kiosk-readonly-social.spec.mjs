@@ -169,6 +169,25 @@ test('a deleted attempt leaves the activity of the tablet and of the member, liv
     }
 });
 
+test('a member picked on the tablet deletes their own log from the activity, and only theirs', async ({ page, world }) => {
+    await trackInteractive(page.context());
+    await registerKiosk(page, world.social.kioskToken);
+    await actAs(page, world.users.cora);
+    await page.goto(boulderUrl(world, world.social.boulder));
+    await whenInteractive(page);
+    await page.locator('.attempt-buttons .attempt-btn.send').first().click();
+
+    const feed = page.locator('.activity-feed');
+    const mine = feed.locator('.activity-row', { hasText: 'Cora sent this' });
+    await expect(mine.getByRole('button', { name: 'Delete this log' })).toHaveCount(1);
+    await expect(feed.locator('.activity-row', { hasText: 'Dave flashed this' })).toHaveCount(1);
+    await expect(feed.locator('.activity-row', { hasText: 'Dave flashed this' }).locator('.delete-btn')).toHaveCount(0);
+
+    await mine.getByRole('button', { name: 'Delete this log' }).click();
+    await expect(feed).not.toContainText('Cora sent this');
+    await expect(page.locator('.title-row .boulder-status.send')).toHaveCount(0);
+});
+
 test('acting as a member, the tablet shows the names that member sees', async ({ page, world }) => {
     await registerKiosk(page, world.social.kioskToken);
     await actAs(page, world.users.cora);

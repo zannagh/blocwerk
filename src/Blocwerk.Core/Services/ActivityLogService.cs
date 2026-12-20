@@ -158,8 +158,16 @@ public class ActivityLogService : IActivityLogService
             throw new UnauthorizedAccessException($"Boulder {boulderId} is not readable by this caller.");
         }
 
-        return await PageAsync(db, a => a.BoulderId == boulderId, reader.RestingKiosk ? boulder.WallId : null, page, pageSize, includeAttempt: true);
+        // The climb date is for members: not a share viewer, the resting kiosk, a guest of the wall or a visitor.
+        var includeAttempt = string.IsNullOrEmpty(shareToken) && !reader.RestingKiosk && await IsFullMemberAsync(db, boulder.WallId);
+        return await PageAsync(db, a => a.BoulderId == boulderId, reader.RestingKiosk ? boulder.WallId : null, page, pageSize, includeAttempt);
     }
+
+    // The context carries the signed-in caller; the wall filter lets a public wall through for non-members too.
+    private static Task<bool> IsFullMemberAsync(BlocwerkDbContext db, Guid wallId) =>
+        db.Walls.AnyAsync(w => w.Id == wallId
+            && (w.OwnerId == db.CurrentUserId
+                || w.Members.Any(m => m.UserId == db.CurrentUserId && m.Role != WallRole.Guest)));
 
     /// <summary>
     /// A share token takes the anonymous path (the wall filter must stay open for it to resolve
