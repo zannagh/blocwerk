@@ -91,6 +91,8 @@ public sealed class ActivityDeletionService(
             await db.PullupSessions.Where(p => p.ActivityId == activityId && p.UserId == userId).ToListAsync(ct));
         db.ClimbingSessions.RemoveRange(
             await db.ClimbingSessions.Where(s => s.ActivityId == activityId && s.UserId == userId).ToListAsync(ct));
+        db.GymAscents.RemoveRange(
+            await db.GymAscents.Where(a => a.ActivityId == activityId && a.UserId == userId).ToListAsync(ct));
     }
 
     private static async Task RemoveImportedAsync(BlocwerkDbContext db, Guid activityId, Guid userId, CancellationToken ct)

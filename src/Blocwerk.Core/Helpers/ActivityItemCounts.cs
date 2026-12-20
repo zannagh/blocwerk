@@ -39,6 +39,17 @@ internal sealed class ActivityItemCounts
             boulders[id] = boulders.GetValueOrDefault(id) + count;
         }
 
+        // So are the climbs logged by grade in a gym.
+        var gym = await db.GymAscents
+            .Where(a => a.ActivityId != null && ids.Contains(a.ActivityId.Value))
+            .GroupBy(a => a.ActivityId!.Value)
+            .Select(g => new { Id = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Id, x => x.Count, ct);
+        foreach (var (id, count) in gym)
+        {
+            boulders[id] = boulders.GetValueOrDefault(id) + count;
+        }
+
         var hangboard = await db.HangboardSessions
             .Where(h => h.ActivityId != null && ids.Contains(h.ActivityId.Value))
             .GroupBy(h => h.ActivityId!.Value)

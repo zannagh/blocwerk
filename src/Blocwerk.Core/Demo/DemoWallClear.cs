@@ -90,6 +90,7 @@ internal static class DemoWallClear
                                        && !db.HangboardSessions.Any(h => h.ActivityId == x.Id)
                                        && !db.PullupSessions.Any(p => p.ActivityId == x.Id)
                                        && !db.ExternalAscents.Any(e => e.ActivityId == x.Id)
+                                       && !db.GymAscents.Any(g => g.ActivityId == x.Id)
                                        && !db.ClimbingSessions.Any(c => c.ActivityId == x.Id))
             .ExecuteDeleteAsync(ct);
         await db.Activities.Where(x => activities.Contains(x.Id) && x.WallId == demoId)
