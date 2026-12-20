@@ -1,0 +1,20 @@
+name: PR title
+
+# Fails a pull request whose title is not a conventional commit (type(optional-scope)!: subject). A squash merge
+# makes the title the commit on main. A workflow of its own, so it runs on every pull request, docs-only ones too:
+# Main's "Determine Jobs" filters and its concurrency group do not apply here. `edited` runs it again when the title
+# changes. It reads only the title from the event, checks out none of the pull request's code and uses no secrets.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    uses: zannagh/versionizer/.github/workflows/pr-title.yml@v3
