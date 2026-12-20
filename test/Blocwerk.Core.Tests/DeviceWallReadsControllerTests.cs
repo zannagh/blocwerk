@@ -9,6 +9,7 @@ using Blocwerk.Core.Tests.LookOver;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests;
@@ -20,6 +21,26 @@ namespace Blocwerk.Core.Tests;
 /// </summary>
 public sealed class DeviceWallReadsControllerTests
 {
+    [Fact]
+    public async Task AMemberWhoBecameAGuestGetsNoAttemptId()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var boulder = await VisitFixture.SeedBoulderAsync(h, h.WallId);
+        h.ActingUser = await h.AddMemberAsync("member@test", WallRole.Member);
+        await h.AttemptService.LogAttemptAsync(boulder, AttemptType.Send);
+        var activity = new ActivityLogService(h.DbContextFactory, h.CurrentUser);
+        Assert.NotNull(Assert.Single(Page(await Controller(h).GetBoulderActivity(h.WallId, boulder, activity, h.BoulderService)).Items).AttemptId);
+
+        await using (var db = h.CreateContext())
+        {
+            await db.WallMembers.Where(m => m.UserId == h.ActingUser.Id).ExecuteUpdateAsync(s => s.SetProperty(m => m.Role, WallRole.Guest));
+        }
+
+        var rows = Page(await Controller(h).GetBoulderActivity(h.WallId, boulder, activity, h.BoulderService)).Items;
+        Assert.All(rows, row => Assert.Null(row.AttemptId));
+    }
+
     [Fact]
     public async Task OnlyTheReadersLinkedBoulderAttemptsHaveAnAttemptId()
     {
