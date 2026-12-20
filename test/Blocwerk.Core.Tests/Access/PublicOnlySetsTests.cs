@@ -38,7 +38,7 @@ public sealed class PublicOnlySetsTests
         Assert.Equal(
             new[]
             {
-                nameof(Boulder), nameof(BoulderHold), nameof(Hold), nameof(HoldLink), nameof(Wall), nameof(WallGeometryModel),
+                nameof(Boulder), nameof(BoulderHold), nameof(Gym), nameof(Hold), nameof(HoldLink), nameof(Wall), nameof(WallGeometryModel),
                 nameof(WallGeometrySplat), nameof(WallGeometryTexture), nameof(WallHoldType), nameof(WallPanel),
                 nameof(WallSegment), nameof(WallStyle),
             },
