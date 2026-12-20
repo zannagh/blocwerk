@@ -82,7 +82,7 @@ public partial class SessionPage
 
         try
         {
-            logged = SessionLoggedBoulder.From(await Attempts.GetMyAttemptsAsync(live.WallId), live.StartedAt);
+            logged = live.WallId is { } wallId ? SessionLoggedBoulder.From(await Attempts.GetMyAttemptsAsync(wallId), live.StartedAt) : [];
         }
         catch (Exception)
         {

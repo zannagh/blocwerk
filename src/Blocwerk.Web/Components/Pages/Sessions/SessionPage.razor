@@ -21,7 +21,14 @@
         <header class="session-head">
             <div>
                 <h1 class="page-title">Session</h1>
-                <a href="/walls/@session.WallId" class="session-wall">@session.Wall?.Name</a>
+                @if (session.WallId is not null)
+                {
+                    <a href="/walls/@session.WallId" class="session-wall">@session.Wall?.Name</a>
+                }
+                else
+                {
+                    <span class="session-wall">@session.Gym?.Name</span>
+                }
             </div>
             <span class="session-duration" aria-label="@($"Running for {DurationText}")">@DurationText</span>
         </header>

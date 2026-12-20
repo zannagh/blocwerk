@@ -10,6 +10,13 @@ namespace Blocwerk.Core.Services.Sessions;
 /// <summary>Fills what a session shows beside its row: its project and when inactivity would close it.</summary>
 internal static class SessionDetails
 {
+    /// <summary>Puts the session's wall (without its photos) or gym on the row; either may be gone or out of the caller's sight.</summary>
+    public static async Task PlaceAsync(BlocwerkDbContext db, ClimbingSession session, CancellationToken ct = default)
+    {
+        session.Wall = session.WallId is { } wallId ? await db.Walls.Where(w => w.Id == wallId).WithoutPhotos().FirstOrDefaultAsync(ct) : null;
+        session.Gym = session.GymId is { } gymId ? await db.Gyms.AsNoTracking().FirstOrDefaultAsync(g => g.Id == gymId, ct) : null;
+    }
+
     public static async Task FillAsync(BlocwerkDbContext db, ClimbingSession session, DateTimeOffset now, CancellationToken ct = default)
     {
         session.ClosesAt = session.EndedAt is null ? await SessionClosing.ClosesAtAsync(db, session, now, ct) : null;
@@ -19,7 +26,7 @@ internal static class SessionDetails
     }
 
     /// <summary>The boulder as a project, or null when it is archived, on another wall or not the caller's to read.</summary>
-    public static Task<SessionProject?> ReadableAsync(BlocwerkDbContext db, Guid wallId, Guid boulderId, CancellationToken ct = default) =>
+    public static Task<SessionProject?> ReadableAsync(BlocwerkDbContext db, Guid? wallId, Guid boulderId, CancellationToken ct = default) =>
         db.Boulders
             .Where(b => b.Id == boulderId && b.WallId == wallId && !b.IsArchived && db.Walls.Any(w => w.Id == b.WallId))
             .Select(b => new SessionProject(b.Id, b.WallId, b.Name, b.Grade))

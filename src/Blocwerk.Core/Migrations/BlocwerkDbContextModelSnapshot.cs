@@ -831,6 +831,9 @@ namespace Blocwerk.Core.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("GymId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset?>("KeptAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -843,12 +846,14 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("WallId")
+                    b.Property<Guid?>("WallId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ActivityId");
+
+                    b.HasIndex("GymId");
 
                     b.HasIndex("ProjectBoulderId");
 
@@ -860,7 +865,10 @@ namespace Blocwerk.Core.Migrations
                         .IsUnique()
                         .HasFilter("\"ClientRequestId\" IS NOT NULL");
 
-                    b.ToTable("ClimbingSessions");
+                    b.ToTable("ClimbingSessions", t =>
+                        {
+                            t.HasCheckConstraint("CK_ClimbingSessions_WallOrGym", "(\"WallId\" IS NULL) <> (\"GymId\" IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.ContentReport", b =>
@@ -1667,6 +1675,50 @@ namespace Blocwerk.Core.Migrations
                     b.HasIndex("OwnerId");
 
                     b.ToTable("Gyms");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymAscent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ClientRequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Grade")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("GymId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("LoggedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
+
+                    b.HasIndex("GymId");
+
+                    b.HasIndex("UserId", "ClientRequestId")
+                        .IsUnique()
+                        .HasFilter("\"ClientRequestId\" IS NOT NULL");
+
+                    b.HasIndex("UserId", "LoggedAt");
+
+                    b.ToTable("GymAscents");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GymGradePoint", b =>
@@ -5741,6 +5793,11 @@ namespace Blocwerk.Core.Migrations
                         .HasForeignKey("ActivityId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Blocwerk.Core.Entities.Gym", "Gym")
+                        .WithMany()
+                        .HasForeignKey("GymId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Blocwerk.Core.Entities.Boulder", null)
                         .WithMany()
                         .HasForeignKey("ProjectBoulderId")
@@ -5755,10 +5812,11 @@ namespace Blocwerk.Core.Migrations
                     b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
                         .WithMany()
                         .HasForeignKey("WallId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("Activity");
+
+                    b.Navigation("Gym");
 
                     b.Navigation("User");
 
@@ -5973,6 +6031,31 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("ExternalGym");
 
                     b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymAscent", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Activity", "Activity")
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Blocwerk.Core.Entities.Gym", "Gym")
+                        .WithMany()
+                        .HasForeignKey("GymId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Activity");
+
+                    b.Navigation("Gym");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GymGradePoint", b =>
