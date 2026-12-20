@@ -32,6 +32,8 @@
 }
 
 @code {
+    [CascadingParameter] private Blocwerk.Core.Public.PublicGuestPage? GuestPage { get; set; }
+
     private IReadOnlyList<BoulderVariantView> family = [];
     private (Guid, string?)? loaded;
 
@@ -57,7 +59,7 @@
         family = [];
         try
         {
-            family = await BoulderService.GetVariantsAsync(BoulderId, ShareToken);
+            family = GuestPage?.Variants(BoulderId) ?? await BoulderService.GetVariantsAsync(BoulderId, ShareToken);
         }
         catch (UnauthorizedAccessException)
         {

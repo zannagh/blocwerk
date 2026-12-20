@@ -4,6 +4,7 @@
 using System.Security.Claims;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
+using Blocwerk.Core.Data;
 using Blocwerk.Web.Access;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR;
@@ -134,6 +135,26 @@ public sealed class AnonymousCircuitCapFilterTests
         Assert.Equal(1, PublicPageBucket.RetryAfterSeconds);
     }
 
+    [Fact]
+    public async Task PublicStartsShareTheLiveLimit_ButSignedInAndPrivateStartsDoNot()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var caps = new AnonymousCircuitCaps(1, 1);
+        var filter = new AnonymousCircuitCapFilter(caps, PublicWallsSwitch.On);
+        var page = $"{Base}walls/{w.Harness.WallId}";
+        var reads = new PublicOnlyDbContextFactory(w.Harness.RootContextFactory, PublicWallsSwitch.On);
+        var http = Http();
+        http.RequestServices = new ServiceCollection().AddSingleton(reads).AddSingleton(new Blocwerk.Web.Endpoints.PublicWallSet(TimeSpan.Zero)).BuildServiceProvider();
+        await filter.InvokeMethodAsync(Invocation("wall", page, http: http), Started);
+        Assert.Equal(1, caps.Open);
+        await Assert.ThrowsAsync<HubException>(async () => await filter.InvokeMethodAsync(
+            Invocation("b", $"{page}/boulders/{w.BoulderId}", http: http), Started));
+        await filter.InvokeMethodAsync(Invocation("signed", page, http: Http(signedIn: true)), Started);
+        await w.SetPublicAsync(false);
+        await filter.InvokeMethodAsync(Invocation("private", page, http: http), Started);
+        Assert.Equal(1, caps.Open);
+    }
+
     private static ValueTask<object?> Started(HubInvocationContext context) => ValueTask.FromResult<object?>("started");
 
     private static DefaultHttpContext Http(bool signedIn = false, bool kiosk = false)
@@ -149,7 +170,7 @@ public sealed class AnonymousCircuitCapFilterTests
         return http;
     }
 
-    private static HubInvocationContext Invocation(string connectionId, string page, string method = AnonymousCircuitCapFilter.StartCircuit) =>
-        new(new TestHubCaller(connectionId, Http()), new ServiceCollection().BuildServiceProvider(), new CircuitStartHub(),
+    private static HubInvocationContext Invocation(string connectionId, string page, string method = AnonymousCircuitCapFilter.StartCircuit, HttpContext? http = null) =>
+        new(new TestHubCaller(connectionId, http ?? Http()), new ServiceCollection().BuildServiceProvider(), new CircuitStartHub(),
             typeof(CircuitStartHub).GetMethod(method)!, [Base, page, "[]", string.Empty]);
 }

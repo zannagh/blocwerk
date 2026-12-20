@@ -8,6 +8,8 @@
 <BoulderHoldProducts Products="products" HoldProducts="@(ProductIds.Select(Live))" />
 
 @code {
+    [CascadingParameter] private Blocwerk.Core.Public.PublicGuestPage? GuestPage { get; set; }
+
     private readonly Dictionary<Guid, Guid> live = [];
     private List<HoldsDocumentProduct> products = [];
     private HashSet<Guid> loaded = [];
@@ -25,6 +27,17 @@
 
         loaded = wanted;
         live.Clear();
+        if (GuestPage is not null)
+        {
+            products = GuestPage.Products.Where(p => wanted.Contains(p.Id)).ToList();
+            foreach (var product in products)
+            {
+                live[product.Id] = product.Id;
+            }
+
+            return;
+        }
+
         var views = new Dictionary<Guid, HoldsDocumentProduct>();
         foreach (var id in wanted)
         {

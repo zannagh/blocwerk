@@ -23,7 +23,7 @@
     else
     {
         <div class="wall3d-inline-stage">
-            <Wall3DStage View="result.View" ShareToken="@ShareToken" InitialMode="schematic" HintOnce="true"
+            <Wall3DStage PublicSchematic="@(GuestPage is not null)" OfferSaveOffline="@(GuestPage is null)" View="result.View" ShareToken="@ShareToken" InitialMode="schematic" HintOnce="true"
                          BoulderFocus="BoulderId is not null" Tools="Tools" />
         </div>
         @if (result.View.BoulderName is not null)
@@ -41,6 +41,8 @@
 </div>
 
 @code {
+    [CascadingParameter] private Blocwerk.Core.Public.PublicGuestPage? GuestPage { get; set; }
+
     private Wall3DViewResult? result;
     private (Guid Wall, Guid? Boulder, string? Token)? loaded;
 
@@ -77,6 +79,12 @@
         loaded = key;
         result = null;
         feed?.Dispose();
+
+        if (GuestPage is not null)
+        {
+            result = GuestPage.Model;
+            return;
+        }
 
         // Share routes are not live, as on the host pages.
         feed = string.IsNullOrEmpty(ShareToken)

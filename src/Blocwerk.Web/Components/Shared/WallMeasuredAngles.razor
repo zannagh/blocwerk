@@ -14,6 +14,8 @@
 }
 
 @code {
+    [CascadingParameter] private Blocwerk.Core.Public.PublicGuestPage? GuestPage { get; set; }
+
     private IReadOnlyList<WallMeasuredAngle> angles = [];
     private (Guid WallId, string? ShareToken)? loaded;
 
@@ -35,7 +37,7 @@
         loaded = (WallId, ShareToken);
         try
         {
-            angles = await WallService.GetMeasuredAnglesAsync(WallId, ShareToken);
+            angles = GuestPage?.Angles ?? await WallService.GetMeasuredAnglesAsync(WallId, ShareToken);
         }
         catch (UnauthorizedAccessException ex)
         {

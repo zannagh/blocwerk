@@ -135,7 +135,7 @@ public partial class WallDetail
     }
 
     private async Task<IReadOnlyList<PanelHold>> LoadPanelHolds(Guid panelId) =>
-        await WallPanelService.GetPanelHoldsAsync(WallId, panelId, includeStaged: false);
+        GuestPage?.OnPanel(panelId) ?? await WallPanelService.GetPanelHoldsAsync(WallId, panelId, includeStaged: false);
 
     private async Task LoadHoldLinksAsync()
     {

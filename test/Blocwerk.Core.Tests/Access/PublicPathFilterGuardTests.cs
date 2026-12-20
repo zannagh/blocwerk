@@ -15,6 +15,9 @@ public sealed class PublicPathFilterGuardTests
     private static readonly string[] PublicPath =
     [
         "src/Blocwerk.Core/Access/PublicWalls.cs",
+        "src/Blocwerk.Core/Public/PublicGuestReader.cs",
+        "src/Blocwerk.Core/Public/PublicGuestPage.cs",
+        "src/Blocwerk.Web/Access/AnonymousCircuitCapFilter.cs",
         "src/Blocwerk.Core/Assets/Resolution/PublicAssetLookups.cs",
         "src/Blocwerk.Core/Assets/DataDocs/PublicDocumentBuilder.cs",
         "src/Blocwerk.Core/Services/LiveWallHolds.cs",

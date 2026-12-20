@@ -35,7 +35,7 @@ function page(opts = {}) {
             activeElement: opts.focus ? { tagName: opts.focus } : null,
             querySelectorAll: () => opts.fields ?? [],
             addEventListener: (type, fn) => { shown.push(fn); },
-            getElementById: id => id === 'bw-start-failed' ? banner : null,
+            getElementById: id => id === 'bw-start-failed' ? banner : opts.fallback ? { dataset: { href: opts.fallback } } : null,
             createTreeWalker: () => {
                 let i = 0;
                 return { nextNode: () => (i < comments.length ? { nodeValue: comments[i++] } : null) };
@@ -227,4 +227,17 @@ test('a hidden tab shows and reloads nothing until it has been visible for a whi
     await p.advance(10000);
     await p.advance(30000);
     assert.equal(p.conn.reloads, 1);
+});
+
+test('a refused public start goes to the static page once, never a different origin or a static loop', async () => {
+    for (const fallback of ['/public/walls/abc', '/public/walls/abc/boulders/def', '//evil.example']) {
+        const p = page({ serverUp: true, markers: true, fallback });
+        const visits = [];
+        p.win.location.replace = href => visits.push(href);
+        await p.advance(11000);
+        assert.deepEqual(visits, fallback.startsWith('//') ? [] : [fallback]);
+        const copy = page({ serverUp: true, markers: false, fallback });
+        await copy.advance(11000);
+        assert.equal(copy.banner.hidden, true);
+    }
 });

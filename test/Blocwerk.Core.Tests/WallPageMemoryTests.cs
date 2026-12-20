@@ -77,7 +77,8 @@ public class WallPageMemoryTests
         var toggle = markup.IndexOf("private async Task ToggleEditing()", StringComparison.Ordinal);
         var defer = markup.IndexOf("if (!_isEditing && DeferEditUntilRefreshed())", toggle, StringComparison.Ordinal);
         Assert.True(toggle > 0 && defer > toggle && defer < markup.IndexOf("_isEditing = !_isEditing;", toggle, StringComparison.Ordinal));
-        Assert.Contains("var restored = RestoreFromPageMemory();", markup);
+        // A public guest has no page memory; everybody else restores as before.
+        Assert.Contains("var restored = !IsPublicGuest && RestoreFromPageMemory();", markup);
         Assert.Contains("await RefreshRestoredPageAsync(restored, () => LoadWallAndListFiltersAsync(restored));", markup);
         Assert.Contains("_refreshing = restored;", memory);
 

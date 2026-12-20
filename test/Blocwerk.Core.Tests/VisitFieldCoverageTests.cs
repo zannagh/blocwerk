@@ -35,8 +35,20 @@ public sealed class VisitFieldCoverageTests
             ["PublicLeaderboardEntry.HardestSendGrade"] = "aggregate",
             ["PublicLeaderboardEntry.HardestSendScore"] = "aggregate",
             ["PublicLeaderboardEntry.Score"] = "aggregate",
+
+            // The interactive guest pages' projection: wall data only, with no person on it but a byline.
+            ["PublicGuestPage.Wall"] = "name, description, angle, border, segments, live holds and published boulders; no owner, member, token or setter id is filled",
+            ["PublicGuestPage.PhotoSha"] = "the live photo's content hash, for its public asset address",
+            ["PublicGuestPage.Panels"] = "live panels: position, generation and photo hash",
+            ["PublicGuestPage.Links"] = "same-hold pairs of live holds",
+            ["PublicGuestPage.Styles"] = "the wall's style names",
+            ["PublicGuestPage.HoldTypes"] = "the wall's hold type names",
+            ["PublicGuestPage.Products"] = "catalogue products of live holds only",
+            ["PublicGuestPage.Credits"] = "per boulder the byline by consent, else \"a setter\"; keyed by boulder, never by person",
+            ["PublicGuestPage.Model"] = "the schematic 3D geometry; no scan, texture or splat",
+            ["PublicGuestPage.Angles"] = "measured segment angles, computed from Wall",
         };
-        var types = new[] { typeof(VisitorIdentity), typeof(PublicComment), typeof(PublicVideo), typeof(PublicLeaderboardEntry) };
+        var types = new[] { typeof(VisitorIdentity), typeof(PublicComment), typeof(PublicVideo), typeof(PublicLeaderboardEntry), typeof(PublicGuestPage) };
 
         // Every record of the namespace is either one a visit is sent (above) or one that stays on the server: a new
         // record fails here until it is put on one side.

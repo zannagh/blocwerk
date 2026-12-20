@@ -21,7 +21,7 @@ public partial class MultiPanelViewer
     private async Task LoadScanViewAsync()
     {
         // A share link and an old generation never show it, so they do not ask.
-        if (!HistoricMode && string.IsNullOrEmpty(ShareToken))
+        if (GuestPage is null && !HistoricMode && string.IsNullOrEmpty(ShareToken))
         {
             scan = await ScanZoomSources.LoadAsync(ScanViews, WallId, Logger);
         }

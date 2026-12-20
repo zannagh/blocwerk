@@ -30,6 +30,8 @@
 }
 
 @code {
+    [CascadingParameter] private Blocwerk.Core.Public.PublicGuestPage? GuestPage { get; set; }
+
     private bool available;
     private Guid checkedWallId;
 
@@ -53,7 +55,7 @@
 
         checkedWallId = WallId;
         available = false;
-        available = WallId != Guid.Empty && await ViewService.HasActiveGeometryAsync(WallId);
+        available = GuestPage is not null ? GuestPage.Model.View is not null : WallId != Guid.Empty && await ViewService.HasActiveGeometryAsync(WallId);
     }
 
     private Task Toggle() => Show3DChanged.InvokeAsync(!Show3D);

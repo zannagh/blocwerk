@@ -34,7 +34,7 @@ public sealed class AnonymousReadRoutesTests
     [InlineData("GET", "/walls/" + WallId + "/shared/tok/3d", true)]
     [InlineData("GET", "/walls/" + WallId + "/shared/tok/inventory", true)]
     [InlineData("GET", "/walls/" + WallId + "/boulders/22222222-2222-2222-2222-222222222222/shared/tok", true)]
-    [InlineData("GET", "/walls/" + WallId, false)]
+    [InlineData("GET", "/walls/" + WallId, true)]
     [InlineData("GET", "/walls/" + WallId + "/boulders/create", false)]
     [InlineData("GET", "/join/tok", false)]
     [InlineData("GET", "/visit/tok", false)]
@@ -61,6 +61,9 @@ public sealed class AnonymousReadRoutesTests
         using var handler = new AnonymousCircuitHandler(mark, navigation, SignedOut(), Substitute.For<IKioskContext>());
 
         await handler.OnConnectionUpAsync(null!, default);
+        Assert.True(mark.IsMarked);
+
+        navigation.Go($"https://bw.test/walls/{WallId}");
         Assert.True(mark.IsMarked);
 
         navigation.Go("https://bw.test/login");

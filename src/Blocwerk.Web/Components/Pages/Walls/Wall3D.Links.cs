@@ -23,7 +23,7 @@ public partial class Wall3D
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (linksCheckedFor == WallId || !string.IsNullOrEmpty(ShareToken) || _result?.Status != Wall3DViewStatus.Ok)
+        if (IsPublicGuest || linksCheckedFor == WallId || !string.IsNullOrEmpty(ShareToken) || _result?.Status != Wall3DViewStatus.Ok)
         {
             return;
         }

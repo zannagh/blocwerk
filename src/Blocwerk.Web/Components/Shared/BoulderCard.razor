@@ -125,8 +125,8 @@
     // A draft can be published by its creator or any of its setters (co-setters), mirroring the
     // server gate in PublishBoulderAsync. Plain viewers get no publish button.
     private bool CanPublish =>
-        Boulder.CreatedByUserId == CurrentUserId
-        || Boulder.Setters.Any(s => s.UserId == CurrentUserId);
+        CurrentUserId != Guid.Empty
+        && (Boulder.CreatedByUserId == CurrentUserId || Boulder.Setters.Any(s => s.UserId == CurrentUserId));
 
     // Exactly the server's rule in BoulderService.SetArchivedAsync: creator, any setter, or a wall
     // admin. Shown and refused must agree — no button that leads to "Only the creator...", and no

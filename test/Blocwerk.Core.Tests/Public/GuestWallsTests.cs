@@ -150,7 +150,7 @@ public sealed class GuestWallsTests
         Assert.True(guests.Available);
         var first = await ListAsync(services);
         Assert.Equal(20, first.Split("class=\"wall-card\"").Length - 1);
-        Assert.Contains($"/public/walls/{ids[0]}", first);
+        Assert.Contains($"href=\"/walls/{ids[0]}\"", first);
         Assert.Contains("page=1", first);
         Assert.DoesNotContain("Previous", first);
         Assert.DoesNotContain("Test Wall", first);
