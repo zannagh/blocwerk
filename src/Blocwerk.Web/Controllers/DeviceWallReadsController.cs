@@ -95,7 +95,7 @@ public sealed class DeviceWallReadsController : ControllerBase
         return await ReadAsync(async () =>
         {
             var (items, total) = await activity.GetBoulderActivityAsync(boulderId, at, size);
-            return Ok(Page(items, total, at, size, caller.UserId, includeOwnAttempts: true));
+            return Ok(Page(items, total, at, size, caller.UserId, includeOwnAttempts: caller.Role != WallRole.Guest));
         });
     }
 
