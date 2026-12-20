@@ -14,7 +14,8 @@ namespace Blocwerk.Core.Public;
 /// (<see cref="PublicSharingConsent"/>), and only once the clip is ready (a pending or failed one is never shown to a
 /// visitor). A clip is reached by its random id, without a visit token; that is decided, and the rule is checked on every
 /// request. Every other clip is left out
-/// of everything a visitor can reach: its file, its poster and its HLS files answer as if it did not exist.
+/// of everything a visitor can reach: its file, its poster and its HLS files answer as if it did not exist. Somebody
+/// signed in gets no clip of a person they blocked or who blocked them, as the pages that list the clips leave it out.
 /// </summary>
 /// <param name="people">Ordinary contexts, for the clip's uploader and their consent.</param>
 /// <param name="publicReads">Public-only contexts, for the boulder.</param>
@@ -29,10 +30,11 @@ public sealed class PublicVideoAccess(RootDbContextFactory people, PublicOnlyDbC
 {
     /// <summary>True when a visitor may watch <paramref name="videoId"/>.</summary>
     /// <param name="videoId">The clip.</param>
+    /// <param name="viewerId">The signed-in caller, whose blocks apply in both directions, or null.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>Whether the clip is on a public wall and its uploader shares their info.</returns>
     /// <exception cref="VisitorReadLimitedException">The caller's budget is used up.</exception>
-    public async Task<bool> MayWatchAsync(Guid videoId, CancellationToken ct = default)
+    public async Task<bool> MayWatchAsync(Guid videoId, Guid? viewerId = null, CancellationToken ct = default)
     {
         // With the instance switch off there are no visitors: no query at all, so a caller with nothing is refused as
         // cheaply as before public walls.
@@ -59,7 +61,11 @@ public sealed class PublicVideoAccess(RootDbContextFactory people, PublicOnlyDbC
 
         if (clip is null
             || !await db.WallMembers.AnyAsync(m => m.WallId == clip.WallId && m.UserId == clip.UploadedByUserId, ct)
-            || !await PublicSharingConsent.SharesAsync(db, clip.UploadedByUserId, ct))
+            || !await PublicSharingConsent.SharesAsync(db, clip.UploadedByUserId, ct)
+            || (viewerId is { } viewer && await db.UserBlocks.AnyAsync(
+                b => (b.BlockerId == viewer && b.BlockedId == clip.UploadedByUserId)
+                    || (b.BlockerId == clip.UploadedByUserId && b.BlockedId == viewer),
+                ct)))
         {
             return false;
         }

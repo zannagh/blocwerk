@@ -47,7 +47,9 @@ public partial class BetaVideoService
             return (granted, false);
         }
 
-        if (publicAccess is not null && await publicAccess.MayWatchAsync(videoId))
+        // Whoever is signed in is known here; their blocks hold on the visitor path too.
+        Guid? viewer = db.CurrentUserId == Guid.Empty ? null : db.CurrentUserId;
+        if (publicAccess is not null && await publicAccess.MayWatchAsync(videoId, viewer))
         {
             db.CurrentUserId = Guid.Empty;
             return (await read(db.BetaVideos.AsNoTracking().Where(v => v.Id == videoId)), true);
