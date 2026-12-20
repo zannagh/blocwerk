@@ -1,0 +1,14 @@
+@* What a guest of a public wall is shown but cannot use: everything inside is disabled by the fieldset, whatever the
+   controls say themselves, and none of it has a handler. The reason is the group's title and a line above it. *@
+<fieldset disabled class="guest-disabled" title="@Why">
+    <p class="hint guest-disabled-hint">@Why</p>
+    @ChildContent
+</fieldset>
+
+@code {
+    /// <summary>Why the controls are greyed out.</summary>
+    public const string Why = "Only members of this wall can use this.";
+
+    /// <summary>The greyed-out controls.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
