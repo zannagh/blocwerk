@@ -55,8 +55,10 @@ public sealed class GuestPageRenderTests
         {
             if (page != wall)
             {
-                Assert.Contains(signedIn ? $"href=\"/walls/{h.WallId}/request-access\"" : "href=\"/account/login\"", page.Html, StringComparison.Ordinal);
-                Assert.Contains(signedIn ? "Request access</a>" : "Log in</a>", page.Html, StringComparison.Ordinal);
+                // The boulder page's way in sits under its greyed-out ascent buttons (GuestBoulderDemoTests).
+                Assert.DoesNotContain("to log attempts and comment", page.Html, StringComparison.Ordinal);
+                Assert.Contains(signedIn ? $"href=\"/walls/{h.WallId}/request-access\"" : "href=\"/account/login?returnUrl=", page.Html, StringComparison.Ordinal);
+                Assert.Contains(signedIn ? "Request access</a>" : "Sign in</a>", page.Html, StringComparison.Ordinal);
             }
 
             Assert.DoesNotContain(signedIn ? "Log in" : "Request access", page.Html, StringComparison.Ordinal);

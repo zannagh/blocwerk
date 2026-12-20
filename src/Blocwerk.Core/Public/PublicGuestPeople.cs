@@ -49,12 +49,24 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
     /// <param name="viewerId">The signed-in guest, whose blocks apply in both directions, or null.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The people.</returns>
-    public static async Task<PublicGuestPeople> LoadAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId = null, CancellationToken ct = default)
+    public static async Task<PublicGuestPeople> LoadAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId = null, CancellationToken ct = default) =>
+        new(await NamesAsync(db, wallId, viewerId, ct), await ActivityAsync(db, wallId, viewerId, null, ct));
+
+    /// <summary>The newest activity of the members who share, on the wall's public boulders or on one of them.</summary>
+    /// <param name="db">An ordinary context.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="viewerId">The signed-in guest, or null.</param>
+    /// <param name="boulderId">One boulder, or null for the whole wall.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The rows, newest first.</returns>
+    public static async Task<IReadOnlyList<PublicGuestActivity>> ActivityAsync(
+        BlocwerkDbContext db, Guid wallId, Guid? viewerId, Guid? boulderId, CancellationToken ct = default)
     {
         var sharing = Sharing(db, wallId, viewerId);
         var visible = db.Boulders.Where(b => b.WallId == wallId && !b.IsDraft && !b.IsArchived).Select(b => (Guid?)b.Id);
         var rows = await db.ActivityLog.AsNoTracking()
             .Where(a => a.WallId == wallId && Shown.Contains(a.Type) && a.SubjectUserId == null && visible.Contains(a.BoulderId))
+            .Where(a => boulderId == null || a.BoulderId == boulderId)
 
             // A comment or a video that was deleted or removed since takes its row along: the entry alone is no proof.
             .Where(a => a.Type != ActivityType.CommentAdded || db.BoulderComments.Any(c => c.BoulderId == a.BoulderId && c.UserId == a.UserId))
@@ -64,14 +76,13 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
             .OrderByDescending(a => a.Timestamp)
             .Take(ActivityRows)
             .ToListAsync(ct);
-        var activity = rows
+        return rows
             .Select(a => new PublicGuestActivity(a.Type, DateOnly.FromDateTime(a.Timestamp.UtcDateTime), Name(a.DisplayName, a.CustomDisplayName)))
             .Where(a => a.Name.Length > 0)
             .ToList();
-        return new PublicGuestPeople(await NamesAsync(db, wallId, viewerId, ct), activity);
     }
 
-    private static IQueryable<User> Sharing(BlocwerkDbContext db, Guid wallId, Guid? viewerId)
+    internal static IQueryable<User> Sharing(BlocwerkDbContext db, Guid wallId, Guid? viewerId)
     {
         var members = db.WallMembers.AsNoTracking().Where(m => m.WallId == wallId).Select(m => m.UserId);
         var sharing = PublicSharingConsent.Sharing(db, db.Users.AsNoTracking().Where(u => members.Contains(u.Id)));
@@ -80,5 +91,5 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
             : sharing;
     }
 
-    private static string Name(string? name, string? custom) => (string.IsNullOrWhiteSpace(custom) ? name : custom)?.Trim() ?? string.Empty;
+    internal static string Name(string? name, string? custom) => (string.IsNullOrWhiteSpace(custom) ? name : custom)?.Trim() ?? string.Empty;
 }
