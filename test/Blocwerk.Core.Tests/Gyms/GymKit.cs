@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
+using Blocwerk.Core.Assets.DataDocs;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
@@ -18,7 +19,8 @@ internal static class GymKit
     public static readonly GymDraft Draft = new("Blockhaus", GymKind.Gym, "Musterstr. 1, Freiburg", null, null, null);
 
     /// <summary>The service as <paramref name="who"/> (nobody when null: the caller is not signed in).</summary>
-    public static GymService ServiceAs(WallTestHarness h, User? who, PublicWallsSwitch? publicWalls = null, IKioskContext? kiosk = null)
+    public static GymService ServiceAs(
+        WallTestHarness h, User? who, PublicWallsSwitch? publicWalls = null, IKioskContext? kiosk = null, DataDocumentStore? documents = null)
     {
         var current = Substitute.For<ICurrentUserService>();
         if (who is null)
@@ -30,7 +32,7 @@ internal static class GymKit
             current.GetCurrentUserAsync().Returns(who);
         }
 
-        return new GymService(h.DbContextFactory, current, publicWalls ?? PublicWallsSwitch.On, NullLogger<GymService>.Instance, kiosk);
+        return new GymService(h.DbContextFactory, current, publicWalls ?? PublicWallsSwitch.On, documents ?? new DataDocumentStore(), NullLogger<GymService>.Instance, kiosk);
     }
 
     /// <summary>A signed-in account on no wall and in no gym, which agreed to the rules; an app admin when asked.</summary>

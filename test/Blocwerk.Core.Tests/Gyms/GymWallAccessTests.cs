@@ -5,6 +5,7 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Blocwerk.Core.Public;
+using Blocwerk.Core.Public.AccessRequests;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.Public;
 using Blocwerk.Web.Controllers;
@@ -71,6 +72,49 @@ public sealed class GymWallAccessTests
         Assert.Equal(WallReadGrantKind.None, await PublicWallKit.GrantAsync(h, PublicWallsSwitch.On));
     }
 
+    [Fact]
+    public async Task AHiddenGymsWall_IsReadNowhere_NotThroughThePublicSets_AndNotPastTheFilters()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 2);
+        var (gymId, _) = await GymKit.GymAsync(h);
+        await GymKit.PutWallIntoAsync(h, gymId);
+        var stranger = await AccessRequestKit.StrangerAsync(h, "asker");
+        Assert.Equal(AccessRequestPhase.Pending, (await AccessRequestKit.ServiceAs(h, stranger).RequestAsync(h.WallId, null, null)).Phase);
+
+        await GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "root", appAdmin: true)).SetHiddenAsync(gymId, true);
+
+        // What a visitor's documents are built from: the sets of a public-only context.
+        await using (var visitor = new Blocwerk.Core.Data.PublicOnlyDbContextFactory(h.RootContextFactory, PublicWallsSwitch.On).CreateDbContext())
+        {
+            Assert.Equal(0, await visitor.Holds.CountAsync());
+            Assert.Equal(0, await visitor.Walls.CountAsync());
+        }
+
+        // A reader past the filters, with OnlyPublic as its one gate: asking to join.
+        var other = await AccessRequestKit.StrangerAsync(h, "other");
+        await Assert.ThrowsAsync<Blocwerk.Core.Public.AccessRequests.AccessRequestsUnavailableException>(
+            () => AccessRequestKit.ServiceAs(h, other).RequestAsync(h.WallId, null, null));
+    }
+
+    // A hidden gym is closed to a visitor twice: by the gym's own filter and by each set's predicate. Reading cannot
+    // tell the two apart, so the predicate is checked where it is written: each set of a wall names the hidden gym.
+    [Fact]
+    public void EveryPublicSetOfAWall_ExcludesAHiddenGym_InItsOwnPredicate()
+    {
+        using var h = new WallTestHarness();
+        using var db = h.CreateContext();
+
+        var silent = Blocwerk.Core.Data.BlocwerkDbContext.PublicReadableSets
+            .Where(t => t != typeof(Entities.Gym) && t != typeof(Entities.Wall))
+            .Where(t => !db.Model.FindEntityType(t)!.GetDeclaredQueryFilters()
+                .Single(f => f.Key == Blocwerk.Core.Data.BlocwerkDbContext.PublicOnlyFilter).Expression!.ToString().Contains("Gym.IsHidden"))
+            .Select(t => t.Name)
+            .ToList();
+
+        Assert.Empty(silent);
+    }
+
     /// <summary>A gym admin, a gym moderator and a stranger on the gym's wall; also run on PostgreSQL.</summary>
     internal static async Task GymRolesReachTheWallAsync(WallTestHarness harness)
     {
@@ -87,6 +131,7 @@ public sealed class GymWallAccessTests
         Assert.Equal((false, false, false, null), await StandingAsync(h, stranger.Id));
         await using var db = h.CreateContext();
         Assert.True((await FeedViewers.ForUserAsync(db, h.WallId, admin.Id))!.SameAs(FeedViewer.Setter(admin.Id)));
+        Assert.True((await FeedViewers.ForUserAsync(db, h.WallId, moderator.Id))!.SameAs(FeedViewer.Setter(moderator.Id)));
         Assert.Null(await FeedViewers.ForUserAsync(db, h.WallId, stranger.Id));
 
         // The wall's own member keeps the higher of the two roles.

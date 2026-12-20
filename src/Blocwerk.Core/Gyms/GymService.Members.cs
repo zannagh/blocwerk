@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Assets.DataDocs;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -26,12 +27,21 @@ public sealed partial class GymService
         var (db, user) = await OpenAsync(null, ct);
         await using var held = db;
         var gym = await GymForAsync(db, gymId, user.Id, adminsOnly: false, ct);
-        var rows = await db.GymMembers.AsNoTracking().Where(m => m.GymId == gymId).OrderBy(m => m.CreatedAt)
+
+        // Past the hidden-accounts filter, which would leave a hidden maintainer without a name: an app admin reads the
+        // name, everybody else the placeholder.
+        var named = await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct);
+        var rows = await db.GymMembers.IgnoreQueryFilters().AsNoTracking().Where(m => m.GymId == gymId).OrderBy(m => m.CreatedAt)
             .Select(m => new { m.UserId, m.User.DisplayName, m.User.CustomDisplayName, m.Role })
             .ToListAsync(ct);
         return rows
             .Select(m => new GymMemberView(
-                m.UserId, string.IsNullOrWhiteSpace(m.CustomDisplayName) ? m.DisplayName : m.CustomDisplayName, m.Role, m.UserId == gym.OwnerId))
+                m.UserId,
+                !named && m.UserId != user.Id && db.IsListedAsHidden(m.UserId)
+                    ? PlaceholderIdentity.DisplayName
+                    : string.IsNullOrWhiteSpace(m.CustomDisplayName) ? m.DisplayName : m.CustomDisplayName,
+                m.Role,
+                m.UserId == gym.OwnerId))
             .ToList();
     }
 
@@ -47,6 +57,7 @@ public sealed partial class GymService
         }
 
         await EnsureLiveAsync(db, userId, ct);
+        await EnsureReachableAsync(db, user.Id, userId, ct);
         Grant(db, gym, userId, role);
         Log(db, gym, user.Id, GymLogType.MemberSet, userId, role.ToString());
         await db.SaveChangesAsync(ct);
@@ -64,9 +75,14 @@ public sealed partial class GymService
         }
 
         var member = gym.Members.FirstOrDefault(m => m.UserId == userId) ?? throw new InvalidOperationException(MemberNotFoundMessage);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         db.GymMembers.Remove(member);
         Log(db, gym, user.Id, GymLogType.MemberRemoved, userId, null);
         await db.SaveChangesAsync(ct);
+
+        // Their open streams on the gym's walls decide again now, not at the next periodic check.
+        await GymWallRevocation.MemberRemovedAsync(db, await GymWallRevocation.WallsAsync(db, gymId, ct), userId, member.Role, logger);
+        await transaction.CommitAsync(ct);
     }
 
     /// <inheritdoc />
@@ -97,7 +113,7 @@ public sealed partial class GymService
         {
             gym.IsHidden = hidden;
             Log(db, gym, admin, hidden ? GymLogType.Hidden : GymLogType.Shown, null, null);
-            await db.SaveChangesAsync(ct);
+            await SaveAndCloseWallsAsync(db, gymId, ct);
             logger.LogWarning("Gym {GymId} {Change} by {AdminId}", gymId, hidden ? "hidden" : "shown", admin);
         }
     }
@@ -110,8 +126,24 @@ public sealed partial class GymService
 
         // Its walls stay, as home walls of their owners: the database clears their GymId.
         db.Gyms.Remove(gym);
-        await db.SaveChangesAsync(ct);
+        await SaveAndCloseWallsAsync(db, gymId, ct);
         logger.LogWarning("Gym {GymId} ({Name}) deleted by {AdminId}", gymId, gym.Name, admin);
+    }
+
+    // Saves a change that takes the gym's walls away from visitors (hidden, deleted) or gives them back (shown), and
+    // tells the walls' viewers in the same transaction, as making a wall private does: wall.updated, so open streams
+    // decide again, and the walls' public documents dropped.
+    private async Task SaveAndCloseWallsAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var walls = await GymWallRevocation.WallsAsync(db, gymId, ct);
+        await db.SaveChangesAsync(ct);
+        await GymWallRevocation.ClosedAsync(db, walls, logger);
+        await transaction.CommitAsync(ct);
+        foreach (var wall in walls)
+        {
+            documents.Drop(wall.Id, DocumentAudience.Public);
+        }
     }
 
     private static void Grant(BlocwerkDbContext db, Gym gym, Guid userId, GymRole role)
@@ -132,6 +164,20 @@ public sealed partial class GymService
     private static async Task EnsureLiveAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct)
     {
         if (GhostUser.Is(userId) || !await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == userId && u.DeletedAt == null && u.SuspendedAt == null, ct))
+        {
+            throw new InvalidOperationException(MemberNotFoundMessage);
+        }
+    }
+
+    // Nobody is named a maintainer without being asked who hides from the caller: an account on the hidden list, one
+    // that blocked the caller, one the caller blocked. The same answer as for no account, so the route is no way to
+    // find out which. (An invitation the person accepts comes with the web pages.)
+    private static async Task EnsureReachableAsync(BlocwerkDbContext db, Guid callerId, Guid userId, CancellationToken ct)
+    {
+        if (userId != callerId
+            && (db.IsListedAsHidden(userId)
+                || await db.UserBlocks.IgnoreQueryFilters().AnyAsync(
+                    b => (b.BlockerId == callerId && b.BlockedId == userId) || (b.BlockerId == userId && b.BlockedId == callerId), ct)))
         {
             throw new InvalidOperationException(MemberNotFoundMessage);
         }

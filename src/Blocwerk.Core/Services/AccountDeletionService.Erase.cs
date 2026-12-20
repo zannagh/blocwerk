@@ -3,6 +3,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Services;
 
@@ -40,6 +41,7 @@ public partial class AccountDeletionService
         BlocwerkDbContext db,
         Guid userId,
         AccountRefreshTokenOwnership tokenOwnership,
+        ILogger logger,
         CancellationToken ct)
     {
         // Credentials and login artefacts.
@@ -87,7 +89,7 @@ public partial class AccountDeletionService
         // Requests to join a public wall: the note and the name they chose are theirs, and a decision about them is no record to keep.
         await db.WallAccessRequests.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
         await db.UserBlocks.Where(x => x.BlockerId == userId || x.BlockedId == userId).ExecuteDeleteAsync(ct);
-        await Gyms.GymAccountChanges.EraseAsync(db, userId, ct);
+        await Gyms.GymAccountChanges.EraseAsync(db, userId, logger, ct);
 
         await EraseFreeTextAsync(db, userId, ct);
 

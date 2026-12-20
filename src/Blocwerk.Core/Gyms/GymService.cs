@@ -19,6 +19,7 @@ public sealed partial class GymService(
     IDbContextFactory<BlocwerkDbContext> contexts,
     ICurrentUserService currentUser,
     PublicWallsSwitch publicWalls,
+    Assets.DataDocs.DataDocumentStore documents,
     ILogger<GymService> logger,
     IKioskContext? kiosk = null) : IGymService
 {
