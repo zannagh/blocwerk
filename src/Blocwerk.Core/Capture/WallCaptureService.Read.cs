@@ -160,9 +160,7 @@ public sealed partial class WallCaptureService
             counts.GetValueOrDefault(c.Id).Blurry,
             CaptureTextureOutcome.IsRerendering(c.TexturesJobId),
             IsLive(c, activeModels, counts.GetValueOrDefault(c.Id).Count > 0) && MayRerenderTextures(c.Status)
-                && !CaptureTextureOutcome.IsRerendering(c.TexturesJobId) && !CaptureResolveMark.IsResolving(c.SolveJobId),
-            CaptureResolveMark.IsResolving(c.SolveJobId),
-            IsLive(c, activeModels, counts.GetValueOrDefault(c.Id).Count > 1) && MayResolveModel(c) && !pending.ContainsKey(c.Id))).ToList();
+                && !CaptureTextureOutcome.IsRerendering(c.TexturesJobId))).ToList();
     }
 
     /// <summary>

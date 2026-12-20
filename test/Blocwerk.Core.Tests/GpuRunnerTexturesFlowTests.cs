@@ -108,7 +108,7 @@ public class GpuRunnerTexturesFlowTests
             await s.Processor.RerenderTexturesAsync(captureId, CancellationToken.None);
         }
 
-        Assert.True(await s.Processor.MayQueueRedoAsync(captureId, CaptureRedoKind.Rerender, CancellationToken.None));
+        Assert.True(await s.Processor.MayQueueRedoAsync(captureId, CancellationToken.None));
         Assert.True(CaptureTextureOutcome.RerenderOnRunner((await CaptureAsync(h)).TexturesJobId));
         await using var db = h.CreateContext();
         Assert.Equal(1, await db.GpuJobs.CountAsync());

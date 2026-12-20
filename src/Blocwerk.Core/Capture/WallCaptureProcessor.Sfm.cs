@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Capture;
 
 /// <summary>
-/// Stage 2 for walls WITHOUT (usable) markers, mode <see cref="WallCaptureGeometryMode.Features"/>: the splat worker's
+/// Stage 2 for photo captures, mode <see cref="WallCaptureGeometryMode.Features"/>: the splat worker's
 /// <c>splat-prepare</c> reconstructs the photos (plus the video frames and ~15 anchor photos of the active model's
 /// capture) and returns <c>sparse.zip</c>; wall-geometry's <c>solve-sfm</c> turns it into the same geometry document as
 /// the marker solve (<c>markers: []</c>, <c>world.frameSource = "features"</c>); the plane-based registration
@@ -27,30 +27,30 @@ public sealed partial class WallCaptureProcessor
     private const string ReconstructLabel = "Reconstructing the wall from the photos";
     private const long MaxSparseBytes = 512L * 1024 * 1024;
 
-    /// <summary>
-    /// A capture queued in Markers mode before markers were retired, whose marker solve was not submitted yet and which
-    /// shows markers in fewer than two photos, runs as Features when this server can (else it keeps its mode and the
-    /// marker solve refuses).
-    /// </summary>
-    private async Task FallBackToFeaturesAsync(CaptureRun run, CancellationToken ct)
+    /// <summary>Resume pre-retirement captures without ever polling a marker job as a feature solve.</summary>
+    private async Task FallBackToFeaturesAsync(CaptureRun run, IComputeJobClient geometry, CancellationToken ct)
     {
         var capture = run.Capture;
-        if (capture.GeometryMode != WallCaptureGeometryMode.Markers || capture.SolveJobId is not null)
+        if (capture.GeometryMode != WallCaptureGeometryMode.Markers)
         {
             return;
         }
 
-        var photos = await LoadPhotosAsync(capture.Id, ct);
-        var withMarkers = photos.Count(p => CaptureComputeDocuments.UsableMarkers(run.Layout, p.MarkersJson).Count > 0);
-        if (withMarkers >= 2 || !await MarkerlessCaptureSupport.IsAvailableAsync(computeClients, ct))
+        if (!await MarkerlessCaptureSupport.IsAvailableAsync(computeClients, ct))
         {
-            return;
+            throw new CaptureFailedException("This server cannot currently reconstruct the wall from photo features.");
         }
 
-        logger.LogInformation(
-            "Capture {CaptureId}: {WithMarkers} photo(s) with markers; measuring the wall from photo features", capture.Id, withMarkers);
+        // Persist both changes together so a restart cannot mistake an old job for solve-sfm.
+        var markerJob = capture.SolveJobId;
+        await UpdateAsync(capture.Id, c => (c.GeometryMode, c.SolveJobId) = (WallCaptureGeometryMode.Features, null), ct);
         capture.GeometryMode = WallCaptureGeometryMode.Features;
-        await UpdateAsync(capture.Id, c => c.GeometryMode = WallCaptureGeometryMode.Features, ct);
+        capture.SolveJobId = null;
+        if (markerJob is not null && !CaptureResolveMark.IsResolving(markerJob))
+        {
+            // Nobody reads the marker solve any more: it must not hold the worker's queue ahead of the feature solve.
+            await geometry.CancelAsync(markerJob, ct);
+        }
     }
 
     private async Task SfmAndImportAsync(CaptureRun run, IComputeJobClient geometry, CancellationToken ct)
@@ -69,6 +69,8 @@ public sealed partial class WallCaptureProcessor
             return;
         }
 
+        await FallBackToFeaturesAsync(run, geometry, ct);
+        await MarkBlurryPhotosAsync(run, ct);
         var anchors = await AnchorsAsync(capture, ct);
         var json = await ReconstructAndSolveAsync(run, geometry, anchors, ct);
         await SetStageAsync(capture.Id, WallCaptureStatus.Solving, 0.72, "Activating the 3D model", ct);

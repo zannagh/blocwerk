@@ -9,11 +9,10 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Capture;
 
 /// <summary>
-/// After detection: every photo has a sharpness score (uploads score on the way in; older ones, and the
+/// Every photo has a sharpness score (uploads score on the way in; older ones, and the
 /// bogus 0 of photos scored before the scorer read colour JPEGs, are scored here: <see cref="CapturePhotoSharpness"/>), and the
 /// clearly blurry photos without a decoded marker are flagged <see cref="WallCapturePhoto.ExcludedBlurry"/>
-/// (<see cref="CaptureBlurFilter"/>), so feature matching and training never see them. The marker solve is unaffected:
-/// a photo it can use has markers and is never flagged.
+/// (<see cref="CaptureBlurFilter"/>), so feature matching and training never see them.
 /// </summary>
 public sealed partial class WallCaptureProcessor
 {

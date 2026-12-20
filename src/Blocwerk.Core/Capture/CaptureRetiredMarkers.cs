@@ -10,7 +10,7 @@ namespace Blocwerk.Core.Capture;
 /// Capture detections of a retired id (<see cref="MarkerIdPolicy.Retired"/>) are ignored, never given to the solver: holds
 /// decode as it, and a sheet still on the wall from an older plan would let them in again. They are flagged when
 /// detected and, for photos stored before the id was retired, whenever stored markers are read
-/// (<see cref="CaptureComputeDocuments.ParseMarkers"/>), so a re-solve of an old capture leaves them out too. They are
+/// (<see cref="CaptureComputeDocuments.ParseMarkers"/>). They are
 /// listed with the other ignored detections in the model's solver notes.
 /// </summary>
 internal static class CaptureRetiredMarkers

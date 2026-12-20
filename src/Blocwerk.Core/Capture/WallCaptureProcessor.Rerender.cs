@@ -14,8 +14,7 @@ namespace Blocwerk.Core.Capture;
 /// the capture worker (<see cref="WallTextureRerenderWorker"/>): only the textures job for the capture's active model,
 /// tracked on <see cref="WallCapture.TexturesJobId"/> (<see cref="CaptureTextureOutcome.RerenderMark"/>). The capture's
 /// status, stage and photo-real state (splat job, GPU jobs) are never touched, so a running photo-real stage goes on;
-/// only the texture half of <c>Error</c> changes. New textures re-place the holds (the chain's step that reads them); after a
-/// re-solve (<see cref="CaptureFollowUpRecord.Rederive"/>) every other follow-up then runs again too.
+/// only the texture half of <c>Error</c> changes. New textures re-place the holds (the chain's step that reads them).
 /// </summary>
 public sealed partial class WallCaptureProcessor
 {
@@ -27,6 +26,7 @@ public sealed partial class WallCaptureProcessor
     {
         if (await RerenderTargetAsync(captureId, ct) is not { } target)
         {
+            await ResumeRederiveAsync(captureId, ct);
             return;
         }
 
@@ -38,7 +38,7 @@ public sealed partial class WallCaptureProcessor
         else
         {
             await RedoCountedAsync(
-                captureId, CaptureRedoKind.Rerender, async () => rendered = await RenderAndEndAsync(captureId, target.ModelId, target.JobId, target.Quality, ct), ct);
+                captureId, async () => rendered = await RenderAndEndAsync(captureId, target.ModelId, target.JobId, target.Quality, ct), ct);
 
             // Too big for the host's worker: it went to a 3D runner instead (queued now, installed when delivered).
             if (!rendered && await RerenderTargetAsync(captureId, ct) is { OnRunner: true } deferred)
@@ -52,6 +52,30 @@ public sealed partial class WallCaptureProcessor
             await followUps.RerunAsync(captureId, PlaceHoldsFollowUpStep.StepKey, ct);
             await followUps.RunMissingAsync(captureId, ct);
         }
+    }
+
+    /// <summary>
+    /// Finishes the follow-ups of a model that was solved again before re-solves were retired and that a previous process
+    /// left unfinished (the record is still marked <see cref="CaptureFollowUpRecord.Rederive"/>). A pending texture
+    /// re-render finishes them itself once it is done.
+    /// </summary>
+    private async Task ResumeRederiveAsync(Guid captureId, CancellationToken ct)
+    {
+        if (followUps is null)
+        {
+            return;
+        }
+
+        await using (var db = dbContextFactory.CreateDbContext())
+        {
+            var textures = await db.WallCaptures.AsNoTracking().Where(c => c.Id == captureId).Select(c => c.TexturesJobId).FirstOrDefaultAsync(ct);
+            if (CaptureTextureOutcome.IsRerendering(textures))
+            {
+                return;
+            }
+        }
+
+        await followUps.RunMissingAsync(captureId, ct);
     }
 
     /// <summary>Renders the textures and clears the mark with the outcome; true when they were made.</summary>

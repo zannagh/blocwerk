@@ -30,26 +30,17 @@ public class CaptureIgnoredDetectionsTests
     [Fact]
     public void TheSolverNotes_ListEveryIgnoredDetectionWithItsReason()
     {
-        var photos = new[] { Photo(1, Real(3), Hold(17, CapturePlanLayoutCheck.Reason, "mirrored against markers 13 and 15")), Photo(46, Hold(17, CaptureMarkerDetection.NoQuietZoneReason)) };
-
-        var json = CaptureIgnoredDetections.AddToModel(GlyphGeometryJson.Build(), photos);
-
-        var rejected = WallGeometryDocument.Parse(json).Quality!.RejectedObservations!;
-        Assert.Equal([("p01", 17, "plan-layout"), ("p46", 17, "no-quiet-zone")], rejected.Select(r => (r.Photo, r.Id, r.Reason!)));
+        WallGeometryRejectedObservation[] rejected =
+        [
+            new() { Photo = "p01", Id = 17, Reason = CapturePlanLayoutCheck.Reason, Detail = "mirrored against markers 13 and 15" },
+            new() { Photo = "p46", Id = 17, Reason = CaptureMarkerDetection.NoQuietZoneReason },
+        ];
         Assert.Equal(
             "Ignored marker 17 in IMG_1: doesn't fit the plan layout (mirrored against markers 13 and 15) — probably a false detection.",
             IgnoredDetectionFindings.Describe(rejected[0], "IMG_1"));
         Assert.Equal(
             "Ignored marker 17 in IMG_46: no white border around it — probably a hold or a shadow read as a marker.",
             IgnoredDetectionFindings.Describe(rejected[1], "IMG_46"));
-    }
-
-    [Fact]
-    public void WithoutIgnoredDetections_TheModelIsUntouched()
-    {
-        var model = GlyphGeometryJson.Build();
-
-        Assert.Same(model, CaptureIgnoredDetections.AddToModel(model, [Photo(1, Real(3))]));
     }
 
     [Fact]

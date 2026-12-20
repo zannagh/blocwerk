@@ -83,9 +83,9 @@ public class GeometryMemoryDeferTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h, runnerOptions: new GpuRunnerOptions { ClaimWait = TimeSpan.Zero });
-        s.Client.Terminal["solve"] = TooBig;
+        s.Client.Terminal["solve-sfm"] = TooBig;
 
-        var captureId = await FinishedAsync(s);
+        var captureId = await FinishedAsync(s, solve: true);
 
         var parked = await CaptureAsync(h);
         Assert.Equal((WallCaptureStatus.Solving, 0, null, null), (parked.Status, parked.Attempts, parked.SolveJobId, parked.GeometryModelId));
@@ -93,12 +93,12 @@ public class GeometryMemoryDeferTests
         Assert.Null(parked.Error);
 
         // The next attempt (the worker resumes unfinished captures on start) submits the solve again.
-        s.Client.Terminal.Remove("solve");
+        s.Client.Terminal.Remove("solve-sfm");
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
         var done = await CaptureAsync(h);
         Assert.Equal(WallCaptureStatus.Succeeded, done.Status);
-        Assert.Equal(2, s.Client.JsonSubmissions.Count(j => j.Kind == "solve"));
+        Assert.Equal(2, s.Client.MultipartSubmissions.Count(j => j.Kind == "solve-sfm"));
     }
 
     [Fact]
@@ -106,9 +106,9 @@ public class GeometryMemoryDeferTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h, runnerOptions: new GpuRunnerOptions { Mode = GpuRunnerMode.Off });
-        s.Client.Terminal["solve"] = TooBig;
+        s.Client.Terminal["solve-sfm"] = TooBig;
 
-        await FinishedAsync(s);
+        await FinishedAsync(s, solve: true);
 
         var failed = await CaptureAsync(h);
         Assert.Equal(WallCaptureStatus.Failed, failed.Status);
@@ -121,8 +121,8 @@ public class GeometryMemoryDeferTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h, runnerOptions: new GpuRunnerOptions { ClaimWait = TimeSpan.Zero });
-        s.Client.Terminal["solve"] = TooBig;
-        var captureId = await FinishedAsync(s);
+        s.Client.Terminal["solve-sfm"] = TooBig;
+        var captureId = await FinishedAsync(s, solve: true);
         Assert.Equal(WallCaptureStatus.Solving, (await CaptureAsync(h)).Status);
         await using (var db = h.CreateContext())
         {
@@ -158,9 +158,14 @@ public class GeometryMemoryDeferTests
         Assert.All(estimates, e => Assert.NotEqual(TextureBlendFit.Full, e.Fit));
     }
 
-    private static async Task<Guid> FinishedAsync(CaptureScenario s)
+    private static async Task<Guid> FinishedAsync(CaptureScenario s, bool solve = false)
     {
-        var captureId = await s.StartCaptureAsync();
+        if (solve)
+        {
+            MarkerlessFixture.Enable(s);
+        }
+
+        var captureId = solve ? await MarkerlessFixture.StartAsync(s) : await s.StartCaptureAsync();
         await s.Queue.DequeueAsync(CancellationToken.None);
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
         return captureId;

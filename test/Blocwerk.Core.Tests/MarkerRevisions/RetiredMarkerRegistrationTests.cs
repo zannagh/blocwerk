@@ -31,7 +31,6 @@ public class RetiredMarkerRegistrationTests
         Assert.DoesNotContain(17, result.UsedIds);
         Assert.DoesNotContain(17, result.OutlierIds);
         Assert.True(result.RmsMm < 0.05, $"rms {result.RmsMm}");
-        Assert.Empty(WallGeometrySanityGate.Problems(active));
     }
 
     private static WallGeometryDocument Doc(string json) => WallGeometryDocument.Parse(json);

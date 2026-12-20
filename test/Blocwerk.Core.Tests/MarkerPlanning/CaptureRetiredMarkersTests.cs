@@ -3,7 +3,6 @@
 // </copyright>
 
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Geometry;
@@ -12,16 +11,10 @@ using Blocwerk.Core.MarkerPlanning;
 namespace Blocwerk.Core.Tests.MarkerPlanning;
 
 /// <summary>
-/// A retired id in capture photos never reaches the solver: not when freshly detected, not from photos stored before
-/// it was retired (a re-solve of an old capture), not as an unplanned id, with or without a plan; it is listed in the
-/// solver notes instead.
+/// Retired ids remain flagged when reading old photos.
 /// </summary>
 public class CaptureRetiredMarkersTests
 {
-    private static readonly CaptureDeclarations Declarations = new([new CaptureSegmentDeclaration(0, "main wall", 45, false)], []);
-
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     /// <summary>The Attic's plan with marker 14 printed as 17, as plans made before the retirement may have it.</summary>
     private static readonly WallMarkerLayout PlanWith17 = WallMarkerLayout.FromPlan(AtticMarkerPlan.Plan with
     {
@@ -54,53 +47,13 @@ public class CaptureRetiredMarkersTests
     }
 
     [Fact]
-    public void APlannedSheetOf17_SeenInEveryPhoto_NeverGoesToTheSolver()
-    {
-        Assert.Contains(17, PlanWith17.AllowedIds);
-        var photos = Photos((1, [0, 1, 17]), (2, [0, 17]), (3, [1, 17]), (4, [17]));
-
-        var request = JsonNode.Parse(CaptureComputeDocuments.BuildSolveRequest(PlanWith17, 125, Declarations, photos))!;
-
-        var sent = request["photos"]!.AsArray().SelectMany(p => p!["markers"]!.AsArray().Select(m => (int)m!["id"]!)).ToList();
-        Assert.DoesNotContain(17, sent);
-        Assert.Equal(3, request["photos"]!.AsArray().Count);
-    }
-
-    [Fact]
-    public void AnUnplanned17_InManyPhotos_IsNotSentAsAnUnplannedMarker()
-    {
-        var attic = WallMarkerLayout.FromPlan(AtticMarkerPlan.Plan);
-        Assert.DoesNotContain(17, attic.AllowedIds);
-        var photos = Photos((1, [0, 17, 49]), (2, [0, 17, 49]), (3, [1, 17, 49]));
-
-        var request = JsonNode.Parse(CaptureComputeDocuments.BuildSolveRequest(attic, 125, Declarations, photos))!;
-
-        Assert.Equal("[49]", request["unplannedMarkerIds"]!.ToJsonString());
-        Assert.Empty(CaptureUnplannedMarkers.TooFewPhotos(attic, photos).Where(u => u.Marker.Id == 17));
-    }
-
-    [Fact]
-    public void WithoutAPlan_17IsLeftOutToo()
-    {
-        var photos = Photos((1, [3, 17]), (2, [3, 17]));
-
-        var request = JsonNode.Parse(CaptureComputeDocuments.BuildSolveRequest(125, Declarations, photos))!;
-
-        var sent = request["photos"]!.AsArray().SelectMany(p => p!["markers"]!.AsArray().Select(m => (int)m!["id"]!)).ToList();
-        Assert.Equal([3, 3], sent);
-    }
-
-    [Fact]
     public void TheLeftOutDetections_AreListedInTheSolverNotes()
     {
-        var photos = Photos((1, [3, 17]), (2, [3]));
-
-        var json = CaptureIgnoredDetections.AddToModel("""{"quality":{}}""", photos, PlanWith17);
-
-        var record = Assert.Single(JsonNode.Parse(json)!["quality"]!["rejectedObservations"]!.AsArray())!;
-        Assert.Equal((17, "p01", WallGeometryRejectedObservation.RetiredId), ((int)record["id"]!, (string)record["photo"]!, (string?)record["reason"]));
-        var described = IgnoredDetectionFindings.Describe(record.Deserialize<WallGeometryRejectedObservation>(Json)!, "IMG_1.HEIC");
-        Assert.StartsWith("Ignored marker 17 in IMG_1.HEIC: id 17 is retired", described);
+        var record = new WallGeometryRejectedObservation
+        {
+            Id = 17, Photo = "p01", Reason = WallGeometryRejectedObservation.RetiredId,
+        };
+        Assert.StartsWith("Ignored marker 17 in IMG_1.HEIC: id 17 is retired", IgnoredDetectionFindings.Describe(record, "IMG_1.HEIC"));
     }
 
     private static List<WallCapturePhoto> Photos(params (int Index, int[] Ids)[] specs) => specs

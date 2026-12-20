@@ -24,16 +24,16 @@ public class CaptureManyPhotosTests
     {
         using var h = new WallTestHarness();
         using var s = new CaptureScenario(h);
-        s.SplatClient.IsConfigured = true;
+        MarkerlessFixture.Enable(s);
         var names = Enumerable.Range(1, Photos).Select(CaptureComputeDocuments.PhotoName).ToArray();
         s.Client.GeometryJson = CaptureScenario.GeometryWithCameras(names);
-        var captureId = await s.StartCaptureAsync(photos: Photos);
+        var captureId = await MarkerlessFixture.StartAsync(s, photos: Photos);
 
         await s.Processor.ProcessAsync(captureId, CancellationToken.None);
 
-        var solve = Assert.Single(s.Client.JsonSubmissions, j => j.Kind == "solve");
-        Assert.Equal(Photos, JsonNode.Parse(solve.Json)!["photos"]!.AsArray().Count);
-        var (kind, parts) = Assert.Single(s.Client.MultipartSubmissions);
+        var solve = Assert.Single(s.Client.MultipartSubmissions, j => j.Kind == "solve-sfm");
+        Assert.Equal(Photos, JsonNode.Parse(MarkerlessCaptureTests.RequestOf(solve))!["photos"]!.AsArray().Count);
+        var (kind, parts) = Assert.Single(s.Client.MultipartSubmissions, j => j.Kind == "textures");
         Assert.Equal("textures", kind);
         var photos = parts.Where(p => p.Name == "photos").ToList();
         Assert.Equal(names.Select(n => n + ".jpg"), photos.Select(p => p.FileName));

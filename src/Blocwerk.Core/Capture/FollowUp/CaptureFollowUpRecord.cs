@@ -30,7 +30,6 @@ namespace Blocwerk.Core.Capture.FollowUp;
 /// a graceful shutdown does not count); after <see cref="CaptureFollowUpChain.MaxRecoveries"/> a startup drops the mark
 /// with a note. Reset when a run finishes.
 /// </param>
-/// <param name="ResolveStarts">The same count for the capture's re-solve (<see cref="CaptureResolveMark"/>).</param>
 /// <param name="RerenderStarts">The same count for its texture re-render (<see cref="CaptureTextureOutcome.RerenderMark"/>).</param>
 /// <param name="Running">The step running right now (for the progress API), or null.</param>
 /// <param name="AfterCompletion">
@@ -44,7 +43,6 @@ public sealed record CaptureFollowUpRecord(
     [property: JsonPropertyName("rederive"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Rederive = false,
     [property: JsonPropertyName("runAgain"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool RunAgain = false,
     [property: JsonPropertyName("recoveries"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Recoveries = 0,
-    [property: JsonPropertyName("resolveStarts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ResolveStarts = 0,
     [property: JsonPropertyName("rerenderStarts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int RerenderStarts = 0,
     [property: JsonPropertyName("running"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CaptureFollowUpRunning? Running = null,
     [property: JsonPropertyName("afterCompletionMark"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? AfterCompletion = null)
