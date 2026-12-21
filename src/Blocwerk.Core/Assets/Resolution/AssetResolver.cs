@@ -47,9 +47,17 @@ public sealed class AssetResolver(
 
         if (access == AssetAccess.Public)
         {
-            return await PublicAssetLookups.FindAsync(publicReads!, wallId, hash, ct) is { } listed
-                ? listed with { WallId = wallId, ListedForPublic = true }
-                : null;
+            if (await PublicAssetLookups.FindAsync(publicReads!, wallId, hash, ct) is { } listed)
+            {
+                return listed with { WallId = wallId, ListedForPublic = true };
+            }
+
+            if (!string.IsNullOrEmpty(shareToken) || KioskViewing.IsVisitor(kioskContext))
+            {
+                return null;
+            }
+
+            return await PublicScanFiles.FindAsync(db, publicReads!, captureFiles, wallId, hash, ct);
         }
 
         var asset = await LookUpAsync(db, wallId, hash, access, ct) is { } found ? found with { WallId = wallId } : null;
