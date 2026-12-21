@@ -15,6 +15,14 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="SubjectUserId">The person a member row is about (joined, role changed, removed, left), or null.</param>
 /// <param name="SubjectUserName">Their name as the web shows it, or null.</param>
 /// <param name="AttemptId">The reader’s own linked attempt on the boulder feed, otherwise null.</param>
+/// <param name="ClimbedOn">
+/// On the boulder feed, for members: the day (yyyy-MM-dd) of a climb logged at a picked date, or the UTC day used by a legacy row.
+/// Show it as it is, in no time zone. Otherwise null.
+/// </param>
+/// <param name="ClimbedAt">
+/// On the boulder feed, for members: the moment of a climb logged as an instant. Show its
+/// day in the reader's time zone. Otherwise null; never set together with climbedOn.
+/// </param>
 public sealed record DeviceActivityItem(
     Guid Id,
     string Type,
@@ -26,4 +34,6 @@ public sealed record DeviceActivityItem(
     DateTimeOffset Timestamp,
     Guid? SubjectUserId = null,
     string? SubjectUserName = null,
-    Guid? AttemptId = null);
+    Guid? AttemptId = null,
+    string? ClimbedOn = null,
+    DateTimeOffset? ClimbedAt = null);

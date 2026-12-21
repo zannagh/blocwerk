@@ -22,7 +22,9 @@ internal static partial class ApiDocsData
             [WallParam, BoulderParam, PageParam],
             null,
             null,
-            MembersReadNotes + " Only your own linked AttemptLogged rows have an attemptId. Older unmatched rows and all other rows have null."),
+            MembersReadNotes + " Only your own linked AttemptLogged rows have an attemptId. Older unmatched rows and all other rows have null."
+                + " For members, an AttemptLogged row can carry the climb's own day: climbedOn (a picked or legacy day in yyyy-MM-dd, shown as it is)"
+                + " or climbedAt (a tap instant, shown in the reader's time zone). Never both."),
         new("GET", "/api/v1/walls/{wallId}/leaderboard", "The members' leaderboard: hardest send, score and volume.",
             [WallParam],
             null,
