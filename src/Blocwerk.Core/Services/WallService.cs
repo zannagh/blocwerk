@@ -10,7 +10,6 @@ using Blocwerk.Core.Feed;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.HoldStacks;
 using Blocwerk.Core.Moderation;
-using Blocwerk.Core.Recognition.Remote;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -28,6 +27,8 @@ public partial class WallService : IWallService
     /// <summary>The refusal when an admin tries to give up their own admin role.</summary>
     public const string SelfRoleMessage = "You can't take your own admin role away. Ask another admin.";
 
+    private readonly HoldSearchJobs? jobs;
+    private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopes;
     private readonly WallCreationOptions creationOptions;
     private readonly IDbContextFactory<BlocwerkDbContext> _dbContextFactory;
     private readonly ICurrentUserService _currentUserService;
@@ -58,8 +59,11 @@ public partial class WallService : IWallService
         IChangeJournal? changeJournal = null,
         IHoldEnrichmentService? holdEnrichment = null,
         IHoldRefinementQueue? refinementQueue = null,
-        WallCreationOptions? creationOptions = null)
+        WallCreationOptions? creationOptions = null, HoldSearchJobs? searchJobs = null,
+        Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopeFactory = null)
     {
+        jobs = searchJobs;
+        scopes = scopeFactory;
         this.refinementQueue = refinementQueue;
         this.creationOptions = creationOptions ?? new WallCreationOptions();
         _dbContextFactory = dbContextFactory;
@@ -73,13 +77,17 @@ public partial class WallService : IWallService
         this.holdEnrichment = holdEnrichment;
     }
 
-    public async Task<Wall> CreateWallAsync(string name, string? description, int angle = 0)
+    public Task<Wall> CreateWallAsync(string name, string? description, int angle = 0) =>
+        CreateCoreAsync(name, description, angle, null, null, CancellationToken.None);
+
+    private async Task<Wall> CreateCoreAsync(
+        string name, string? description, int angle, byte[]? photo, string? contentType, CancellationToken ct, Guid? key = null, bool detect = false)
     {
         using var op = BlocwerkMetrics.TimeOperation("Wall.Create");
         try
         {
-            var user = await _currentUserService.GetCurrentUserAsync();
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
+            var user = await _currentUserService.GetCurrentUserAsync().WaitAsync(ct);
+            await using var db = await _dbContextFactory.CreateDbContextAsync(ct);
             db.CurrentUserId = Guid.Empty;
 
             // A tablet is registered to exactly one wall and can never be registered to a wall
@@ -88,7 +96,7 @@ public partial class WallService : IWallService
             KioskGuard.EnsureNotKiosk(_kioskContext, db, "Creating a wall");
 
             var cap = creationOptions.MaxOwnedPerUser;
-            if (cap > 0 && await db.Walls.IgnoreQueryFilters().CountAsync(w => w.OwnerId == user.Id) >= cap)
+            if (cap > 0 && await db.Walls.IgnoreQueryFilters().CountAsync(w => w.OwnerId == user.Id, ct) >= cap)
             {
                 throw new UserFacingException(WallLimitMessage);
             }
@@ -96,10 +104,13 @@ public partial class WallService : IWallService
             ProhibitedWordList.EnsureAllowed(name, description);
             var wall = new Wall
             {
+                Id = key ?? Guid.NewGuid(),
                 Name = name,
                 Description = description,
                 OwnerId = user.Id,
                 Angle = angle,
+                Photo = photo,
+                PhotoContentType = contentType,
             };
 
             db.Walls.Add(wall);
@@ -111,7 +122,19 @@ public partial class WallService : IWallService
                 Role = WallRole.Admin,
             });
 
-            await db.SaveChangesAsync();
+            WallCenterPanelConvergence.EnsureCenterPanel(db, wall, [], []);
+            if (detect && photo != null)
+            {
+                var panel = db.WallPanels.Local.Single(p => p.WallId == wall.Id);
+                panel.PendingDetectionRevision = panel.PhotoRevision;
+            }
+
+            if (photo != null)
+            {
+                db.ActivityLog.Add(new ActivityLogEntry { WallId = wall.Id, UserId = user.Id, Type = ActivityType.WallPhotoUploaded });
+            }
+
+            await db.SaveChangesAsync(ct);
             BlocwerkMetrics.RecordWallCreated(wall.Id);
             _logger.LogInformation("Wall {WallId} created by {UserId}", wall.Id, user.Id);
             return wall;
@@ -424,24 +447,7 @@ public partial class WallService : IWallService
                 return wall;
             }
 
-            using var recognitionWall = RecognitionWallScope.Begin(wallId);
-            using var recognitionPhoto = RecognitionPhotoScope.Begin(photo);
-            var detectedHolds = await _holdDetectionService.DetectHoldsAsync(photo);
-            var newHolds = detectedHolds.Select(detected => new Hold
-            {
-                WallId = wallId,
-                X = detected.X,
-                Y = detected.Y,
-                Radius = detected.Radius,
-                DetectedBox = HoldDetectedBox.Of(detected),
-                Color = detected.Color,
-                Confidence = detected.Confidence,
-                IsAutoDetected = true,
-            }).ToList();
-            db.Holds.AddRange(newHolds);
-            var enrichment = await holdEnrichment.EnrichSafelyAsync(db, new HoldEnrichmentRequest(photo, wall, newHolds), _logger);
-            var kept = newHolds.Count - enrichment.DroppedMarkerHolds.Count;
-
+            var (newHolds, kept) = await DetectPhotoAsync(db, wall, photo, CancellationToken.None);
             // Detection ran outside the lock; the save takes it.
             await SaveUploadedPhotoAsync(db, wall, newHolds);
             await _activityLogService.LogAsync(wallId, null, ActivityType.WallPhotoUploaded, $"{kept} holds detected");

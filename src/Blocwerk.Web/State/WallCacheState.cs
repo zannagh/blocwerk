@@ -81,6 +81,8 @@ public sealed partial class WallCacheState : IDisposable
     public async Task<Wall?> GetWallAsync(Guid wallId) =>
         (await store.Walls.GetOrLoad(wallId, () => LoadOnWallAsync(wallId, () => walls.GetWallAsync(wallId)))).Value;
 
+    public void InvalidateWall(Guid wallId) => store.EvictWall(wallId);
+
     public async Task<Boulder?> GetBoulderAsync(Guid boulderId) =>
         (await store.Boulders.GetOrLoad(boulderId, () => LoadBoulderAsync(boulderId))).Value;
 

@@ -27,6 +27,7 @@ public sealed record HoldSearchProgress(int Done, int Total);
 /// <param name="EndedAt">When it ended, or null.</param>
 /// <param name="Result">The outcome of a search that succeeded.</param>
 /// <param name="Error">A plain-words reason for a search that failed.</param>
+/// <param name="InitialPhoto">Whether this search creates the first photo's live holds.</param>
 public sealed record HoldSearchStatus(
     Guid WallId,
     string State,
@@ -36,7 +37,7 @@ public sealed record HoldSearchStatus(
     DateTimeOffset UpdatedAt,
     DateTimeOffset? EndedAt = null,
     HoldProposalRunResult? Result = null,
-    string? Error = null)
+    string? Error = null, bool InitialPhoto = false)
 {
     /// <summary>Whether the search is still to end.</summary>
     public bool Active => JobStates.IsActive(State);
@@ -74,8 +75,9 @@ public sealed class HoldSearchJobs(TimeProvider? clock = null, ILogger<HoldSearc
     /// <param name="wallId">The wall.</param>
     /// <param name="work">The search.</param>
     /// <param name="status">The new status, or the running search's.</param>
+    /// <param name="initialPhoto">Whether the worker is detecting holds for a newly created wall.</param>
     /// <returns>False when the wall already has an active search (nothing was started).</returns>
-    public bool TryStart(Guid wallId, Work work, out HoldSearchStatus status)
+    public bool TryStart(Guid wallId, Work work, out HoldSearchStatus status, bool initialPhoto = false)
     {
         lock (gate)
         {
@@ -86,7 +88,7 @@ public sealed class HoldSearchJobs(TimeProvider? clock = null, ILogger<HoldSearc
             }
 
             var now = time.GetUtcNow();
-            status = new HoldSearchStatus(wallId, JobStates.Queued, 0, 0, now, now);
+            status = new HoldSearchStatus(wallId, JobStates.Queued, 0, 0, now, now, InitialPhoto: initialPhoto);
             statuses[wallId] = status;
         }
 

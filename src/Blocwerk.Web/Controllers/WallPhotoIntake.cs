@@ -69,7 +69,7 @@ internal static class WallPhotoIntake
             : (bytes, type, StatusCodes.Status200OK, null);
     }
 
-    private static string? HeicRefusal(byte[] heic) => HeicHeader.LargestImage(heic) switch
+    internal static string? HeicRefusal(byte[] heic) => HeicHeader.LargestImage(heic) switch
     {
         null => "The HEIC photo could not be read.",
         { } size when ImagePixelLimit.IsTooLarge(size.Width, size.Height) =>
@@ -86,7 +86,7 @@ internal static class WallPhotoIntake
     };
 
     // A HEIC turned into an upright JPEG with no metadata at all (an orientation tag would turn it a second time).
-    private static async Task<byte[]?> ToJpegAsync(byte[] heic, ICapturePhotoConverter? converter, CancellationToken ct)
+    internal static async Task<byte[]?> ToJpegAsync(byte[] heic, ICapturePhotoConverter? converter, CancellationToken ct)
     {
         if (converter is null)
         {
