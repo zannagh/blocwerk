@@ -40,7 +40,7 @@ public class ApiSurfaceAuthorizationTests
         AssetEndpoints.Route, AssetEndpoints.VariantRoute, DocumentEndpoints.Route, DocumentEndpoints.IndexRoute,
         FeedEndpoints.WallChangesRoute, FeedEndpoints.StreamRoute, ShareWallReadEndpoints.View3DRoute, ShareWallReadEndpoints.LeaderboardRoute,
         VisitorAvatarEndpoints.Route, VisitorContentEndpoints.CommentsRoute, VisitorContentEndpoints.VideosRoute,
-        PublicVisitEndpoint.Route,
+        PublicVisitEndpoint.Route, ScanViewEndpoint.Route,
     ];
 
     /// <summary>The offline client's wall routes a linked device key may read (<see cref="BlocwerkPolicies.WallSync"/>).</summary>
@@ -198,6 +198,7 @@ public class ApiSurfaceAuthorizationTests
                     .Contains("/d/{kind}/{sha}", StringComparison.Ordinal)
                 || (e.RoutePattern.RawText ?? string.Empty)
                     .EndsWith("/manifest", StringComparison.Ordinal)
+                || e.RoutePattern.RawText == ScanViewEndpoint.Route
                 || (e.RoutePattern.RawText ?? string.Empty)
                     .EndsWith("/docs", StringComparison.Ordinal))
             .Where(e => !IsDeviceOnly(e.RoutePattern.RawText))
