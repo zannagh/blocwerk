@@ -11,6 +11,25 @@ public partial class MultiPanelViewer
 {
     // True while the first panel's holds are fetched; the viewer draws nothing until then.
     private bool opening;
+    private int loadedOverlayVersion;
+
+    [Microsoft.AspNetCore.Components.Parameter]
+    public int OverlayVersion { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedOverlayVersion == OverlayVersion || _panel is not { } panel)
+        {
+            return;
+        }
+
+        var version = loadedOverlayVersion = OverlayVersion;
+        var holds = await FetchHoldsOrNoneAsync(panel);
+        if (version == OverlayVersion && _panel?.Id == panel.Id)
+        {
+            UseHolds(panel, holds);
+        }
+    }
 
     /// <summary>
     /// How long the first panel waits for its holds before the photo is shown without them: the same
@@ -24,6 +43,7 @@ public partial class MultiPanelViewer
     // photo used to paint a moment before its holds.
     protected override async Task OnInitializedAsync()
     {
+        loadedOverlayVersion = OverlayVersion;
         var live = LivePanels;
         var start = live.FirstOrDefault(p => p.Col == StartCol && p.Row == StartRow) ?? live.FirstOrDefault();
         if (start is null)
@@ -56,11 +76,12 @@ public partial class MultiPanelViewer
     // that lands after the viewer is gone is dropped by the renderer.
     private async Task FinishOpeningAsync(WallPanelInfo start, Task<List<PanelHold>> holds, Task scanLoad)
     {
+        var version = loadedOverlayVersion;
         if (!holds.IsCompleted)
         {
             StateHasChanged();
             var late = await holds;
-            if (_panel?.Id == start.Id)
+            if (_panel?.Id == start.Id && version == loadedOverlayVersion)
             {
                 UseHolds(start, late);
             }

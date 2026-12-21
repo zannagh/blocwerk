@@ -56,6 +56,7 @@ public sealed class HoldColorProposalService(
             var plan = await proposer.PlanAsync(db, wallId, ct: ct);
             using var wallLock = WallHoldWriteLock.TryAcquire(
                 wallId, "Another update of this wall's holds is running. Try again in a moment.");
+            await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
             var report = await proposer.ApplyAsync(db, wallId, plan, ct);
             if (report.Any)
             {
@@ -64,6 +65,7 @@ public sealed class HoldColorProposalService(
                 await db.SaveChangesAsync(ct);
             }
 
+            await transaction.CommitAsync(ct);
             logger.LogInformation("Colour proposals on wall {WallId} by {UserId}: {Summary}", wallId, userId, report.Summary());
             return report;
         }

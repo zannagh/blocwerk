@@ -55,5 +55,7 @@ public class WallPanel
     /// </summary>
     public int PhotoRevision { get; set; }
 
+    public int? PendingDetectionRevision { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
