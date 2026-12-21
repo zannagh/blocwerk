@@ -71,6 +71,7 @@ window.bwAssetCache = (function (win) {
     async function refreshWall(wallId, opened) {
         const member = !!(state.summary && state.summary.walls.includes(wallId));
         const token = state.tokens.get(wallId) || null;
+        if (state.active === 'anon' && !token) { return; }
         const result = await Manifest().refresh(state.env, state.active, wallId, { token, member, opened, dropWall });
         if (result.outcome === 'updated' || result.outcome === 'unchanged') {
             state.fresh.add(wallId);

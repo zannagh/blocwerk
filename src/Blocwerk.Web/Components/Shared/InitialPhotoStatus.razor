@@ -1,0 +1,141 @@
+@using Blocwerk.Core.Data
+@using Blocwerk.Core.Entities
+@using Blocwerk.Core.Jobs
+@using Blocwerk.Core.Recognition
+@using Microsoft.EntityFrameworkCore
+@inject HoldSearchJobs Jobs
+@inject IWallService Walls
+@inject IDbContextFactory<BlocwerkDbContext> Contexts
+@inject ICurrentUserService CurrentUser
+@inject ILogger<InitialPhotoStatus> Logger
+@implements IDisposable
+
+@if (stillPending && !failed)
+{
+    <p class="photo-status" role="status">
+        <span class="photo-status-spinner" aria-hidden="true"></span>
+        <span class="photo-status-text">Finding and outlining holds on this photo…</span>
+    </p>
+}
+else if (stillPending)
+{
+    <p class="photo-status" role="alert">
+        <span class="photo-status-text">Your wall and photo are saved. Hold detection did not finish.</span>
+        @if (Admin)
+        {
+            <button type="button" class="btn btn-secondary" @onclick="RetryAsync">Retry hold detection</button>
+        }
+    </p>
+}
+@if (stillPending && Admin && status is null)
+{
+    <button type="button" class="btn btn-secondary" @onclick="RetryAsync">Retry hold detection</button>
+}
+
+@code {
+    internal static (bool Visible, bool CanRetry) Access(bool member, bool guest, bool admin, bool kiosk, string? shareToken)
+    {
+        var visible = member && !guest && string.IsNullOrEmpty(shareToken);
+        return (visible, visible && admin && !kiosk);
+    }
+
+    [Parameter] public Guid WallId { get; set; }
+    [Parameter] public bool Pending { get; set; }
+    [Parameter] public bool Admin { get; set; }
+    [Parameter] public EventCallback OnFinished { get; set; }
+
+    private readonly CancellationTokenSource stopping = new();
+    private HoldSearchStatus? status;
+    private bool stillPending;
+    private bool failed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Pending)
+        {
+            return;
+        }
+
+        stillPending = true;
+        var ct = stopping.Token;
+        if (await RefreshStatusAsync(ct))
+        {
+            _ = ObserveAsync(ct);
+        }
+    }
+
+    private HoldSearchStatus? Current() => Jobs.Get(WallId) is { InitialPhoto: true } job ? job : null;
+
+    private async Task ObserveAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct) && await RefreshStatusAsync(ct))
+            {
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+    }
+
+    private async Task<bool> RefreshStatusAsync(CancellationToken ct)
+    {
+        try
+        {
+            var user = await CurrentUser.GetCurrentUserAsync().WaitAsync(ct);
+            await using var db = await Contexts.CreateDbContextAsync(ct);
+            db.CurrentUserId = user.Id;
+            status = Current();
+            var locallyFailed = status?.State == JobStates.Failed;
+            var pending = db.WallPanels.Where(p => p.WallId == WallId && p.Col == 0 && p.Row == 0
+                && p.Photo != null && p.PendingDetectionRevision == p.PhotoRevision
+                && p.Generation == p.Wall.CurrentGeneration);
+            var state = await pending.Select(p => new
+            {
+                Running = locallyFailed && db.RecognitionJobs.Any(j => j.WallId == p.WallId
+                    && (j.Kind == RecognitionKinds.DetectHolds || j.Kind == RecognitionKinds.OutlineHolds)
+                    && (j.Status == GpuJobStatus.Queued || j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running)),
+            }).FirstOrDefaultAsync(ct);
+            stillPending = state != null;
+            failed = locallyFailed && state?.Running == false;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            stillPending = false;
+            return false;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not read initial hold detection status for wall {WallId}", WallId);
+            return true;
+        }
+
+        if (!stillPending && !ct.IsCancellationRequested)
+        {
+            await OnFinished.InvokeAsync();
+            StateHasChanged();
+        }
+
+        return stillPending && !ct.IsCancellationRequested;
+    }
+
+    private async Task RetryAsync()
+    {
+        await Walls.RetryInitialDetectionAsync(WallId);
+        status = Current();
+        failed = status?.State == JobStates.Failed && failed;
+    }
+
+    public void Dispose()
+    {
+        stopping.Cancel();
+        stopping.Dispose();
+    }
+}

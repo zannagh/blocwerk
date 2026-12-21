@@ -38,7 +38,16 @@ public sealed partial class HoldColorProposer
         return estimates;
     }
 
-    private static List<(Guid HoldId, HoldColorEstimate Estimate)> EstimateOnPhoto(byte[]? photo, List<Hold> holds, List<Hold> known)
+    internal static Dictionary<Guid, string> InitialPlan(byte[] photo, List<Hold> holds, CancellationToken ct)
+    {
+        var blank = holds.Where(h => string.IsNullOrWhiteSpace(h.Color)).ToList();
+        var known = holds.Where(h => !string.IsNullOrWhiteSpace(h.Color)).ToList();
+        return EstimateOnPhoto(photo, blank, known, ct)
+            .Where(item => item.Estimate.Color != null)
+            .ToDictionary(item => item.HoldId, item => item.Estimate.Color!);
+    }
+
+    private static List<(Guid HoldId, HoldColorEstimate Estimate)> EstimateOnPhoto(byte[]? photo, List<Hold> holds, List<Hold> known, CancellationToken ct = default)
     {
         using var pixels = HoldPhotoPixels.TryOpen(photo);
         if (pixels is null)
@@ -53,6 +62,7 @@ public sealed partial class HoldColorProposer
                 .Select(r => (r.Signature!, r.Color))));
         return [.. holds.Select(h =>
         {
+            ct.ThrowIfCancellationRequested();
             var (estimate, signature) = HoldColorSampler.Read(h, pixels.Width, pixels.Height, pixels.At);
             return (h.Id, estimate.Color is null && signature is not null ? palette.Value.Refine(estimate, signature) : estimate);
         })];

@@ -4388,6 +4388,9 @@ namespace Blocwerk.Core.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<int?>("PendingDetectionRevision")
+                        .HasColumnType("integer");
+
                     b.Property<int>("PhotoRevision")
                         .HasColumnType("integer");
 

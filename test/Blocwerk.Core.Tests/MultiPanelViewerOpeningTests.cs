@@ -28,6 +28,26 @@ public class MultiPanelViewerOpeningTests
     private static readonly WallPanelInfo Panel = new(Guid.NewGuid(), 0, 0, true, false, 1, false);
 
     [Fact]
+    public async Task MountedViewerReloadsTheVisiblePanelAfterDetection()
+    {
+        var viewer = new MultiPanelViewer();
+        var activator = Substitute.For<IComponentActivator>();
+        activator.CreateInstance(Arg.Any<Type>()).Returns(call =>
+            call.Arg<Type>() == typeof(MultiPanelViewer) ? viewer : (IComponent)Activator.CreateInstance(call.Arg<Type>())!);
+        await using var services = Services(Substitute.For<IScanViewService>(), activator: activator);
+        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+        var ready = false;
+        var root = await BeginAsync<MultiPanelViewer>(renderer,
+            Parameters(_ => Task.FromResult<IReadOnlyList<PanelHold>>(ready ? [Hold()] : [])));
+        await root.QuiescenceTask;
+        Assert.Empty(OverlayContent(await HtmlAsync(renderer, root)));
+        ready = true;
+        await renderer.Dispatcher.InvokeAsync(() => viewer.SetParametersAsync(
+            ParameterView.FromDictionary(new Dictionary<string, object?> { ["OverlayVersion"] = 1 })));
+        Assert.NotEmpty(OverlayContent(await HtmlAsync(renderer, root)));
+    }
+
+    [Fact]
     public async Task ThePhoto_WaitsForItsHolds_AndAppearsWithThem()
     {
         var holds = new TaskCompletionSource<IReadOnlyList<PanelHold>>();
@@ -201,13 +221,18 @@ public class MultiPanelViewerOpeningTests
             [nameof(MultiPanelViewer.HoldsByPanel)] = preset,
         });
 
-    private static ServiceProvider Services(IScanViewService scans, ILogger<MultiPanelViewer>? logger = null)
+    private static ServiceProvider Services(IScanViewService scans, ILogger<MultiPanelViewer>? logger = null, IComponentActivator? activator = null)
     {
         var services = new ServiceCollection()
             .AddLogging()
             .AddSingleton(Substitute.For<IJSRuntime>())
             .AddSingleton(new HybridZoomOptions())
             .AddSingleton(scans);
+        if (activator != null)
+        {
+            services.AddSingleton(activator);
+        }
+
         if (logger is not null)
         {
             services.AddSingleton(logger);

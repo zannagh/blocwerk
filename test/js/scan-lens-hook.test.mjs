@@ -57,7 +57,7 @@ function overlayPage(shapes) {
     return { p, editor };
 }
 
-function page({ layer = { bwLens: '/api/walls/w/scan-view', bwLensPanel: 'p1', bwScan: '{"width":4000,"height":3000}' }, overlay, found = true, status = 200, frames = null } = {}) {
+function page({ layer = { bwLens: '/api/walls/w/scan-view', bwLensPanel: 'p1', bwScan: '{"width":4000,"height":3000}' }, overlay, webgl = true, found = true, status = 200, frames = null } = {}) {
     const timers = new Map();
     let next = 0;
     const calls = { fetches: [], shows: [], tilts: [], disposed: 0 };
@@ -65,7 +65,7 @@ function page({ layer = { bwLens: '/api/walls/w/scan-view', bwLensPanel: 'p1', b
     const canvas = { classList: { add: c => classes.add(c), remove: c => classes.delete(c) }, remove() { calls.removed = true; } };
     const window = {};
     vm.runInNewContext(SOURCE, {
-        window, URL, getComputedStyle: node => node.style || { opacity: '1' }, console: { warn() {} }, document: { currentScript: { src: 'https://x/js/scan-lens-hook.js' } },
+        window, URL, getComputedStyle: node => node.style || { opacity: '1' }, console: { warn() {} }, document: { createElement: () => ({ getContext: () => webgl ? {} : null }), currentScript: { src: 'https://x/js/scan-lens-hook.js' } },
         setTimeout: (run, ms) => { timers.set(++next, { run, ms }); return next; },
         clearTimeout: id => timers.delete(id),
         requestAnimationFrame: run => (frames ? frames.push(run) : run()),
@@ -233,4 +233,13 @@ test('the marks are read from the overlay into photo pixels of a cropped panel, 
 test('off a boulder page there are no marks', () => {
     const p = page();
     assert.equal(p.lens.marksOf({ dataset: {}, querySelector: () => null }, { width: 4000, height: 3000 }).length, 0);
+});
+
+test('without WebGL2 the lens stays on the photo without starting the 3D renderer', async () => {
+    const p = page({ webgl: false });
+    p.open();
+    await p.run(200);
+    assert.equal(p.calls.shows.length, 0);
+    assert.equal(p.element.children.length, 0);
+    assert.equal(p.lens.move(POINT), false);
 });

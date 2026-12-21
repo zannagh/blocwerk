@@ -76,6 +76,8 @@ public interface IPushNotificationService
     /// </summary>
     Task NotifyWallUpdateReadyAsync(Guid wallId) => Task.CompletedTask;
 
+    Task NotifyInitialPhotoReadyAsync(Guid wallId) => Task.CompletedTask;
+
     /// <summary>
     /// Tells the wall's owner and admins that the 3D model a first scan made is ready for a person to check and confirm.
     /// Opt-out <see cref="NotificationType.WallModelReady"/>.
