@@ -16,6 +16,8 @@ There is no setting for this. A tablet always keeps its wall and its wall's 3D m
 
 A wall admin can turn on **Show the scan view (zoom and 3D magnifier) on kiosks** in the wall's Kiosk settings. It is off by default, because the scan imagery is made from the scan's video and can show people.
 
+On a public wall, visitors browsing without a membership can also zoom into the live panel scans and tilt the 3D magnifier. This works whether they are signed in or signed out. Public scan files are never stored for offline use. The kiosk setting still controls the tablet, even on a public wall.
+
 * When it is on, the tablet bound to that wall gets the sharp scan close-up when zooming into a panel photo and the 3D magnifier, with nobody picked or with a member picked. A guest picked at the tablet, another wall's tablet and share links never get it.
 * The tablet loads that imagery only where somebody zooms in, and never keeps it. The scan files are outside the tablet's cache class (`ManifestAudiences`): the saved copy's manifest does not list them, and the `/a/` route serves them to a kiosk session `no-store`, so the service worker stores none of them in the tablet's shared partition and the browser keeps no HTTP copy. The 3D view on the tablet keeps the splat instead of the scan mesh.
 * So nothing seen earlier outlives the setting or the person: once it is off, or a guest is picked at the tablet, every tile request goes to the server and is refused. A page that is already open stops showing the scan view after its next load.

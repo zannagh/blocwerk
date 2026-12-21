@@ -38,7 +38,7 @@ public static class AssetResponse
     public static async Task<IResult> OriginalAsync(
         HttpContext http, IAssetResolver resolver, ResolvedAsset asset, CancellationToken ct)
     {
-        if (asset.ListedForPublic)
+        if (asset.ListedForPublic && asset.Kind != AssetKind.ScanFile)
         {
             return await PublicAssetResponse.OriginalAsync(http, resolver, asset, ct);
         }

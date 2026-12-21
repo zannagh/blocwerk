@@ -21,11 +21,11 @@ internal sealed class ScanZoomSources
     public static ScanZoomSources None { get; } = new();
 
     /// <summary>Reads the wall's scan imagery; a failure is logged and leaves the plain photos.</summary>
-    public static async Task<ScanZoomSources> LoadAsync(IScanViewService scanViews, Guid wallId, ILogger logger)
+    public static async Task<ScanZoomSources> LoadAsync(IScanViewService scanViews, Guid wallId, ILogger logger, bool publicGuest = false)
     {
         try
         {
-            return From(wallId, await scanViews.GetAsync(wallId));
+            return From(wallId, publicGuest ? await scanViews.GetPublicAsync(wallId) : await scanViews.GetAsync(wallId));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

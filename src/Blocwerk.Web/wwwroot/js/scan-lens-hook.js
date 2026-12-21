@@ -44,9 +44,16 @@
             return null;
         }
 
+        // Three logs an error if it has to create a context and WebGL2 is unavailable.
+        const picture = document.createElement('canvas');
+        const context = picture.getContext('webgl2', { alpha: true, antialias: true });
+        if (!context) {
+            return null;
+        }
+
         const module = await importModule();
         const base = url.replace(/scan-view$/, 'a/');
-        return module.createScanLens({ view: view, panel: panel, fileUrl: function (sha) { return base + sha; } });
+        return module.createScanLens({ picture, context, view, panel, fileUrl: function (sha) { return base + sha; } });
     }
 
     function lensFor(layer) {
