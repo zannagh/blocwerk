@@ -13,10 +13,10 @@ namespace Blocwerk.Core.Tests.Gyms;
 public sealed class GymServiceTests
 {
     [Fact]
-    public async Task AnySignedInPerson_AddsAGym_AndBecomesItsOwnerAndAdmin()
+    public async Task AnAppAdmin_AddsAGym_AndBecomesItsOwnerAndAdmin()
     {
         using var h = new WallTestHarness();
-        var sam = await GymKit.AccountAsync(h, "sam");
+        var sam = await GymKit.AccountAsync(h, "sam", appAdmin: true);
 
         var gym = await GymKit.ServiceAs(h, sam).CreateAsync(GymKit.Draft with { Name = "  Blockhaus ", Latitude = 47.99, Longitude = 7.85 });
 
@@ -25,12 +25,30 @@ public sealed class GymServiceTests
     }
 
     [Fact]
+    public async Task OnlyAnAppAdmin_AddsAGym()
+    {
+        using var h = new WallTestHarness();
+        var (_, gymAdmin) = await GymKit.GymAsync(h);
+        var refused = new[] { gymAdmin, await GymKit.AccountAsync(h, "sam"), await GymKit.AccountAsync(h, "suspended", appAdmin: true, suspended: true) };
+        foreach (var who in refused)
+        {
+            Assert.False(await GymKit.ServiceAs(h, who).MayAddAsync());
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who).CreateAsync(GymKit.Draft));
+        }
+
+        Assert.False(await GymKit.ServiceAs(h, null).MayAddAsync());
+        Assert.True(await GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "admin", appAdmin: true)).MayAddAsync());
+        await using var db = h.CreateContext();
+        Assert.Equal(1, await db.Gyms.CountAsync());
+    }
+
+    [Fact]
     public async Task SignedOut_Suspended_AndNotAgreedCallers_AddNothing_AndReadNothing()
     {
         using var h = new WallTestHarness();
         var (gymId, _) = await GymKit.GymAsync(h);
         var suspended = await GymKit.AccountAsync(h, "suspended", suspended: true);
-        var fresh = await GymKit.AccountAsync(h, "fresh");
+        var fresh = await GymKit.AccountAsync(h, "fresh", appAdmin: true);
         fresh.TermsAcceptedAt = null;
 
         foreach (var who in new[] { null, suspended })
@@ -57,7 +75,7 @@ public sealed class GymServiceTests
     public async Task ABadDraft_IsRefused_WithItsReason(string? name, string address, GymKind kind, double? latitude, double? longitude, string message)
     {
         using var h = new WallTestHarness();
-        var service = GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "sam"));
+        var service = GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "sam", appAdmin: true));
 
         var refused = await Assert.ThrowsAsync<UserFacingException>(() => service.CreateAsync(new GymDraft(name, kind, address, latitude, longitude, null)));
 
@@ -68,7 +86,7 @@ public sealed class GymServiceTests
     public async Task OneAccount_AddsThreeGymsADay_AndAnUnknownTopLoggerGymIsRefused()
     {
         using var h = new WallTestHarness();
-        var service = GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "sam"));
+        var service = GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "sam", appAdmin: true));
         await Assert.ThrowsAsync<UserFacingException>(() => service.CreateAsync(GymKit.Draft with { ExternalGymId = Guid.NewGuid() }));
         for (var i = 0; i < GymService.DailyLimit; i++)
         {

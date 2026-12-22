@@ -32,8 +32,11 @@ public sealed class LogAttemptApiRequest
     /// </summary>
     public Guid? ClientRequestId { get; set; }
 
-    /// <summary>Backdates the attempt; omitted means "now".</summary>
+    /// <summary>The moment of the tap. Omitted means now. With TimeIsWallClock, supply the picked clock time.</summary>
     public DateTimeOffset? Timestamp { get; set; }
+
+    /// <summary>True when Timestamp gives a picked calendar day and wall-clock time. Its offset is ignored.</summary>
+    public bool? TimeIsWallClock { get; set; }
 
     /// <summary>
     /// The finished laps of a send or flash on a circuit (a boulder with lap grades), 1 to 99; omitted counts as one lap.
