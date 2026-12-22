@@ -150,7 +150,9 @@ for (const width of [390, 1280]) {
         const boulder = `/walls/${alpha.id}/boulders/${alpha.boulder}`;
         await page.setViewportSize({ width, height: 800 });
         await signIn(page, world.users.carol, boulder);
-        await expect(page.locator('.vote-ask, .vote-said').first()).toBeVisible();
+        // While the cookie notice shows, the photo makes room for it in a low window.
+        await page.locator('.bw-consent button').click();
+        await expect(page.locator('.bw-consent')).toBeHidden();
         await watchBox(page);
         await page.goto(boulder);
 
