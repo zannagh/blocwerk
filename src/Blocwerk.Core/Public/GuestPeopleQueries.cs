@@ -1,0 +1,64 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Core.Public;
+
+/// <summary>
+/// Everybody around a public wall for <see cref="GuestVisit"/>: its members, and whoever else set, wrote or climbed there,
+/// since their names can stand in a comment too. Always three queries, however many people there are.
+/// </summary>
+public static class GuestPeopleQueries
+{
+    /// <summary>Reads the people of a wall.</summary>
+    /// <param name="db">An ordinary context (consent is not read on a public-only one).</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="viewerId">The signed-in guest, or null. Blocks in both directions leave out sharing members only: a made-up name that is missing would tell the viewer whose it is.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The people, shown or not.</returns>
+    public static async Task<IReadOnlyList<GuestPerson>> LoadAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId, CancellationToken ct)
+    {
+        // Hidden accounts too: they are never shown, but their names must not be read in a comment either.
+        db.ShowHiddenAccounts = true;
+        var members = db.WallMembers.AsNoTracking().Where(m => m.WallId == wallId).Select(m => m.UserId);
+        var boulders = db.Boulders.AsNoTracking().Where(b => b.WallId == wallId);
+        var ids = boulders.Select(b => b.Id);
+        var ghost = GhostUser.Id;
+        var rows = await db.Users.AsNoTracking()
+            .Where(u => u.Id != ghost && (members.Contains(u.Id)
+                || boulders.Any(b => b.CreatedByUserId == u.Id)
+                || db.BoulderSetters.Any(s => s.UserId == u.Id && ids.Contains(s.BoulderId))
+                || db.BoulderComments.Any(c => c.UserId == u.Id && ids.Contains(c.BoulderId))
+                || db.Attempts.Any(a => a.UserId == u.Id && ids.Contains(a.BoulderId))
+                || db.ActivityLog.Any(a => a.WallId == wallId && (a.UserId == u.Id || a.SubjectUserId == u.Id))))
+            .OrderBy(u => u.Id)
+            .Select(u => new { u.Id, u.DisplayName, u.CustomDisplayName, u.LoginUsername, u.Identifier, Member = members.Contains(u.Id), Gone = u.DeletedAt != null || u.SuspendedAt != null })
+            .ToListAsync(ct);
+        var sharing = (await PublicSharingConsent.Sharing(db, db.Users.AsNoTracking().Where(u => members.Contains(u.Id))).Select(u => u.Id).ToListAsync(ct)).ToHashSet();
+        var blocked = viewerId is { } viewer
+            ? (await db.UserBlocks.AsNoTracking().Where(b => b.BlockerId == viewer || b.BlockedId == viewer)
+                .Select(b => b.BlockerId == viewer ? b.BlockedId : b.BlockerId).ToListAsync(ct)).ToHashSet()
+            : [];
+        return rows.Select(u => new GuestPerson(
+            u.Id,
+            Shown(u.DisplayName, u.CustomDisplayName),
+            new[] { u.DisplayName, u.CustomDisplayName, u.LoginUsername, Handle(u.Identifier) }.OfType<string>().Where(IsAName).ToList(),
+            !u.Member || u.Gone || db.IsListedAsHidden(u.Id) ? GuestShowing.LeftOut
+                : !sharing.Contains(u.Id) ? GuestShowing.MadeUp
+                : blocked.Contains(u.Id) ? GuestShowing.LeftOut : GuestShowing.AsThemselves)).ToList();
+    }
+
+    // The name members see.
+    internal static string Shown(string? name, string? custom) => (string.IsNullOrWhiteSpace(custom) ? name : custom)?.Trim() ?? string.Empty;
+
+    // An account made with a password or since deleted has a word of the server's in the place of a name.
+    private static bool IsAName(string name) =>
+        name.Trim().Length > 0 && !PlaceholderIdentity.IsPlaceholder(name) && name is not ("local" or "deleted");
+
+    // The account name, without the sign-in provider's id behind it and without a mail provider.
+    private static string Handle(string identifier) => identifier.Split("__")[0].Split('@')[0];
+}

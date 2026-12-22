@@ -11,7 +11,7 @@ public class PublicWallsPrivacyTextTests
 
     private const string Explanation =
         "Off: visitors of a public wall who are not members see you under a made-up name that changes with every visit, "
-        + "with a blurred version of your picture, and without your videos or the text of your comments. Boulders you "
+        + "without your picture, your videos or the text of your comments. Boulders you "
         + "set are credited to \"a setter\". Where a wall shows its leaderboard, your scores on it stay visible under that name. "
         + "On: they see your name, your profile picture, the videos you uploaded, your comments, your name on boulders "
         + "you set and, where the wall shows its leaderboard, your place on it. Members of your walls see you as before "
@@ -35,11 +35,12 @@ public class PublicWallsPrivacyTextTests
             "If a wall owner makes a wall public",
             ScanNotice,
             "a made-up name instead of yours",
-            "a small blurred version of it",
+            "none of your beta videos and not your profile picture",
+            "the names of members who do not share their info, where we recognise them",
             "your exact scores under that name",
             "Their number and order stay visible",
             "\"a setter\" instead of your name",
-            "someone determined could compare it",
+            "someone determined could follow them from one visit to the next",
             "Accounts the operator has hidden, suspended accounts and deleted accounts are never shown",
             "It is off until you turn it on",
             "Once an admin has decided, the note and the name are deleted",
