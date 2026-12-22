@@ -16,7 +16,7 @@ namespace Blocwerk.Core.Gyms;
 public sealed partial class GymService
 {
     /// <summary>The refusal of changing or removing the owner's role.</summary>
-    public const string OwnerMessage = "The gym's owner stays an admin. Hand the gym over first.";
+    public const string OwnerMessage = "The gym's maintainer stays an admin. Hand the gym over first.";
 
     /// <summary>The answer for a person who is no maintainer, or an account that does not exist.</summary>
     public const string MemberNotFoundMessage = "Member not found";
