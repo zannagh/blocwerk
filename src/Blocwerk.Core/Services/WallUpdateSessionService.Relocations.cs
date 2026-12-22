@@ -53,7 +53,7 @@ public partial class WallUpdateSessionService
         await LockSessionAsync(db, session.Id);
         var proposal = await db.WallUpdateRelocationProposals
             .FirstOrDefaultAsync(p => p.Id == suggestionId && p.SessionId == session.Id)
-            ?? throw new InvalidOperationException("That suggestion is no longer part of this update.");
+            ?? throw new UserFacingException("That suggestion is no longer part of this update.");
         var row = await db.WallUpdateHoldDecisions.FirstOrDefaultAsync(d =>
             d.SessionId == session.Id && d.Kind == WallUpdateHoldDecisionKind.Carry && d.HoldId == proposal.OldHoldId);
         var now = DateTimeOffset.UtcNow;
@@ -130,7 +130,7 @@ public partial class WallUpdateSessionService
             && d.PairedHoldId == proposal.NewHoldId);
         if (claimed)
         {
-            throw new InvalidOperationException("Another old hold is already carried onto that new hold.");
+            throw new UserFacingException("Another old hold is already carried onto that new hold.");
         }
 
         // A person said the detection is no hold: pairing the old hold with it would carry it onto a discarded detection.
