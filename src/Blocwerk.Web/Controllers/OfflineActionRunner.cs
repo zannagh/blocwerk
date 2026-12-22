@@ -125,5 +125,6 @@ public static class OfflineActionRunner
     private static bool IsDomainGuard(InvalidOperationException ex) =>
         ex.Message is BoulderNotFound or CommentNotFound
         || ex.Message.Equals(NotAWallMember, StringComparison.Ordinal)
+        || ex.Message.Equals(GymClimberAccess.NotNow, StringComparison.Ordinal)
         || ex.Message.Equals(AttemptService.DraftNotLoggableMessage, StringComparison.Ordinal);
 }

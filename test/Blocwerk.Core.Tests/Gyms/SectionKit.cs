@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
@@ -21,9 +22,13 @@ internal static class SectionKit
         return new GymSectionService(h.DbContextFactory, current, NullLogger<GymSectionService>.Instance, kiosk);
     }
 
-    /// <summary>A gym with a moderator, one section and one boulder in it, which the moderator set.</summary>
+    /// <summary>
+    /// A gym with a moderator, one section and one boulder in it, which the moderator set. From here on every save writes the feed's
+    /// and the journal's rows along, as in the app: the guard of a section sees those too.
+    /// </summary>
     public static async Task<SectionWorld> WorldAsync(WallTestHarness h)
     {
+        h.DbContextFactory.Interceptors = [new ChangeJournalInterceptor(new Services.ChangeJournal()), StructureFeedKit.Interceptor()];
         var moderator = await GymKit.AccountAsync(h, "moderator");
         var (gymId, owner) = await GymKit.GymAsync(h, "Blockhaus", (moderator, GymRole.Moderator));
         var section = await SectionsAs(h, moderator).AddAsync(gymId, "Cave");

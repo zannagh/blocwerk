@@ -39,7 +39,14 @@ internal static class BoulderMemberGuard
 
         if (!isMember)
         {
-            throw new InvalidOperationException(NotAMember);
+            throw new InvalidOperationException(await ReadsInGymAsync(db, boulderId, userId) ? Access.GymClimberAccess.NotNow : NotAMember);
         }
     }
+
+    /// <summary>
+    /// Whether the boulder is in a gym's section and the person may read it, so a refusal to write there may say so. Somebody
+    /// who may not read it learns nothing about it.
+    /// </summary>
+    public static Task<bool> ReadsInGymAsync(BlocwerkDbContext db, Guid boulderId, Guid userId) =>
+        Access.GymClimberAccess.OpenForBoulderAsync(db, boulderId, userId, Enums.SectionAccess.Read);
 }

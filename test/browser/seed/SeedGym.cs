@@ -24,8 +24,9 @@ internal static class SeedGym
     /// <summary>Seeds the gym with its sections and boulders.</summary>
     /// <param name="db">The seed's context.</param>
     /// <param name="ownerId">Who runs it.</param>
+    /// <param name="climberId">Who climbs there.</param>
     /// <returns>The gym's id and its sections' by name.</returns>
-    public static SeededGym Add(BlocwerkDbContext db, Guid ownerId)
+    public static SeededGym Add(BlocwerkDbContext db, Guid ownerId, Guid climberId)
     {
         var gym = new Gym { Name = Name, Address = "Hafenstrasse 12, 20457 Hamburg", OwnerId = ownerId };
         db.Gyms.Add(gym);
@@ -50,7 +51,19 @@ internal static class SeedGym
         }
 
         AddSet(db, ids["Slab"], ownerId, 4, 70, shift: 5, archived: true);
-        return new SeededGym(gym.Id, gym.Name, ids);
+        var cave = db.Boulders.Local.Where(b => b.WallId == ids["Cave"]).ToList();
+        AddClimbs(db, cave[4].Id, ownerId, climberId);
+        return new SeededGym(gym.Id, gym.Name, ids, new() { ["climbed"] = cave[4].Id, ["fresh"] = cave[0].Id });
+    }
+
+    // The climber got it on the third go and finds it good; the person who runs the gym rated it too.
+    private static void AddClimbs(BlocwerkDbContext db, Guid boulderId, Guid ownerId, Guid climberId)
+    {
+        var at = DateTimeOffset.UtcNow.AddDays(-3);
+        AttemptType[] goes = [AttemptType.Attempt, AttemptType.Attempt, AttemptType.Send];
+        db.Attempts.AddRange(goes.Select((type, i) => new Attempt { BoulderId = boulderId, UserId = climberId, Type = type, Timestamp = at.AddMinutes(7 * i) }));
+        db.BoulderRatings.Add(new BoulderRating { BoulderId = boulderId, UserId = climberId, Stars = 5 });
+        db.BoulderRatings.Add(new BoulderRating { BoulderId = boulderId, UserId = ownerId, Stars = 4 });
     }
 
     private static void AddSet(BlocwerkDbContext db, Guid sectionId, Guid setterId, int count, int daysAgo, int shift, bool archived)
