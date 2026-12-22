@@ -47,6 +47,14 @@ test('on a kiosk, a member\'s conflict is not the next member\'s, and the entry\
     assert.equal(page(storage, { user: 'cora', kiosk: 'k1' }).store.current().length, 2);
 });
 
+test('an entry the server saved with a change is told from a rejected one, also after a reload', () => {
+    const storage = new Map();
+    const { store } = page(storage, { user: 'alice' });
+    store.add({ kind: 'boulder' }, 'Saved as 6B+', true);
+    store.add({ kind: 'attempt' }, 'Gone');
+    assert.deepEqual(page(storage, { user: 'alice' }).store.current().map(i => [i.message, i.saved]), [['Saved as 6B+', true], ['Gone', false]]);
+});
+
 test('Dismiss clears the owner\'s items only; an identity change clears them all', () => {
     const storage = new Map();
     page(storage, { user: 'alice' }).store.add({ kind: 'attempt' }, 'a');

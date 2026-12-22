@@ -28,7 +28,7 @@ internal static partial class ApiDocsData
             [WallParam, BoulderParam],
             "{\n  \"clientRequestId\": \"<guid>\",\n  \"grade\": \"6C\",\n  \"holdTypes\": [ \"Crimp\" ]\n}",
             BoulderAnswer,
-            SetterNotes + " Fields: name, grade, kickboardFootholdsOn, handsFollowFeet, footColorOnly, noMatch, customRule, styles, "
+            SetterNotes + " Fields: name, grade, lapGrades, kickboardFootholdsOn, handsFollowFeet, footColorOnly, noMatch, customRule, styles, "
                 + "holdTypes, holds (never empty), setters. knownStyles: every style flag your client can switch off; "
                 + "stored styles outside it are kept (left out: flags 1 to 256). holdTypes: a wall's own type (wallHoldTypes) as custom-<bit>, e.g. custom-16; "
                 + "knownHoldTypes: every hold-type flag your client can switch off; stored types outside it are kept (left out: flags 1 to 64)."),

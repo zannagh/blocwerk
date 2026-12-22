@@ -169,7 +169,7 @@ body:has(.oauth-container) { background: linear-gradient(135deg, #1a1a2e 0%, #16
 .btn-join:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .wall-cards { display: flex; flex-direction: column; gap: 12px; }
-.wall-list > h2, .gym-similar h2 { margin: 20px 0 8px; font-size: 1.1rem; }
+.gym-list > h2, .gym-similar h2 { margin: 20px 0 8px; font-size: 1.1rem; }
 
 .wall-card {
     display: flex; gap: 12px; padding: 12px; background: var(--bg-surface);
@@ -1273,6 +1273,9 @@ a.wall3d-link {
 .attempt-section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin-bottom: 10px; }
 
 .attempt-buttons { display: flex; gap: 10px; }
+.lap-grades-editor { margin-top: 10px; }
+.lap-grades-switch { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.lap-grades-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .lap-picker { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-weight: 600; }
 .lap-picker select {
     flex: 1; min-height: 44px; padding: 0 10px; font-size: 1rem; border: 1px solid var(--border);
@@ -1436,7 +1439,13 @@ a.wall3d-link {
 .create-wall { padding: 16px; max-width: var(--page-max, 500px); margin: 0 auto; }
 .create-wall h1 { font-size: 1.5rem; font-weight: 700; color: var(--text-heading); margin-bottom: 20px; }
 
+/* A gym's page and its settings: the headings and gaps of the Activity page. */
+.gym-page { padding: 16px; max-width: 640px; margin: 0 auto; }
+.gym-page .section { margin-bottom: 24px; }
+.gym-page .section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin: 0 0 10px; }
+
 /* The gym forms: the hint apart from the first field, and one button below the other. */
+.create-wall.gym-form { max-width: 640px; }
 .gym-form > .form-hint { margin-bottom: 16px; }
 .gym-form .gym-similar { margin-bottom: 16px; }
 .gym-form > .btn-primary, .gym-form > .btn-secondary {
@@ -1543,6 +1552,11 @@ a.wall3d-link {
 /* ========== Draft & staleness badges ========== */
 
 .draft-badge { background: var(--warning-bg); color: var(--warning-text); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 5px; }
+.circuit-badge { background: var(--bg-surface); color: var(--text-secondary); border: 1px solid var(--border); font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 5px; display: inline-block; max-width: 12rem; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.lap-grades { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 12px; font-size: 0.85rem; }
+.lap-grades > div { display: flex; align-items: center; gap: 6px; }
+.lap-grades dt { color: var(--text-secondary); }
+.lap-grades dd { margin: 0; }
 .bw-draft-notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; background: var(--warning-bg); color: var(--warning-text); padding: 12px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 0.88rem; }
 .bw-draft-notice .draft-actions { display: flex; gap: 8px; }
 .btn-publish { background: var(--accent); color: var(--on-accent); border: none; border-radius: 7px; padding: 7px 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }

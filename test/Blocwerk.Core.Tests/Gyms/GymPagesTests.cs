@@ -6,6 +6,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Web.Components.Pages.Gyms;
+using Blocwerk.Web.Components.Pages.Sessions;
 using Blocwerk.Web.Components.Pages.Walls;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,23 @@ public sealed class GymPagesTests
     }
 
     [Fact]
+    public async Task TheReadersOwnGyms_AreListedOnce_AboveTheOthers()
+    {
+        using var h = new WallTestHarness();
+        var ((mine, owner), (other, _)) = (await GymKit.GymAsync(h, "Blockhaus"), await GymKit.GymAsync(h, "Kegelhof"));
+
+        var html = (await GymPageKit.RenderAsync<GymList>(h, owner, "gyms")).Html;
+
+        Assert.Equal(2, html.Split($"href=\"/gyms/{mine}\"").Length);
+        Assert.InRange(html.IndexOf("Other gyms", StringComparison.Ordinal), html.IndexOf(mine.ToString(), StringComparison.Ordinal), html.IndexOf(other.ToString(), StringComparison.Ordinal));
+
+        // Nobody else's: one list without headings.
+        var plain = (await GymPageKit.RenderAsync<GymList>(h, await GymKit.AccountAsync(h, "reader"), "gyms")).Html;
+        Assert.DoesNotContain("Other gyms", plain, StringComparison.Ordinal);
+        Assert.Contains(mine.ToString(), plain, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task OnlyAnAppAdmin_IsOfferedToAddAGym_AndReachesThePage()
     {
         using var h = new WallTestHarness();
@@ -55,9 +73,9 @@ public sealed class GymPagesTests
         Assert.Equal("/walls", Assert.IsType<Microsoft.AspNetCore.Components.RouteAttribute>(Assert.Single(page)).Template);
         Assert.Equal(("/walls", "/gyms"), (WallBrowse.HomeWallsHref, WallBrowse.GymsHref));
 
-        // The menu's first entry reads "Browse" and leads to /walls, where the switch leads on to the gyms.
+        // The menu's first entry reads "Browse" and leads to /walls, where the switch leads on to the gyms; it is marked on both.
         var menu = File.ReadAllText(Path.Combine(FeedBulkSiteScanner.RepoRoot(), "src/Blocwerk.Web/Components/Layout/MainLayout.razor"));
-        var entry = menu.IndexOf("<a href=\"/walls\" class=\"nav-item\">", StringComparison.Ordinal);
+        var entry = menu.IndexOf("<a href=\"/walls\" class=\"nav-item\" data-nav-also=\"/gyms\">", StringComparison.Ordinal);
         Assert.True(entry >= 0, "The menu has no entry for /walls.");
         Assert.Contains("<span>Browse</span>", menu[entry..menu.IndexOf("</a>", entry, StringComparison.Ordinal)], StringComparison.Ordinal);
 
@@ -126,8 +144,9 @@ public sealed class GymPagesTests
         Assert.Contains(">V5</button>", kit.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("count twice", kit.Html, StringComparison.Ordinal);
 
-        var buttons = kit.The<GymGradeButtons>();
-        await buttons.LogAsync("V5");
+        Assert.Contains("Nothing logged yet.", kit.Html, StringComparison.Ordinal);
+        var logger = (await GymPageKit.RenderAsync<GradeLogger>(h, sam, $"gyms/{gymId}", new() { [nameof(GradeLogger.GymId)] = gymId })).The<GradeLogger>();
+        await logger.LogAsync(new GradeTick("V5", AttemptType.Send));
         await using var db = h.CreateContext();
         var climb = await db.GymAscents.SingleAsync();
         Assert.Equal((sam.Id, (Guid?)gymId, "6C", AttemptType.Send), (climb.UserId, climb.GymId, climb.Grade, climb.Type));
@@ -135,7 +154,7 @@ public sealed class GymPagesTests
 
         var again = await GymPageKit.RenderAsync<GymPage>(h, sam, $"gyms/{gymId}", new() { [nameof(GymPage.GymId)] = gymId });
         Assert.Contains("Delete the V5 climb", again.Html, StringComparison.Ordinal);
-        await again.The<GymGradeButtons>().DeleteAsync(climb.Id);
+        await again.The<GymClimbs>().DeleteAsync(climb.Id);
         Assert.False(await db.GymAscents.AnyAsync());
 
         await using (var write = h.CreateContext())
@@ -164,13 +183,13 @@ public sealed class GymPagesTests
             var page = await GymPageKit.RenderAsync<GymPage>(h, stranger, $"gyms/{id}", new() { [nameof(GymPage.GymId)] = id });
             Assert.Contains("Gym not found.", page.Html, StringComparison.Ordinal);
             Assert.DoesNotContain("Kellerwand", page.Html + page.State(), StringComparison.Ordinal);
-            Assert.DoesNotContain("grade-button", page.Html, StringComparison.Ordinal);
+            Assert.DoesNotContain("grade-pad", page.Html, StringComparison.Ordinal);
         }
 
         var own = await GymPageKit.RenderAsync<GymPage>(h, owner, $"gyms/{gymId}", new() { [nameof(GymPage.GymId)] = gymId });
         Assert.Contains("Kellerwand", own.Html, StringComparison.Ordinal);
         Assert.Contains("This gym is hidden", own.Html, StringComparison.Ordinal);
-        Assert.DoesNotContain("grade-button", own.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("grade-pad", own.Html, StringComparison.Ordinal);
     }
 
     [Theory]

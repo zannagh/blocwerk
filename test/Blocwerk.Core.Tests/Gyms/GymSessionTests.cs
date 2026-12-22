@@ -99,17 +99,18 @@ public sealed class GymSessionTests
     {
         using var w = await SessionHistoryWorld.CreateAsync();
         var ((gymId, _), (otherGym, _)) = (await GymKit.GymAsync(w.Harness), await GymKit.GymAsync(w.Harness, "Other"));
-        var api = new DeviceGymAscentsController(GymKit.AscentsAs(w.Harness, w.Harness.Owner), w.Sessions, w.Progression);
+        var api = new DeviceGymAscentsController(GymKit.AscentsAs(w.Harness, w.Harness.Owner));
+        var inGym = new DeviceGymSessionsController(w.Sessions, w.Progression);
         var body = new DeviceGymAscentRequest { Grade = "6B", Type = "send", LoggedAt = SessionHistoryWorld.Evening, ClientRequestId = Guid.NewGuid() };
 
         var logged = Ok<DeviceGymAscent>(await api.Log(gymId, body, default));
         Assert.Equal(logged, Ok<DeviceGymAscent>(await api.Log(gymId, body, default)));
         Assert.Equal(("6B", "Send", (Guid?)gymId), (logged.Grade, logged.Type, logged.GymId));
         Assert.Contains(logged.Id.ToString(), System.Text.Json.JsonSerializer.Serialize(Assert.IsType<OkObjectResult>(await api.List(gymId, ct: default)).Value));
-        var session = Ok<SessionResponse>(await api.StartSession(gymId, null));
+        var session = Ok<SessionResponse>(await inGym.StartSession(gymId, null));
         Assert.Equal(((Guid?)null, (Guid?)gymId, "Blockhaus"), (session.WallId, session.GymId, session.GymName));
         w.After(TimeSpan.FromMinutes(20));
-        var finished = Ok<SessionFinishResponse>(await api.FinishSession(gymId, session.Id));
+        var finished = Ok<SessionFinishResponse>(await inGym.FinishSession(gymId, session.Id));
         Assert.Equal((false, logged.ActivityId), (finished.AutoClosed, finished.Activity?.Id));
 
         Refused(await api.Log(gymId, new DeviceGymAscentRequest { Grade = "6B", Type = "2" }, default), 400);
@@ -118,8 +119,8 @@ public sealed class GymSessionTests
         Refused(await api.Log(gymId, new DeviceGymAscentRequest { Grade = "6B", Type = "Send", ClientRequestId = Guid.Empty }, default), 400, ClientRequestIds.EmptyMessage);
         Refused(await api.Log(otherGym, body, default), 400, GymAscentService.ReusedRequestIdMessage);
         Refused(await api.Log(Guid.NewGuid(), new DeviceGymAscentRequest { Grade = "6B", Type = "Send" }, default), 404, GymService.NotFoundMessage);
-        Refused(await api.StartSession(Guid.NewGuid(), null), 404, GymService.NotFoundMessage);
-        Refused(await api.FinishSession(gymId, (await w.StartAsync()).Id), 404);
+        Refused(await inGym.StartSession(Guid.NewGuid(), null), 404, GymService.NotFoundMessage);
+        Refused(await inGym.FinishSession(gymId, (await w.StartAsync()).Id), 404);
         Refused(await api.Delete(gymId, Guid.NewGuid(), default), 404);
         Assert.IsType<NoContentResult>(await api.Delete(gymId, logged.Id, default));
     }

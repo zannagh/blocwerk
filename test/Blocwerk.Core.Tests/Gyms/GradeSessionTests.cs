@@ -40,8 +40,8 @@ public sealed class GradeSessionTests
         using var w = await SessionHistoryWorld.CreateAsync();
         var (gymId, _) = await GymKit.GymAsync(w.Harness);
         var old = new MeSessionsController(w.Sessions);
-        var gyms = new DeviceGymAscentsController(GymKit.AscentsAs(w.Harness, w.Harness.Owner), w.Sessions, w.Progression);
-        var any = new MeGradeSessionsController(w.Sessions, w.Progression);
+        var gyms = new DeviceGymSessionsController(w.Sessions, w.Progression);
+        var any = new MeGradeSessionsController(w.Sessions);
 
         Assert.Equal(404, Assert.IsType<ObjectResult>(await any.Active()).StatusCode);
         var byGrade = Ok<PlacedSessionResponse>(await any.StartByGrade(null));

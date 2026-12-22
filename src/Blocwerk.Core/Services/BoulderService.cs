@@ -50,7 +50,9 @@ public partial interface IBoulderService
         string? customRule = null,
         BoulderStyle styles = BoulderStyle.None,
         Guid? variantOfBoulderId = null,
-        bool keepOnOldWall = false);
+        bool keepOnOldWall = false,
+        IReadOnlyList<string?>? lapGrades = null,
+        bool filledInEarlier = false);
 
     /// <summary>
     /// Whether THIS session — a registered kiosk tablet with nobody signed in — satisfies every
@@ -148,6 +150,14 @@ public partial interface IBoulderService
     /// When <paramref name="setterUserIds"/> is non-null it REPLACES the boulder's setter set
     /// (each id validated as a wall member; non-members skipped). Null leaves the setters untouched.
     /// </para>
+    /// <para>
+    /// <paramref name="lapGrades"/> are a circuit's grades for two and more laps: null leaves them untouched, an empty
+    /// list makes the boulder no circuit.
+    /// </para>
+    /// <para>
+    /// <paramref name="filledInEarlier"/> is for a form out of the offline queue or saved before an update: an in-between
+    /// grade the wall no longer allows then becomes the easier neighbour instead of a refusal (<see cref="BoulderService.LoweredNote"/>).
+    /// </para>
     /// </summary>
     Task<Boulder> ReviseBoulderAsync(
         Guid boulderId,
@@ -161,7 +171,9 @@ public partial interface IBoulderService
         IReadOnlyList<Guid>? setterUserIds = null,
         string? customRule = null,
         BoulderStyle? styles = null,
-        BoulderHoldTypeChange? holdType = null);
+        BoulderHoldTypeChange? holdType = null,
+        IReadOnlyList<string?>? lapGrades = null,
+        bool filledInEarlier = false);
 
     /// <summary>
     /// Permanently removes a boulder. Only its creator, one of its setters, or an admin of its
@@ -300,7 +312,9 @@ public partial class BoulderService : IBoulderService
         string? customRule = null,
         BoulderStyle styles = BoulderStyle.None,
         Guid? variantOfBoulderId = null,
-        bool keepOnOldWall = false)
+        bool keepOnOldWall = false,
+        IReadOnlyList<string?>? lapGrades = null,
+        bool filledInEarlier = false)
     {
         using var op = BlocwerkMetrics.TimeOperation("Boulder.Create", wallId);
         try
@@ -381,13 +395,15 @@ public partial class BoulderService : IBoulderService
             }
 
             ProhibitedWordList.EnsureAllowed(name);
-            EnsureNotInBetween(grade);
+            (grade, lapGrades) = await SettleInBetweenAsync(db, wallId, variantOfBoulderId, (grade, lapGrades), filledInEarlier);
+            EnsureLapGrades(grade, lapGrades);
             var boulder = new Boulder
             {
                 Id = id ?? Guid.NewGuid(),
                 WallId = wallId,
                 Name = name.Trim(),
                 Grade = grade,
+                LapGrades = LapGrades.Normalize(lapGrades),
                 CreatedByUserId = creatorId,
                 Generation = wallGeneration.Value,
                 KickboardFootholdsOn = kickboardFootholdsOn,
@@ -933,6 +949,7 @@ public partial class BoulderService : IBoulderService
                     bh.Usage,
                     bh.Boulder.Name,
                     bh.Boulder.Grade,
+                    bh.Boulder.LapGrades,
                     bh.Boulder.IsDraft,
                     bh.Boulder.IsHistoric,
                 })
@@ -961,7 +978,7 @@ public partial class BoulderService : IBoulderService
                     var reference = new HoldUsageRef(
                         first.BoulderId,
                         first.Name,
-                        first.Grade,
+                        LapGrades.Label(first.Grade, first.LapGrades),
                         physical.Type,
                         physical.Usage,
                         first.IsDraft,
@@ -1005,7 +1022,9 @@ public partial class BoulderService : IBoulderService
         IReadOnlyList<Guid>? setterUserIds = null,
         string? customRule = null,
         BoulderStyle? styles = null,
-        BoulderHoldTypeChange? holdType = null)
+        BoulderHoldTypeChange? holdType = null,
+        IReadOnlyList<string?>? lapGrades = null,
+        bool filledInEarlier = false)
     {
         using var op = BlocwerkMetrics.TimeOperation("Boulder.Revise");
         try
@@ -1041,13 +1060,14 @@ public partial class BoulderService : IBoulderService
                 throw new InvalidOperationException(CreatorOrAdminRevisionMessage);
             }
 
+            (grade, lapGrades) = await SettleInBetweenAsync(db, boulder.WallId, boulderId, (grade, lapGrades), filledInEarlier);
             if (!boulder.IsHistoric && !boulder.IsDraft)
             {
                 // A live/published boulder. An offline replay of an already-applied revise arrives
                 // here after the first apply flipped IsHistoric off; if the requested state already
                 // matches what is stored, this is that replay: return the boulder unchanged so the
                 // queue records a success.
-                if (RevisionIsNoOp(boulder, updatedHolds, name, grade, kickboardFootholdsOn, handsFollowFeet, footColorOnly, noMatch, setterUserIds, customRule, styles, holdType))
+                if (RevisionIsNoOp(boulder, updatedHolds, name, grade, kickboardFootholdsOn, handsFollowFeet, footColorOnly, noMatch, setterUserIds, customRule, styles, holdType, lapGrades))
                 {
                     // ...except that reviewing a boulder and concluding nothing needs to change IS
                     // the point of the review: the setter opened it, checked it against the new
@@ -1113,8 +1133,18 @@ public partial class BoulderService : IBoulderService
             // "" clears the grade, as "" clears the foot colour; null leaves it alone.
             if (grade != null)
             {
-                EnsureNotInBetween(grade);
                 boulder.Grade = NormalizeGrade(grade);
+            }
+
+            if (lapGrades != null)
+            {
+                EnsureLapGrades(boulder.Grade, lapGrades);
+                boulder.LapGrades = LapGrades.Normalize(lapGrades);
+            }
+            else if (boulder.Grade is null)
+            {
+                // No grade, no circuit: also for an older app that clears the grade and knows nothing of lap grades.
+                boulder.LapGrades = null;
             }
 
             if (kickboardFootholdsOn.HasValue)
@@ -1333,7 +1363,7 @@ public partial class BoulderService : IBoulderService
                 throw new InvalidOperationException("Cannot propose a grade for your own boulder");
             }
 
-            EnsureNotInBetween(proposedGrade);
+            await SettleInBetweenAsync(db, boulder.WallId, boulderId, (proposedGrade, null), filledInEarlier: false);
             var existing = await FindOpenProposalAsync(db, boulderId);
 
             if (existing != null)
@@ -1442,6 +1472,8 @@ public partial class BoulderService : IBoulderService
                 throw new InvalidOperationException(ProposalChangedMessage);
             }
 
+            // Proposed before the wall went back to whole grades: refused, the setter can still reject it or set a grade.
+            await SettleInBetweenAsync(db, proposal.Boulder.WallId, proposal.BoulderId, (proposal.ProposedGrade, null), filledInEarlier: false);
             proposal.Boulder.Grade = proposal.ProposedGrade;
             proposal.IsResolved = true;
             await db.SaveChangesAsync();
@@ -1546,20 +1578,19 @@ public partial class BoulderService : IBoulderService
         }
     }
 
-    /// <summary>
-    /// An empty foot color means "no foot color rule"; anything else is stored as given.
-    /// </summary>
-    // No wall allows in-between grades yet. Any other text passes as before: refusing it could block an old boulder's save.
-    private static void EnsureNotInBetween(string? grade)
+    private static void EnsureLapGrades(string? grade, IReadOnlyList<string?>? lapGrades)
     {
-        if (InBetweenGrades.Is(grade?.Trim()))
+        if (LapGrades.Error(grade, lapGrades) is { } error)
         {
-            throw new UserFacingException("This wall uses whole grades only.");
+            throw new UserFacingException(error);
         }
     }
 
     private static string? NormalizeGrade(string? grade) => string.IsNullOrWhiteSpace(grade) ? null : grade.Trim();
 
+    /// <summary>
+    /// An empty foot color means "no foot color rule"; anything else is stored as given.
+    /// </summary>
     private static string? NormalizeFootColor(string? footColorOnly) =>
         string.IsNullOrWhiteSpace(footColorOnly) ? null : footColorOnly;
 
@@ -1580,7 +1611,8 @@ public partial class BoulderService : IBoulderService
         IReadOnlyList<Guid>? setterUserIds,
         string? customRule,
         BoulderStyle? styles = null,
-        BoulderHoldTypeChange? holdType = null)
+        BoulderHoldTypeChange? holdType = null,
+        IReadOnlyList<string?>? lapGrades = null)
     {
         var effectiveHandsFollowFeet = handsFollowFeet ?? boulder.HandsFollowFeet;
         if (updatedHolds is not null)
@@ -1604,6 +1636,11 @@ public partial class BoulderService : IBoulderService
         }
 
         if (grade != null && boulder.Grade != NormalizeGrade(grade))
+        {
+            return false;
+        }
+
+        if (lapGrades != null && !(boulder.LapGrades ?? []).SequenceEqual(LapGrades.Normalize(lapGrades) ?? []))
         {
             return false;
         }

@@ -38,6 +38,7 @@ internal static class ReportText
         ReportStatus.Open => "Open",
         ReportStatus.Removed => "Removed",
         ReportStatus.Dismissed => "Dismissed",
+        ReportStatus.Withdrawn => "Withdrawn",
         _ => status.ToString(),
     };
 

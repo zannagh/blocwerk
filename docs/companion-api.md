@@ -58,6 +58,8 @@ When logging a picked date, send `timeIsWallClock: true` and the selected local 
 
 **Circuits.** A boulder climbed in laps has `lapGrades` in the boulders document: the grades of two, three and more laps, in that order; `grade` is the one of one lap, and more laps than graded count at the last grade. A boulder without `lapGrades` is no circuit. Log a send or flash on one with `laps`, 1 to 99 (anything else is a 400); omitted counts as one lap. On an attempt, or on a boulder that is no circuit, `laps` is ignored. `/api/v1/me/walls/{w}/mine` gives the caller's most laps in a tick as `maxLaps`; it stays when the setter takes the lap grades away, so show it only together with `lapGrades`.
 
+**Grades in between.** A wall can allow grades between two neighbours: `6B+/6C`, or `V4+/5` on the V scale. Its `wall` document then says `inBetweenGrades: true`. They count the mean of both grades, and a grade filter for either one should find the boulder. 5+ and 6A are both V2, so `5+/6A` reads `V2` there. Offer them in pickers only on such a wall, but show one wherever it comes: a boulder keeps its grade when the wall switches them off, and sending it back unchanged, in either scale, is accepted. A grade proposal with any other in-between grade is then a permanent refusal (`This wall uses whole grades only.`); a boulder is saved with the easier neighbour instead (see *Setting boulders*). Climbs logged in a gym take whole grades only.
+
 A refusal is `{ message, permanent }`. `permanent: true` means a retry can never succeed, so a queue drops the entry: 400 for a bad body (no boulder id, stars outside 1-5, empty text or more than 1024 characters), 404 for an unknown boulder, a boulder on a wall the owner is not a member of (the same answer, so it does not tell the boulder exists), or a comment that is not the owner's or is already gone, 403 for a draft (attempts). A `clientRequestId` is a replay key for its own sender only: another user's write with the same id is their own new write. The empty id is a 400, and so is a comment id reused on another boulder. `permanent: false` (401, 500) means keep it queued and retry.
 
 ## Profile
@@ -289,7 +291,9 @@ The app adds and removes media through the web's own upload code, as the key's o
 
 ## Setting boulders
 
-The setter flow, through the web's own service calls (`IBoulderService.CreateBoulderAsync`, `ReviseBoulderAsync`). **Device key only**, `no-store`, per-key write limit. `clientRequestId` is **required** on both routes (400 without). Answers are `{ applied, clientRequestId, result: { boulderId, wallId, name, grade, isDraft, holdCount } }` or `{ message, permanent }`.
+The setter flow, through the web's own service calls (`IBoulderService.CreateBoulderAsync`, `ReviseBoulderAsync`). **Device key only**, `no-store`, per-key write limit. `clientRequestId` is **required** on both routes (400 without). Answers are `{ applied, clientRequestId, result: { boulderId, wallId, name, grade, isDraft, holdCount, notice } }` or `{ message, permanent }`.
+
+A grade in between (`6B+/6C`) on a wall that does not take them is never refused here, because the app may send from its queue: the boulder is saved with the easier neighbour, and `notice` is the sentence to show the setter (null otherwise; a replay answers it again). A boulder that already has such a grade keeps it.
 
 ### Create: `POST /api/v1/walls/{w}/boulders`
 
@@ -303,6 +307,7 @@ Members only. The body is the offline client's create:
 ```
 
 - With `variantOfBoulderId` it makes a variant. An origin that is gone, a draft, or on a wall you are not a member of gives the same answer: the boulder is created without the link. An origin on another wall you can see is a 400.
+- `lapGrades` makes the boulder a circuit: `[ "6A", "6B" ]` are the grades of two and three laps, `grade` is the one of one lap and must be set. Clearing `grade` removes the lap grades too, also when they are not sent. At most 19 grades, of either scale; anything else is a permanent refusal with a message for the setter.
 - `id` is optional and client-minted, as in the offline queue. Your own boulder's id on another wall is a permanent 409 (`This boulder id is already used on another wall.`), not a replay.
 
 ### Revise: `PUT /api/v1/walls/{w}/boulders/{b}`
@@ -325,6 +330,7 @@ The creator, a setter of the boulder, or a wall admin. The body has its own shap
   | `customRule` | unchanged | `""` |
   | `grade`, `footColorOnly` | unchanged | `""` |
   | `holdTypes` | unchanged | `[]` |
+  | `lapGrades` | unchanged | `[]` (no circuit any more; logged laps stay and count at `grade`) |
   | `styles` | unchanged | `0` (but see below) |
   | `name`, `kickboardFootholdsOn`, `handsFollowFeet`, `noMatch` | unchanged | (a value only) |
 - **Newer styles are kept.** `knownStyles` is every style flag your client can show and switch off. A stored style outside it survives the save, so a client that does not know a newer style cannot drop it. Left out, it means the first nine styles (flags 1 to 256). A client that offers Fingery (512) sends `"knownStyles": 1023`. Style names a client does not know (in the boulders document) can be ignored.
@@ -646,7 +652,7 @@ The rule exists so that a leaked key can never become a permanent takeover: a ne
 
 ## Gyms
 
-A gym is a public place that contains walls: its spray walls are ordinary walls with a gym. An app admin adds a gym and becomes its owner; the owner names admins and moderators. Climbers do not join a gym. **Device key only**, `no-store`; reads count in the key's sync bucket, writes in its write bucket. A refusal is `{ message }`: 400 for a bad body, 403 without the role (also a suspended account), 404 for a gym that does not exist or is hidden.
+A gym is a public place that contains walls: its spray walls are ordinary walls with a gym. An app admin adds a gym and becomes its owner; the owner names admins and moderators. Climbers do not join a gym. **Device key only**, except finding a gym (the first three routes) and the climbs and past sessions under *Logging by grade*, which also take a personal key its owner allowed to log climbs ([logging-from-outside.md](logging-from-outside.md)); `no-store`; reads count in the key's sync bucket, writes in its write bucket. A refusal is `{ message }`: 400 for a bad body, 403 without the role (also a suspended account), 404 for a gym that does not exist or is hidden.
 
 | Route | Who | Body | Answer |
 | --- | --- | --- | --- |
