@@ -19,6 +19,9 @@ public sealed class AccessRequestQueue(IWallAccessRequestService requests)
 
     private const string NotAdmin = "You can't decide requests for this wall.";
 
+    /// <summary>What this admin reported: still pending for the others, so a later read must not bring it back here.</summary>
+    private readonly HashSet<Guid> hidden = [];
+
     private List<AccessRequestItem> pending = [];
     private List<BlockedRequesterItem> blocked = [];
 
@@ -42,7 +45,7 @@ public sealed class AccessRequestQueue(IWallAccessRequestService requests)
     {
         try
         {
-            pending = [.. await requests.PendingAsync(wallId, ct)];
+            pending = [.. (await requests.PendingAsync(wallId, ct)).Where(p => !hidden.Contains(p.Id))];
             blocked = [.. await requests.BlockedAsync(wallId, ct)];
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or AccessRequestsUnavailableException)
@@ -54,7 +57,11 @@ public sealed class AccessRequestQueue(IWallAccessRequestService requests)
 
     /// <summary>Takes a request off the list for this admin, after they reported it.</summary>
     /// <param name="requestId">The request.</param>
-    public void Hide(Guid requestId) => pending.RemoveAll(p => p.Id == requestId);
+    public void Hide(Guid requestId)
+    {
+        hidden.Add(requestId);
+        pending.RemoveAll(p => p.Id == requestId);
+    }
 
     /// <summary>Decides one request and takes it off the list.</summary>
     /// <param name="wallId">The wall.</param>

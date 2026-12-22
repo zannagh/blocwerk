@@ -23,7 +23,9 @@ public sealed partial class WallAccessRequestService
 
         var sharing = await PublicSharingConsent.SharingAsync(db, rows.Select(r => r.UserId).ToArray(), ct);
         var now = clock.GetUtcNow();
-        return rows.Select(r => new BlockedRequesterItem(
+
+        // An account that took over another one can be blocked twice; it is one line, and one unblock frees it.
+        return rows.DistinctBy(r => r.UserId).Select(r => new BlockedRequesterItem(
                 r.Id,
                 sharing.Contains(r.UserId) ? Named(r.CustomDisplayName, r.DisplayName) : AccessRequestRules.PrivateName,
                 AgeDays(now, r.AccountCreated),
@@ -39,7 +41,8 @@ public sealed partial class WallAccessRequestService
         db.CurrentUserId = admin.Id;
         var now = clock.GetUtcNow();
         var unblocked = await db.WallAccessRequests
-            .Where(r => r.Id == requestId && r.WallId == wallId && r.Status == AccessRequestStatus.Blocked)
+            .Where(r => r.WallId == wallId && r.Status == AccessRequestStatus.Blocked
+                && db.WallAccessRequests.Any(b => b.Id == requestId && b.WallId == wallId && b.Status == AccessRequestStatus.Blocked && b.UserId == r.UserId))
             .ExecuteUpdateAsync(
                 s => s.SetProperty(r => r.Status, AccessRequestStatus.Unblocked)
                     .SetProperty(r => r.DecidedAt, now)
