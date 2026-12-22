@@ -168,24 +168,6 @@ public static class PublicWalls
     }
 
     /// <summary>
-    /// Notes in the log of a gym's walls that they are public again, as the gym is shown again: what was written while it
-    /// was hidden stays with the members, and they are told anew. A wall with its own flag was public all along. The entry
-    /// has no person as its actor (the Ghost row). The caller saves.
-    /// </summary>
-    /// <param name="db">The gym service's context.</param>
-    /// <param name="gymId">The gym that is shown again.</param>
-    /// <param name="ct">Cancellation.</param>
-    /// <returns>A task that completes with the entries added.</returns>
-    internal static async Task NoteShownGymAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct)
-    {
-        var walls = await db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && !w.IsPublic).Select(w => w.Id).ToListAsync(ct);
-        db.ActivityLog.AddRange(walls.Select(id => new ActivityLogEntry
-        {
-            WallId = id, UserId = GhostUser.Id, Type = ActivityType.WallMadePublic, Timestamp = DateTimeOffset.UtcNow,
-        }));
-    }
-
-    /// <summary>
     /// Takes a wall out of its gym in one statement: it becomes a private home wall, whatever its own flag said, and its
     /// invite link is replaced, as the gym's people could hold it. Only for the wall's owner or an admin of that gym, checked in
     /// the same statement. Must run inside the caller's transaction, which also holds the audit entry. A change appends
@@ -215,6 +197,24 @@ public static class PublicWalls
         }
 
         return left;
+    }
+
+    /// <summary>
+    /// Notes in the log of a gym's walls that they are public again, as the gym is shown again: what was written while it
+    /// was hidden stays with the members, and they are told anew. A wall with its own flag was public all along. The entry
+    /// has no person as its actor (the Ghost row). The caller saves.
+    /// </summary>
+    /// <param name="db">The gym service's context.</param>
+    /// <param name="gymId">The gym that is shown again.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>A task that completes with the entries added.</returns>
+    internal static async Task NoteShownGymAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct)
+    {
+        var walls = await ThroughGymAlone(db, gymId).Select(w => w.Id).ToListAsync(ct);
+        db.ActivityLog.AddRange(walls.Select(id => new ActivityLogEntry
+        {
+            WallId = id, UserId = GhostUser.Id, Type = ActivityType.WallMadePublic, Timestamp = DateTimeOffset.UtcNow,
+        }));
     }
 
     /// <summary>
