@@ -20,6 +20,7 @@ public sealed class ResetCodeAnswersTests : IDisposable
 
     public ResetCodeAnswersTests() => hashes.Hash(Arg.Any<string>()).Returns("hash");
 
+    /// <summary>The same answer and one hash every time, whether the code is live, used up, too old or not there.</summary>
     [Theory]
     [InlineData(null)]
     [InlineData(10)]
