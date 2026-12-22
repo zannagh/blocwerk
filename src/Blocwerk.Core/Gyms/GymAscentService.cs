@@ -36,7 +36,7 @@ public sealed class GymAscentService(
         Guid gymId, string? grade, AttemptType type, DateTimeOffset? loggedAt = null, Guid? clientRequestId = null, CancellationToken ct = default)
     {
         ClientRequestIds.EnsureValid(clientRequestId);
-        var font = grade?.Trim() is { } given && GradeScale.IsFont(given) is { } isFont ? (isFont ? given : GradeScale.ToFont(given)) : null;
+        var font = grade?.Trim() is { } given && GradeScale.IsWhole(given) ? GradeScale.ToFont(given) ?? given : null;
         if (font is null)
         {
             throw new UserFacingException(GradeMessage);

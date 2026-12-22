@@ -389,6 +389,7 @@ public partial class BoulderService : IBoulderService
 
             ProhibitedWordList.EnsureAllowed(name);
             EnsureLapGrades(grade, lapGrades);
+            EnsureNotInBetween(grade);
             var boulder = new Boulder
             {
                 Id = id ?? Guid.NewGuid(),
@@ -1123,6 +1124,7 @@ public partial class BoulderService : IBoulderService
             // "" clears the grade, as "" clears the foot colour; null leaves it alone.
             if (grade != null)
             {
+                EnsureNotInBetween(grade);
                 boulder.Grade = NormalizeGrade(grade);
             }
 
@@ -1349,6 +1351,7 @@ public partial class BoulderService : IBoulderService
                 throw new InvalidOperationException("Cannot propose a grade for your own boulder");
             }
 
+            EnsureNotInBetween(proposedGrade);
             var existing = await FindOpenProposalAsync(db, boulderId);
 
             if (existing != null)
@@ -1569,6 +1572,15 @@ public partial class BoulderService : IBoulderService
         if (LapGrades.Error(grade, lapGrades) is { } error)
         {
             throw new UserFacingException(error);
+        }
+    }
+
+    // No wall allows in-between grades yet. Any other text passes as before: refusing it could block an old boulder's save.
+    private static void EnsureNotInBetween(string? grade)
+    {
+        if (InBetweenGrades.Is(grade?.Trim()))
+        {
+            throw new UserFacingException("This wall uses whole grades only.");
         }
     }
 
