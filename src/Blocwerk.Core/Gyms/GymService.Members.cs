@@ -49,7 +49,7 @@ public sealed partial class GymService
     /// <inheritdoc />
     public async Task SetMemberAsync(Guid gymId, Guid userId, GymRole role, CancellationToken ct = default)
     {
-        var (db, user) = await OpenAsync("Changing a gym's maintainers", ct);
+        var (db, user) = await OpenAsync("Changing who runs a gym", ct);
         await using var held = db;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await GymRoleLock.TakeAsync(db, [gymId], ct);
@@ -70,7 +70,7 @@ public sealed partial class GymService
     /// <inheritdoc />
     public async Task RemoveMemberAsync(Guid gymId, Guid userId, CancellationToken ct = default)
     {
-        var (db, user) = await OpenAsync("Changing a gym's maintainers", ct);
+        var (db, user) = await OpenAsync("Changing who runs a gym", ct);
         await using var held = db;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await GymRoleLock.TakeAsync(db, [gymId], ct);

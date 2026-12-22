@@ -76,6 +76,10 @@
             <strong>Preferences</strong>: your home wall, preferred grade scale, progression window
             and grouping.
         </li>
+        <li>
+            <strong>When you last signed out everywhere</strong>, if you did, so that every browser signed in before that
+            moment is signed out. It also deletes what we stored to send notifications to your browsers.
+        </li>
     </ul>
     <p>
         Legal basis: performing the service you asked for (Art. 6(1)(b) GDPR) for everything needed
@@ -90,7 +94,7 @@
         <li>Attempts you log (attempt, send, flash), with time and optional notes</li>
         <li>Comments, star ratings, grade votes, favourites and the boulders you mark as projects</li>
         <li>
-            Live climbing sessions (the first climb you log on a day starts one), with the boulder you picked as the day's
+            Live climbing sessions (the first climb you log on a wall on a day starts one), with the boulder you picked as the day's
             project and when you last said you are still climbing; hangboard sessions and pull-up sessions
         </li>
         <li>
@@ -107,7 +111,7 @@
     <p>
         Some of this is visible to other members of the walls you belong to: your name and avatar,
         your boulders and setter credits, your comments and ratings, your logged sends on a wall
-        leaderboard, and the wall activity log. A wall admin can also generate an anonymous share
+        leaderboard, your progression, and the wall activity log. A wall admin can also generate an anonymous share
         link that lets someone without an account view that wall and its activity.
     </p>
 
@@ -255,6 +259,10 @@
         It is off unless the operator turns it on.
     </p>
     <p>
+        A gym's wall is public because it is in the gym, not by a switch of its owner. It stops being public when it is taken
+        out of the gym.
+    </p>
+    <p>
         Some things are public whatever anyone shares. The wall's name, description and photos are public, and so is
         anyone who is in a photo. So are the boulders' names, their custom rules and the days they were created and
         published. Here is what such visitors see of the people on the wall.
@@ -315,7 +323,7 @@
         The wall's own page also shows such a visitor what members get, as a preview. The settings of a wall admin are
         drawn greyed out and cannot be used; they show the wall's name, description, angle and its own boulder styles and
         hold types, and nothing else of the wall's settings. The member list names only members who share their info, and
-        says that others are not listed. The leaderboard is shown there only if the wall's owner switched it on for visitors, and climbs count on it from the next day on. Nobody's ratings, grade votes or notes
+        says that others are not listed. The leaderboard is shown there only if the wall's owner switched it on for visitors, never on a gym's wall, and climbs count on it from the next day on. Nobody's ratings, grade votes or notes
         on a climb are shown, and the buttons to log a climb are greyed out.
     </p>
     <p>
@@ -381,12 +389,29 @@
         you blanked.
     </p>
 
-    <h2>Suggesting a gym</h2>
+    <h2 id="gyms">Gyms</h2>
+    <p>
+        If you log a climb by grade, in a gym or without one, we store the grade, the result (attempt, send or flash), the time
+        and the gym. Only you see these climbs one by one. They count in your progression, which everybody who shares a wall
+        with you can open. If the gym is deleted, your climbs stay, without the gym.
+    </p>
+    <p>
+        If you help run a gym, we store your role (admin or moderator) and since when you have it. The others who run the gym
+        and the administrators of this server see it with your name; the gym's page names nobody. We also keep a record of
+        who gave or took a role, handed the gym over, hid it or took a wall out of it. That record holds no names of people,
+        and it stays when you delete your account.
+    </p>
+    <p>
+        Whoever added or suggested a gym is its maintainer, until an administrator of this server hands it to somebody else.
+        If the maintainer deletes their account, the gym passes to its longest-standing other admin. If there is none, the gym is
+        hidden: it is in no list, nothing can be logged in it and its walls are no longer public through it, until an
+        administrator hands it to somebody or shows it again.
+    </p>
     <p>
         If you suggest a gym, we store what you wrote (its name, address and website, what you have to do with it and why it
         should be added), that it was you, and the answer. The operator and the other administrators of this server read it, nobody
         else does. Approving it makes the gym public and you its maintainer. Deleting your account deletes your suggestions, but
-        cannot take back the e-mail about them; a gym that was added stays.
+        cannot take back the e-mail about them; a gym that was added stays, as described above.
     </p>
 
     <h2>Push notifications</h2>
@@ -505,9 +530,9 @@
             browser is signed out the next time it asks.
         </li>
         <li>Your TopLogger connection, its stored tokens and every ascent imported from it</li>
-        <li>Your hangboard, pull-up and climbing sessions, your training activities, your favourites, your grade votes and your projects</li>
+        <li>Your hangboard, pull-up and climbing sessions, the climbs you logged by grade, your training activities, your favourites, your grade votes and your projects</li>
         <li>Your wall memberships, and with them your kiosk consent and kiosk PIN</li>
-        <li>The gyms you suggested, with your reasons</li>
+        <li>Your roles in gyms, and the gyms you suggested, with your reasons</li>
         <li>Beta video clips you uploaded, including the files themselves</li>
     </ul>
     <p><strong>It deliberately does not erase</strong> the content other people's walls are built on:</p>
