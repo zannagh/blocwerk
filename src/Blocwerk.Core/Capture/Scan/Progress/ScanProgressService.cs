@@ -37,6 +37,13 @@ public sealed class ScanProgressService(
             return null;
         }
 
+        var admin = kioskContext?.IsKiosk != true && await WallAdminGuard.IsWallAdminAsync(db, wallId, user.Id, ct);
+        var first = await WallFirstSetup.IsFirstSetupAsync(db, wallId);
+        if (!first && !admin)
+        {
+            return null;
+        }
+
         var scan = await db.WallCaptures.AsNoTracking()
             .Where(c => c.WallId == wallId && c.GeometryMode == WallCaptureGeometryMode.Device && c.Status != WallCaptureStatus.Draft)
             .OrderByDescending(c => c.Status == WallCaptureStatus.ModelProposed) // It blocks the wall's other scans.
@@ -49,11 +56,9 @@ public sealed class ScanProgressService(
             return null;
         }
 
-        var admin = kioskContext?.IsKiosk != true && await WallAdminGuard.IsWallAdminAsync(db, wallId, user.Id, ct);
-        var first = await WallFirstSetup.IsFirstSetupAsync(db, wallId);
         var old = at is ScanProgressStep.Failed or ScanProgressStep.UpdateFailed && (clock ?? TimeProvider.System).GetUtcNow() - (scan.UpdatedAt ?? scan.CreatedAt) > FailedShown;
         var discarded = at is ScanProgressStep.NotChecked or ScanProgressStep.UpdateDiscarded;
-        if (!first && (!admin || old || discarded))
+        if (!first && (old || discarded))
         {
             return null;
         }
@@ -83,15 +88,21 @@ public sealed class ScanProgressService(
     /// </summary>
     private async Task<(ScanProgressStep? Step, string? Reason)> UpdateStepAsync(BlocwerkDbContext db, Guid scanId, CancellationToken ct)
     {
-        var run = await WallScanProcessService.ScanRunAsync(db, files, scanId, ct);
-        return run?.Status switch
+        if (await WallScanProcessService.ScanRunAsync(db, files, scanId, ct) is not { } run)
         {
+            return (null, null);
+        }
+
+        var session = await WallScanProcessService.SessionStatusAsync(db, run, ct);
+        return run.Status switch
+        {
+            _ when session == WallUpdateSessionStatus.Promoted => (null, null), // Live, also when the run was not told.
             WallRefreshStatus.Running or WallRefreshStatus.Applying => (ScanProgressStep.Importing, null),
             WallRefreshStatus.ReadyToApply => (ScanProgressStep.ReviewWaits, null),
             WallRefreshStatus.Failed => (ScanProgressStep.UpdateFailed, run.Error),
             WallRefreshStatus.Discarded when run.Error == WallRefreshProcessor.IdleDiscard => (ScanProgressStep.NotChecked, null),
             WallRefreshStatus.Discarded => (ScanProgressStep.UpdateDiscarded, null),
-            WallRefreshStatus.Done when await WallScanProcessService.DiscardedInReviewAsync(db, run, ct) => (ScanProgressStep.UpdateDiscarded, null),
+            WallRefreshStatus.Done when session == WallUpdateSessionStatus.Discarded => (ScanProgressStep.UpdateDiscarded, null),
             _ => (null, null),
         };
     }

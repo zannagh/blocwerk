@@ -32,6 +32,7 @@ internal static class SeedScanLine
                 new GpuJob
                 {
                     WallId = wallId, CaptureId = scan.Id, Kind = GpuJobKind.ProcessScan, Status = GpuJobStatus.Succeeded, CompletedAt = now, InstalledAt = now,
+                    BundlePath = "scan.zip", PreparedPath = "scan.zip", BundleSha256 = new string('0', 64),
                 },
                 new WallRefresh
                 {

@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture.Scan.Progress;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -57,6 +58,26 @@ internal sealed class ScanLineScenario
     /// <summary>Nobody comes for more than a day; then the hourly sweep looks.</summary>
     public async Task LeaveForADayAsync() =>
         Assert.Equal(1, await processor.DiscardStaleAsync(DateTimeOffset.UtcNow.AddHours(25), CancellationToken.None));
+
+    /// <summary>An admin applies the update in the step-by-step review, which tells the run nothing.</summary>
+    public async Task ApplyStepByStepAsync(bool prepared)
+    {
+        if (!prepared)
+        {
+            await scan.Wall.RecordAsync(await scan.Wall.Service.ResumeAsync(WallId));
+        }
+
+        await scan.Wall.ApplyAsync();
+        await using var db = harness.CreateContext();
+        Assert.Equal(WallUpdateSessionStatus.Promoted, (await db.WallUpdateSessions.AsNoTracking().SingleAsync(s => s.WallId == WallId)).Status);
+    }
+
+    /// <summary>The worker takes up a run whose update is gone already, so it fails.</summary>
+    public async Task FailLateAsync(Guid run)
+    {
+        await processor.ProcessAsync(run, CancellationToken.None);
+        Assert.Equal(WallRefreshStatus.Failed, (await StatusAsync(run)).Status);
+    }
 
     /// <summary>An admin throws the update away in the step-by-step review and then presses Apply on the update's page.</summary>
     public async Task DiscardStepByStepAsync(Guid run)

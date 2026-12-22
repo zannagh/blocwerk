@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Capture.Scan;
+using Blocwerk.Core.Capture.Scan.Processing;
 using Blocwerk.Core.Capture.Scan.Progress;
 
 namespace Blocwerk.Core.Tests.Scan.Processing;
@@ -80,5 +82,34 @@ public sealed class ScanLineAfterImportTests
         Assert.Null((await s.Service.GetInfoAsync(s.Wall.WallId, s.ScanId, CancellationToken.None)).Blocked);
         await line.EmptyTheWallAsync();
         Assert.Equal(new ScanProgress(s.ScanId, ScanProgressStep.UpdateDiscarded, true, CanStart: true), await line.ReadAsync());
+    }
+
+    /// <summary>The run then ends as discarded after a day, or as failed when it was still working; the scan is live all the same.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AScanAppliedStepByStep_HasNoLine_AndIsNotProcessedAgain_WhateverItsRunSays(bool leftForADay)
+    {
+        using var h = new WallTestHarness();
+        using var s = await ScanImportScenario.CreateAsync(h);
+        var line = new ScanLineScenario(h, s);
+        var run = await line.ImportAsync();
+        if (leftForADay)
+        {
+            await line.PrepareAsync(run);
+            await line.ApplyStepByStepAsync(prepared: true);
+            Assert.Null(await line.ReadAsync());
+            await line.LeaveForADayAsync();
+        }
+        else
+        {
+            await line.ApplyStepByStepAsync(prepared: false);
+            await line.FailLateAsync(run);
+        }
+
+        var refused = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, CancellationToken.None));
+
+        Assert.Equal(WallScanProcessService.AppliedRefusal, refused.Message);
+        Assert.Null(await line.ReadAsync());
     }
 }

@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Capture.Scan.Processing;
@@ -24,20 +25,30 @@ public sealed partial class WallScanProcessService
 
     public const string UnknownRunRefusal = "This scan's update cannot be found, so the scan cannot be processed again.";
 
-    /// <summary>Why an imported scan may not be processed again, or null when its update was discarded or failed.</summary>
-    private async Task<string?> ImportedBlockAsync(BlocwerkDbContext db, WallCapture capture, CancellationToken ct) =>
-        await ScanRunAsync(db, files, capture.Id, ct) switch
+    /// <summary>
+    /// Why an imported scan may not be processed again, or null when its update came to nothing: discarded or failed. The
+    /// update session is asked first: a step-by-step apply tells the run nothing, which then ends as discarded or failed.
+    /// </summary>
+    private async Task<string?> ImportedBlockAsync(BlocwerkDbContext db, WallCapture capture, CancellationToken ct)
+    {
+        if (await ScanRunAsync(db, files, capture.Id, ct) is not { } run)
         {
-            { Status: WallRefreshStatus.Discarded or WallRefreshStatus.Failed } => null,
-            { Status: WallRefreshStatus.Done } run => await DiscardedInReviewAsync(db, run, ct) ? null : AppliedRefusal,
-            { Status: <= WallRefreshStatus.Applying } => OpenRefusal,
-            _ => UnknownRunRefusal,
-        };
+            return UnknownRunRefusal;
+        }
 
-    /// <summary>Whether a finished run applied nothing: its update was discarded in the step-by-step review.</summary>
-    internal static async Task<bool> DiscardedInReviewAsync(BlocwerkDbContext db, WallRefresh run, CancellationToken ct) =>
-        run is { Status: WallRefreshStatus.Done, UpdateSessionId: { } session }
-        && await db.WallUpdateSessions.AnyAsync(s => s.Id == session && s.Status == WallUpdateSessionStatus.Discarded, ct);
+        var session = await SessionStatusAsync(db, run, ct);
+        return run.Status switch
+        {
+            _ when session == WallUpdateSessionStatus.Promoted => AppliedRefusal,
+            WallRefreshStatus.Discarded or WallRefreshStatus.Failed => null,
+            WallRefreshStatus.Done => session == WallUpdateSessionStatus.Discarded ? null : AppliedRefusal,
+            _ => OpenRefusal,
+        };
+    }
+
+    /// <summary>What became of the run's update session: only this says for sure whether the update is live.</summary>
+    internal static Task<WallUpdateSessionStatus?> SessionStatusAsync(BlocwerkDbContext db, WallRefresh run, CancellationToken ct) =>
+        db.WallUpdateSessions.Where(s => s.Id == run.UpdateSessionId).Select(s => (WallUpdateSessionStatus?)s.Status).FirstOrDefaultAsync(ct);
 
     /// <summary>
     /// The update run the scan's latest import opened: the one recorded with the job, else (imports from before that record)
