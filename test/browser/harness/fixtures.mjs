@@ -205,29 +205,7 @@ export async function saved(page, control) {
     }), { timeout: 15000 }).toBe(true);
 }
 
-/**
- * Waits until the page is controlled by an activated worker. clients.claim() only takes the documents that exist when
- * the worker activates, so a navigation already in flight at that moment stays uncontrolled for its whole life; such a
- * page is reloaded once.
- */
-export async function controlled(page) {
-    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-    const isControlled = () => page.evaluate(() => !!navigator.serviceWorker.controller);
-    try {
-        await expect.poll(isControlled, { timeout: 3000 }).toBe(true);
-    } catch (e) {
-        await page.reload();
-        await expect.poll(isControlled, { timeout: 10000 }).toBe(true);
-    }
-}
-
-/** Installs the worker and leaves the page controlled from its first request. */
-export async function installWorker(page, url = '/') {
-    await page.goto(url);
-    await controlled(page);
-    await page.reload();
-    await controlled(page);
-}
+export { controlled, installWorker } from './worker.mjs';
 
 export function partitionOf(page) {
     return page.evaluate(async () => (await (await fetch('/api/me/cache-partition', { cache: 'no-store' })).json()).partition);
