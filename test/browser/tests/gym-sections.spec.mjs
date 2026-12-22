@@ -5,6 +5,10 @@ import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 
 const WIDTHS = [390, 1280];
 
+// The page as the server draws it now. In the browser it is drawn twice, and for a moment between the two nothing is on it,
+// which a count of zero would take for "deleted".
+const onServer = async (page) => (await page.request.get(page.url())).text();
+
 for (const width of WIDTHS) {
     test(`a climber goes from the gym to a section and filters it at ${width}`, async ({ page, world }) => {
         await page.setViewportSize({ width, height: 844 });
@@ -43,7 +47,9 @@ for (const width of WIDTHS) {
         await page.locator('.section-boulder', { has: page.getByRole('img', { name: 'Sent' }) }).click();
         const remove = page.getByRole('button', { name: 'Delete this send' });
         await expect(remove).toBeVisible();
-        await clickUntil(remove, () => expect(badge).toHaveCount(0, { timeout: 2000 }));
+        expect(await onServer(page)).toContain('Delete this send');
+        await clickUntil(remove, () => expect.poll(() => onServer(page), { timeout: 2000 }).not.toContain('Delete this send'));
+        await expect(badge).toHaveCount(0);
         await page.getByRole('link', { name: /Slab$/ }).click();
         await expect(rows).toHaveCount(11);
         await expect(page.getByRole('img', { name: 'Sent' })).toHaveCount(0);
