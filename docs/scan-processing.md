@@ -288,6 +288,9 @@ is information only: nothing applies it to the stored model yet.
 
 ### A wall's first model from a scan
 
+The wall needs no photo before: when it has no photo, no panel and no hold, the scan's photos become its first ones and
+every hold found is new. A wall with holds but no photo is refused.
+
 A create job's result on a wall that still has no active model is not imported as an update. Its `place/model.json`
 (the listed entry `model.sha256` names; also accepted as an exported row `{"Json": "…"}`) is checked: a usable wall
 geometry by the same validator as an upload, `world.frameSource` `features`, no markers, and a well-formed scan report
