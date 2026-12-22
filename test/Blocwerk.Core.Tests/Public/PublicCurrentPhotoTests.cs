@@ -27,6 +27,11 @@ namespace Blocwerk.Core.Tests.Public;
 /// </summary>
 public sealed class PublicCurrentPhotoTests
 {
+    // Real pictures: the public route refuses bytes it cannot clean, whatever they are.
+    private static readonly byte[] RowPhoto = TestImages.Noise(1300, 650, SkiaSharp.SKEncodedImageFormat.Jpeg, 85);
+
+    private static readonly string OfTheRow = AssetRouteFixture.Hex(RowPhoto);
+
     [Fact]
     public async Task TheListOfPublicWalls_ShowsTheCurrentPhoto()
     {
@@ -110,7 +115,7 @@ public sealed class PublicCurrentPhotoTests
         var (earlier, staged) = await EarlierAndStagedAsync(f);
 
         Assert.Equal(StatusCodes.Status200OK, (await f.GetAsync(f.Harness.WallId, f.Seeded.Panel, width)).Response.StatusCode);
-        foreach (var other in new[] { f.Seeded.WallPhoto, earlier, staged, f.Seeded.ResetPhoto })
+        foreach (var other in new[] { OfTheRow, earlier, staged, f.Seeded.ResetPhoto })
         {
             Assert.Equal(StatusCodes.Status404NotFound, (await f.GetAsync(f.Harness.WallId, other, width)).Response.StatusCode);
         }
@@ -123,7 +128,7 @@ public sealed class PublicCurrentPhotoTests
         f.Caller = await GymKit.AccountAsync(f.Harness, "passer-by");
 
         Assert.Equal(StatusCodes.Status200OK, (await f.GetAsync(f.Harness.WallId, f.Seeded.Panel)).Response.StatusCode);
-        Assert.Equal(StatusCodes.Status404NotFound, (await f.GetAsync(f.Harness.WallId, f.Seeded.WallPhoto)).Response.StatusCode);
+        Assert.Equal(StatusCodes.Status404NotFound, (await f.GetAsync(f.Harness.WallId, OfTheRow)).Response.StatusCode);
     }
 
     [Fact]
@@ -152,11 +157,11 @@ public sealed class PublicCurrentPhotoTests
             await db.WallPanels.Where(p => p.WallId == f.Harness.WallId).ExecuteDeleteAsync();
         }
 
-        Assert.Equal(f.Seeded.WallPhoto, Assert.Single((await new PublicWallList(Reads(f)).PageAsync(0, 20)).Walls).PhotoSha);
-        Assert.Equal(f.Seeded.WallPhoto, (await DocumentAsync(f)).PhotoSha);
-        var asset = await f.Resolver().ResolveAsync(f.Harness.WallId, f.Seeded.WallPhoto, null, default);
+        Assert.Equal(OfTheRow, Assert.Single((await new PublicWallList(Reads(f)).PageAsync(0, 20)).Walls).PhotoSha);
+        Assert.Equal(OfTheRow, (await DocumentAsync(f)).PhotoSha);
+        var asset = await f.Resolver().ResolveAsync(f.Harness.WallId, OfTheRow, null, default);
         Assert.NotNull(asset);
-        Assert.Equal([1, 2, 3], await f.Resolver().LoadAsync(asset, default));
+        Assert.Equal(RowPhoto, await f.Resolver().LoadAsync(asset, default));
     }
 
     private static async Task<AssetRouteFixture> PublicAsync()
@@ -165,7 +170,9 @@ public sealed class PublicCurrentPhotoTests
         await f.SeedAsync();
         f.Caller = null;
         await using var db = f.Harness.CreateContext();
-        (await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == f.Harness.WallId)).IsPublic = true;
+        var wall = await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == f.Harness.WallId);
+        wall.IsPublic = true;
+        wall.Photo = RowPhoto;
         await db.SaveChangesAsync();
         return f;
     }
@@ -181,7 +188,8 @@ public sealed class PublicCurrentPhotoTests
     // A panel the wall has replaced, and a photo waiting on the live one.
     private static async Task<(string Earlier, string Staged)> EarlierAndStagedAsync(AssetRouteFixture f)
     {
-        var (earlier, staged) = (new byte[] { 9, 1 }, new byte[] { 9, 2 });
+        var earlier = TestImages.Noise(800, 400, SkiaSharp.SKEncodedImageFormat.Jpeg, 85);
+        var staged = TestImages.Noise(820, 410, SkiaSharp.SKEncodedImageFormat.Jpeg, 85);
         await using var db = f.Harness.CreateContext();
         var live = await db.WallPanels.SingleAsync(p => p.Id == f.Seeded.PanelId);
         live.StagedPhoto = staged;
