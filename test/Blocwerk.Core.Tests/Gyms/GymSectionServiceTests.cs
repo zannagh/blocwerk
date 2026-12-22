@@ -127,6 +127,9 @@ public sealed class GymSectionServiceTests
     public Task AVersionFromBeforeSections_FindsNoPublicWallInThem_AndCannotOpenOne() => OlderVersionAsync(new WallTestHarness());
 
     [Fact]
+    public Task NobodyTakesOverASectionsUpdateMode_AndAnAdminsAccountIsDeleted() => UpdateModeHolderAsync(new WallTestHarness());
+
+    [Fact]
     public Task ASectionWithoutAGym_IsRefusedByTheDatabase() => WithoutGymAsync(new WallTestHarness());
 
     internal static async Task OlderVersionAsync(WallTestHarness harness)
@@ -144,6 +147,40 @@ public sealed class GymSectionServiceTests
         var refused = await Record.ExceptionAsync(() => db.Walls.IgnoreQueryFilters().Where(x => x.Id == w.SectionId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.UnderMaintenance, false)));
         Assert.Contains(BlocwerkDbContext.SectionInUpdateModeConstraint, refused?.Message, StringComparison.Ordinal);
+    }
+
+    internal static async Task UpdateModeHolderAsync(WallTestHarness harness)
+    {
+        using var h = harness;
+        var w = await SectionKit.WorldAsync(h);
+        var admin = await GymKit.AccountAsync(h, "admin");
+        await using (var db = h.CreateContext())
+        {
+            db.GymMembers.Add(new GymMember { GymId = w.GymId, UserId = admin.Id, Role = GymRole.Admin });
+            db.WallMembers.Add(new WallMember { WallId = h.WallId, UserId = admin.Id, Role = WallRole.Admin });
+            await db.SaveChangesAsync();
+
+            // What a version from before sections writes when an admin switches update mode on where it already is.
+            var refused = await Record.ExceptionAsync(() => db.Walls.IgnoreQueryFilters().Where(x => x.Id == w.SectionId)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.UnderMaintenance, true).SetProperty(x => x.MaintenanceByUserId, admin.Id)));
+            Assert.Contains(BlocwerkDbContext.SectionInUpdateModeConstraint, refused?.Message, StringComparison.Ordinal);
+        }
+
+        h.ActingUser = admin;
+        await h.WallService.SetMaintenanceAsync(h.WallId, true);
+        Assert.Equal((true, admin.Id), await UpdateModeAsync(h, h.WallId));
+
+        Assert.True(await DeletionFixture.CreateService(h, h.BetaStorage).DeleteAsync(admin.Id));
+
+        Assert.Equal((false, null), await UpdateModeAsync(h, h.WallId));
+        Assert.Equal((true, null), await UpdateModeAsync(h, w.SectionId));
+    }
+
+    private static async Task<(bool On, Guid? By)> UpdateModeAsync(WallTestHarness h, Guid wallId)
+    {
+        await using var db = h.CreateContext();
+        var wall = await db.Walls.IgnoreQueryFilters().AsNoTracking().SingleAsync(x => x.Id == wallId);
+        return (wall.UnderMaintenance, wall.MaintenanceByUserId);
     }
 
     internal static async Task WithoutGymAsync(WallTestHarness harness)

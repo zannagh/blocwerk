@@ -714,7 +714,7 @@ public partial class BlocwerkDbContext : DbContext
             entity.ToTable(t =>
             {
                 t.HasCheckConstraint(SectionHasGymConstraint, "\"Kind\" = 0 OR \"GymId\" IS NOT NULL");
-                t.HasCheckConstraint(SectionInUpdateModeConstraint, "\"Kind\" = 0 OR \"UnderMaintenance\"");
+                t.HasCheckConstraint(SectionInUpdateModeConstraint, "\"Kind\" = 0 OR (\"UnderMaintenance\" AND \"MaintenanceByUserId\" IS NULL)");
             });
 
             // Independent gates, ANDed. The first is the ordinary membership gate and is

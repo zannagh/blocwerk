@@ -3732,7 +3732,7 @@ namespace Blocwerk.Core.Migrations
                         {
                             t.HasCheckConstraint("CK_Walls_SectionHasGym", "\"Kind\" = 0 OR \"GymId\" IS NOT NULL");
 
-                            t.HasCheckConstraint("CK_Walls_SectionInUpdateMode", "\"Kind\" = 0 OR \"UnderMaintenance\"");
+                            t.HasCheckConstraint("CK_Walls_SectionInUpdateMode", "\"Kind\" = 0 OR (\"UnderMaintenance\" AND \"MaintenanceByUserId\" IS NULL)");
                         });
                 });
 
