@@ -25,7 +25,7 @@ public partial class GymRequests
     private IGymService Gyms { get; set; } = null!;
 
     /// <inheritdoc/>
-    protected override Task OnInitializedAsync() => ReadAsync();
+    protected override Task OnInitializedAsync() => RunAsync(() => Task.CompletedTask);
 
     /// <summary>Adds the gym as it stands in <paramref name="entry"/>.</summary>
     internal Task ApproveAsync(GymRequestEntry entry) => RunAsync(() => Requests.ApproveAsync(entry.Request.Id, entry.Name, entry.Address));
@@ -40,7 +40,9 @@ public partial class GymRequests
         var entries = new List<GymRequestEntry>();
         foreach (var request in await Requests.WaitingAsync())
         {
-            entries.Add(known.GetValueOrDefault(request.Id) ?? new GymRequestEntry(request, await Gyms.SearchAsync(request.Name, null)));
+            var entry = known.GetValueOrDefault(request.Id) ?? new GymRequestEntry(request, await Gyms.SearchAsync(request.Name, null));
+            entry.Request = request;
+            entries.Add(entry);
         }
 
         Waiting = entries;
@@ -56,17 +58,25 @@ public partial class GymRequests
         (busy, Error) = (true, null);
         try
         {
-            await decide();
+            try
+            {
+                await decide();
+            }
+            catch (UserFacingException ex)
+            {
+                Error = ex.Message;
+            }
+
+            await ReadAsync();
         }
-        catch (UserFacingException ex)
+        catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
         {
-            Error = ex.Message;
+            // The role was lost while the list was open: nothing of it stays on screen.
+            (Waiting, Error) = ([], "Only the app's admins can see and answer these requests.");
         }
         finally
         {
             busy = false;
         }
-
-        await ReadAsync();
     }
 }
