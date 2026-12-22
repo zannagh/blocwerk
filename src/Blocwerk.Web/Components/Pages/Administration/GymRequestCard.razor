@@ -42,6 +42,10 @@
         <button type="button" class="btn-primary" disabled="@(Busy || !Entry.Request.CanApprove)" @onclick="Approve">Approve</button>
         <button type="button" class="btn-secondary" disabled="@(Busy || string.IsNullOrWhiteSpace(Entry.Reason))" @onclick="Decline">Decline</button>
     </div>
+    @if (string.IsNullOrWhiteSpace(Entry.Reason))
+    {
+        <p class="hint">Write a reason to decline.</p>
+    }
 </div>
 
 @code {
