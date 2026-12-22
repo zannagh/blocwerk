@@ -14,7 +14,7 @@ namespace Blocwerk.Core.Gyms;
 internal static class GymAccountChanges
 {
     /// <summary>
-    /// The erased person's roles go. A gym they own passes to its longest-standing other admin. With none it stays with
+    /// The erased person's roles go. A gym they own passes to its longest-standing other admin who can act. With none it stays with
     /// the erased account (nobody can act as it) and is hidden: its name and address were theirs to give, so they leave
     /// the list and the search, and its walls are no longer public through it, until an app admin hands it over or shows
     /// it again.
@@ -29,7 +29,7 @@ internal static class GymAccountChanges
         foreach (var gym in await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == userId).ToListAsync(ct))
         {
             var heir = await db.GymMembers.IgnoreQueryFilters()
-                .Where(m => m.GymId == gym.Id && m.UserId != userId && m.Role == GymRole.Admin && m.User.DeletedAt == null)
+                .Where(m => m.GymId == gym.Id && m.UserId != userId && m.Role == GymRole.Admin && m.User.DeletedAt == null && m.User.SuspendedAt == null)
                 .OrderBy(m => m.CreatedAt).Select(m => (Guid?)m.UserId).FirstOrDefaultAsync(ct);
             gym.OwnerId = heir ?? userId;
             if (heir is null && !gym.IsHidden)
@@ -61,6 +61,8 @@ internal static class GymAccountChanges
             await db.Gyms.IgnoreQueryFilters()
                 .Where(g => g.OwnerId == sourceUserId || g.Members.Any(m => m.UserId == sourceUserId || m.UserId == targetUserId))
                 .Select(g => g.Id).ToListAsync());
+        await db.GymLog.Where(e => e.ActorId == sourceUserId).ExecuteUpdateAsync(s => s.SetProperty(e => e.ActorId, targetUserId));
+        await db.GymLog.Where(e => e.SubjectUserId == sourceUserId).ExecuteUpdateAsync(s => s.SetProperty(e => e.SubjectUserId, targetUserId));
         var rows = await db.GymMembers.IgnoreQueryFilters().Where(m => m.UserId == sourceUserId || m.UserId == targetUserId).ToListAsync();
         foreach (var source in rows.Where(m => m.UserId == sourceUserId))
         {

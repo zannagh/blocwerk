@@ -74,6 +74,10 @@ public sealed class GymAdminTests
 
         await root.DeleteAsync(gymId);
 
+        // The log outlives the gym and keeps its name.
+        var last = (await LogAsync(h, gymId))[^1];
+        Assert.Equal((GymLogType.Deleted, "Blockhaus", 3), (last.Type, last.Details, (await LogAsync(h, gymId)).Count));
+
         await using var db = h.CreateContext();
         Assert.False(await db.Gyms.AnyAsync());
         Assert.Null(await db.Walls.Where(x => x.Id == h.WallId).Select(x => x.GymId).SingleAsync());

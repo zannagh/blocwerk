@@ -141,6 +141,7 @@ public sealed partial class GymService
         }
 
         // Its walls stay, as home walls of their owners: the database clears their GymId.
+        Log(db, gym, admin, GymLogType.Deleted, null, gym.Name);
         db.Gyms.Remove(gym);
         await SaveAndCloseWallsAsync(db, gymId, ct);
         logger.LogWarning("Gym {GymId} ({Name}) deleted by {AdminId}", gymId, gym.Name, admin);
