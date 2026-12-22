@@ -1398,6 +1398,7 @@ public partial class BoulderService : IBoulderService
         }
     }
 
+    private static void EnsureLapGrades(string? grade, IReadOnlyList<string?>? lapGrades)
     {
         if (LapGrades.Error(grade, lapGrades) is { } error)
         {
