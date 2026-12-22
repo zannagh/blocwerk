@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 
 namespace Blocwerk.Web.Components.Pages.Sessions;
 
@@ -22,7 +23,8 @@ internal sealed record SessionLoggedBoulder(Guid? BoulderId, string Name, string
         .Where(a => a.Timestamp >= start)
         .GroupBy(a => a.BoulderId)
         .OrderByDescending(g => g.Max(a => a.Timestamp))
-        .Select(g => new SessionLoggedBoulder(g.Key, g.First().Boulder.Name, g.First().Boulder.Grade, g.MaxBy(a => Rank(a.Type))!.Type, g.Count()))
+        .Select(g => (Boulder: g, Best: BestAttempt.Of(g)))
+        .Select(b => new SessionLoggedBoulder(b.Boulder.Key, b.Boulder.First().Boulder.Name, b.Best.Grade, b.Best.Type, b.Boulder.Count()))
         .ToList();
 
     private static int Rank(AttemptType type) => type switch
