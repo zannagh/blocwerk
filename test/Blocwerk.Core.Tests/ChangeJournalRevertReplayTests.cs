@@ -250,7 +250,7 @@ public sealed class ChangeJournalRevertReplayTests : IDisposable
         // geometry as diverged and abort the revert. This test FAILS against reference equality.
         var before = new List<ShapePoint> { new() { Dx = 0.1, Dy = 0.1 }, new() { Dx = 0.2, Dy = 0.2 } };
         var after = new List<ShapePoint> { new() { Dx = 0.5, Dy = 0.5 } };
-        var (wallId, holdId) = await CaptureShapeEditAsync(before, after);
+        var (_, holdId) = await CaptureShapeEditAsync(before, after);
 
         var result = await Reverter().RevertBatchAsync(await BatchIdAsync(sourceCs, "shape"));
 
@@ -271,7 +271,7 @@ public sealed class ChangeJournalRevertReplayTests : IDisposable
         // FIX 1, other direction: genuinely different geometry must STILL be reported as a conflict.
         var before = new List<ShapePoint> { new() { Dx = 0.1, Dy = 0.1 } };
         var after = new List<ShapePoint> { new() { Dx = 0.5, Dy = 0.5 } };
-        var (wallId, holdId) = await CaptureShapeEditAsync(before, after);
+        var (_, holdId) = await CaptureShapeEditAsync(before, after);
 
         await using (var db = Context(sourceCs))
         {
