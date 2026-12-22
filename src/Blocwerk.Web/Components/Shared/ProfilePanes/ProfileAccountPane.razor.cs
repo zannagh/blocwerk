@@ -227,7 +227,7 @@ public partial class ProfileAccountPane
                 totpError = "That code didn't match. Check your app's time and try again.";
             }
         }
-        catch (ApiKeySessionRestrictedException ex)
+        catch (InvalidOperationException ex)
         {
             totpError = ex.Message;
         }
