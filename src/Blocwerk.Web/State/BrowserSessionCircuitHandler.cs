@@ -19,12 +19,14 @@ namespace Blocwerk.Web.State;
 /// <param name="check">The verdict on the session.</param>
 /// <param name="currentUser">Its remembered person goes with the session.</param>
 /// <param name="navigation">Leads to the signed-out page.</param>
+/// <param name="own">Whether the page ended the session itself and is on its way out already.</param>
 /// <param name="logger">Notes the ending.</param>
 public sealed class BrowserSessionCircuitHandler(
     AuthenticationStateProvider authentication,
     BrowserSessionCheck check,
     ICurrentUserService currentUser,
     NavigationManager navigation,
+    OwnSignOut own,
     ILogger<BrowserSessionCircuitHandler> logger) : CircuitHandler
 {
     /// <summary>Where a page goes whose session is over: signed out there, unless the browser signed in again since.</summary>
@@ -75,7 +77,7 @@ public sealed class BrowserSessionCircuitHandler(
     // The click is dropped either way; if leaving failed, the next one tries again.
     private void Leave()
     {
-        if (left)
+        if (left || own.UnderWay)
         {
             return;
         }

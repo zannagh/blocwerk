@@ -104,22 +104,24 @@ public sealed class SignOutEverywhereServiceTests : IDisposable
     [InlineData("ended")]
     [InlineData("suspended")]
     [InlineData("live")]
+    [InlineData("ended by this page")]
     public async Task AnOpenPage_DropsTheClick_AndLeaves_OnceItsSessionIsOver(string what)
     {
         await h.SeedWallAsync();
         var session = new ClaimsPrincipal(new ClaimsIdentity([new Claim("uid", h.Owner.Id.ToString())], CookieAuthenticationDefaults.AuthenticationScheme));
         await using (var db = h.CreateContext())
         {
-            await db.Users.Where(u => u.Id == h.Owner.Id && what == "ended").ExecuteUpdateAsync(s => s.SetProperty(u => u.SessionsEndedAt, clock.GetUtcNow()));
+            await db.Users.Where(u => u.Id == h.Owner.Id && what.StartsWith("ended")).ExecuteUpdateAsync(s => s.SetProperty(u => u.SessionsEndedAt, clock.GetUtcNow()));
             await db.Users.Where(u => u.Id == h.Owner.Id && what == "suspended").ExecuteUpdateAsync(s => s.SetProperty(u => u.SuspendedAt, clock.GetUtcNow()));
         }
 
         var pageState = Substitute.For<AuthenticationStateProvider>();
         pageState.GetAuthenticationStateAsync().Returns(new AuthenticationState(session));
         var navigation = new RootNavigation();
+        var own = new OwnSignOut { UnderWay = what == "ended by this page" };
         var check = new BrowserSessionCheck(new AccountSessionStates(h.RootContextFactory, clock), h.RootContextFactory, clock, NullLogger<BrowserSessionCheck>.Instance);
         var page = new BrowserSessionCircuitHandler(
-            pageState, check, h.CurrentUser, navigation, NullLogger<BrowserSessionCircuitHandler>.Instance);
+            pageState, check, h.CurrentUser, navigation, own, NullLogger<BrowserSessionCircuitHandler>.Instance);
         var clicks = 0;
         var click = page.CreateInboundActivityHandler(_ =>
         {
@@ -131,7 +133,12 @@ public sealed class SignOutEverywhereServiceTests : IDisposable
         await click(null!);
 
         Assert.Equal(what == "live" ? 2 : 0, clicks);
-        Assert.Equal(what != "live", navigation.WentTo.SequenceEqual([BrowserSessionCircuitHandler.EndedPath]));
+        Assert.Equal(what is "ended" or "suspended" ? [BrowserSessionCircuitHandler.EndedPath] : [], navigation.WentTo);
+
+        // The page's own sign-out did not come through: the next click leaves after all.
+        own.UnderWay = false;
+        await click(null!);
+        Assert.Equal(what == "live" ? [] : [BrowserSessionCircuitHandler.EndedPath], navigation.WentTo);
     }
 
     /// <summary>An open stream read its cookie when it began, so the session is asked again with each access check.</summary>

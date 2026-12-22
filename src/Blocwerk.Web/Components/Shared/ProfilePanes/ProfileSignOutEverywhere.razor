@@ -6,6 +6,7 @@
 @inject IApiKeySessionContext ApiKeySession
 @inject AuthenticationStateProvider Authentication
 @inject LogoutTicket LogoutTicket
+@inject OwnSignOut OwnSignOut
 @inject NavigationManager Navigation
 
 @if (!ApiKeySession.IsApiKeySession)
@@ -49,6 +50,7 @@
     {
         busy = true;
         error = null;
+        OwnSignOut.UnderWay = true;
         try
         {
             await Sessions.EndAllAsync();
@@ -57,6 +59,7 @@
         {
             error = "That didn't work, and you are still signed in everywhere. Please try again.";
             busy = false;
+            OwnSignOut.UnderWay = false;
             return;
         }
 
