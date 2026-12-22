@@ -74,7 +74,7 @@ else if (value != BoulderStyle.None)
             value = previous;
             error = ex switch
             {
-                InvalidOperationException => ex.Message,
+                _ when Blocwerk.Core.Services.WrittenForPeople.Is(ex) => ex.Message,
                 UnauthorizedAccessException => "Your session has ended. Sign in again to change the styles.",
                 _ => "The styles could not be saved. Try again.",
             };

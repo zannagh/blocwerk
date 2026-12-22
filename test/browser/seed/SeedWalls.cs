@@ -30,6 +30,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>model</b> and <b>modelTwo</b>: Theo's walls with a 3D model that renders, for the app's 3D view (<see cref="SeedView3D"/>).</item>
 /// <item><b>visit</b>: Vic's wall with Mia as a member and an expired visitor link, for one-time visitor links (<see cref="SeedVisit"/>).</item>
 /// <item><b>updateReady</b>: Quinn's wall with a prepared update to review (<see cref="SeedUpdateReady"/>).</item>
+/// <item><b>scanRuns</b>, <b>scanModel</b>, <b>scanFailed</b>, <b>scanUpdateFailed</b> and <b>scanNotChecked</b>: Sina's new walls whose first 3D scan is on its way (<see cref="SeedScanLine"/>).</item>
 /// <item><b>undo</b>: Uma's wall after an update that can be undone (<see cref="SeedUndo"/>).</item>
 /// <item><b>look</b>: Lou's wall with a look-over open (<see cref="SeedLookOver"/>).</item>
 /// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions (<see cref="SeedBusyWall"/>).</item>
@@ -137,6 +138,15 @@ internal sealed class SeedWalls
         var updateReady = AddWall("Update ready", quinn, panels: 1, seed: 145);
         SeedUpdateReady.Add(db, updateReady.Wall, quinn.Id, remy.Id);
         var updateReadyKiosk = AddKioskKey(updateReady.Wall.Id, quinn.Id);
+        var sina = AddUser("sina@browser.test", "Sina");
+        var timo = AddUser("timo@browser.test", "Timo");
+        var scanRuns = AddWall("Scan runs", sina, panels: 0, seed: 0);
+        var scanModel = AddWall("Scan model", sina, panels: 0, seed: 0);
+        var scanFailed = AddWall("Scan failed", sina, panels: 0, seed: 0);
+        var scanUpdateFailed = AddWall("Scan update failed", sina, panels: 0, seed: 0);
+        var scanNotChecked = AddWall("Scan not checked", sina, panels: 0, seed: 0);
+        SeedScanLine.Add(
+            db, sina.Id, timo.Id, scanRuns.Wall.Id, scanModel.Wall.Id, scanFailed.Wall.Id, scanUpdateFailed.Wall.Id, scanNotChecked.Wall.Id);
         var hugo = AddUser("hugo@browser.test", "Hugo");
         var finn = AddUser("finn@browser.test", "Finn");
         var gym = SeedGym.Add(db, hugo, finn.Id, remy.Id, AddUser("nele@browser.test", "Nele"));
@@ -172,6 +182,8 @@ internal sealed class SeedWalls
                 ["lou"] = new(lou.Id, lou.DisplayName),
                 ["quinn"] = new(quinn.Id, quinn.DisplayName),
                 ["remy"] = new(remy.Id, remy.DisplayName),
+                ["sina"] = new(sina.Id, sina.DisplayName),
+                ["timo"] = new(timo.Id, timo.DisplayName),
                 ["pam"] = new(pam.Id, pam.DisplayName),
                 ["hugo"] = new(hugo.Id, hugo.DisplayName),
                 ["finn"] = new(finn.Id, finn.DisplayName),
@@ -196,6 +208,11 @@ internal sealed class SeedWalls
                 ["look"] = new(look.Wall.Id, look.Shas, null, null, null, null),
                 ["busy"] = new(busy.Wall.Id, busy.Shas, null, null, null, null, circuit),
                 ["updateReady"] = new(updateReady.Wall.Id, updateReady.Shas, null, null, null, null, Kiosk: updateReadyKiosk),
+                ["scanRuns"] = new(scanRuns.Wall.Id, scanRuns.Shas, null, null, null, null),
+                ["scanModel"] = new(scanModel.Wall.Id, scanModel.Shas, null, null, null, null),
+                ["scanFailed"] = new(scanFailed.Wall.Id, scanFailed.Shas, null, null, null, null),
+                ["scanUpdateFailed"] = new(scanUpdateFailed.Wall.Id, scanUpdateFailed.Shas, null, null, null, null),
+                ["scanNotChecked"] = new(scanNotChecked.Wall.Id, scanNotChecked.Shas, null, null, null, null),
             },
             kioskToken,
             alpha.Wall.ShareToken,

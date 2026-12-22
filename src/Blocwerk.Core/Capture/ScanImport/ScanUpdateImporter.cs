@@ -85,7 +85,7 @@ public sealed class ScanUpdateImporter(
 
     private async Task<Guid> OpenRunAsync(BlocwerkDbContext db, Guid wallId, Guid userId, CancellationToken ct)
     {
-        var session = await WallUpdateSessions.FindOpenAsync(db, wallId, ct) ?? throw new InvalidOperationException("The scan was not staged.");
+        var session = await WallUpdateSessions.FindOpenAsync(db, wallId, ct) ?? throw new UserFacingException("The scan was not staged.");
         var run = new WallRefresh
         {
             WallId = wallId,

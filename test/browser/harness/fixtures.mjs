@@ -11,6 +11,7 @@ import { test as base, expect, devices } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { outDir, stateFile } from './environment.mjs';
+import { watchForCrash } from './worker.mjs';
 
 export { expect };
 
@@ -84,6 +85,7 @@ export const test = base.extend({
             await page.addInitScript(() => { window.__bwAssetCacheManual = true; });
         }
         await page.addInitScript(recordDisconnectBeacons);
+        watchForCrash(page);
         await use(page);
     }
 });

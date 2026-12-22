@@ -1,0 +1,2 @@
+.until-live { display: contents; }
+.until-live:disabled ::deep :is(button, input, select, textarea) { opacity: 0.6; cursor: default; }
