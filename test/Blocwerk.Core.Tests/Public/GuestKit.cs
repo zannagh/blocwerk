@@ -7,6 +7,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Public;
 using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Public;
@@ -21,11 +22,23 @@ internal static class GuestKit
         Substitute.For<IKioskContext>());
 
     /// <summary>From when on comments of people who do not share are shown; the migration writes it in the app.</summary>
-    public static async Task ShowCommentsFromAsync(VisitorContentWorld w, DateTimeOffset from)
+    public static async Task ShowCommentsFromAsync(VisitorContentWorld w, DateTimeOffset from, bool told = true)
     {
         await using var db = w.Harness.CreateContext();
         db.Add(new GuestContentStart { CommentsFrom = from });
         await db.SaveChangesAsync();
+        if (told)
+        {
+            await db.Users.ExecuteUpdateAsync(s => s.SetProperty(u => u.PublicWallNoticeFirstSeenAt, from.AddYears(-1)));
+        }
+    }
+
+    /// <summary>When the person first closed the notice that visitors can read their comments; null for never.</summary>
+    public static async Task ToldAsync(VisitorContentWorld w, User user, DateTimeOffset? at)
+    {
+        await using var db = w.Harness.CreateContext();
+        await db.Users.Where(u => u.Id == user.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.PublicWallNoticeFirstSeenAt, at).SetProperty(u => u.PublicWallNoticeSeenAt, at));
     }
 
     public static async Task<GuestCast> CastAsync(VisitorContentWorld w, Guid? viewer = null, GuestVisit? visit = null)

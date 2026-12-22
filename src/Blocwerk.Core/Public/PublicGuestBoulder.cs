@@ -52,18 +52,21 @@ public sealed record PublicGuestBoulder(
         BlocwerkDbContext db, Guid wallId, Guid boulderId, GuestCast cast, GuestShownRows shown, CancellationToken ct)
     {
         var named = cast.Named;
-        var madeUp = cast.MadeUp;
+        var told = cast.Told;
         var reported = GuestReports.Open(db, ReportTargetKind.Comment);
 
-        // Without the row no comment of anybody unnamed is shown.
+        // Without the row no comment of anybody unnamed is shown. Each person's own moment is compared below, so the most
+        // that are shown are counted after it.
         var from = await GuestStartQuery.ForCommentsAsync(db, wallId, ct);
-        var rows = await db.BoulderComments.AsNoTracking()
+        var rows = (await db.BoulderComments.AsNoTracking()
             .Where(c => c.BoulderId == boulderId && !reported.Contains(c.Id))
-            .Where(c => named.Contains(c.UserId) || (madeUp.Contains(c.UserId) && c.CreatedAt >= from))
+            .Where(c => named.Contains(c.UserId) || (told.Contains(c.UserId) && c.CreatedAt >= from))
             .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
-            .Take(Most)
             .Select(c => new { c.Id, c.UserId, c.Text, c.CreatedAt })
-            .ToListAsync(ct);
+            .ToListAsync(ct))
+            .Where(c => cast.MayRead(c.UserId, c.CreatedAt, from))
+            .Take(Most)
+            .ToList();
         shown.Comments.UnionWith(rows.Select(c => c.Id));
         return rows
             .Select(c => (Row: c, Author: cast.Of(c.UserId)!))

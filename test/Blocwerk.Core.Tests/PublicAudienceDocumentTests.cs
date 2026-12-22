@@ -8,6 +8,7 @@ using Blocwerk.Authentication.Authorization;
 using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Assets.DataDocs;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Authorization;
@@ -182,7 +183,7 @@ public sealed class PublicAudienceDocumentTests
     }
 
     [Fact]
-    public async Task AWallInUpdateMode_IsClosedToThePublic_AndAShareLinkStillReadsItsMaintainer()
+    public async Task AWallInUpdateMode_IsClosedToThePublic_AndAShareLinkIsNoWayRound()
     {
         using var f = await PublicFixtureAsync();
         await using (var db = f.Harness.CreateContext())
@@ -194,12 +195,11 @@ public sealed class PublicAudienceDocumentTests
         }
 
         f.Caller = null;
-        var shared = await f.DocumentAsync<WallDocument>(DataDocumentKinds.Wall, DataDocumentFixture.ShareToken);
 
         // While it is updated the wall reads as a private wall to a visitor, so no public document says who updates it.
         Assert.Null((await f.AccessAsync()).Audience);
         Assert.Null(await f.Service().IndexAsync(f.WallId, DocumentAudience.Public, default));
-        Assert.Equal(f.Setter.Id, shared.MaintenanceByUserId);
+        Assert.Equal(DocumentAudience.Public, (await f.AccessAsync(DataDocumentFixture.ShareToken)).Audience);
     }
 
     [Theory]
@@ -209,9 +209,7 @@ public sealed class PublicAudienceDocumentTests
     {
         using var f = await PublicFixtureAsync();
         f.Caller = null;
-        var outsider = await f.DocumentAsync<object>(kind, DataDocumentFixture.ShareToken);
-        Assert.NotNull(outsider);
-        var sha = DataDocumentFixture.Sha(await f.IndexAsync(DataDocumentFixture.ShareToken), kind);
+        var sha = (await f.Service().IndexAsync(f.WallId, DocumentAudience.Outsider, default))!.Docs.Single(d => d.Kind == kind).Sha;
 
         var served = await f.Service().GetAsync(f.WallId, DocumentAudience.Public, kind, sha, default);
 
@@ -252,12 +250,51 @@ public sealed class PublicAudienceDocumentTests
     }
 
     [Fact]
-    public async Task AReaderWithAShareToken_StillReadsAsAnOutsider_EvenOnAPublicWall()
+    public async Task AShareToken_OpensNoMoreThanAPublicWallItself_AndAPrivateWallAsBefore()
     {
         using var f = await PublicFixtureAsync();
         f.Caller = null;
 
+        Assert.Equal(DocumentAudience.Public, (await f.AccessAsync(DataDocumentFixture.ShareToken)).Audience);
+        f.Caller = new User { Identifier = "stranger@test", DisplayName = "Stranger" };
+        Assert.Equal(DocumentAudience.Public, (await f.AccessAsync(DataDocumentFixture.ShareToken)).Audience);
+
+        await SetPublicAsync(f, f.WallId, false);
         Assert.Equal(DocumentAudience.Outsider, (await f.AccessAsync(DataDocumentFixture.ShareToken)).Audience);
+    }
+
+    /// <summary>The day is public, the time would tell when somebody was at the wall. The order within a day stays.</summary>
+    [Fact]
+    public async Task AReportedBoulder_IsLeftOutUntilTheReportIsDecided_AndBouldersCarryTheirDayOnly()
+    {
+        using var f = await PublicFixtureAsync();
+        f.Caller = null;
+        var day = new DateTimeOffset(2026, 11, 3, 0, 0, 0, TimeSpan.Zero);
+        await using (var db = f.Harness.CreateContext())
+        {
+            await db.Boulders.Where(b => b.Id == f.PublishedId).ExecuteUpdateAsync(s => s.SetProperty(b => b.CreatedAt, day.AddHours(19)).SetProperty(b => b.PublishedAt, day.AddHours(20)));
+            await db.Boulders.Where(b => b.Id == f.HistoricId).ExecuteUpdateAsync(s => s.SetProperty(b => b.CreatedAt, day.AddHours(18)));
+        }
+
+        var before = (await f.DocumentAsync<BouldersDocument>(DataDocumentKinds.Boulders)).Boulders;
+        await using (var db = f.Harness.CreateContext())
+        {
+            db.Add(new ContentReport { WallId = f.WallId, ReporterId = f.Member.Id, TargetKind = ReportTargetKind.Boulder, TargetId = f.PublishedId, TargetUserId = f.Setter.Id });
+            await db.SaveChangesAsync();
+        }
+
+        var open = (await f.DocumentAsync<BouldersDocument>(DataDocumentKinds.Boulders)).Boulders;
+        await using (var db = f.Harness.CreateContext())
+        {
+            await db.ContentReports.ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReportStatus.Dismissed));
+        }
+
+        var decided = (await f.DocumentAsync<BouldersDocument>(DataDocumentKinds.Boulders)).Boulders;
+
+        Assert.Equal((day.AddHours(12).AddSeconds(1), day.AddHours(12)), (before.Single(b => b.Id == f.PublishedId).CreatedAt, before.Single(b => b.Id == f.PublishedId).PublishedAt));
+        Assert.Equal(day.AddHours(12), before.Single(b => b.Id == f.HistoricId).CreatedAt);
+        Assert.Equal([f.HistoricId], open.Select(b => b.Id));
+        Assert.Equal(before.Select(b => b.Id), decided.Select(b => b.Id));
     }
 
     [Fact]

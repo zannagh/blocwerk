@@ -1271,7 +1271,7 @@ else
         _publishError = null;
         _statsFeed?.Dispose();
         _statsFeed = null;
-        if (await DecideGuestAsync(WallId, ShareToken))
+        if (await DecideGuestAsync(WallId))
         {
             if (RendererInfo.IsInteractive) await LoadPublicBoulderAsync();
             return;

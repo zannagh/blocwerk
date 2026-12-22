@@ -24,8 +24,15 @@ public sealed class AddGuestContentStart : Migration
 
         // Comments written until now were promised to stay with the members.
         migrationBuilder.Sql("""INSERT INTO "GuestContentStarts" ("Id", "CommentsFrom") VALUES (1, now());""");
+
+        // Whoever shares now has been read under their real name.
+        migrationBuilder.AddColumn<bool>(name: "SharedInfoBefore", table: "Users", type: "boolean", nullable: false, defaultValue: false);
+        migrationBuilder.Sql("""UPDATE "Users" SET "SharedInfoBefore" = true WHERE "SharesInfoOnPublicWalls";""");
     }
 
-    protected override void Down(MigrationBuilder migrationBuilder) =>
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropColumn(name: "SharedInfoBefore", table: "Users");
         migrationBuilder.DropTable("GuestContentStarts");
+    }
 }

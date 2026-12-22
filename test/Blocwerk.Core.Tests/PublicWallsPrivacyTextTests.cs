@@ -10,8 +10,9 @@ public class PublicWallsPrivacyTextTests
         "Visitors can also open the wall's 3D scan if one is available, and it can show more of the room than the cropped photo.";
 
     private const string Explanation =
-        "Off: visitors of a public wall who are not members can read your comments and see what you set and climbed, but "
-        + "under a made-up name that changes with every visit. Links and names are taken out of your comments where we "
+        "Off: visitors of a public wall who are not members see what you set and climbed, and can read the comments you "
+        + "write after you have closed our notice that a wall of yours is public, but under a made-up name that changes "
+        + "with every visit. Links and names are taken out of your comments where we "
         + "recognise them. Your picture and your videos are not shown, and in the iPhone and iPad app not the text of "
         + "your comments either. Where a wall shows its leaderboard, your scores on it stay visible "
         + "under the made-up name. "
@@ -41,7 +42,9 @@ public class PublicWallsPrivacyTextTests
             "the climbs you logged since this rule came",
             "the names of members who do not share their info, where we recognise them",
             "<strong>the text of your comments</strong>, under that name",
-            "Comments you wrote before this rule came, or while the wall was not public, are not shown",
+            "Only comments you write after you have closed our notice about it are shown. On the website, that notice tells you when a wall of yours is public",
+            "also if you only use the iPhone and iPad app, visitors read none of your comments",
+            "Comments you wrote before this rule came, or while the wall was not public, are never shown",
             "a climb only from the next day on",
             "your exact scores are on it under the made-up name",
             "they can give you away",

@@ -106,6 +106,19 @@ public partial class AccountMergeService : IAccountMergeService
             await db.SaveChangesAsync();
         }
 
+        // The source's comments and climbs were readable under its real name once; they are the target's now.
+        if (source.SharedInfoBefore && !target.SharedInfoBefore)
+        {
+            target.SharedInfoBefore = true;
+            await db.SaveChangesAsync();
+        }
+
+        // Neither account's comments become readable by the join: the later first look counts, and none if one never had it.
+        // The notice comes again for whatever either of them was not told.
+        target.PublicWallNoticeFirstSeenAt = Both(source.PublicWallNoticeFirstSeenAt, target.PublicWallNoticeFirstSeenAt, later: true);
+        target.PublicWallNoticeSeenAt = Both(source.PublicWallNoticeSeenAt, target.PublicWallNoticeSeenAt, later: false);
+        await db.SaveChangesAsync();
+
         db.Users.Remove(source);
         await db.SaveChangesAsync();
         await FeedAccountRows.MergeAsync(db, sourceUserId, targetUserId, feedWalls, logger);
@@ -118,6 +131,9 @@ public partial class AccountMergeService : IAccountMergeService
             targetUserId,
             target.Role);
     }
+
+    private static DateTimeOffset? Both(DateTimeOffset? one, DateTimeOffset? other, bool later) =>
+        one is null || other is null ? null : (one > other) == later ? one : other;
 
     /// <summary>
     /// Takes both user rows until the merge commits, lower id first so two merges cannot deadlock. A phone's Health write

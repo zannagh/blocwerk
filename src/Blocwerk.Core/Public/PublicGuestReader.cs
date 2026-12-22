@@ -59,9 +59,15 @@ public sealed partial class PublicGuestReader(
         }
     }
 
-    public async Task<bool> IsGuestAsync(Guid wallId, string? shareToken)
+    /// <summary>
+    /// Whether this session reads the wall as a guest: it is public, and nobody is signed in or somebody who is no member.
+    /// A share link makes no difference: it leads to the same page (<c>PublicWallRedirect</c>), and never to more.
+    /// </summary>
+    /// <param name="wallId">The wall.</param>
+    /// <returns>True for a guest.</returns>
+    public async Task<bool> IsGuestAsync(Guid wallId)
     {
-        if (reads.Closed || !string.IsNullOrEmpty(shareToken))
+        if (reads.Closed)
         {
             return false;
         }
@@ -74,15 +80,13 @@ public sealed partial class PublicGuestReader(
 
         viewer = await ViewerAsync();
         SignedIn = viewer is not null;
-        if (viewer is null)
-        {
-            return true;
-        }
-
-        // Every membership counts, including the read-only Guest role.
-        await using var db = root.CreateDbContext();
-        return !await db.Walls.AnyAsync(w => w.Id == wallId && (w.OwnerId == viewer || w.Members.Any(m => m.UserId == viewer)));
+        return viewer is null || !await IsMemberAsync(wallId, viewer.Value);
     }
+
+    /// <summary>Whether a share link of a public wall leads this session to the public page: nobody signed in, or no member.</summary>
+    /// <param name="wallId">The wall.</param>
+    /// <returns>False for a member.</returns>
+    public async Task<bool> IsNoMemberAsync(Guid wallId) => await ViewerAsync() is not { } id || !await IsMemberAsync(wallId, id);
 
     public async Task<bool> StillPublicAsync(Guid wallId)
     {
@@ -212,7 +216,7 @@ public sealed partial class PublicGuestReader(
         var cast = visit.Meet(state.People);
         var shown = new GuestShownRows();
         var page = new PublicGuestPage(
-            wall, ContentHash.ToHex(rowData.PhotoSha256), panels, links, styles, types, products, ids.ToDictionary(id => id, id => cast.Byline(state.Credits.People.GetValueOrDefault(id) ?? [])), Schematic(wall, json, null, links))
+            wall, ContentHash.ToHex(rowData.PhotoSha256), panels, links, styles, types, products, wall.Boulders.ToDictionary(b => b.Id, b => cast.Byline(state.Credits.People.GetValueOrDefault(b.Id) ?? [], cast.IsTelling(b.Name, b.CustomRule))), Schematic(wall, json, null, links))
         {
             People = await PublicGuestPeople.LoadAsync(people, wallId, cast, shown, ct),
         };
@@ -252,6 +256,13 @@ public sealed partial class PublicGuestReader(
         }
 
         return await HoldsDocumentProducts.ForAsync(catalogue, holds.Select(h => h.HoldProductId), ct) ?? [];
+    }
+
+    // Every membership counts, including the read-only Guest role.
+    private async Task<bool> IsMemberAsync(Guid wallId, Guid userId)
+    {
+        await using var db = root.CreateDbContext();
+        return await db.Walls.AnyAsync(w => w.Id == wallId && (w.OwnerId == userId || w.Members.Any(m => m.UserId == userId)));
     }
 
     private bool Take() => !(Limited = budget?.TryTake() == false);
