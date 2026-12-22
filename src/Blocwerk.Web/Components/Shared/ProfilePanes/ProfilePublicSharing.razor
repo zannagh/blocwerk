@@ -1,7 +1,8 @@
 @* "Allow sharing my info on public walls" on the Account pane: the person's own switch, off until they turn it on.
-   Off, a visitor of a public wall who is not a member sees a made-up name that changes with every visit, a blurred
-   version of the picture, no videos and no comment text (only placeholders); the scores stay visible under that name
-   where the wall shows a leaderboard. On, the visitor sees the name, the picture, the videos, the comments and the
+   Off, a visitor of a public wall who is not a member sees a made-up name that changes with every visit; on the web the
+   text of the comments, the boulders set and the climbs under that name and no picture; in the app a blurred picture and
+   comments as placeholders; no videos anywhere; the scores stay visible under that name where the wall shows a
+   leaderboard. On, the visitor sees the name, the picture, the videos, the comments, the climbs and the
    place on the leaderboard. A hidden, suspended or erased account is never shown, whatever the switch says
    (PublicSharingConsent). The text below is the one the app and the privacy page use; keep the three the same. Not on a
    kiosk: the whole Account pane is replaced there, so the switch is only ever flipped on the person's own device. A
@@ -19,11 +20,13 @@
             Allow sharing my info on public walls
         </label>
         <p class="member-since">
-            Off: visitors of a public wall who are not members see you under a made-up name that changes with every
-            visit, with a blurred version of your picture, and without your videos or the text of your comments. Boulders
-            you set are credited to "a setter". Where a wall shows its leaderboard, your scores on it stay visible under that name.
-            On: they see your name, your profile picture, the videos you uploaded, your comments, your name on boulders
-            you set and, where the wall shows its leaderboard, your place on it. Members of your walls see you as before
+            Off: visitors of a public wall who are not members can read your comments and see what you set and climbed, but
+            under a made-up name that changes with every visit. Links and names are taken out of your comments where we
+            recognise them, and your videos are not shown. In the iPhone and iPad app they see a blurred version of your
+            picture and not the text of your comments. Where a wall shows its leaderboard, your scores on it stay visible
+            under the made-up name.
+            On: they see your name, your profile picture, the videos you uploaded, your comments, what you set and climbed
+            and, where the wall shows its leaderboard, your place on it. Members of your walls see you as before
             either way.
         </p>
         @if (error != null)

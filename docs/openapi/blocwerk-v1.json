@@ -6048,14 +6048,14 @@
             ]
           },
           "settersAgreed": {
-            "description": "Checklist, needed to go public: the setters know; a setter is named only if their own account allows it.",
+            "description": "Checklist, needed to go public: the members know; they are named only if their own account allows it, and everyone else appears on the web under a made-up name with the text of their comments.",
             "type": [
               "null",
               "boolean"
             ]
           },
           "visitorsSeeTheWall": {
-            "description": "Checklist, needed to go public: anyone can read the wall's name, photos, holds and published boulders without an account.",
+            "description": "Checklist, needed to go public: anyone can read the wall's name, photos, holds and published boulders without an account, and on the web also the comments and what people set and climbed.",
             "type": [
               "null",
               "boolean"

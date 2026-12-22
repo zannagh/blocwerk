@@ -1626,6 +1626,19 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("GradeProposals");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.GuestContentStart", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CommentsFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GuestContentStarts");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.Gym", b =>
                 {
                     b.Property<Guid>("Id")

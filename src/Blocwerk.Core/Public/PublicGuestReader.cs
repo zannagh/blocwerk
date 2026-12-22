@@ -20,7 +20,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Public;
 
 /// <summary>Decides the interactive public audience and projects only the fields its components can use.</summary>
-public sealed class PublicGuestReader(
+public sealed partial class PublicGuestReader(
     PublicOnlyDbContextFactory reads, RootDbContextFactory root, ICurrentUserService current, IKioskContext kiosk, IGuestReadBudget? budget = null)
 {
     private static readonly TimeSpan Keep = TimeSpan.FromMinutes(1);
@@ -90,9 +90,9 @@ public sealed class PublicGuestReader(
         return (await PublicWalls.GrantAsync(db, wallId)).Kind == WallReadGrantKind.Public;
     }
 
-    /// <summary>What a watching page compares: it changes when a boulder comes or goes or a byline changes. Null when the wall is not public.</summary>
+    /// <summary>What a watching page compares: it changes when a boulder comes or goes, when somebody appears differently, and when something on the page is removed or reported. Null when the wall is not public.</summary>
     public async Task<string?> StampAsync(Guid wallId, CancellationToken ct = default) =>
-        await StillPublicAsync(wallId) ? await StampAsync(await CreditsAsync(wallId, ct), wallId, ct) : null;
+        await StillPublicAsync(wallId) && await StateAsync(wallId, ct) is var state ? state.Stamp(await GoneAsync(ct)) : null;
 
     public async Task<PublicGuestPage?> ReadAsync(Guid wallId, Guid? boulderId = null, CancellationToken ct = default)
     {
@@ -103,23 +103,24 @@ public sealed class PublicGuestReader(
             return null;
         }
 
-        var credits = await CreditsAsync(wallId, ct);
-        var stamp = await StampAsync(credits, wallId, ct);
+        boulderRows = new();
+        var state = await StateAsync(wallId, ct);
+        var stamp = state.Stamp(await GoneAsync(ct));
         if (held is not { } kept || kept.Page.Wall.Id != wallId || kept.Stamp != stamp || Environment.TickCount64 - kept.At > Keep.TotalMilliseconds)
         {
             held = null;
-            if (!Take() || await BuildAsync(db, wallId, credits, ct) is not { } built)
+            if (!Take() || await BuildAsync(db, wallId, state, ct) is not { } built)
             {
                 return null;
             }
 
-            held = kept = (stamp, Environment.TickCount64, built.Page, built.Json);
+            held = kept = (state.Stamp(gone: 0), Environment.TickCount64, built.Page, built.Json);
         }
 
         return kept.Page with { Model = Schematic(kept.Page.Wall, kept.Json, boulderId, kept.Page.Links), Stamp = kept.Stamp };
     }
 
-    /// <summary>What sharing members left on a boulder. Empty when the wall is not public; null when the budget is used up (one read per boulder).</summary>
+    /// <summary>What went on at a boulder, by people as this visit shows them. Empty when the wall is not public; null when the budget is used up (one read per boulder).</summary>
     public async Task<PublicGuestBoulder?> BoulderAsync(Guid wallId, Guid boulderId, CancellationToken ct = default)
     {
         if (!await StillPublicAsync(wallId))
@@ -133,10 +134,14 @@ public sealed class PublicGuestReader(
         }
 
         await using var people = root.CreateDbContext();
-        return await PublicGuestBoulder.LoadAsync(people, wallId, boulderId, viewer, ct);
+        var rows = new GuestShownRows();
+        var cast = visit.Meet(await GuestPeopleQueries.LoadAsync(people, wallId, viewer, ct));
+        var content = await PublicGuestBoulder.LoadAsync(people, wallId, boulderId, cast, rows, ct);
+        boulderRows = rows;
+        return content;
     }
 
-    private async Task<(PublicGuestPage Page, string? Json)?> BuildAsync(BlocwerkDbContext db, Guid wallId, PublicSetterCredits credits, CancellationToken ct)
+    private async Task<(PublicGuestPage Page, string? Json)?> BuildAsync(BlocwerkDbContext db, Guid wallId, GuestWallState state, CancellationToken ct)
     {
         var rowData = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => new
         {
@@ -184,6 +189,7 @@ public sealed class PublicGuestReader(
                 Styles = b.Styles, HoldTypes = b.HoldTypes, ParentBoulderId = b.ParentBoulderId,
             }).ToListAsync(ct);
         var ids = wall.Boulders.Select(b => b.Id).ToHashSet();
+        await HoldBackAsync(wall, ids, ct);
         var rows = (await db.BoulderHolds.AsNoTracking().Where(h => ids.Contains(h.BoulderId)).ToListAsync(ct))
             .Where(h => holds.ContainsKey(h.HoldId)).ToLookup(h => h.BoulderId);
         foreach (var b in wall.Boulders)
@@ -203,11 +209,14 @@ public sealed class PublicGuestReader(
             .Select(m => m.Json).FirstOrDefaultAsync(ct);
         await using var people = root.CreateDbContext();
         var products = await ProductsAsync(people, wall.Holds, ct);
+        var cast = visit.Meet(state.People);
+        var shown = new GuestShownRows();
         var page = new PublicGuestPage(
-            wall, ContentHash.ToHex(rowData.PhotoSha256), panels, links, styles, types, products, ids.ToDictionary(id => id, credits.Of), Schematic(wall, json, null, links))
+            wall, ContentHash.ToHex(rowData.PhotoSha256), panels, links, styles, types, products, ids.ToDictionary(id => id, id => cast.Byline(state.Credits.People.GetValueOrDefault(id) ?? [])), Schematic(wall, json, null, links))
         {
-            People = await PublicGuestPeople.LoadAsync(people, wallId, viewer, ct),
+            People = await PublicGuestPeople.LoadAsync(people, wallId, cast, shown, ct),
         };
+        wallRows = shown;
         return (await PublicWalls.GrantAsync(db, wallId, ct)).IsGranted ? (page, json) : null;
     }
 
@@ -245,21 +254,7 @@ public sealed class PublicGuestReader(
         return await HoldsDocumentProducts.ForAsync(catalogue, holds.Select(h => h.HoldProductId), ct) ?? [];
     }
 
-    // The bylines and the members who share: a page reloads when somebody starts or stops sharing.
-    private async Task<string> StampAsync(PublicSetterCredits credits, Guid wallId, CancellationToken ct)
-    {
-        await using var people = root.CreateDbContext();
-        var lines = credits.Bylines.OrderBy(b => b.Key).Select(b => $"{b.Key:N}{b.Value}").Concat(await PublicGuestPeople.NamesAsync(people, wallId, viewer, ct));
-        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', lines))));
-    }
-
     private bool Take() => !(Limited = budget?.TryTake() == false);
-
-    private async Task<PublicSetterCredits> CreditsAsync(Guid wallId, CancellationToken ct)
-    {
-        await using var people = root.CreateDbContext();
-        return await PublicSetterCredits.LoadAsync(people, wallId, ct);
-    }
 
     private async Task<Guid?> ViewerAsync()
     {

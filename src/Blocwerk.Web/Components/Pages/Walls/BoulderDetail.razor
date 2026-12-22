@@ -116,11 +116,11 @@ else
 
             @if (_boulder.Setters.Count > 0)
             {
-                <p class="meta">Set by @SettersDisplay &middot; added by @CreatorDisplay &middot; <LocalTime Value="@_boulder.CreatedAt" Format="LocalTimeFormat.Date" /></p>
+                <p class="meta">Set by @SettersDisplay &middot; added by @CreatorDisplay &middot; @CreatedOn</p>
             }
             else
             {
-                <p class="meta">by @CreatorDisplay &middot; <LocalTime Value="@_boulder.CreatedAt" Format="LocalTimeFormat.Date" /></p>
+                <p class="meta">by @CreatorDisplay &middot; @CreatedOn</p>
             }
 
         </div>
@@ -132,11 +132,11 @@ else
             <p class="boulder-full-name">@_boulder.Name</p>
             @if (_boulder.Setters.Count > 0)
             {
-                <p class="meta">Set by @SettersDisplay &middot; added by @CreatorDisplay &middot; <LocalTime Value="@_boulder.CreatedAt" Format="LocalTimeFormat.Date" /></p>
+                <p class="meta">Set by @SettersDisplay &middot; added by @CreatorDisplay &middot; @CreatedOn</p>
             }
             else
             {
-                <p class="meta">by @CreatorDisplay &middot; <LocalTime Value="@_boulder.CreatedAt" Format="LocalTimeFormat.Date" /></p>
+                <p class="meta">by @CreatorDisplay &middot; @CreatedOn</p>
             }
         </div>
 
@@ -1150,6 +1150,11 @@ else
     /// Ghost system row) and for one whose creator has since deleted their account — never the raw
     /// name of a system row. Also null-safe, which the direct <c>CreatedBy.Name</c> deref was not.
     /// </summary>
+    // A guest reads the day as text: a time element would carry the moment and shift the day by their time zone.
+    private RenderFragment CreatedOn => GuestPage is null
+        ? @<LocalTime Value="@_boulder!.CreatedAt" Format="LocalTimeFormat.Date" />
+        : @<text>@_boulder!.CreatedAt.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</text>;
+
     private string CreatorDisplay => GuestPage?.Credits[BoulderId] ?? BoulderSetterNames.Describe(null, _boulder?.CreatedBy);
 
     private string PhotoUrl => _showHistoric && _historicGeneration is { } g

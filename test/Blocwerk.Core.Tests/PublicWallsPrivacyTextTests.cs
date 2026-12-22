@@ -10,11 +10,13 @@ public class PublicWallsPrivacyTextTests
         "Visitors can also open the wall's 3D scan if one is available, and it can show more of the room than the cropped photo.";
 
     private const string Explanation =
-        "Off: visitors of a public wall who are not members see you under a made-up name that changes with every visit, "
-        + "with a blurred version of your picture, and without your videos or the text of your comments. Boulders you "
-        + "set are credited to \"a setter\". Where a wall shows its leaderboard, your scores on it stay visible under that name. "
-        + "On: they see your name, your profile picture, the videos you uploaded, your comments, your name on boulders "
-        + "you set and, where the wall shows its leaderboard, your place on it. Members of your walls see you as before "
+        "Off: visitors of a public wall who are not members can read your comments and see what you set and climbed, but "
+        + "under a made-up name that changes with every visit. Links and names are taken out of your comments where we "
+        + "recognise them, and your videos are not shown. In the iPhone and iPad app they see a blurred version of your "
+        + "picture and not the text of your comments. Where a wall shows its leaderboard, your scores on it stay visible "
+        + "under the made-up name. "
+        + "On: they see your name, your profile picture, the videos you uploaded, your comments, what you set and climbed "
+        + "and, where the wall shows its leaderboard, your place on it. Members of your walls see you as before "
         + "either way.";
 
     [Fact]
@@ -36,9 +38,14 @@ public class PublicWallsPrivacyTextTests
             ScanNotice,
             "a made-up name instead of yours",
             "a small blurred version of it",
-            "your exact scores under that name",
+            "<strong>the text of your comments</strong>, under that name",
+            "Comments you wrote before this rule came are not shown",
+            "a climb only from the next day on",
+            "your exact scores are on it under the made-up name",
+            "they can give you away",
+            "is not shown on these pages until an admin has decided",
             "Their number and order stay visible",
-            "\"a setter\" instead of your name",
+            "\"a setter\" instead of your name", "your made-up name as the setter of boulders you set",
             "someone determined could compare it",
             "Accounts the operator has hidden, suspended accounts and deleted accounts are never shown",
             "It is off until you turn it on",
@@ -64,7 +71,7 @@ public class PublicWallsPrivacyTextTests
     {
         var page = Normalised(Read("Pages", "Walls", "PublicWallCard.razor"));
 
-        Assert.Contains("published boulders without an account. " + ScanNotice, page, StringComparison.Ordinal);
+        Assert.Contains("published boulders without an account, and also the comments and what people set and climbed. " + ScanNotice, page, StringComparison.Ordinal);
     }
 
     private static string Normalised(string text) => Regex.Replace(text, @"\s+", " ");
