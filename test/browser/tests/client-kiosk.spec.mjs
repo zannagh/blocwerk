@@ -58,17 +58,18 @@ async function precacheKiosk(page, server, token, wallId, { faults = [], member 
 const ONE_YEAR = 365 * 24 * 60 * 60;
 
 /**
- * The grade cookie's value (null when it is gone), from one reading of the jar that also holds the tablet's own cookie.
+ * The values of every grade cookie (another path makes a second one), from one reading of the jar that also holds the
+ * tablet's own cookie.
  * WebKit's network process can crash in CI: a jar read meanwhile lacks cookies that no response deleted. Such a reading
  * says nothing about ours, so it is taken again for a few seconds; a tablet's cookie that stays away fails the test.
  */
-async function gradeCookie(context) {
+async function gradeCookies(context) {
     let jar;
     await expect(async () => {
         jar = await context.cookies();
         expect(jar.map(c => c.name), 'the browser lost its cookies').toContain('blocwerk-kiosk');
     }).toPass({ timeout: 10000 });
-    return jar.find(c => c.name === 'blocwerk-grade-pref')?.value ?? null;
+    return jar.filter(c => c.name === 'blocwerk-grade-pref').map(c => c.value);
 }
 
 test('an airplane-mode tablet shows only its bound wall, in the kiosk class', async ({ page, world, server }) => {
@@ -218,7 +219,7 @@ test('a kiosk session never sets the grade cookie: one planted before stays unto
         name: 'blocwerk-grade-pref', value: 'planted', url: baseURL,
         expires: Math.floor(Date.now() / 1000) + ONE_YEAR, sameSite: 'Lax', secure: baseURL.startsWith('https:'),
     }]);
-    expect(await gradeCookie(context), 'the lookup sees a planted cookie').toBe('planted');
+    expect(await gradeCookies(context), 'the lookup sees a planted cookie').toEqual(['planted']);
 
     await page.goto(wall);
     await actAs(page, world.users.carol);
@@ -229,5 +230,5 @@ test('a kiosk session never sets the grade cookie: one planted before stays unto
     const setting = (await server.log(start)).filter(e => e.setCookies?.length > 0);
     expect(setting.flatMap(e => e.setCookies), 'the log sees the cookies our responses set').toContain('blocwerk-kiosk');
     expect(setting.filter(e => e.setCookies.includes('blocwerk-grade-pref')).map(e => e.url), 'no kiosk response sets or deletes it').toEqual([]);
-    expect(await gradeCookie(context), 'the planted cookie is still there').toBe('planted');
+    expect(await gradeCookies(context), 'the planted cookie is still there, alone').toEqual(['planted']);
 });
