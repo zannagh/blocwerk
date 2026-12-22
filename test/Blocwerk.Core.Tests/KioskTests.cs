@@ -105,7 +105,7 @@ public class KioskTests
 
         foreach (var bad in new[] { "123", "123456789", "12a4", " 12 " })
         {
-            await Assert.ThrowsAsync<InvalidOperationException>(() => h.KioskService.ConsentAsync(h.WallId, bad));
+            await Assert.ThrowsAsync<UserFacingException>(() => h.KioskService.ConsentAsync(h.WallId, bad));
         }
 
         Assert.False(await h.KioskService.HasConsentedAsync(h.WallId));

@@ -3,6 +3,8 @@
 // </copyright>
 
 using System.Runtime.CompilerServices;
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.Extensions.Logging;
@@ -23,6 +25,11 @@ public class ActionErrorTextTests
     {
         Assert.Equal("Publish failed: Select a hold", Describe(new UserFacingException("Select a hold")));
         Assert.Equal("Publish failed: Not from a kiosk", Describe(new KioskRestrictedException("Not from a kiosk")));
+        Assert.Equal($"Publish failed: {GuestReadOnlyException.Refusal}", Describe(new GuestReadOnlyException()));
+        Assert.Equal($"Publish failed: {AnonymousWriteException.Refusal}", Describe(new AnonymousWriteException()));
+        Assert.Equal(
+            $"Publish failed: {ImageRecognitionUnavailableException.QueueMessage}",
+            Describe(new ImageRecognitionUnavailableException(ImageRecognitionUnavailableException.QueueMessage)));
         Assert.Empty(logger.ReceivedCalls());
     }
 
@@ -33,7 +40,7 @@ public class ActionErrorTextTests
     {
         var error = (Exception)Activator.CreateInstance(type, "relation \"Holds\" does not exist")!;
 
-        Assert.Equal("Publish failed. Try again.", Describe(error));
+        Assert.Equal("Publish failed. Reload the page and try again.", Describe(error));
         AssertLogged(error);
     }
 
