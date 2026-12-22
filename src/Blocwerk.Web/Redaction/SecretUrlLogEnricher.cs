@@ -36,9 +36,8 @@ public sealed class SecretUrlLogEnricher : ILogEventEnricher
     {
         switch (value)
         {
-            case ScalarValue { Value: string text }:
-                var clean = SecretUrlParts.Redact(text);
-                return ReferenceEquals(clean, text) ? value : new ScalarValue(clean);
+            case ScalarValue scalar:
+                return SecretUrlParts.Cleaned(scalar.Value) is { } clean ? new ScalarValue(clean) : value;
             case SequenceValue sequence:
                 var elements = sequence.Elements.Select(Clean).ToList();
                 return elements.Where((e, i) => !ReferenceEquals(e, sequence.Elements[i])).Any() ? new SequenceValue(elements) : value;

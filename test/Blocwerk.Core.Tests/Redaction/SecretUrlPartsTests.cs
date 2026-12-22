@@ -34,6 +34,10 @@ public sealed class SecretUrlPartsTests
     [InlineData("/walls/1/shared/{0}", "/walls/1/shared/REDACTED")]
     [InlineData("/walls/1/boulders/2/shared/{0}?view=x", "/walls/1/boulders/2/shared/REDACTED?view=x")]
     [InlineData("/walls/1/Shared/{0}/3d", "/walls/1/Shared/REDACTED/3d")]
+    [InlineData("/api/walls/1/visits/{0}/avatars/7", "/api/walls/1/visits/REDACTED/avatars/7")]
+    [InlineData("/api/walls/1/visits/{0}/boulders/2/comments", "/api/walls/1/visits/REDACTED/boulders/2/comments")]
+    [InlineData("/join//{0}", "/join//REDACTED")]
+    [InlineData("?returnUrl=%2Fwalls%3Ftoken={0}", "?returnUrl=%2Fwalls%3Ftoken=REDACTED")]
     [InlineData("/kiosk/approve/{0}", "/kiosk/approve/REDACTED")]
     [InlineData("?w=640&token={0}", "?w=640&token=REDACTED")]
     [InlineData("token={0}&w=640", "token=REDACTED&w=640")]
@@ -75,7 +79,7 @@ public sealed class SecretUrlPartsTests
         var lines = sink.Events.Select(e => e.RenderMessage(CultureInfo.InvariantCulture) + string.Join(' ', e.Properties.Values)).ToList();
         Assert.Contains(lines, l => l.Contains("Request starting", StringComparison.Ordinal) && l.Contains("/visit/REDACTED", StringComparison.Ordinal));
         Assert.Contains(sink.Events, e => e.Properties.TryGetValue("RequestPath", out var path) && path.ToString() == "\"/visit/REDACTED\"");
-        Assert.Contains(lines, l => l.Contains("Own line: \"/visit/REDACTED\" [\"/visit/REDACTED\"]", StringComparison.Ordinal));
+        Assert.Contains(lines, l => l.Contains("Own line: \"/visit/REDACTED\" [\"/visit/REDACTED\"] \"http://site.example/visit/REDACTED\"", StringComparison.Ordinal));
         Assert.DoesNotContain(lines, l => l.Contains(Secret, StringComparison.Ordinal));
 
         var tags = Assert.Single(spans).TagObjects.ToDictionary(t => t.Key, t => t.Value?.ToString());
@@ -107,7 +111,7 @@ public sealed class SecretUrlPartsTests
         var app = builder.Build();
         app.MapGet("/visit/{token}", (HttpContext http, ILogger<SecretUrlPartsTests> log) =>
         {
-            log.LogWarning("Own line: {Path} {Parts}", http.Request.Path.Value, new[] { http.Request.Path.Value });
+            log.LogWarning("Own line: {Path} {Parts} {Uri}", http.Request.Path.Value, new[] { http.Request.Path.Value }, new Uri($"http://site.example{http.Request.Path}"));
             return Results.Ok();
         });
         return app;

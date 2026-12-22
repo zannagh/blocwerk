@@ -17,8 +17,7 @@ public sealed class SecretUrlTraceProcessor : BaseProcessor<Activity>
     {
         foreach (var (key, value) in data.TagObjects.ToList())
         {
-            // A tag may hold the path itself, which the exporter writes as text.
-            if (value is string or PathString && value.ToString() is { } text && SecretUrlParts.Redact(text) is var clean && !ReferenceEquals(clean, text))
+            if (SecretUrlParts.Cleaned(value) is { } clean)
             {
                 data.SetTag(key, clean);
             }
