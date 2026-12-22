@@ -9,7 +9,7 @@
     <p class="report-note">@Entry.Request.Reason</p>
     @if (Entry.Request.Website is { } website)
     {
-        <a href="@website" target="_blank" rel="noopener noreferrer nofollow">@website</a>
+        <a class="request-website" href="@website" target="_blank" rel="noopener noreferrer nofollow">@website</a>
     }
     @if (Entry.Similar.Count > 0)
     {

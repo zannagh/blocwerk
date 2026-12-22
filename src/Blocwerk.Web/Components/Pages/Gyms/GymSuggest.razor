@@ -4,7 +4,7 @@
 
 <PageTitle>Suggest a gym - Blocwerk</PageTitle>
 
-<div class="create-wall">
+<div class="create-wall gym-form">
     <h1>Suggest a gym</h1>
     <p class="form-hint">We look at every suggestion before a gym appears. Once it is added, you run it: you can add its walls and choose who helps you.</p>
 
@@ -73,7 +73,7 @@
                 }
                 @if (request.GymId is { } gymId)
                 {
-                    <a href="/gyms/@gymId" class="btn-secondary">Open the gym</a>
+                    <a href="/gyms/@gymId" class="gym-open">Open the gym</a>
                 }
                 @if (request.Status == GymRequestStatus.Pending)
                 {
