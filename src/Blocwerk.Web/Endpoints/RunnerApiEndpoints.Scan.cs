@@ -20,6 +20,9 @@ public static partial class RunnerApiEndpoints
 {
     public const string ScanFilesRateLimitPolicy = "runner-scan-files";
 
+    /// <summary>File calls one address may make at once, refilled every ten seconds.</summary>
+    public const int ScanFilesBurst = 4000;
+
     private static void MapScanFiles(WebApplication app)
     {
         var group = app.MapGroup(Prefix).AllowAnonymous().DisableAntiforgery().RequireRateLimiting(ScanFilesRateLimitPolicy);
@@ -28,16 +31,16 @@ public static partial class RunnerApiEndpoints
         group.MapGet("/jobs/{jobId:guid}/scan/files/{**name}", ScanFileAsync);
     }
 
-    private static void AddScanFilesRateLimit(IServiceCollection services) =>
+    private static void AddScanFilesRateLimit(IServiceCollection services, TimeSpan replenishmentPeriod) =>
         services.AddRateLimitPolicy(
             ScanFilesRateLimitPolicy,
             http => RateLimitPartition.GetTokenBucketLimiter(
-                http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                FeedAddress.PartitionOf(http.Connection.RemoteIpAddress),
                 _ => new TokenBucketRateLimiterOptions
                 {
-                    TokenLimit = 4000,
-                    TokensPerPeriod = 4000,
-                    ReplenishmentPeriod = TimeSpan.FromSeconds(10),
+                    TokenLimit = ScanFilesBurst,
+                    TokensPerPeriod = ScanFilesBurst,
+                    ReplenishmentPeriod = replenishmentPeriod,
                     QueueLimit = 0,
                     AutoReplenishment = true,
                 }),

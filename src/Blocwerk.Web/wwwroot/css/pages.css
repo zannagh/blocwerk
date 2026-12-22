@@ -2152,10 +2152,15 @@ img.avatar { object-fit: cover; }
 .request-access-page textarea { min-height: 96px; resize: vertical; }
 .request-access-page .error { color: var(--danger-text); }
 .request-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--danger-bg); color: var(--danger-text); }
-.request-row .request-name { overflow-wrap: anywhere; }
+.request-row .request-name, .request-blocked .request-name { overflow-wrap: anywhere; }
+.request-blocked-title { margin: 16px 0 4px; font-size: 1rem; }
+.request-blocked { list-style: none; margin: 0; padding: 0; }
+.request-blocked .report-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.request-blocked .report-row > button { width: auto; flex: 0 0 auto; margin: 0; }
 .request-row .report-note { white-space: pre-wrap; overflow-wrap: anywhere; }
 .request-row .report-actions { gap: 8px; }
 .request-row .report-actions > button, .request-row .report-actions > .confirm-action { width: auto; flex: 0 0 auto; }
+.request-row .report-actions > button { margin: 0; }
 .request-row .report-actions > .confirm-action { flex-basis: 100%; }
 .request-row .btn-primary { padding: 8px 14px; font-size: 0.9rem; }
 .request-row .btn-quiet { background: none; border-color: transparent; box-shadow: none; color: var(--text-secondary); text-decoration: underline; }
