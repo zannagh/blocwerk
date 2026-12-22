@@ -70,7 +70,7 @@ public static class ScanResultChecks
         var ours = job.Photos.Select(p => p.Name).Order(StringComparer.Ordinal).ToList();
         Require(
             theirs.SequenceEqual(ours, StringComparer.Ordinal),
-            $"job.json in the result names the photos {Names(theirs)}; the job's photos (the package's photo names) are {Names(ours)}.");
+            $"job.json in the result names the photos {Names(theirs)}; the job's photos are {Names(ours)}.");
     }
 
     /// <summary>The unpacked result's poses are of the job's scan, and it has every photo of the job with a camera.</summary>
@@ -92,7 +92,7 @@ public static class ScanResultChecks
         {
             Require(
                 File.Exists(Path.Combine(folder, "photos", photo.Name + ".jpg")),
-                $"The result has no photos/{photo.Name}.jpg for the job's photo {photo.File}.");
+                $"The result has no photos/{photo.Name}.jpg for the job's photo {photo.Uploaded}.");
         }
     }
 

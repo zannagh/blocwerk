@@ -24,10 +24,16 @@ internal static class AssetBlobLookups
         return row is null ? null : new ResolvedAsset(AssetKind.Panel, row.Id, sha, row.PhotoContentType ?? Jpeg, row.Length);
     }
 
-    public static async Task<ResolvedAsset?> WallPhotoAsync(BlocwerkDbContext db, Guid wallId, byte[] sha, CancellationToken ct)
+    /// <summary>
+    /// The wall row's own photo: for members, and for everybody else only while no live centre panel stands for the wall
+    /// (<see cref="CoverPhotoShas"/>).
+    /// </summary>
+    public static async Task<ResolvedAsset?> WallPhotoAsync(
+        BlocwerkDbContext db, Guid wallId, byte[] sha, bool member, CancellationToken ct)
     {
         var row = await db.Walls.IgnoreQueryFilters().AsNoTracking()
             .Where(w => w.Id == wallId && w.Photo != null && w.PhotoSha256 == sha)
+            .Where(w => member || !db.WallPanels.Any(p => p.WallId == w.Id && p.Col == 0 && p.Row == 0 && p.Photo != null))
             .Select(w => new { w.Id, w.PhotoContentType, Length = w.Photo!.Length })
             .FirstOrDefaultAsync(ct);
         return row is null ? null : new ResolvedAsset(AssetKind.WallPhoto, row.Id, sha, row.PhotoContentType ?? Jpeg, row.Length);

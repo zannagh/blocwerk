@@ -111,6 +111,19 @@ public sealed class PublicPageLookTests
         Assert.DoesNotContain("()", all, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task ACircuitsTags_ShowItsRangeOfGrades()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var view = (await Pages(w).BoulderAsync(w.Harness.WallId, w.BoulderId, null))!;
+        var circuit = view.Boulder with { Name = "Round the wall", Grade = "5", LapGrades = ["6A", "6B"] };
+
+        var tags = PublicPageMeta.ForBoulder(view.Wall, circuit, null).ToDictionary(t => t.Key, t => t.Value);
+
+        Assert.StartsWith("Round the wall (5–6B) on ", tags["og:title"], StringComparison.Ordinal);
+        Assert.StartsWith("Round the wall, a 5–6B circuit on ", tags["og:description"], StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

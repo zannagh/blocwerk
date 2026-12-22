@@ -8,7 +8,7 @@ namespace Blocwerk.Core.Capture.Scan.Processing;
 /// <summary>
 /// A scan job's files kept in the scan's folder (<c>derived/</c>): a copy of its <c>job.json</c> (the bundle in the capture
 /// store may go with the queue's clean-up, the job's choices must stay for a result uploaded later; only this copy says who
-/// started the job), and the folder a result
+/// started the job and which uploaded photos its numbered ones are), and the folder a result
 /// is unpacked into while it is checked or imported.
 /// </summary>
 public sealed class ScanJobFiles(ICaptureFileStore files)
@@ -28,6 +28,25 @@ public sealed class ScanJobFiles(ICaptureFileStore files)
     {
         var path = JobPath(job.CaptureId, job.Id);
         return File.Exists(path) ? ScanJobDocument.Parse(File.ReadAllText(path)) : ScanJobBundle.Read(files, job.BundlePath);
+    }
+
+    /// <summary>
+    /// Whether the job is from before the numbered photo names: its kept copy names the photos as uploaded, so its runner
+    /// must be given the files under those names. Any other job, one without a readable copy included, has numbered ones.
+    /// </summary>
+    /// <param name="job">The job.</param>
+    /// <returns>True for such an old job.</returns>
+    public bool HasUploadedNames(GpuJob job)
+    {
+        try
+        {
+            var path = JobPath(job.CaptureId, job.Id);
+            return File.Exists(path) && ScanJobDocument.Parse(File.ReadAllText(path)).Photos.Any(p => p.Original is null);
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Records the update run the import of <paramref name="jobId"/>'s result opened.</summary>

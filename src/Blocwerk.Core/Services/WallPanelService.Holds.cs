@@ -124,7 +124,7 @@ public partial class WallPanelService
     {
         if (holdAId == holdBId)
         {
-            throw new InvalidOperationException(LinkSelfMessage);
+            throw new UserFacingException(LinkSelfMessage);
         }
 
         var user = await currentUserService.GetCurrentUserAsync();
@@ -143,14 +143,14 @@ public partial class WallPanelService
             .ToListAsync();
         if (holds.Count != 2)
         {
-            throw new InvalidOperationException(LinkHoldMissingMessage);
+            throw new UserFacingException(LinkHoldMissingMessage);
         }
 
         if (holds[0].WallPanelId is null
             || holds[1].WallPanelId is null
             || holds[0].WallPanelId == holds[1].WallPanelId)
         {
-            throw new InvalidOperationException(LinkSamePanelMessage);
+            throw new UserFacingException(LinkSamePanelMessage);
         }
 
         if (!await IsNewLinkAsync(db, wallId, holdAId, holdBId))

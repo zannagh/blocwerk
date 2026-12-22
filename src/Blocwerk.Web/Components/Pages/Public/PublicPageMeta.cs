@@ -3,6 +3,7 @@
 
 using Blocwerk.Contracts.Documents;
 using Blocwerk.Core.Assets;
+using Blocwerk.Core.Helpers;
 
 namespace Blocwerk.Web.Components.Pages.Public;
 
@@ -27,12 +28,16 @@ public static class PublicPageMeta
     /// <param name="boulder">The boulder.</param>
     /// <param name="origin">The site's scheme and host, or null.</param>
     /// <returns>Name and content pairs.</returns>
-    public static IReadOnlyList<(string Key, string Value)> ForBoulder(WallDocument wall, BouldersDocumentBoulder boulder, string? origin) =>
-        Tags(
-            string.IsNullOrWhiteSpace(boulder.Grade) ? $"{boulder.Name} on {wall.Name}" : $"{boulder.Name} ({boulder.Grade}) on {wall.Name}",
-            $"{boulder.Name}, a {(string.IsNullOrWhiteSpace(boulder.Grade) ? string.Empty : boulder.Grade + " ")}boulder on {wall.Name}, a public wall on Blocwerk.",
+    public static IReadOnlyList<(string Key, string Value)> ForBoulder(WallDocument wall, BouldersDocumentBoulder boulder, string? origin)
+    {
+        // A circuit shows its range, as in the lists.
+        var grade = string.IsNullOrWhiteSpace(boulder.Grade) ? null : LapGrades.Label(boulder.Grade, boulder.LapGrades);
+        return Tags(
+            grade is null ? $"{boulder.Name} on {wall.Name}" : $"{boulder.Name} ({grade}) on {wall.Name}",
+            $"{boulder.Name}, a {(grade is null ? string.Empty : grade + " ")}{(boulder.LapGrades is { Count: > 0 } ? "circuit" : "boulder")} on {wall.Name}, a public wall on Blocwerk.",
             PhotoUrl(wall),
             origin);
+    }
 
     /// <summary>The site's scheme and host as this request saw them.</summary>
     /// <param name="http">The request, or null.</param>

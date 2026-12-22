@@ -144,8 +144,10 @@ public sealed class AssetResolver(
 
     private async Task<ResolvedAsset?> LookUpAsync(BlocwerkDbContext db, Guid wallId, byte[] hash, AssetAccess access, CancellationToken ct)
     {
+        // A tablet is no member's own device, whoever is picked on it: it gets the wall's photos as its manifest lists them.
+        var member = access == AssetAccess.Member && kioskContext is not { IsKiosk: true };
         return await AssetBlobLookups.PanelAsync(db, wallId, hash, ct)
-            ?? await AssetBlobLookups.WallPhotoAsync(db, wallId, hash, ct)
+            ?? await AssetBlobLookups.WallPhotoAsync(db, wallId, hash, member, ct)
             ?? await AssetBlobLookups.ResetPhotoAsync(db, wallId, hash, ct)
             ?? await AssetFileLookups.GalleryAsync(db, imageStorage, wallId, hash, ct)
             ?? await AssetFileLookups.TextureAsync(db, captureFiles, wallId, hash, ct)
