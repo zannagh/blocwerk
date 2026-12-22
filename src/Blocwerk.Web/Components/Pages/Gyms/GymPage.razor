@@ -55,6 +55,10 @@
         {
             <GymSections GymId="gym.Id" Sections="sections" />
         }
+        @if (gym.MyRole is not null && !gym.IsHidden)
+        {
+            <div class="section"><SectionAdd @key="@($"add-{gym.Id}")" GymId="gym.Id" First="sections.Count == 0" /></div>
+        }
 
         @if (!gym.IsHidden)
         {

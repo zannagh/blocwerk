@@ -1,0 +1,34 @@
+@* All grades of one scale to tap, with the switch between the scales. Whoever shows it keeps what is picked. *@
+<div class="grade-pad-head">
+    <span class="grade-pad-title">@Title</span>
+    <div class="grade-pad-scale" role="group" aria-label="Grade scale">
+        <button type="button" class="@(PreferFont ? "active" : null)" aria-pressed="@(PreferFont ? "true" : "false")" disabled="@Busy" @onclick="() => OnScale.InvokeAsync(true)">Font</button>
+        <button type="button" class="@(PreferFont ? null : "active")" aria-pressed="@(PreferFont ? "false" : "true")" disabled="@Busy" @onclick="() => OnScale.InvokeAsync(false)">V</button>
+    </div>
+</div>
+<div class="grade-pad-grid">
+    @foreach (var grade in PreferFont ? GradeScale.FontGrades : GradeScale.VGrades)
+    {
+        <button type="button" class="grade-pad-grade @(grade == Picked ? "picked" : null)" aria-pressed="@(grade == Picked ? "true" : "false")"
+                disabled="@Busy" @onclick="() => OnPick.InvokeAsync(grade)">@grade</button>
+    }
+</div>
+
+@code {
+    /// <summary>What is said above the grades.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>Whether Fontainebleau grades are shown, else the V scale.</summary>
+    [Parameter] public bool PreferFont { get; set; } = true;
+
+    /// <summary>Something is being saved: nothing can be tapped.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The grade that is picked, as the scale shown writes it.</summary>
+    [Parameter] public string? Picked { get; set; }
+
+    /// <summary>A scale was tapped, true for Fontainebleau; also the one that is shown.</summary>
+    [Parameter] public EventCallback<bool> OnScale { get; set; }
+
+    [Parameter] public EventCallback<string> OnPick { get; set; }
+}

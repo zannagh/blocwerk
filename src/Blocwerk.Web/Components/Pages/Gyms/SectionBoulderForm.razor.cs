@@ -1,0 +1,103 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Grades;
+using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Helpers;
+using Microsoft.AspNetCore.Components;
+
+namespace Blocwerk.Web.Components.Pages.Gyms;
+
+/// <summary>The fields of a boulder in a section, for adding one and for changing one. It saves nothing itself.</summary>
+public partial class SectionBoulderForm
+{
+    private string? color;
+    private GradeChoice grade = new(null);
+    private bool gradePicked;
+    private bool font = true;
+    private bool moreOpen;
+
+    /// <summary>Gets or sets the boulder to change; null for a new one.</summary>
+    [Parameter]
+    public SectionBoulderView? Of { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the grades open on the Font scale, else on the V scale.</summary>
+    [Parameter]
+    public bool PreferFont { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether the grade can be picked: always for a new boulder, later by the gym's team.</summary>
+    [Parameter]
+    public bool GradeIsOpen { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether whoever fills this in set the boulder: a new one then opens on today.</summary>
+    [Parameter]
+    public bool DayIsKnown { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether something is being saved.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Gets or sets what is called when the colour or the grade was picked.</summary>
+    [Parameter]
+    public EventCallback OnPicked { get; set; }
+
+    /// <summary>Gets a value indicating whether colour and grade are there, which is all a new boulder needs.</summary>
+    internal bool IsComplete => color is not null && (Of is not null || Grade is not null);
+
+    /// <summary>Gets the colour's key, or null.</summary>
+    internal string? Color => color;
+
+    /// <summary>Gets the grade as it would be saved, or null.</summary>
+    internal string? Grade => grade.ToSave(font);
+
+    /// <summary>Gets or sets the day it was set.</summary>
+    internal DateOnly? SetOn { get; set; }
+
+    /// <summary>Gets or sets the name as typed.</summary>
+    internal string? Name { get; set; }
+
+    /// <summary>Gets or sets the rule as typed.</summary>
+    internal string? Rule { get; set; }
+
+    /// <summary>What was entered. The grade of a boulder that is changed goes along only when it was picked here.</summary>
+    /// <returns>The input for the service.</returns>
+    internal SectionBoulderInput Input() => new(Of is null || gradePicked ? Grade : null, color!, Name, SetOn, Rule);
+
+    /// <summary>Empties the form for the next boulder of the same set: the day and the scale stay.</summary>
+    internal void Next() => (color, grade, gradePicked, Name, Rule) = (null, new GradeChoice(null), false, null, null);
+
+    /// <summary>Picks the colour.</summary>
+    internal Task PickColorAsync(string key)
+    {
+        color = key;
+        return OnPicked.InvokeAsync();
+    }
+
+    /// <summary>Picks the grade, as the scale shown writes it.</summary>
+    internal Task PickGradeAsync(string picked)
+    {
+        grade.Pick(picked);
+        gradePicked = true;
+        return OnPicked.InvokeAsync();
+    }
+
+    /// <summary>Shows the other scale. That alone changes no grade.</summary>
+    internal void SwitchScale(bool toFont) => font = toFont;
+
+    /// <inheritdoc/>
+    protected override void OnInitialized()
+    {
+        font = PreferFont;
+        if (Of is not { } boulder)
+        {
+            SetOn = DayIsKnown ? DateOnly.FromDateTime(DateTime.UtcNow) : null;
+            return;
+        }
+
+        (color, grade, SetOn, Rule) = (boulder.HoldColor, new GradeChoice(boulder.Grade), boulder.SetOn, boulder.Rule);
+
+        // One called by its colour has no name of its own to change.
+        Name = boulder.HoldColor is { } key && boulder.Name == SectionColors.Name(key) ? null : boulder.Name;
+        moreOpen = Name is not null || Rule is not null;
+    }
+}

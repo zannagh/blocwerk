@@ -55,10 +55,22 @@ public partial class SectionPage
     protected override async Task OnParametersSetAsync()
     {
         (section, shown, loading) = (null, [], true);
+        await ReadAsync();
+        loading = false;
+    }
+
+    private void Show(IReadOnlyList<SectionBoulderView> boulders) => shown = boulders;
+
+    private async Task ReadAsync()
+    {
         try
         {
             var found = await Boulders.ListAsync(SectionId, Archive);
-            if (found?.GymId == GymId)
+            if (found?.GymId != GymId)
+            {
+                section = null;
+            }
+            else
             {
                 gymName = (await Gyms.GetAsync(GymId))?.Name ?? "Gym";
                 preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
@@ -70,9 +82,5 @@ public partial class SectionPage
             // A suspended account, or a gym hidden between the reads: a missing section, as for anybody it is hidden from.
             section = null;
         }
-
-        loading = false;
     }
-
-    private void Show(IReadOnlyList<SectionBoulderView> boulders) => shown = boulders;
 }

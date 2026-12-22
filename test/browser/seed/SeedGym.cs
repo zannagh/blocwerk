@@ -77,6 +77,18 @@ internal static class SeedGym
         });
     }
 
+    /// <summary>Seeds a gym that nobody added a section to yet, for the walk that adds one, fills it and closes it again.</summary>
+    /// <param name="db">The seed's context.</param>
+    /// <param name="ownerId">Who runs it.</param>
+    /// <returns>The gym's id.</returns>
+    public static Guid AddEmpty(BlocwerkDbContext db, Guid ownerId)
+    {
+        var gym = new Gym { Name = "Blockkeller", Address = "Werkstrasse 3, 86150 Augsburg", OwnerId = ownerId };
+        db.Gyms.Add(gym);
+        db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = ownerId, Role = GymRole.Admin });
+        return gym.Id;
+    }
+
     // The climber got it on the third go and finds it good; the person who runs the gym rated it too.
     private static void AddClimbs(BlocwerkDbContext db, Guid boulderId, Guid ownerId, Guid climberId)
     {

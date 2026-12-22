@@ -57,17 +57,24 @@ public class PublicWallsPrivacyTextTests
         foreach (var claim in new[]
         {
             "It is off until you turn it on, also if you share your info on public walls",
-            "We store what you chose, and whether it was ever on. It is for gyms with boulders of their own, which no gym here has yet. "
-            + "Once one has, your name stands with your comments and videos there if you switched it on.",
+            "We store what you chose, and whether it was ever on",
+            "that is everybody who is signed in, not only people you share a wall with",
+            "(the default), @GymSharingText.NeverShared",
+            "your name stands with your comments and videos there, and with boulders you add",
+            "others see none of your comments and videos there",
+            "a boulder you add does not say whose it is unless you share your info in gyms",
+            "only you see the climbs you log there one by one. They count in your progression, which everybody who shares a wall with you can open",
+            "The gym's admins and moderators see the same names as everybody else",
+            "Only the administrators of this Blocwerk server can look up whose account a comment comes from",
+            "says \"Someone\" in place of your name unless you share your info in gyms",
         })
         {
             Assert.Contains(claim, privacy, StringComparison.Ordinal);
         }
 
-        // Nobody can add a section or bar somebody yet: the page describes them once somebody can.
-        Assert.DoesNotContain("sections", privacy, StringComparison.Ordinal);
-        Assert.DoesNotContain(" bar ", privacy, StringComparison.Ordinal);
-        Assert.DoesNotContain("barred", privacy, StringComparison.Ordinal);
+        // Said once, and no longer as something that is still to come.
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(privacy, $"<strong>{setting}</strong>"));
+        Assert.DoesNotContain("which no gym here has yet", privacy, StringComparison.Ordinal);
 
         // The rule and what is said of it are one switch.
         Assert.False(SectionNames.ShowsClipsOfWhoDoesNotShare);

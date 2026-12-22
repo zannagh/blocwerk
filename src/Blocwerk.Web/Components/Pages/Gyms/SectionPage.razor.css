@@ -1,6 +1,8 @@
-.page-title { margin-top: 8px; }
+.page-title { margin: 8px 0 12px; }
+.page-title:has(+ .section-summary) { margin-bottom: 0; }
 .section-summary { margin: 4px 0 16px; color: var(--text-secondary); }
 .section-note { padding: 8px 10px; border-radius: 6px; background: var(--warning-bg); margin: 0 0 16px; font-size: 0.9rem; }
+.section-add-boulders { margin: 0 0 16px; padding: 11px 20px; font-size: 0.95rem; }
 .empty-msg { text-align: left; padding: 8px 0; }
 .section-set { margin: 22px 0 8px; font-size: 0.95rem; color: var(--text-secondary); }
 .section-boulders { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }

@@ -25,7 +25,10 @@ public static class SectionLimits
     public const int Boulders = 10;
 
     /// <summary>Boulders one person marks as gone in 24 hours, where a gym lets climbers do that. Counted from the gyms' logs.</summary>
-    public const int Archived = 20;
+    public const int Archived = 40;
+
+    /// <summary>At so many in one gym its team is told, so that somebody who clears a section does not go unnoticed.</summary>
+    public const int ArchivedNotice = 20;
 
     /// <summary>What somebody at the limit reads.</summary>
     public const string Message = "That's a lot for one day. Please go on tomorrow.";

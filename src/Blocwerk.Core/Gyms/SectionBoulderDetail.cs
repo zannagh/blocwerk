@@ -12,6 +12,7 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="AddedBy">Who added it: only somebody who shares their info in gyms, else null. No made-up name, since the boulder's own name may tell whose it is.</param>
 /// <param name="AddedByReader">Whether the reader added it.</param>
 /// <param name="MayEdit">Whether the reader may change it.</param>
+/// <param name="MayGrade">Whether the reader may change its grade too: the people who run the gym.</param>
 /// <param name="MayArchive">Whether the reader may mark it as gone: also somebody else's, where the gym lets climbers.</param>
 /// <param name="MayBringBack">Whether the reader may bring it back from the archive.</param>
 /// <param name="GoneBySamePerson">
@@ -24,4 +25,4 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="ReaderNaming">How others see the reader there.</param>
 public sealed record SectionBoulderDetail(
     SectionBoulderView Boulder, Guid GymId, Guid SectionId, string SectionName, bool SectionIsArchived, string? AddedBy, bool AddedByReader, bool MayEdit,
-    bool MayArchive, bool MayBringBack, int GoneBySamePerson, bool MayTakePart, bool MayModerate, bool MayBar, SectionNaming ReaderNaming);
+    bool MayGrade, bool MayArchive, bool MayBringBack, int GoneBySamePerson, bool MayTakePart, bool MayModerate, bool MayBar, SectionNaming ReaderNaming);

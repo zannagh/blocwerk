@@ -1,0 +1,39 @@
+@* What is entered about a boulder: its colour and grade by tapping, the rest folded away. The page around it saves. *@
+@using Blocwerk.Core.Gyms
+@using Blocwerk.Web.Components.Pages.Sessions
+<div class="boulder-form">
+    <span class="boulder-form-title" id="boulder-color">Colour of the holds@(color is { } key ? $": {SectionColors.Name(key)}" : null)</span>
+    <div class="boulder-form-colors" role="group" aria-labelledby="boulder-color">
+        @foreach (var offered in SectionColors.Keys)
+        {
+            <button type="button" @key="offered" class="boulder-form-color @(offered == color ? "active" : null)" aria-pressed="@(offered == color ? "true" : "false")"
+                    aria-label="@SectionColors.Name(offered)" title="@SectionColors.Name(offered)" disabled="@Busy" @onclick="() => PickColorAsync(offered)">
+                <HoldColorDot Color="@offered" Class="hold-dot-form" />
+            </button>
+        }
+    </div>
+    @if (GradeIsOpen)
+    {
+        <GradeGrid Title="Grade" PreferFont="font" Busy="Busy" Picked="@grade.Shown(font)" OnScale="SwitchScale" OnPick="PickGradeAsync" />
+    }
+    else
+    {
+        <p class="session-hint">The gym's team decides the grade. You can vote on it once you logged the boulder.</p>
+    }
+    <div class="form-group boulder-form-day">
+        <label for="boulder-day">Set on@(DayIsKnown ? null : ", if you know")</label>
+        <input id="boulder-day" type="date" class="form-input" disabled="@Busy" @bind="SetOn" />
+    </div>
+    <details class="boulder-form-more" open="@moreOpen">
+        <summary>Name and rule</summary>
+        <div class="form-group">
+            <label for="boulder-name">Name</label>
+            <input id="boulder-name" class="form-input" maxlength="@SectionBoulderService.NameMaxLength" autocomplete="off" disabled="@Busy"
+                   placeholder="Without one it is called by its colour" @bind="Name" />
+        </div>
+        <div class="form-group">
+            <label for="boulder-rule">Rule</label>
+            <input id="boulder-rule" class="form-input" maxlength="@Boulder.CustomRuleMaxLength" autocomplete="off" disabled="@Busy" placeholder="e.g. no arete" @bind="Rule" />
+        </div>
+    </details>
+</div>

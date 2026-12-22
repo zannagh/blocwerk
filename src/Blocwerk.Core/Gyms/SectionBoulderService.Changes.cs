@@ -127,7 +127,15 @@ public sealed partial class SectionBoulderService
 
         SectionArchiveLog.Archive(db, boulder, gymId, db.CurrentUserId);
         await db.SaveChangesAsync(ct);
+
+        // Counted while the climber's row is held: of several at once exactly one reaches the number and tells the team.
+        var many = !runs && await SectionArchiveLog.CountTodayAsync(db, gymId, db.CurrentUserId, ct) == SectionLimits.ArchivedNotice;
         await transaction.CommitAsync(ct);
+        if (many && push is not null)
+        {
+            // Takes no cancellation: the boulder is archived, and the next one tells nobody.
+            await push.NotifyManyArchivedAsync(gymId, boulderId, SectionLimits.ArchivedNotice, await TeamAsync(db, gymId));
+        }
     }
 
     /// <inheritdoc />
@@ -199,6 +207,11 @@ public sealed partial class SectionBoulderService
     // A label that reads as the stored grade is that grade: "V2" is both 5+ and 6A.
     private static string Font(string? grade, string? stored = null) =>
         GradeScale.FromLabel(grade, stored) is { } font && (font == stored || GradeScale.IsWhole(font)) ? font : throw new UserFacingException(GradeMessage);
+
+    private static Task<List<Guid>> TeamAsync(BlocwerkDbContext db, Guid gymId) =>
+        db.GymMembers.IgnoreQueryFilters()
+            .Where(m => m.GymId == gymId && m.User.DeletedAt == null && m.User.SuspendedAt == null)
+            .Select(m => m.UserId).ToListAsync();
 
     private static async Task EnsureNotFullAsync(BlocwerkDbContext db, Guid sectionId, CancellationToken ct)
     {
