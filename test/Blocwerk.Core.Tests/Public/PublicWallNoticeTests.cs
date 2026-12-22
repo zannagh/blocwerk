@@ -10,6 +10,7 @@ using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
+using static Blocwerk.Core.Tests.Public.NoticeKit;
 
 namespace Blocwerk.Core.Tests.Public;
 
@@ -268,42 +269,5 @@ public sealed class PublicWallNoticeTests
 
         Assert.IsType<NoContentResult>(await controller.Get(default));
         Assert.NotNull((await MomentsAsync(w)).First);
-    }
-
-    private static async Task<(DateTimeOffset? First, DateTimeOffset? Seen)> MomentsAsync(VisitorContentWorld w)
-    {
-        await using var db = w.Harness.CreateContext();
-        var user = await db.Users.AsNoTracking().SingleAsync(u => u.Id == w.Hidden.Id);
-        return (user.PublicWallNoticeFirstSeenAt, user.PublicWallNoticeSeenAt);
-    }
-
-    private static Task ToldAsync(VisitorContentWorld w, User user, DateTimeOffset? at) => GuestKit.ToldAsync(w, user, at);
-
-    // A comment with its entry in the activity.
-    private static async Task CommentedAsync(VisitorContentWorld w, User by, string text, DateTimeOffset at)
-    {
-        await using var db = w.Harness.CreateContext();
-        db.AddRange(
-            Comment(w, by, text, at),
-            new ActivityLogEntry { WallId = w.Harness.WallId, BoulderId = w.BoulderId, UserId = by.Id, Type = ActivityType.CommentAdded, Timestamp = at });
-        await db.SaveChangesAsync();
-    }
-
-    private static BoulderComment Comment(VisitorContentWorld w, User by, string text, DateTimeOffset at) =>
-        new() { BoulderId = w.BoulderId, UserId = by.Id, Text = text, CreatedAt = at };
-
-    private static async Task MadePublicAsync(VisitorContentWorld w, DateTimeOffset at)
-    {
-        await using var db = w.Harness.CreateContext();
-        db.Add(new ActivityLogEntry { WallId = w.Harness.WallId, UserId = w.Harness.Owner.Id, Type = ActivityType.WallMadePublic, Timestamp = at });
-        await db.SaveChangesAsync();
-    }
-
-    // The unfiltered factory: the membership filter of the app's contexts is not what decides here.
-    private static PublicWallNoticeService Service(VisitorContentWorld w, User user, PublicWallsSwitch? publicWalls = null, IKioskContext? kiosk = null)
-    {
-        var current = Substitute.For<ICurrentUserService>();
-        current.GetCurrentUserAsync().Returns(user);
-        return new PublicWallNoticeService(w.Harness.DbContextFactory, current, publicWalls ?? PublicWallsSwitch.On, kiosk ?? Substitute.For<IKioskContext>());
     }
 }

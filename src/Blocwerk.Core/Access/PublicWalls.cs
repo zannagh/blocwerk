@@ -33,12 +33,15 @@ public static class PublicWalls
     internal static IQueryable<Wall> MadePublic(this IQueryable<Wall> walls) =>
         walls.Where(w => w.IsPublic || (w.Gym != null && !w.Gym.IsHidden));
 
-    /// <summary>Whether a wall is public by its flag or its gym, also while it is being updated.</summary>
+    /// <summary>
+    /// Whether a link to the wall opens no more than its public page: it is public by its flag or its gym, also while it is
+    /// being updated. Never the demo wall, whose climbers are made up and whose link the app reads.
+    /// </summary>
     /// <param name="db">Any context.</param>
     /// <param name="wallId">The wall.</param>
-    /// <returns>True for a public wall.</returns>
+    /// <returns>True for a public wall that is not the demo.</returns>
     internal static Task<bool> IsFlaggedAsync(BlocwerkDbContext db, Guid wallId) =>
-        db.Walls.IgnoreQueryFilters().MadePublic().AnyAsync(w => w.Id == wallId);
+        db.Walls.IgnoreQueryFilters().MadePublic().AnyAsync(w => w.Id == wallId && !w.IsDemo);
 
     /// <summary>
     /// Whether a share link belongs to a public wall. It opens nobody's words or deeds there: a member reads them as a
@@ -46,9 +49,9 @@ public static class PublicWalls
     /// </summary>
     /// <param name="db">Any context.</param>
     /// <param name="shareToken">The token of the link.</param>
-    /// <returns>True for a public wall's link.</returns>
+    /// <returns>True for the link of a public wall that is not the demo.</returns>
     internal static Task<bool> IsLinkOfAsync(BlocwerkDbContext db, string shareToken) =>
-        db.Walls.IgnoreQueryFilters().SharedWith(shareToken).MadePublic().AnyAsync();
+        db.Walls.IgnoreQueryFilters().SharedWith(shareToken).MadePublic().AnyAsync(w => !w.IsDemo);
 
     /// <summary>Whether <paramref name="wall"/> carries the flag (the stored value, whatever the instance switch says).</summary>
     /// <param name="wall">A loaded wall.</param>

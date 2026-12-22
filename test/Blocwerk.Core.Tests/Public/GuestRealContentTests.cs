@@ -132,6 +132,7 @@ public sealed class GuestRealContentTests
     public async Task ARemovedComment_AndAClimbWithoutItsAttempt_LeaveNoRow()
     {
         using var w = await VisitorContentWorld.CreateAsync();
+        await GuestKit.ShowCommentsFromAsync(w, Yesterday.AddDays(-3));
         await using (var db = w.Harness.CreateContext())
         {
             // The first comment was removed, the second one stands: only the second entry is backed by a comment.
