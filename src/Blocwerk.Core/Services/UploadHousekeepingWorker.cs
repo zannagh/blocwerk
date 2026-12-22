@@ -2,7 +2,10 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services.DeviceWrites;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -11,8 +14,8 @@ namespace Blocwerk.Core.Services;
 
 /// <summary>
 /// Every <see cref="Interval"/>: deletes the beta-video and gallery temp files older than <see cref="TempMaxAge"/> (an
-/// upload that died before it could clean up after itself) and the companion app's write receipts past their retention
-/// (<see cref="DeviceWriteReceiptService.SweepAsync"/>).
+/// upload that died before it could clean up after itself), the companion app's write receipts past their retention
+/// (<see cref="DeviceWriteReceiptService.SweepAsync"/>) and what gyms leave behind (<see cref="GymLeftovers"/>).
 /// </summary>
 public sealed class UploadHousekeepingWorker(IServiceScopeFactory scopes, ILogger<UploadHousekeepingWorker> logger) : BackgroundService
 {
@@ -37,6 +40,13 @@ public sealed class UploadHousekeepingWorker(IServiceScopeFactory scopes, ILogge
         return (tempFiles, receipts);
     }
 
+    /// <summary>Deletes run-out gym invitations and suggestions taken back; returns how many.</summary>
+    public static async Task<int> SweepGymsAsync(IServiceProvider services, DateTimeOffset now, CancellationToken ct)
+    {
+        await using var db = await services.GetRequiredService<IDbContextFactory<BlocwerkDbContext>>().CreateDbContextAsync(ct);
+        return await GymLeftovers.SweepAsync(db, now, ct);
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
@@ -52,6 +62,11 @@ public sealed class UploadHousekeepingWorker(IServiceScopeFactory scopes, ILogge
                     if (files + receipts > 0)
                     {
                         logger.LogInformation("Upload housekeeping removed {Files} temp files and {Receipts} write receipts", files, receipts);
+                    }
+
+                    if (await SweepGymsAsync(scope.ServiceProvider, DateTimeOffset.UtcNow, stoppingToken) is > 0 and var gyms)
+                    {
+                        logger.LogInformation("Housekeeping removed {Count} run-out gym invitations and suggestions taken back", gyms);
                     }
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
