@@ -88,7 +88,11 @@
         @if (gym is not null)
         {
             <div class="form-group gym-wall-points">
-                <p class="hint">A gym's wall is always public, and the gym's admins and moderators run it with you. Confirm each point:</p>
+                <p class="hint">
+                    A gym's wall is always public, and the gym's admins and moderators run it with you. You can take it out of
+                    the gym at any time, and so can the gym's admins. It is then a private home wall again, with its members and
+                    everything logged on it. Confirm each point:
+                </p>
                 <label class="checkbox-label">
                     <input type="checkbox" @bind="visitorsSee" disabled="@_isSubmitting" />
                     Anyone can read the wall's name, description, photos, holds and published boulders without an account.

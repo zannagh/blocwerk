@@ -320,6 +320,7 @@ public static class CoreServices
         builder.Services.AddScoped<Public.AccessRequests.IWallAccessRequestService, Public.AccessRequests.WallAccessRequestService>();
         builder.Services.AddSingleton<Public.PublicWallList>();
         builder.Services.AddScoped<Gyms.IGymService, Gyms.GymService>();
+        builder.Services.AddScoped<Gyms.IGymWallService, Gyms.GymWallService>();
         builder.Services.AddScoped<Gyms.IGymAscentService, Gyms.GymAscentService>();
         builder.Services.AddScoped<Services.Inventory.IWallHoldInventoryReader, Services.Inventory.WallHoldInventoryReader>();
         builder.Services.AddWall3DView();

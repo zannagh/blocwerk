@@ -102,6 +102,7 @@ public sealed partial class GymSprayWallTests
         var kit = await GymPageKit.RenderAsync<WallCreate>(h, moderator, path, route, walls: walls);
         Assert.Contains("Add a wall to Blockhaus", kit.Html, StringComparison.Ordinal);
         Assert.Contains("wall is always public", kit.Html, StringComparison.Ordinal);
+        Assert.Matches(@"You can take it out of\s+the gym at any time", kit.Html);
         var page = kit.The<WallCreate>();
         SetName(page, "Spray");
         foreach (var point in new[] { "visitorsSee", "photosLookedOver", "settersAgreed" })
@@ -139,6 +140,7 @@ public sealed partial class GymSprayWallTests
     {
         string[] known =
         [
+            "src/Blocwerk.Core/Access/PublicWalls.cs", // clears it: a wall taken out of its gym
             "src/Blocwerk.Core/Gyms/GymAccountChanges.cs", // log entries and maintainers
             "src/Blocwerk.Core/Gyms/GymAscentService.cs", // a climb logged by grade
             "src/Blocwerk.Core/Gyms/GymService.Members.cs", // a maintainer and a log entry

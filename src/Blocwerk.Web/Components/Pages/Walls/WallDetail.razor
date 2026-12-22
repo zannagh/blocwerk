@@ -356,6 +356,7 @@ else
                 @if (!_isAnonymous && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
                 {
                     <DemoAdminCard WallId="WallId" />
+                    <GymWallCard WallId="WallId" />
                     <PublicWallCard WallId="WallId" />
                 }
 
