@@ -78,7 +78,7 @@ internal static partial class ApiDocsData
             null,
             null,
             "Device key only; per-key write limit. 204, also when it had none."),
-        new("GET", "/api/v1/me/days/{date}", "What you did on one day (yyyy-MM-dd, UTC), inside the progression window or not.",
+        new("GET", "/api/v1/me/days/{date}", "What you did on one day (yyyy-MM-dd, in the time zone of your profile; UTC while it has none), inside the progression window or not.",
             [new("date", "path", "The day, yyyy-MM-dd.")],
             null,
             "{\n  \"date\": \"2026-11-28\",\n  \"boulders\": [ … ],\n  \"hangboard\": [ … ],\n  \"pullups\": [ … ],\n  \"sessionDurationMinutes\": 95\n}",

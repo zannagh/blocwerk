@@ -4,6 +4,7 @@
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Migrations;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -29,7 +30,7 @@ public sealed class PostgresGradeVoteTests
         Assert.NotSame(vote, await Task.WhenAny(vote, Task.Delay(TimeSpan.FromSeconds(1))));
         await transaction.CommitAsync();
 
-        Assert.Equal(GradeVoteService.ChangedMessage, (await Assert.ThrowsAsync<InvalidOperationException>(() => vote)).Message);
+        Assert.Equal(GradeVoteService.ChangedMessage, (await Assert.ThrowsAsync<UserFacingException>(() => vote)).Message);
         Assert.Empty(await deciding.GradeVotes.ToListAsync());
     }
 
@@ -75,6 +76,17 @@ public sealed class PostgresGradeVoteTests
 
         await saved;
         Assert.Equal("6B", (await s.BoulderAsync()).Grade);
+    }
+
+    [PostgresFact]
+    public async Task TheStatistics_ReadTheVotes()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        var s = await GradeVoteScenario.SeedAsync(h, "6A", ["6B"]);
+        var climber = await s.ClimberAsync("climber");
+        await s.VoteAsync(climber, "6B");
+
+        Assert.Equal((6165, "6A"), await s.PointsAsync(climber));
     }
 
     [PostgresFact]

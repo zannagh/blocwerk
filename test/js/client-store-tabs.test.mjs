@@ -18,7 +18,7 @@ test('the client\'s own Clear never calls its own listener back; another tab\'s 
     let calls = 0;
     client.store.listen(() => { calls++; });
 
-    assert.equal(await client.store.clear(), true);
+    assert.equal(await client.store.clear(), 'cleared');
     await tick();
     assert.equal(calls, 0, 'clearing / cleared are this tab\'s own');
 
@@ -51,7 +51,7 @@ test('a refused Clear\'s rows: a degraded Clear marks its label, and the next du
 
         const degraded = loadClient({ degraded: true, pending, storage, caches: durable.caches });
         assert.equal((await degraded.store.snapshot()).state, pending ? 'updating' : 'unavailable');
-        assert.equal(await degraded.store.clear(), true);
+        assert.equal(await degraded.store.clear(), 'reopen');
         assert.ok(!cacheNames(durable.caches).includes(`bw-a1-${USER_A}-3d`), 'the caches go at once');
         assert.equal(mirror(storage).cleared, USER_A);
         assert.equal((await durable.ledger.wallsOf(USER_A)).length, 2, 'the durable rows are out of a degraded page\'s reach');

@@ -235,6 +235,8 @@ public sealed class PublicSharingSettingTests
 
         await Assert.ThrowsAsync<KioskRestrictedException>(() => Service(h, kioskContext: kiosk).SetSharesInfoOnPublicWallsAsync(true));
         await Assert.ThrowsAsync<ApiKeySessionRestrictedException>(() => Service(h, apiKeySession: keySession).SetSharesInfoOnPublicWallsAsync(true));
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => Service(h, kioskContext: kiosk).SetSharesInfoInGymsAsync(true));
+        await Assert.ThrowsAsync<ApiKeySessionRestrictedException>(() => Service(h, apiKeySession: keySession).SetSharesInfoInGymsAsync(true));
         Assert.False(await StoredAsync(h, h.Owner.Id));
     }
 
@@ -256,6 +258,25 @@ public sealed class PublicSharingSettingTests
     }
 
     [Fact]
+    public async Task AnErasure_ClearsWhenSessionsEndedAndTheRulesWereAccepted()
+    {
+        using var harness = new WallTestHarness();
+        var fixture = await DeletionFixture.CreateAsync(harness);
+        await using (var db = harness.CreateContext())
+        {
+            await db.Users.Where(u => u.Id == fixture.LeaverId).ExecuteUpdateAsync(
+                s => s.SetProperty(u => u.SessionsEndedAt, DateTimeOffset.UtcNow).SetProperty(u => u.TermsAcceptedAt, DateTimeOffset.UtcNow));
+        }
+
+        Assert.True(await fixture.Service.DeleteAsync(fixture.LeaverId));
+
+        await using var after = harness.CreateContext();
+        var left = await after.Users.IgnoreQueryFilters().SingleAsync(u => u.Id == fixture.LeaverId);
+        Assert.Null(left.SessionsEndedAt);
+        Assert.Null(left.TermsAcceptedAt);
+    }
+
+    [Fact]
     public void NothingReadsTheSetting_OutsideItsOwnCode()
     {
         // File, and the only lines of it that may name the setting. A new reader fails here until it goes through
@@ -263,7 +284,7 @@ public sealed class PublicSharingSettingTests
         var allowed = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             ["src/Blocwerk.Core/Entities/User.cs"] = ["public bool SharesInfoOnPublicWalls { get; set; }"],
-            ["src/Blocwerk.Core/Public/PublicSharingConsent.cs"] = ["return users.Where(u => u.SharesInfoOnPublicWalls && u.DeletedAt == null && u.SuspendedAt == null"],
+            ["src/Blocwerk.Core/Public/PublicSharingConsent.cs"] = ["Showable(db, users).Where(u => u.SharesInfoOnPublicWalls);"],
             ["src/Blocwerk.Core/Abstractions/ICurrentUserService.cs"] = ["Task SetSharesInfoOnPublicWallsAsync(bool shares);"],
             ["src/Blocwerk.Authentication/Services/CurrentUserService.cs"] =
             [
@@ -275,7 +296,7 @@ public sealed class PublicSharingSettingTests
             ["src/Blocwerk.Web/Endpoints/DevOwnerCurrentUserService.cs"] = ["public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();"],
             ["src/Blocwerk.Core/Feed/Social/UserProfileFeedMapper.cs"] = ["nameof(User.SharesInfoOnPublicWalls),"],
             ["src/Blocwerk.Core/Services/AccountDeletionService.Erase.cs"] = ["user.SharesInfoOnPublicWalls = false;"],
-            ["src/Blocwerk.Web/Controllers/MeProfileResponse.cs"] = ["bool SharesInfoOnPublicWalls)", "user.SharesInfoOnPublicWalls);"],
+            ["src/Blocwerk.Web/Controllers/MeProfileResponse.cs"] = ["bool SharesInfoOnPublicWalls,", "user.SharesInfoOnPublicWalls,"],
             ["src/Blocwerk.Web/Controllers/MeProfileController.cs"] =
                 ["if (patch.SharesInfoOnPublicWalls is { } shares)", "await currentUser.SetSharesInfoOnPublicWallsAsync(shares);"],
             ["src/Blocwerk.Web/Controllers/ProfilePatch.cs"] =
@@ -286,6 +307,12 @@ public sealed class PublicSharingSettingTests
                 "await CurrentUserService.SetSharesInfoOnPublicWallsAsync(shares);", "User.SharesInfoOnPublicWalls = shares;",
             ],
         };
+        Assert.Empty(OtherLinesNaming("SharesInfoOnPublicWalls", allowed));
+    }
+
+    /// <summary>The lines of the source that name a sharing setting and are not allowed to.</summary>
+    internal static List<string> OtherLinesNaming(string setting, IReadOnlyDictionary<string, string[]> allowed)
+    {
         var root = RepoRoot();
         var offenders = new List<string>();
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories)
@@ -296,31 +323,14 @@ public sealed class PublicSharingSettingTests
             var lines = allowed.GetValueOrDefault(relative) ?? [];
             offenders.AddRange(File.ReadLines(file)
                 .Select(l => l.Trim())
-                .Where(l => l.Contains("SharesInfoOnPublicWalls", StringComparison.Ordinal) && !IsComment(l) && !lines.Contains(l))
+                .Where(l => l.Contains(setting, StringComparison.Ordinal) && !IsComment(l) && !lines.Contains(l))
                 .Select(l => $"{relative}: {l}"));
         }
 
-        Assert.Empty(offenders);
+        return offenders;
     }
 
-    private static bool InFolder(string file, string folder) =>
-        file.Contains($"{Path.DirectorySeparatorChar}{folder}{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
-
-    private static bool IsComment(string line) =>
-        line.StartsWith("//", StringComparison.Ordinal) || line.StartsWith('*') || line.StartsWith("@*", StringComparison.Ordinal)
-        || line.StartsWith("/*", StringComparison.Ordinal);
-
-    private static async Task<User> AddAsync(WallTestHarness h, string identifier, Action<User> configure)
-    {
-        await using var db = h.CreateContext();
-        var user = new User { Identifier = identifier, DisplayName = identifier };
-        configure(user);
-        db.Users.Add(user);
-        await db.SaveChangesAsync();
-        return user;
-    }
-
-    private static CurrentUserService Service(
+    internal static CurrentUserService Service(
         WallTestHarness h, IKioskContext? kioskContext = null, IApiKeySessionContext? apiKeySession = null)
     {
         var accessor = Substitute.For<IHttpContextAccessor>();
@@ -343,6 +353,23 @@ public sealed class PublicSharingSettingTests
             apiKeySession: apiKeySession,
             authenticationStateProvider: null,
             accessor: accessor);
+    }
+
+    private static bool InFolder(string file, string folder) =>
+        file.Contains($"{Path.DirectorySeparatorChar}{folder}{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
+
+    private static bool IsComment(string line) =>
+        line.StartsWith("//", StringComparison.Ordinal) || line.StartsWith('*') || line.StartsWith("@*", StringComparison.Ordinal)
+        || line.StartsWith("/*", StringComparison.Ordinal);
+
+    private static async Task<User> AddAsync(WallTestHarness h, string identifier, Action<User> configure)
+    {
+        await using var db = h.CreateContext();
+        var user = new User { Identifier = identifier, DisplayName = identifier };
+        configure(user);
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return user;
     }
 
     private static async Task<bool> StoredAsync(WallTestHarness h, Guid userId)

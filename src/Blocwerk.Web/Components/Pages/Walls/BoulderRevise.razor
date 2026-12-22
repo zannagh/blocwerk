@@ -94,8 +94,8 @@
 
             <div class="form-group">
                 <label>Grade</label>
-                <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" InBetween="_wall.AllowInBetweenGrades" />
-                <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" InBetween="_wall.AllowInBetweenGrades" />
+                <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" UseFontChanged="@(font => _gradeInFont = font)" InBetween="_wall.AllowInBetweenGrades" />
+                <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" UseFont="_gradeInFont" InBetween="_wall.AllowInBetweenGrades" />
             </div>
         </div>
 
@@ -149,7 +149,7 @@
                     AllHolds="_pickerHolds"
                     WallAngle="_wall.Angle"
                     HandsFollowFeet="_handsFollowFeet"
-                    FootColorOnly="_footColorOnly"
+                    FootColorOnly="@_footColorOnly"
                     HoldTwins="_holdTwins"
                     GuessedHoldIds="GuessedHoldIds"
                     SelectedHolds="_selectedHolds"
@@ -265,6 +265,9 @@
     // The current user's preferred grade scale, seeded into the GradePicker so the grade input opens
     // on Fontainebleau or V-Scale to match their profile setting.
     private bool _preferFont = true;
+
+    // The scale the grade picker was switched to; null while it shows the grade in its own.
+    private bool? _gradeInFont;
     private bool _isCreator;
     private bool _isAdmin;
     private bool _isSetter;
@@ -400,6 +403,7 @@
         _referenceGeneration = null;
         _referencePhotoSha = null;
         _showOriginal = false;
+        _gradeInFont = null;
         _isSubmitting = false;
         _error = null;
     }

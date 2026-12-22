@@ -1,0 +1,78 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Globalization;
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Gyms;
+using Microsoft.AspNetCore.Components;
+
+namespace Blocwerk.Web.Components.Pages.Gyms;
+
+/// <summary>
+/// One section of a gym: the boulders that stand there, the latest set first, or the ones that stood there before.
+/// <see cref="ISectionBoulderService"/> decides who reads it. The page holds no person.
+/// </summary>
+public partial class SectionPage
+{
+    private SectionBoulderList? section;
+    private IReadOnlyList<SectionBoulderView> shown = [];
+    private string gymName = string.Empty;
+    private bool preferFont = true;
+    private bool loading = true;
+
+    /// <summary>Gets or sets the gym of the route.</summary>
+    [Parameter]
+    public Guid GymId { get; set; }
+
+    /// <summary>Gets or sets the section of the route.</summary>
+    [Parameter]
+    public Guid SectionId { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the archived boulders are shown instead of those that stand there now.</summary>
+    [SupplyParameterFromQuery]
+    public bool Archive { get; set; }
+
+    [Inject]
+    private ISectionBoulderService Boulders { get; set; } = null!;
+
+    [Inject]
+    private IGymService Gyms { get; set; } = null!;
+
+    [Inject]
+    private ICurrentUserService CurrentUser { get; set; } = null!;
+
+    /// <summary>The address of a section.</summary>
+    internal static string Href(Guid gymId, Guid sectionId) => $"/gyms/{gymId}/sections/{sectionId}";
+
+    /// <summary>How many boulders, in words.</summary>
+    internal static string Count(int boulders) => boulders switch { 0 => "No boulders", 1 => "1 boulder", _ => $"{boulders} boulders" };
+
+    /// <summary>A day of a set, with its year only when that is another one.</summary>
+    internal static string Day(DateOnly day) =>
+        day.ToString(day.Year == DateTime.UtcNow.Year ? "d MMM" : "d MMM yyyy", CultureInfo.InvariantCulture);
+
+    /// <inheritdoc/>
+    protected override async Task OnParametersSetAsync()
+    {
+        (section, shown, loading) = (null, [], true);
+        try
+        {
+            var found = await Boulders.ListAsync(SectionId, Archive);
+            if (found?.GymId == GymId)
+            {
+                gymName = (await Gyms.GetAsync(GymId))?.Name ?? "Gym";
+                preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+                (section, shown) = (found, found.Boulders);
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException || ex.Message == GymService.NotFoundMessage)
+        {
+            // A suspended account, or a gym hidden between the reads: a missing section, as for anybody it is hidden from.
+            section = null;
+        }
+
+        loading = false;
+    }
+
+    private void Show(IReadOnlyList<SectionBoulderView> boulders) => shown = boulders;
+}

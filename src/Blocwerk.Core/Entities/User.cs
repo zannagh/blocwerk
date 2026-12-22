@@ -156,6 +156,14 @@ public class User : IEquatable<User>
     public bool PreferFontGrades { get; set; } = true;
 
     /// <summary>
+    /// The person's time zone ("Europe/Berlin") as their browser or phone last reported it, or null when none did; read
+    /// through <see cref="Blocwerk.Core.Helpers.PersonDay"/>, where null is UTC. It hints at where somebody is, so it is
+    /// shown to the person only.
+    /// </summary>
+    [MaxLength(Helpers.PersonDay.MaxZoneIdLength)]
+    public string? TimeZoneId { get; set; }
+
+    /// <summary>
     /// The account's own switch "allow sharing my info on public walls", off until the person turns it on. On, a visitor
     /// of a public wall may see the name, picture, videos and leaderboard place; off, the person stays unnamed there.
     /// Read through <see cref="Blocwerk.Core.Public.PublicSharingConsent"/>, never on its own: a hidden or erased account
@@ -169,6 +177,20 @@ public class User : IEquatable<User>
     /// now is not shown to visitors at all. Goes with the account when it is erased.
     /// </summary>
     public bool SharedInfoBefore { get; set; }
+
+    /// <summary>
+    /// The account's own switch "allow sharing my info in gyms", off until the person turns it on: whether everybody who is signed
+    /// in reads the name with the person's comments and clips in a gym's sections. Apart from
+    /// <see cref="SharesInfoOnPublicWalls"/>, so that a yes to public walls is never taken for one to gyms. Read through
+    /// <see cref="Blocwerk.Core.Gyms.GymSharingConsent"/>, never on its own.
+    /// </summary>
+    public bool SharesInfoInGyms { get; set; }
+
+    /// <summary>
+    /// Whether <see cref="SharesInfoInGyms"/> was ever on: what <see cref="SharedInfoBefore"/> is for public walls. Goes with the
+    /// account when it is erased.
+    /// </summary>
+    public bool SharedInfoInGymsBefore { get; set; }
 
     /// <summary>
     /// The notification types this user has opted OUT of, stored as a <see cref="NotificationType"/>

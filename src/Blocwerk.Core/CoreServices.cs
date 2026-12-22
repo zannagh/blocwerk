@@ -176,6 +176,7 @@ public static class CoreServices
         builder.Services.AddScoped<IBoulderFeedbackService, BoulderFeedbackService>();
         builder.Services.AddScoped<IBoulderProjectService, BoulderProjectService>();
         builder.Services.AddScoped<IAttemptService, AttemptService>();
+        builder.Services.AddScoped<Gyms.SectionNames>();
         builder.Services.AddScoped<ICommentService, CommentService>();
         builder.Services.AddScoped<IContentReportService, ContentReportService>();
         builder.Services.AddScoped<IUserSuspensionService, UserSuspensionService>();
@@ -197,6 +198,7 @@ public static class CoreServices
         // unit of work; the hosted service is the single, low-priority consumer that drains Pending
         // clips one at a time. All singletons, so the worker takes RootDbContextFactory (no session).
         builder.Services.AddSingleton<BetaVideoNormalizationSignal>();
+        builder.Services.AddSingleton<BetaVideoCleaner>();
         builder.Services.AddSingleton<BetaVideoNormalizer>();
         builder.Services.AddHostedService<BetaVideoNormalizationService>();
         builder.Services.AddSingleton<IWallImageStorage, FileSystemWallImageStorage>();
@@ -333,6 +335,10 @@ public static class CoreServices
         builder.Services.AddScoped<Gyms.IGymRequestService, Gyms.GymRequestService>();
         builder.Services.AddScoped<Gyms.IGymHandOverService, Gyms.GymHandOverService>();
         builder.Services.AddScoped<Gyms.IGymWallService, Gyms.GymWallService>();
+        builder.Services.AddScoped<Gyms.IGymSectionService, Gyms.GymSectionService>();
+        builder.Services.AddScoped<Gyms.IGymBarService, Gyms.GymBarService>();
+        builder.Services.AddScoped<Gyms.IGymReportService, Gyms.GymReportService>();
+        builder.Services.AddScoped<Gyms.ISectionBoulderService, Gyms.SectionBoulderService>();
         builder.Services.AddScoped<Gyms.IGymAscentService, Gyms.GymAscentService>();
         builder.Services.AddScoped<Services.Inventory.IWallHoldInventoryReader, Services.Inventory.WallHoldInventoryReader>();
         builder.Services.AddWall3DView();
@@ -543,13 +549,9 @@ public static class CoreServices
 
     private static void ConfigureTopLogger(IHostApplicationBuilder builder)
     {
-        // TopLogger import (Phase 1): the vendored GraphQL client plus the import/sync service. No
-        // background HostedService yet — a sync is triggered from the profile UI. The token pair lives
-        // encrypted per-user in the DataProtection-backed ITopLoggerTokenStore, registered alongside
-        // the auth stack (Blocwerk.Authentication) so this project keeps no DataProtection dependency.
-        var topLoggerSettings = builder.Configuration.GetSection("TopLogger").Get<TopLoggerSettings>()
-            ?? new TopLoggerSettings();
-        _ = topLoggerSettings.ListedUsers; // A mistyped id stops the start instead of hiding the tab unnoticed.
+        // The TopLogger import is gone: its settings are read from nowhere, so it is off for everybody. What is left of it
+        // here only removes a stored connection.
+        var topLoggerSettings = new TopLoggerSettings();
         builder.Services.AddSingleton(topLoggerSettings);
 
         // Paces + stamps a browser User-Agent on the typed GraphQL client's requests.
@@ -570,5 +572,6 @@ public static class CoreServices
         builder.Services.AddScoped<ITopLoggerAuthService, TopLoggerAuthService>();
         builder.Services.AddScoped<ITopLoggerApiClient, TopLoggerApiClient>();
         builder.Services.AddScoped<ITopLoggerImportService, TopLoggerImportService>();
+        builder.Services.AddScoped<StoredTopLoggerService>();
     }
 }

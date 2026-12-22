@@ -16,13 +16,18 @@ public class GymPrivacyTextTests
     [InlineData("Only you see these climbs one by one. They count in your progression, which everybody who shares a wall with you can open. Whoever helps run a gym counts as sharing each of its walls.")]
     [InlineData("If the gym is deleted, your climbs stay, without the gym")]
     [InlineData("The others who run the gym and the administrators of this server see it with your name; the gym's page names nobody")]
-    [InlineData("That record holds no names of people, and it stays when you delete your account")]
+    [InlineData("The record holds account numbers, not names of people. It stays when you delete your account; your number then leads to an empty record without your name.")]
     [InlineData("If the maintainer deletes their account, the gym passes to its longest-standing other admin. If there is none, the gym is hidden")]
     [InlineData("A gym's wall is public because it is in the gym, not by a switch of its owner")]
     [InlineData("switched it on for visitors, never on a gym's wall")]
     [InlineData("<strong>When you last signed out everywhere or set a new password</strong>")]
     [InlineData("the climbs you logged by grade, your training activities")]
     [InlineData("<li>Your roles in gyms, and the gyms you suggested, with your reasons</li>")]
+    [InlineData("<strong>When you agreed to the community rules</strong>")]
+    [InlineData("When you start a session on a wall, its members can get a notification with your name")]
+    [InlineData("We store who is barred, by whom, since when and whether it was for a comment, a video or a boulder. The admins see the name only of people who share their info in gyms.")]
+    [InlineData("If you connect a runner, we store the name you give it")]
+    [InlineData("the runners you connected, and photos you gave to Wall Training</li>")]
     public void ThePrivacyPage_Says(string claim) =>
         Assert.Contains(claim, Page("Privacy.razor"), StringComparison.Ordinal);
 

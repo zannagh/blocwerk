@@ -46,6 +46,7 @@ public sealed class ScanViewerImportTests
     }
 
     [SkippableTheory]
+    [Trait("Db", "Postgres")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ALaterScan_ReplacesTheLiveMesh_WhenItsUpdateIsApplied_AndTheEarlierStaysAsAVersion(bool postgres)

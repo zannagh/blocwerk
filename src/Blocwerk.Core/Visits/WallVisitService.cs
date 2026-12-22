@@ -48,6 +48,7 @@ public sealed class WallVisitService(
         KioskGuard.EnsureNotKiosk(kioskContext, db, "Making a visitor link");
         await EnsureMayInviteAsync(db, wallId, user, ct);
         await DemoWallGuard.EnsureNotDemoAsync(db, wallId, ct);
+        await SectionGuard.EnsureNotSectionAsync(db, wallId, ct);
 
         var now = Clock.GetUtcNow();
         var since = now - TimeSpan.FromHours(1);
@@ -167,7 +168,7 @@ public sealed class WallVisitService(
 
         await using var db = await contexts.CreateDbContextAsync(ct);
         return await db.Walls.IgnoreQueryFilters().AsNoTracking()
-                   .AnyAsync(w => w.Id == wallId && (w.OwnerId == user.Id || w.Members.Any(m => m.UserId == user.Id)), ct)
+                   .AnyAsync(w => w.Id == wallId && w.Kind == WallKind.Board && (w.OwnerId == user.Id || w.Members.Any(m => m.UserId == user.Id)), ct)
                || await GymWallAccess.RoleAsync(db, wallId, user.Id, ct) is not null;
     }
 

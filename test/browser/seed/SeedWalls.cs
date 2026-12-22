@@ -34,6 +34,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>look</b>: Lou's wall with a look-over open (<see cref="SeedLookOver"/>).</item>
 /// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions (<see cref="SeedBusyWall"/>).</item>
 /// </list>
+/// Besides the walls there is Hugo's gym with its sections, where Finn climbs (<see cref="SeedGym"/>).
 /// </summary>
 internal sealed class SeedWalls
 {
@@ -118,6 +119,7 @@ internal sealed class SeedWalls
         SeedView3D.AddGeometry(db, model.Wall.Id);
         SeedView3D.AddGeometry(db, modelTwo.Wall.Id);
         var uma = AddUser("uma@browser.test", "Uma");
+        (uma.LoginUsername, uma.PasswordHash) = ("uma", new PasswordService().Hash(SeedSignIn.PasswordToChange));
         var undo = AddWall("Undo", uma, panels: 1, seed: 130);
         SeedUndo.Add(db, undo.Wall, db.WallPanels.Local.Single(p => p.WallId == undo.Wall.Id), uma.Id);
         var lou = AddUser("lou@browser.test", "Lou");
@@ -135,6 +137,9 @@ internal sealed class SeedWalls
         var updateReady = AddWall("Update ready", quinn, panels: 1, seed: 145);
         SeedUpdateReady.Add(db, updateReady.Wall, quinn.Id, remy.Id);
         var updateReadyKiosk = AddKioskKey(updateReady.Wall.Id, quinn.Id);
+        var hugo = AddUser("hugo@browser.test", "Hugo");
+        var finn = AddUser("finn@browser.test", "Finn");
+        var gym = SeedGym.Add(db, hugo.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -167,6 +172,8 @@ internal sealed class SeedWalls
                 ["quinn"] = new(quinn.Id, quinn.DisplayName),
                 ["remy"] = new(remy.Id, remy.DisplayName),
                 ["pam"] = new(pam.Id, pam.DisplayName),
+                ["hugo"] = new(hugo.Id, hugo.DisplayName),
+                ["finn"] = new(finn.Id, finn.DisplayName),
             },
             new Dictionary<string, SeededWall>
             {
@@ -193,7 +200,8 @@ internal sealed class SeedWalls
             alpha.Wall.ShareToken,
             social,
             multiPanel,
-            expiredVisitToken);
+            expiredVisitToken,
+            gym);
     }
 
     // One boulder per browser project for the specs that log on a boulder (boulder-page-cleanup): the browsers share this
@@ -294,7 +302,7 @@ internal sealed class SeedWalls
         var thumbnail = SeedImages.Jpeg(320, 180, 42);
         var boulder = new Boulder { WallId = wallId, Name = "Seeded boulder", CreatedByUserId = uploaderId, CustomRule = "No heel hooks <b>here</b>" };
         db.Boulders.Add(boulder);
-        db.BetaVideos.Add(new BetaVideo { BoulderId = boulder.Id, UploadedByUserId = uploaderId, ContentType = "video/mp4", Thumbnail = thumbnail });
+        db.BetaVideos.Add(new BetaVideo { BoulderId = boulder.Id, UploadedByUserId = uploaderId, ContentType = "video/mp4", Thumbnail = thumbnail, MetadataRemovedAt = DateTimeOffset.UtcNow });
         return (Hex(thumbnail), boulder.Id);
     }
 
@@ -319,7 +327,7 @@ internal sealed class SeedWalls
 
 internal sealed record SeededWorld(
     Dictionary<string, SeededUser> Users, Dictionary<string, SeededWall> Walls, string KioskToken, string ShareToken, SeededSocial Social,
-    SeededMultiPanel MultiPanel, string ExpiredVisitToken);
+    SeededMultiPanel MultiPanel, string ExpiredVisitToken, SeededGym Gym);
 
 internal sealed record SeededUser(Guid Id, string Name);
 

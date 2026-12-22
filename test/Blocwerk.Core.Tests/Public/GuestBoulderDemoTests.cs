@@ -223,6 +223,7 @@ public sealed partial class GuestBoulderDemoTests
             new BetaVideo
             {
                 BoulderId = boulder.Id, UploadedByUserId = w.Sharing.Id, ContentType = "video/mp4", Data = [1], EncodingStatus = BetaVideoEncodingStatus.Ready,
+                MetadataRemovedAt = DateTimeOffset.UtcNow,
             },
             new ActivityLogEntry { WallId = other.Id, UserId = w.Sharing.Id, Type = ActivityType.CommentAdded, BoulderId = boulder.Id });
         await db.SaveChangesAsync();

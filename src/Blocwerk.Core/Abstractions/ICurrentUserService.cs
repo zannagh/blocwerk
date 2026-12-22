@@ -51,6 +51,23 @@ public interface ICurrentUserService
     Task SetSharesInfoOnPublicWallsAsync(bool shares);
 
     /// <summary>
+    /// Turns the current user's "allow sharing my info in gyms" on or off (<see cref="Entities.User.SharesInfoInGyms"/>).
+    /// Invalidates the cached user.
+    /// </summary>
+    /// <param name="shares">True to allow it.</param>
+    /// <returns>A task that completes when the setting is saved.</returns>
+    Task SetSharesInfoInGymsAsync(bool shares);
+
+    /// <summary>
+    /// Stores the time zone the current user's own browser or phone reports (<see cref="Entities.User.TimeZoneId"/>).
+    /// Writes and invalidates the cached user only when it differs from the stored one.
+    /// </summary>
+    /// <param name="zoneId">A zone name such as "Europe/Berlin".</param>
+    /// <returns>A task that completes when the zone is saved.</returns>
+    /// <exception cref="ArgumentException">The name is unknown; nothing changes.</exception>
+    Task SetTimeZoneAsync(string zoneId);
+
+    /// <summary>
     /// Enables or disables a single notification type for the current user. The stored value is an
     /// opt-OUT bitmask (<see cref="Entities.User.DisabledNotifications"/>): <paramref name="disabled"/>
     /// true sets the type's bit (opts out), false clears it (opts back in). Invalidates the cached user.
@@ -73,24 +90,14 @@ public interface ICurrentUserService
     Task SetAvatarAsync(byte[]? image, string? contentType);
 
     /// <summary>
-    /// Sets (or changes) the current user's password-login username + password. The user must already
-    /// be authenticated (this only ever configures a credential on the existing signed-in user — never
-    /// a signup). Validates the username's format and case-insensitive uniqueness and the password
-    /// length; throws <see cref="InvalidOperationException"/> on failure and changes nothing. Invalidates
-    /// the cached user. When the user already has a password, <paramref name="currentPassword"/> must
-    /// match the existing one (step-up re-auth); a first-time set ignores it.
-    /// Ends every browser session of the user, this one included, and returns the moment they ended.
-    /// </summary>
-    Task<DateTimeOffset> SetPasswordAsync(string loginUsername, string password, string? currentPassword);
-
-    /// <summary>
     /// Begins TOTP enrolment for the signed-in user: generates a fresh secret, persists it in its
     /// encrypted form on the user (leaving <see cref="Entities.User.TotpEnabled"/> false — enrolment is
     /// pending until a code is confirmed), and returns the secret, provisioning URI and QR to display
-    /// once. The user must already have a password configured; otherwise an
+    /// once. Asks for the password (<paramref name="currentPassword"/>): whoever switches it on decides who can sign in
+    /// with that password afterwards. The user must already have one; otherwise an
     /// <see cref="InvalidOperationException"/> is thrown. Invalidates the cached user.
     /// </summary>
-    Task<TotpEnrollment> BeginTotpEnrollmentAsync();
+    Task<TotpEnrollment> BeginTotpEnrollmentAsync(string? currentPassword);
 
     /// <summary>
     /// Confirms a pending TOTP enrolment by verifying <paramref name="code"/> against the stored

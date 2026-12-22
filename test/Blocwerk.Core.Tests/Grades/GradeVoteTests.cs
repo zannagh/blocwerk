@@ -150,6 +150,7 @@ public sealed class GradeVoteTests
         var s = await GradeVoteScenario.SeedAsync(h, "6A");
         var climber = await s.ClimberAsync("climber");
         await Assert.ThrowsAsync<UserFacingException>(() => s.VoteAsync(climber, "6A/6A+"));
+        Assert.Equal("6A+", (await s.BlockAsync(climber)).Above?.Grade);
 
         await using (var db = h.CreateContext())
         {
@@ -158,7 +159,7 @@ public sealed class GradeVoteTests
 
         await s.VoteAsync(climber, "6A/6A+");
         var block = await s.BlockAsync(climber);
-        Assert.Equal((true, "6A/6A+"), (block.Disputed, block.Mine?.Grade));
+        Assert.Equal((true, "6A/6A+", "6A/6A+"), (block.Disputed, block.Mine?.Grade, block.Above?.Grade));
     }
 
     [Theory]
@@ -182,6 +183,7 @@ public sealed class GradeVoteTests
 
         var block = await s.BlockAsync(reader);
         Assert.Equal((counted == 1, counted), (block.Disputed, block.Votes.Sum(v => v.Count)));
+        Assert.Equal(counted == 1 ? 6165 : 6000, (await s.PointsAsync(reader)).Score);
         if (who == "hidden")
         {
             Assert.False((await s.BlockAsync(voter)).Disputed); // for themselves neither
@@ -259,5 +261,5 @@ public sealed class GradeVoteTests
         }
     }
 
-    private static Task<InvalidOperationException> Refused(Func<Task> action) => Assert.ThrowsAsync<InvalidOperationException>(action);
+    private static Task<UserFacingException> Refused(Func<Task> action) => Assert.ThrowsAsync<UserFacingException>(action);
 }

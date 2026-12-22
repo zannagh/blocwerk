@@ -5,7 +5,7 @@
         <button class="scale-btn @(_useFont ? string.Empty : "active")" @onclick="() => SetScale(false)">V Scale</button>
         <button class="scale-btn @(_useFont ? "active" : string.Empty)" @onclick="() => SetScale(true)">Font</button>
     </div>
-    <select class="grade-select" value="@Value" @onchange="OnGradeChanged">
+    <select class="grade-select" value="@_choice.Shown(_useFont)" @onchange="OnGradeChanged">
         <option value="">No grade</option>
         @foreach (var grade in Offered)
         {
@@ -25,17 +25,20 @@
     /// </summary>
     [Parameter] public bool? DefaultUseFont { get; set; }
 
+    /// <summary>Tells the scale after a switch, true for Fontainebleau: the value itself can stay in the other one.</summary>
+    [Parameter] public EventCallback<bool> UseFontChanged { get; set; }
+
     /// <summary>Whether the wall allows in-between grades ("6B+/6C"). The grade it opened with is offered either way.</summary>
     [Parameter] public bool InBetween { get; set; }
 
     private bool _useFont;
-    private string? _picked;
+    private string? _told;
 
     // The grade the form came with: always offered, also on a wall that went back to whole grades.
     private string? _opened;
 
-    // The grade now meant: switching the scale back and forth returns to it. "V2" alone would come back as 5+.
-    private string? _near;
+    // The grade now meant, whatever scale is shown: "V2" alone would be read as 5+, also when it was 6A.
+    private GradeChoice _choice = new(null);
 
     private IEnumerable<string> Offered
     {
@@ -57,40 +60,49 @@
         // caller's preferred scale. Runs only on first init, so a later SetScale interaction is never
         // overwritten by a parent re-render.
         _useFont = GradeScale.IsFont(Value) ?? DefaultUseFont ?? _useFont;
-        _near = _opened = Value;
+        Open();
     }
 
     // A grade set from outside (a form that was restored) is a new start; the picker's own changes are not.
     protected override void OnParametersSet()
     {
-        if (Value != _picked && Value != _near)
+        if (Value != _told)
         {
-            _near = _opened = Value;
+            Open();
         }
     }
 
-    private void SetScale(bool font)
+    private void Open()
     {
-        if (_useFont == font) return;
+        _told = _opened = Value;
+        _choice = new GradeChoice(Value);
+    }
+
+    private async Task SetScale(bool font)
+    {
+        if (_useFont == font)
+        {
+            return;
+        }
+
         _useFont = font;
-
-        if (!string.IsNullOrEmpty(Value))
-        {
-            var converted = GradeScale.FromLabel(Value, _near) is { } meant ? GradeScale.Display(meant, font) : null;
-            if (converted != null)
-            {
-                Value = _picked = converted;
-                ValueChanged.InvokeAsync(Value);
-            }
-        }
+        await UseFontChanged.InvokeAsync(font);
+        await TellAsync();
     }
 
-    private async Task OnGradeChanged(ChangeEventArgs e)
+    private Task OnGradeChanged(ChangeEventArgs e)
     {
-        var val = e.Value?.ToString();
-        Value = _picked = string.IsNullOrEmpty(val) ? null : val;
-        _near = GradeScale.FromLabel(Value, _near);
-        await ValueChanged.InvokeAsync(Value);
+        _choice.Pick(e.Value?.ToString());
+        return TellAsync();
+    }
+
+    private async Task TellAsync()
+    {
+        var value = _choice.ToSave(_useFont);
+        if ((value ?? string.Empty) != (Value ?? string.Empty))
+        {
+            Value = _told = value;
+            await ValueChanged.InvokeAsync(value);
+        }
     }
 }
-

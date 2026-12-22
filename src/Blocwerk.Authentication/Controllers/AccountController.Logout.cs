@@ -44,6 +44,7 @@ public partial class AccountController
     [NonAction]
     public async Task<IActionResult> Logout()
     {
+        HttpContext.RequestServices.GetRequiredService<SessionRenewal>().SignOut(HttpContext);
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
         // Drop the remembered method so an explicit logout isn't immediately undone by silent re-auth.
@@ -69,19 +70,21 @@ public partial class AccountController
     /// The sign-out a navigation can reach. Signed out already, or with a ticket for this session, it signs out; a
     /// signed-in browser without one gets a page with the sign-out button instead, so a link on a third-party page
     /// cannot end somebody's session. A page whose session is over comes here too (<paramref name="ended"/>): the browser
-    /// may have signed in again since, in another tab, and that newer session is not the one that ended.
+    /// may have signed in again since, in another tab, and that newer session is not the one that ended. Nor is one that
+    /// another tab is just renewing (<see cref="SessionRenewal"/>): only the button or a ticket ends that.
     /// </summary>
     [HttpGet("/account/logout")]
     [AllowAnonymous]
     public async Task<IActionResult> LogoutByGet(
         [FromQuery(Name = LogoutTicket.QueryParameter)] string? ticket = null, [FromQuery] bool ended = false)
     {
-        if (ended && User.Identity?.IsAuthenticated == true)
+        var awaited = SessionRenewal.AwaitedOf(HttpContext);
+        if (ended && (User.Identity?.IsAuthenticated == true || awaited is not null))
         {
             return LocalRedirect("/");
         }
 
-        if (User.Identity?.IsAuthenticated != true || _logoutTicket.IsValidFor(User, ticket))
+        if ((User.Identity?.IsAuthenticated != true && awaited is null) || _logoutTicket.IsValidFor(awaited ?? User, ticket))
         {
             return await Logout();
         }

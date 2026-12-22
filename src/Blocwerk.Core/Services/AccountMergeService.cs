@@ -74,6 +74,7 @@ public partial class AccountMergeService : IAccountMergeService
         await using var transaction = await db.Database.BeginTransactionAsync();
         await LockUsersAsync(db, sourceUserId, targetUserId);
         await EnsureNeitherIsSuspendedAsync(db, sourceUserId, targetUserId);
+        await EnsureSourceHasNothingToShowAsync(db, sourceUserId);
         var feedWalls = await FeedAccountRows.WallsAsync(db, sourceUserId, logger);
 
         await RepointSimpleForeignKeysAsync(db, sourceUserId, targetUserId);
@@ -123,10 +124,14 @@ public partial class AccountMergeService : IAccountMergeService
             await db.SaveChangesAsync();
         }
 
+        // The same in gyms. Whether they share there stays the target's own answer.
+        target.SharedInfoInGymsBefore |= source.SharedInfoInGymsBefore;
+
         // Neither account's comments become readable by the join: the later first look counts, and none if one never had it.
         // The notice comes again for whatever either of them was not told.
         target.PublicWallNoticeFirstSeenAt = Both(source.PublicWallNoticeFirstSeenAt, target.PublicWallNoticeFirstSeenAt, later: true);
         target.PublicWallNoticeSeenAt = Both(source.PublicWallNoticeSeenAt, target.PublicWallNoticeSeenAt, later: false);
+        target.TimeZoneId ??= source.TimeZoneId;
         await db.SaveChangesAsync();
 
         await KeepLaterSessionEndAsync(db, sourceUserId, targetUserId);

@@ -39,8 +39,11 @@ public interface IPushNotificationService
     /// <summary>Notifies whoever decides on the boulder's grade that somebody proposes another one.</summary>
     Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade, int lap = 1);
 
-    /// <summary>Notifies the boulder's setters + creator (except the actor) of a new beta video.</summary>
-    Task NotifyBetaAsync(Guid boulderId, Guid actorId);
+    /// <summary>
+    /// Notifies the boulder's setters + creator (except the actor) of a new beta video. Called at the upload and again when the
+    /// clip is converted for the first time: a wall sends at the first, a gym's section, which shows no clip before, at the second.
+    /// </summary>
+    Task NotifyBetaAsync(Guid boulderId, Guid actorId, bool converted = false);
 
     /// <summary>
     /// Tells the wall's admins and owner that people asked to join: "N people asked to join", with no name and no text, under
@@ -96,6 +99,12 @@ public interface IPushNotificationService
     Task NotifyWallUpdateReadyAsync(Guid wallId) => Task.CompletedTask;
 
     Task NotifyInitialPhotoReadyAsync(Guid wallId) => Task.CompletedTask;
+
+    /// <summary>
+    /// Tells the wall's owner and admins that the server's own runner has started to work on the wall's photos, and where to
+    /// turn it off. The caller sends it once per wall. Sent whatever notices they opted out of: it is about where the photos go.
+    /// </summary>
+    Task NotifyServerRunnerStartedAsync(Guid wallId) => Task.CompletedTask;
 
     /// <summary>
     /// Tells the wall's owner and admins that the 3D model a first scan made is ready for a person to check and confirm.

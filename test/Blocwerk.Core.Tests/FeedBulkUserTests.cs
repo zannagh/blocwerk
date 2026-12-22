@@ -4,6 +4,7 @@
 using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.TopLogger;
 using Blocwerk.Core.Tests.LookOver;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -39,10 +40,10 @@ public sealed class FeedBulkUserTests
         await h.SeedWallAsync(holdCount: 0);
         await SeedAscentAsync(h, needsMapping: false);
 
-        await TopLogger(h).DisconnectAsync(h.Owner.Id, deleteImportedAscents: false);
+        await Stored(h).RemoveAsync(h.Owner.Id, deleteClimbs: false);
         Assert.Empty(await RowsAsync(h));
 
-        await TopLogger(h).DisconnectAsync(h.Owner.Id, deleteImportedAscents: true);
+        await Stored(h).RemoveAsync(h.Owner.Id, deleteClimbs: true);
         Assert.Equal(FeedKinds.TicksResync, Assert.Single(await RowsAsync(h)).Kind);
     }
 
@@ -61,6 +62,8 @@ public sealed class FeedBulkUserTests
         var row = Assert.Single(await RowsAsync(h), r => r.EntityId == k.UsedId);
         Assert.Equal((FeedKinds.HoldChanged, k.Wall.WallId), (row.Kind, row.WallId!.Value));
     }
+
+    private static StoredTopLoggerService Stored(WallTestHarness h) => new(h.DbContextFactory, NullLogger<StoredTopLoggerService>.Instance);
 
     private static TopLoggerImportService TopLogger(WallTestHarness h) =>
         new(h.DbContextFactory, Substitute.For<ITopLoggerApiClient>(), Substitute.For<ITopLoggerTokenStore>(), NullLogger<TopLoggerImportService>.Instance, new TopLoggerSettings { Mode = TopLoggerMode.On });

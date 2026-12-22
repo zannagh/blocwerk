@@ -41,6 +41,12 @@
         }
     </div>
 
+    <div class="section profile-section-card profile-time-zone">
+        <h2>Time zone</h2>
+        <p>@(Viewer.TimeZoneId?.Replace('_', ' ') ?? "Not known yet")</p>
+        <p class="member-since">Your days start and end in this time zone. It follows your phone or browser.</p>
+    </div>
+
     <div class="section profile-section-card">
         <h2>Zoom lens magnification</h2>
         <select class="window-select" value="@zoomLensMag" @onchange="OnZoomLensMagChange">
@@ -143,7 +149,7 @@
         (NotificationType.MemberJoined, "Someone joins your wall"),
         (NotificationType.WallModelReady, "A wall's 3D model is ready, or ready to confirm"),
         (NotificationType.WallUpdateReady, "An update of a wall you administer is ready to review"),
-        (NotificationType.ContentReported, "Someone reports content on a wall you administer"),
+        (NotificationType.ContentReported, "Someone reports content on a wall you administer or in a gym you help run"),
         (NotificationType.AccessRequested, "People ask to join a public wall you administer"),
         (NotificationType.GymRequests, "Your gym suggestion is answered"),
     ];

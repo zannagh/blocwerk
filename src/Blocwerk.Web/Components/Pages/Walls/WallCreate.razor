@@ -98,18 +98,20 @@ else if (GymId is not null && gym is null)
                     the gym at any time, and so can the gym's admins. It is then a private home wall again, with its members and
                     everything logged on it. Confirm each point:
                 </p>
-                <label class="checkbox-label">
-                    <input type="checkbox" @bind="visitorsSee" disabled="@_isSubmitting" />
-                    @PublicWallPoints.VisitorsSee
-                </label>
-                <label class="checkbox-label">
-                    <input type="checkbox" @bind="photosLookedOver" disabled="@_isSubmitting" />
-                    I looked over the wall's photo: no person, face or private room is in it. I do the same for each photo I add later.
-                </label>
-                <label class="checkbox-label">
-                    <input type="checkbox" @bind="settersAgreed" disabled="@_isSubmitting" />
-                    @PublicWallPoints.MembersKnow
-                </label>
+                <ConfirmPoints>
+                    <label class="checkbox-label">
+                        <input type="checkbox" @bind="visitorsSee" disabled="@_isSubmitting" />
+                        @PublicWallPoints.VisitorsSee
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" @bind="photosLookedOver" disabled="@_isSubmitting" />
+                        I looked over the wall's photo: no person, face or private room is in it. I do the same for each photo I add later.
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" @bind="settersAgreed" disabled="@_isSubmitting" />
+                        @PublicWallPoints.MembersKnow
+                    </label>
+                </ConfirmPoints>
             </div>
         }
 

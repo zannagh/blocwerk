@@ -80,6 +80,11 @@
             <strong>When you last signed out everywhere or set a new password</strong>, if you did, so that every browser
             signed in before that moment is signed out. Both also delete what we stored to send notifications to your browsers.
         </li>
+        <li>
+            <strong>Your time zone</strong>, such as &ldquo;Europe/Berlin&rdquo;, as your browser or phone reports it, so
+            that your days start and end where you are. Only you see it, and a kiosk tablet never reports it.
+        </li>
+        <li><strong>When you agreed to the community rules</strong></li>
     </ul>
     <p>
         Legal basis: performing the service you asked for (Art. 6(1)(b) GDPR) for everything needed
@@ -111,7 +116,8 @@
     <p>
         Some of this is visible to other members of the walls you belong to: your name and avatar,
         your boulders and setter credits, your comments and ratings, your logged sends on a wall
-        leaderboard, your progression, and the wall activity log. A wall admin can also generate an anonymous share
+        leaderboard, your progression, and the wall activity log. When you start a session on a wall, its members can get a
+        notification with your name. A wall admin can also generate an anonymous share
         link that lets someone without an account view that wall and its activity.
     </p>
 
@@ -174,11 +180,15 @@
             it may also process a wall's scans, and that needs no approval;
         </li>
         <li>
-            <strong>a runner of this server's operator</strong>. One kind builds 3D views and reads scans. It works for every wall
-            whose admins have not turned it off, whenever none of the wall's other runners is free: also when the wall's own
-            runner is busy or switched off. The other kind finds holds and their shapes in photos. It works for every wall and cannot be turned off for one.
+            <strong>a runner of this server's operator</strong>. One kind builds 3D views and reads scans, and can also find holds
+            and their shapes in photos. It works for every wall whose admins have not turned it off, when the other runners are busy, cannot do a job or failed it: also when the wall's own
+            runner is busy or switched off. The other kind only finds holds and their shapes in photos. It works for every wall and cannot be turned off for one.
         </li>
     </ul>
+    <p>
+        If you connect a runner, we store the name you give it, what it tells us about its graphics card, memory and system,
+        and when it last asked for work. Deleting your account deletes this.
+    </p>
     <p>
         <strong>What a runner gets:</strong> for a 3D view, the photos and video frames of the capture, where the camera stood
         and the shape of the wall; to find holds, the photos of the wall. For a scan it gets everything the app uploaded: video,
@@ -207,7 +217,8 @@
     <p>
         <strong>Wall Training</strong> (only for accounts an administrator has enabled it for): photos submitted to help
         train the hold detector are stored with the rights and credit text given for them and whether an
-        administrator approved them. Approved photos are exported to train the detector.
+        administrator approved them. An administrator downloads approved photos to train the detector. Deleting your
+        account deletes your photos on this server, but not the copies that were downloaded before.
     </p>
 
     <h2>Kiosk mode (the tablet at the wall)</h2>
@@ -364,6 +375,34 @@
         below.
     </p>
 
+    <h2 id="gym-sections">Sections of a gym</h2>
+    <p>
+        A gym can have sections with boulders of its own. They are not public walls: only people who are signed in can read
+        them, but that is everybody who is signed in, not only people you share a wall with.
+    </p>
+    <p>
+        Gyms have a setting of their own, <strong>Allow sharing my info in gyms</strong>. It is off until you turn it on, also if you
+        share your info on public walls. You find it under Profile &rarr; Account on the web.
+    </p>
+    <ul>
+        <li>
+            <strong>If you never shared your info in gyms</strong> (the default), @GymSharingText.NeverShared
+        </li>
+        <li><strong>if you share your info in gyms</strong>, your name stands with your comments and videos there;</li>
+        <li>
+            <strong>if you shared it and stop</strong>, others see none of your comments and videos there, because they
+            already know which are yours;
+        </li>
+        <li>your profile picture is not shown there, and there is no way from a comment or a video to your account;</li>
+        <li>the climbs you log there are shown to you alone. Votes on a grade are shown as numbers, without names.</li>
+    </ul>
+    <p>
+        The gym's admins and moderators see the same names as everybody else. Only the administrators of this Blocwerk
+        server can look up whose account a comment comes from. We take the names of people who do not share their info in gyms
+        out of comments there, where we recognise them. A notification says "Someone" in place of your name unless you share
+        your info in gyms.
+    </p>
+
     <h2>API keys</h2>
     <p>
         You can create personal API keys (they begin <code>bwk_</code>) so a script or device can act
@@ -382,7 +421,9 @@
         If you report a comment, beta video, gallery photo, boulder, person, request to join or gym, we store who reported, what
         and why (a reason and an optional note of up to 500 characters) and a copy of the reported text, so the
         report reads the same after an edit. The wall's admins and the operator of this server see the report (of a gym, the operator alone);
-        wall admins never see who reported, the operator does, to notice misuse. If you block someone, we store
+        wall admins never see who reported, the operator does, to notice misuse. In a gym's sections it is the gym's admins
+        and moderators who see the report instead of a wall's admins. They see the reported text without names and your note
+        as you wrote it, but neither who reported nor whose comment, video or boulder it is; the operator sees both. If you block someone, we store
         that block so their comments, videos and activity are hidden for you; the blocked person is not told,
         and the operator is notified of the block. Deleting your account removes the blocks you made and the
         blocks of you; reports stay as the wall's moderation history, with your notes and the copied text about
@@ -398,8 +439,16 @@
     <p>
         If you help run a gym, we store your role (admin or moderator) and since when you have it. The others who run the gym
         and the administrators of this server see it with your name; the gym's page names nobody. We also keep a record of
-        who gave or took a role, handed the gym over, hid it or took a wall out of it. That record holds no names of people,
-        and it stays when you delete your account.
+        what was done in a gym, by whom, to whom and when: roles given and taken, handing the gym over, hiding, showing or
+        deleting it, taking a wall out, adding, changing and resetting sections, barring somebody and taking down what they
+        added. The record holds account numbers, not names of people. It stays when you delete your account; your number then
+        leads to an empty record without your name. If you invite somebody to help, we store that the invitation is yours until
+        it is used, taken back or has run out and is cleared.
+    </p>
+    <p>
+        A gym's admins can bar somebody from taking part in its sections. We store who is barred, by whom, since when and whether
+        it was for a comment, a video or a boulder. The admins see the name only of people who share their info in gyms.
+        Deleting your account deletes a bar against you; the entry in the record above stays.
     </p>
     <p>
         Whoever added or suggested a gym is its maintainer, until an administrator of this server hands it to somebody else.
@@ -423,25 +472,25 @@
         deleting the key of that device or your account.
     </p>
 
-    <h2>Importing from TopLogger</h2>
+    <h2>Climbs imported from TopLogger</h2>
     <p>
-        Where the operator has enabled it and you connect a TopLogger account, we store your TopLogger access and refresh tokens
-        <strong>encrypted at rest</strong>, your TopLogger user id, the time of the last sync and any
-        sync error. We then fetch and store your ascents from that service (climb name, gym, date,
-        grade, points) so they appear alongside your Blocwerk climbs. This is optional, based on your
-        consent (Art. 6(1)(a) GDPR), and disconnecting removes the connection.
-        <strong>TopLogger is a third party with its own privacy policy</strong>; connecting sends
-        requests to their servers.
+        Blocwerk used to import climbs from TopLogger. It no longer does, and sends TopLogger nothing. If you
+        used the import, the climbs it brought (climb name, gym, date, grade, points) are still stored and appear
+        alongside your Blocwerk climbs, based on your consent (Art. 6(1)(a) GDPR). Your TopLogger access and refresh
+        tokens, your TopLogger user id, the time of the last sync and any sync error may still be stored, the tokens
+        <strong>encrypted at rest</strong>, and are no longer used. The same goes for the grades you gave to climbs
+        whose grade was unknown, and for the ids of imported climbs you deleted. You can remove the connection and
+        the imported climbs on your profile under TopLogger; deleting the climbs deletes those grades and ids too.
     </p>
 
     <h2>Sending e-mail</h2>
     <p>
-        Verification, sign-up and password-reset codes are sent through an SMTP server configured by
+        Verification, sign-up and password-reset codes, and a note to your old address when you change it, are sent through an SMTP server configured by
         the operator: @BlocwerkContact.Email via ionos. Your address and the message are processed by that
         provider in the course of delivery.
     </p>
     <p>
-        When someone reports content (see below), an e-mail goes to the operator's address above with the
+        When someone reports content or blocks a person (see above), an e-mail goes to the operator's address above with the
         wall, the reported item, the reason, the reporter's note and a copy of the reported content, and the
         reporter's name and account id.
     </p>
@@ -533,6 +582,8 @@
         <li>Your hangboard, pull-up and climbing sessions, the climbs you logged by grade, your training activities, your favourites, your grade votes and your projects</li>
         <li>Your wall memberships, and with them your kiosk consent and kiosk PIN</li>
         <li>Your roles in gyms, and the gyms you suggested, with your reasons</li>
+        <li>Your requests to join a wall, the blocks you made, and the blocks and bars against you</li>
+        <li>What we stored to send you notifications, the runners you connected, and photos you gave to Wall Training</li>
         <li>Beta video clips you uploaded, including the files themselves</li>
     </ul>
     <p><strong>It deliberately does not erase</strong> the content other people's walls are built on:</p>
@@ -572,7 +623,7 @@
     <p>
         Deletion cannot reach copies that live outside the live database: <strong>backups</strong>
         (removed on the schedule above), <strong>server and application logs</strong>, and anything
-        already sent to a third party such as your OAuth provider, the e-mail provider or TopLogger.
+        already sent to a third party such as your OAuth provider or the e-mail provider.
         Those must be dealt with at their source.
     </p>
 
@@ -598,8 +649,7 @@
         <li><strong>GitHub, Google, Microsoft, Apple</strong> &mdash; whichever sign-in you use</li>
         <li><strong>Your browser's push service</strong> &mdash; only if you allow notifications; it carries them, encrypted, to your device</li>
         <li><strong>Apple Push Notification service</strong> &mdash; only if you allow notifications in the iPhone and iPad app; it carries them to your device</li>
-        <li><strong>IONOS SE</strong>, Elgendorfer Str. 57, 56410 Montabaur, Germany &mdash; delivery of verification and reset e-mails</li>
-        <li><strong>TopLogger</strong> &mdash; only if you connect it</li>
+        <li><strong>IONOS SE</strong>, Elgendorfer Str. 57, 56410 Montabaur, Germany &mdash; delivery of the e-mails described under "Sending e-mail"</li>
         <li>
             <strong>Hosting</strong> &mdash; Blocwerk runs on servers in Germany operated by @(Hosts), depending on
             availability; both act as processors under a data processing agreement.
