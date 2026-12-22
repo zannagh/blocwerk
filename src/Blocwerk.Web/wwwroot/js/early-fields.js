@@ -1,0 +1,91 @@
+/*
+ * Keeps what somebody enters in a form before its page is live. The form arrives as finished HTML and can be typed into
+ * at once, but the live page then puts new, empty fields in its place, and goes on loading for a moment after that (it
+ * suggests a name, takes back a kept copy).
+ *
+ * A part of a form asks for it with data-bw-carry="<name>", and says with data-bw-carry-ready that it has loaded. Until
+ * then every entry is noted here. A new field shows it at once, with the cursor where it was; when the part is ready the
+ * page is told, with the events a person's own entry makes. A field is known by its id, or by its place in its part.
+ */
+(function () {
+    'use strict';
+
+    const PART = 'data-bw-carry';
+    const READY = 'data-bw-carry-ready';
+    const FIELDS = 'input:not([type="file"]):not([type="hidden"]), select, textarea';
+
+    // What was entered, by part and field: { part, id, index, field, value, checked }.
+    const entries = new Map();
+    let path = null;
+    let lastFocused = null;
+
+    const observer = new MutationObserver(carryOver);
+
+    const fieldsOf = part => Array.from(part.querySelectorAll(FIELDS));
+
+    function note(event) {
+        const field = event.target instanceof Element && event.target.matches(FIELDS) ? event.target : null;
+        const part = field && field.closest('[' + PART + ']');
+        if (!part || part.hasAttribute(READY)) {
+            return;
+        }
+        if (path !== location.pathname) {
+            entries.clear();
+            path = location.pathname;
+        }
+        const name = part.getAttribute(PART);
+        const index = fieldsOf(part).indexOf(field);
+        entries.set(name + '#' + (field.id || index), { part: name, id: field.id, index, field, value: field.value, checked: field.checked });
+        observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: [READY] });
+    }
+
+    function carryOver() {
+        if (path !== location.pathname) {
+            entries.clear();
+        }
+        entries.forEach((entry, key) => {
+            const part = document.querySelector('[' + PART + '="' + entry.part + '"]');
+            const field = part && (entry.id ? document.getElementById(entry.id) : fieldsOf(part)[entry.index]);
+            if (!field) {
+                return;
+            }
+            if (field !== entry.field) {
+                show(entry, field);
+            }
+            if (part.hasAttribute(READY)) {
+                entries.delete(key);
+                fill(entry, field);
+                field.dispatchEvent(new Event('input', { bubbles: true }));
+                field.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        });
+        if (entries.size === 0) {
+            observer.disconnect();
+        }
+    }
+
+    function fill(entry, field) {
+        if (field.type === 'checkbox' || field.type === 'radio') {
+            field.checked = entry.checked;
+        } else if (field.value !== entry.value) {
+            field.value = entry.value;
+        }
+    }
+
+    // The live page's own field, in place of the one that was typed into: the phone's keyboard stays open.
+    function show(entry, field) {
+        const old = entry.field;
+        entry.field = field;
+        fill(entry, field);
+        if (lastFocused === old && document.activeElement === document.body) {
+            field.focus({ preventScroll: true });
+            if (typeof old.selectionStart === 'number') {
+                field.setSelectionRange(old.selectionStart, old.selectionEnd);
+            }
+        }
+    }
+
+    document.addEventListener('focusin', event => { lastFocused = event.target; });
+    document.addEventListener('input', note);
+    document.addEventListener('change', note);
+})();

@@ -35,10 +35,11 @@
                 @* The input is nested rather than wired up with `for`: both together makes some
                    browsers open the file picker twice. The id is still needed — beta-video.js
                    looks the element up to read the selected file for the poster frame. *@
-                <label class="beta-tile beta-add @(_uploading ? "busy" : string.Empty)">
+                @* Off until the page is live: a clip picked before that lands in a field that is about to be replaced. *@
+                <label class="beta-tile beta-add @(AddOff ? "busy" : string.Empty)">
                     <span class="beta-add-mark">@(_uploading ? "…" : "+")</span>
                     <SafeInputFile id="@_inputId" OnChange="OnVideoSelected" accept="video/*"
-                               disabled="@_uploading" class="beta-file-input" />
+                               disabled="@AddOff" class="beta-file-input" />
                     <span class="beta-uploader">@UploadLabel</span>
                 </label>
             }
@@ -198,6 +199,8 @@
 
     /// <summary>Raised after a successful upload so the page can refresh its activity feed.</summary>
     [Parameter] public EventCallback Uploaded { get; set; }
+
+    private bool AddOff => _uploading || !RendererInfo.IsInteractive;
 
     private readonly string _inputId = $"bw-beta-file-{Guid.NewGuid():N}";
 
