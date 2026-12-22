@@ -11,8 +11,8 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="KeyName">The name of the key the request came with (for a linked device, "iPhone: …").</param>
 public sealed record MeAccountResponse(Guid Id, string DisplayName, string? Email, string? AvatarUrl, string? KeyName)
 {
-    /// <summary>Whether this instance offers the owner the TopLogger import; the app hides its row when false.</summary>
-    public bool TopLoggerImport { get; init; }
+    /// <summary>Always false: the TopLogger import is gone. Older apps read the field and hide their row for it.</summary>
+    public bool TopLoggerImport => false;
 
     /// <summary>When the owner agreed to the community rules, or null until they have (<c>POST /api/v1/me/terms</c>).</summary>
     public DateTimeOffset? TermsAcceptedAt { get; init; }

@@ -64,7 +64,8 @@ internal static class FeedBulkSites
             "Data/AttemptActivityBackfill.cs", typeof(ActivityLogEntry), 2,
             "startup cleanup of old attempt entries: AttemptId (an unseen column), and orphans of deleted attempts, which lists drop on their next load"),
         Excluded("Feed/WallChangeRetention.cs", null, 1, "the feed's own retention of WallChange rows"),
-        Resync("Services/TopLogger/TopLoggerImportService.cs", typeof(ExternalAscent), 2, "grade mapping and disconnect: ticks.resync to the user"),
+        Resync("Services/TopLogger/TopLoggerImportService.cs", typeof(ExternalAscent), 1, "grade mapping: ticks.resync to the user"),
+        Resync("Services/StoredTopLoggerService.cs", typeof(ExternalAscent), 1, "the imported climbs deleted: ticks.resync to the user"),
         .. Quarantine(),
     ];
 

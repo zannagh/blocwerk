@@ -35,7 +35,6 @@ Blocwerk is built around the thing that makes home walls annoying to track: the 
 * **Training log.** Hangboard and pull-up sets, counted into the same progression.
 * **Installable as a PWA.** Attempts, ratings, favourites and comments are queued offline and replayed when the wifi comes back.
 * **A public REST API.** Personal and wall-scoped API keys. I use a wall key for a Raspberry Pi that posts the attic temperature and uploads a photo of the wall.
-* **TopLogger import.** Pull your gym ascents in and map the gym's grades onto your own. Off unless the instance switches it on ([`docs/toplogger.md`](docs/toplogger.md)).
 * **Sign-in.** Email and password with optional two-factor, GitHub, Google and Microsoft sign-in, and Sign in with Apple when the instance configures it.
 * **The iPhone app.** [Blocwerk for iPhone](https://github.com/zannagh/blocwerk-companion) uses the same accounts and walls, scans walls, works offline and can sync sessions with Apple Health. Push notifications to the app need the instance's Apple push key ([`docs/runbooks/apns.md`](docs/runbooks/apns.md)).
 * **Optional extras.** Web Push notifications, SMTP for signup and password recovery, an admin dashboard, and a Prometheus endpoint.
@@ -91,9 +90,9 @@ The app listens on port 5050 over plain HTTP and expects a reverse proxy in fron
 A few things worth knowing before you run it:
 
 * **`appsettings.json` wins over environment variables, key by key.** A key that is present in the JSON is used; the env var is the fallback for that key. If you set `WALLIMAGE__STORAGEPATH` but the mounted JSON also has `Blocwerk:WallImage:StoragePath`, the JSON wins and your volume mount quietly does nothing. Leave the key out of the JSON if you want to drive it from the environment.
-* **Mount `./dpkeys:/app/keys`.** That is the DataProtection key ring. Without it, every redeploy logs everyone out and makes kiosk registrations, TOTP secrets and TopLogger tokens unreadable.
+* **Mount `./dpkeys:/app/keys`.** That is the DataProtection key ring. Without it, every redeploy logs everyone out and makes kiosk registrations and TOTP secrets unreadable.
 * **The detection model is not in the repository.** It is large, so it is gitignored. Put `climbingcrux.onnx` in a `models/` folder next to the app (for `dotnet run`, `src/Blocwerk.Web/models/`), or point `HOLDDETECTION__MODELPATH` at wherever you keep it. The model comes from [climbingcrux_model](https://github.com/mkurc1/climbingcrux_model) by Michał Kurcewicz. That repository is under the MIT licence; the model file itself names Ultralytics YOLOv9c and AGPL-3.0. See [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
-* **Email, push and TopLogger are all optional.** Leave `SMTP__*` and `VAPID__*` empty and those features stay dormant instead of breaking.
+* **Email and push are optional.** Leave `SMTP__*` and `VAPID__*` empty and those features stay dormant instead of breaking.
 * **Signing in with a personal API key is off by default.** It exists for automation (Playwright) against an instance you control. See [`docs/api-key-login.md`](docs/api-key-login.md) before setting `BLOCWERK__AUTH__APIKEYLOGIN__ENABLED`. It also needs an allow-list of user ids, and the same page covers `Blocwerk:Server:TrustedProxies` for the forwarded-headers trust.
 * **Wall roles.** The owner and admins run a wall, moderators may edit holds, members climb, and a **guest** is read-only. Admins change roles in the wall's members list.
 * **Hidden accounts.** `BLOCWERK__HIDDENUSERIDS` (comma-separated user ids) hides accounts, such as an app store review account, from everyone but themselves. See [`docs/hidden-accounts.md`](docs/hidden-accounts.md).

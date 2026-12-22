@@ -57,7 +57,7 @@ internal static class SeedGym
         var cave = db.Boulders.Local.Where(b => b.WallId == ids["Cave"]).ToList();
         AddClimbs(db, cave[4].Id, ownerId, climberId);
         AddTalk(db, cave[4].Id, ownerId, otherId);
-        var closed = new Wall { Name = "Old hall", Kind = WallKind.Section, GymId = gym.Id, OwnerId = ownerId, IsActive = false };
+        var closed = new Wall { Name = "Old hall", Kind = WallKind.Section, GymId = gym.Id, OwnerId = ownerId, IsActive = false, UnderMaintenance = true };
         db.Walls.Add(closed);
         AddSet(db, closed.Id, ownerId, 1, 200, shift: 2, archived: false);
         db.GymBars.Add(new GymBar { GymId = gym.Id, UserId = otherId, BarredById = ownerId });
