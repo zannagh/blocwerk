@@ -104,6 +104,7 @@ public partial class WallService : IWallService
             KioskGuard.EnsureNotKiosk(_kioskContext, db, "Creating a wall");
 
             var cap = creationOptions.MaxOwnedPerUser;
+            await using var held = cap > 0 ? await LimitLock.HoldPersonAsync(db, user.Id, ct) : null;
             if (cap > 0 && await db.Walls.IgnoreQueryFilters().OnlyBoards().CountAsync(w => w.OwnerId == user.Id, ct) >= cap)
             {
                 throw new UserFacingException(WallLimitMessage);
@@ -148,6 +149,11 @@ public partial class WallService : IWallService
             }
 
             await db.SaveChangesAsync(ct);
+            if (held is not null)
+            {
+                await held.CommitAsync(ct);
+            }
+
             BlocwerkMetrics.RecordWallCreated(wall.Id);
             _logger.LogInformation("Wall {WallId} created by {UserId}", wall.Id, user.Id);
             return wall;

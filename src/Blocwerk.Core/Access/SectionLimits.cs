@@ -37,7 +37,7 @@ public static class SectionLimits
 
     /// <summary>Refuses somebody at the limit in the section open on <paramref name="db"/>; does nothing on a wall.</summary>
     /// <param name="db">The caller's context, opened by <see cref="GymClimberAccess"/>. Holding the person's row
-    /// (<see cref="LockPersonAsync"/>) makes the count hold for several at once.</param>
+    /// (<see cref="LimitLock.LockPersonAsync"/>) makes the count hold for several at once.</param>
     /// <param name="userId">The person.</param>
     /// <param name="type">What they add: a comment, a beta video or a boulder.</param>
     /// <param name="ct">Cancellation.</param>
@@ -73,21 +73,6 @@ public static class SectionLimits
     }
 
     /// <summary>
-    /// Holds the person's row until the transaction ends, so that what they do at once is counted one after the other. <c>NO KEY</c>
-    /// keeps foreign-key checks of other writes that point at them unblocked. SQLite (tests only) has a single writer anyway.
-    /// </summary>
-    /// <param name="db">A context with a transaction.</param>
-    /// <param name="userId">The person.</param>
-    /// <param name="ct">Cancels the wait.</param>
-    public static async Task LockPersonAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct = default)
-    {
-        if (db.Database.IsNpgsql())
-        {
-            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Users\" WHERE \"Id\" = {userId} FOR NO KEY UPDATE", ct);
-        }
-    }
-
-    /// <summary>
     /// In a gym section: a transaction that holds the person's row, for a limit that has to hold for several requests at once.
     /// What they add and its entry in the activity log, which the limit is counted from, are saved in it. Null on a wall,
     /// where nothing is limited.
@@ -98,22 +83,7 @@ public static class SectionLimits
     /// <returns>The open transaction, for the caller to commit and dispose of.</returns>
     public static async Task<IDbContextTransaction?> HoldAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct = default)
     {
-        if (db.OpenSectionId is null)
-        {
-            return null;
-        }
-
-        var held = await db.Database.BeginTransactionAsync(ct);
-        try
-        {
-            await LockPersonAsync(db, userId, ct);
-            return held;
-        }
-        catch
-        {
-            await held.DisposeAsync();
-            throw;
-        }
+        return db.OpenSectionId is null ? null : await LimitLock.HoldPersonAsync(db, userId, ct);
     }
 
     /// <summary>Saves what was added to <paramref name="db"/> with its entry, and lets the person's row go.</summary>
@@ -130,7 +100,7 @@ public static class SectionLimits
     }
 
     /// <summary>Refuses a climber who marked <see cref="Archived"/> boulders as gone already. Bringing one back makes no room.</summary>
-    /// <param name="db">A context that holds the person's row (<see cref="LockPersonAsync"/>), or the count can be out of date.</param>
+    /// <param name="db">A context that holds the person's row (<see cref="LimitLock.LockPersonAsync"/>), or the count can be out of date.</param>
     /// <param name="userId">The person, who does not run the gym.</param>
     /// <param name="ct">Cancellation.</param>
     /// <exception cref="UserFacingException">They are at the limit.</exception>

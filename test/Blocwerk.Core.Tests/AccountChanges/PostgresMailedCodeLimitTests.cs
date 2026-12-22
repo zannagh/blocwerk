@@ -1,0 +1,89 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests.AccountChanges;
+
+/// <summary>On a real database: how often a code is mailed to one address, asked several times at the same moment.</summary>
+[Trait("Db", "Postgres")]
+public sealed class PostgresMailedCodeLimitTests
+{
+    private const string Address = "anna@browser.test";
+
+    private readonly IEmailSender mail = Substitute.For<IEmailSender>();
+    private readonly IPasswordService hashes = Substitute.For<IPasswordService>();
+
+    public PostgresMailedCodeLimitTests()
+    {
+        mail.IsConfigured.Returns(true);
+        hashes.Hash(Arg.Any<string>()).Returns("hash");
+        hashes.Verify(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
+    }
+
+    [PostgresFact]
+    public async Task AskedForSeveralTimesAtOnce_OneCodeIsMailed()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => AskAsync(h))));
+
+        Assert.Single(answers, a => a == EmailVerificationStatus.Success);
+        Assert.Equal(7, answers.Count(a => a == EmailVerificationStatus.Throttled));
+        Assert.Single(mail.ReceivedCalls(), c => c.GetMethodInfo().Name == nameof(IEmailSender.SendAsync));
+        await using var db = h.CreateContext();
+        Assert.Null((await db.EmailVerificationCodes.SingleAsync()).ConsumedUtc);
+    }
+
+    /// <summary>A mail server that takes its time must not keep the others waiting, each with a connection to the database.</summary>
+    [PostgresFact]
+    public async Task WhileAMailIsOnItsWay_AnotherAskIsAnsweredAtOnce()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        var sending = new TaskCompletionSource();
+        var sent = new TaskCompletionSource();
+        mail.WhenForAnyArgs(m => m.SendAsync(default!, default!, default!, default!, default)).Do(_ => sending.TrySetResult());
+        mail.SendAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(sent.Task);
+
+        var first = Task.Run(() => AskAsync(h));
+        await sending.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        var second = await Task.Run(() => AskAsync(h)).WaitAsync(TimeSpan.FromSeconds(30));
+        sent.SetResult();
+
+        Assert.Equal(EmailVerificationStatus.Throttled, second);
+        Assert.Equal(EmailVerificationStatus.Success, await first);
+    }
+
+    [PostgresFact]
+    public async Task AMailThatFails_TakesNoPlace_AndLeavesTheEarlierCodeWorking()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        Assert.Equal(EmailVerificationStatus.Success, await AskAsync(h));
+        await using (var db = h.CreateContext())
+        {
+            await db.EmailVerificationCodes.ExecuteUpdateAsync(s => s.SetProperty(c => c.CreatedUtc, DateTimeOffset.UtcNow.AddMinutes(-2)));
+        }
+
+        mail.SendAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(Task.FromException(new InvalidOperationException("mail server down")));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => AskAsync(h));
+
+        await using (var db = h.CreateContext())
+        {
+            Assert.Null((await db.EmailVerificationCodes.SingleAsync()).ConsumedUtc);
+        }
+
+        mail.SendAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(Task.CompletedTask);
+        Assert.Equal(EmailVerificationStatus.Success, await AskAsync(h));
+        await using var after = h.CreateContext();
+        Assert.Equal([false, true], await after.EmailVerificationCodes.OrderBy(c => c.CreatedUtc).Select(c => c.ConsumedUtc == null).ToListAsync());
+    }
+
+    private async Task<EmailVerificationStatus> AskAsync(WallTestHarness h) =>
+        (await new EmailVerificationService(h.DbContextFactory, hashes, mail, NullLogger<EmailVerificationService>.Instance)
+            .IssueCodeAsync(EmailVerificationPurpose.VerifyEmail, Address, null)).Status;
+}

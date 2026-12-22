@@ -1,6 +1,7 @@
 using System.Net.Mail;
 using System.Security.Cryptography;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -65,27 +66,6 @@ public class EmailVerificationService : IEmailVerificationService
         var now = DateTimeOffset.UtcNow;
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(ct);
 
-        // Rate limit: reject a resend within MinResendInterval, and cap the number of codes per window.
-        var windowStart = now - RateLimitWindow;
-        var recent = await dbContext.EmailVerificationCodes
-            .Where(c => c.Email == normalized && c.Purpose == purpose && c.CreatedUtc >= windowStart)
-            .ToListAsync(ct);
-
-        if (recent.Count >= MaxCodesPerWindow
-            || recent.Any(c => c.CreatedUtc > now - MinResendInterval))
-        {
-            return new IssueResult(EmailVerificationStatus.Throttled);
-        }
-
-        // Invalidate any still-live code for this (email, purpose): only the newest code stays valid.
-        var live = await dbContext.EmailVerificationCodes
-            .Where(c => c.Email == normalized && c.Purpose == purpose && c.ConsumedUtc == null)
-            .ToListAsync(ct);
-        foreach (var stale in live)
-        {
-            stale.ConsumedUtc = now;
-        }
-
         var code = GenerateCode();
         var entry = new EmailVerificationCode
         {
@@ -97,21 +77,28 @@ public class EmailVerificationService : IEmailVerificationService
             ExpiresUtc = now + CodeLifetime,
             AttemptCount = 0,
         };
-        await dbContext.EmailVerificationCodes.AddAsync(entry, ct);
+        if (!await TakePlaceAsync(dbContext, entry, ct))
+        {
+            return new IssueResult(EmailVerificationStatus.Throttled);
+        }
 
-        // Send before persisting so a delivery failure leaves no throttling row behind (the user can
-        // retry immediately). The plaintext code lives only in this email, never in a log or the result.
+        // The plaintext code lives only in this email, never in a log or the result.
         try
         {
             await SendCodeEmailAsync(purpose, normalized, code, ct);
         }
         catch (Exception ex)
         {
+            // Not delivered: the place is free again, so the user can retry immediately, and an earlier code still works.
             logger.LogError(ex, "Failed to send a {Purpose} verification code.", purpose);
+            await dbContext.EmailVerificationCodes.Where(c => c.Id == entry.Id).ExecuteDeleteAsync(CancellationToken.None);
             throw;
         }
 
-        await dbContext.SaveChangesAsync(ct);
+        // Only the newest code stays valid. The mail is out, so nothing is cancelled any more.
+        await dbContext.EmailVerificationCodes
+            .Where(c => c.Email == normalized && c.Purpose == purpose && c.ConsumedUtc == null && c.Id != entry.Id && c.CreatedUtc <= now)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.ConsumedUtc, (DateTimeOffset?)now), CancellationToken.None);
         return new IssueResult(EmailVerificationStatus.Success);
     }
 
@@ -181,6 +168,27 @@ public class EmailVerificationService : IEmailVerificationService
     // anything else tells a stranger which addresses have one. The other codes go to whoever typed the address.
     private static EmailVerificationStatus DeadCode(EmailVerificationPurpose purpose, EmailVerificationStatus status) =>
         purpose == EmailVerificationPurpose.PasswordReset ? EmailVerificationStatus.Invalid : status;
+
+    // Stores the code unless the address got one within MinResendInterval or MaxCodesPerWindow in the window. Several requests
+    // at once take their places one after the other. The mail is sent afterwards: a slow mail server holds no transaction.
+    private static async Task<bool> TakePlaceAsync(BlocwerkDbContext dbContext, EmailVerificationCode entry, CancellationToken ct)
+    {
+        await using var held = await LimitLock.HoldNameAsync(dbContext, $"mailed-code:{entry.Purpose}:{entry.Email}", ct);
+        var windowStart = entry.CreatedUtc - RateLimitWindow;
+        var recent = await dbContext.EmailVerificationCodes
+            .Where(c => c.Email == entry.Email && c.Purpose == entry.Purpose && c.CreatedUtc >= windowStart)
+            .Select(c => c.CreatedUtc)
+            .ToListAsync(ct);
+        if (recent.Count >= MaxCodesPerWindow || recent.Any(created => created > entry.CreatedUtc - MinResendInterval))
+        {
+            return false;
+        }
+
+        dbContext.EmailVerificationCodes.Add(entry);
+        await dbContext.SaveChangesAsync(ct);
+        await held.CommitAsync(ct);
+        return true;
+    }
 
     // The same time as checking a code, against a fixed hash.
     private void SpendAHash(string code)
