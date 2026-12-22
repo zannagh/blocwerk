@@ -18,6 +18,8 @@ public interface IAttemptService
     /// already stored instead of logging the attempt twice. Pass <paramref name="timestamp"/>
     /// to backdate the attempt to a chosen time instead of "now", and <paramref name="startsSession"/> false when that
     /// time is not a real instant (the backdate form's local wall-clock time), so it says nothing about climbing now.
+    /// <paramref name="timeIsWallClock"/> stores that fact (<see cref="Attempt.TimeIsWallClock"/>), so the climb's day is
+    /// shown as picked.
     /// </summary>
     Task<Attempt> LogAttemptAsync(
         Guid boulderId,
@@ -25,7 +27,8 @@ public interface IAttemptService
         string? notes = null,
         Guid? clientRequestId = null,
         DateTimeOffset? timestamp = null,
-        bool startsSession = true);
+        bool startsSession = true,
+        bool timeIsWallClock = false);
 
     Task<List<Attempt>> GetAttemptsForBoulderAsync(Guid boulderId);
 
@@ -82,7 +85,8 @@ public class AttemptService : IAttemptService
         string? notes = null,
         Guid? clientRequestId = null,
         DateTimeOffset? timestamp = null,
-        bool startsSession = true)
+        bool startsSession = true,
+        bool timeIsWallClock = false)
     {
         ClientRequestIds.EnsureValid(clientRequestId);
         using var op = BlocwerkMetrics.TimeOperation("Attempt.Log");
@@ -135,7 +139,10 @@ public class AttemptService : IAttemptService
             // only falls back to "now" when none is given. That is what lets an offline batch of
             // same-type attempts logged minutes apart all persist on reconnect — each carries its
             // own real tap time, so only taps genuinely within 60s of each other collapse.
-            var effectiveTimestamp = timestamp ?? DateTimeOffset.UtcNow;
+            var pickedTime = timestamp.HasValue && timeIsWallClock;
+            var effectiveTimestamp = timestamp is not { } when
+                ? DateTimeOffset.UtcNow
+                : pickedTime ? new DateTimeOffset(when.DateTime, TimeSpan.Zero) : when.ToUniversalTime();
             var duplicate = await db.Attempts
                 .FirstOrDefaultAsync(a =>
                     a.UserId == user.Id
@@ -156,12 +163,9 @@ public class AttemptService : IAttemptService
                 Type = type,
                 Notes = notes,
                 ClientRequestId = clientRequestId,
+                Timestamp = effectiveTimestamp,
+                TimeIsWallClock = pickedTime,
             };
-
-            if (timestamp.HasValue)
-            {
-                attempt.Timestamp = timestamp.Value;
-            }
 
             // Group the attempt into a training activity (created/extended in this same context, so
             // it commits atomically with the attempt). The boulder's wall becomes the activity's wall.
