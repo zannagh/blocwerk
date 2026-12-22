@@ -15,9 +15,13 @@
 else if (Filter.Kind == LookOverFindingKind.DiscardedDetection && Likely.Count > 1)
 {
     <div class="deck-bulk">
-        <ConfirmAction Label="@LookOverCopy.AddAllLabel(Likely.Count)" Question="@LookOverCopy.AddAllQuestion(Likely.Count)"
+        <ConfirmAction Label="@LookOverCopy.AddAllLabel(Likely.Count)" Question="@LookOverCopy.AddAllQuestion(Likely.Count, OnMarker)"
                        ConfirmLabel="@($"Add {Likely.Count} holds")" ConfirmClass="btn-primary" Neutral="true" Disabled="Disabled"
                        OnConfirm="AddAllAsync" />
+        @if (LookOverCopy.OnMarkerSkipped(OnMarker) is { } skipped)
+        {
+            <p class="hint deck-bulk-note">@skipped</p>
+        }
     </div>
 }
 @if (notice is not null)
@@ -49,6 +53,8 @@ else if (Filter.Kind == LookOverFindingKind.DiscardedDetection && Likely.Count >
     private IReadOnlyList<Guid> Duplicates => Listing.DuplicateIds();
 
     private IReadOnlyList<Guid> Likely => Listing.LikelyMissedIds();
+
+    private int OnMarker => Listing.SureOnMarker();
 
     private Task AddAllAsync()
     {

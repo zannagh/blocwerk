@@ -1605,7 +1605,7 @@ a.wall3d-link {
     background: rgba(0, 0, 0, 0.45); padding: 20px;
 }
 .bw-modal {
-    width: 100%; max-width: 360px; background: var(--bg-surface); border-radius: 14px;
+    width: 100%; max-width: 360px; background: var(--bg-surface); color: var(--text); border-radius: 14px;
     padding: 18px; box-shadow: 0 10px 40px var(--shadow-lg); display: flex; flex-direction: column; gap: 12px;
 }
 .bw-modal h3 { font-size: 1.05rem; font-weight: 600; color: var(--text-heading); }
@@ -2634,6 +2634,9 @@ html.bw-compact {
     display: flex; align-items: center; justify-content: space-between;
     gap: 10px; flex-wrap: wrap; padding: 12px 16px; color: rgba(255, 255, 255, 0.85);
 }
+/* The foot is the last line of the screen: its menu stands at the right, also when the line wraps, and opens upwards. */
+.wall-lightbox-report { margin-left: auto; }
+.wall-lightbox-foot .content-menu-items { bottom: 100%; }
 .wall-lightbox-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.78rem; }
 .wall-lightbox-meta .wall-gallery-badge { position: static; }
 .wall-lightbox-actions { display: flex; align-items: center; gap: 8px; }
