@@ -1,0 +1,3 @@
+.browse-switch { display: flex; gap: 0; margin: 0 0 12px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.browse-option { flex: 1; padding: 8px 12px; text-align: center; text-decoration: none; color: var(--text); background: var(--bg-surface); }
+.browse-option.active { background: var(--accent); color: var(--on-accent); font-weight: 600; }

@@ -107,7 +107,8 @@ public sealed partial class WallAccessRequestService(
     private async Task<AccessRequestPhase> StandingAsync(BlocwerkDbContext db, Guid wallId, Guid userId, CancellationToken ct)
     {
         var isMember = await db.WallMembers.IgnoreQueryFilters().AnyAsync(m => m.WallId == wallId && m.UserId == userId, ct)
-                       || await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId && w.OwnerId == userId, ct);
+                       || await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId && w.OwnerId == userId, ct)
+                       || await Access.GymWallAccess.RoleAsync(db, wallId, userId, ct) is not null;
         if (isMember)
         {
             return AccessRequestPhase.AlreadyMember;

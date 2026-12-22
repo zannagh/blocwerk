@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Access;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
@@ -51,14 +52,16 @@ public sealed class GymServiceTests
         var fresh = await GymKit.AccountAsync(h, "fresh", appAdmin: true);
         fresh.TermsAcceptedAt = null;
 
-        foreach (var who in new[] { null, suspended })
+        // Nobody signed in and a suspended account read only what is public, so nothing while the public walls are
+        // switched off (GymSignedOutTests and GymReachAndRoleFixTests have the switched-on side).
+        foreach (var (who, publicWalls) in new[] { ((User?)null, PublicWallsSwitch.Off), (suspended, PublicWallsSwitch.Off) })
         {
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who).CreateAsync(GymKit.Draft));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who).GetAsync(gymId));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who).ListAsync(0, 20));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who).SearchAsync("Block", null));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who).WallsAsync(gymId));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who).RemoveMemberAsync(gymId, Guid.NewGuid()));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, publicWalls).CreateAsync(GymKit.Draft));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, publicWalls).GetAsync(gymId));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, publicWalls).ListAsync(0, 20));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, publicWalls).SearchAsync("Block", null));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, publicWalls).WallsAsync(gymId));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, who, publicWalls).RemoveMemberAsync(gymId, Guid.NewGuid()));
         }
 
         await Assert.ThrowsAsync<TermsNotAcceptedException>(() => GymKit.ServiceAs(h, fresh).CreateAsync(GymKit.Draft));
@@ -83,17 +86,17 @@ public sealed class GymServiceTests
     }
 
     [Fact]
-    public async Task OneAccount_AddsThreeGymsADay_AndAnUnknownTopLoggerGymIsRefused()
+    public async Task AnAppAdmin_AddsManyGymsADay_AndAnUnknownTopLoggerGymIsRefused()
     {
         using var h = new WallTestHarness();
         var service = GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "sam", appAdmin: true));
         await Assert.ThrowsAsync<UserFacingException>(() => service.CreateAsync(GymKit.Draft with { ExternalGymId = Guid.NewGuid() }));
-        for (var i = 0; i < GymService.DailyLimit; i++)
+        for (var i = 0; i < 5; i++)
         {
             await service.CreateAsync(GymKit.Draft with { Name = "Gym " + i });
         }
 
-        Assert.Equal(GymService.LimitMessage, (await Assert.ThrowsAsync<UserFacingException>(() => service.CreateAsync(GymKit.Draft))).Message);
+        Assert.Equal(5, (await service.MineAsync()).Count);
     }
 
     [Fact]
@@ -144,7 +147,7 @@ public sealed class GymServiceTests
         var (gymId, owner) = await GymKit.GymAsync(h, "Blockhaus", (moderator, GymRole.Moderator));
         var asOwner = GymKit.ServiceAs(h, owner);
 
-        await asOwner.SetMemberAsync(gymId, newcomer.Id, GymRole.Moderator);
+        await GymKit.JoinAsync(h, owner, gymId, newcomer, GymRole.Moderator);
         await asOwner.SetMemberAsync(gymId, newcomer.Id, GymRole.Admin);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, moderator).SetMemberAsync(gymId, stranger.Id, GymRole.Moderator));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, moderator).RemoveMemberAsync(gymId, newcomer.Id));

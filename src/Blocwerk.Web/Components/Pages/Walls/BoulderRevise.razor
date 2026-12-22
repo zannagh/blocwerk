@@ -8,6 +8,7 @@
 @inject IWallStyleService WallStyles
 @inject IWallHoldTypeService WallHoldTypes
 @inject ICurrentUserService CurrentUserService
+@inject WallStandings Standings
 @inject NavigationManager Navigation
 @inject CircuitEditActivity EditActivity
 @inject IJSRuntime JS
@@ -436,10 +437,9 @@
         _flushUserId = user.Id;
         // A wall admin (a WallRole.Admin member of this wall) may revise ANY boulder on the wall,
         // not only the ones they created — same membership-role check used across the wall UI.
-        // The wall owner counts as an admin even without an explicit Admin member row, matching
-        // WallAdminGuard on the server, so an owner is never bounced off a page the server would allow.
-        var membership = _wall.Members.FirstOrDefault(m => m.UserId == user.Id);
-        _isAdmin = membership?.Role == WallRole.Admin || _wall.OwnerId == user.Id;
+        // The wall owner counts as an admin even without an explicit Admin member row, and so does an admin of the
+        // wall's gym, matching WallAdminGuard on the server, so neither is bounced off a page the server would allow.
+        _isAdmin = (await Standings.OfAsync(_wall, user.Id)).IsAdmin;
         // A setter (or co-setter) of this boulder may revise it too — same rule the server enforces.
         _isSetter = _boulder.Setters.Any(s => s.UserId == user.Id);
         if (!_isCreator && !_isAdmin && !_isSetter)
