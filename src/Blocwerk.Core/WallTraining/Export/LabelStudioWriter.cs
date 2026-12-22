@@ -16,6 +16,26 @@ public sealed class LabelStudioWriter
     private const string LabelsName = "labels";
     private const string ImageName = "image";
 
+    private const string Readme = """
+        Opening this download in Label Studio
+
+        1. Unpack the whole download into a folder of its own, for example /data/training.
+        2. Start Label Studio with these two settings:
+             LABEL_STUDIO_LOCAL_FILES_SERVING_ENABLED=true
+             LABEL_STUDIO_LOCAL_FILES_DOCUMENT_ROOT=/data/training
+        3. Make a project and paste config.xml as its labeling setup (Code view).
+        4. Settings > Cloud Storage > Add Source Storage > Local Files, with the path /data/training/images.
+           Press Save, not "Save & Sync": the tasks come from tasks.json.
+        5. Import tasks.json.
+
+        The annotation holds the labels a person checked, the prediction what the detector had proposed.
+        Grey parts of a picture are not checked; do not label anything there.
+        A polygon has no holes, so a hold with one is filled ("filledHoles" in a task's data counts them).
+        coco/ keeps the holes.
+        Export as JSON to keep the ids: "label-3" is the third line of the photo's file in labels/.
+        When a later download lists a photo in withdrawn.json, delete its task here too ("bundle" in the task's data).
+        """;
+
     private static readonly string[] Colours = ["#e8590c", "#1971c2"];
 
     private readonly JsonArray tasks = [];
@@ -78,24 +98,4 @@ public sealed class LabelStudioWriter
         })]);
 
     private static double Percent(double value, int size) => Math.Round(Math.Clamp(100 * value / size, 0, 100), 4);
-
-    private const string Readme = """
-        Opening this download in Label Studio
-
-        1. Unpack the whole download into a folder of its own, for example /data/training.
-        2. Start Label Studio with these two settings:
-             LABEL_STUDIO_LOCAL_FILES_SERVING_ENABLED=true
-             LABEL_STUDIO_LOCAL_FILES_DOCUMENT_ROOT=/data/training
-        3. Make a project and paste config.xml as its labeling setup (Code view).
-        4. Settings > Cloud Storage > Add Source Storage > Local Files, with the path /data/training/images.
-           Press Save, not "Save & Sync": the tasks come from tasks.json.
-        5. Import tasks.json.
-
-        The annotation holds the labels a person checked, the prediction what the detector had proposed.
-        Grey parts of a picture are not checked; do not label anything there.
-        A polygon has no holes, so a hold with one is filled ("filledHoles" in a task's data counts them).
-        coco/ keeps the holes.
-        Export as JSON to keep the ids: "label-3" is the third line of the photo's file in labels/.
-        When a later download lists a photo in withdrawn.json, delete its task here too ("bundle" in the task's data).
-        """;
 }
