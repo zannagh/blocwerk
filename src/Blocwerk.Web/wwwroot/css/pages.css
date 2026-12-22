@@ -537,6 +537,15 @@ a.wall3d-link {
     font-size: 0.95rem; text-decoration: none;
 }
 .wall-actions > .btn-secondary svg { flex: 0 0 auto; color: var(--text-secondary); }
+/* A guest's first page of a public wall: which wall it is, the way to its boulders, the way in and what went on. One gap
+   between all of them. In the rail the way in comes before the activity, and the page scrolls instead of the rail, so the
+   sign-in button is never cut off. The row of buttons is empty for a guest unless the wall has a 3D view. */
+.guest-wall-name { margin: 0 0 8px; font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
+.wall-main:has(.guest-wall-name) .wall-side { gap: 12px; max-height: none; }
+.wall-main:has(.guest-wall-name) .wall-side > :is(.stats-bar, .wall-actions, .guest-all-boulders, .settings-panel, .guest-wall-banner) { margin: 0; }
+.wall-main:has(.guest-wall-name) .wall-actions:not(:has(*)) { display: none; }
+.wall-side > .guest-all-boulders { width: 100%; }
+.wall-side > .settings-panel { order: var(--guest-activity-order, 0); }
 .stat-label {
     font-size: 0.7rem;
     font-weight: 600;
@@ -2110,6 +2119,8 @@ img.avatar { object-fit: cover; }
 .public-wall-notice { margin: 12px; padding: 12px 16px; border: 1px solid var(--border-light); border-radius: var(--r-lg); background: var(--bg-surface); }
 .public-wall-notice h2 { margin: 0 0 4px; font-size: 1rem; }
 .public-wall-notice p { margin: 0 0 12px; line-height: 1.5; }
+.public-wall-notice p a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.public-wall-notice p a:hover { text-decoration: underline; }
 
 /* ========== Report queues (ReportQueue: wall settings and /administration/reports) ========== */
 
@@ -2250,6 +2261,7 @@ html.bw-fullscreen { --tier: desktop; }
             --wall-main-display: grid;
             --wall-main-align: start;
             --wall-side-display: flex;
+            --guest-activity-order: 1;
             --wall-side-max-h: calc(var(--bw-app-h, 100dvh) - var(--topbar-h) - var(--bottomnav-h) - 48px);
             --stats-wrap: wrap;
             --stat-basis: 130px;
