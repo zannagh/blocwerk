@@ -259,10 +259,9 @@ public partial class CurrentUserService : ICurrentUserService
             throw new InvalidOperationException("Set a password before enabling two-factor authentication.");
         }
 
-        EnsureNotThrottled(user.Id, AccountProof.CurrentPassword);
+        CountTry(user.Id, AccountProof.CurrentPassword);
         if (!await _passwordLoginService.IsPasswordAsync(user.Id, currentPassword))
         {
-            _throttle.RegisterFailure(user.Id, AccountProof.CurrentPassword);
             throw new WrongCurrentPasswordException();
         }
 
@@ -369,10 +368,9 @@ public partial class CurrentUserService : ICurrentUserService
             return false;
         }
 
-        EnsureNotThrottled(user.Id, AccountProof.TotpOff);
+        CountTry(user.Id, AccountProof.TotpOff);
         if (!_totpService.Verify(secret, code))
         {
-            _throttle.RegisterFailure(user.Id, AccountProof.TotpOff);
             return false;
         }
 
@@ -414,9 +412,9 @@ public partial class CurrentUserService : ICurrentUserService
 
 
     // Signing in stays possible: this count is not the sign-in's lockout.
-    private void EnsureNotThrottled(Guid userId, AccountProof proof)
+    private void CountTry(Guid userId, AccountProof proof)
     {
-        if (_throttle.IsBlocked(userId, proof))
+        if (!_throttle.TryCount(userId, proof))
         {
             throw new UserFacingException("Too many wrong attempts. Please wait 15 minutes and try again.");
         }
