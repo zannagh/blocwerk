@@ -58,7 +58,7 @@ public sealed class GymBarTests
         Assert.False(await GymClimberAccess.MayAddBouldersAsync(db, w.GymId, climber.Id));
         await db.Gyms.Where(g => g.Id == w.GymId).ExecuteUpdateAsync(s => s.SetProperty(g => g.ClimbersAddBoulders, true));
         Assert.True(await GymClimberAccess.MayAddBouldersAsync(db, w.GymId, climber.Id));
-        await BarsAs(h, w.Owner).BarAsync(w.GymId, climber.Id);
+        await BarAsync(h, w, climber);
         Assert.False(await GymClimberAccess.MayAddBouldersAsync(db, w.GymId, climber.Id));
     }
 
@@ -86,13 +86,14 @@ public sealed class GymBarTests
         var climber = await ClimberWhoWroteAsync(h, w);
         var service = BarsAs(h, w.Owner);
 
-        await service.BarAsync(w.GymId, climber.Id);
-        await service.BarAsync(w.GymId, climber.Id);
+        await BarAsync(h, w, climber);
+        await BarAsync(h, w, climber);
         Assert.Equal((true, false, false), await MayAsync(h, w, climber.Id));
-        Assert.Equal([(climber.Id, "climber")], (await service.ListAsync(w.GymId)).Select(b => (b.UserId, b.Name)));
+        var bar = Assert.Single(await service.ListAsync(w.GymId));
+        Assert.Equal((null, ReportTargetKind.Comment), (bar.Name, bar.FromKind));
 
-        await service.LiftAsync(w.GymId, climber.Id);
-        await service.LiftAsync(w.GymId, climber.Id);
+        await service.LiftAsync(w.GymId, bar.Id);
+        await service.LiftAsync(w.GymId, bar.Id);
         Assert.Equal((true, true, false), await MayAsync(h, w, climber.Id));
         await using var db = h.CreateContext();
         Assert.Equal(
@@ -106,22 +107,87 @@ public sealed class GymBarTests
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
         var climber = await ClimberWhoWroteAsync(h, w);
+        var comment = await CommentOfAsync(h, climber.Id);
         var kiosk = Substitute.For<IKioskContext>();
         kiosk.IsKiosk.Returns(true);
         foreach (var who in new[] { w.Moderator, climber, (await GymKit.GymAsync(h, "Another gym")).Owner })
         {
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => BarsAs(h, who).BarAsync(w.GymId, climber.Id));
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => BarsAs(h, who).LiftAsync(w.GymId, climber.Id));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => BarsAs(h, who).BarAsync(w.GymId, ReportTargetKind.Comment, comment));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => BarsAs(h, who).LiftAsync(w.GymId, Guid.NewGuid()));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => BarsAs(h, who).ListAsync(w.GymId));
         }
 
-        await Assert.ThrowsAsync<KioskRestrictedException>(() => BarsAs(h, w.Owner, kiosk).BarAsync(w.GymId, climber.Id));
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => BarsAs(h, w.Owner, kiosk).BarAsync(w.GymId, ReportTargetKind.Comment, comment));
         var service = BarsAs(h, w.Owner);
-        var stranger = await GymKit.AccountAsync(h, "stranger");
-        Assert.Equal(GymBarService.NotFoundMessage, (await Assert.ThrowsAsync<InvalidOperationException>(() => service.BarAsync(w.GymId, stranger.Id))).Message);
-        Assert.Equal(GymBarService.NotFoundMessage, (await Assert.ThrowsAsync<InvalidOperationException>(() => service.BarAsync(w.GymId, Guid.NewGuid()))).Message);
-        Assert.Equal(GymBarService.MaintainerMessage, (await Assert.ThrowsAsync<UserFacingException>(() => service.BarAsync(w.GymId, w.Moderator.Id))).Message);
+        foreach (var (kind, target) in new[]
+        {
+            (ReportTargetKind.Comment, Guid.NewGuid()), (ReportTargetKind.BetaVideo, comment), (ReportTargetKind.Person, climber.Id), (ReportTargetKind.Comment, climber.Id),
+        })
+        {
+            Assert.Equal(GymBarService.NotFoundMessage, (await Assert.ThrowsAsync<InvalidOperationException>(() => service.BarAsync(w.GymId, kind, target))).Message);
+        }
+
+        // The moderator added the boulder.
+        Assert.Equal(
+            GymBarService.NotPossibleMessage,
+            (await Assert.ThrowsAsync<UserFacingException>(() => service.BarAsync(w.GymId, ReportTargetKind.Boulder, w.BoulderId))).Message);
         Assert.Empty(await service.ListAsync(w.GymId));
+    }
+
+    [Theory]
+    [InlineData(ReportTargetKind.Comment)]
+    [InlineData(ReportTargetKind.BetaVideo)]
+    [InlineData(ReportTargetKind.Boulder)]
+    public async Task ABarStartsFromAnythingOthersSee_OfThisGymsSectionsOnly(ReportTargetKind kind)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var w = await SectionKit.WorldAsync(h);
+        var climber = await GymKit.AccountAsync(h, "climber");
+        var (here, onWall) = (await LeaveAsync(h, w.SectionId, climber.Id, kind), await LeaveAsync(h, h.WallId, climber.Id, kind));
+        var service = BarsAs(h, w.Owner);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.BarAsync(w.GymId, kind, onWall));
+        Assert.True((await MayAsync(h, w, climber.Id)).TakePart);
+
+        await service.BarAsync(w.GymId, kind, here);
+        Assert.False((await MayAsync(h, w, climber.Id)).TakePart);
+        Assert.Equal(kind, Assert.Single(await service.ListAsync(w.GymId)).FromKind);
+    }
+
+    [Fact]
+    public async Task TheList_NamesOnlyWhoSharesInGyms_AndHoldsNoAccount()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var (anna, clara) = (await GymSectionNamesTests.PersonAsync(h, "Anna Berg"), await GymSectionNamesTests.PersonAsync(h, "Clara Stein", shares: true));
+        foreach (var who in new[] { anna, clara })
+        {
+            await new ClimberKit(h, who).Comments.AddCommentAsync(w.BoulderId, "Nice");
+            await BarAsync(h, w, who);
+        }
+
+        var bars = await BarsAs(h, w.Owner).ListAsync(w.GymId);
+
+        Assert.Equal([null, "Clara Stein"], bars.Select(b => b.Name).Order());
+        Assert.DoesNotContain(bars, b => b.Id == anna.Id || b.Id == clara.Id);
+    }
+
+    [Fact]
+    public async Task ANumberOfAnotherGymsBar_LiftsAndTakesDownNothing()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var climber = await ClimberWhoWroteAsync(h, w);
+        await BarAsync(h, w, climber);
+        var bar = Assert.Single(await BarsAs(h, w.Owner).ListAsync(w.GymId));
+        var (otherId, otherOwner) = await GymKit.GymAsync(h, "Another gym");
+
+        await BarsAs(h, otherOwner).LiftAsync(otherId, bar.Id);
+        await Assert.ThrowsAsync<UserFacingException>(() => BarsAs(h, otherOwner).TakeDownAsync(otherId, bar.Id));
+
+        Assert.False((await MayAsync(h, w, climber.Id)).TakePart);
+        Assert.Equal(1, (await ClimberKit.CountAsync(h, w.BoulderId)).Comments);
     }
 
     [Theory]
@@ -174,6 +240,43 @@ public sealed class GymBarTests
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
         return new GymBarService(h.DbContextFactory, current, h.BetaStorage, NullLogger<GymBarService>.Instance, kiosk);
+    }
+
+    /// <summary>The gym's owner bars the person, by the first comment they find of them.</summary>
+    internal static async Task BarAsync(WallTestHarness h, SectionWorld w, User who) =>
+        await BarsAs(h, w.Owner).BarAsync(w.GymId, ReportTargetKind.Comment, await CommentOfAsync(h, who.Id));
+
+    private static async Task<Guid> CommentOfAsync(WallTestHarness h, Guid userId)
+    {
+        await using var db = h.CreateContext();
+        return await db.BoulderComments.IgnoreQueryFilters().Where(c => c.UserId == userId).Select(c => c.Id).FirstAsync();
+    }
+
+    // One thing of this kind, on a boulder of its own.
+    private static async Task<Guid> LeaveAsync(WallTestHarness h, Guid wallId, Guid userId, ReportTargetKind kind)
+    {
+        await using var db = h.CreateContext();
+        var boulder = new Boulder { WallId = wallId, Name = "Mine", CreatedByUserId = userId };
+        var comment = new BoulderComment { BoulderId = boulder.Id, UserId = userId, Text = "Nice" };
+        var clip = new BetaVideo { BoulderId = boulder.Id, UploadedByUserId = userId, ContentType = "video/mp4" };
+        db.Boulders.Add(boulder);
+        if (kind == ReportTargetKind.Comment)
+        {
+            db.BoulderComments.Add(comment);
+        }
+
+        if (kind == ReportTargetKind.BetaVideo)
+        {
+            db.BetaVideos.Add(clip);
+        }
+
+        await db.SaveChangesAsync();
+        return kind switch
+        {
+            ReportTargetKind.Comment => comment.Id,
+            ReportTargetKind.BetaVideo => clip.Id,
+            _ => boulder.Id,
+        };
     }
 
     private static async Task<User> ClimberWhoWroteAsync(WallTestHarness h, SectionWorld w)

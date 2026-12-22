@@ -15,15 +15,15 @@ namespace Blocwerk.Core.Gyms;
 /// <summary>Taking down what somebody barred left behind.</summary>
 public sealed partial class GymBarService
 {
-    /// <summary>The refusal while the person could still add more.</summary>
-    public const string BarFirstMessage = "Bar this person first.";
+    /// <summary>The refusal without a bar: the person could still add more.</summary>
+    public const string BarFirstMessage = "This bar is not there any more.";
 
     /// <inheritdoc />
-    public async Task<int> TakeDownAsync(Guid gymId, Guid userId, CancellationToken ct = default)
+    public async Task<int> TakeDownAsync(Guid gymId, Guid barId, CancellationToken ct = default)
     {
         var (db, admin) = await OpenAsync(gymId, ct);
         await using var held = db;
-        if (!await db.GymBars.IgnoreQueryFilters().AnyAsync(b => b.GymId == gymId && b.UserId == userId, ct))
+        if (await db.GymBars.IgnoreQueryFilters().Where(b => b.GymId == gymId && b.Id == barId).Select(b => (Guid?)b.UserId).FirstOrDefaultAsync(ct) is not { } userId)
         {
             throw new UserFacingException(BarFirstMessage);
         }

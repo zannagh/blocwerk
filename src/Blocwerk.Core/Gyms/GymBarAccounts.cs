@@ -38,7 +38,7 @@ internal static class GymBarAccounts
             db.GymBars.Remove(source);
             if (!bars.Exists(b => b.UserId == targetUserId && b.GymId == source.GymId))
             {
-                db.GymBars.Add(new GymBar { GymId = source.GymId, UserId = targetUserId, BarredById = source.BarredById, CreatedAt = source.CreatedAt });
+                db.GymBars.Add(new GymBar { GymId = source.GymId, UserId = targetUserId, BarredById = source.BarredById, FromKind = source.FromKind, CreatedAt = source.CreatedAt });
             }
         }
     }
