@@ -24,7 +24,7 @@ public sealed class GymWallNoticeTests
         using var w = await VisitorContentWorld.CreateAsync();
         var h = w.Harness;
         var (gymId, _) = await GymKit.GymAsync(h, "Blockhaus", (w.Hidden, GymRole.Admin));
-        await NoticeKit.ToldAsync(w, w.Hidden, DateTimeOffset.UtcNow.AddMinutes(-1));
+        await NoticeKit.ToldAsync(w, w.Hidden, DateTimeOffset.UtcNow);
         var service = NoticeKit.Service(w, w.Hidden);
         Assert.Null(await service.CurrentAsync());
 

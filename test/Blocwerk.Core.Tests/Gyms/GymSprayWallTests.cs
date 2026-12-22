@@ -167,6 +167,8 @@ public sealed partial class GymSprayWallTests
             "src/Blocwerk.Core/Access/PublicWalls.cs", // clears it: a wall taken out of its gym
             "src/Blocwerk.Core/Gyms/GymAccountChanges.cs", // log entries and maintainers
             "src/Blocwerk.Core/Gyms/GymAscentService.cs", // a climb logged by grade
+            "src/Blocwerk.Core/Gyms/GymRequestService.Admin.cs", // a maintainer and the request's gym
+            "src/Blocwerk.Core/Gyms/GymService.Invitations.cs", // an invitation and a maintainer
             "src/Blocwerk.Core/Gyms/GymService.Members.cs", // a maintainer and a log entry
             "src/Blocwerk.Core/Gyms/GymService.cs", // a new gym's first maintainer
             "src/Blocwerk.Core/Gyms/GymWallPlacement.cs", // the one place for a wall
