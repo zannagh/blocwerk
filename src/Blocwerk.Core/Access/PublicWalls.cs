@@ -115,7 +115,7 @@ public static class PublicWalls
         var left = await db.Walls.IgnoreQueryFilters()
             .Where(w => w.Id == wall.Id && w.GymId != null && w.GymId == wall.GymId
                 && (w.OwnerId == userId
-                    || db.GymMembers.IgnoreQueryFilters().Any(m => m.GymId == w.GymId && m.UserId == userId && m.Role == GymRole.Admin)))
+                    || db.GymMembers.Any(m => m.GymId == w.GymId && m.UserId == userId && m.Role == GymRole.Admin)))
             .ExecuteUpdateAsync(
                 s => s.SetProperty(w => w.GymId, (Guid?)null).SetProperty(w => w.IsPublic, false).SetProperty(w => w.JoinToken, joinToken), ct) > 0;
         if (left)
