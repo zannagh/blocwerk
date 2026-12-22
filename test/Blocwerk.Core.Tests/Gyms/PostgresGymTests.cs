@@ -46,6 +46,10 @@ public sealed class PostgresGymTests
     public async Task ASectionWithoutAGym_IsRefused() =>
         await GymSectionServiceTests.WithoutGymAsync(new WallTestHarness(PostgresTestDatabase.Create()));
 
+    [PostgresFact]
+    public async Task AnInvitation_AcceptedByTwoAtOnce_GivesOneRole() =>
+        await GymInvitationTests.OneOfTwoAcceptsAsync(new WallTestHarness(PostgresTestDatabase.Create()));
+
     [PostgresTheory]
     [InlineData(false)]
     [InlineData(true)]
