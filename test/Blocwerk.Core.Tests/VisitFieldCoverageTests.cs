@@ -82,6 +82,9 @@ public sealed class VisitFieldCoverageTests
             nameof(VisitorPerson), nameof(PublicSetterCredits), nameof(PublicWallChecklist), nameof(PublicWallState),
             nameof(PublicWallListItem), nameof(PublicWallListPage),
 
+            // The gym a public wall is in: id and name of a gym that is not hidden, for the link to its public page.
+            nameof(PublicWallGymView),
+
             // For the members of a public wall, in the app: names of their own walls.
             nameof(PublicWallNotice),
 

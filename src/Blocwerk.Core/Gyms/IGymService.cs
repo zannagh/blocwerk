@@ -63,6 +63,6 @@ public interface IGymService
     /// <summary>Hides the gym or shows it again, with an audit entry; app admins only.</summary>
     Task SetHiddenAsync(Guid gymId, bool hidden, CancellationToken ct = default);
 
-    /// <summary>Deletes the gym; app admins only. Its walls stay with their owners as home walls.</summary>
+    /// <summary>Deletes the gym; app admins only, and only without sections. Its walls stay with their owners as home walls.</summary>
     Task DeleteAsync(Guid gymId, CancellationToken ct = default);
 }

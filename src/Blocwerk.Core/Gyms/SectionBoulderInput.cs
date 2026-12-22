@@ -1,0 +1,12 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+namespace Blocwerk.Core.Gyms;
+
+/// <summary>What somebody enters about a boulder in a section.</summary>
+/// <param name="Grade">A whole grade of either scale. Null leaves the grade of a boulder that is changed, so a form sends one only when it was picked.</param>
+/// <param name="HoldColor">One of <see cref="SectionColors.Keys"/>.</param>
+/// <param name="Name">A name, or null: it is then called by its colour.</param>
+/// <param name="SetOn">The day it was set, if known.</param>
+/// <param name="Rule">A rule of its own ("no arete"), or null.</param>
+public sealed record SectionBoulderInput(string? Grade, string HoldColor, string? Name = null, DateOnly? SetOn = null, string? Rule = null);

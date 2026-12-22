@@ -67,8 +67,8 @@
 
             <div class="form-group">
                 <label>Proposed Grade</label>
-                <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" InBetween="_wall.AllowInBetweenGrades" />
-                <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" InBetween="_wall.AllowInBetweenGrades" />
+                <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" UseFontChanged="@(font => _gradeInFont = font)" InBetween="_wall.AllowInBetweenGrades" />
+                <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" UseFont="_gradeInFont" InBetween="_wall.AllowInBetweenGrades" />
             </div>
         </div>
 
@@ -83,7 +83,7 @@
                     AllHolds="_pickerHolds"
                     WallAngle="_wall.Angle"
                     HandsFollowFeet="_handsFollowFeet"
-                    FootColorOnly="_footColorOnly"
+                    FootColorOnly="@_footColorOnly"
                     HoldTwins="_holdTwins"
                     @bind-SelectedHolds="_selectedHolds" />
 
@@ -241,6 +241,9 @@
     // The current user's preferred grade scale, seeded into the GradePicker so a new boulder's grade
     // input opens on Fontainebleau or V-Scale to match their profile setting.
     private bool _preferFont = true;
+
+    // The scale the grade picker was switched to; null while it shows the grade in its own.
+    private bool? _gradeInFont;
 
     // Minted once, offline-safe. Both the online (CreateBoulderAsync) and the queued offline path
     // key on this id, so a create is an idempotent upsert no matter which path (or a replay) runs.

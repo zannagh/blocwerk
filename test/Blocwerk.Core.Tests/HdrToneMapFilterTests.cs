@@ -14,6 +14,7 @@ namespace Blocwerk.Core.Tests;
 /// pure filter choice per ffmpeg build, the filter-list parsing, the probe's colour tags, the ffmpeg
 /// arguments, and (where ffmpeg is installed) a real HLG-tagged clip.
 /// </summary>
+[Trait("Needs", "ffmpeg")]
 public class HdrToneMapFilterTests : IDisposable
 {
     private static readonly HashSet<string> Ubuntu = ["zscale", "tonemap", "libplacebo", "colorspace", "scale"];

@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -12,7 +13,8 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Services.Sessions;
 
 /// <summary>
-/// Starts a session with the first climb somebody logs on a (UTC) day, on that climb's wall, and again after one that day
+/// Starts a session with the first climb somebody logs on a (UTC) day, on that climb's wall (in the gym, for a climb in one
+/// of its sections, so climbing on in the next section belongs to the same session), and again after one that day
 /// was forgotten (closed as quiet): an evening visit after an unended morning one gets its own. Never after one ended on
 /// purpose that day, so that one stays ended (a session added afterwards was never live and holds nothing back); never
 /// for a climb logged afterwards, and never on a kiosk tablet. Quiet: the wall's members are only told about sessions
@@ -74,10 +76,12 @@ public sealed class SessionAutoStart(
         var start = !today.Any(s => !s.AutoClosed && !forgotten.Contains(s.Id));
         if (start)
         {
+            var gymId = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId && w.Kind == WallKind.Section).Select(w => w.GymId).FirstOrDefaultAsync();
             db.ClimbingSessions.Add(new ClimbingSession
             {
                 UserId = userId,
-                WallId = wallId,
+                WallId = gymId is null ? wallId : null,
+                GymId = gymId,
                 StartedAt = from < dayStart ? dayStart : from,
                 ClientRequestId = DayKey(userId, dayStart, today.Count),
             });

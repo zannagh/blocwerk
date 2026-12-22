@@ -42,6 +42,7 @@ public partial class WallService : IWallService
     private readonly IChangeJournal? _changeJournal;
     private readonly IHoldEnrichmentService? holdEnrichment;
     private readonly IHoldRefinementQueue? refinementQueue;
+    private readonly IBetaVideoStorage? clipStorage;
 
     /// <summary>Creates the service.</summary>
     /// <remarks>
@@ -63,8 +64,10 @@ public partial class WallService : IWallService
         IHoldRefinementQueue? refinementQueue = null,
         WallCreationOptions? creationOptions = null, HoldSearchJobs? searchJobs = null,
         Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopeFactory = null,
-        Access.PublicWallsSwitch? publicWalls = null)
+        Access.PublicWallsSwitch? publicWalls = null,
+        IBetaVideoStorage? clipStorage = null)
     {
+        this.clipStorage = clipStorage;
         this.publicWalls = publicWalls ?? Access.PublicWallsSwitch.Off;
         jobs = searchJobs;
         scopes = scopeFactory;
@@ -101,7 +104,7 @@ public partial class WallService : IWallService
             KioskGuard.EnsureNotKiosk(_kioskContext, db, "Creating a wall");
 
             var cap = creationOptions.MaxOwnedPerUser;
-            if (cap > 0 && await db.Walls.IgnoreQueryFilters().CountAsync(w => w.OwnerId == user.Id, ct) >= cap)
+            if (cap > 0 && await db.Walls.IgnoreQueryFilters().OnlyBoards().CountAsync(w => w.OwnerId == user.Id, ct) >= cap)
             {
                 throw new UserFacingException(WallLimitMessage);
             }
@@ -435,7 +438,7 @@ public partial class WallService : IWallService
             }
 
             db.Walls.Remove(wall);
-            await db.SaveChangesAsync();
+            await ClipsOfDeletedBoulders.SaveAsync(db, clipStorage, _logger);
             _logger.LogInformation("Wall {WallId} deleted by {UserId}", wallId, user.Id);
         }
         catch (Exception ex)
@@ -1054,6 +1057,8 @@ public partial class WallService : IWallService
                 _logger.LogWarning("Wall {WallId} not found for share token lookup by {UserId}", wallId, user.Id);
                 throw new InvalidOperationException("Wall not found");
             }
+
+            SectionGuard.EnsureNotSection(wall);
 
             // Member gate with an owner fallback: any WallMember may share the link, but so may the
             // wall owner even on a legacy wall where they have no explicit member row (mirrors the

@@ -15,6 +15,7 @@ namespace Blocwerk.Core.Tests;
 /// the smallest rung comes out as one valid variant at its own displayed size — never upscaled to 360p —
 /// and ffprobe reads the segment back with those dimensions.
 /// </summary>
+[Trait("Needs", "ffmpeg")]
 public sealed class HlsLadderFfmpegTests : IDisposable
 {
     private readonly string dir = Directory.CreateTempSubdirectory("blocwerk-hls-test-").FullName;

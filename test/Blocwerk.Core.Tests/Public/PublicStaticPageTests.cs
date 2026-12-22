@@ -35,6 +35,29 @@ public sealed class PublicStaticPageTests
     }
 
     [Fact]
+    public async Task AGymsWall_LeadsBackToItsGym_AHomeWallToAllWalls_AndAHiddenGymIsNotNamed()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        Assert.Contains("href=\"/public/walls\"", await RenderWallAsync(w, w.Harness.WallId, PublicWallsSwitch.On), StringComparison.Ordinal);
+        var (gymId, _) = await Gyms.GymKit.GymAsync(w.Harness, "Blockhaus");
+        await Gyms.GymKit.PutWallIntoAsync(w.Harness, gymId);
+
+        var inGym = await RenderWallAsync(w, w.Harness.WallId, PublicWallsSwitch.On);
+        var off = await RenderWallAsync(w, w.Harness.WallId, PublicWallsSwitch.Off);
+        await Gyms.GymKit.HideAsync(w.Harness, gymId);
+        var hidden = await RenderWallAsync(w, w.Harness.WallId, PublicWallsSwitch.On);
+
+        Assert.Contains($"href=\"/public/gyms/{gymId}\"", inGym, StringComparison.Ordinal);
+        Assert.Contains("Blockhaus", inGym, StringComparison.Ordinal);
+        Assert.Contains("Test Wall", hidden, StringComparison.Ordinal);
+        foreach (var html in new[] { off, hidden })
+        {
+            Assert.DoesNotContain("Blockhaus", html, StringComparison.Ordinal);
+            Assert.Contains("href=\"/public/walls\"", html, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public async Task APrivateWall_AndAnyWallWithTheSwitchOff_ShowNothing()
     {
         using var w = await VisitorContentWorld.CreateAsync();

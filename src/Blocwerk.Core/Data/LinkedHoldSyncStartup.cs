@@ -2,6 +2,7 @@
 // Copyright (c) Blocwerk. All rights reserved.
 // </copyright>
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
@@ -49,7 +50,7 @@ public static class LinkedHoldSyncStartup
     public static async Task RunIfNeededAsync(IDbContextFactory<BlocwerkDbContext> factory, IChangeJournal journal, ILogger logger)
     {
         await using var list = await factory.CreateDbContextAsync();
-        var wallIds = await list.Walls.IgnoreQueryFilters().AsNoTracking()
+        var wallIds = await list.Walls.IgnoreQueryFilters().AsNoTracking().OnlyBoards()
             .Where(w => w.LinkedHoldSyncVersion == null || w.LinkedHoldSyncVersion < LinkedHoldSync.Version)
             .Select(w => w.Id)
             .ToListAsync();

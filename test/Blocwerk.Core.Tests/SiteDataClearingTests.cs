@@ -5,6 +5,7 @@ using System.Security.Claims;
 using Blocwerk.Authentication.Controllers;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
@@ -151,7 +152,8 @@ public class SiteDataClearingTests
         var authentication = Substitute.For<IAuthenticationService>();
         var http = new DefaultHttpContext
         {
-            RequestServices = new ServiceCollection().AddSingleton(authentication).BuildServiceProvider(),
+            RequestServices = new ServiceCollection().AddSingleton(authentication)
+                .AddSingleton(new SessionRenewal(Substitute.For<IAccountSessionStates>(), TimeProvider.System)).BuildServiceProvider(),
         };
         var kiosk = Substitute.For<IKioskContext>();
         kiosk.IsKiosk.Returns(isKiosk);
