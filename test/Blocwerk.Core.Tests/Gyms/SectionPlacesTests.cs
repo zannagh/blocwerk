@@ -32,6 +32,32 @@ public class SectionPlacesTests
     }
 
     [Fact]
+    public async Task SeveralSections_NameTheGym_AndAWallClimbedTheSameDay_NamesTheWall()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var w = await SectionKit.WorldAsync(h);
+        var slab = await SectionKit.SectionsAs(h, w.Moderator).AddAsync(w.GymId, "Slab");
+        var (second, onWall) = (Guid.NewGuid(), Guid.NewGuid());
+        await using (var db = h.CreateContext())
+        {
+            db.Boulders.Add(new Boulder { Id = second, WallId = slab.Id, Name = "Red", CreatedByUserId = w.Moderator.Id });
+            db.Boulders.Add(new Boulder { Id = onWall, WallId = h.WallId, Name = "Home", CreatedByUserId = h.Owner.Id });
+            await db.SaveChangesAsync();
+        }
+
+        var attempts = new ClimberKit(h, h.Owner).Attempts;
+        await attempts.LogAttemptAsync(w.BoulderId, AttemptType.Send);
+        await attempts.LogAttemptAsync(second, AttemptType.Send);
+        Assert.Equal(("Blockhaus", "Blockhaus"), await PlacesAsync(h.DbContextFactory, h, h.Owner));
+
+        await attempts.LogAttemptAsync(onWall, AttemptType.Send);
+        await using var after = h.CreateContext();
+        var wall = await after.Walls.IgnoreQueryFilters().Where(x => x.Id == h.WallId).Select(x => x.Name).SingleAsync();
+        Assert.Equal((wall, wall), await PlacesAsync(h.DbContextFactory, h, h.Owner));
+    }
+
+    [Fact]
     public async Task AHiddenGym_IsNamedToItsTeamOnly()
     {
         using var h = new WallTestHarness();

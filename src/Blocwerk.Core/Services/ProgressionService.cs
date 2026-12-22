@@ -897,17 +897,18 @@ public partial class ProgressionService : IProgressionService
     /// yields null while <see cref="Activity.WallId"/> is still set. Rendering that as nothing made
     /// the row read as a training-only activity, which it is not. Naming the wall is not an option
     /// (the whole point of the filter is that this context may not see it), so it is named as what it
-    /// is: some other wall. An activity with no wall at all still gets null, unchanged. A gym's section is
-    /// never visible here without being opened; <see cref="SectionPlaces"/> names those the reader may read.
+    /// is: some other wall. An activity with no wall at all still gets null, unless it has climbs
+    /// in a gym's section: <see cref="SectionPlaces"/> names those the reader may read, the others are some other wall too.
     /// </remarks>
-    private static string? WallLabel(Activity a, IReadOnlyDictionary<Guid, string> sections)
+    private static string? WallLabel(Activity a, IReadOnlyDictionary<Guid, string?> sections)
     {
         if (a.Wall?.Name is { } name)
         {
             return name;
         }
 
-        return a.WallId is { } wallId ? sections.GetValueOrDefault(wallId, OtherWallLabel) : null;
+        var inSections = sections.TryGetValue(a.Id, out var section);
+        return section ?? (inSections || a.WallId is not null ? OtherWallLabel : null);
     }
 
     /// <summary>Stands in for a wall this session may not see. Deliberately names no wall.</summary>
