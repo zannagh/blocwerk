@@ -3589,6 +3589,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("DemoSourceWallId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("DeploymentRunnerNoticeAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("DeploymentRunnerOptOut")
                         .HasColumnType("boolean");
 
