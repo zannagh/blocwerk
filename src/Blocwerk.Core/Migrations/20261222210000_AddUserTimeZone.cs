@@ -9,7 +9,7 @@ namespace Blocwerk.Core.Migrations;
 
 /// <summary>The time zone a person's device reports. Null, as for everybody at first, keeps their days in UTC.</summary>
 [DbContext(typeof(BlocwerkDbContext))]
-[Migration("20261222150000_AddUserTimeZone")]
+[Migration("20261222210000_AddUserTimeZone")]
 public sealed class AddUserTimeZone : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder) =>
