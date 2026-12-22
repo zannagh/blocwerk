@@ -7,6 +7,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.Public;
@@ -56,6 +57,9 @@ internal sealed class GymPageKit : IComponentActivator
             .AddSingleton<IGymHandOverService>(_ => GymKit.HandOversAs(h, who!))
             .AddSingleton(ascents ?? new GymAscentService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GymAscentService>.Instance))
             .AddSingleton<ISectionBoulderService>(new SectionBoulderService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<SectionBoulderService>.Instance))
+            .AddSingleton<IAttemptService>(new AttemptService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<AttemptService>.Instance))
+            .AddSingleton<IBoulderFeedbackService>(new BoulderFeedbackService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<BoulderFeedbackService>.Instance))
+            .AddSingleton<IGradeVoteService>(new GradeVoteService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GradeVoteService>.Instance))
             .AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory).AddSingleton(walls ?? Substitute.For<IWallService>())
             .AddSingleton(kit.Navigation).AddSupplyValueFromQueryProvider()
             .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())

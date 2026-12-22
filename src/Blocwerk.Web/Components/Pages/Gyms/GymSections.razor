@@ -11,6 +11,10 @@
                 @if (section.LastSet is { } day)
                 {
                     <span class="gym-section-meta">Last set @SectionPage.Day(day)</span>
+                }
+                @if (section.Colors.Count > 0)
+                {
+                    <span class="visually-hidden">@string.Join(", ", section.Colors.Select(SectionColors.Name))</span>
                     <span class="gym-section-colors">
                         @foreach (var color in section.Colors)
                         {

@@ -73,6 +73,7 @@ window.bwClientStore = (function (win) {
         const env = envOf(ledger);
         if (!ledger.degraded) {
             await leftovers(env, ledger);
+            await Session().checkOwner(win, env);
         }
         const plan = Lock().plan(await activeOf(ledger), await Lock().current(), { label: 'offline', reason: null, userChanged: false }, Date.now());
         if (plan.drop) {
@@ -105,6 +106,7 @@ window.bwClientStore = (function (win) {
             }
             await start();
             const ledger = await Ledger().open();
+            await Session().checkOwner(win, envOf(ledger));
             if (await Lock().current()) {
                 return nothing('locked');
             }
@@ -200,23 +202,25 @@ window.bwClientStore = (function (win) {
             const active = await activeOf(ledger);
             const real = REAL_LABEL.test(String(active));
             const lock = await Lock().current();
-            owed = [...new Set([...owed, ...(real ? [active] : []), ...(lock ? [lock.label] : [])])];
+            // This clear's own list: another one running beside it may end first and change `owed`.
+            const labels = [...new Set([...owed, ...(real ? [active] : []), ...(lock ? [lock.label] : [])])];
+            owed = labels;
             if (real) {
                 Clear().announce({ type: 'clearing', partition: active });
             }
             try {
-                for (const label of owed) {
+                for (const label of labels) {
                     await Wipe().dropPartition(env, label);
                 }
                 if (real && ledger.degraded) {
                     Session().mirror(win, { cleared: active });
                 }
                 await Lock().clear();
-                const left = await remains(env, ledger, owed);
+                const left = await remains(env, ledger, labels);
                 if (ledger.degraded) {
                     return 'reopen';
                 }
-                owed = left ? owed : [];
+                owed = left ? [...new Set([...owed, ...labels])] : owed.filter(label => !labels.includes(label));
                 return left ? 'failed' : 'cleared';
             } finally {
                 if (real) {
