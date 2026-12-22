@@ -1,0 +1,74 @@
+@using Blocwerk.Core.Public
+@inject IPublicWallNoticeService Notices
+@inject ILogger<PublicWallNoticeCard> Logger
+@* Tells the members of a public wall once that visitors can read what they write from now on; again when another wall of
+   theirs is made public (IPublicWallNoticeService). Above the page and not over it: nothing has to be decided. Loaded
+   after the first interactive render only, so the prerendered page does not flash a card that was closed before. *@
+
+@if (notice is not null)
+{
+    <aside class="public-wall-notice" aria-labelledby="public-wall-notice-title">
+        <h2 id="public-wall-notice-title">@Title(notice)</h2>
+        <p>
+            They can read the comments you write from now on, under @(notice.Shares ? "your name, because you share your info" : "a made-up name").
+            <a href="/profile?tab=account#public-sharing-section">See what visitors see of you</a>
+        </p>
+        <button type="button" class="btn btn-secondary" @onclick="CloseAsync" disabled="@busy">Got it</button>
+        @if (failed)
+        {
+            <p class="error-msg" role="alert">That didn't work. Please try again.</p>
+        }
+    </aside>
+}
+
+@code {
+    private PublicWallNotice? notice;
+    private bool busy;
+    private bool failed;
+
+    internal static string Title(PublicWallNotice notice) =>
+        notice.Walls.Count == 1 ? $"{notice.Walls[0]} is open to visitors" : $"{notice.Walls.Count} of your walls are open to visitors";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            notice = await Notices.CurrentAsync();
+        }
+        catch (Exception ex)
+        {
+            // It comes again on the next page; the page itself must not suffer.
+            Logger.LogWarning(ex, "Reading the public wall notice failed");
+        }
+
+        if (notice is not null)
+        {
+            StateHasChanged();
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        busy = true;
+        failed = false;
+        try
+        {
+            await Notices.CloseAsync(notice!);
+            notice = null;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Closing the public wall notice failed");
+            failed = true;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
