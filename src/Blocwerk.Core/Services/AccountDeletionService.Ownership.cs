@@ -1,6 +1,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Services;
 
@@ -80,6 +81,7 @@ public partial class AccountDeletionService
         BlocwerkDbContext db,
         Guid userId,
         IReadOnlyList<AccountDeletionWallTransfer> transfers,
+        ILogger logger,
         CancellationToken ct)
     {
         foreach (var transfer in transfers)
@@ -90,7 +92,7 @@ public partial class AccountDeletionService
                 .ExecuteUpdateAsync(s => s.SetProperty(w => w.OwnerId, transfer.NewOwnerId), ct);
 
             // The successor confirmed nothing about showing the wall to everyone: it is theirs to make public again.
-            await Access.PublicWalls.ClearOnHandoverAsync(db, transfer.WallId, ct);
+            await Access.PublicWalls.ClearOnHandoverAsync(db, transfer.WallId, logger, ct);
         }
 
         // A maintenance lock held by somebody who is leaving would hide the wall from every remaining

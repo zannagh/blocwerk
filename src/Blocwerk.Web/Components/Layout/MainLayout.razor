@@ -121,31 +121,25 @@
         }
         else
         {
-        @* Five items at most: Walls (Session while one is live), Home (when a home wall is set), Activity, Tools, Profile.
-           Admin lives on the Profile page. *@
+        @* Browse, Activity, Home (Session while one is live), Tools, Profile. Admin lives on the Profile page. *@
         <AuthorizeView>
             <Authorized>
-                <SessionTab @rendermode="InteractiveServer" />
-                @if (_homeWallId is not null)
-                {
-                    @* Static layout, so the same-URL case is handled in JS (bwNav) rather than
-                       with a Blazor @onclick, which would never fire here. The href stays intact so
-                       middle-click, open-in-new-tab, and a no-JS load all still navigate. *@
-                    <a href="@HomeWallHref" class="nav-item"
-                       onclick="return bwNav.goHomeWall(event, this.href)">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
-                            <path d="M3 10 12 3l9 7" />
-                            <path d="M5 9v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" />
-                        </svg>
-                        <span>Home</span>
-                    </a>
-                }
+                <a href="/walls" class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                        <rect x="3" y="3" width="7" height="7" />
+                        <rect x="14" y="3" width="7" height="7" />
+                        <rect x="3" y="14" width="7" height="7" />
+                        <rect x="14" y="14" width="7" height="7" />
+                    </svg>
+                    <span>Browse</span>
+                </a>
                 <a href="/activity" class="nav-item">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
                         <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
                     </svg>
                     <span>Activity</span>
                 </a>
+                <HomeTab Href="@HomeWallHref" @rendermode="InteractiveServer" />
             </Authorized>
         </AuthorizeView>
         <AuthorizeView>
@@ -327,9 +321,9 @@
         await RefreshHomeWallAsync();
     }
 
-    // Load the current user so the Home tab can appear when a home wall is set.
+    // Load the current user so the Home tab knows their home wall.
     // GetCurrentUserAsync throws for anonymous/unauthenticated callers — swallow that so the layout
-    // never crashes; the tab simply stays hidden.
+    // never crashes; the bar simply stays hidden.
     private async Task RefreshHomeWallAsync()
     {
         try
@@ -353,14 +347,14 @@
         }
     }
 
-    // The Home tab is a fixed destination: the home wall's overview. It links straight at the wall
-    // instead of at /home so there is no cookie resume and no server round-trip deciding where "home"
-    // is. The link alone only covers taps that actually change the URL — from a boulder, another
-    // wall, or a "?view=" variant; when the user is already on this exact URL and has swiped to
-    // another carousel page there is nothing to navigate to, and bwNav.goHomeWall moves the carousel
-    // instead.
+    // The Home tab is a fixed destination: the home wall's overview, or the page to choose one. It links
+    // straight at the wall instead of at /home so there is no cookie resume and no server round-trip
+    // deciding where "home" is. The link alone only covers taps that actually change the URL — from a
+    // boulder, another wall, or a "?view=" variant; when the user is already on this exact URL and has
+    // swiped to another carousel page there is nothing to navigate to, and bwNav.goHomeWall moves the
+    // carousel instead.
     private string HomeWallHref =>
-        _homeWallId is { } homeWallId ? $"/walls/{homeWallId}" : "/walls";
+        _homeWallId is { } homeWallId ? $"/walls/{homeWallId}" : "/home/choose";
 
     private bool ShowGuestBar =>
         GuestTabBar.ShownInMainLayout(_signedIn, KioskContext, Guests.Available, new Uri(Navigation.Uri).AbsolutePath);

@@ -1,0 +1,82 @@
+@using Blocwerk.Core.Public
+@inject IWallService WallService
+@inject PublicWallList PublicWalls
+
+@* The walls somebody can pick one of: where a session takes place (the walls they are on), or which wall is home (public
+   walls too). *@
+@if (mine is null)
+{
+    <p class="loading">Loading walls…</p>
+}
+else
+{
+    @if (mine.Count == 0)
+    {
+        @Empty
+    }
+    else
+    {
+        <div class="wall-pick-list">
+            @foreach (var wall in mine)
+            {
+                <button type="button" class="wall-pick-item" @onclick="() => OnPick.InvokeAsync(wall.Id)">@wall.Name</button>
+            }
+        </div>
+    }
+    @if (others.Count > 0)
+    {
+        <h2 class="wall-pick-title">Public walls</h2>
+        <div class="wall-pick-list">
+            @foreach (var wall in others)
+            {
+                <button type="button" class="wall-pick-item" @onclick="() => OnPick.InvokeAsync(wall.Id)">@wall.Name</button>
+            }
+        </div>
+        @if (nextPage is not null)
+        {
+            <button type="button" class="btn-link" @onclick="LoadPublicAsync">More public walls</button>
+        }
+    }
+}
+
+@code {
+    private IReadOnlyList<Wall>? mine;
+    private HashSet<Guid> myIds = [];
+    private readonly List<PublicWallListItem> others = [];
+    private int? nextPage = 0;
+
+    /// <summary>The id of the wall that was picked.</summary>
+    [Parameter, EditorRequired] public EventCallback<Guid> OnPick { get; set; }
+
+    /// <summary>Whether public walls the person is not on are offered as well.</summary>
+    [Parameter] public bool IncludePublic { get; set; }
+
+    /// <summary>What somebody sees who is on no wall.</summary>
+    [Parameter] public RenderFragment? Empty { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var walls = await WallService.GetMyWallsAsync();
+        myIds = [.. walls.Select(w => w.Id)];
+        if (IncludePublic)
+        {
+            await LoadPublicAsync();
+        }
+
+        mine = walls;
+    }
+
+    private async Task LoadPublicAsync()
+    {
+        // Taken before the read, so a double tap does not add a page twice.
+        if (nextPage is not { } wanted)
+        {
+            return;
+        }
+
+        nextPage = null;
+        var page = await PublicWalls.PageAsync(wanted, PublicWallList.MaxPageSize);
+        others.AddRange(page.Walls.Where(w => !myIds.Contains(w.Id)));
+        nextPage = page.NextPage;
+    }
+}
