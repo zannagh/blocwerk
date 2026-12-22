@@ -21,4 +21,5 @@ internal sealed record PublicBoulderRow(
     string? CustomRule,
     BoulderStyle Styles,
     Guid? ParentBoulderId,
-    BoulderHoldType HoldTypes);
+    BoulderHoldType HoldTypes,
+    List<string>? LapGrades);
