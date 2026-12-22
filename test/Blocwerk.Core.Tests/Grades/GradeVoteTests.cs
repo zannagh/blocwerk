@@ -124,8 +124,8 @@ public sealed class GradeVoteTests
         await h.BoulderService.ReviseBoulderAsync(s.BoulderId, null, lapGrades: ["6A+"]);
         await h.BoulderService.ReviseBoulderAsync(s.BoulderId, null, lapGrades: ["6B", "6C"]);
 
-        bool[] disputed = [.. (await s.As(climber).GetAsync(s.BoulderId)).Select(b => b.Disputed)];
-        Assert.Equal([true, false, false], disputed);
+        var disputed = (await s.As(climber).GetAsync(s.BoulderId)).Where(b => b.Disputed).Select(b => b.Lap);
+        Assert.Equal(1, Assert.Single(disputed));
     }
 
     [Fact]

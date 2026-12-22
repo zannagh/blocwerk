@@ -66,6 +66,6 @@ internal sealed record GradeVoteScenario(WallTestHarness Harness, Guid BoulderId
         Harness.ActingUser = Harness.Owner;
         var progression = new ProgressionService(Harness.DbContextFactory, Harness.CurrentUser, Harness.WallService, NullLogger<ProgressionService>.Instance);
         var entry = (await progression.GetWallLeaderboardAsync(Harness.WallId)).Single(e => e.UserId == user.Id);
-        return (entry.Score, entry.HardestGrade);
+        return (entry.Score, entry.HardestSendGrade);
     }
 }
