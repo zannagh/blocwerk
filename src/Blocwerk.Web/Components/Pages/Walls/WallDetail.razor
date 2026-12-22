@@ -40,7 +40,19 @@
 
 @if (_wall == null)
 {
-    <p class="loading">Loading...</p>
+    if (_unavailable)
+    {
+        @* No longer public, deleted, or being updated while the visitor is not on it. *@
+        <div class="wall-unavailable" role="status">
+            <p>This wall isn't available.</p>
+            <a href="/walls" class="btn-secondary">Your walls</a>
+            @if (!KioskContext.IsKiosk) { <a href="/home/choose" class="btn-secondary">Choose your home wall</a> }
+        </div>
+    }
+    else
+    {
+        <p class="loading">Loading...</p>
+    }
 }
 else if (WallUpdateModeNotice.HidesFrom(_wall, _currentUserId))
 {
@@ -1473,6 +1485,9 @@ else
         _ => src,
     };
 
+    // The load is over and this person can't read the wall.
+    private bool _unavailable;
+
     protected override async Task OnInitializedAsync()
     {
         await DecideGuestAsync(WallId, ShareToken);
@@ -1510,6 +1525,7 @@ else
         // The search is a lookup on the wall it was typed on: whatever this wall's filters turn out to be, it starts
         // without one.
         _wall = null;
+        _unavailable = false;
         _jobsOpen = false;
         _show3D = false;
         CloseSearch();
@@ -1833,6 +1849,7 @@ else
             && _wall != null
             && await BoulderService.CanCreateAnonymouslyAsync(WallId);
 
+        _unavailable = _wall == null;
         if (_wall == null)
         {
             await LoadOpenUpdateAsync();
