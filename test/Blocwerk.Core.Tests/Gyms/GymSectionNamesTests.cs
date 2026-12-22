@@ -154,6 +154,7 @@ public sealed class GymSectionNamesTests
             "src/Blocwerk.Core/Services/BetaVideoService.cs", // SectionNames
             "src/Blocwerk.Core/Services/BoulderService.Proposals.cs", // the reader's own vote and a grade
             "src/Blocwerk.Core/Services/CommentService.cs", // SectionNames
+            "src/Blocwerk.Core/Services/ContentReportTargets.Sections.cs", // for the app admins' queue; the gym's gets no names
         ];
         var root = FeedBulkSiteScanner.RepoRoot();
 

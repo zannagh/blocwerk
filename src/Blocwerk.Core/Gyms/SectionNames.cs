@@ -6,6 +6,7 @@ using System.Linq.Expressions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Public;
 
 namespace Blocwerk.Core.Gyms;
@@ -45,6 +46,16 @@ public sealed class SectionNames
     /// <returns>The condition, for the list and for playing alike.</returns>
     public static Expression<Func<BetaVideo, bool>> WatchedBy(Guid readerId) =>
         v => v.UploadedByUserId == readerId || v.EncodingStatus == BetaVideoEncodingStatus.Ready;
+
+    /// <summary>Whether the reader is shown the comments this person wrote in a section.</summary>
+    /// <param name="db">The caller's context.</param>
+    /// <param name="authorId">Who wrote them.</param>
+    /// <param name="readerId">The reader.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The same answer as <see cref="SectionCast.Authors"/> gives for everybody.</returns>
+    public static async Task<bool> ShowsCommentsOfAsync(BlocwerkDbContext db, Guid authorId, Guid readerId, CancellationToken ct = default) =>
+        authorId == readerId || GhostUser.Is(authorId)
+        || await GuestPeopleQueries.LoadOneAsync(db, authorId, readerId, ct) is { Showing: not GuestShowing.LeftOut };
 
     /// <summary>Whether the reader is shown the clips this person uploaded in a section.</summary>
     /// <param name="db">The caller's context.</param>

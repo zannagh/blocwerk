@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
 
@@ -13,10 +14,11 @@ public sealed partial class PushNotificationService
         {
             // Names nothing that was reported and nobody: the queue shows that to whoever may see it.
             var wallName = await WallNameAsync(db, wallId);
+            var gymId = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId && w.Kind == WallKind.Section).Select(w => w.GymId).FirstOrDefaultAsync();
             var body = $"Something on {wallName} was reported. Please have a look.";
             await SendToUsersAsync(
                 wallAdminIds,
-                new PushPayload(Title: "New report", Body: body, Url: $"/walls/{wallId}/reports", Tag: $"report-{wallId}"),
+                new PushPayload(Title: "New report", Body: body, Url: gymId is { } gym ? $"/gyms/{gym}" : $"/walls/{wallId}/reports", Tag: $"report-{wallId}"),
                 NotificationType.ContentReported);
             await SendToUsersAsync(
                 appAdminIds,

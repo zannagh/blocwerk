@@ -68,11 +68,24 @@ public sealed partial class ContentReportService
 
         var report = await Visible(db, wallId, user.Id).FirstOrDefaultAsync(r => r.Id == reportId, ct)
                      ?? throw new InvalidOperationException(ReportNotFoundMessage);
-        var closing = new List<ContentReport> { report };
         if (outcome == ReportStatus.Removed)
         {
             await RemoveContentAsync(report, user.Id, ct);
             await DeclineReportedRequestAsync(db, report, user.Id, ct);
+        }
+
+        var closed = await CloseAsync(db, report, outcome, user.Id, ct);
+        logger.LogInformation("Report {ReportId} {Outcome} by {UserId} ({Count} closed)", report.Id, outcome, user.Id, closed);
+        return (await ViewsAsync(db, [report], withReporter: wallId is null, ct))[0];
+    }
+
+    /// <summary>Closes the report, and with it every other open one on something that was removed.</summary>
+    /// <returns>How many were closed.</returns>
+    internal static async Task<int> CloseAsync(BlocwerkDbContext db, ContentReport report, ReportStatus outcome, Guid adminId, CancellationToken ct)
+    {
+        var closing = new List<ContentReport> { report };
+        if (outcome == ReportStatus.Removed)
+        {
             closing.AddRange(await db.ContentReports
                 .Where(r => r.Id != report.Id && r.TargetKind == report.TargetKind && r.TargetId == report.TargetId && r.Status == ReportStatus.Open)
                 .ToListAsync(ct));
@@ -82,13 +95,12 @@ public sealed partial class ContentReportService
         foreach (var row in closing)
         {
             row.Status = outcome;
-            row.HandledById = user.Id;
+            row.HandledById = adminId;
             row.HandledAt = now;
         }
 
         await db.SaveChangesAsync(ct);
-        logger.LogInformation("Report {ReportId} {Outcome} by {UserId} ({Count} closed)", report.Id, outcome, user.Id, closing.Count);
-        return (await ViewsAsync(db, [report], withReporter: wallId is null, ct))[0];
+        return closing.Count;
     }
 
     // "Remove" on a reported request to join a wall declines it (it stays a decline: the requester reads "not accepted").

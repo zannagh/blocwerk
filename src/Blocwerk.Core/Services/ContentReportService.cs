@@ -47,6 +47,7 @@ public sealed partial class ContentReportService(
         db.CurrentUserId = user.Id;
 
         var target = await ContentReportTargets.FindAsync(db, request, ct)
+                     ?? await ContentReportTargets.FindInSectionAsync(db, request, ct)
                      ?? throw new InvalidOperationException("Content not found");
         if (target.UserId == user.Id)
         {
@@ -58,7 +59,12 @@ public sealed partial class ContentReportService(
             return existing;
         }
 
-        var wallAdmins = target.WallId is { } wallId ? await PushNotificationService.WallAdminIdsAsync(db, wallId) : [];
+        var wallAdmins = target switch
+        {
+            { WallId: { } section, InSection: true } => await SectionStaffIdsAsync(db, section, ct),
+            { WallId: { } wall } => await PushNotificationService.WallAdminIdsAsync(db, wall),
+            _ => [],
+        };
         var report = new ContentReport
         {
             ReporterId = user.Id,
@@ -87,6 +93,13 @@ public sealed partial class ContentReportService(
         db.Users.IgnoreQueryFilters()
             .Where(u => u.Role == IdentityRole.Admin && u.DeletedAt == null && u.SuspendedAt == null)
             .Select(u => u.Id)
+            .ToListAsync(ct);
+
+    // The gym's admins and moderators, who can both take content down there.
+    private static Task<List<Guid>> SectionStaffIdsAsync(BlocwerkDbContext db, Guid sectionId, CancellationToken ct) =>
+        db.GymMembers.IgnoreQueryFilters()
+            .Where(m => db.Walls.Any(w => w.Id == sectionId && w.GymId == m.GymId) && m.User.DeletedAt == null && m.User.SuspendedAt == null)
+            .Select(m => m.UserId)
             .ToListAsync(ct);
 
     /// <summary>The reporter's open report on the same thing, or null; throws past the daily limit.</summary>

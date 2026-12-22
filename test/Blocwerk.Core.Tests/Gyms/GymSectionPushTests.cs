@@ -66,6 +66,18 @@ public sealed class GymSectionPushTests
         Assert.Contains("Someone voted", Assert.Single(await PushedAsync(h, w, clara)), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task AReportFromASection_LeadsToTheGym_NotToAWallThatIsNone()
+    {
+        using var h = new WallTestHarness();
+        var (w, _) = await WorldAsync(h, shares: false);
+
+        var sent = Assert.Single(await SentAsync(h, push => push.NotifyContentReportedAsync(w.SectionId, [w.Owner.Id], [])));
+
+        Assert.Contains($"/gyms/{w.GymId}", sent, StringComparison.Ordinal);
+        Assert.DoesNotContain("/walls/", sent, StringComparison.Ordinal);
+    }
+
     // The gym's owner added the boulder and set it, and has a browser that takes pushes.
     private static async Task<(SectionWorld World, User Clara)> WorldAsync(WallTestHarness h, bool shares)
     {
@@ -80,16 +92,21 @@ public sealed class GymSectionPushTests
     }
 
     // A comment, a clip and a vote by the person.
-    private static async Task<List<string>> PushedAsync(WallTestHarness h, SectionWorld w, User who)
+    private static Task<List<string>> PushedAsync(WallTestHarness h, SectionWorld w, User who) => SentAsync(h, async push =>
+    {
+        await push.NotifyCommentAsync(w.BoulderId, who.Id);
+        await push.NotifyBetaAsync(w.BoulderId, who.Id);
+        await push.NotifyBetaAsync(w.BoulderId, who.Id, converted: true);
+        await push.NotifyGradeProposalAsync(w.BoulderId, who.Id, "6B");
+    });
+
+    private static async Task<List<string>> SentAsync(WallTestHarness h, Func<PushNotificationService, Task> notify)
     {
         var queue = new PushSendQueue();
         var vapid = new VapidOptions { Subject = "mailto:a@b.c", PublicKey = "pub", PrivateKey = "priv" };
         var push = new PushNotificationService(
             h.RootContextFactory, queue, vapid, new ApnsSendQueue(), new ApnsOptions(), NullLogger<PushNotificationService>.Instance);
-        await push.NotifyCommentAsync(w.BoulderId, who.Id);
-        await push.NotifyBetaAsync(w.BoulderId, who.Id);
-        await push.NotifyBetaAsync(w.BoulderId, who.Id, converted: true);
-        await push.NotifyGradeProposalAsync(w.BoulderId, who.Id, "6B");
+        await notify(push);
 
         var sent = new List<string>();
         using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
