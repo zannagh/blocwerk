@@ -33,7 +33,7 @@ public static class WallTrainingEndpoints
             .RequireAuthorization(BlocwerkPolicies.AppAdmin)
             .DenyApiKeyPrincipals();
 
-        // The training download: approved versions as bundles, COCO and YOLO. Signed-in administrators only.
+        // The training download: approved versions as bundles, COCO, YOLO and Label Studio tasks. Signed-in administrators only.
         app.MapGet("/api/wall-training/admin/export", WallTrainingExportEndpoint.DownloadAsync)
             .RequireAuthorization(BlocwerkPolicies.AppAdmin)
             .DenyApiKeyPrincipals();

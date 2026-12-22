@@ -2,13 +2,14 @@
 // See License in the project root for license information.
 
 using System.Text.Json;
+using Blocwerk.Core.WallTraining;
 using Blocwerk.Core.WallTraining.Bundles;
 using Blocwerk.Core.WallTraining.Export;
 using SkiaSharp;
 
 namespace Blocwerk.Core.Tests.WallTraining;
 
-/// <summary>What COCO and YOLO get from a small hand-made bundle on a 100 x 50 photo.</summary>
+/// <summary>What COCO, YOLO and Label Studio get from a small hand-made bundle on a 100 x 50 photo.</summary>
 public sealed class ExportFormatTests
 {
     private static readonly double[][] Square = [[10, 10], [30, 10], [30, 30], [10, 30]];
@@ -46,6 +47,56 @@ public sealed class ExportFormatTests
         Assert.False(mask[40, 40]);
         Assert.InRange(mask.Cast<bool>().Count(on => on), 280, 320);
         Assert.Equal(new[] { "hold", "volume" }, json.RootElement.GetProperty("categories").EnumerateArray().Select(c => c.GetProperty("name").GetString()));
+    }
+
+    [Fact]
+    public void LabelStudio_GetsPercentPolygons_OurLabelsAndTheDetectorsApart_InTheNamesOfItsSetup()
+    {
+        var frame = new ExportFrame([], 100, 50, [new ExportLabel(ExportLabel.Hold, Square, [Hole]), new ExportLabel(ExportLabel.Volume, [[-5, 0], [120, 0], [50, 60]], null)], 0, 0)
+        {
+            Proposed = [new ExportLabel(ExportLabel.Hold, Square, null)],
+        };
+        var writer = new LabelStudioWriter();
+        writer.Add("images/val/a.jpg", Guid.Empty, "val", frame, "detector.onnx");
+        writer.Add("images/val/b.jpg", Guid.Empty, "val", frame with { Proposed = [] }, null);
+        var files = writer.Files().ToDictionary(f => f.Name, f => f.Text);
+
+        using var json = JsonDocument.Parse(files["label-studio/tasks.json"]);
+        var task = json.RootElement[0];
+        var labels = task.GetProperty("annotations")[0].GetProperty("result");
+        Assert.Equal("[[10,20],[30,20],[30,60],[10,60]]", labels[0].GetProperty("value").GetProperty("points").GetRawText());
+        Assert.Equal("[[0,0],[100,0],[50,100]]", labels[1].GetProperty("value").GetProperty("points").GetRawText());
+        Assert.Equal("volume", labels[1].GetProperty("value").GetProperty("polygonlabels")[0].GetString());
+        Assert.Equal((100, 50), (labels[0].GetProperty("original_width").GetInt32(), labels[0].GetProperty("original_height").GetInt32()));
+        Assert.Equal(1, task.GetProperty("data").GetProperty("filledHoles").GetInt32());
+        var prediction = task.GetProperty("predictions")[0];
+        Assert.Equal("detector.onnx", prediction.GetProperty("model_version").GetString());
+        Assert.Equal(1, prediction.GetProperty("result").GetArrayLength());
+        Assert.False(json.RootElement[1].TryGetProperty("predictions", out _));
+
+        var config = System.Xml.Linq.XDocument.Parse(files["label-studio/config.xml"]).Root!;
+        Assert.Equal(labels[0].GetProperty("from_name").GetString(), config.Element("PolygonLabels")!.Attribute("name")!.Value);
+        Assert.Equal(labels[0].GetProperty("to_name").GetString(), config.Element("Image")!.Attribute("name")!.Value);
+        Assert.Equal("$image", config.Element("Image")!.Attribute("value")!.Value);
+        Assert.Equal(ExportLabel.ClassNames, config.Descendants("Label").Select(l => l.Attribute("value")!.Value));
+    }
+
+    [Fact]
+    public void WhatTheDetectorProposed_StaysOnlyWhereThePictureIsNotGrey()
+    {
+        using var red = new SKBitmap(100, 50);
+        using var encoded = SKImage.FromBitmap(red).Encode(SKEncodedImageFormat.Jpeg, 95);
+        var bundle = new BundleDocument
+        {
+            Image = new BundleImage(100, 50, "x", "0", "0", 100, 0),
+            Areas = [new BundleArea(Guid.NewGuid(), "Checked", null, [[0, 0], [50, 0], [50, 50], [0, 50]], false, null)],
+        };
+        var proposal = new TrainingLabels
+        {
+            Holds = [new TrainingHold { X = 0.2, Y = 0.5, Radius = 0.05, VolumeHint = true }, new TrainingHold { X = 0.8, Y = 0.5, Radius = 0.05 }],
+        };
+
+        Assert.Equal(ExportLabel.Volume, Assert.Single(ExportFramer.Frame(bundle, encoded.ToArray(), proposal).Proposed).Class);
     }
 
     [Fact]

@@ -66,6 +66,7 @@ public sealed partial class TrainingExportService(
         using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
         {
             var coco = new Dictionary<string, CocoWriter>();
+            var labelStudio = new LabelStudioWriter();
             var credits = new StringBuilder();
             foreach (var split in new[] { TrainingSplitPlanner.Train, TrainingSplitPlanner.Val, TrainingSplitPlanner.Test })
             {
@@ -76,12 +77,12 @@ public sealed partial class TrainingExportService(
 
             foreach (var photo in photos.Where(p => !plan.LeftOut.Contains(p.ProjectId)))
             {
-                await WritePhotoAsync(db, zip, photo, plan, coco, credits, report, ct);
+                await WritePhotoAsync(db, zip, photo, plan, coco, labelStudio, credits, report, ct);
             }
 
-            foreach (var (split, writer) in coco)
+            foreach (var (name, text) in coco.Select(c => ($"coco/{c.Key}.json", c.Value.Write())).Concat(labelStudio.Files()))
             {
-                await AddAsync(zip, $"coco/{split}.json", writer.Write(), ct);
+                await AddAsync(zip, name, text, ct);
             }
 
             await AddAsync(zip, "data.yaml", YoloLabels.DataYaml(), ct);
@@ -113,6 +114,7 @@ public sealed partial class TrainingExportService(
         ExportPhoto photo,
         TrainingSplitPlan plan,
         Dictionary<string, CocoWriter> coco,
+        LabelStudioWriter labelStudio,
         StringBuilder credits,
         ExportReport report,
         CancellationToken ct)
@@ -149,6 +151,7 @@ public sealed partial class TrainingExportService(
         await AddAsync(zip, $"images/{split}/{photo.BundleId}.jpg", frame.Image, ct);
         await AddAsync(zip, $"labels/{split}/{photo.BundleId}.txt", YoloLabels.Write(frame), ct);
         (coco.TryGetValue(split, out var writer) ? writer : coco[split] = new CocoWriter()).Add($"images/{split}/{photo.BundleId}.jpg", frame);
+        labelStudio.Add($"images/{split}/{photo.BundleId}.jpg", photo.BundleId, split, frame, bundle.Model?.Name);
         if (bundle.Rights.AuthorCredit is { } credit)
         {
             credits.Append($"{photo.BundleId}: {credit} ({bundle.Rights.LicenceName})\n");
@@ -165,7 +168,7 @@ public sealed partial class TrainingExportService(
             var files = BundleZip.Read(bundleZip);
             return files.TryGetValue(BundleZip.BundleEntry, out var json) && files.TryGetValue(BundleZip.ImageEntry, out var image)
                 && JsonSerializer.Deserialize<BundleDocument>(json, BundleZip.Json) is { Image: not null } bundle
-                ? (bundle, ExportFramer.Frame(bundle, image))
+                ? (bundle, ExportFramer.Frame(bundle, image, Proposal(files)))
                 : null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -174,6 +177,9 @@ public sealed partial class TrainingExportService(
             return null;
         }
     }
+
+    private static TrainingLabels Proposal(IReadOnlyDictionary<string, byte[]> files) =>
+        TrainingLabels.Parse(files.TryGetValue(BundleZip.ProposalEntry, out var json) ? Encoding.UTF8.GetString(json) : null);
 
     private static async Task AddAsync(ZipArchive zip, string name, string text, CancellationToken ct) =>
         await AddAsync(zip, name, Encoding.UTF8.GetBytes(text), ct);
