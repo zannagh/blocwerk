@@ -105,29 +105,17 @@ public sealed class DeviceApiRoutePostureTests
         ("POST", "api/v1/walls/{wallId:guid}/access-requests"),
         ("GET", "api/v1/walls/{wallId:guid}/access-requests/pending"),
         ("POST", "api/v1/walls/{wallId:guid}/access-requests/{requestId:guid}/decision"),
-        ("GET", "api/v1/gyms"),
-        ("GET", "api/v1/gyms/search"),
-        ("GET", "api/v1/gyms/{gymId:guid}"),
         ("POST", "api/v1/gyms"),
         ("PUT", "api/v1/gyms/{gymId:guid}"),
         ("GET", "api/v1/gyms/{gymId:guid}/members"),
         ("PUT", "api/v1/gyms/{gymId:guid}/members/{userId:guid}"),
         ("DELETE", "api/v1/gyms/{gymId:guid}/members/{userId:guid}"),
         ("GET", "api/v1/gyms/{gymId:guid}/walls"),
-        ("GET", "api/v1/gyms/{gymId:guid}/ascents"),
-        ("POST", "api/v1/gyms/{gymId:guid}/ascents"),
-        ("DELETE", "api/v1/gyms/{gymId:guid}/ascents/{ascentId:guid}"),
         ("POST", "api/v1/gyms/{gymId:guid}/sessions"),
         ("POST", "api/v1/gyms/{gymId:guid}/sessions/{sessionId:guid}/finish"),
         ("POST", "api/v1/gyms/{gymId:guid}/sessions/{sessionId:guid}/keep"),
         ("GET", "api/v1/gyms/sessions/active"),
-        ("GET", "api/v1/me/gym-ascents"),
-        ("DELETE", "api/v1/me/gym-ascents/{ascentId:guid}"),
-        ("GET", "api/v1/me/grade-ascents"),
-        ("POST", "api/v1/me/grade-ascents"),
-        ("DELETE", "api/v1/me/grade-ascents/{ascentId:guid}"),
         ("POST", "api/v1/me/sessions/grades"),
-        ("POST", "api/v1/me/sessions/past"),
         ("GET", "api/v1/sessions/active"),
         ("POST", "api/v1/walls/{wallId:guid}/kiosk/pairings"),
         ("PUT", "api/v1/walls/{wallId:guid}/photo"),
@@ -208,28 +196,63 @@ public sealed class DeviceApiRoutePostureTests
         ("DELETE", "api/v1/me/blocks/{userId:guid}"),
     ];
 
-    public static TheoryData<string, string> Routes()
+    /// <summary>The routes a personal key reaches too, once its owner allowed it to log climbs. Nothing else is added lightly.</summary>
+    public static readonly IReadOnlyList<(string Method, string Route)> LoggingRoutes =
+    [
+        ("GET", "api/v1/gyms"),
+        ("GET", "api/v1/gyms/search"),
+        ("GET", "api/v1/gyms/{gymId:guid}"),
+        ("GET", "api/v1/gyms/{gymId:guid}/ascents"),
+        ("POST", "api/v1/gyms/{gymId:guid}/ascents"),
+        ("DELETE", "api/v1/gyms/{gymId:guid}/ascents/{ascentId:guid}"),
+        ("GET", "api/v1/me/gym-ascents"),
+        ("DELETE", "api/v1/me/gym-ascents/{ascentId:guid}"),
+        ("GET", "api/v1/me/grade-ascents"),
+        ("POST", "api/v1/me/grade-ascents"),
+        ("DELETE", "api/v1/me/grade-ascents/{ascentId:guid}"),
+        ("POST", "api/v1/me/sessions/past"),
+    ];
+
+    public static TheoryData<string, string, bool> Routes()
     {
-        var data = new TheoryData<string, string>();
+        var data = new TheoryData<string, string, bool>();
         foreach (var (method, route) in DeviceOnlyRoutes)
         {
-            data.Add(method, route);
+            data.Add(method, route, false);
+        }
+
+        foreach (var (method, route) in LoggingRoutes)
+        {
+            data.Add(method, route, true);
         }
 
         return data;
     }
 
+    /// <summary>The list above is complete: no other route carries the policy or the filter.</summary>
+    [Fact]
+    public void OnlyTheseRoutes_TakeAPersonalKeyThatMayLog()
+    {
+        var open = ApiSurfaceAuthorizationTests.AllEndpoints()
+            .Where(e => e.Metadata.GetMetadata<LoggingKeyOnlyAttribute>() is not null
+                || e.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(a => a.Policy == BlocwerkPolicies.LoggingApiKey))
+            .SelectMany(e => e.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Select(m => (m, e.RoutePattern.RawText!)));
+
+        Assert.Equal(LoggingRoutes.Order(), open.Order());
+    }
+
     [Theory]
     [MemberData(nameof(Routes))]
-    public void EachRoute_IsForADeviceKeyOnly_RateLimited_AndNeverCached(string method, string route)
+    public void EachRoute_IsForItsKeysOnly_RateLimited_AndNeverCached(string method, string route, bool logging)
     {
         var endpoint = Assert.Single(ApiSurfaceAuthorizationTests.AllEndpoints().Where(e =>
             e.RoutePattern.RawText == route
             && e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains(method) == true));
 
         Assert.True(ApiKeySurface.Covers(new PathString("/" + route)));
-        Assert.Equal(BlocwerkPolicies.DeviceApiKey, endpoint.Metadata.GetMetadata<IAuthorizeData>()?.Policy);
-        Assert.NotNull(endpoint.Metadata.GetMetadata<DeviceKeyOnlyAttribute>());
+        Assert.Equal(logging ? BlocwerkPolicies.LoggingApiKey : BlocwerkPolicies.DeviceApiKey, endpoint.Metadata.GetMetadata<IAuthorizeData>()?.Policy);
+        Assert.Equal(logging, endpoint.Metadata.GetMetadata<LoggingKeyOnlyAttribute>() is not null);
+        Assert.Equal(!logging, endpoint.Metadata.GetMetadata<DeviceKeyOnlyAttribute>() is not null);
 
         // A read takes the key's sync bucket (or, for the older routes, the feed's); a write takes the key's own write
         // bucket and not the per-address one.
