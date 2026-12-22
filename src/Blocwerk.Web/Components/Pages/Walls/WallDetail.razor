@@ -578,7 +578,7 @@ else
                     }
 
                     @* Members know which wall they opened; a guest often comes by a link. *@
-                    @if (IsPublicGuest) { <h1 class="guest-wall-name">@_wall.Name</h1> }
+                    @if (IsPublicGuest) { <h1 class="guest-wall-name">@_wall.Name</h1> <Blocwerk.Web.Components.Pages.Public.PublicWallGym WallId="WallId" /> }
                     @if (!string.IsNullOrEmpty(_wall.Description) && !_isEditing)
                     {
                         <p class="description">@_wall.Description</p>
@@ -1767,6 +1767,8 @@ else
     // withMemberData: the activity, members and kiosk consent too (the first load of a wall), read alongside the rest.
     private async Task LoadWall(bool withMemberData = false)
     {
+        var wallId = WallId;
+
         // Cleared before ANY branch that can return when the wall changes, so no path out of this method
         // can leave last wall's answer standing while _wall already points at the next one. The early
         // return on the login redirect clears it itself: a render still happens before the navigation
@@ -1864,6 +1866,11 @@ else
         var wall = _wall;
         _holds = wall.Holds.Select(h => h.Clone()).ToList();
         _borderPoints = wall.BorderPoints?.Select(p => new ShapePoint { Dx = p.Dx, Dy = p.Dy }).ToList() ?? [];
+
+        if (!await ApplyStoredListFilterAsync(wallId))
+        {
+            return;
+        }
 
         // Independent reads, side by side instead of one after another: each opens its own context, and their
         // continuations still run one at a time on this circuit. Each writes only its own fields.

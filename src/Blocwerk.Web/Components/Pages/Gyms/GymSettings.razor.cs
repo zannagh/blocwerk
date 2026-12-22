@@ -16,6 +16,10 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 /// </summary>
 public partial class GymSettings
 {
+    /// <summary>Asked before somebody gives up their own role.</summary>
+    internal const string LeaveQuestion = "Stop helping to run this gym? You lose your role here and on the gym's walls. "
+        + "Walls you added stay yours, and you can still take them out of the gym. You need a new invitation to come back.";
+
     private GymView? gym;
     private IReadOnlyList<GymMemberView> members = [];
     private IReadOnlyList<GymInvitationView> invitations = [];
@@ -66,6 +70,10 @@ public partial class GymSettings
         (Name, Address) = (gym?.Name ?? string.Empty, gym?.Address ?? string.Empty);
         loading = false;
     }
+
+    /// <summary>Asked before an admin takes somebody's role away.</summary>
+    internal static string RemoveQuestion(string name) => $"Remove {name}? They lose their role here and on the gym's walls. "
+        + "Walls they added stay theirs, and they can still take them out of the gym.";
 
     /// <summary>Saves the name and the address; everything else of the gym stays.</summary>
     internal Task SaveAsync() => RunAsync(

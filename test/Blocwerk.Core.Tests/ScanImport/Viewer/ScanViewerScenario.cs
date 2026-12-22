@@ -48,6 +48,7 @@ internal sealed class ScanViewerScenario : IDisposable
 
     public Guid WallId => Wall.WallId;
 
+    /// <summary>Seeds the wall and builds the importer around it.</summary>
     /// <param name="postgres">A PostgreSQL database instead of SQLite.</param>
     /// <param name="files">A store to write through instead of <see cref="Store"/> (to make writes fail).</param>
     public static async Task<ScanViewerScenario> CreateAsync(PostgresTestDatabase? postgres = null, Func<ICaptureFileStore, ICaptureFileStore>? files = null)

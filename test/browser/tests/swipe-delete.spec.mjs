@@ -15,12 +15,18 @@ async function logPullups(page, user) {
     await expect(page.locator('.finish-card')).toBeVisible();
 }
 
+// The row hears the finger only once its page is connected and the gesture's module is loaded. From then on it also
+// refuses the browser's own dragging, which can be asked without moving anything.
+const hearsTheFinger = row => expect.poll(
+    () => row.locator('.swipe-delete-content').evaluate(el => !el.dispatchEvent(new Event('dragstart', { cancelable: true }))),
+    { timeout: 15000 }).toBe(true);
+
 async function openList(page) {
     await page.goto('/activity?view=list');
     await page.waitForFunction(() => !!document.querySelector('.wall-carousel:not(.carousel-pending)')?._bwCarousel);
     const row = page.locator('.wall-carousel > .wall-page').nth(1).locator('.swipe-delete').first();
     await expect(row).toBeVisible();
-    await page.waitForTimeout(800); // the circuit's render and the row's gesture
+    await hearsTheFinger(row);
     return row;
 }
 
@@ -96,8 +102,8 @@ test('inside a horizontal scroller a leftward drag is the row\'s, and the scroll
     await page.goto('/activity');
     await page.waitForFunction(() => !!document.querySelector('.wall-carousel:not(.carousel-pending)')?._bwCarousel);
     const row = page.locator('.wall-carousel > .wall-page').first().locator('.swipe-delete').first();
+    await hearsTheFinger(row);
     await row.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(800);
     const scrollLeft = () => page.locator('.wall-carousel').evaluate(el => el.scrollLeft);
     expect(await scrollLeft()).toBe(0);
     // Safari on iOS pans the carousel unless the row cancels the touch's moves (touch-action alone is not obeyed there),

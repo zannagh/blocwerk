@@ -46,6 +46,12 @@ public static class BrowserSessionValidator
             return;
         }
 
+        var renewal = context.HttpContext.RequestServices.GetRequiredService<SessionRenewal>();
+        if (verdict == BrowserSessionVerdict.Ended && await renewal.TrySpendAsync(context.HttpContext, principal))
+        {
+            return;
+        }
+
         await SignOutReason.RejectAsync(context, verdict == BrowserSessionVerdict.AccountGone
             ? Contracts.Assets.SignOutReasons.Gone
             : Contracts.Assets.SignOutReasons.Forced);

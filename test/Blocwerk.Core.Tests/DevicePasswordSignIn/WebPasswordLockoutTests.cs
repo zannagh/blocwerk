@@ -76,8 +76,8 @@ public sealed class WebPasswordLockoutTests
     }
 
     [Theory]
-    [InlineData(true, "/oauth-select?perror=1")]
-    [InlineData(false, "/oauth-select?perror=1&keep=0")]
+    [InlineData(true, "/oauth-select?perror=code")]
+    [InlineData(false, "/oauth-select?perror=code&keep=0")]
     public async Task AFailedSecondFactorCarriesAnUntickedChoiceBack(bool keep, string expected)
     {
         using var h = new WallTestHarness();
@@ -113,7 +113,7 @@ public sealed class WebPasswordLockoutTests
         // No pending cookie: the browser dropped it when the challenge's time ran out.
         var result = await Controller(h).TotpVerify("123456");
 
-        Assert.Equal("/oauth-select?perror=1&keep=0", Assert.IsType<RedirectResult>(result).Url);
+        Assert.Equal("/oauth-select?perror=code&keep=0", Assert.IsType<RedirectResult>(result).Url);
     }
 
     [Fact]

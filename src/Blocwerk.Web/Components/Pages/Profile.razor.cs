@@ -25,6 +25,10 @@ public partial class Profile
     [SupplyParameterFromQuery(Name = "link")]
     public string? LinkResult { get; set; }
 
+    /// <summary><c>password</c> right after a new password was stored, which loads the page again.</summary>
+    [SupplyParameterFromQuery(Name = "saved")]
+    public string? Saved { get; set; }
+
     /// <summary>The wall the person was opened from (the members list adds it): where a report on them happened.</summary>
     [SupplyParameterFromQuery(Name = "wall")]
     public Guid? WallQuery { get; set; }
