@@ -106,6 +106,26 @@ public partial class AccountMergeService
         await db.SaveChangesAsync();
     }
 
+    // One vote per person, boulder and lap: where both voted, the target's stays.
+    private static async Task MoveGradeVotesAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
+    {
+        var votes = await db.GradeVotes.IgnoreQueryFilters().Where(v => v.UserId == sourceUserId || v.UserId == targetUserId).ToListAsync();
+        var kept = votes.Where(v => v.UserId == targetUserId).Select(v => (v.BoulderId, v.Lap)).ToHashSet();
+        foreach (var vote in votes.Where(v => v.UserId == sourceUserId))
+        {
+            if (kept.Contains((vote.BoulderId, vote.Lap)))
+            {
+                db.GradeVotes.Remove(vote);
+            }
+            else
+            {
+                vote.UserId = targetUserId;
+            }
+        }
+
+        await db.SaveChangesAsync();
+    }
+
     private static async Task DedupBoulderFavoritesAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
     {
         var sourceFavorites = await db.BoulderFavorites

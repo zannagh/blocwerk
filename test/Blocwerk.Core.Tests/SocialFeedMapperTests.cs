@@ -93,11 +93,11 @@ public sealed class SocialFeedMapperTests : IDisposable
     }
 
     [Fact]
-    public async Task ARating_IsStatsAndRatingMine_WithoutTheStars_AndAGradeProposalIsStatsOnly()
+    public async Task ARating_IsStatsAndRatingMine_WithoutTheStars_AndAGradeVoteIsStatsOnly()
     {
         var boulder = await fixture.SeedAsync();
         await fixture.AddAsync(new BoulderRating { BoulderId = boulder, UserId = fixture.OwnerId, Stars = 4 }, fixture.OwnerId);
-        await fixture.AddAsync(new GradeProposal { BoulderId = boulder, ProposedByUserId = fixture.OwnerId, ProposedGrade = "7a" }, fixture.OwnerId);
+        await fixture.AddAsync(new GradeVote { BoulderId = boulder, UserId = fixture.OwnerId, Grade = "7A" }, fixture.OwnerId);
 
         var rows = await fixture.RowsAsync();
         Assert.Equal([FeedKinds.BoulderStats, FeedKinds.RatingMine, FeedKinds.BoulderStats], rows.Select(r => r.Kind));
