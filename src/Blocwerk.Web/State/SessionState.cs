@@ -65,6 +65,14 @@ public sealed class SessionState
         Changed?.Invoke();
     }
 
+    /// <summary>Starts a session in no place, for climbs logged by grade; ends the one that was open.</summary>
+    public async Task StartByGradeAsync()
+    {
+        Current = await sessionService.StartGradeSessionAsync();
+        loaded = true;
+        Changed?.Invoke();
+    }
+
     /// <summary>Sets (or clears) the live session's project; answers why not when it was refused.</summary>
     public Task<string?> SetProjectAsync(Guid? boulderId) => EditAsync(s => sessionService.SetProjectAsync(s.Id, boulderId));
 

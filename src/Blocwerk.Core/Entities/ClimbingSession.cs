@@ -5,9 +5,9 @@ using Blocwerk.Core.Services.Sessions;
 namespace Blocwerk.Core.Entities;
 
 /// <summary>
-/// A live climbing session: the user has told the app they are on a wall, or in a gym, right now. It is
-/// deliberately lightweight — a start time and the place — and auto-closes once it goes quiet,
-/// so a forgotten session never runs forever.
+/// A climbing session: the user has told the app they are on a wall, in a gym, or climbing in no place the app
+/// knows, right now. It is deliberately lightweight — a start time and the place — and auto-closes once it goes
+/// quiet, so a forgotten session never runs forever. One added afterwards is stored already ended.
 /// </summary>
 public class ClimbingSession
 {
@@ -19,7 +19,7 @@ public class ClimbingSession
     [ForeignKey(nameof(UserId))]
     public User User { get; set; } = null!;
 
-    /// <summary>The wall of a wall session. A session has exactly one of this and <see cref="GymId"/>.</summary>
+    /// <summary>The wall of a wall session. A session has this, <see cref="GymId"/> or neither, never both.</summary>
     public Guid? WallId { get; set; }
 
     [ForeignKey(nameof(WallId))]
@@ -41,6 +41,9 @@ public class ClimbingSession
     /// is the last sign of climbing, and the session is no measure of any activity's length.
     /// </summary>
     public bool AutoClosed { get; set; }
+
+    /// <summary>Added once it was over, never live: it says nothing about whether its climber is climbing now.</summary>
+    public bool AddedAfterwards { get; set; }
 
     /// <summary>The history entry this session belongs to; null while live, when too short and when auto-closed.</summary>
     public Guid? ActivityId { get; set; }

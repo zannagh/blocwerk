@@ -25,18 +25,6 @@ public class CodeBasedAuthProvider
         Codes.TryAdd(code, (provider, state));
     }
 
-    public bool GetIdentityProviderByCode(string code, [MaybeNullWhen(false)] out string? provider)
-    {
-        provider = null;
-        if (!Codes.TryRemove(code, out var entry))
-        {
-            return false;
-        }
-
-        provider = entry.Provider;
-        return true;
-    }
-
     /// <summary>
     /// Spends <paramref name="code"/>: its provider, when it arrived on the round trip of <paramref name="state"/>;
     /// otherwise false. A code presented with another state is spent all the same, so it cannot be tried again.
