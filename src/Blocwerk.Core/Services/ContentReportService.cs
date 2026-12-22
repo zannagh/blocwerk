@@ -70,7 +70,9 @@ public sealed partial class ContentReportService(
             AppAdminsOnly = target.UserId is { } author && wallAdmins.Contains(author),
         };
         db.ContentReports.Add(report);
-        await db.SaveChangesAsync(ct);
+
+        // From here on nothing is cancelled: a report that is stored has to be announced.
+        await db.SaveChangesAsync(CancellationToken.None);
         logger.LogInformation("Report {ReportId} filed on {Kind} {TargetId} of wall {WallId}", report.Id, report.TargetKind, report.TargetId, report.WallId);
 
         await NotifyAsync(db, report, report.AppAdminsOnly ? [] : wallAdmins, user);
