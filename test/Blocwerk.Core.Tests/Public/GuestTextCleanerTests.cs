@@ -96,12 +96,14 @@ public sealed class GuestTextCleanerTests
     public void AnEmojiMadeOfSeveral_StaysOne() =>
         Assert.Equal("\U0001F469\u200D\U0001F680 yes", Clean("\U0001F469\u200D\U0001F680 y\u200Des", sharer: true));
 
-    [Fact]
-    public void ANameTwoPeopleHave_IsNobodys_AlsoWhenOneOfThemShares()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ANameTwoPeopleHave_IsNobodys_WhicheverOfThemShares(bool sharerFirst)
     {
         var people = new[] { Person("Clara Stein", GuestShowing.AsThemselves), Person("Clara Huber", GuestShowing.MadeUp) };
 
-        var clean = new GuestVisit().Meet(people).Clean("Clara and Clara Stein", new GuestIdentity("X", false));
+        var clean = new GuestVisit().Meet(sharerFirst ? people : [people[1], people[0]]).Clean("Clara and Clara Stein", new GuestIdentity("X", false));
 
         Assert.Equal("someone and Clara Stein", clean);
     }

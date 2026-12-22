@@ -129,7 +129,7 @@ public class ActivityLogService : IActivityLogService
             throw new UnauthorizedAccessException($"Wall {wallId} is not readable by this caller.");
         }
 
-        return await PageAsync(db, a => a.WallId == wallId, restingKioskWall: null, page, pageSize);
+        return await PageAsync(db, a => a.WallId == wallId, restingKioskWall: null, page, pageSize, forOutsider: !string.IsNullOrEmpty(shareToken));
     }
 
     public async Task<(List<ActivityLogEntry> Items, int TotalCount)> GetBoulderActivityAsync(
@@ -163,7 +163,8 @@ public class ActivityLogService : IActivityLogService
 
         // The climb date is for members: not a share viewer, the resting kiosk, a guest of the wall or a visitor.
         var includeAttempt = string.IsNullOrEmpty(shareToken) && !reader.RestingKiosk && await IsFullMemberAsync(db, boulder.WallId);
-        return await PageAsync(db, a => a.BoulderId == boulderId, reader.RestingKiosk ? boulder.WallId : null, page, pageSize, includeAttempt);
+        return await PageAsync(
+            db, a => a.BoulderId == boulderId, reader.RestingKiosk ? boulder.WallId : null, page, pageSize, includeAttempt, forOutsider: reader.RestingKiosk || !string.IsNullOrEmpty(shareToken));
     }
 
     // The context carries the signed-in caller. A public wall's visitor reads it without a role; a gym role counts as
@@ -247,7 +248,8 @@ public class ActivityLogService : IActivityLogService
         Guid? restingKioskWall,
         int page,
         int pageSize,
-        bool includeAttempt = false)
+        bool includeAttempt = false,
+        bool forOutsider = false)
     {
         // The resting kiosk reads one published, unarchived boulder's log here (checked by the caller), which is all of
         // KioskActivityVisibility a boulder's entries are subject to; only the bylines differ.
@@ -257,6 +259,11 @@ public class ActivityLogService : IActivityLogService
             .Include(a => a.User)
             .Include(a => a.SubjectUser)
             .AsQueryable();
+        if (forOutsider)
+        {
+            query = query.Where(ModerationLog.NotForOutsiders);
+        }
+
         if (includeAttempt)
         {
             query = query.Include(a => a.Attempt);

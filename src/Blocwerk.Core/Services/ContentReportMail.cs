@@ -10,8 +10,8 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Services;
 
 /// <summary>
-/// The e-mail a report sends to the operator (<see cref="BlocwerkContact.Email"/>), the backstop for the 24-hour
-/// promise. Best effort: a failed send is logged and never fails the report.
+/// The e-mail a report sends to the operator (<see cref="BlocwerkContact.Email"/>), the backstop for the
+/// promise to look at reports as soon as possible. Best effort: a failed send is logged and never fails the report.
 /// </summary>
 internal static class ContentReportMail
 {
@@ -20,8 +20,7 @@ internal static class ContentReportMail
         ContentReport report,
         string wallName,
         string reporterName,
-        ILogger logger,
-        CancellationToken ct)
+        ILogger logger)
     {
         var subject = $"Blocwerk report: {report.TargetKind} on {wallName}";
         var lines = new[]
@@ -39,7 +38,7 @@ internal static class ContentReportMail
         var html = string.Join("<br>", lines.Select(WebUtility.HtmlEncode));
         try
         {
-            await mail.SendAsync(BlocwerkContact.Email, subject, html, text, ct);
+            await mail.SendAsync(BlocwerkContact.Email, subject, html, text, CancellationToken.None);
         }
         catch (Exception ex)
         {

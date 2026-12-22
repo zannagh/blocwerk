@@ -9,7 +9,8 @@ namespace Blocwerk.Core.Runners;
 /// <summary>
 /// Installing a pending preview (<c>WallCaptureProcessor.InstallPreviewAsync</c>): claimed under the processor's view
 /// lock, only while <see cref="GpuJobPreviews.MayInstall"/> holds, only over the view it was uploaded to replace, and only
-/// for the very file that is still pending. Installed, the file moves to <see cref="GpuJob.InstalledPreviewPath"/>.
+/// for the very file that is still pending. Installed, the file moves to <see cref="GpuJob.InstalledPreviewPath"/>. A
+/// claim whose view could not be stored is given back, so the job never names a preview the model does not show.
 /// </summary>
 public sealed partial class GpuJobQueue
 {
@@ -35,18 +36,19 @@ public sealed partial class GpuJobQueue
 
     /// <summary>
     /// Claims the install of the pending preview <paramref name="path"/> at <paramref name="step"/> (the caller holds the
-    /// view lock and swaps the view right after). False when <see cref="GpuJobPreviews.MayInstall"/> no longer holds, a
+    /// view lock and swaps the view right after). Null when <see cref="GpuJobPreviews.MayInstall"/> no longer holds, a
     /// newer preview replaced it, or the model's view changed since it arrived (a final result, a re-finish, a server
-    /// training). The older installed preview's file goes.
+    /// training). The claim marks the job at once, so nothing else installs meanwhile; the caller ends it with
+    /// <see cref="CompletePreviewInstall"/> once the view is stored, or <see cref="ReleasePreviewInstallAsync"/> when it is not.
     /// </summary>
-    public async Task<bool> TryMarkPreviewInstalledAsync(Guid jobId, int step, string path, CancellationToken ct)
+    public async Task<PreviewInstallClaim?> ClaimPreviewInstallAsync(Guid jobId, int step, string path, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateDbContext();
         var job = await db.GpuJobs.AsNoTracking().Where(j => j.Id == jobId)
-            .Select(j => new { j.GeometryModelId, j.PreviewBaseSplatId, j.InstalledPreviewPath }).FirstOrDefaultAsync(ct);
+            .Select(j => new { j.GeometryModelId, j.PreviewBaseSplatId, j.InstalledPreviewPath, j.PreviewInstalledStep }).FirstOrDefaultAsync(ct);
         if (job is null || await CurrentViewAsync(db, job.GeometryModelId, ct) != job.PreviewBaseSplatId)
         {
-            return false;
+            return null;
         }
 
         var marked = await db.GpuJobs
@@ -59,12 +61,33 @@ public sealed partial class GpuJobQueue
                     .SetProperty(j => j.PreviewPath, (string?)null)
                     .SetProperty(j => j.PreviewFinishJobId, (string?)null),
                 ct) > 0;
-        if (marked && job.InstalledPreviewPath != path)
-        {
-            DeleteQuietly(job.InstalledPreviewPath, jobId);
-        }
+        return marked ? new PreviewInstallClaim(jobId, step, path, job.PreviewInstalledStep, job.InstalledPreviewPath) : null;
+    }
 
-        return marked;
+    /// <summary>The claimed preview is the model's view now: the older installed preview's file goes.</summary>
+    public void CompletePreviewInstall(PreviewInstallClaim claim)
+    {
+        if (claim.PreviousPath != claim.Path)
+        {
+            DeleteQuietly(claim.PreviousPath, claim.JobId);
+        }
+    }
+
+    /// <summary>
+    /// The view could not be stored: the job says again what it said before the claim, and the preview is pending again
+    /// (the sweep hands it to the preview worker again). Only while the job still carries this very claim.
+    /// </summary>
+    public async Task ReleasePreviewInstallAsync(PreviewInstallClaim claim, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        await db.GpuJobs
+            .Where(j => j.Id == claim.JobId && j.InstalledPreviewPath == claim.Path && j.PreviewInstalledStep == claim.Step
+                        && j.PreviewPath == null && j.PreviewStep == claim.Step)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(j => j.PreviewInstalledStep, claim.PreviousStep)
+                    .SetProperty(j => j.InstalledPreviewPath, claim.PreviousPath)
+                    .SetProperty(j => j.PreviewPath, claim.Path),
+                ct);
     }
 
     /// <summary>A pending preview that could not be finished is dropped, if it is still the pending one (its step stays taken).</summary>
