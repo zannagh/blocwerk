@@ -217,7 +217,7 @@
                 data-bw-boulder-action="revise" data-bw-boulder-form="#bw-boulder-form"
                 data-bw-boulder-nav="@DetailUrl" data-bw-mode="offline-only"
                 data-bw-boulder-blocked="@OfflineSaveBlock()"
-                disabled="@(string.IsNullOrWhiteSpace(_name) || _selectedHolds.Count == 0 || _isSubmitting)">
+                disabled="@(string.IsNullOrWhiteSpace(_name) || _selectedHolds.Count == 0 || _isSubmitting || !_formReady)">
             @SaveLabel()
         </button>
     }

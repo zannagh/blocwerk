@@ -150,11 +150,11 @@
         var missing = BoulderCreateMissing.Text(_name, _selectedHolds.Count);
         <div class="submit-row">
             <button class="btn-secondary" @onclick="SaveDraft" @attributes="SubmitAttributes(isDraft: true)" aria-describedby="@(missing is null ? null : "boulder-missing")"
-                    disabled="@(string.IsNullOrWhiteSpace(_name) || _isSubmitting)">
+                    disabled="@(string.IsNullOrWhiteSpace(_name) || _isSubmitting || !_formReady)">
                 @(_isSubmitting ? "Saving..." : "Save as Draft")
             </button>
             <button class="btn-submit" @onclick="Publish" @attributes="SubmitAttributes(isDraft: false)" aria-describedby="@(missing is null ? null : "boulder-missing")"
-                    disabled="@(string.IsNullOrWhiteSpace(_name) || _selectedHolds.Count == 0 || _isSubmitting)">
+                    disabled="@(string.IsNullOrWhiteSpace(_name) || _selectedHolds.Count == 0 || _isSubmitting || !_formReady)">
                 @(_isSubmitting ? "Publishing..." : $"Publish ({_selectedHolds.Count} holds)")
             </button>
         </div>

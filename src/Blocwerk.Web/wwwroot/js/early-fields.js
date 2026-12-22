@@ -5,7 +5,8 @@
  *
  * A part of a form asks for it with data-bw-carry="<name>", and says with data-bw-carry-ready that it has loaded. Until
  * then every entry is noted here. A new field shows it at once, with the cursor where it was; when the part is ready the
- * page is told, with the events a person's own entry makes. A field is known by its id, or by its place in its part.
+ * page is told, with the events a person's own entry makes. The page must not save before that. A field is known by its
+ * id, or by its place in its part.
  */
 (function () {
     'use strict';
@@ -54,7 +55,9 @@
             }
             if (part.hasAttribute(READY)) {
                 entries.delete(key);
-                fill(entry, field);
+                if (!fill(entry, field)) {
+                    return;
+                }
                 field.dispatchEvent(new Event('input', { bubbles: true }));
                 field.dispatchEvent(new Event('change', { bubbles: true }));
             }
@@ -64,15 +67,20 @@
         }
     }
 
+    // False when the field can't take it (a grade the live list doesn't offer): it then stays as the page has it.
     function fill(entry, field) {
+        if (field.type === 'select-one' && !Array.from(field.options).some(o => o.value === entry.value)) {
+            return false;
+        }
         if (field.type === 'checkbox' || field.type === 'radio') {
             field.checked = entry.checked;
         } else if (field.value !== entry.value) {
             field.value = entry.value;
         }
+        return true;
     }
 
-    // The live page's own field, in place of the one that was typed into: the phone's keyboard stays open.
+    // The live page's own field, in place of the one that was typed into: with the focus and the cursor of that one.
     function show(entry, field) {
         const old = entry.field;
         entry.field = field;
