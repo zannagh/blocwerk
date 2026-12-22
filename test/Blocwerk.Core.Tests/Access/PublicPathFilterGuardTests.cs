@@ -79,10 +79,6 @@ public sealed class PublicPathFilterGuardTests
         // member, so the filter would hide the wall from them), in the caller's transaction. It only ever closes the wall.
         "src/Blocwerk.Core/Access/PublicWalls.cs: var left = await db.Walls.IgnoreQueryFilters()",
 
-        // The gym's walls that are public through it alone, to note in their logs that they close or open with it; in the app
-        // admin's transaction that hides, shows or deletes the gym, never on a public reader's context.
-        "src/Blocwerk.Core/Access/PublicWalls.cs: db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && !w.IsPublic);",
-
         // AssetBlobLookups serves members, share links and kiosks on the request's own context, where the wall and its
         // resets are looked up by id past the membership filter (the access gate has decided already). The public path
         // never calls these four: its lookups and its bytes are PublicAssetLookups', on the public-only context.
