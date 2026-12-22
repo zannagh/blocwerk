@@ -1,6 +1,7 @@
 @page "/gyms/create"
 @rendermode InteractiveServer
-@attribute [Authorize]
+@using Blocwerk.Authentication.Authorization
+@attribute [Authorize(Policy = BlocwerkPolicies.AppAdmin)]
 
 <PageTitle>Add a gym - Blocwerk</PageTitle>
 

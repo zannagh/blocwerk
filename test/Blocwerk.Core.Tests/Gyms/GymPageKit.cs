@@ -37,7 +37,7 @@ internal sealed class GymPageKit : IComponentActivator
     /// <summary>Renders <typeparamref name="TPage"/> at <paramref name="path"/> as <paramref name="who"/>.</summary>
     public static async Task<GymPageKit> RenderAsync<TPage>(
         WallTestHarness h, User? who, string path, Dictionary<string, object?>? parameters = null, PublicWallsSwitch? publicWalls = null,
-        IGymAscentService? ascents = null)
+        IGymAscentService? ascents = null, IGymService? gyms = null)
         where TPage : IComponent
     {
         var current = who is null ? VisitorContentWorld.Nobody() : Substitute.For<ICurrentUserService>();
@@ -50,7 +50,7 @@ internal sealed class GymPageKit : IComponentActivator
         var kit = new GymPageKit(path);
         var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
             .AddSingleton(current).AddSingleton<IComponentActivator>(kit)
-            .AddSingleton<IGymService>(GymKit.ServiceAs(h, who, publicWalls)).AddSingleton<IGymInvitationService>(GymKit.ServiceAs(h, who, publicWalls)).AddSingleton(publicWalls)
+            .AddSingleton(gyms ?? GymKit.ServiceAs(h, who, publicWalls)).AddSingleton<IGymInvitationService>(GymKit.ServiceAs(h, who, publicWalls)).AddSingleton(publicWalls)
             .AddSingleton(ascents ?? new GymAscentService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GymAscentService>.Instance))
             .AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory)
             .AddSingleton(kit.Navigation).AddSupplyValueFromQueryProvider()

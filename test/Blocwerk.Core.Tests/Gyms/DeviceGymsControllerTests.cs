@@ -16,7 +16,7 @@ public sealed class DeviceGymsControllerTests
     public async Task AGym_IsAdded_Read_Listed_Found_AndChanged()
     {
         using var h = new WallTestHarness();
-        var sam = await GymKit.AccountAsync(h, "sam");
+        var sam = await GymKit.AccountAsync(h, "sam", appAdmin: true);
         var body = new DeviceGymRequest { Name = "Blockhaus", Address = "Musterstr. 1, Freiburg" };
 
         var created = Assert.IsType<ObjectResult>(await As(h, sam).Create(body, default));
@@ -49,8 +49,10 @@ public sealed class DeviceGymsControllerTests
         Refused(await As(h, stranger).Members(gymId, default), 403);
         Refused(await As(h, stranger).Get(Guid.NewGuid(), default), 404, GymService.NotFoundMessage);
         Refused(await As(h, stranger).Walls(Guid.NewGuid(), default), 404);
-        stranger.TermsAcceptedAt = null;
-        var terms = Assert.IsType<ObjectResult>(await As(h, stranger).Create(body, default));
+        Refused(await As(h, stranger).Create(body, default), 403, GymService.AppAdminsOnlyMessage);
+        var fresh = await GymKit.AccountAsync(h, "fresh", appAdmin: true);
+        fresh.TermsAcceptedAt = null;
+        var terms = Assert.IsType<ObjectResult>(await As(h, fresh).Create(body, default));
         Assert.Equal((403, Blocwerk.Core.Access.TermsNotAcceptedException.Code), (terms.StatusCode, Assert.IsType<ApiErrorResponse>(terms.Value).Code));
     }
 
