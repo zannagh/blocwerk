@@ -104,6 +104,11 @@ internal static class FeedBulkSites
             1,
             "an admin's single-use decision on a request (FeedCoverage: excluded); the membership it may add is a tracked WallMember save"),
         Excluded(
+            Core + "Public/AccessRequests/WallAccessRequestService.Blocked.cs",
+            typeof(WallAccessRequest),
+            1,
+            "an admin takes a block on a requester back (FeedCoverage: excluded)"),
+        Excluded(
             Core + "Public/AccessRequests/WallAccessRequestService.Notice.cs",
             typeof(WallAccessRequest),
             1,
