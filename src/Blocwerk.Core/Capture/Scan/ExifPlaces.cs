@@ -16,6 +16,9 @@ internal static class ExifPlaces
     private const ushort TagGpsIfd = 0x8825;
     private const ushort TagExifIfd = 0x8769;
     private const ushort TagMakerNote = 0x927C;
+    private const ushort TagInteropIfd = 0xA005;
+    private const ushort TagPreview = 0x0201;
+    private const ushort TagPreviewBytes = 0x0202;
     private const int HeaderBytes = 8;
     private const int EntryBytes = 12;
 
@@ -26,7 +29,14 @@ internal static class ExifPlaces
     private const int MaxBlocks = 16;
 
     /// <summary>Adds what is to be overwritten in the TIFF at <paramref name="at"/> to <paramref name="writes"/>.</summary>
-    public static void Collect(byte[] file, ByteRange at, List<PhotoWrite> writes)
+    /// <param name="file">The photo.</param>
+    /// <param name="at">The TIFF.</param>
+    /// <param name="writes">What is to be overwritten.</param>
+    /// <param name="knownEnd">
+    /// Whether the TIFF must end with what its fields point to. In a HEIC a wrong length can reach into the picture, and the
+    /// picture's own place in the index can be wrong too; bytes that nothing explains may then be the picture's.
+    /// </param>
+    public static void Collect(byte[] file, ByteRange at, List<PhotoWrite> writes, bool knownEnd)
     {
         ReadOnlySpan<byte> tiff = file.AsSpan(at.Start, at.Length);
         var little = tiff.StartsWith("II*\0"u8);
@@ -71,14 +81,62 @@ internal static class ExifPlaces
             throw Broken();
         }
 
+        if (knownEnd && tiff[End(tiff, blocks, places, [.. stays, .. goes], little)..].ContainsAnyExcept((byte)0))
+        {
+            throw Broken();
+        }
+
         writes.AddRange(Between(stays, at.Length).Concat(inEntries).Select(r => new PhotoWrite(new(at.Start + r.Start, at.Start + r.End), 0)));
+    }
+
+    /// <summary>Where the last thing ends that a field points to: the known ranges, the compatibility block, the preview picture and its block.</summary>
+    private static int End(ReadOnlySpan<byte> tiff, List<ByteRange> blocks, List<ByteRange> places, List<ByteRange> values, bool little)
+    {
+        List<ByteRange> all = [.. blocks, .. places];
+        var more = Pointers(tiff, blocks, TagInteropIfd, little);
+        more.Add(U32(tiff, blocks[0].End, little));
+        foreach (var pointer in more)
+        {
+            if (Block(tiff, pointer, little) is not { } block)
+            {
+                continue;
+            }
+
+            all.Add(block);
+            values.AddRange(Values(tiff, block, little));
+            if (Pointers(tiff, [block], TagPreview, little) is [var start] && Pointers(tiff, [block], TagPreviewBytes, little) is [var bytes]
+                && start + bytes <= tiff.Length)
+            {
+                values.Add(new((int)start, (int)(start + bytes)));
+            }
+        }
+
+        // Behind a block's entries stand 4 more bytes: where the next block is.
+        return Math.Min(tiff.Length, Math.Max(values.Max(v => v.End), all.Max(b => b.End) + 4));
+    }
+
+    private static List<ByteRange> Values(ReadOnlySpan<byte> tiff, ByteRange block, bool little)
+    {
+        List<ByteRange> values = [];
+        foreach (var entry in Entries(block))
+        {
+            values.Add(Value(tiff, entry, little) ?? default);
+        }
+
+        return values;
     }
 
     /// <summary>The GPS blocks; their values are added to <paramref name="goes"/>.</summary>
     private static List<ByteRange> GpsBlocks(ReadOnlySpan<byte> tiff, List<ByteRange> blocks, bool little, List<ByteRange> goes)
     {
         List<ByteRange> places = [];
-        foreach (var pointer in Pointers(tiff, blocks, TagGpsIfd, little))
+        var pointers = Pointers(tiff, blocks, TagGpsIfd, little);
+        if (pointers.Count > MaxBlocks)
+        {
+            throw Broken();
+        }
+
+        foreach (var pointer in pointers)
         {
             var block = Block(tiff, pointer, little) ?? throw Broken();
             places.Add(block);

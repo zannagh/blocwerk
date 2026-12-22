@@ -83,8 +83,9 @@ public class PhotoNameEraserTests
     public void WhatNoFieldPointsTo_GoesToo_AndSoDoesASecondBlocksName()
     {
         var tiff = new ExifTextBlock(little: true).Build(first: [(Make, "Maker"), (Artist, "Alice Artist")], exif: [(CameraOwner, "Olga Owner")], thumbnail: []);
+        tiff = [.. tiff, .. "Left behind"u8];
         var second = tiff.Length;
-        tiff = [.. tiff, 1, 0, 0x30, 0xA4, 2, 0, 5, 0, 0, 0, (byte)(second + 14), 0, 0, 0, .. "Anna\0"u8, .. "Left behind"u8];
+        tiff = [.. tiff, 1, 0, 0x30, 0xA4, 2, 0, 5, 0, 0, 0, (byte)(second + 14), 0, 0, 0, .. "Anna\0"u8];
         BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(22), 0x8769); // The artist becomes a second pointer to a camera block.
         BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(24), 4);
         BinaryPrimitives.WriteUInt32LittleEndian(tiff.AsSpan(26), 1);

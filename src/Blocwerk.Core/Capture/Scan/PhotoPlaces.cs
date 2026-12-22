@@ -12,6 +12,9 @@ namespace Blocwerk.Core.Capture.Scan;
 /// </summary>
 internal static class PhotoPlaces
 {
+    /// <summary>The most EXIF and XMP items a HEIC may have; an iPhone's has three. More would only keep the server busy.</summary>
+    private const int MaxMetadataItems = 16;
+
     /// <summary>
     /// A JPEG's segments that only describe the picture (XMP, IPTC, comments, what else a program put there, and any EXIF after
     /// the first), and everything behind its end. Kept are the picture's own, the colour profile, and the first EXIF, in which
@@ -29,7 +32,7 @@ internal static class PhotoPlaces
             if (piece.Marker == 0xE1 && !exifSeen && bytes.StartsWith("Exif\0\0"u8))
             {
                 exifSeen = true;
-                ExifPlaces.Collect(file, payload with { Start = payload.Start + 6 }, writes);
+                ExifPlaces.Collect(file, payload with { Start = payload.Start + 6 }, writes, knownEnd: false);
             }
             else if (!IsNeeded(piece.Marker, bytes))
             {
@@ -55,6 +58,11 @@ internal static class PhotoPlaces
     {
         var (items, structure) = HeifIndex.Read(file);
         List<PhotoWrite> writes = [];
+        if (items.Count(i => i.IsExif || i.IsXmp) > MaxMetadataItems)
+        {
+            throw new InvalidDataException("The HEIC file has too many metadata items.");
+        }
+
         foreach (var item in items.Where(i => i.IsExif || i.IsXmp))
         {
             var others = items.Where(i => item.IsXmp ? !i.IsXmp : !i.IsExif).SelectMany(i => i.Extents ?? []).Concat(structure);
@@ -74,7 +82,7 @@ internal static class PhotoPlaces
             }
             else
             {
-                ExifPlaces.Collect(file, Tiff(file, extents), writes);
+                ExifPlaces.Collect(file, Tiff(file, extents), writes, knownEnd: true);
             }
         }
 
