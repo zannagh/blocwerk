@@ -73,9 +73,9 @@ public sealed class GymPagesTests
         Assert.Equal("/walls", Assert.IsType<Microsoft.AspNetCore.Components.RouteAttribute>(Assert.Single(page)).Template);
         Assert.Equal(("/walls", "/gyms"), (WallBrowse.HomeWallsHref, WallBrowse.GymsHref));
 
-        // The menu's first entry reads "Browse" and leads to /walls, where the switch leads on to the gyms.
+        // The menu's first entry reads "Browse" and leads to /walls, where the switch leads on to the gyms; it is marked on both.
         var menu = File.ReadAllText(Path.Combine(FeedBulkSiteScanner.RepoRoot(), "src/Blocwerk.Web/Components/Layout/MainLayout.razor"));
-        var entry = menu.IndexOf("<a href=\"/walls\" class=\"nav-item\">", StringComparison.Ordinal);
+        var entry = menu.IndexOf("<a href=\"/walls\" class=\"nav-item\" data-nav-also=\"/gyms\">", StringComparison.Ordinal);
         Assert.True(entry >= 0, "The menu has no entry for /walls.");
         Assert.Contains("<span>Browse</span>", menu[entry..menu.IndexOf("</a>", entry, StringComparison.Ordinal)], StringComparison.Ordinal);
 

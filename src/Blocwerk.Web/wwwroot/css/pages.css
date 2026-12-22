@@ -1445,6 +1445,7 @@ a.wall3d-link {
 .gym-page .section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin: 0 0 10px; }
 
 /* The gym forms: the hint apart from the first field, and one button below the other. */
+.create-wall.gym-form { max-width: 640px; }
 .gym-form > .form-hint { margin-bottom: 16px; }
 .gym-form .gym-similar { margin-bottom: 16px; }
 .gym-form > .btn-primary, .gym-form > .btn-secondary {
