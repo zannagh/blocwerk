@@ -39,7 +39,7 @@ public sealed class ScanViewerImporter(IDbContextFactory<BlocwerkDbContext> dbCo
             if (session is not { ScanModelId: { } modelId })
             {
                 // Not a scan update (or none): leave whatever is open alone.
-                throw new InvalidOperationException("The wall has no open scan update to store the zoom data with.");
+                throw new UserFacingException("The wall has no open scan update to store the zoom data with.");
             }
 
             sessionId = session.Id;
@@ -53,7 +53,7 @@ public sealed class ScanViewerImporter(IDbContextFactory<BlocwerkDbContext> dbCo
             }
             catch (Exception discard)
             {
-                throw new InvalidOperationException(
+                throw new UserFacingException(
                     "Storing the scan's zoom data failed, and so did discarding its update.", new AggregateException(failure, discard));
             }
 
@@ -81,7 +81,7 @@ public sealed class ScanViewerImporter(IDbContextFactory<BlocwerkDbContext> dbCo
 
                 if (!ContentHash.Same(panel.Sha, ContentHash.FromHex(photo.PhotoSha256)))
                 {
-                    throw new InvalidOperationException($"{OtherPhoto} ({photo.Name})");
+                    throw new UserFacingException($"{OtherPhoto} ({photo.Name})");
                 }
 
                 rows.AddRange(await ScanViewerRows.ZoomAsync(writer, photo, panel.Id, modelId, ct));

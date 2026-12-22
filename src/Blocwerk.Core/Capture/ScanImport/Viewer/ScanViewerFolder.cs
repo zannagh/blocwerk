@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Text.Json;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Core.Capture.ScanImport.Viewer;
 
@@ -19,13 +20,13 @@ public sealed record ScanViewerFolder(string Root, ScanViewerManifest Manifest)
     /// <summary>The viewer folder of a pipeline output; null when the pipeline wrote none (or has not finished it).</summary>
     /// <param name="pipelineFolder">The pipeline's output folder, which holds <c>viewer/</c>.</param>
     /// <returns>The checked folder, or null.</returns>
-    /// <exception cref="InvalidOperationException">Something in it is missing or wrong.</exception>
+    /// <exception cref="UserFacingException">Something in it is missing or wrong.</exception>
     public static ScanViewerFolder? Load(string pipelineFolder) => LoadViewer(Path.Combine(pipelineFolder, "viewer"));
 
     /// <summary>A <c>viewer</c> folder itself; null when it has no <c>viewer.json</c>.</summary>
     /// <param name="viewerFolder">The folder that holds <c>viewer.json</c>.</param>
     /// <returns>The checked folder, or null.</returns>
-    /// <exception cref="InvalidOperationException">Something in it is missing or wrong.</exception>
+    /// <exception cref="UserFacingException">Something in it is missing or wrong.</exception>
     public static ScanViewerFolder? LoadViewer(string viewerFolder)
     {
         var root = Path.GetFullPath(viewerFolder);
@@ -43,7 +44,7 @@ public sealed record ScanViewerFolder(string Root, ScanViewerManifest Manifest)
     /// <summary>The full path of a file named by the manifest.</summary>
     /// <param name="relative">The path relative to <see cref="Root"/>.</param>
     /// <returns>The full path.</returns>
-    /// <exception cref="InvalidOperationException">It is missing or outside the folder.</exception>
+    /// <exception cref="UserFacingException">It is missing or outside the folder.</exception>
     public string Resolve(string relative)
     {
         var full = Path.GetFullPath(Path.Combine(Root, relative));
@@ -71,7 +72,7 @@ public sealed record ScanViewerFolder(string Root, ScanViewerManifest Manifest)
     {
         if (!ok)
         {
-            throw new InvalidOperationException($"The scan's viewer folder is not usable: {problem}.");
+            throw new UserFacingException($"The scan's viewer folder is not usable: {problem}.");
         }
     }
 
@@ -111,7 +112,7 @@ public sealed record ScanViewerFolder(string Root, ScanViewerManifest Manifest)
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException("The scan's viewer folder is not usable: viewer.json cannot be read.", ex);
+            throw new UserFacingException("The scan's viewer folder is not usable: viewer.json cannot be read.", ex);
         }
     }
 }
