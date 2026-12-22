@@ -12,8 +12,8 @@ public sealed class TopLoggerSettings
     private string users = string.Empty;
 
     /// <summary>
-    /// Who may use the import (<c>TopLogger:Mode</c>, env <c>TOPLOGGER__MODE</c>). Off by default: the import uses an
-    /// unofficial API, and TopLogger could block accounts for it (docs/toplogger.md).
+    /// Who may use the import (<c>TopLogger:Mode</c>, env <c>TOPLOGGER__MODE</c>). Nothing sets this any more: the import is
+    /// gone, and what is left of it goes next.
     /// </summary>
     public TopLoggerMode Mode { get; set; } = TopLoggerMode.Off;
 

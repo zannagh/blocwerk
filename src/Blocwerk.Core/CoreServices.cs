@@ -530,13 +530,9 @@ public static class CoreServices
 
     private static void ConfigureTopLogger(IHostApplicationBuilder builder)
     {
-        // TopLogger import (Phase 1): the vendored GraphQL client plus the import/sync service. No
-        // background HostedService yet — a sync is triggered from the profile UI. The token pair lives
-        // encrypted per-user in the DataProtection-backed ITopLoggerTokenStore, registered alongside
-        // the auth stack (Blocwerk.Authentication) so this project keeps no DataProtection dependency.
-        var topLoggerSettings = builder.Configuration.GetSection("TopLogger").Get<TopLoggerSettings>()
-            ?? new TopLoggerSettings();
-        _ = topLoggerSettings.ListedUsers; // A mistyped id stops the start instead of hiding the tab unnoticed.
+        // The TopLogger import is gone: its settings are read from nowhere, so it is off for everybody. What is left of it
+        // here only removes a stored connection.
+        var topLoggerSettings = new TopLoggerSettings();
         builder.Services.AddSingleton(topLoggerSettings);
 
         // Paces + stamps a browser User-Agent on the typed GraphQL client's requests.

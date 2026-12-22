@@ -316,15 +316,14 @@
         deleting the key of that device or your account.
     </p>
 
-    <h2>Importing from TopLogger</h2>
+    <h2>Climbs imported from TopLogger</h2>
     <p>
-        Where the operator has enabled it and you connect a TopLogger account, we store your TopLogger access and refresh tokens
-        <strong>encrypted at rest</strong>, your TopLogger user id, the time of the last sync and any
-        sync error. We then fetch and store your ascents from that service (climb name, gym, date,
-        grade, points) so they appear alongside your Blocwerk climbs. This is optional, based on your
-        consent (Art. 6(1)(a) GDPR), and disconnecting removes the connection.
-        <strong>TopLogger is a third party with its own privacy policy</strong>; connecting sends
-        requests to their servers.
+        Blocwerk used to import climbs from TopLogger. It no longer does, and sends TopLogger nothing. If you
+        used the import, the climbs it brought (climb name, gym, date, grade, points) are still stored and appear
+        alongside your Blocwerk climbs, based on your consent (Art. 6(1)(a) GDPR). Your TopLogger access and refresh
+        tokens, your TopLogger user id, the time of the last sync and any sync error may still be stored, the tokens
+        <strong>encrypted at rest</strong>, and are no longer used. You can remove them, and the imported climbs with
+        them, on your profile under TopLogger.
     </p>
 
     <h2>Sending e-mail</h2>
@@ -460,7 +459,7 @@
     <p>
         Deletion cannot reach copies that live outside the live database: <strong>backups</strong>
         (removed on the schedule above), <strong>server and application logs</strong>, and anything
-        already sent to a third party such as your OAuth provider, the e-mail provider or TopLogger.
+        already sent to a third party such as your OAuth provider or the e-mail provider.
         Those must be dealt with at their source.
     </p>
 
@@ -487,7 +486,6 @@
         <li><strong>Your browser's push service</strong> &mdash; only if you allow notifications; it carries them, encrypted, to your device</li>
         <li><strong>Apple Push Notification service</strong> &mdash; only if you allow notifications in the iPhone and iPad app; it carries them to your device</li>
         <li><strong>IONOS SE</strong>, Elgendorfer Str. 57, 56410 Montabaur, Germany &mdash; delivery of verification and reset e-mails</li>
-        <li><strong>TopLogger</strong> &mdash; only if you connect it</li>
         <li>
             <strong>Hosting</strong> &mdash; Blocwerk runs on servers in Germany operated by @(Hosts), depending on
             availability; both act as processors under a data processing agreement.
