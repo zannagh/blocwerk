@@ -109,7 +109,7 @@ public sealed class UserSuspensionTests
         var check = new PasswordCredentialCheck(
             Substitute.For<IPasswordLoginService>(),
             h.PasswordService,
-            Substitute.For<ILoginLockoutService>(),
+            new LoginLockoutService(h.DbContextFactory),
             Substitute.For<ITotpService>(),
             h.DbContextFactory);
         return check.CheckPasswordAsync(user, "climb-on");

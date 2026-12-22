@@ -68,7 +68,7 @@ public partial class AccountController : Controller
             totpService,
             dbContextFactory);
         _linkProtector = dataProtectionProvider.CreateProtector(LinkIntentPurpose);
-        _totpPendingProtector = dataProtectionProvider.CreateProtector(TotpPendingPurpose);
+        _totpPendingProtector = dataProtectionProvider.CreateProtector(Services.TotpPendingCookie.Purpose);
         _reauthProtector = dataProtectionProvider.CreateProtector(ReauthIntentPurpose);
         _roundTripCookie = new OAuth.OAuthRoundTripCookie(dataProtectionProvider);
         _logoutTicket = new Services.LogoutTicket(dataProtectionProvider);

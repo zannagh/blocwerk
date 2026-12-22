@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Globalization;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Core.Capture.ScanImport;
 
@@ -105,7 +106,7 @@ public static class ScanPointCloudFiles
     {
         if (!ok)
         {
-            throw new InvalidOperationException($"The scan's point cloud cannot be used: {problem}.");
+            throw new UserFacingException($"The scan's point cloud cannot be used: {problem}.");
         }
     }
 }
