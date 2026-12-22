@@ -13,8 +13,6 @@ public partial class BoulderDetail
     private async Task LoadPublicBoulderAsync()
     {
         _isAnonymous = true;
-        _showGradeForm = false;
-        SyncBoulderEditLease();
         _summary = new(0, false, false);
         _activityFeed = null;
         _commentList = null;

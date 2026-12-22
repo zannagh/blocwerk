@@ -90,7 +90,7 @@ public sealed partial class GradeVoteService(
         logger.LogInformation("Grade vote on boulder {BoulderId}, lap {Lap}, by {UserId}", boulderId, lap, user.Id);
         if (push is not null && !CountedGradeVote.SameGrade(felt, setGrade))
         {
-            await push.NotifyGradeProposalAsync(boulderId, user.Id, felt);
+            await push.NotifyGradeProposalAsync(boulderId, user.Id, felt, lap);
         }
 
         return vote;
