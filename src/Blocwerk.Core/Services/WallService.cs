@@ -28,6 +28,7 @@ public partial class WallService : IWallService
     /// <summary>The refusal when an admin tries to give up their own admin role.</summary>
     public const string SelfRoleMessage = "You can't take your own admin role away. Ask another admin.";
 
+    private readonly Access.PublicWallsSwitch publicWalls;
     private readonly HoldSearchJobs? jobs;
     private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopes;
     private readonly WallCreationOptions creationOptions;
@@ -61,8 +62,10 @@ public partial class WallService : IWallService
         IHoldEnrichmentService? holdEnrichment = null,
         IHoldRefinementQueue? refinementQueue = null,
         WallCreationOptions? creationOptions = null, HoldSearchJobs? searchJobs = null,
-        Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopeFactory = null)
+        Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopeFactory = null,
+        Access.PublicWallsSwitch? publicWalls = null)
     {
+        this.publicWalls = publicWalls ?? Access.PublicWallsSwitch.Off;
         jobs = searchJobs;
         scopes = scopeFactory;
         this.refinementQueue = refinementQueue;
@@ -82,7 +85,8 @@ public partial class WallService : IWallService
         CreateCoreAsync(name, description, angle, null, null, CancellationToken.None);
 
     private async Task<Wall> CreateCoreAsync(
-        string name, string? description, int angle, byte[]? photo, string? contentType, CancellationToken ct, Guid? key = null, bool detect = false)
+        string name, string? description, int angle, byte[]? photo, string? contentType, CancellationToken ct, Guid? key = null, bool detect = false,
+        Gyms.GymWallPlacement? gym = null)
     {
         using var op = BlocwerkMetrics.TimeOperation("Wall.Create");
         try
@@ -113,6 +117,11 @@ public partial class WallService : IWallService
                 Photo = photo,
                 PhotoContentType = contentType,
             };
+
+            if (gym is not null)
+            {
+                await gym.ApplyAsync(db, wall, publicWalls, ct);
+            }
 
             db.Walls.Add(wall);
 
