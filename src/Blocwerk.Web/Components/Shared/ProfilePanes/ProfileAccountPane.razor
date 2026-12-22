@@ -1,74 +1,15 @@
 @* "Account" pane: e-mail, password sign-in, two-factor, linked accounts, API keys and the
    irreversible delete-account entry. Account security lives on your OWN device, never on a wall
    tablet — the page renders the kiosk notice instead of this pane, and the writes are refused at the
-   service (CurrentUserService.EnsureNotKiosk) and, for the e-mail, inline at the write below. *@
+   services (CurrentUserService.EnsureNotKiosk, RecoveryEmailService). *@
 @inject ICurrentUserService CurrentUserService
-@inject IEmailVerificationService EmailVerification
-@inject Blocwerk.Core.Configuration.BlocwerkSettings Settings
-@inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
-@inject Blocwerk.Core.Abstractions.IApiKeySessionContext ApiKeySession
 @inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider Authentication
 @inject Blocwerk.Authentication.Services.SessionRenewal SessionRenewal
 @inject OwnSignOut OwnSignOut
 @inject NavigationManager Navigation
-@using Microsoft.EntityFrameworkCore
-@inject IDbContextFactory<Blocwerk.Core.Data.BlocwerkDbContext> DbContextFactory
 
 <div class="profile-grid">
-    <details class="section profile-collapsible" id="email-section">
-        <summary>@(Target.EmailVerified ? "Email (verified)" : "Email")</summary>
-
-        @if (Target.EmailVerified && !string.IsNullOrEmpty(Target.Email))
-        {
-            <p class="member-since">
-                Your email <strong>@Target.Email</strong> is verified. Enter a new address and
-                verify it below to change it.
-            </p>
-        }
-        else if (!string.IsNullOrEmpty(Target.Email))
-        {
-            <p class="member-since">Your email <strong>@Target.Email</strong> isn't verified yet.</p>
-        }
-        else
-        {
-            <p class="member-since">Add an email address and confirm it with a code we send you.</p>
-        }
-
-        @if (!Settings.Smtp.IsConfigured)
-        {
-            <p class="member-since">Email sending isn't configured on this server, so email can't be verified right now.</p>
-        }
-        else
-        {
-            <div class="field-group">
-                <label class="field-label" for="verify-email">Email address</label>
-                <input id="verify-email" class="text-input" type="email" maxlength="256" autocomplete="email"
-                       @bind="emailInput" @bind:event="oninput" />
-                <div class="field-actions">
-                    <button class="btn-primary" @onclick="SendEmailCodeAsync" disabled="@emailBusy">Send code</button>
-                </div>
-
-                @if (emailCodeSent)
-                {
-                    <label class="field-label" for="verify-email-code">6-digit code</label>
-                    <input id="verify-email-code" class="text-input" inputmode="numeric" maxlength="6"
-                           autocomplete="one-time-code" @bind="emailCode" @bind:event="oninput" />
-                    <div class="field-actions">
-                        <button class="btn-primary" @onclick="VerifyEmailCodeAsync" disabled="@emailBusy">Verify</button>
-                    </div>
-                }
-
-                @if (emailError != null)
-                {
-                    <p class="field-error">@emailError</p>
-                }
-                @if (emailInfo != null)
-                {
-                    <p class="field-label">@emailInfo</p>
-                }
-            </div>
-        }
-    </details>
+    <ProfileEmailCard Target="Target" OnSaved="OnSelfChanged" />
 
     <details class="section profile-collapsible" id="password-section" open="@PasswordSaved">
         <summary>@(Target.HasPassword ? "Password sign-in (all set)" : "Password sign-in")</summary>
@@ -190,6 +131,10 @@
                 <p class="member-since">
                     Add a second factor: after your password, sign-in will ask for a rotating
                     6-digit code from an authenticator app (Google Authenticator, Aegis, 1Password…).
+                </p>
+                <p class="member-since">
+                    If you lose the device, only a linked login gets you in, and two-factor stays on. So link one first,
+                    or keep the secret in a safe place.
                 </p>
                 <div class="field-actions">
                     <button class="btn-primary" @onclick="EnableTotpAsync" disabled="@totpBusy">Enable 2FA</button>

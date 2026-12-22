@@ -4,15 +4,13 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
-using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
-using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Web.Components.Shared.ProfilePanes;
 
 /// <summary>
-/// State and handlers behind the account pane: e-mail verification, password sign-in, TOTP enrolment
+/// State and handlers behind the account pane: password sign-in, TOTP enrolment
 /// and OAuth account linking. Lifted verbatim out of the single-file profile page.
 /// </summary>
 public partial class ProfileAccountPane
@@ -53,29 +51,6 @@ public partial class ProfileAccountPane
     private string totpCode = string.Empty;
     private bool totpBusy;
     private string? totpError;
-
-    // Verify-email card: the address input (prefilled with the current email), the code input, a
-    // "code has been sent" flag that reveals the code field, a shared busy flag, and error/info text.
-    private string emailInput = string.Empty;
-    private string emailCode = string.Empty;
-    private bool emailCodeSent;
-    private bool emailBusy;
-    private string? emailError;
-    private string? emailInfo;
-
-    // The page hands us a fresh User instance after every reload; prefill the address only then, so a
-    // re-render triggered elsewhere never clobbers what is being typed.
-    private User? syncedFor;
-
-    /// <inheritdoc />
-    protected override void OnParametersSet()
-    {
-        if (!ReferenceEquals(syncedFor, Target))
-        {
-            syncedFor = Target;
-            emailInput = Target.Email ?? string.Empty;
-        }
-    }
 
     // Case-insensitive so a provider key ("github") still matches a stored identity regardless of casing.
     private bool IsProviderLinked(string providerKey) =>

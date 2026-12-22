@@ -551,34 +551,12 @@ public class KioskEscalationTests
     }
 
     /// <summary>
-    /// The e-mail change is the one account-security write on that page with no service seam — it is
-    /// written inline by the component — so its only gate is the inline check, and the widgets around
-    /// it are hidden for a kiosk session. Both live in the .razor, where no runtime reflection can
-    /// see them, so this reads the source. It exists because the page is reachable from a tablet now:
-    /// deleting either line would silently restore exactly the hole /profile's denial used to cover.
+    /// The account widgets are not rendered for a kiosk session. The writes behind them are refused in the services
+    /// (RecoveryEmailTests for the e-mail address); this is the defence in depth, which only the markup shows.
     /// </summary>
     [Fact]
-    public void TheProfilePageStillRefusesAnEmailChangeFromAKiosk()
+    public void TheProfilePageShowsAKioskNoAccountWidgets()
     {
-        // The page is staged into panes now: the account widgets and the inline write live in the
-        // account pane, and the kiosk branch that replaces them with a notice lives on the page.
-        var pane = Path.Combine(
-            RepositoryRoot(),
-            "src",
-            "Blocwerk.Web",
-            "Components",
-            "Shared",
-            "ProfilePanes",
-            "ProfileAccountPane.Email.cs");
-        Assert.True(File.Exists(pane), $"ProfileAccountPane.Email.cs not found at '{pane}'.");
-
-        var paneSource = File.ReadAllText(pane);
-
-        // The inline refusal at the write itself.
-        Assert.Contains("private async Task SaveVerifiedEmailAsync", paneSource, StringComparison.Ordinal);
-        var write = paneSource[paneSource.IndexOf("private async Task SaveVerifiedEmailAsync", StringComparison.Ordinal)..];
-        Assert.Contains("KioskContext.IsKiosk", write[..Math.Min(write.Length, 1200)], StringComparison.Ordinal);
-
         var profile = Path.Combine(
             RepositoryRoot(), "src", "Blocwerk.Web", "Components", "Pages", "Profile.razor");
         Assert.True(File.Exists(profile), $"Profile.razor not found at '{profile}'.");
