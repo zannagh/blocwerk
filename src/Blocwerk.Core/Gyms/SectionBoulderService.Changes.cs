@@ -106,7 +106,13 @@ public sealed partial class SectionBoulderService
         await using var held = db;
 
         // Locked: of two people who say so at once, one is recorded, and a take-down is never recorded as this.
+        // The climber's own row comes first: the daily limit holds for several boulders at once too.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (!runs)
+        {
+            await SectionLimits.LockPersonAsync(db, db.CurrentUserId, ct);
+        }
+
         await GradeVoteQuery.LockBoulderAsync(db, boulderId, ct);
         await db.Entry(boulder).ReloadAsync(ct);
         if (boulder.IsArchived)

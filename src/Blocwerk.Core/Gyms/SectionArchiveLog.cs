@@ -15,6 +15,12 @@ namespace Blocwerk.Core.Gyms;
 /// </summary>
 internal static class SectionArchiveLog
 {
+    /// <summary>
+    /// How long before a boulder something else may have been marked as gone to be undone together with it. What somebody rightly
+    /// marked long ago stays gone.
+    /// </summary>
+    public static readonly TimeSpan UndoneTogether = TimeSpan.FromDays(7);
+
     /// <summary>Archives the boulder and records who did it. The caller saves.</summary>
     /// <param name="db">A context opened for the section.</param>
     /// <param name="boulder">The boulder, tracked.</param>
@@ -49,17 +55,19 @@ internal static class SectionArchiveLog
 
     /// <summary>
     /// The boulders in the gym's open sections that are in the archive because this person marked them as gone, by section, the
-    /// latest first. None that was taken down.
+    /// latest first. None that was taken down, and none they marked before a time.
     /// </summary>
     /// <param name="db">Any context of the caller, who has checked who asks.</param>
     /// <param name="gymId">The gym.</param>
     /// <param name="actorId">The person.</param>
+    /// <param name="since">The earliest time that counts.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The boulders' ids by section.</returns>
-    public static async Task<ILookup<Guid, Guid>> StillGoneAsync(BlocwerkDbContext db, Guid gymId, Guid actorId, CancellationToken ct)
+    public static async Task<ILookup<Guid, Guid>> StillGoneAsync(
+        BlocwerkDbContext db, Guid gymId, Guid actorId, DateTimeOffset since, CancellationToken ct)
     {
         var entries = (await db.GymLog.AsNoTracking()
-                .Where(e => e.GymId == gymId && e.ActorId == actorId && e.Type == GymLogType.BoulderArchived)
+                .Where(e => e.GymId == gymId && e.ActorId == actorId && e.Type == GymLogType.BoulderArchived && e.Timestamp >= since)
                 .Select(e => new { e.Details, e.Timestamp }).ToListAsync(ct))
             .Select(e => (Details: e.Details!, e.Timestamp)).ToHashSet();
         var gone = await db.Boulders.IgnoreQueryFilters().AsNoTracking()

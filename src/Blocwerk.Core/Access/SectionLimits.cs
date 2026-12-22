@@ -66,8 +66,23 @@ public static class SectionLimits
         }
     }
 
+    /// <summary>
+    /// Holds the person's row until the transaction ends, so that what they do at once is counted one after the other. <c>NO KEY</c>
+    /// keeps foreign-key checks of other writes that point at them unblocked. SQLite (tests only) has a single writer anyway.
+    /// </summary>
+    /// <param name="db">A context with a transaction.</param>
+    /// <param name="userId">The person.</param>
+    /// <param name="ct">Cancels the wait.</param>
+    public static async Task LockPersonAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct = default)
+    {
+        if (db.Database.IsNpgsql())
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Users\" WHERE \"Id\" = {userId} FOR NO KEY UPDATE", ct);
+        }
+    }
+
     /// <summary>Refuses a climber who marked <see cref="Archived"/> boulders as gone already. Bringing one back makes no room.</summary>
-    /// <param name="db">Any context.</param>
+    /// <param name="db">A context that holds the person's row (<see cref="LockPersonAsync"/>), or the count can be out of date.</param>
     /// <param name="userId">The person, who does not run the gym.</param>
     /// <param name="ct">Cancellation.</param>
     /// <exception cref="UserFacingException">They are at the limit.</exception>

@@ -67,8 +67,8 @@ public interface ISectionBoulderService
     Task BringBackAsync(Guid boulderId, CancellationToken ct = default);
 
     /// <summary>
-    /// Brings back everything in the gym that is gone because the person who marked this boulder as gone said so. For the people
-    /// who run the gym, about somebody who doesn't. Nothing that was taken down, went with a reset, or is in a closed section.
+    /// Brings back what is gone in the gym because the person who marked this boulder as gone said so, from 7 days before it on.
+    /// For the people who run the gym, about somebody who doesn't. Nothing that was taken down, went with a reset, or is in a closed section.
     /// </summary>
     /// <param name="boulderId">One of the boulders.</param>
     /// <param name="ct">Cancellation.</param>

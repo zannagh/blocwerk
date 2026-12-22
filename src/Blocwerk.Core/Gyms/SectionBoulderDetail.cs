@@ -15,8 +15,8 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="MayArchive">Whether the reader may mark it as gone: also somebody else's, where the gym lets climbers.</param>
 /// <param name="MayBringBack">Whether the reader may bring it back from the archive.</param>
 /// <param name="GoneBySamePerson">
-/// For the people who run the gym, when somebody who doesn't marked it as gone: how many are gone because of that person, this one
-/// included. Else 0. It does not say who.
+/// For the people who run the gym, when somebody who doesn't marked it as gone: how many are gone because of that person since 7 days
+/// before it, this one included. Else 0. It does not say who.
 /// </param>
 /// <param name="MayTakePart">Whether the reader may log, rate and write there now.</param>
 /// <param name="MayModerate">Whether the reader may delete anybody's comments and clips there.</param>

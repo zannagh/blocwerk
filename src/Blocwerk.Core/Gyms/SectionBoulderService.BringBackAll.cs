@@ -38,10 +38,11 @@ public sealed partial class SectionBoulderService
         }
 
         // One section after the other, each on its own context: a context opens one section.
+        var since = Since(found.Boulder);
         var (back, left) = (0, 0);
-        foreach (var section in await SectionArchiveLog.StillGoneAsync(db, gymId, climber, ct))
+        foreach (var section in await SectionArchiveLog.StillGoneAsync(db, gymId, climber, since, ct))
         {
-            var here = await BringBackInAsync(gymId, section.Key, [.. section], climber, user.Id, ct);
+            var here = await BringBackInAsync(gymId, section.Key, [.. section], climber, since, user.Id, ct);
             back += here;
             left += section.Count() - here;
         }
@@ -52,8 +53,10 @@ public sealed partial class SectionBoulderService
 
     private static async Task<int> GoneBySamePersonAsync(BlocwerkDbContext db, Boulder boulder, Guid gymId, CancellationToken ct) =>
         await ClimberWhoArchivedAsync(db, boulder, gymId, ct) is { } climber
-            ? (await SectionArchiveLog.StillGoneAsync(db, gymId, climber, ct)).Sum(s => s.Count())
+            ? (await SectionArchiveLog.StillGoneAsync(db, gymId, climber, Since(boulder), ct)).Sum(s => s.Count())
             : 0;
+
+    private static DateTimeOffset Since(Boulder boulder) => boulder.ArchivedAt!.Value - SectionArchiveLog.UndoneTogether;
 
     // Nobody for one the gym's own people archived: a tap here must not bring back all they ever put away.
     private static async Task<Guid?> ClimberWhoArchivedAsync(BlocwerkDbContext db, Boulder boulder, Guid gymId, CancellationToken ct) =>
@@ -63,7 +66,8 @@ public sealed partial class SectionBoulderService
                 : null;
 
     // As many as the section has room for, in the order given.
-    private async Task<int> BringBackInAsync(Guid gymId, Guid sectionId, IReadOnlyList<Guid> ids, Guid climber, Guid userId, CancellationToken ct)
+    private async Task<int> BringBackInAsync(
+        Guid gymId, Guid sectionId, IReadOnlyList<Guid> ids, Guid climber, DateTimeOffset since, Guid userId, CancellationToken ct)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
         db.CurrentUserId = userId;
@@ -79,7 +83,7 @@ public sealed partial class SectionBoulderService
             await GradeVoteQuery.LockBoulderAsync(db, id, ct);
         }
 
-        var still = (await SectionArchiveLog.StillGoneAsync(db, gymId, climber, ct))[sectionId].Where(ids.Contains).ToList();
+        var still = (await SectionArchiveLog.StillGoneAsync(db, gymId, climber, since, ct))[sectionId].Where(ids.Contains).ToList();
         var room = MaxStanding - await db.Boulders.CountAsync(b => b.WallId == sectionId && !b.IsArchived, ct);
         var fitting = still.Take(Math.Max(room, 0)).ToList();
         if (fitting.Count == 0)

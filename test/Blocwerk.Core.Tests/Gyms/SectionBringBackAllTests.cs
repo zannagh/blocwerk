@@ -69,6 +69,37 @@ public sealed class SectionBringBackAllTests
         }
     }
 
+    /// <summary>What a regular rightly marked months ago stays gone when they mark one wrongly.</summary>
+    [Fact]
+    public async Task ItGoesBackSevenDaysBeforeTheChosenOne_AndUpToNow()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        await SectionOpenEditingTests.SwitchAsync(h, w, true);
+        var climber = SectionOpenEditingTests.As(h, await GymKit.AccountAsync(h, "climber"));
+        var team = SectionOpenEditingTests.As(h, w.Moderator);
+        var chosen = DateTimeOffset.UtcNow.AddDays(-20);
+        var (justInside, justOutside, later) = (await SectionKit.BoulderAsync(h, w), await SectionKit.BoulderAsync(h, w), await SectionKit.BoulderAsync(h, w));
+        foreach (var (id, at) in new[]
+        {
+            (w.BoulderId, chosen), (justInside, chosen.AddDays(-7).AddMinutes(1)), (justOutside, chosen.AddDays(-7).AddMinutes(-1)), (later, chosen.AddDays(19)),
+        })
+        {
+            await climber.ArchiveAsync(id);
+            await using var db = h.CreateContext();
+            await db.Boulders.IgnoreQueryFilters().Where(b => b.Id == id).ExecuteUpdateAsync(s => s.SetProperty(b => b.ArchivedAt, at));
+            await db.GymLog.Where(e => e.Details == $"boulder {id}").ExecuteUpdateAsync(s => s.SetProperty(e => e.Timestamp, at));
+        }
+
+        // From the latest one only itself is near enough; from the oldest one all of them came after it.
+        Assert.Equal(1, (await team.GetAsync(later))!.GoneBySamePerson);
+        Assert.Equal(4, (await team.GetAsync(justOutside))!.GoneBySamePerson);
+        Assert.Equal(3, (await team.GetAsync(w.BoulderId))!.GoneBySamePerson);
+        Assert.Equal(new SectionBringBack(3, 0), await team.BringBackAllAsync(w.BoulderId));
+
+        Assert.Equal([justOutside], (await team.ListAsync(w.SectionId, archived: true))!.Boulders.Select(b => b.Id));
+    }
+
     [Fact]
     public async Task OnlyThisGymsTeam_BringsAllBack()
     {
