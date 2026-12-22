@@ -230,7 +230,7 @@ public class KioskEscalationTests
             h.PasswordService,
             StubKiosk(isKiosk: true, h.WallId));
 
-        // /reset-password calls this directly, NOT CurrentUserService.SetPasswordAsync, so the
+        // /reset-password calls this directly, NOT OwnPasswordService.SetAsync, so the
         // EnsureNotKiosk over there never covered it.
         await Assert.ThrowsAsync<KioskRestrictedException>(
             () => logins.ResetPasswordAsync(h.Owner.Id, "hunter2hunter2"));
@@ -522,14 +522,12 @@ public class KioskEscalationTests
             Substitute.For<ITotpService>(),
             kioskContext: StubKiosk(isKiosk: true, h.WallId));
 
-        // The three account-security writes that live on that page. Each guard runs BEFORE the
+        // Two-factor; OwnPasswordTests and RecoveryEmailTests ask the same of the password and the address. Each guard runs BEFORE the
         // service resolves a user or touches the database, which is why no session is needed here.
-        await Assert.ThrowsAsync<KioskRestrictedException>(
-            () => users.SetPasswordAsync("climber", "hunter2hunter2", null));
-        await Assert.ThrowsAsync<KioskRestrictedException>(() => users.BeginTotpEnrollmentAsync());
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => users.BeginTotpEnrollmentAsync("password"));
         await Assert.ThrowsAsync<KioskRestrictedException>(() => users.DisableTotpAsync("123456"));
 
-        // And the fourth thing the page links to: minting a key. The inner service must not even be
+        // And what the page links to: minting a key. The inner service must not even be
         // reached — the refusal is the wrapper's, not a permission check that could go the other way.
         var inner = Substitute.For<IApiKeyService>();
         var keys = new KioskGuardedApiKeyService(inner, StubKiosk(isKiosk: true, h.WallId));
@@ -551,34 +549,12 @@ public class KioskEscalationTests
     }
 
     /// <summary>
-    /// The e-mail change is the one account-security write on that page with no service seam — it is
-    /// written inline by the component — so its only gate is the inline check, and the widgets around
-    /// it are hidden for a kiosk session. Both live in the .razor, where no runtime reflection can
-    /// see them, so this reads the source. It exists because the page is reachable from a tablet now:
-    /// deleting either line would silently restore exactly the hole /profile's denial used to cover.
+    /// The account widgets are not rendered for a kiosk session. The writes behind them are refused in the services
+    /// (RecoveryEmailTests for the e-mail address); this is the defence in depth, which only the markup shows.
     /// </summary>
     [Fact]
-    public void TheProfilePageStillRefusesAnEmailChangeFromAKiosk()
+    public void TheProfilePageShowsAKioskNoAccountWidgets()
     {
-        // The page is staged into panes now: the account widgets and the inline write live in the
-        // account pane, and the kiosk branch that replaces them with a notice lives on the page.
-        var pane = Path.Combine(
-            RepositoryRoot(),
-            "src",
-            "Blocwerk.Web",
-            "Components",
-            "Shared",
-            "ProfilePanes",
-            "ProfileAccountPane.Email.cs");
-        Assert.True(File.Exists(pane), $"ProfileAccountPane.Email.cs not found at '{pane}'.");
-
-        var paneSource = File.ReadAllText(pane);
-
-        // The inline refusal at the write itself.
-        Assert.Contains("private async Task SaveVerifiedEmailAsync", paneSource, StringComparison.Ordinal);
-        var write = paneSource[paneSource.IndexOf("private async Task SaveVerifiedEmailAsync", StringComparison.Ordinal)..];
-        Assert.Contains("KioskContext.IsKiosk", write[..Math.Min(write.Length, 1200)], StringComparison.Ordinal);
-
         var profile = Path.Combine(
             RepositoryRoot(), "src", "Blocwerk.Web", "Components", "Pages", "Profile.razor");
         Assert.True(File.Exists(profile), $"Profile.razor not found at '{profile}'.");

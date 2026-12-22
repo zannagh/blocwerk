@@ -49,7 +49,8 @@ internal static class FeedBulkSites
     [
         Rows("Services/BetaVideoService.cs", typeof(BetaVideo), 1, "admin re-encode queue: video.status per queued clip (FeedVideoBulk.StatusAsync)"),
         Rows("Feed/FeedVideoBulk.cs", typeof(BetaVideo), 1, "the uploader's delete: video.deleted per clip, the clips locked and the delete narrowed to them"),
-        Rows("Services/BetaVideoNormalizer.cs", typeof(BetaVideo), 4, "Processing, Ready (file + poster in one transaction) and Failed: video.status"),
+        Rows("Services/BetaVideoNormalizer.cs", typeof(BetaVideo), 3, "Processing, Ready (file + poster in one write) and Failed: video.status"),
+        Rows("Services/BetaVideoCleaner.cs", typeof(BetaVideo), 2, "the file swapped for its clean copy, and one that cannot be cleaned taken from the members: video.status"),
         Rows("Services/BetaVideoNormalizationService.cs", typeof(BetaVideo), 1, "startup reset of stale Processing clips to Pending: video.status"),
         Rows("Services/WallPhotoPrivacyService.Slots.cs", typeof(WallImage), 2, "gallery rewrite and size/hash repair: gallery.changed in the rewrite's transaction"),
         Rows("Services/WallPhotoPrivacyService.Slots.cs", null, 1, "photo columns (wall, panel, reset; live and staged): wall.manifest per rewrite, Setters for staged"),
@@ -83,7 +84,7 @@ internal static class FeedBulkSites
     [
         Resync(Erase, typeof(ActivityLogEntry), 1, "user-typed log details blanked; " + ErasedWalls),
         Resync(Erase, typeof(Attempt), 1, "tick notes blanked; " + ErasedWalls),
-        Resync(Erase, typeof(BetaVideo), 1, "the user's clips deleted; " + ErasedWalls),
+        Resync(Core + "Services/BetaVideoDeletion.cs", typeof(BetaVideo), 1, "the erased person's clips deleted; " + ErasedWalls),
         Resync(Erase, typeof(WallMember), 1, "memberships deleted; " + ErasedWalls + "; their devices reload and lose the wall"),
         Resync(Erase, typeof(ExternalAscent), 1, "imported ascents deleted; the erasure scrubs every row addressed to the user"),
         Resync(Erase, typeof(BoulderFavorite), 1, "user-private (favorite.changed is User); the erasure scrubs every row addressed to the user"),
@@ -145,6 +146,7 @@ internal static class FeedBulkSites
         Resync(Erase, typeof(AppleLink), 1, "the linked Apple ID deleted; the erasure scrubs every row addressed to the user"),
         Resync(Merge, typeof(AppleLink), 2, "the source's Apple ID moved or dropped; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Excluded("Services/ApiKeyService.Validation.cs", typeof(ApiKey), 1, "LastUsedAt stamp on validation"),
+        Excluded("Blocwerk.Authentication/Services/CurrentUserService.cs", typeof(User), 2, "User.TotpSecretProtected and TotpEnabled only: the second factor, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Services/SignOutEverywhereService.cs", typeof(User), 1, "User.SessionsEndedAt only: when the owner ended their browser sessions, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Services/TermsService.cs", typeof(User), 1, "User.TermsAcceptedAt only: the owner's agreement to the community rules, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Public/PublicWallNoticeService.cs", typeof(User), 2, "the two moments of the notice about public walls: the person's own, not among UserProfileFeedMapper's columns and not a feed event"),
@@ -237,7 +239,7 @@ internal static class FeedBulkSites
 
     private static FeedBulkSite Excluded(string file, Type? entity, int count, string reason) => Site(file, entity, count, FeedBulkHandling.Excluded, reason);
 
-    // Files are named relative to Blocwerk.Core/, unless they already carry the prefix.
+    // Files are named relative to Blocwerk.Core/, unless they name their project themselves.
     private static FeedBulkSite Site(string file, Type? entity, int count, FeedBulkHandling handling, string reason) =>
-        new(file.StartsWith(Core, StringComparison.Ordinal) ? file : Core + file, entity, count, handling, reason);
+        new(file.StartsWith("Blocwerk.", StringComparison.Ordinal) ? file : Core + file, entity, count, handling, reason);
 }

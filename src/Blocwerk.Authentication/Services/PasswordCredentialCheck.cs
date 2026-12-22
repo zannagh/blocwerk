@@ -16,8 +16,10 @@ namespace Blocwerk.Authentication.Services;
 /// </summary>
 /// <remarks>
 /// <para>An unknown login, an account without a password, a wrong password and a locked account give the one
-/// <see cref="PasswordCheckOutcome.Failed"/>, and each of them spends one password hash, so neither the answer nor its
-/// time tells which accounts exist.</para>
+/// <see cref="PasswordCheckOutcome.Failed"/>. Each of them spends one password hash and asks the lockout the same
+/// questions, so neither the answer nor its time tells which accounts exist. Only the write of the count itself is a
+/// wrong password's alone: 2 to 3 ms beside a hash of 40. That stays, because five tries lock the account, too few to
+/// measure it through the internet, and a fixed minimum time would slow everybody down.</para>
 /// <para>The lockout (<see cref="ILoginLockoutService"/>) is checked before the password and counts wrong passwords and
 /// wrong codes alike. A right password clears it only when no second factor follows; with two-factor on, only a right
 /// code clears it, so knowing the password never resets the count of wrong codes.</para>
@@ -53,17 +55,17 @@ public sealed class PasswordCredentialCheck
     private string DummyPasswordHash => dummyPasswordHash ??= passwords.Hash("timing-equaliser-dummy");
 
     /// <summary>
-    /// Checks <paramref name="password"/> for the account <paramref name="login"/> names: its login username, or, with
-    /// <paramref name="allowEmail"/>, its confirmed e-mail address (a username never contains <c>@</c>).
+    /// Checks <paramref name="password"/> for the account <paramref name="login"/> names, as <see cref="FindAccountAsync"/>
+    /// finds it.
     /// </summary>
-    public async Task<PasswordCheckResult> CheckPasswordAsync(string? login, string? password, bool allowEmail = false)
+    public async Task<PasswordCheckResult> CheckPasswordAsync(string? login, string? password)
     {
         if (string.IsNullOrWhiteSpace(login) || string.IsNullOrEmpty(password))
         {
             return new PasswordCheckResult(PasswordCheckOutcome.Failed);
         }
 
-        return await CheckPasswordAsync(await FindAccountAsync(login, allowEmail), password);
+        return await CheckPasswordAsync(await FindAccountAsync(login), password);
     }
 
     /// <summary>
@@ -72,10 +74,13 @@ public sealed class PasswordCredentialCheck
     /// </summary>
     public async Task<PasswordCheckResult> CheckPasswordAsync(User? user, string password)
     {
-        // A suspended account fails like a wrong password, so the answer does not tell it apart.
-        if (user is null || user.IsSuspended || string.IsNullOrEmpty(user.PasswordHash) || await lockout.IsLockedAsync(user.Id))
+        // A suspended account fails like a wrong password, so the answer does not tell it apart. The lockout is asked for
+        // every name, known or not, as a wrong password asks it: nobody has the empty id, so that counts nothing.
+        var locked = await lockout.IsLockedAsync(user?.Id ?? Guid.Empty);
+        if (user is null || user.IsSuspended || string.IsNullOrEmpty(user.PasswordHash) || locked)
         {
             passwords.Verify(DummyPasswordHash, password);
+            await lockout.RegisterFailureAsync(Guid.Empty);
             return new PasswordCheckResult(PasswordCheckOutcome.Failed);
         }
 
@@ -101,14 +106,21 @@ public sealed class PasswordCredentialCheck
     }
 
     /// <summary>
-    /// The live account with a password that <paramref name="login"/> names: by login username, or, with
-    /// <paramref name="allowEmail"/> and an <c>@</c>, by confirmed e-mail address. Null for anything else.
+    /// The live account with a password that <paramref name="login"/> names: by its login username, or else by its
+    /// confirmed e-mail address. Null for anything else.
     /// </summary>
-    public async Task<User?> FindAccountAsync(string login, bool allowEmail = false)
+    /// <remarks>
+    /// The username wins where one person's username is another person's address. A username cannot be chosen with an
+    /// <c>@</c>, so that takes a row from elsewhere, and its owner signs in with it already.
+    /// </remarks>
+    public async Task<User?> FindAccountAsync(string login)
     {
-        var user = allowEmail && login.Contains('@', StringComparison.Ordinal)
-            ? await logins.FindByEmailAsync(login)
-            : await logins.FindByLoginUsernameAsync(login);
+        var user = await logins.FindByLoginUsernameAsync(login);
+        if (user is null && login.Contains('@', StringComparison.Ordinal))
+        {
+            user = await logins.FindByEmailAsync(login);
+        }
+
         return string.IsNullOrEmpty(user?.PasswordHash) ? null : user;
     }
 
