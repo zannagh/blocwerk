@@ -19,7 +19,7 @@ public partial class WallService
     private static readonly Capture.Replay.KeyedAsyncLocks<Guid> CreationLocks = new();
 
     public Task<Wall> CreateFromFormAsync(Guid key, string name, string? description, int angle, byte[]? photo,
-        string? contentType, bool autoDetect, CancellationToken ct) =>
+        string? contentType, bool autoDetect, CancellationToken ct, Gyms.GymWallPlacement? gym = null) =>
         CreationLocks.RunAsync(key, async () =>
         {
             var user = await _currentUserService.GetCurrentUserAsync();
@@ -36,7 +36,7 @@ public partial class WallService
                 return existing;
             }
 
-            var wall = await CreateCoreAsync(name, description, angle, photo, contentType, ct, key, autoDetect);
+            var wall = await CreateCoreAsync(name, description, angle, photo, contentType, ct, key, autoDetect, gym);
             if (photo != null && autoDetect)
             {
                 QueueDetection(wall.Id);

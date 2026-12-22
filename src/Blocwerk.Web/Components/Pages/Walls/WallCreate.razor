@@ -1,4 +1,5 @@
 @page "/walls/create"
+@page "/gyms/{GymId:guid}/walls/create"
 @rendermode InteractiveServer
 @attribute [Authorize]
 @inject IWallService WallService
@@ -14,8 +15,18 @@
 
 <PageTitle>Create Wall - Blocwerk</PageTitle>
 
+@if (gymMissing)
+{
+    <div class="create-wall">
+        <h1>Gym not found</h1>
+        <p class="hint">Only the people who run a gym add walls to it.</p>
+        <a href="@WallBrowse.GymsHref" class="btn-secondary">All gyms</a>
+    </div>
+    return;
+}
+
 <div class="create-wall">
-    <h1>Create Wall</h1>
+    <h1>@(gym is null ? "Create Wall" : $"Add a wall to {gym.Name}")</h1>
 
     @* The form, kept in the browser when the page is hidden (deploy-drafts.js). *@
     <div hidden aria-hidden="true" data-bw-keep-key="@KeepKey" data-bw-keep-payload="@KeepPayload"></div>
@@ -74,6 +85,26 @@
             </div>
         }
 
+        @if (gym is not null)
+        {
+            <div class="form-group gym-wall-points">
+                <p class="hint">A gym's wall is always public, and the gym's admins and moderators run it with you. Confirm each point:</p>
+                <label class="checkbox-label">
+                    <input type="checkbox" @bind="visitorsSee" disabled="@_isSubmitting" />
+                    Anyone can read the wall's name, description, photos, holds and published boulders without an account.
+                    Visitors can also open the wall's 3D scan if one is available, and it can show more of the room than the cropped photo.
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" @bind="photosLookedOver" disabled="@_isSubmitting" />
+                    I looked over the wall's photo: no person, face or private room is in it. I do the same for each photo I add later.
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" @bind="settersAgreed" disabled="@_isSubmitting" />
+                    The setters know. A setter is named only if their own account allows it; everyone else reads "a setter".
+                </label>
+            </div>
+        }
+
         @* Printed markers are no longer offered: a new wall has none (HasMarkers stays false). *@
 
         <button type="submit" class="btn-submit" disabled="@(!CanSubmit)">
@@ -119,7 +150,7 @@
 
     internal TimeSpan SubmitTimeout { get; set; } = TimeSpan.FromMinutes(2);
 
-    private bool CanSubmit => !readingPhoto && !invalidPhoto && !_isSubmitting && createdId is null && !string.IsNullOrWhiteSpace(_model.Name);
+    private bool CanSubmit => !readingPhoto && !invalidPhoto && !_isSubmitting && createdId is null && GymReady && !string.IsNullOrWhiteSpace(_model.Name);
 
     // The whole page is an unsaved new-wall draft (_model, plus a possibly large staged photo): hold a
     // busy lease for its mounted lifetime so a deploy can't discard it. Released in Dispose, with the
@@ -202,7 +233,8 @@
         try
         {
             var wall = await WallService.CreateFromFormAsync(formKey, _model.Name, _model.Description,
-                _model.Angle, _photoData, _photoContentType, _autoDetect, deadline.Token);
+                _model.Angle, _photoData, _photoContentType, _autoDetect, deadline.Token,
+                GymId is { } id ? new Blocwerk.Core.Gyms.GymWallPlacement(id, Checklist) : null);
             createdId = wall.Id;
             await DeclareMarkersAsync(wall.Id).WaitAsync(deadline.Token);
             Navigation.NavigateTo($"/walls/{wall.Id}");

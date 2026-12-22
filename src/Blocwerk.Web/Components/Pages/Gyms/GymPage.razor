@@ -52,6 +52,10 @@
                     {
                         <p class="session-hint">This gym has no walls here yet.</p>
                     }
+                    @if (gym is { MyRole: not null, IsHidden: false } && PublicWalls.Enabled)
+                    {
+                        <a href="/gyms/@gym.Id/walls/create" class="btn-secondary">Add a wall</a>
+                    }
                     <div class="wall-cards">
                         @foreach (var wall in walls)
                         {
