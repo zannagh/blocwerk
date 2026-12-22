@@ -18,7 +18,7 @@ public sealed class GymSectionClipTests
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
-        var uploader = new ClimberKit(h, await GymKit.AccountAsync(h, "uploader"));
+        var uploader = new ClimberKit(h, await GymSectionNamesTests.PersonAsync(h, "uploader", shares: true));
         var clip = await uploader.AddVideoAsync(w.BoulderId);
         await ClimberKit.ConvertedAsync(h, status);
 
@@ -33,23 +33,25 @@ public sealed class GymSectionClipTests
     }
 
     [Theory]
+    [InlineData("never shared")]
     [InlineData("suspended")]
     [InlineData("stopped sharing")]
     public async Task AClipOfWhoIsNotShown_DoesNotPlayEither(string state)
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
-        var user = await GymKit.AccountAsync(h, "uploader");
+        var user = await GymSectionNamesTests.PersonAsync(h, "uploader", shares: state == "suspended");
         var clip = await new ClimberKit(h, user).AddVideoAsync(w.BoulderId);
         await ClimberKit.ConvertedAsync(h);
         await using var db = h.CreateContext();
         await db.Users.Where(u => u.Id == user.Id).ExecuteUpdateAsync(s => s
             .SetProperty(u => u.SuspendedAt, state == "suspended" ? DateTimeOffset.UtcNow : null)
-            .SetProperty(u => u.SharedInfoBefore, state == "stopped sharing"));
+            .SetProperty(u => u.SharedInfoInGymsBefore, state == "stopped sharing"));
 
         var stranger = new ClimberKit(h, await GymKit.AccountAsync(h, "stranger"));
 
         Assert.Empty(await stranger.Videos.GetVideosAsync(w.BoulderId));
         Assert.Null(await stranger.Videos.GetThumbnailAsync(clip.Id));
+        Assert.Null(await new ClimberKit(h, w.Moderator).Videos.GetThumbnailAsync(clip.Id));
     }
 }

@@ -37,19 +37,22 @@ public sealed class BetaVideoNormalizer
     private readonly IVideoTranscoder transcoder;
     private readonly BlocwerkSettings settings;
     private readonly ILogger<BetaVideoNormalizer> logger;
+    private readonly IPushNotificationService? pushNotifications;
 
     public BetaVideoNormalizer(
         RootDbContextFactory dbContextFactory,
         IBetaVideoStorage storage,
         IVideoTranscoder transcoder,
         BlocwerkSettings settings,
-        ILogger<BetaVideoNormalizer> logger)
+        ILogger<BetaVideoNormalizer> logger,
+        IPushNotificationService? pushNotifications = null)
     {
         this.dbContextFactory = dbContextFactory;
         this.storage = storage;
         this.transcoder = transcoder;
         this.settings = settings;
         this.logger = logger;
+        this.pushNotifications = pushNotifications;
     }
 
     /// <summary>Processes one clip end to end. Returns the outcome; never throws for a bad clip.</summary>
@@ -108,6 +111,12 @@ public sealed class BetaVideoNormalizer
             }
 
             logger.LogInformation("Beta clip {VideoId} normalized ({Bytes} bytes)", videoId, result.SizeBytes);
+            if (meta.IsNew && pushNotifications is not null)
+            {
+                // Guarded inside: a push that fails does not fail the clip.
+                await pushNotifications.NotifyBetaAsync(meta.BoulderId, meta.UploaderId, converted: true);
+            }
+
             return BetaVideoNormalizeOutcome.Ready;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -176,7 +185,7 @@ public sealed class BetaVideoNormalizer
         return await db.BetaVideos
             .AsNoTracking()
             .Where(v => v.Id == videoId)
-            .Select(v => new BetaVideoMeta(v.StoragePath, v.FileName, v.Data != null))
+            .Select(v => new BetaVideoMeta(v.StoragePath, v.FileName, v.Data != null, v.BoulderId, v.UploadedByUserId, v.LastEncodedUtc == null))
             .FirstOrDefaultAsync(ct);
     }
 
@@ -323,7 +332,8 @@ public sealed class BetaVideoNormalizer
     private static string Truncate(string value) =>
         value.Length <= MaxErrorLength ? value : value[..MaxErrorLength];
 
-    private sealed record BetaVideoMeta(string? StoragePath, string? FileName, bool HasData);
+    private sealed record BetaVideoMeta(
+        string? StoragePath, string? FileName, bool HasData, Guid BoulderId, Guid UploaderId, bool IsNew);
 
     private sealed record BetaVideoSource(string Path, string? LegacyTemp);
 }

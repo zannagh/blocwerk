@@ -3,7 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
-using Blocwerk.Core.Public;
+using Blocwerk.Core.Gyms;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -14,14 +14,32 @@ namespace Blocwerk.Core.Services;
 /// </summary>
 public sealed partial class PushNotificationService
 {
-    private static async Task<PushNaming> NamingAsync(BlocwerkDbContext db, Guid wallId, Guid actorId)
+    public Task NotifyBetaAsync(Guid boulderId, Guid actorId, bool converted = false) =>
+        GuardAsync(nameof(NotifyBetaAsync), async db =>
+        {
+            var wallId = await db.Boulders.Where(b => b.Id == boulderId).Select(b => b.WallId).FirstOrDefaultAsync();
+            if (await IsSectionAsync(db, wallId) != converted)
+            {
+                return;
+            }
+
+            await NotifyBoulderTargetedAsync(
+                boulderId,
+                actorId,
+                NotificationType.BetaOnYourBoulder,
+                (actor, boulder) => $"{actor} added a beta video to {boulder}.",
+                "beta");
+        });
+
+    private static async Task<PushNaming> NamingAsync(BlocwerkDbContext db, Guid wallId, Guid actorId, NotificationType type)
     {
-        if (!await IsSectionAsync(db, wallId) || await PublicSharingConsent.SharesAsync(db, actorId))
+        if (!await IsSectionAsync(db, wallId) || await GymSharingConsent.SharesAsync(db, actorId))
         {
             return PushNaming.Named;
         }
 
-        return await db.Users.AnyAsync(u => u.Id == actorId && u.SharedInfoBefore) ? PushNaming.Silent : PushNaming.Unnamed;
+        var clipNobodySees = type == NotificationType.BetaOnYourBoulder && !SectionNames.ShowsClipsOfWhoDoesNotShare;
+        return clipNobodySees || await db.Users.AnyAsync(u => u.Id == actorId && u.SharedInfoInGymsBefore) ? PushNaming.Silent : PushNaming.Unnamed;
     }
 
     // Past the wall filter, which leaves every section out.

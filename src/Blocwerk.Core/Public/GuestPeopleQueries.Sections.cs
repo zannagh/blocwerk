@@ -13,7 +13,7 @@ public static partial class GuestPeopleQueries
     /// <summary>
     /// Reads everybody whose name could stand in a comment there: whoever runs the gym of the section, or added, set, wrote or
     /// uploaded something in any of its sections. Of them only who wrote or uploaded on this boulder can be shown, by the rule of
-    /// a public wall. Who only logged, rated or voted is not in it: a name taken out of a comment would tell that they did.
+    /// a public wall but with the consent for gyms (<see cref="Gyms.GymSharingConsent"/>). Who only logged, rated or voted is not in it: a name taken out of a comment would tell that they did.
     /// </summary>
     /// <param name="db">An ordinary context.</param>
     /// <param name="sectionId">The section.</param>
@@ -39,7 +39,7 @@ public static partial class GuestPeopleQueries
                 .Union(db.BoulderSetters.IgnoreQueryFilters().Where(s => ids.Contains(s.BoulderId)).Select(s => s.UserId))
                 .Union(comments.Where(c => ids.Contains(c.BoulderId)).Select(c => c.UserId))
                 .Union(clips.Where(v => ids.Contains(v.BoulderId)).Select(v => v.UploadedByUserId));
-            return PeopleAsync(db, around, here, viewerId, ct);
+            return PeopleAsync(db, around, here, viewerId, inSection: true, ct);
         });
 
     /// <summary>Reads one person who left something in a section, by the same rule.</summary>
@@ -52,6 +52,6 @@ public static partial class GuestPeopleQueries
         (await WithHiddenAsync(db, () =>
         {
             var one = db.Users.IgnoreQueryFilters().Where(u => u.Id == personId).Select(u => u.Id);
-            return PeopleAsync(db, one, one, viewerId, ct);
+            return PeopleAsync(db, one, one, viewerId, inSection: true, ct);
         })).SingleOrDefault();
 }

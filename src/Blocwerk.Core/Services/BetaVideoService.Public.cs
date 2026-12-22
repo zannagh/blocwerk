@@ -62,8 +62,8 @@ public partial class BetaVideoService
         return anonymous ? throw new UnauthorizedAccessException() : (null, false);
     }
 
-    // The clip of a section, or null. Exactly the clips the list shows can be played: one that is listed under a made-up name
-    // and does not play for whoever blocked its author would tell whose it is.
+    // The clip of a section, or null. Exactly the clips the list shows can be played. Past the reader's blocks, as the list: the
+    // people rule says whom a block hides.
     private async Task<IQueryable<BetaVideo>?> SectionVideoAsync(BlocwerkDbContext db, Guid videoId)
     {
         var clip = db.BetaVideos.IgnoreQueryFilters([BlocwerkDbContext.BlockedFilter]).AsNoTracking().Where(v => v.Id == videoId);
@@ -75,7 +75,7 @@ public partial class BetaVideoService
         }
 
         // Asked for every piece of a clip: about this one uploader, and without a name.
-        return await Gyms.SectionNames.IsShownAsync(db, found.UploadedByUserId, reader) ? clip.Where(Gyms.SectionNames.WatchedBy(reader)) : clip.Where(v => false);
+        return await Gyms.SectionNames.ShowsClipsOfAsync(db, found.UploadedByUserId, reader) ? clip.Where(Gyms.SectionNames.WatchedBy(reader)) : clip.Where(v => false);
     }
 
     /// <summary>

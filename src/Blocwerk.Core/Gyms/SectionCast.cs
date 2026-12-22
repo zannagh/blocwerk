@@ -13,8 +13,11 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="readerId">The reader.</param>
 public sealed class SectionCast(GuestCast cast, Guid readerId)
 {
-    /// <summary>Gets whose comments and clips the reader is shown at all: their own, and of everybody who has a name here.</summary>
+    /// <summary>Gets whose comments the reader is shown at all: their own, and of everybody who has a name here.</summary>
     public Guid[] Authors { get; } = [readerId, GhostUser.Id, .. cast.Named, .. cast.MadeUp];
+
+    /// <summary>Gets whose clips the reader is shown: their own, and of who shares their info (<see cref="SectionNames.ShowsClipsOfWhoDoesNotShare"/>).</summary>
+    public Guid[] Uploaders { get; } = [readerId, .. cast.Named, .. SectionNames.ShowsClipsOfWhoDoesNotShare ? cast.MadeUp : []];
 
     /// <summary>The comment as the reader may see it: their own untouched, any other without its account.</summary>
     /// <param name="comment">A comment that is not tracked, by one of <see cref="Authors"/>.</param>
@@ -33,7 +36,7 @@ public sealed class SectionCast(GuestCast cast, Guid readerId)
     }
 
     /// <summary>The clip as the reader may see it.</summary>
-    /// <param name="clip">A clip by one of <see cref="Authors"/>.</param>
+    /// <param name="clip">A clip by one of <see cref="Uploaders"/>.</param>
     /// <returns>Their own as it is, any other without its account.</returns>
     public BetaVideoInfo Show(BetaVideoInfo clip) =>
         clip.UploadedByUserId == readerId || GhostUser.Is(clip.UploadedByUserId)

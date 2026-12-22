@@ -24,12 +24,11 @@ public sealed class GymSectionNamesTests
         foreach (var who in new[] { new ClimberKit(h, reader), new ClimberKit(h, w.Moderator), new ClimberKit(h, w.Owner) })
         {
             var comment = Assert.Single((await who.Comments.GetCommentsAsync(w.BoulderId)).Items);
-            var clip = Assert.Single(await who.Videos.GetVideosAsync(w.BoulderId));
-            Assert.Equal((Guid.Empty, Guid.Empty, Guid.Empty), (comment.UserId, comment.User.Id, clip.UploadedByUserId));
+            Assert.Empty(await who.Videos.GetVideosAsync(w.BoulderId));
+            Assert.Equal((Guid.Empty, Guid.Empty), (comment.UserId, comment.User.Id));
             Assert.False(comment.User.HasAvatar);
             Assert.Equal(string.Empty, comment.User.Identifier);
             Assert.DoesNotContain("Anna", comment.User.Name + comment.Text, StringComparison.OrdinalIgnoreCase);
-            Assert.Equal(comment.User.Name, clip.UploaderName);
             Assert.Equal(comment.User.Name, Assert.Single((await who.Comments.GetCommentsAsync(w.BoulderId)).Items).User.Name);
         }
 
@@ -70,8 +69,7 @@ public sealed class GymSectionNamesTests
         var (items, total) = await kit.Comments.GetCommentsAsync(w.BoulderId);
 
         Assert.Equal(("Nice one", 1), (Assert.Single(items).Text, total));
-        Assert.Equal(clips[anna.Id], Assert.Single(await kit.Videos.GetVideosAsync(w.BoulderId)).Id);
-        Assert.NotNull(await kit.Videos.GetThumbnailAsync(clips[anna.Id]));
+        Assert.Empty(await kit.Videos.GetVideosAsync(w.BoulderId));
         Assert.Null(await kit.Videos.GetThumbnailAsync(clips[clara.Id]));
     }
 
@@ -87,7 +85,7 @@ public sealed class GymSectionNamesTests
         await using var db = h.CreateContext();
         await db.Users.Where(u => u.Id == anna.Id).ExecuteUpdateAsync(s => s
             .SetProperty(u => u.SuspendedAt, state == "suspended" ? DateTimeOffset.UtcNow : null)
-            .SetProperty(u => u.SharedInfoBefore, state == "shared before"));
+            .SetProperty(u => u.SharedInfoInGymsBefore, state == "shared before"));
 
         var kit = new ClimberKit(h, reader);
         var (items, total) = await kit.Comments.GetCommentsAsync(w.BoulderId);
@@ -172,7 +170,7 @@ public sealed class GymSectionNamesTests
     {
         var person = await GymKit.AccountAsync(h, name);
         await using var db = h.CreateContext();
-        await db.Users.Where(u => u.Id == person.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.SharesInfoOnPublicWalls, shares));
+        await db.Users.Where(u => u.Id == person.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.SharesInfoInGyms, shares));
         return person;
     }
 

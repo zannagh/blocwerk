@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
@@ -62,20 +63,21 @@ public static partial class GuestPeopleQueries
             .Union(db.Attempts.Where(a => ids.Contains(a.BoulderId)).Select(a => a.UserId))
             .Union(log.Select(a => a.UserId))
             .Union(log.Where(a => a.SubjectUserId != null).Select(a => a.SubjectUserId!.Value));
-        return PeopleAsync(db, around, members, viewerId, ct);
+        return PeopleAsync(db, around, members, viewerId, inSection: false, ct);
     }
 
-    // Everybody in "around", of whom only "members" may be shown.
+    // Everybody in "around", of whom only "members" may be shown. Gyms and public walls each have their own consent.
     private static async Task<IReadOnlyList<GuestPerson>> PeopleAsync(
-        BlocwerkDbContext db, IQueryable<Guid> around, IQueryable<Guid> members, Guid? viewerId, CancellationToken ct)
+        BlocwerkDbContext db, IQueryable<Guid> around, IQueryable<Guid> members, Guid? viewerId, bool inSection, CancellationToken ct)
     {
         var ghost = GhostUser.Id;
         var rows = await db.Users.AsNoTracking()
             .Where(u => u.Id != ghost && around.Contains(u.Id))
             .OrderBy(u => u.Id)
-            .Select(u => new { u.Id, u.DisplayName, u.CustomDisplayName, u.LoginUsername, u.Identifier, u.SharedInfoBefore, u.PublicWallNoticeFirstSeenAt, Member = members.Contains(u.Id), Gone = u.DeletedAt != null || u.SuspendedAt != null })
+            .Select(u => new { u.Id, u.DisplayName, u.CustomDisplayName, u.LoginUsername, u.Identifier, SharedBefore = inSection ? u.SharedInfoInGymsBefore : u.SharedInfoBefore, u.PublicWallNoticeFirstSeenAt, Member = members.Contains(u.Id), Gone = u.DeletedAt != null || u.SuspendedAt != null })
             .ToListAsync(ct);
-        var sharing = (await PublicSharingConsent.Sharing(db, db.Users.AsNoTracking().Where(u => members.Contains(u.Id))).Select(u => u.Id).ToListAsync(ct)).ToHashSet();
+        var shown = db.Users.AsNoTracking().Where(u => members.Contains(u.Id));
+        var sharing = (await (inSection ? GymSharingConsent.Sharing(db, shown) : PublicSharingConsent.Sharing(db, shown)).Select(u => u.Id).ToListAsync(ct)).ToHashSet();
         var blocked = viewerId is { } viewer
             ? (await db.UserBlocks.AsNoTracking().Where(b => b.BlockerId == viewer || b.BlockedId == viewer)
                 .Select(b => b.BlockerId == viewer ? b.BlockedId : b.BlockerId).ToListAsync(ct)).ToHashSet()
@@ -85,7 +87,7 @@ public static partial class GuestPeopleQueries
             Shown(u.DisplayName, u.CustomDisplayName),
             new[] { u.DisplayName, u.CustomDisplayName, u.LoginUsername, Handle(u.Identifier) }.OfType<string>().Where(IsAName).ToList(),
             !u.Member || u.Gone || db.IsListedAsHidden(u.Id) ? GuestShowing.LeftOut
-                : !sharing.Contains(u.Id) ? (u.SharedInfoBefore ? GuestShowing.LeftOut : GuestShowing.MadeUp)
+                : !sharing.Contains(u.Id) ? (u.SharedBefore ? GuestShowing.LeftOut : GuestShowing.MadeUp)
                 : blocked.Contains(u.Id) ? GuestShowing.LeftOut : GuestShowing.AsThemselves,
             u.PublicWallNoticeFirstSeenAt)).ToList();
     }

@@ -123,14 +123,6 @@ public sealed partial class PushNotificationService
             await SendToUsersAsync(recipients, payload, NotificationType.GradeVoteOnYourBoulder);
         });
 
-    public Task NotifyBetaAsync(Guid boulderId, Guid actorId) =>
-        NotifyBoulderTargetedAsync(
-            boulderId,
-            actorId,
-            NotificationType.BetaOnYourBoulder,
-            (actor, boulder) => $"{actor} added a beta video to {boulder}.",
-            "beta");
-
     public Task NotifyMemberJoinedAsync(Guid wallId, Guid actorId) =>
         GuardAsync(nameof(NotifyMemberJoinedAsync), async db =>
         {
@@ -214,7 +206,7 @@ public sealed partial class PushNotificationService
                 return;
             }
 
-            var naming = await NamingAsync(db, boulder.WallId, actorId);
+            var naming = await NamingAsync(db, boulder.WallId, actorId, type);
             var recipients = naming == PushNaming.Silent ? [] : await BoulderTargetRecipientsAsync(db, boulderId, actorId, pastBlocks: naming == PushNaming.Unnamed);
             if (recipients.Count == 0)
             {

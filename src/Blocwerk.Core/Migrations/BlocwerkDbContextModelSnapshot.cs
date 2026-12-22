@@ -3384,6 +3384,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("SharedInfoBefore")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("SharedInfoInGymsBefore")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("SharesInfoInGyms")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("SharesInfoOnPublicWalls")
                         .HasColumnType("boolean");
 
@@ -3434,6 +3440,8 @@ namespace Blocwerk.Core.Migrations
                             ProgressionWindowDays = 60,
                             Role = 1,
                             SharedInfoBefore = false,
+                            SharedInfoInGymsBefore = false,
+                            SharesInfoInGyms = false,
                             SharesInfoOnPublicWalls = false,
                             TotpEnabled = false
                         });

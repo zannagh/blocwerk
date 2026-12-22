@@ -171,6 +171,20 @@ public class User : IEquatable<User>
     public bool SharedInfoBefore { get; set; }
 
     /// <summary>
+    /// The account's own switch "allow sharing my info in gyms", off until the person turns it on: whether everybody who is signed
+    /// in reads the name with the person's comments and clips in a gym's sections. Apart from
+    /// <see cref="SharesInfoOnPublicWalls"/>, so that a yes to public walls is never taken for one to gyms. Read through
+    /// <see cref="Blocwerk.Core.Gyms.GymSharingConsent"/>, never on its own.
+    /// </summary>
+    public bool SharesInfoInGyms { get; set; }
+
+    /// <summary>
+    /// Whether <see cref="SharesInfoInGyms"/> was ever on: what <see cref="SharedInfoBefore"/> is for public walls. Goes with the
+    /// account when it is erased.
+    /// </summary>
+    public bool SharedInfoInGymsBefore { get; set; }
+
+    /// <summary>
     /// The notification types this user has opted OUT of, stored as a <see cref="NotificationType"/>
     /// bitmask. <see cref="NotificationType.None"/> (0, the default) means every type is on, so any
     /// type added later is on-by-default for existing users. A set bit means that type is disabled.

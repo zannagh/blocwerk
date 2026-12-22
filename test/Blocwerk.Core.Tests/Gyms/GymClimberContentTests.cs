@@ -30,9 +30,6 @@ public sealed class GymClimberContentTests
         Assert.Empty(await other.Attempts.GetAttemptsForBoulderAsync(w.BoulderId));
         Assert.Empty(await new ClimberKit(h, w.Moderator).Attempts.GetAttemptsForBoulderAsync(w.BoulderId));
         Assert.Single(await climber.Attempts.GetAttemptsForBoulderAsync(w.BoulderId));
-        await ClimberKit.ConvertedAsync(h);
-        var video = Assert.Single(await other.Videos.GetVideosAsync(w.BoulderId));
-        Assert.NotNull(await other.Videos.GetThumbnailAsync(video.Id));
         await using var db = h.CreateContext();
         Assert.Null((await db.Activities.SingleAsync()).WallId);
         Assert.Equal(3, await db.ActivityLog.CountAsync(e => e.WallId == w.SectionId && e.Type >= ActivityType.AttemptLogged));

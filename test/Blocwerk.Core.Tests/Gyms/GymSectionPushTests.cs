@@ -14,10 +14,10 @@ namespace Blocwerk.Core.Tests.Gyms;
 public sealed class GymSectionPushTests
 {
     [Theory]
-    [InlineData(true, false, "Someone")]
-    [InlineData(true, true, "Clara Stein")]
-    [InlineData(false, false, "Clara Stein")]
-    public async Task APush_NamesInASectionOnlyWhoShares_AndOnAWallEverybody(bool section, bool shares, string expected)
+    [InlineData(true, false, "Someone", false)]
+    [InlineData(true, true, "Clara Stein", true)]
+    [InlineData(false, false, "Clara Stein", true)]
+    public async Task APush_NamesInASectionOnlyWhoShares_AndOnAWallEverybody(bool section, bool shares, string expected, bool clip)
     {
         using var h = new WallTestHarness();
         var (w, clara) = await WorldAsync(h, shares);
@@ -28,14 +28,16 @@ public sealed class GymSectionPushTests
 
         var sent = await PushedAsync(h, w, clara);
 
-        Assert.Equal(3, sent.Count);
         Assert.Contains($"{expected} commented", sent[0], StringComparison.Ordinal);
-        Assert.Contains($"{expected} added a beta video", sent[1], StringComparison.Ordinal);
-        Assert.Contains("Someone voted", sent[2], StringComparison.Ordinal);
+        Assert.Contains("Someone voted", sent[^1], StringComparison.Ordinal);
+
+        // No push about a clip the section does not show.
+        Assert.Equal(clip ? 3 : 2, sent.Count);
+        Assert.Equal(clip, sent.Any(p => p.Contains($"{expected} added a beta video", StringComparison.Ordinal)));
     }
 
     [Theory]
-    [InlineData(false, 3)]
+    [InlineData(false, 2)]
     [InlineData(true, 1)]
     public async Task ABlock_StopsThePushOnlyOfWhoShares_AMissingOneWouldTellWhoseTheMadeUpNameIs(bool shares, int expected)
     {
@@ -58,7 +60,7 @@ public sealed class GymSectionPushTests
         var (w, clara) = await WorldAsync(h, shares: false);
         await using (var db = h.CreateContext())
         {
-            await db.Users.Where(u => u.Id == clara.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.SharedInfoBefore, true));
+            await db.Users.Where(u => u.Id == clara.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.SharedInfoInGymsBefore, true));
         }
 
         Assert.Contains("Someone voted", Assert.Single(await PushedAsync(h, w, clara)), StringComparison.Ordinal);
@@ -86,6 +88,7 @@ public sealed class GymSectionPushTests
             h.RootContextFactory, queue, vapid, new ApnsSendQueue(), new ApnsOptions(), NullLogger<PushNotificationService>.Instance);
         await push.NotifyCommentAsync(w.BoulderId, who.Id);
         await push.NotifyBetaAsync(w.BoulderId, who.Id);
+        await push.NotifyBetaAsync(w.BoulderId, who.Id, converted: true);
         await push.NotifyGradeProposalAsync(w.BoulderId, who.Id, "6B");
 
         var sent = new List<string>();

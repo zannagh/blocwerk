@@ -23,7 +23,15 @@ public static class PublicSharingConsent
     /// <param name="users">The users to narrow.</param>
     /// <returns>Those who agreed and are not hidden, suspended, erased or the Ghost.</returns>
     /// <exception cref="InvalidOperationException"><paramref name="db"/> is a public-only context.</exception>
-    public static IQueryable<User> Sharing(BlocwerkDbContext db, IQueryable<User> users)
+    public static IQueryable<User> Sharing(BlocwerkDbContext db, IQueryable<User> users) =>
+        Showable(db, users).Where(u => u.SharesInfoOnPublicWalls);
+
+    /// <summary>Without whoever is never shown, whatever they agreed to: hidden, suspended and erased accounts and the Ghost.</summary>
+    /// <param name="db">The context the users are read on; its hidden list applies.</param>
+    /// <param name="users">The users to narrow.</param>
+    /// <returns>Those a consent can show.</returns>
+    /// <exception cref="InvalidOperationException"><paramref name="db"/> is a public-only context.</exception>
+    internal static IQueryable<User> Showable(BlocwerkDbContext db, IQueryable<User> users)
     {
         if (db.PublicOnly)
         {
@@ -34,7 +42,7 @@ public static class PublicSharingConsent
 
         var hidden = db.HiddenAccountIds;
         var ghost = GhostUser.Id;
-        return users.Where(u => u.SharesInfoOnPublicWalls && u.DeletedAt == null && u.SuspendedAt == null
+        return users.Where(u => u.DeletedAt == null && u.SuspendedAt == null
             && u.Id != ghost && !hidden.Contains(u.Id));
     }
 

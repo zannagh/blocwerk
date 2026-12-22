@@ -358,6 +358,24 @@ public class BetaVideoNormalizerTests
         Assert.NotNull(await h.BetaVideoService.GetHlsDirectoryAsync(info.Id));
     }
 
+    [Fact]
+    public async Task AClip_IsAnnouncedAsConverted_TheFirstTimeOnly()
+    {
+        using var h = new WallTestHarness();
+        var boulder = await SeedBoulderAsync(h);
+        var info = await h.BetaVideoService.AddVideoAsync(boulder.Id, Clip, "video/mp4", null, "a.mp4");
+        var push = NSubstitute.Substitute.For<IPushNotificationService>();
+        var transcoder = new FakeTranscoder { Probe = new VideoProbeResult(5, "h264", "aac", "yuv420p", true, 720) };
+        var normalizer = new BetaVideoNormalizer(
+            h.RootContextFactory, h.BetaStorage, transcoder, new BlocwerkSettings(), NullLogger<BetaVideoNormalizer>.Instance, push);
+
+        await normalizer.ProcessAsync(info.Id, default);
+        await normalizer.ProcessAsync(info.Id, default);
+
+        var call = Assert.Single(NSubstitute.SubstituteExtensions.ReceivedCalls(push));
+        Assert.Equal([boulder.Id, h.Owner.Id, true], call.GetArguments());
+    }
+
     private static BetaVideoNormalizer NewNormalizer(
         WallTestHarness h, IVideoTranscoder transcoder, BlocwerkSettings? settings = null) =>
         new(h.RootContextFactory, h.BetaStorage, transcoder, settings ?? new BlocwerkSettings(),
