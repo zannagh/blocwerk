@@ -1,0 +1,148 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Security.Claims;
+using Blocwerk.Authentication.Services;
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
+using Blocwerk.Core.Tests.DevicePasswordSignIn;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests.AccountChanges;
+
+/// <summary>Two-factor and the current password on the account page, with two pages open at once.</summary>
+public sealed class SecondFactorChangeTests : IDisposable
+{
+    private const string Password = "correct-horse-1";
+
+    private readonly WallTestHarness h = new();
+    private readonly EphemeralDataProtectionProvider protection = new();
+    private readonly AccountReauthThrottle throttle = new();
+
+    [Fact]
+    public async Task APageFromBefore_CannotSetUpTwoFactorAgain_OnceItIsOn()
+    {
+        var id = await AddUserAsync();
+        var (first, second) = (Page(id), Page(id));
+        var enrolment = await first.BeginTotpEnrollmentAsync();
+        Assert.False((await second.GetCurrentUserAsync()).HasTotp);
+        Assert.True(await first.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(enrolment.Secret)));
+        var before = await ReloadAsync(id);
+
+        await Assert.ThrowsAsync<TotpAlreadyOnException>(second.BeginTotpEnrollmentAsync);
+
+        var after = await ReloadAsync(id);
+        Assert.Equal((true, before.TotpSecretProtected), (after.TotpEnabled, after.TotpSecretProtected));
+
+        // The refused page knows the present state now.
+        Assert.True((await second.GetCurrentUserAsync()).HasTotp);
+    }
+
+    [Fact]
+    public async Task ASecondPagesPendingSetup_CannotTakeOver_OnceItIsOn()
+    {
+        var id = await AddUserAsync();
+        var (first, second) = (Page(id), Page(id));
+        await first.BeginTotpEnrollmentAsync();
+        var latest = await second.BeginTotpEnrollmentAsync();
+        Assert.True(await second.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(latest.Secret)));
+        var before = await ReloadAsync(id);
+
+        await Assert.ThrowsAsync<TotpAlreadyOnException>(() => first.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(latest.Secret)));
+
+        Assert.Equal(before.TotpSecretProtected, (await ReloadAsync(id)).TotpSecretProtected);
+    }
+
+    [Fact]
+    public async Task AfterItWasSwitchedOffWithACode_ItCanBeSetUpAgain()
+    {
+        var id = await AddUserAsync();
+        var page = Page(id);
+        var first = await page.BeginTotpEnrollmentAsync();
+        await page.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(first.Secret));
+
+        Assert.True(await page.DisableTotpAsync(DevicePasswordSignInTestHost.CodeFor(first.Secret)));
+        var second = await page.BeginTotpEnrollmentAsync();
+
+        Assert.True(await page.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(second.Secret)));
+        Assert.True((await ReloadAsync(id)).TotpEnabled);
+    }
+
+    [Fact]
+    public async Task FiveWrongCodes_MakeSwitchingOffWait_AndTheSignInStaysOpen()
+    {
+        var id = await AddUserAsync();
+        var page = Page(id);
+        var enrolment = await page.BeginTotpEnrollmentAsync();
+        await page.ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(enrolment.Secret));
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.False(await page.DisableTotpAsync("12"));
+        }
+
+        // A right password in between clears nothing, and another page counts with this one.
+        await Page(id).SetPasswordAsync("anna", "another-horse-2", Password);
+        var refusal = await Assert.ThrowsAsync<UserFacingException>(
+            () => Page(id).DisableTotpAsync(DevicePasswordSignInTestHost.CodeFor(enrolment.Secret)));
+
+        Assert.Contains("wait 15 minutes", refusal.Message);
+        var user = await ReloadAsync(id);
+        Assert.True(user.TotpEnabled);
+        Assert.Equal((0, null), (user.FailedAuthCount, user.LockoutUntil));
+    }
+
+    [Fact]
+    public async Task FiveWrongCurrentPasswords_MakeANewOneWait()
+    {
+        var id = await AddUserAsync();
+        for (var i = 0; i < 5; i++)
+        {
+            await Assert.ThrowsAsync<WrongCurrentPasswordException>(() => Page(id).SetPasswordAsync("anna", "another-horse-2", "wrong"));
+        }
+
+        await Assert.ThrowsAsync<UserFacingException>(() => Page(id).SetPasswordAsync("anna", "another-horse-2", Password));
+        var user = await ReloadAsync(id);
+        Assert.True(new PasswordService().Verify(user.PasswordHash!, Password));
+        Assert.Equal((0, null), (user.FailedAuthCount, user.LockoutUntil));
+    }
+
+    public void Dispose() => h.Dispose();
+
+    // One service is one open page: it keeps the person as it first read them.
+    private CurrentUserService Page(Guid userId)
+    {
+        var accessor = Substitute.For<IHttpContextAccessor>();
+        accessor.HttpContext.Returns(new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, "anna"), new Claim(ClaimTypes.Name, "anna"), new Claim("uid", userId.ToString())], "Cookies")),
+        });
+        return new CurrentUserService(
+            new BlocwerkSettings(),
+            h.DbContextFactory,
+            new PasswordLoginService(h.DbContextFactory, new PasswordService()),
+            new TotpService(protection),
+            accessor: accessor,
+            throttle: throttle);
+    }
+
+    private async Task<Guid> AddUserAsync()
+    {
+        var user = new User { Identifier = $"local__{Guid.NewGuid():N}", LoginUsername = "anna", PasswordHash = new PasswordService().Hash(Password) };
+        await using var db = h.CreateContext();
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return user.Id;
+    }
+
+    private async Task<User> ReloadAsync(Guid id)
+    {
+        await using var db = h.CreateContext();
+        return await db.Users.AsNoTracking().SingleAsync(u => u.Id == id);
+    }
+}
