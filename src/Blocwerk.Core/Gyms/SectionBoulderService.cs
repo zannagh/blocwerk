@@ -69,6 +69,7 @@ public sealed partial class SectionBoulderService(
             takesPart && boulder.IsArchived && SectionBoulders.MayBringBack(boulder, own, runs, appAdmin),
             takesPart,
             runs || appAdmin,
+            runs && await db.GymMembers.IgnoreQueryFilters().AnyAsync(m => m.GymId == gymId && m.UserId == user.Id && m.Role == GymRole.Admin, ct),
             await GymSharingConsent.NamingAsync(db, user.Id, ct));
     }
 

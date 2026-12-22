@@ -61,6 +61,7 @@ internal static class SeedGym
         db.Walls.Add(closed);
         AddSet(db, closed.Id, ownerId, 1, 200, shift: 2, archived: false);
         db.GymBars.Add(new GymBar { GymId = gym.Id, UserId = otherId, BarredById = ownerId });
+        AddReports(db, ids["Cave"], ids["Comp wall"], climberId, otherId);
         var takenDown = db.Boulders.Local.First(b => b.WallId == ids["Kids"]);
         takenDown.TakenDown = BoulderTakeDown.ByGym;
         return new SeededGym(gym.Id, gym.Name, ids, new()
@@ -103,6 +104,24 @@ internal static class SeedGym
             EncodingStatus = BetaVideoEncodingStatus.Ready,
             MetadataRemovedAt = at,
             CreatedAt = at,
+        });
+    }
+
+    // For the gym's team to handle: a comment and a boulder, both by the climber who is barred.
+    private static void AddReports(BlocwerkDbContext db, Guid sectionId, Guid boulderSectionId, Guid reporterId, Guid otherId)
+    {
+        var comment = db.BoulderComments.Local.Single(c => c.UserId == otherId);
+        db.ContentReports.Add(new ContentReport
+        {
+            TargetKind = ReportTargetKind.Comment, TargetId = comment.Id, TargetUserId = otherId, ReporterId = reporterId, WallId = sectionId,
+            Reason = ReportReason.Spam, Note = "Says this under every boulder.", Snapshot = comment.Text, CreatedAt = DateTimeOffset.UtcNow.AddHours(-3),
+        });
+        var boulder = new Boulder { WallId = boulderSectionId, CreatedByUserId = otherId, Name = "Worst setter ever", Grade = "6A", HoldColor = "green" };
+        db.Boulders.Add(boulder);
+        db.ContentReports.Add(new ContentReport
+        {
+            TargetKind = ReportTargetKind.Boulder, TargetId = boulder.Id, TargetUserId = otherId, ReporterId = reporterId, WallId = boulderSectionId,
+            Reason = ReportReason.Offensive, Snapshot = boulder.Name, CreatedAt = DateTimeOffset.UtcNow.AddHours(-20),
         });
     }
 

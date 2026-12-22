@@ -13,6 +13,10 @@
         {
             <button type="button" class="content-menu-item" @onclick="OpenReport">Report</button>
         }
+        @if (BarGymId is not null)
+        {
+            <button type="button" class="content-menu-item" @onclick="OpenBar">Bar from this gym</button>
+        }
         @if (AuthorId is not null)
         {
             @* The whole name for a screen reader and on hovering: over a clip it is shortened. *@
@@ -32,6 +36,11 @@
                   OnReported="OnReported" OnBlocked="OnBlocked" OnClose="CloseReport" />
 }
 
+@if (barring && BarGymId is { } gymId)
+{
+    <GymBarDialog GymId="gymId" Kind="Kind" TargetId="reportTarget" OnClose="() => barring = false" />
+}
+
 @code {
     [Parameter, EditorRequired] public ReportTargetKind Kind { get; set; }
 
@@ -43,6 +52,9 @@
     [Parameter] public Guid? AuthorId { get; set; }
 
     [Parameter] public string AuthorName { get; set; } = "this person";
+
+    /// <summary>The gym whose admin reads this in one of its sections: they can bar whoever it is by.</summary>
+    [Parameter] public Guid? BarGymId { get; set; }
 
     /// <summary>Raised after a report went in and the dialog closed: hide the item.</summary>
     [Parameter] public EventCallback OnReported { get; set; }
@@ -58,6 +70,7 @@
 
     private Guid reportTarget;
     private bool reporting;
+    private bool barring;
     private bool busy;
     private string? error;
 
@@ -69,6 +82,12 @@
     {
         reportTarget = TargetId; // frozen while the dialog is open
         reporting = true;
+    }
+
+    private void OpenBar()
+    {
+        reportTarget = TargetId;
+        barring = true;
     }
 
     private void CloseReport()
