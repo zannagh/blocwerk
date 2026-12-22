@@ -216,7 +216,11 @@ public class BoulderFeedbackService : IBoulderFeedbackService
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
 
-            await EnsureMemberAsync(db, boulderId, user.Id);
+            // In a gym's section one's own mark can always go, as a comment or a rating can.
+            if (favorite || !await Access.GymClimberAccess.MayTakeBackAsync(db, boulderId))
+            {
+                await EnsureMemberAsync(db, boulderId, user.Id);
+            }
 
             var existing = await db.BoulderFavorites
                 .FirstOrDefaultAsync(f => f.BoulderId == boulderId && f.UserId == user.Id);

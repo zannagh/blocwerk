@@ -170,7 +170,7 @@ public partial class BetaVideoService : IBetaVideoService
 
             // Boulder has no query filter of its own (only Wall does), so membership is checked
             // explicitly here rather than being assumed from the read having succeeded.
-            await EnsureMemberAsync(db, boulder.WallId, user.Id);
+            await EnsureMemberAsync(db, boulderId, boulder.WallId, user.Id);
             TermsGuard.EnsureAccepted(user, kioskContext);
 
             var video = new BetaVideo
@@ -415,13 +415,14 @@ public partial class BetaVideoService : IBetaVideoService
             db.CurrentUserId = user.Id;
 
             // Grab just the stored file name (not the blob) before deleting the row, so the file
-            // on disk can be removed too. The uploader may always; anyone else as a moderator (ModerationRights).
+            // on disk can be removed too. The uploader may always (in a gym's section not on a tablet); anyone else as a
+            // moderator (ModerationRights).
             var clip = await db.BetaVideos.IgnoreQueryFilters()
                 .Where(v => v.Id == videoId)
                 .Select(v => new { v.StoragePath, v.UploadedByUserId, v.BoulderId, v.Boulder.WallId })
                 .FirstOrDefaultAsync();
             var allowed = clip is not null
-                && (clip.UploadedByUserId == user.Id
+                && ((clip.UploadedByUserId == user.Id && !await ModerationRights.IsInSectionAsync(db, clip.WallId, CancellationToken.None))
                     || await ModerationRights.MayRemoveAsync(db, clip.WallId, clip.UploadedByUserId, user.Id, CancellationToken.None));
 
             // The bulk delete below is invisible to the guest guard, so it asks here (an app admin's removal is exempt).
@@ -474,7 +475,7 @@ public partial class BetaVideoService : IBetaVideoService
             throw new InvalidOperationException("Boulder not found");
         }
 
-        await EnsureMemberAsync(db, wallId.Value, user.Id);
+        await EnsureMemberAsync(db, boulderId, wallId.Value, user.Id);
         TermsGuard.EnsureAccepted(user, kioskContext);
     }
 
@@ -617,10 +618,10 @@ public partial class BetaVideoService : IBetaVideoService
     /// Beta clips are for wall members. The boulder table carries no query filter, so this is the
     /// only thing standing between a signed-in stranger and every boulder in the installation.
     /// </summary>
-    private static async Task EnsureMemberAsync(BlocwerkDbContext db, Guid wallId, Guid userId)
+    private static async Task EnsureMemberAsync(BlocwerkDbContext db, Guid boulderId, Guid wallId, Guid userId)
     {
         // A gym's admins and moderators run its walls without a member row.
-        if (await Access.GymClimberAccess.OpenAsync(db, wallId, userId, SectionAccess.TakePart))
+        if (await Access.GymClimberAccess.OpenForBoulderAsync(db, boulderId, userId, SectionAccess.TakePart))
         {
             await Access.SectionLimits.EnsureRoomAsync(db, userId, ActivityType.BetaVideoUploaded);
             return;

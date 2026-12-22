@@ -44,7 +44,7 @@ public sealed partial class GradeVoteService(
         await using var db = await OpenAsync(user, ct);
         var boulder = await db.Boulders.AsNoTracking().FirstOrDefaultAsync(b => b.Id == boulderId, ct);
         if (boulder is null
-            || !(await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.Read, ct)
+            || !(await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.Read, ct)
                 || await GradeDeciders.BelongsAsync(db, boulder.WallId, user.Id, ct)))
         {
             return [];

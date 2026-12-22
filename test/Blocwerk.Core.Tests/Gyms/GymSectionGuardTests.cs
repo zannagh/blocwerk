@@ -28,7 +28,6 @@ public sealed partial class GymSectionGuardTests
         "src/Blocwerk.Core/Services/AccountDeletionService.Ownership.cs", // moves the walls picked before, without sections
         "src/Blocwerk.Core/Services/AccountMergeService.cs", // sections move to the merged account too, as their gym does
         "src/Blocwerk.Core/Services/ContentReportTargets.cs", // after the filtered read that finds no section
-        "src/Blocwerk.Core/Services/GradeDeciders.cs", // whether somebody belongs to the place: in a section its gym's people do
         "src/Blocwerk.Core/Services/PushNotificationService.Geometry.cs", // the owner told about 3D work; a section has none
         "src/Blocwerk.Core/Services/WallService.Create.cs", // the caller's own new wall, by the id their page made
         "src/Blocwerk.Core/Visits/WallVisitService.cs", // refused right after, by SectionGuard

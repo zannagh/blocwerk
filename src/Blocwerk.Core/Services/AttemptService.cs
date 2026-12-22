@@ -202,8 +202,9 @@ public class AttemptService : IAttemptService
 
             // Notify the boulder's setters + creator ONLY for this person's first send or flash of it — never a
             // plain attempt, and only here, past the draft/replay/debounce early-returns, so a replayed
-            // or debounced call never re-notifies. Flash vs send is taken from the AttemptType.
-            if (_pushNotificationService is not null && type is AttemptType.Send or AttemptType.Flash
+            // or debounced call never re-notifies. Flash vs send is taken from the AttemptType. Not in a gym's section: the
+            // notice names the climber, and logs there are nobody else's to read.
+            if (_pushNotificationService is not null && db.OpenSectionId != boulder.WallId && type is AttemptType.Send or AttemptType.Flash
                 && !await db.Attempts.AnyAsync(a => a.BoulderId == boulderId && a.UserId == user.Id && a.Id != attempt.Id
                     && (a.Type == AttemptType.Send || a.Type == AttemptType.Flash)))
             {
@@ -228,12 +229,13 @@ public class AttemptService : IAttemptService
             await using var db = await _dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
 
-            // Who ticked what is for the wall's members: through db.Walls, not the bare boulder id.
-            await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.Read);
+            // Who ticked what is for the wall's members: through db.Walls, not the bare boulder id. A gym's section has
+            // none and is open to everybody signed in, so there each person reads their own logs only.
+            var ownOnly = await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.Read);
             return await db.Attempts
                 .AsNoTracking()
                 .Include(a => a.User)
-                .Where(a => a.BoulderId == boulderId && db.Walls.Any(w => w.Id == a.Boulder.WallId))
+                .Where(a => a.BoulderId == boulderId && (!ownOnly || a.UserId == user.Id) && db.Walls.Any(w => w.Id == a.Boulder.WallId))
                 .OrderByDescending(a => a.Timestamp)
                 .ToListAsync();
         }

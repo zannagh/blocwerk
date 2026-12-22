@@ -52,6 +52,7 @@ internal static class GradeDeciders
     /// <summary>
     /// Whether somebody belongs to the wall and so sees the votes: a member, its owner, or one of its gym's people, who need no
     /// member row. The same people <see cref="SettersAsync"/> takes for setters, a read-only guest besides.
+    /// Nobody belongs to a gym's section; there <see cref="Access.GymClimberAccess"/> says who reads.
     /// </summary>
     /// <param name="db">The caller's context.</param>
     /// <param name="wallId">The wall.</param>
@@ -60,7 +61,7 @@ internal static class GradeDeciders
     /// <returns>True when they do.</returns>
     public static Task<bool> BelongsAsync(BlocwerkDbContext db, Guid wallId, Guid userId, CancellationToken ct = default) =>
         db.Walls.IgnoreQueryFilters().AnyAsync(
-            w => w.Id == wallId
+            w => w.Id == wallId && w.Kind == WallKind.Board
                 && (w.OwnerId == userId
                     || db.WallMembers.IgnoreQueryFilters().Any(m => m.WallId == wallId && m.UserId == userId)
                     || db.GymMembers.IgnoreQueryFilters().Any(g => g.GymId == w.GymId && g.UserId == userId)),

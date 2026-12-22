@@ -27,7 +27,9 @@ public sealed class GymClimberContentTests
         Assert.Equal((1, 1, 1, 1), await ClimberKit.CountAsync(h, w.BoulderId));
         var other = new ClimberKit(h, await GymKit.AccountAsync(h, "other"));
         Assert.Single((await other.Comments.GetCommentsAsync(w.BoulderId)).Items);
-        Assert.Single(await other.Attempts.GetAttemptsForBoulderAsync(w.BoulderId));
+        Assert.Empty(await other.Attempts.GetAttemptsForBoulderAsync(w.BoulderId));
+        Assert.Empty(await new ClimberKit(h, w.Moderator).Attempts.GetAttemptsForBoulderAsync(w.BoulderId));
+        Assert.Single(await climber.Attempts.GetAttemptsForBoulderAsync(w.BoulderId));
         var video = Assert.Single(await other.Videos.GetVideosAsync(w.BoulderId));
         Assert.NotNull(await other.Videos.GetThumbnailAsync(video.Id));
         await using var db = h.CreateContext();
@@ -168,5 +170,7 @@ public sealed class GymClimberContentTests
         await climber.Attempts.DeleteAttemptAsync((await db.Attempts.SingleAsync(a => a.BoulderId == boulderId)).Id);
         await climber.Videos.DeleteVideoAsync((await db.BetaVideos.SingleAsync(v => v.BoulderId == boulderId)).Id);
         await climber.Feedback.RemoveRatingAsync(boulderId);
+        Assert.False(await climber.Feedback.SetFavoriteAsync(boulderId, false));
+        Assert.False(await climber.Feedback.IsFavoritedAsync(boulderId));
     }
 }

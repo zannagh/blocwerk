@@ -52,7 +52,9 @@ public sealed class GymTakeDownTests
         await using var after = h.CreateContext();
         Assert.Equal([own], await after.Boulders.IgnoreQueryFilters().Where(b => b.IsArchived).Select(b => b.Id).ToListAsync());
         Assert.Empty(await after.GradeVotes.IgnoreQueryFilters().ToListAsync());
-        Assert.Equal("8", (await after.GymLog.SingleAsync(e => e.Type == GymLogType.ContentTakenDown)).Details);
+        Assert.Equal(
+            new[] { $"4 in section {w.SectionId}", $"4 in section {slab.Id}" }.Order(),
+            (await after.GymLog.Where(e => e.Type == GymLogType.ContentTakenDown).Select(e => e.Details).ToListAsync()).Order());
     }
 
     private static async Task<Guid> BoulderAsync(WallTestHarness h, Guid wallId, Guid userId)

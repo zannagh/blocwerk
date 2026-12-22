@@ -86,12 +86,13 @@ public sealed partial class GymBarService(
         logger.LogInformation("Bar of user {UserId} from gym {GymId} lifted by {AdminId}", userId, gymId, admin);
     }
 
-    // A private log is nobody's business but theirs, so it does not count.
+    // Everything they can leave there, logs and votes too: whoever could add it can be kept from adding more.
     private static Task<bool> WroteThereAsync(BlocwerkDbContext db, Guid gymId, Guid userId, CancellationToken ct) =>
         db.Boulders.IgnoreQueryFilters().AnyAsync(
             b => b.Wall.GymId == gymId && b.Wall.Kind == WallKind.Section
                 && (b.CreatedByUserId == userId || b.Comments.Any(c => c.UserId == userId)
-                    || b.Ratings.Any(r => r.UserId == userId) || b.BetaVideos.Any(v => v.UploadedByUserId == userId)),
+                    || b.Ratings.Any(r => r.UserId == userId) || b.BetaVideos.Any(v => v.UploadedByUserId == userId)
+                    || b.Attempts.Any(a => a.UserId == userId) || db.GradeVotes.Any(v => v.BoulderId == b.Id && v.UserId == userId)),
             ct);
 
     private async Task<(BlocwerkDbContext Db, Guid AdminId)> OpenAsync(Guid gymId, CancellationToken ct)

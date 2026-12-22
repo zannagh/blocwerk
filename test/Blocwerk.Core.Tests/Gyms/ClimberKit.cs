@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
@@ -14,15 +15,16 @@ namespace Blocwerk.Core.Tests.Gyms;
 /// <summary>What one person does on a boulder in a gym's section, through the services the pages and the app call.</summary>
 internal sealed class ClimberKit
 {
-    public ClimberKit(WallTestHarness h, User who)
+    public ClimberKit(WallTestHarness h, User who, IDbContextFactory<BlocwerkDbContext>? contexts = null)
     {
+        contexts ??= h.DbContextFactory;
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
-        var log = new ActivityLogService(h.DbContextFactory, current);
-        Comments = new CommentService(h.DbContextFactory, current, log, NullLogger<CommentService>.Instance);
-        Attempts = new AttemptService(h.DbContextFactory, current, NullLogger<AttemptService>.Instance);
-        Feedback = new BoulderFeedbackService(h.DbContextFactory, current, NullLogger<BoulderFeedbackService>.Instance);
-        Videos = new BetaVideoService(h.DbContextFactory, current, log, h.BetaStorage, NullLogger<BetaVideoService>.Instance);
+        var log = new ActivityLogService(contexts, current);
+        Comments = new CommentService(contexts, current, log, NullLogger<CommentService>.Instance);
+        Attempts = new AttemptService(contexts, current, NullLogger<AttemptService>.Instance);
+        Feedback = new BoulderFeedbackService(contexts, current, NullLogger<BoulderFeedbackService>.Instance);
+        Videos = new BetaVideoService(contexts, current, log, h.BetaStorage, NullLogger<BetaVideoService>.Instance);
     }
 
     public CommentService Comments { get; }

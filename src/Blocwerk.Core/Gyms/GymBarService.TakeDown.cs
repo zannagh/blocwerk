@@ -1,7 +1,6 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using System.Globalization;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -34,23 +33,18 @@ public sealed partial class GymBarService
         var gone = 0;
         foreach (var sectionId in sections)
         {
-            gone += await TakeDownInAsync(sectionId, userId, admin, ct);
+            gone += await TakeDownInAsync(gymId, sectionId, userId, admin, ct);
         }
 
         if (gone > 0)
         {
-            db.GymLog.Add(new GymLogEntry
-            {
-                GymId = gymId, ActorId = admin, SubjectUserId = userId, Type = GymLogType.ContentTakenDown, Details = gone.ToString(CultureInfo.InvariantCulture),
-            });
-            await db.SaveChangesAsync(ct);
             logger.LogWarning("{Count} items of user {UserId} taken down in gym {GymId} by {AdminId}", gone, userId, gymId, admin);
         }
 
         return gone;
     }
 
-    private async Task<int> TakeDownInAsync(Guid sectionId, Guid userId, Guid admin, CancellationToken ct)
+    private async Task<int> TakeDownInAsync(Guid gymId, Guid sectionId, Guid userId, Guid admin, CancellationToken ct)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
         db.CurrentUserId = admin;
@@ -63,6 +57,13 @@ public sealed partial class GymBarService
         var ratings = await db.BoulderRatings.IgnoreQueryFilters().Where(r => r.UserId == userId && r.Boulder.WallId == sectionId).ToListAsync(ct);
         var boulders = await db.Boulders.IgnoreQueryFilters().Where(b => b.CreatedByUserId == userId && b.WallId == sectionId && !b.IsArchived).ToListAsync(ct);
         var votes = await db.GradeVotes.IgnoreQueryFilters().Where(v => v.UserId == userId && v.Boulder.WallId == sectionId).ToListAsync(ct);
+        var clips = db.BetaVideos.IgnoreQueryFilters().Where(v => v.UploadedByUserId == userId && v.Boulder.WallId == sectionId);
+        var gone = comments.Count + ratings.Count + boulders.Count + votes.Count + await clips.CountAsync(ct);
+        if (gone == 0)
+        {
+            return 0;
+        }
+
         db.BoulderComments.RemoveRange(comments);
         db.GradeVotes.RemoveRange(votes);
         db.BoulderRatings.RemoveRange(ratings);
@@ -72,18 +73,23 @@ public sealed partial class GymBarService
             boulder.ArchivedAt = DateTimeOffset.UtcNow;
         }
 
+        // One entry a section, saved with what goes: a take-down that stops halfway is in the gym's log as far as it came.
+        db.GymLog.Add(new GymLogEntry
+        {
+            GymId = gymId, ActorId = admin, SubjectUserId = userId, Type = GymLogType.ContentTakenDown, Details = $"{gone} in section {sectionId}",
+        });
         await db.SaveChangesAsync(ct);
-        return comments.Count + ratings.Count + votes.Count + boulders.Count + await DeleteVideosAsync(db, sectionId, userId, ct);
+        await DeleteVideosAsync(db, clips, ct);
+        return gone;
     }
 
     // In bulk, as the clip's own delete does. The lock on sections does not see that, but the section was opened for managing.
-    private async Task<int> DeleteVideosAsync(BlocwerkDbContext db, Guid sectionId, Guid userId, CancellationToken ct)
+    private async Task DeleteVideosAsync(BlocwerkDbContext db, IQueryable<BetaVideo> clips, CancellationToken ct)
     {
-        var clips = db.BetaVideos.IgnoreQueryFilters().Where(v => v.UploadedByUserId == userId && v.Boulder.WallId == sectionId);
         var files = await clips.Select(v => new { v.Id, v.StoragePath }).ToListAsync(ct);
         if (files.Count == 0)
         {
-            return 0;
+            return;
         }
 
         await FeedVideoBulk.DeleteAsync(db, clips, logger, ct);
@@ -92,7 +98,5 @@ public sealed partial class GymBarService
             videoStorage.Delete(file.StoragePath);
             videoStorage.DeleteHlsDirectory(file.Id);
         }
-
-        return files.Count;
     }
 }

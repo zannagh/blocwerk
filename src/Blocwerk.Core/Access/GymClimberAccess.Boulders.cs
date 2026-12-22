@@ -15,7 +15,8 @@ public static partial class GymClimberAccess
 {
     /// <summary>
     /// Opens the section <paramref name="boulderId"/> stands in when the person may have <paramref name="access"/> there.
-    /// Without it, or for a wall's boulder, the context stays as it was and the wall filter answers as always.
+    /// Without it, or for a wall's boulder, the context stays as it was and the wall filter answers as always. A draft is
+    /// for whoever added it and the people who run the gym: climbers are no members who share drafts.
     /// </summary>
     /// <param name="db">The caller's context.</param>
     /// <param name="boulderId">The boulder.</param>
@@ -23,9 +24,29 @@ public static partial class GymClimberAccess
     /// <param name="access">What they want to do.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>Whether a section was opened.</returns>
+    /// <exception cref="TermsNotAcceptedException">Only the accepted rules are missing to take part.</exception>
     public static async Task<bool> OpenForBoulderAsync(
-        BlocwerkDbContext db, Guid boulderId, Guid userId, SectionAccess access, CancellationToken ct = default) =>
-        await SectionOfAsync(db, boulderId, ct) is { } sectionId && await OpenAsync(db, sectionId, userId, access, ct);
+        BlocwerkDbContext db, Guid boulderId, Guid userId, SectionAccess access, CancellationToken ct = default)
+    {
+        var boulder = await db.Boulders.IgnoreQueryFilters().AsNoTracking()
+            .Where(b => b.Id == boulderId && b.Wall.Kind == WallKind.Section)
+            .Select(b => new { b.WallId, b.Wall.GymId, b.IsDraft, b.CreatedByUserId })
+            .FirstOrDefaultAsync(ct);
+        if (boulder?.GymId is not { } gymId
+            || (boulder.IsDraft && boulder.CreatedByUserId != userId && !await RunsGymAsync(db, gymId, userId, ct)))
+        {
+            return false;
+        }
+
+        if (await OpenAsync(db, boulder.WallId, userId, access, ct))
+        {
+            return true;
+        }
+
+        return access == SectionAccess.TakePart && await LacksOnlyTheRulesAsync(db, boulder.WallId, userId, ct)
+            ? throw new TermsNotAcceptedException()
+            : false;
+    }
 
     /// <summary>
     /// Whether the boulder stands in a section, so that its author may take back what they wrote there: in a hidden gym, in
@@ -37,6 +58,15 @@ public static partial class GymClimberAccess
     /// <returns>Whether own content there may go.</returns>
     public static async Task<bool> MayTakeBackAsync(BlocwerkDbContext db, Guid boulderId, CancellationToken ct = default) =>
         db.KioskWallId is null && !db.PublicOnly && await SectionOfAsync(db, boulderId, ct) is not null;
+
+    // Somebody barred, or in front of a closed section, is refused as such and not asked for the rules first.
+    private static async Task<bool> LacksOnlyTheRulesAsync(BlocwerkDbContext db, Guid sectionId, Guid userId, CancellationToken ct) =>
+        db.KioskWallId is null && !db.PublicOnly
+        && await db.Walls.IgnoreQueryFilters().AnyAsync(
+            w => w.Id == sectionId && w.IsActive && !w.Gym!.IsHidden
+                && !db.GymBars.Any(b => b.GymId == w.GymId && b.UserId == userId)
+                && db.Users.Any(u => u.Id == userId && u.DeletedAt == null && u.SuspendedAt == null && u.TermsAcceptedAt == null),
+            ct);
 
     private static Task<Guid?> SectionOfAsync(BlocwerkDbContext db, Guid boulderId, CancellationToken ct) =>
         db.Walls.IgnoreQueryFilters()

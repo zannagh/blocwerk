@@ -32,7 +32,7 @@ internal static class BoulderMemberGuard
         }
 
         // A gym's section has no members: there taking part decides, and opens it for the caller's save.
-        var isMember = await Access.GymClimberAccess.OpenAsync(db, wallId.Value, userId, Enums.SectionAccess.TakePart)
+        var isMember = await Access.GymClimberAccess.OpenForBoulderAsync(db, boulderId, userId, Enums.SectionAccess.TakePart)
             || await db.WallMembers.AnyAsync(m => m.WallId == wallId.Value && m.UserId == userId)
             || await Access.GymWallAccess.RoleAsync(db, wallId.Value, userId) is not null;
         await Access.GuestAccess.EnsureNotGuestAsync(db, wallId.Value, userId);

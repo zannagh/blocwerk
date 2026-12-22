@@ -47,7 +47,12 @@ internal static class ModerationRights
         return true;
     }
 
-    private static Task<bool> IsInSectionAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
+    /// <summary>Whether the wall is a gym's section, where <see cref="MayRemoveAsync"/> also decides on one's own.</summary>
+    /// <param name="db">Any context.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>Whether it is one.</returns>
+    public static Task<bool> IsInSectionAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
         db.Walls.IgnoreQueryFilters().AnyAsync(w => w.Id == wallId && w.Kind == WallKind.Section, ct);
 
     /// <summary>True when the actor removes someone else's content as an admin, not their own.</summary>
