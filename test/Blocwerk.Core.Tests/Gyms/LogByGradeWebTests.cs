@@ -6,12 +6,11 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Tests.Public;
 using Blocwerk.Web.Components.Pages.Sessions;
 using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
 using NSubstitute;
 
@@ -116,9 +115,8 @@ public sealed class LogByGradeWebTests
             .AddSingleton(Substitute.For<IJSRuntime>())
             .AddSingleton<NavigationManager>(new StubNavigation())
             .BuildServiceProvider();
-        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
-        var values = ParameterView.FromDictionary(parameters.ToDictionary(p => p.Name, p => p.Value));
-        return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<T>(values)).ToHtmlString());
+        await using var renderer = new InteractiveHtmlRenderer(services);
+        return await renderer.RenderAsync<T>(parameters.ToDictionary(p => p.Name, p => p.Value));
     }
 
     private sealed class StubNavigation : NavigationManager
