@@ -9,7 +9,7 @@ namespace Blocwerk.Web.Endpoints;
 
 /// <summary>
 /// Which of a wall's 3D models somebody gets files of, once they may see the wall: the active one, which is what every page
-/// shows. A replaced or not yet applied one is for members only.
+/// shows. A replaced or not yet applied one is for members only, whatever their role on the wall.
 /// </summary>
 internal static class GeometryModelAccess
 {
