@@ -49,7 +49,8 @@ internal static class FeedBulkSites
     [
         Rows("Services/BetaVideoService.cs", typeof(BetaVideo), 1, "admin re-encode queue: video.status per queued clip (FeedVideoBulk.StatusAsync)"),
         Rows("Feed/FeedVideoBulk.cs", typeof(BetaVideo), 1, "the uploader's delete: video.deleted per clip, the clips locked and the delete narrowed to them"),
-        Rows("Services/BetaVideoNormalizer.cs", typeof(BetaVideo), 4, "Processing, Ready (file + poster in one transaction) and Failed: video.status"),
+        Rows("Services/BetaVideoNormalizer.cs", typeof(BetaVideo), 3, "Processing, Ready (file + poster in one write) and Failed: video.status"),
+        Rows("Services/BetaVideoCleaner.cs", typeof(BetaVideo), 2, "the file swapped for its clean copy, and one that cannot be cleaned taken from the members: video.status"),
         Rows("Services/BetaVideoNormalizationService.cs", typeof(BetaVideo), 1, "startup reset of stale Processing clips to Pending: video.status"),
         Rows("Services/WallPhotoPrivacyService.Slots.cs", typeof(WallImage), 2, "gallery rewrite and size/hash repair: gallery.changed in the rewrite's transaction"),
         Rows("Services/WallPhotoPrivacyService.Slots.cs", null, 1, "photo columns (wall, panel, reset; live and staged): wall.manifest per rewrite, Setters for staged"),
@@ -82,7 +83,7 @@ internal static class FeedBulkSites
     [
         Resync(Erase, typeof(ActivityLogEntry), 1, "user-typed log details blanked; " + ErasedWalls),
         Resync(Erase, typeof(Attempt), 1, "tick notes blanked; " + ErasedWalls),
-        Resync(Erase, typeof(BetaVideo), 1, "the user's clips deleted; " + ErasedWalls),
+        Resync(Core + "Services/BetaVideoDeletion.cs", typeof(BetaVideo), 1, "the erased person's clips deleted; " + ErasedWalls),
         Resync(Erase, typeof(WallMember), 1, "memberships deleted; " + ErasedWalls + "; their devices reload and lose the wall"),
         Resync(Erase, typeof(ExternalAscent), 1, "imported ascents deleted; the erasure scrubs every row addressed to the user"),
         Resync(Erase, typeof(BoulderFavorite), 1, "user-private (favorite.changed is User); the erasure scrubs every row addressed to the user"),
