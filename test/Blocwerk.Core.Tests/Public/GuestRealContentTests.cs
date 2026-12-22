@@ -170,7 +170,7 @@ public sealed class GuestRealContentTests
             await db.SaveChangesAsync();
         }
 
-        var access = new PublicVideoAccess(w.Harness.RootContextFactory, new Data.PublicOnlyDbContextFactory(w.Harness.RootContextFactory, Access.PublicWallsSwitch.On));
+        var access = new PublicVideoAccess(w.Harness.RootContextFactory, new Data.PublicOnlyDbContextFactory(w.Harness.RootContextFactory, Core.Access.PublicWallsSwitch.On));
         var open = await GuestKit.BoulderAsync(w);
         var listed = (await GuestKit.Reader(w).ReadAsync(w.Harness.WallId))!.Wall.Boulders.Count;
         var watchable = await access.MayWatchAsync(clip);

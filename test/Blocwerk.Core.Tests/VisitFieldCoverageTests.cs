@@ -36,7 +36,7 @@ public sealed class VisitFieldCoverageTests
             ["PublicLeaderboardEntry.HardestSendScore"] = "aggregate",
             ["PublicLeaderboardEntry.Score"] = "aggregate",
 
-            // The interactive guest pages' projection: wall data only, with no person on it but a byline.
+            // The interactive guest pages' projection: wall data only, with no person on it but by a name.
             ["PublicGuestPage.Wall"] = "name, description, angle, border, segments, live holds and published boulders; no owner, member, token or setter id is filled",
             ["PublicGuestPage.PhotoSha"] = "the live photo's content hash, for its public asset address",
             ["PublicGuestPage.Panels"] = "live panels: position, generation and photo hash",
@@ -44,25 +44,33 @@ public sealed class VisitFieldCoverageTests
             ["PublicGuestPage.Styles"] = "the wall's style names",
             ["PublicGuestPage.HoldTypes"] = "the wall's hold type names",
             ["PublicGuestPage.Products"] = "catalogue products of live holds only",
-            ["PublicGuestPage.Credits"] = "per boulder the byline by consent, else \"a setter\"; keyed by boulder, never by person",
+            ["PublicGuestPage.Credits"] = "per boulder the setters as this visit shows them, else \"a setter\"; keyed by boulder, never by person",
             ["PublicGuestPage.Model"] = "the schematic 3D geometry; no scan, texture or splat",
             ["PublicGuestPage.Angles"] = "measured segment angles, computed from Wall",
 
-            // The members a guest is shown as themselves: those who share their info, by name only. Nobody else is read.
-            ["PublicGuestPage.People"] = "the sharing members below; everybody else is a made-up row the page draws",
+            // The people a guest is shown: by name who shares their info, everybody else under this visit's made-up name.
+            ["PublicGuestPage.People"] = "the sharing members and the activity below",
             ["PublicGuestPeople.Members"] = "names of the current members who share, by consent; no id, role or picture",
-            ["PublicGuestPeople.Activity"] = "what those members set, commented or uploaded on a published boulder",
-            ["PublicGuestActivity.Type"] = "boulder created or revised, comment, beta video; never an attempt or an entry about a second person",
-            ["PublicGuestActivity.On"] = "the day (UTC) of that entry of someone who shares; no time of day, never of a tick",
-            ["PublicGuestPage.Stamp"] = "a hash of the bylines and the sharing members' names, for the watching page to compare",
-            ["PublicGuestActivity.Name"] = "the name by consent",
+            ["PublicGuestPeople.Activity"] = "what members set, commented, uploaded or climbed on a published boulder",
+            ["PublicGuestActivity.Type"] = "boulder created or revised, comment, beta video, climb; never an entry about a second person",
+            ["PublicGuestActivity.On"] = "the day (UTC) of the entry or the climb, no time of day; a climb of someone who does not share only from the next day on",
+            ["PublicGuestPage.Stamp"] = "a hash of who set what, who is shown how, and what was removed or reported, for the watching page to compare",
+            ["PublicGuestActivity.Person"] = "identity below",
+            ["PublicGuestActivity.Tick"] = "tried, sent or flashed, on a climb",
+            ["PublicGuestActivity.Boulder"] = "the name of a published boulder",
+            ["PublicGuestActivity.Grade"] = "its grade",
+            ["GuestIdentity.Name"] = "the name by consent, else this visit's made-up one",
+            ["GuestIdentity.MadeUp"] = "flag: which of the two it is",
+            ["GuestComment.Author"] = "identity above",
+            ["GuestComment.Text"] = "the comment, cleaned of the names of people who are not shown by them",
+            ["GuestComment.On"] = "the day (UTC) it was written, no time of day",
 
-            // One boulder for a guest: what members who share left there, in the records above; nobody else is read.
-            ["PublicGuestBoulder.Comments"] = "whole comments of sharing members: name and text, no id, no time, never a skeleton",
+            // One boulder for a guest: what members left there, in the records above.
+            ["PublicGuestBoulder.Comments"] = "comments of members who share, and of everybody else those since the guest view shows them; no id, no time of day",
             ["PublicGuestBoulder.Videos"] = "ready clips of sharing members",
             ["PublicGuestBoulder.Activity"] = "their entries on this boulder, as PublicGuestPeople.Activity",
         };
-        var types = new[] { typeof(VisitorIdentity), typeof(PublicComment), typeof(PublicVideo), typeof(PublicLeaderboardEntry), typeof(PublicGuestPage), typeof(PublicGuestPeople), typeof(PublicGuestActivity), typeof(PublicGuestBoulder) };
+        var types = new[] { typeof(VisitorIdentity), typeof(PublicComment), typeof(PublicVideo), typeof(PublicLeaderboardEntry), typeof(PublicGuestPage), typeof(PublicGuestPeople), typeof(PublicGuestActivity), typeof(PublicGuestBoulder), typeof(GuestIdentity), typeof(GuestComment) };
 
         // Every record of the namespace is either one a visit is sent (above) or one that stays on the server: a new
         // record fails here until it is put on one side.
@@ -72,6 +80,9 @@ public sealed class VisitFieldCoverageTests
         [
             nameof(VisitorPerson), nameof(PublicSetterCredits), nameof(PublicWallChecklist), nameof(PublicWallState),
             nameof(PublicWallListItem), nameof(PublicWallListPage),
+
+            // Who somebody really is, and what decides a page's stamp: read on the server, never handed to a component.
+            nameof(GuestPerson), nameof(GuestWallState),
 
             // The static pages' views: rendered as HTML on the server from the records above, never sent as data.
             nameof(PublicWallView), nameof(PublicBoulderView),
@@ -88,7 +99,7 @@ public sealed class VisitFieldCoverageTests
         Assert.Equal(
             ["PublicComment.At"],
             fields.Where(f => f.PropertyType == typeof(DateTimeOffset) || f.PropertyType == typeof(DateTimeOffset?) || f.PropertyType == typeof(DateTime)).Select(f => f.Key));
-        Assert.Equal(["PublicGuestActivity.On"], fields.Where(f => f.PropertyType == typeof(DateOnly) || f.PropertyType == typeof(DateOnly?)).Select(f => f.Key));
+        Assert.Equal(["GuestComment.On", "PublicGuestActivity.On"], fields.Where(f => f.PropertyType == typeof(DateOnly) || f.PropertyType == typeof(DateOnly?)).Select(f => f.Key).Order());
         Assert.DoesNotContain(fields, f => f.Key.Contains("UserId", StringComparison.Ordinal));
         Assert.Equal(["PublicComment.Id", "PublicVideo.Id"], fields.Where(f => f.PropertyType == typeof(Guid) || f.PropertyType == typeof(Guid?)).Select(f => f.Key).Order());
     }

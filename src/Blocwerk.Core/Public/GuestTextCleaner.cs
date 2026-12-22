@@ -91,13 +91,14 @@ public sealed class GuestTextCleaner
         to[key] = !to.TryGetValue(key, out var there) || there == value ? value : Someone; // two people, one name: nobody's
 
     // A word as it stands, without the digits of a handle ("anna92") and without a genitive ("Annas").
-    private static IEnumerable<string> Spellings(string word) =>
-        NameFolding.Keys(word).SelectMany(key => new[] { key, key.TrimEnd(Digits), key.EndsWith('s') ? key[..^1] : key }).Where(k => k.Length > 1).Distinct();
+    private static IEnumerable<string> Spellings(IReadOnlyList<string> keys) =>
+        keys.SelectMany(key => new[] { key, key.TrimEnd(Digits), key.EndsWith('s') ? key[..^1] : key }).Where(k => k.Length > 1).Distinct();
 
-    private static IEnumerable<string> Joined(IReadOnlyList<string> words)
+    // The words run together, from the keys of each: folding is the slow part, so a text's words are folded once.
+    private static IEnumerable<string> Joined(IReadOnlyList<IReadOnlyList<string>> words)
     {
-        var spelled = string.Concat(words.Take(words.Count - 1).Select(w => NameFolding.Keys(w)[0]));
-        var plain = string.Concat(words.Take(words.Count - 1).Select(w => NameFolding.Keys(w)[^1]));
+        var spelled = string.Concat(words.Take(words.Count - 1).Select(keys => keys[0]));
+        var plain = string.Concat(words.Take(words.Count - 1).Select(keys => keys[^1]));
         return Spellings(words[^1]).SelectMany(last => new[] { spelled + last, plain + last }).Distinct();
     }
 
@@ -159,7 +160,7 @@ public sealed class GuestTextCleaner
         {
             CleanNames(text[at..handle.Index], result);
             var name = handle.Value.TrimEnd('.', '-');
-            var words = NameFolding.Words(name).Select(w => w.Text).ToList();
+            var words = NameFolding.Words(name).Select(w => NameFolding.Keys(w.Text)).ToList();
             result.Append(words.Count > 0 && Find(handles, Joined(words), out var replacement) ? replacement ?? name : Someone);
             at = handle.Index + name.Length;
         }
@@ -171,10 +172,11 @@ public sealed class GuestTextCleaner
     private void CleanNames(string text, StringBuilder result)
     {
         var words = NameFolding.Words(text).ToList();
+        var keys = words.ConvertAll(w => NameFolding.Keys(w.Text));
         var at = 0;
         for (var i = 0; i < words.Count;)
         {
-            var (count, replacement) = NameAt(words, i);
+            var (count, replacement) = NameAt(words, keys, i);
             if (replacement is not null)
             {
                 result.Append(text, at, words[i].Start - at).Append(replacement);
@@ -188,7 +190,7 @@ public sealed class GuestTextCleaner
     }
 
     // How many words from the i-th on are a name (0 for none), and what stands for it (null keeps it).
-    private (int Words, string? Replacement) NameAt(List<(string Text, int Start, int End)> words, int i)
+    private (int Words, string? Replacement) NameAt(List<(string Text, int Start, int End)> words, List<IReadOnlyList<string>> keys, int i)
     {
         var longest = 1;
         while (longest < LongestName && i + longest < words.Count && words[i + longest].Start - words[i + longest - 1].End <= WidestGap)
@@ -198,14 +200,14 @@ public sealed class GuestTextCleaner
 
         for (var count = longest; count > 0; count--)
         {
-            if (Find(whole, Joined(words.GetRange(i, count).ConvertAll(w => w.Text)), out var name))
+            if (Find(whole, Joined(keys.GetRange(i, count)), out var name))
             {
                 // Run together it may be an ordinary word: then no made-up name either.
                 return (count, count == 1 && name is not null ? Someone : name);
             }
         }
 
-        if (!Find(parts, Spellings(words[i].Text), out var part))
+        if (!Find(parts, Spellings(keys[i]), out var part))
         {
             return (0, null);
         }
