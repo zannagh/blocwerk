@@ -11,13 +11,13 @@ namespace Blocwerk.Web.Controllers;
 
 /// <summary>The caller's climbs logged by grade in no gym: outdoors, in a gym the app does not list, anywhere.</summary>
 /// <remarks>
-/// A linked device key only, never cached. The read takes the key's sync limit, writes its write limit. Every route
-/// reads and changes the caller's own rows only; refusals answer as <see cref="GymAnswers"/> says.
+/// A linked device key, or a personal key its owner allowed to log climbs; never cached. The read takes the key's sync
+/// limit, writes its write limit. Every route reads and changes the caller's own rows only; refusals answer as <see cref="GymAnswers"/> says.
 /// </remarks>
 [ApiController]
 [Route("api/v1/me/grade-ascents")]
-[Authorize(Policy = BlocwerkPolicies.DeviceApiKey, AuthenticationSchemes = ApiKeyAuthenticationHandler.SchemeName)]
-[DeviceKeyOnly]
+[Authorize(Policy = BlocwerkPolicies.LoggingApiKey, AuthenticationSchemes = ApiKeyAuthenticationHandler.SchemeName)]
+[LoggingKeyOnly]
 [IgnoreAntiforgeryToken]
 [Produces("application/json")]
 public sealed class MeGradeAscentsController(IGymAscentService ascents) : ControllerBase

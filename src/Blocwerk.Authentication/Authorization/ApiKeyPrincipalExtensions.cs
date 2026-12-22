@@ -66,6 +66,15 @@ public static class ApiKeyPrincipalExtensions
             && principal.HasClaim(ApiKeyClaimTypes.Device, "true");
     }
 
+    /// <summary>True for a linked device, and for a personal key its owner allowed to log climbs.</summary>
+    public static bool MayLogClimbs(this ClaimsPrincipal principal)
+    {
+        return principal.IsDeviceKey()
+            || (principal.IsApiKeyPrincipal()
+                && principal.GetApiKeyScope() == ApiKeyScope.User
+                && principal.HasClaim(ApiKeyClaimTypes.AllowLogging, "true"));
+    }
+
     /// <summary>The id of the API key the request authenticated with, or null when there is none.</summary>
     public static Guid? GetApiKeyId(this ClaimsPrincipal principal)
     {
