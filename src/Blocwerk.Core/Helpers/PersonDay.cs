@@ -1,6 +1,9 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Data;
+using Microsoft.EntityFrameworkCore;
+
 namespace Blocwerk.Core.Helpers;
 
 /// <summary>
@@ -37,22 +40,35 @@ public static class PersonDay
     /// <param name="day">The day.</param>
     /// <param name="zone">The person's zone.</param>
     /// <returns>Midnight there, at offset zero. Where the clocks skip midnight, the moment they change; where it comes twice, the first.</returns>
-    public static DateTimeOffset Start(DateOnly day, TimeZoneInfo zone)
-    {
-        var midnight = day.ToDateTime(TimeOnly.MinValue);
-        if (zone.IsInvalidTime(midnight))
-        {
-            // The offset from before the change turns the skipped midnight into the very moment of the change.
-            return new DateTimeOffset(midnight, zone.GetUtcOffset(midnight.AddHours(-3))).ToUniversalTime();
-        }
-
-        var offset = zone.IsAmbiguousTime(midnight) ? zone.GetAmbiguousTimeOffsets(midnight).Max() : zone.GetUtcOffset(midnight);
-        return new DateTimeOffset(midnight, offset).ToUniversalTime();
-    }
+    public static DateTimeOffset Start(DateOnly day, TimeZoneInfo zone) => At(day.ToDateTime(TimeOnly.MinValue), zone);
 
     /// <summary>The first instant after <paramref name="day"/>.</summary>
     /// <param name="day">The day.</param>
     /// <param name="zone">The person's zone.</param>
     /// <returns>The start of the next day.</returns>
     public static DateTimeOffset End(DateOnly day, TimeZoneInfo zone) => Start(day.AddDays(1), zone);
+
+    /// <summary>The instant at which the person's clock shows <paramref name="clockTime"/>.</summary>
+    /// <param name="clockTime">A date and time as somebody picks them, in no zone.</param>
+    /// <param name="zone">The person's zone.</param>
+    /// <returns>The instant, at offset zero. A time the clocks skip is moved on by as much as they are; of one that comes twice, the first.</returns>
+    public static DateTimeOffset At(DateTime clockTime, TimeZoneInfo zone)
+    {
+        var clock = DateTime.SpecifyKind(clockTime, DateTimeKind.Unspecified);
+        if (zone.IsInvalidTime(clock))
+        {
+            // The offset from before the change turns a skipped midnight into the very moment of the change.
+            return new DateTimeOffset(clock, zone.GetUtcOffset(clock.AddHours(-3))).ToUniversalTime();
+        }
+
+        var offset = zone.IsAmbiguousTime(clock) ? zone.GetAmbiguousTimeOffsets(clock).Max() : zone.GetUtcOffset(clock);
+        return new DateTimeOffset(clock, offset).ToUniversalTime();
+    }
+
+    /// <summary>The stored zone of <paramref name="userId"/>. Not the device's: two devices have to agree on the day.</summary>
+    /// <param name="db">Any context.</param>
+    /// <param name="userId">The person.</param>
+    /// <returns>Their zone, or UTC while it is not known.</returns>
+    public static async Task<TimeZoneInfo> ZoneOfAsync(BlocwerkDbContext db, Guid userId) =>
+        Zone(await db.Users.Where(u => u.Id == userId).Select(u => u.TimeZoneId).FirstOrDefaultAsync());
 }

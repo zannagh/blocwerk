@@ -579,10 +579,11 @@ public partial class ProgressionService : IProgressionService
             var ids = activities.Select(a => a.Id).ToList();
 
             var counts = await ActivityItemCounts.LoadAsync(db, ids);
+            var zone = PersonDay.Zone(user.TimeZoneId);
 
             return activities.Select(a => new ActivitySummary(
                 a.Id,
-                DateOnly.FromDateTime(a.StartedAt.UtcDateTime.Date),
+                PersonDay.Of(a.StartedAt, zone),
                 a.StartedAt,
                 ActivityDuration.Minutes(a),
                 counts.Boulders(a.Id),

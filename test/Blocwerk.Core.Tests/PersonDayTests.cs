@@ -40,6 +40,21 @@ public sealed class PersonDayTests
         Assert.Equal(TimeSpan.FromHours(hours), until - from);
     }
 
+    // 02:30 is skipped in Berlin on 29 March and comes twice on 25 October.
+    [Theory]
+    [InlineData("Europe/Berlin", "2026-12-22T18:00:00", "2026-12-22T17:00:00Z")]
+    [InlineData("America/Denver", "2026-12-22T18:00:00", "2026-12-23T01:00:00Z")]
+    [InlineData("Europe/Berlin", "2026-03-29T02:30:00", "2026-03-29T01:30:00Z")]
+    [InlineData("Europe/Berlin", "2026-10-25T02:30:00", "2026-10-25T00:30:00Z")]
+    [InlineData(null, "2026-12-22T18:00:00", "2026-12-22T18:00:00Z")]
+    public void APickedTime_IsTheInstantThePersonsClockShowedIt(string? zone, string clock, string instant)
+    {
+        var at = PersonDay.At(DateTime.Parse(clock, CultureInfo.InvariantCulture), PersonDay.Zone(zone));
+
+        Assert.Equal(Instant(instant), at);
+        Assert.Equal(TimeSpan.Zero, at.Offset);
+    }
+
     [Theory]
     [InlineData("America/Santiago", 2025)]
     [InlineData("America/Havana", 2025)]

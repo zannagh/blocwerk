@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -12,10 +13,11 @@ using Microsoft.Extensions.Logging;
 namespace Blocwerk.Core.Services.Sessions;
 
 /// <summary>
-/// Starts a session with the first climb somebody logs on a (UTC) day, on that climb's wall, and again after one that day
-/// was forgotten (closed as quiet): an evening visit after an unended morning one gets its own. Never after one ended on
-/// purpose that day, so that one stays ended (a session added afterwards was never live and holds nothing back); never
-/// for a climb logged afterwards, and never on a kiosk tablet. Quiet: the wall's members are only told about sessions
+/// Starts a session with the first climb somebody logs on a day of theirs (<see cref="PersonDay"/>), on that climb's wall,
+/// and again after one that day was forgotten (closed as quiet): an evening visit after an unended morning one gets its
+/// own. Never after one ended on purpose that day or within <see cref="ActivityGrouping.Gap"/>, so that one stays ended,
+/// past midnight and when the person's zone changes too (a session added afterwards was never live and holds nothing
+/// back); never for a climb logged afterwards, and never on a kiosk tablet. Quiet: the wall's members are only told about sessions
 /// somebody started.
 /// </summary>
 public sealed class SessionAutoStart(
@@ -65,13 +67,16 @@ public sealed class SessionAutoStart(
             }
         }
 
-        var dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
+        // Two devices have to agree on the day, and with it on the key below.
+        var zone = await PersonDay.ZoneOfAsync(db, userId);
+        var dayStart = PersonDay.Start(PersonDay.Of(now, zone), zone);
         var forgotten = open.Select(s => s.Id).ToList();
-        var today = await db.ClimbingSessions
-            .Where(s => s.UserId == userId && s.StartedAt >= dayStart && !s.AddedAfterwards)
-            .Select(s => new { s.Id, s.AutoClosed })
+        var justEnded = now - ActivityGrouping.Gap;
+        var recent = await db.ClimbingSessions
+            .Where(s => s.UserId == userId && (s.StartedAt >= dayStart || s.EndedAt >= justEnded) && !s.AddedAfterwards)
+            .Select(s => new { s.Id, s.AutoClosed, s.StartedAt })
             .ToListAsync();
-        var start = !today.Any(s => !s.AutoClosed && !forgotten.Contains(s.Id));
+        var start = !recent.Any(s => !s.AutoClosed && !forgotten.Contains(s.Id));
         if (start)
         {
             db.ClimbingSessions.Add(new ClimbingSession
@@ -79,7 +84,7 @@ public sealed class SessionAutoStart(
                 UserId = userId,
                 WallId = wallId,
                 StartedAt = from < dayStart ? dayStart : from,
-                ClientRequestId = DayKey(userId, dayStart, today.Count),
+                ClientRequestId = DayKey(userId, dayStart, recent.Count(s => s.StartedAt >= dayStart)),
             });
         }
 

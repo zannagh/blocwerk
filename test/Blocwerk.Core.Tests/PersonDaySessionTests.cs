@@ -1,0 +1,129 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.Sessions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Blocwerk.Core.Tests;
+
+/// <summary>Sessions that start by themselves, activities and their list go by the person's own day.</summary>
+public sealed class PersonDaySessionTests
+{
+    private const string Denver = "America/Denver";
+    private const string Berlin = "Europe/Berlin";
+
+    [Fact]
+    public async Task ASessionEndedInTheAfternoon_HoldsBackTheEvening_AlsoPastTheUtcMidnight()
+    {
+        // From 11:00 to 11:30 in Denver on 10 March; 18:30 there is 00:30 UTC of the 11th.
+        using var w = await WorldAsync(Denver);
+        w.Clock.Advance(TimeSpan.FromHours(-1));
+        await LogAsync(w);
+        w.Clock.Advance(TimeSpan.FromMinutes(30));
+        await w.Sessions.EndSessionAsync();
+
+        w.Clock.Advance(TimeSpan.FromHours(7));
+        await LogAsync(w);
+        Assert.Null(await w.Sessions.GetActiveSessionAsync());
+
+        w.Clock.Advance(TimeSpan.FromHours(12));
+        await LogAsync(w);
+        Assert.NotNull(await w.Sessions.GetActiveSessionAsync());
+    }
+
+    [Theory]
+    [InlineData(Berlin, Berlin)]
+    [InlineData(Denver, Berlin)]
+    public async Task ASessionJustEnded_StaysEnded_PastMidnightAndInAnotherZone_AndTheNextEveningStartsOne(string before, string after)
+    {
+        // Ended at 22:45 UTC: 23:45 in Berlin, whose next day starts 15 minutes later.
+        using var w = await WorldAsync(before);
+        w.Clock.Advance(TimeSpan.FromHours(4));
+        await LogAsync(w);
+        w.Clock.Advance(TimeSpan.FromMinutes(45));
+        await w.Sessions.EndSessionAsync();
+        await SetZoneAsync(w, after);
+
+        w.Clock.Advance(TimeSpan.FromMinutes(30));
+        await LogAsync(w);
+        Assert.Null(await w.Sessions.GetActiveSessionAsync());
+
+        w.Clock.Advance(TimeSpan.FromHours(19));
+        await LogAsync(w);
+        Assert.NotNull(await w.Sessions.GetActiveSessionAsync());
+    }
+
+    [Fact]
+    public async Task AnEvening_IsOneActivity_PastTheUtcMidnight()
+    {
+        using var w = await WorldAsync(Denver);
+        var before = await w.LogAsync(new DateTimeOffset(2026, 3, 10, 23, 30, 0, TimeSpan.Zero));
+        var after = await w.LogAsync(new DateTimeOffset(2026, 3, 11, 0, 30, 0, TimeSpan.Zero));
+
+        Assert.Equal(before, after);
+    }
+
+    [Fact]
+    public async Task TheList_SaysThePersonsDay()
+    {
+        using var w = await WorldAsync(Denver);
+        var day = DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(-3);
+        await w.LogAsync(new DateTimeOffset(day, TimeSpan.Zero).AddMinutes(30)); // The evening before in Denver.
+
+        Assert.Equal(DateOnly.FromDateTime(day.AddDays(-1)), Assert.Single(await w.Progression.GetActivitiesAsync()).Date);
+    }
+
+    [Fact]
+    public async Task TheOwnMidnight_StartsANewActivity()
+    {
+        using var w = await WorldAsync(Berlin);
+        var before = await w.LogAsync(new DateTimeOffset(2026, 3, 10, 22, 30, 0, TimeSpan.Zero));
+        var after = await w.LogAsync(new DateTimeOffset(2026, 3, 10, 23, 30, 0, TimeSpan.Zero));
+
+        Assert.NotEqual(before, after);
+    }
+
+    [Fact]
+    public async Task APickedTime_JoinsTheTapsOfThatHour_AndIsStoredAsPicked()
+    {
+        // 18:00 on the clock in Denver is midnight UTC in summer, six hours from what is stored for the picked one.
+        using var w = await WorldAsync(Denver);
+        var tap = new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero);
+        var picked = new DateTimeOffset(2026, 7, 10, 18, 30, 0, TimeSpan.Zero);
+        await LogAsync(w, tap);
+
+        var backdated = await LogAsync(w, picked, wallClock: true, type: AttemptType.Flash);
+
+        await using var db = w.Harness.CreateContext();
+        var activity = await db.Activities.SingleAsync();
+        Assert.Equal((picked, activity.Id), (backdated.Timestamp, backdated.ActivityId));
+        Assert.Equal((tap, tap.AddMinutes(30)), (activity.StartedAt, activity.LastEventAt));
+    }
+
+    private static async Task<SessionHistoryWorld> WorldAsync(string zone)
+    {
+        var world = await SessionHistoryWorld.CreateAsync();
+        await SetZoneAsync(world, zone);
+        return world;
+    }
+
+    private static async Task SetZoneAsync(SessionHistoryWorld w, string zone)
+    {
+        await using var db = w.Harness.CreateContext();
+        (await db.Users.SingleAsync(u => u.Id == w.Harness.Owner.Id)).TimeZoneId = zone;
+        await db.SaveChangesAsync();
+    }
+
+    private static Task<Attempt> LogAsync(
+        SessionHistoryWorld w, DateTimeOffset? at = null, bool wallClock = false, AttemptType type = AttemptType.Send)
+    {
+        var start = new SessionAutoStart(w.Harness.DbContextFactory, NullLogger<SessionAutoStart>.Instance, clock: w.Clock);
+        return new AttemptService(
+                w.Harness.DbContextFactory, w.Harness.CurrentUser, NullLogger<AttemptService>.Instance, sessionAutoStart: start)
+            .LogAttemptAsync(w.BoulderId, type, timestamp: at ?? w.Clock.GetUtcNow(), startsSession: at is null, timeIsWallClock: wallClock);
+    }
+}
