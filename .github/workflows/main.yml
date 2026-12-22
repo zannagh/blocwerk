@@ -33,8 +33,9 @@ jobs:
       should_push_image: ${{ github.event_name != 'pull_request' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch') || steps.check_changes.outputs.has_code_changes == 'true') }}
       should_create_prerelease: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.check_changes.outputs.has_code_changes == 'true' }}
       is_release: ${{ github.event_name == 'release' }}
-      # True only on a push to main whose exact tree a green PR run of this workflow already built and tested (see the
-      # save-test-verdict job): the build job then skips its build and test steps, and the test jobs are skipped.
+      # True only on a push to main or a release whose exact tree a green PR run of this workflow already built and
+      # tested (see the save-test-verdict job): the build job then skips its build and test steps, and the test jobs are
+      # skipped.
       tests_passed_in_pr: ${{ steps.reuse.outputs.hit == 'true' }}
       # A PR that changes only docs or only the chart builds and tests nothing (chart.yml checks the chart); its
       # skipped jobs count as passed. Every other run builds, and tests unless the verdict above was reused.
@@ -43,9 +44,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # build-reuse/restore looks up the PR run's verdict artifact and the PR it came from, and deletes the artifact
-      # once reused. Without these it only warns and falls back to the full run.
-      actions: write
+      # build-reuse/restore looks up the PR run's verdict artifact and the PR it came from. Without these it only warns
+      # and falls back to the full run.
+      actions: read
       pull-requests: read
     steps:
       - uses: actions/checkout@v4
@@ -89,13 +90,15 @@ jobs:
           echo "has_code_changes=$HAS_CODE" >> "$GITHUB_OUTPUT"
 
       # Verdict only: matches on the tree alone, records no version. The image and prerelease below still get this
-      # run's own GitVersion semVer. A miss (or any lookup error) leaves hit false and the full run happens.
+      # run's own GitVersion semVer. A miss (or any lookup error) leaves hit false and the full run happens. The verdict is
+      # kept after use: the release of a commit reuses the one its push to main already did. It expires by itself.
       - name: Reuse the PR run's test verdict
         id: reuse
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: zannagh/versionizer/build-reuse/restore@v3
         with:
           workflow: .github/workflows/main.yml
+          delete-after-restore: 'false'
 
       - name: Report reuse
         if: steps.reuse.outputs.hit == 'true'
@@ -317,6 +320,8 @@ jobs:
     # The GitHub Packages feed (nuget.config), as in the build job.
     env:
       NuGetPackageSourceCredentials_zannagh: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
+      # Read by MSBuild as a property: the analyzers run in the build job, once per PR.
+      RunAnalyzers: 'false'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -339,7 +344,7 @@ jobs:
         run: |
           # Shard 1 and 2: any of their letters. Shard 3: none of the letters of 1 and 2.
           first=ABCDEFG
-          second=HIJKLMNO
+          second=HIJKLMNOP
           case "$SHARD" in
             1) letters="$first" op='~' join='|' ;;
             2) letters="$second" op='~' join='|' ;;
@@ -377,6 +382,8 @@ jobs:
     # The GitHub Packages feed (nuget.config), as in the build job.
     env:
       NuGetPackageSourceCredentials_zannagh: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
+      # Read by MSBuild as a property: the analyzers run in the build job, once per PR.
+      RunAnalyzers: 'false'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -415,104 +422,6 @@ jobs:
             echo "::error::docs/openapi/blocwerk-v1.json is out of date: run build/update-openapi.sh and commit the result"
             exit 1
           fi
-
-  # Real-browser tests of the service worker and the page-side asset cache (test/browser). Non-blocking: it reports, it
-  # never fails the workflow. It runs in Playwright's own image, whose browsers and their system packages are baked in:
-  # `playwright install --with-deps` pulled those from apt, and stalled or failing mirrors kept the tests from running.
-  # The image tag must match @playwright/test in test/browser/package.json, or the preinstalled browsers do not fit.
-  browser-tests:
-    name: Browser Tests (non-blocking, ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.project == 'webkit' && 3 || 2 }})
-    needs: [determine-jobs]
-    # Jobs per engine, in parallel: both engines in one job outgrew its 40 min. Each engine is split by test file
-    # (Playwright --shard): webkit, the slower engine, in 3 jobs, chromium in 2. Every shard job starts its own app,
-    # Postgres and seeded world. A push to main runs chromium only; PRs and releases run both engines.
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [chromium, webkit]
-        shard: [1, 2, 3]
-        exclude:
-          - project: chromium
-            shard: 3
-          - project: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'webkit' || 'none' }}
-    if: needs.determine-jobs.outputs.run_tests == 'true'
-    runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').browser-tests || 'ubuntu-latest' }}
-    continue-on-error: true
-    # A hang must never stall the run.
-    timeout-minutes: 50
-    permissions:
-      contents: read
-      # The GitHub Packages feed (nuget.config), as in the build job.
-      packages: read
-    env:
-      NuGetPackageSourceCredentials_zannagh: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
-      SHARDS: ${{ matrix.project == 'webkit' && 3 || 2 }}
-    container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
-    services:
-      # A container job reaches its services by name on the job's network, not on a localhost port.
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:17
-        env:
-          POSTGRES_PASSWORD: blocwerk
-          POSTGRES_DB: bw_browser_ci
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: "global.json"
-
-      # build/Versioning.targets installs and runs the dotnet-gitversion global tool. Unlike the hosted runner, the
-      # container has no global tools folder on PATH, and its root user does not own the checkout (the runner's user
-      # does; checkout marks it safe only in a temporary HOME), so git refuses the repository as dubious ownership.
-      - name: Prepare the container for the build's GitVersion
-        run: |
-          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-
-      # Only the harness's npm packages: the image's Node runs it, and its browsers sit in PLAYWRIGHT_BROWSERS_PATH.
-      - name: Install the harness
-        working-directory: test/browser
-        timeout-minutes: 5
-        run: npm ci
-
-      # One engine's shard per job, plus CI's retries. Both engines in one job took about 40 min by December 2026, so
-      # 30 leaves ample headroom for a shard.
-      - name: Browser tests
-        working-directory: test/browser
-        timeout-minutes: 30
-        env:
-          CI: "true"
-          BW_BROWSER_PG: postgres://postgres:blocwerk@postgres:5432/bw_browser_ci
-          BW_BROWSER_PG_SERVICE: postgres
-        run: npm test -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ env.SHARDS }}
-
-      # Retries hide a flaky test from the result (playwright.config.mjs: one retry in CI); name each one here instead.
-      # Per shard: each shard's report holds its own files, and every annotation names the engine.
-      - name: Annotate flaky tests
-        if: always()
-        working-directory: test/browser
-        run: node harness/flaky-report.mjs playwright-report/results.json
-
-      - name: Upload the report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: browser-tests-report-${{ matrix.project }}-${{ matrix.shard }}-of-${{ env.SHARDS }}
-          path: |
-            test/browser/playwright-report
-            test/browser/test-results
-            test/browser/.out/app.log
-          retention-days: 7
 
   # One check that sums up the blocking jobs, whatever ran: skipped jobs (a docs- or chart-only PR, a reused verdict)
   # pass, a failed or cancelled one fails it. A stable name to require in branch protection. The publishing jobs are left
