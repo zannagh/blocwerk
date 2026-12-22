@@ -74,7 +74,9 @@ public class EmailVerificationService : IEmailVerificationService
             CodeHash = passwordService.Hash(code),
             UserId = userId,
             CreatedUtc = now,
-            ExpiresUtc = now + CodeLifetime,
+
+            // Not valid before its mail is out: VerifyCodeAsync passes over it, and the earlier code still works.
+            ExpiresUtc = now,
             AttemptCount = 0,
         };
         if (!await TakePlaceAsync(dbContext, entry, ct))
@@ -95,7 +97,9 @@ public class EmailVerificationService : IEmailVerificationService
             throw;
         }
 
-        // Only the newest code stays valid. The mail is out, so nothing is cancelled any more.
+        // The mail is out, so nothing is cancelled any more: the code becomes valid, and only the newest one stays so.
+        await dbContext.EmailVerificationCodes.Where(c => c.Id == entry.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.ExpiresUtc, now + CodeLifetime), CancellationToken.None);
         await dbContext.EmailVerificationCodes
             .Where(c => c.Email == normalized && c.Purpose == purpose && c.ConsumedUtc == null && c.Id != entry.Id && c.CreatedUtc <= now)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.ConsumedUtc, (DateTimeOffset?)now), CancellationToken.None);
@@ -118,9 +122,10 @@ public class EmailVerificationService : IEmailVerificationService
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(ct);
 
         // The latest unconsumed code for this (email, purpose). Generic "Invalid" when there is none, so a
-        // caller can't tell an unknown email apart from a wrong code (matters for password-reset).
+        // caller can't tell an unknown email apart from a wrong code (matters for password-reset). One whose mail is not
+        // out yet expires the moment it was made: a try on it would be lost with it when the mail fails.
         var entry = await dbContext.EmailVerificationCodes
-            .Where(c => c.Email == normalized && c.Purpose == purpose && c.ConsumedUtc == null)
+            .Where(c => c.Email == normalized && c.Purpose == purpose && c.ConsumedUtc == null && c.ExpiresUtc > c.CreatedUtc)
             .OrderByDescending(c => c.CreatedUtc)
             .FirstOrDefaultAsync(ct);
 

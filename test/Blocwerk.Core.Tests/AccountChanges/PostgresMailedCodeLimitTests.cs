@@ -59,6 +59,44 @@ public sealed class PostgresMailedCodeLimitTests
         Assert.Equal(EmailVerificationStatus.Success, await first);
     }
 
+    /// <summary>Otherwise the code somebody already has is refused meanwhile, and tries on the new one leave no count when its mail fails.</summary>
+    [PostgresFact]
+    public async Task WhileAMailIsOnItsWay_TheEarlierCodeIsTheOneThatCounts()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        hashes.Hash(Arg.Any<string>()).Returns("earlier", "new");
+        hashes.Verify(Arg.Any<string>(), Arg.Any<string>()).Returns(call => call.ArgAt<string>(0) == "earlier" && call.ArgAt<string>(1) == "111111");
+        Assert.Equal(EmailVerificationStatus.Success, await AskAsync(h));
+        await using (var db = h.CreateContext())
+        {
+            await db.EmailVerificationCodes.ExecuteUpdateAsync(s => s.SetProperty(c => c.CreatedUtc, DateTimeOffset.UtcNow.AddMinutes(-2)));
+        }
+
+        var sending = new TaskCompletionSource();
+        var sent = new TaskCompletionSource();
+        mail.WhenForAnyArgs(m => m.SendAsync(default!, default!, default!, default!, default)).Do(_ => sending.TrySetResult());
+        mail.SendAsync(default!, default!, default!, default!, default).ReturnsForAnyArgs(sent.Task);
+        var second = Task.Run(() => AskAsync(h));
+        await sending.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(EmailVerificationStatus.Invalid, await TryAsync(h, "222222"));
+        Assert.Equal(EmailVerificationStatus.Success, await TryAsync(h, "111111"));
+        sent.SetException(new InvalidOperationException("mail server down"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => second);
+
+        await using var after = h.CreateContext();
+        Assert.Equal(1, (await after.EmailVerificationCodes.SingleAsync()).AttemptCount);
+    }
+
+    [PostgresFact]
+    public async Task ACodeWhoseMailIsOut_CanBeUsed()
+    {
+        using var h = new WallTestHarness(PostgresTestDatabase.Create());
+        Assert.Equal(EmailVerificationStatus.Success, await AskAsync(h));
+
+        Assert.Equal(EmailVerificationStatus.Success, await TryAsync(h, "111111"));
+    }
+
     [PostgresFact]
     public async Task AMailThatFails_TakesNoPlace_AndLeavesTheEarlierCodeWorking()
     {
@@ -84,6 +122,11 @@ public sealed class PostgresMailedCodeLimitTests
     }
 
     private async Task<EmailVerificationStatus> AskAsync(WallTestHarness h) =>
-        (await new EmailVerificationService(h.DbContextFactory, hashes, mail, NullLogger<EmailVerificationService>.Instance)
-            .IssueCodeAsync(EmailVerificationPurpose.VerifyEmail, Address, null)).Status;
+        (await Codes(h).IssueCodeAsync(EmailVerificationPurpose.VerifyEmail, Address, null)).Status;
+
+    private async Task<EmailVerificationStatus> TryAsync(WallTestHarness h, string code) =>
+        (await Codes(h).VerifyCodeAsync(EmailVerificationPurpose.VerifyEmail, Address, code)).Status;
+
+    private EmailVerificationService Codes(WallTestHarness h) =>
+        new(h.DbContextFactory, hashes, mail, NullLogger<EmailVerificationService>.Instance);
 }
