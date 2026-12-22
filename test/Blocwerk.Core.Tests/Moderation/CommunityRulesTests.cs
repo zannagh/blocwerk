@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Runtime.CompilerServices;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Legal;
@@ -23,6 +24,27 @@ public sealed class CommunityRulesTests
         Assert.Contains(BlocwerkContact.Email, CommunityRules.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("{contact}", CommunityRules.Html, StringComparison.Ordinal);
         Assert.Contains("<h2", CommunityRules.Html, StringComparison.Ordinal);
+    }
+
+    /// <summary>One person runs an instance in their free time: no text may promise a time for looking at a report.</summary>
+    [Fact]
+    public void NoText_PromisesAReviewWithinADay()
+    {
+        var src = Path.Combine(FindRepoRoot(), "src");
+        string[] texts =
+        [
+            Path.Combine(src, "Blocwerk.Core", "Legal", "CommunityRules.md"),
+            Path.Combine(src, "Blocwerk.Core", "Services", "ContentReportMail.cs"),
+            Path.Combine(src, "Blocwerk.Web", "Components", "Pages", "Administration", "Reports.razor"),
+            Path.Combine(src, "Blocwerk.Web", "Components", "Pages", "Support.razor"),
+            Path.Combine(src, "Blocwerk.Web", "Components", "Shared", "ReportDialog.razor"),
+        ];
+
+        foreach (var text in texts.Select(File.ReadAllText))
+        {
+            Assert.DoesNotContain("24 hours", text, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("as soon as possible", text, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
@@ -94,4 +116,7 @@ public sealed class CommunityRulesTests
         await using var db = h.CreateContext();
         return await db.Users.IgnoreQueryFilters().Where(u => u.Id == userId).Select(u => u.TermsAcceptedAt).FirstAsync();
     }
+
+    private static string FindRepoRoot([CallerFilePath] string here = "") =>
+        new FileInfo(here).Directory!.Parent!.Parent!.Parent!.FullName;
 }
