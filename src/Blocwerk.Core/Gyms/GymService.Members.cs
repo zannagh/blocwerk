@@ -155,7 +155,7 @@ public sealed partial class GymService
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var walls = await GymWallRevocation.WallsAsync(db, gymId, ct);
         await db.SaveChangesAsync(ct);
-        await GymWallRevocation.ClosedAsync(db, walls, logger);
+        await GymWallRevocation.ClosedAsync(db, walls, logger, ct);
         await transaction.CommitAsync(ct);
         foreach (var wall in walls)
         {

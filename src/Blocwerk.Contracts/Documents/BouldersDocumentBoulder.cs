@@ -30,6 +30,8 @@ namespace Blocwerk.Contracts.Documents;
 /// and its holds decide. Appended last and optional, like <paramref name="Styles"/>.</param>
 /// <param name="ArchivedAt">When an archived boulder went to the archive, if recorded; left out otherwise. Appended last and
 /// optional, so an older client reads the document unchanged; the archive lists the latest first.</param>
+/// <param name="LapGrades">For a circuit, the grades of two, three and more laps, in that order; <paramref name="Grade"/> is
+/// the grade of one lap. Left out for any other boulder. Appended last and optional, so an older client shows the one-lap grade.</param>
 public sealed record BouldersDocumentBoulder(
     Guid Id,
     string Name,
@@ -52,4 +54,5 @@ public sealed record BouldersDocumentBoulder(
     Guid? ParentBoulderId = null,
     string? HoldType = null,
     IReadOnlyList<string>? HoldTypes = null,
-    DateTimeOffset? ArchivedAt = null);
+    DateTimeOffset? ArchivedAt = null,
+    IReadOnlyList<string>? LapGrades = null);

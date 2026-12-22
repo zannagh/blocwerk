@@ -59,7 +59,7 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
         var token = header[BearerPrefix.Length..].Trim();
         if (!token.StartsWith(ApiKey.TokenPrefix, StringComparison.Ordinal))
         {
-            // A JWT; the policy scheme normally routes those elsewhere, but never claim them here.
+            // Not one of our keys: nobody.
             return AuthenticateResult.NoResult();
         }
 
@@ -152,6 +152,11 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
         if (key.AllowWrite && key.Scope is (ApiKeyScope.User or ApiKeyScope.Wall))
         {
             claims.Add(new Claim(ApiKeyClaimTypes.AllowWrite, "true"));
+        }
+
+        if (key.AllowLogging && key.Scope == ApiKeyScope.User)
+        {
+            claims.Add(new Claim(ApiKeyClaimTypes.AllowLogging, "true"));
         }
 
         if (key.IsDevice && key.Scope == ApiKeyScope.User)

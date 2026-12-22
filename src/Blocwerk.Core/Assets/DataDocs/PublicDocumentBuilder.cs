@@ -36,6 +36,7 @@ internal static class PublicDocumentBuilder
             {
                 w.Name, w.Description, w.Angle, w.CurrentGeneration, HasPhoto = w.Photo != null, w.PhotoSha256, w.BorderPoints,
                 w.UnderMaintenance,
+                w.AllowInBetweenGrades,
             })
             .FirstOrDefaultAsync(ct);
         if (wall is null)
@@ -72,7 +73,8 @@ internal static class PublicDocumentBuilder
             panels.OrderBy(p => p.Row).ThenBy(p => p.Col).ThenBy(p => p.Id)
                 .Select(p => new WallDocumentPanel(p.Id, p.Col, p.Row, p.Generation, ContentHash.ToHex(p.PhotoSha256), p.PhotoContentType ?? Jpeg))
                 .ToList(),
-            wall.UnderMaintenance);
+            wall.UnderMaintenance,
+            InBetweenGrades: wall.AllowInBetweenGrades);
     }
 
     /// <summary>The holds document without products, or null when the wall is not public.</summary>
@@ -120,7 +122,7 @@ internal static class PublicDocumentBuilder
             .Where(b => b.WallId == wallId && !b.IsDraft && !b.IsArchived)
             .Select(b => new PublicBoulderRow(
                 b.Id, b.Name, b.Grade, b.Generation, b.IsHistoric, b.CreatedAt, b.PublishedAt, b.NoMatch, b.KickboardFootholdsOn,
-                b.HandsFollowFeet, b.FootColorOnly, b.CustomRule, b.Styles, b.ParentBoulderId, b.HoldTypes))
+                b.HandsFollowFeet, b.FootColorOnly, b.CustomRule, b.Styles, b.ParentBoulderId, b.HoldTypes, b.LapGrades))
             .ToListAsync(ct);
         var ids = boulders.Select(b => b.Id).ToHashSet();
         var holds = (await db.BoulderHolds.AsNoTracking()
@@ -165,7 +167,8 @@ internal static class PublicDocumentBuilder
         styles.ToNames(b.Styles),
         b.ParentBoulderId is { } parent && visible.Contains(parent) ? parent : null,
         BoulderHoldTypes.FirstGrip(b.HoldTypes) is var grip && grip != BoulderHoldType.None ? BoulderHoldTypes.Label(grip) : null,
-        holdTypes.ToNames(b.HoldTypes) is { Count: > 0 } names ? names : null);
+        holdTypes.ToNames(b.HoldTypes) is { Count: > 0 } names ? names : null,
+        LapGrades: b.LapGrades);
 
     private static void EnsurePublicOnly(BlocwerkDbContext db)
     {

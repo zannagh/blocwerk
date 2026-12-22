@@ -23,9 +23,9 @@ public sealed class DeviceGymsControllerTests
         var gym = Assert.IsType<DeviceGym>(created.Value);
         Assert.Equal((201, "Gym", true, "Admin"), (created.StatusCode, gym.Kind, gym.IsOwner, gym.MyRole));
 
-        Assert.Equal(gym, Ok<DeviceGym>(await As(h, sam).Get(gym.Id, default)));
-        Assert.Contains("Blockhaus", System.Text.Json.JsonSerializer.Serialize(Assert.IsType<OkObjectResult>(await As(h, sam).List(ct: default)).Value));
-        Assert.Single(Ok<IEnumerable<DeviceGym>>(await As(h, sam).Search("block", "freiburg", default)));
+        Assert.Equal(gym, Ok<DeviceGym>(await Reads(h, sam).Get(gym.Id, default)));
+        Assert.Contains("Blockhaus", System.Text.Json.JsonSerializer.Serialize(Assert.IsType<OkObjectResult>(await Reads(h, sam).List(ct: default)).Value));
+        Assert.Single(Ok<IEnumerable<DeviceGym>>(await Reads(h, sam).Search("block", "freiburg", default)));
         body.Name = "Blockhaus Freiburg";
         Assert.Equal("Blockhaus Freiburg", Ok<DeviceGym>(await As(h, sam).Update(gym.Id, body, default)).Name);
         Assert.IsType<OkObjectResult>(await As(h, sam).Walls(gym.Id, default));
@@ -47,7 +47,7 @@ public sealed class DeviceGymsControllerTests
         Refused(await As(h, suspended).Members(gymId, default), 403);
         Refused(await As(h, stranger).Update(gymId, body, default), 403, GymAnswers.MaintainersOnly);
         Refused(await As(h, stranger).Members(gymId, default), 403);
-        Refused(await As(h, stranger).Get(Guid.NewGuid(), default), 404, GymService.NotFoundMessage);
+        Refused(await Reads(h, stranger).Get(Guid.NewGuid(), default), 404, GymService.NotFoundMessage);
         Refused(await As(h, stranger).Walls(Guid.NewGuid(), default), 404);
         Refused(await As(h, stranger).Create(body, default), 403, GymService.AppAdminsOnlyMessage);
         var fresh = await GymKit.AccountAsync(h, "fresh", appAdmin: true);
@@ -78,6 +78,8 @@ public sealed class DeviceGymsControllerTests
         Refused(await As(h, owner).RemoveMember(gymId, stranger.Id, default), 404);
         Assert.IsType<NoContentResult>(await As(h, owner).RemoveMember(gymId, friend.Id, default));
     }
+
+    private static GymReadsController Reads(WallTestHarness h, User who) => new(GymKit.ServiceAs(h, who));
 
     private static DeviceGymsController As(WallTestHarness h, User who) => new(GymKit.ServiceAs(h, who));
 

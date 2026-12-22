@@ -27,16 +27,12 @@ public partial class GymList
     [Inject]
     private IGymService Gyms { get; set; } = null!;
 
+    // Every match while searching; else the gyms that are not listed as the reader's own above.
+    private IReadOnlyList<GymView> Listed => Searching ? gyms ?? [] : (gyms ?? []).Where(g => own.All(o => o.Id != g.Id)).ToList();
+
     private bool Searching => name.Trim().Length >= 2;
 
     private bool TownAlone => !Searching && town.Trim().Length > 0;
-
-    protected override Task OnInitializedAsync() => ReadAsync(async () =>
-    {
-        mayAdd = await Gyms.MayAddAsync();
-        own = await Gyms.MineAsync();
-        await LoadAsync(0, newest);
-    });
 
     /// <summary>Reads what is typed now: the matches, or the first page while no name is given.</summary>
     internal Task SearchAsync()
@@ -70,6 +66,13 @@ public partial class GymList
         await ReadAsync(() => LoadAsync(page, newest));
         readingMore = false;
     }
+
+    protected override Task OnInitializedAsync() => ReadAsync(async () =>
+    {
+        mayAdd = await Gyms.MayAddAsync();
+        own = await Gyms.MineAsync();
+        await LoadAsync(0, newest);
+    });
 
     private async Task LoadAsync(int page, int request)
     {

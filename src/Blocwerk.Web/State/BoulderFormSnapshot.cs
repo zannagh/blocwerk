@@ -24,7 +24,8 @@ public sealed record BoulderFormSnapshot(
     int? Styles = null,
     string? HoldType = null,
     List<string?>? HoldTypes = null,
-    int? KnownHoldTypes = null)
+    int? KnownHoldTypes = null,
+    List<string>? LapGrades = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

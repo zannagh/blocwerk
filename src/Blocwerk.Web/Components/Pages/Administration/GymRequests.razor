@@ -1,0 +1,40 @@
+@page "/administration/gym-requests"
+@rendermode InteractiveServer
+@using Blocwerk.Authentication.Authorization
+@attribute [Authorize(Policy = BlocwerkPolicies.AppAdmin)]
+
+<PageTitle>Gym requests - Blocwerk</PageTitle>
+
+<div class="admin-dashboard admin-subpage">
+    <div class="list-header">
+        <h1>Gym requests</h1>
+        <a href="/administration" class="hint">Back to administration</a>
+    </div>
+
+    <div class="settings-panel">
+        <p class="apikey-blurb">
+            Approving adds the gym with the name and address as they stand here, and makes the person who asked its owner.
+            Declining sends them your reason.
+        </p>
+        @if (Error is not null)
+        {
+            <p class="form-error" role="alert">@Error</p>
+        }
+        @if (Waiting is null)
+        {
+            <p class="loading-small">Loading...</p>
+        }
+        else if (Waiting.Count == 0)
+        {
+            <p class="empty-msg">No requests are waiting.</p>
+        }
+        else
+        {
+            @foreach (var entry in Waiting)
+            {
+                <GymRequestCard @key="entry.Request.Id" Entry="entry" Busy="busy"
+                                Approve="() => ApproveAsync(entry)" Decline="() => DeclineAsync(entry)" />
+            }
+        }
+    </div>
+</div>

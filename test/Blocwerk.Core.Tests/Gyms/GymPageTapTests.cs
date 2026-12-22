@@ -5,7 +5,7 @@ using System.Reflection;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Web.Components.Pages.Gyms;
-using Blocwerk.Web.Components.Shared;
+using Blocwerk.Web.Components.Pages.Sessions;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Gyms;
@@ -22,7 +22,7 @@ public sealed class GymPageTapTests
         var page = (await GymPageKit.RenderAsync<GymCreate>(h, await GymKit.AccountAsync(h, "sam"), "gyms/create", gyms: gyms)).The<GymCreate>();
 
         var first = page.CreateAsync();
-        await page.CreateAsync();
+        await page.CreateAsync().WaitAsync(TimeSpan.FromSeconds(10));
         creating.SetResult(Gym("Blockhaus"));
         await first;
 
@@ -80,7 +80,7 @@ public sealed class GymPageTapTests
         var page = (await GymPageKit.RenderAsync<GymList>(h, sam, "gyms", gyms: gyms)).The<GymList>();
 
         var first = page.MoreAsync();
-        await page.MoreAsync();
+        await page.MoreAsync().WaitAsync(TimeSpan.FromSeconds(10));
         more.SetResult(new([Gym("Second")], 2));
         await first;
         Assert.Equal(["First", "Second"], Shown(page));
@@ -102,13 +102,13 @@ public sealed class GymPageTapTests
         var ascents = Substitute.For<IGymAscentService>();
         ascents.ListMineAsync(default, default, default).ReturnsForAnyArgs(new GymAscentPage([], null));
         ascents.LogAsync(default, default!, default, default, default, default).ReturnsForAnyArgs<Blocwerk.Core.Entities.GymAscent>(_ => throw new TimeoutException());
-        var buttons = (await GymPageKit.RenderAsync<GymGradeButtons>(
-            h, await GymKit.AccountAsync(h, "sam"), "gyms/1", new() { [nameof(GymGradeButtons.GymId)] = Guid.NewGuid() }, ascents: ascents)).The<GymGradeButtons>();
-        var error = typeof(GymGradeButtons).GetField("error", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var logger = (await GymPageKit.RenderAsync<GradeLogger>(
+            h, await GymKit.AccountAsync(h, "sam"), "gyms/1", new() { [nameof(GradeLogger.GymId)] = Guid.NewGuid() }, ascents: ascents)).The<GradeLogger>();
+        var error = typeof(GradeLogger).GetField("error", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
-        await buttons.LogAsync("6B");
+        await logger.LogAsync(new GradeTick("6B", AttemptType.Send));
 
-        Assert.Contains("won't count twice", (string?)error.GetValue(buttons), StringComparison.Ordinal);
+        Assert.Equal("That was not saved. Please try again.", error.GetValue(logger));
     }
 
     // One page of the list, with a second one to ask for.

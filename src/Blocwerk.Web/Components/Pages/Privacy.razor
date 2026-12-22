@@ -6,7 +6,7 @@
 <div class="legal-page">
     <h1>Privacy Policy</h1>
 
-    <p>Last updated: 18 December 2026</p>
+    <p>Last updated: 22 December 2026</p>
 
     <p>
         This policy describes what Blocwerk stores about you, why, and what you can do about it. It
@@ -30,7 +30,7 @@
     <p>
         Blocwerk is self-hosted. Your data is stored in a PostgreSQL database and in file storage on
         servers in Germany operated by @(Hosts), depending on availability; both act as processors
-        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider in Germany: short-lived codes for sign-up, password reset and e-mail verification, and messages to the operator about a content report or a block. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
+        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider in Germany: short-lived codes for sign-up, password reset and e-mail verification, and messages to the operator about a content report, a block or a suggested gym. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
         and so are the earlier wall photos kept after a reset, the original panel photos from before cropping, photos staged for a wall, hold product pictures and the poster thumbnails of beta clips (older clips may still sit in the database too);
         gallery images and beta video clips are held as files on that server's disk, and so are scan uploads, captures, training photos and 3D files, under the instance's storage path.
     </p>
@@ -117,13 +117,13 @@
         apps saved there, with their time and their effort score, and matches them to your activities on your
         phone. For a matching workout it sends this server only its <strong>start and end time</strong>, its
         <strong>effort score</strong> (1 to 10) if it has one, and the fact that both came from Apple Health. No heart rate, energy, route, device or workout identifier is
-        sent. A climbing workout adjusts the activity's length; you can undo that on your phone, and a
+        sent. This server also keeps when you switched it on. A climbing workout adjusts the activity's length; you can undo that on your phone, and a
         length you typed always wins.
     </p>
     <p>
         Only you see these values: they are not shown to other members, on wall pages or in the feed.
         The legal basis is your explicit consent (Art. 6(1)(a) and Art. 9(2)(a) GDPR). Switching it off
-        in the app deletes the stored workout times and the ratings taken from Apple Health; ratings you
+        in the app deletes the stored workout times, the ratings taken from Apple Health and when you switched it on; ratings you
         gave in Blocwerk and lengths you typed stay. Deleting your account deletes all of them. Workouts
         in Apple Health itself are never changed or deleted by this server.
     </p>
@@ -307,6 +307,14 @@
         you blanked.
     </p>
 
+    <h2>Suggesting a gym</h2>
+    <p>
+        If you suggest a gym, we store what you wrote (its name, address and website, what you have to do with it and why it
+        should be added), that it was you, and the answer. The operator and the other administrators of this server read it, nobody
+        else does. Approving it makes the gym public and you its maintainer. Deleting your account deletes your suggestions, but
+        cannot take back the e-mail about them; a gym that was added stays.
+    </p>
+
     <h2>Push notifications</h2>
     <p>
         If you allow notifications in a browser or the app, we store what is needed to deliver them to that
@@ -337,6 +345,10 @@
         When someone reports content (see below), an e-mail goes to the operator's address above with the
         wall, the reported item, the reason, the reporter's note and a copy of the reported content, and the
         reporter's name and account id.
+    </p>
+    <p>
+        When someone suggests a gym, an e-mail goes to the operator with everything written in the suggestion, and the
+        name and account id of whoever suggested it.
     </p>
 
     <h2>Cookies and local storage</h2>
@@ -421,6 +433,7 @@
         <li>Your TopLogger connection, its stored tokens and every ascent imported from it</li>
         <li>Your hangboard, pull-up and climbing sessions, your training activities, your favourites and your projects</li>
         <li>Your wall memberships, and with them your kiosk consent and kiosk PIN</li>
+        <li>The gyms you suggested, with your reasons</li>
         <li>Beta video clips you uploaded, including the files themselves</li>
     </ul>
     <p><strong>It deliberately does not erase</strong> the content other people's walls are built on:</p>

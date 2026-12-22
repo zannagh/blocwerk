@@ -20,6 +20,8 @@ public interface IAttemptService
     /// time is not a real instant (the backdate form's local wall-clock time), so it says nothing about climbing now.
     /// <paramref name="timeIsWallClock"/> stores that fact (<see cref="Attempt.TimeIsWallClock"/>), so the climb's day is
     /// shown as picked.
+    /// <paramref name="laps"/> is the number of finished laps of a send or flash on a circuit; it is left out of any
+    /// other entry, so one queued before the setter took the lap grades away is still logged.
     /// </summary>
     Task<Attempt> LogAttemptAsync(
         Guid boulderId,
@@ -28,7 +30,8 @@ public interface IAttemptService
         Guid? clientRequestId = null,
         DateTimeOffset? timestamp = null,
         bool startsSession = true,
-        bool timeIsWallClock = false);
+        bool timeIsWallClock = false,
+        int? laps = null);
 
     Task<List<Attempt>> GetAttemptsForBoulderAsync(Guid boulderId);
 
@@ -86,9 +89,15 @@ public class AttemptService : IAttemptService
         Guid? clientRequestId = null,
         DateTimeOffset? timestamp = null,
         bool startsSession = true,
-        bool timeIsWallClock = false)
+        bool timeIsWallClock = false,
+        int? laps = null)
     {
         ClientRequestIds.EnsureValid(clientRequestId);
+        if (laps is < 1 or > LapGrades.MaxLoggedLaps)
+        {
+            throw new ArgumentOutOfRangeException(nameof(laps), $"laps must be between 1 and {LapGrades.MaxLoggedLaps}.");
+        }
+
         using var op = BlocwerkMetrics.TimeOperation("Attempt.Log");
         try
         {
@@ -133,8 +142,8 @@ public class AttemptService : IAttemptService
 
             // Debounce accidental double-logs: the same user logging the same action (Type) on the
             // same boulder within a 60s window is treated as a duplicate and silently ignored. Keyed
-            // on user+boulder+type, so an Attempt followed by a Send is NOT debounced against each
-            // other. The window is measured in REAL time: it anchors on the caller-supplied
+            // on user+boulder+type+laps, so a corrected number of laps is an entry of its own, and an
+            // Attempt followed by a Send is NOT debounced against each other. The window is measured in REAL time: it anchors on the caller-supplied
             // timestamp (the moment of the tap, threaded through even from the offline queue) and
             // only falls back to "now" when none is given. That is what lets an offline batch of
             // same-type attempts logged minutes apart all persist on reconnect — each carries its
@@ -143,11 +152,14 @@ public class AttemptService : IAttemptService
             var effectiveTimestamp = timestamp is not { } when
                 ? DateTimeOffset.UtcNow
                 : pickedTime ? new DateTimeOffset(when.DateTime, TimeSpan.Zero) : when.ToUniversalTime();
+            var countedLaps = boulder.LapGrades is { Count: > 0 } && type >= AttemptType.Send ? laps : null;
+            var lapsOrOne = countedLaps ?? 1;
             var duplicate = await db.Attempts
                 .FirstOrDefaultAsync(a =>
                     a.UserId == user.Id
                     && a.BoulderId == boulderId
                     && a.Type == type
+                    && (a.Laps ?? 1) == lapsOrOne
                     && a.Timestamp >= effectiveTimestamp.AddSeconds(-60)
                     && a.Timestamp <= effectiveTimestamp.AddSeconds(60));
 
@@ -161,6 +173,7 @@ public class AttemptService : IAttemptService
                 BoulderId = boulderId,
                 UserId = user.Id,
                 Type = type,
+                Laps = countedLaps,
                 Notes = notes,
                 ClientRequestId = clientRequestId,
                 Timestamp = effectiveTimestamp,
@@ -184,10 +197,12 @@ public class AttemptService : IAttemptService
                 await _sessionAutoStart.OnLoggedAsync(user.Id, boulder.WallId, attempt.Timestamp);
             }
 
-            // Notify the boulder's setters + creator ONLY for a genuinely new send or flash — never a
+            // Notify the boulder's setters + creator ONLY for this person's first send or flash of it — never a
             // plain attempt, and only here, past the draft/replay/debounce early-returns, so a replayed
             // or debounced call never re-notifies. Flash vs send is taken from the AttemptType.
-            if (_pushNotificationService is not null && type is AttemptType.Send or AttemptType.Flash)
+            if (_pushNotificationService is not null && type is AttemptType.Send or AttemptType.Flash
+                && !await db.Attempts.AnyAsync(a => a.BoulderId == boulderId && a.UserId == user.Id && a.Id != attempt.Id
+                    && (a.Type == AttemptType.Send || a.Type == AttemptType.Flash)))
             {
                 await _pushNotificationService.NotifyAscentAsync(boulderId, user.Id, type == AttemptType.Flash);
             }

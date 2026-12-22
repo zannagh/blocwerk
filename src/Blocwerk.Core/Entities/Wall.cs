@@ -114,6 +114,13 @@ public class Wall
     public bool ShowScanViewOnKiosk { get; set; }
 
     /// <summary>
+    /// When true, boulders of THIS wall can have a grade between two neighbours ("6B+/6C"). <b>Default false.</b> A
+    /// moderator can change it (<c>IWallService.SetInBetweenGradesAsync</c>). Switched off again, boulders keep the grades they
+    /// have, and nobody can pick a new one.
+    /// </summary>
+    public bool AllowInBetweenGrades { get; set; }
+
+    /// <summary>
     /// When true, the deployment's own 3D runner (<see cref="RunnerScope.Deployment"/>) never works for THIS wall: no
     /// scan, no photo-real view, no other 3D job. <b>Default false</b>: the deployment runner serves every wall, after
     /// the wall's own and approved shared runners. Only a wall admin can change it.

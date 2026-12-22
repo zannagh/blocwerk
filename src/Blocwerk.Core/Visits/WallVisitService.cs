@@ -167,12 +167,13 @@ public sealed class WallVisitService(
 
         await using var db = await contexts.CreateDbContextAsync(ct);
         return await db.Walls.IgnoreQueryFilters().AsNoTracking()
-            .AnyAsync(w => w.Id == wallId && (w.OwnerId == user.Id || w.Members.Any(m => m.UserId == user.Id)), ct);
+                   .AnyAsync(w => w.Id == wallId && (w.OwnerId == user.Id || w.Members.Any(m => m.UserId == user.Id)), ct)
+               || await GymWallAccess.RoleAsync(db, wallId, user.Id, ct) is not null;
     }
 
     /// <summary>
-    /// Members (guests excepted) and the owner may invite a visitor, as they may hand out the invite link; so may a site
-    /// admin. Read past the query filters, because a legacy owner has no member row, and checked explicitly here.
+    /// Members (guests excepted), the maintainers of the wall's gym and the owner may invite a visitor, as they may hand
+    /// out the invite link; so may a site admin. Read past the query filters, because a legacy owner has no member row, and checked explicitly here.
     /// </summary>
     private static async Task EnsureMayInviteAsync(BlocwerkDbContext db, Guid wallId, User user, CancellationToken ct)
     {
@@ -181,8 +182,7 @@ public sealed class WallVisitService(
             .Select(w => new
             {
                 w.OwnerId,
-                IsMember = w.Members.Any(m => m.UserId == user.Id),
-                IsGuest = w.Members.Any(m => m.UserId == user.Id && m.Role == WallRole.Guest),
+                Role = w.Members.Where(m => m.UserId == user.Id).Select(m => (WallRole?)m.Role).FirstOrDefault(),
             })
             .FirstOrDefaultAsync(ct);
         if (wall is null)
@@ -190,12 +190,13 @@ public sealed class WallVisitService(
             throw new UnauthorizedAccessException($"Wall {wallId} does not exist or is not yours to share.");
         }
 
-        if (wall.IsGuest)
+        var role = GymWallAccess.Effective(wall.Role, await GymWallAccess.RoleAsync(db, wallId, user.Id, ct));
+        if (role == WallRole.Guest)
         {
             throw new GuestReadOnlyException();
         }
 
-        if (!wall.IsMember && wall.OwnerId != user.Id && user.Role != IdentityRole.Admin)
+        if (role is null && wall.OwnerId != user.Id && user.Role != IdentityRole.Admin)
         {
             throw new UnauthorizedAccessException($"User {user.Id} may not invite visitors to wall {wallId}.");
         }

@@ -2,6 +2,7 @@ using Blocwerk.Authentication.Kiosk;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -172,7 +173,7 @@ public partial class AccountController
         string linkProvider,
         string providerUserId)
     {
-        // Trust the provider re-derived by /token; fall back to the stashed provider if absent.
+        // Trust the provider the code was redeemed with; fall back to the stashed provider if absent.
         var provider = string.IsNullOrEmpty(returnedProvider) ? linkProvider : returnedProvider;
 
         await using var db = await _dbContextFactory.CreateDbContextAsync();
@@ -187,7 +188,11 @@ public partial class AccountController
             }
 
             // The provider identity belongs to a SECOND account: absorb it into the current one.
-            await _mergeService.MergeUsersAsync(existing.UserId, currentUser.Id);
+            if (!await TryMergeAsync(existing.UserId, currentUser.Id))
+            {
+                return Redirect("/profile?link=error");
+            }
+
             _currentUserService.InvalidateCache();
             Log.Information(
                 "[Web Authentication] Merged account {Source} into {Target} via {Provider} link.",
@@ -206,7 +211,11 @@ public partial class AccountController
         {
             // Absorb the legacy duplicate INTO the current (surviving) account, then record the identity
             // on the survivor. Merge direction always keeps the account the user is actively signed in as.
-            await _mergeService.MergeUsersAsync(legacyOwner.Id, currentUser.Id);
+            if (!await TryMergeAsync(legacyOwner.Id, currentUser.Id))
+            {
+                return Redirect("/profile?link=error");
+            }
+
             _currentUserService.InvalidateCache();
             Log.Information(
                 "[Web Authentication] Merged legacy account {Source} into {Target} while linking {Provider} (matched by subject).",
@@ -232,6 +241,20 @@ public partial class AccountController
             IdentityLinkResult.AlreadyLinkedToUser => Redirect("/profile?link=already"),
             _ => Redirect("/profile?link=linked"),
         };
+    }
+
+    private async Task<bool> TryMergeAsync(Guid sourceUserId, Guid targetUserId)
+    {
+        try
+        {
+            await _mergeService.MergeUsersAsync(sourceUserId, targetUserId);
+            return true;
+        }
+        catch (AccountMergeRefusedException)
+        {
+            Log.Warning("[Web Authentication] Merging account {Source} into {Target} was refused.", sourceUserId, targetUserId);
+            return false;
+        }
     }
 
     /// <summary>

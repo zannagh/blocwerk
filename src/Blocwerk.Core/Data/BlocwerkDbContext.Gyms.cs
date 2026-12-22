@@ -17,15 +17,21 @@ public partial class BlocwerkDbContext
 
     public DbSet<GymInvitation> GymInvitations => Set<GymInvitation>();
 
+    public DbSet<GymRequest> GymRequests => Set<GymRequest>();
+
     public DbSet<GymAscent> GymAscents => Set<GymAscent>();
 
-    /// <summary>The check that a session names exactly one of a wall and a gym.</summary>
+    /// <summary>The check that a session names a wall, a gym or neither, never both.</summary>
     public const string SessionPlaceConstraint = "CK_ClimbingSessions_WallOrGym";
+
+    /// <summary>The check that a climb logged without a gym names none.</summary>
+    public const string AscentWithoutGymConstraint = "CK_GymAscents_WithoutGym";
 
     /// <remarks>
     /// A role goes with its gym and with its person. A wall outlives its gym as a home wall of its owner. An erased
     /// account keeps its row, and so a gym nobody else could take (<c>GymErasure</c>). A climb logged by grade outlives
-    /// its gym; a gym session goes with it, and a session is on a wall or in a gym, never both and never neither.
+    /// its gym; a gym session goes with it, and a session is on a wall, in a gym or in no place, never in both. A climb
+    /// logged without a gym says so itself (<see cref="GymAscent.WithoutGym"/>): no gym alone also means a deleted one.
     /// </remarks>
     private static void ConfigureGyms(ModelBuilder modelBuilder)
     {
@@ -54,6 +60,18 @@ public partial class BlocwerkDbContext
             entity.HasOne(i => i.Gym).WithMany().HasForeignKey(i => i.GymId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(i => i.InvitedBy).WithMany().HasForeignKey(i => i.InvitedById).OnDelete(DeleteBehavior.Cascade);
         });
+        modelBuilder.Entity<GymRequest>(entity =>
+        {
+            entity.Property(r => r.Name).HasMaxLength(Gym.NameMaxLength);
+            entity.Property(r => r.Address).HasMaxLength(Gym.AddressMaxLength);
+            entity.Property(r => r.Website).HasMaxLength(GymRequest.WebsiteMaxLength);
+            entity.Property(r => r.Reason).HasMaxLength(GymRequest.ReasonMaxLength);
+            entity.Property(r => r.Answer).HasMaxLength(GymRequest.AnswerMaxLength);
+            entity.HasIndex(r => new { r.UserId, r.CreatedAt });
+            entity.HasIndex(r => new { r.Status, r.CreatedAt });
+            entity.HasOne(r => r.User).WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(r => r.Gym).WithMany().HasForeignKey(r => r.GymId).OnDelete(DeleteBehavior.SetNull);
+        });
         modelBuilder.Entity<GymAscent>(entity =>
         {
             entity.HasIndex(a => new { a.UserId, a.LoggedAt });
@@ -61,13 +79,14 @@ public partial class BlocwerkDbContext
             entity.HasOne(a => a.Gym).WithMany().HasForeignKey(a => a.GymId).OnDelete(DeleteBehavior.SetNull);
             entity.HasOne(a => a.Activity).WithMany().HasForeignKey(a => a.ActivityId).OnDelete(DeleteBehavior.SetNull);
             entity.HasIndex(a => a.ActivityId);
+            entity.ToTable(t => t.HasCheckConstraint(AscentWithoutGymConstraint, "NOT (\"WithoutGym\" AND \"GymId\" IS NOT NULL)"));
         });
         modelBuilder.Entity<ClimbingSession>(entity =>
         {
             // Stated, as an optional key would stop cascading: a session still goes with its wall.
             entity.HasOne(s => s.Wall).WithMany().HasForeignKey(s => s.WallId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(s => s.Gym).WithMany().HasForeignKey(s => s.GymId).OnDelete(DeleteBehavior.Cascade);
-            entity.ToTable(t => t.HasCheckConstraint(SessionPlaceConstraint, "(\"WallId\" IS NULL) <> (\"GymId\" IS NULL)"));
+            entity.ToTable(t => t.HasCheckConstraint(SessionPlaceConstraint, "NOT (\"WallId\" IS NOT NULL AND \"GymId\" IS NOT NULL)"));
         });
         modelBuilder.Entity<Wall>()
             .HasOne(w => w.Gym).WithMany(g => g.Walls).HasForeignKey(w => w.GymId).OnDelete(DeleteBehavior.SetNull);

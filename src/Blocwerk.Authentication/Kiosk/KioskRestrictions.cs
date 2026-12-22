@@ -173,7 +173,6 @@ public static class KioskRestrictions
         "/account/logout",
         "/account/totp",
         "/authorize",
-        "/token",
 
         // The REST and media surfaces. These carry their own authorisation, and the wall query
         // filter pins the wall-scoped ones to the kiosk's wall; the offline replay controllers under
@@ -313,10 +312,17 @@ public static class KioskRestrictions
         // The live session is the climber's own, on their own device; a shared tablet never shows one.
         "Blocwerk.Web.Components.Pages.Sessions.SessionPage",
 
+        // Choosing one's own home wall: a tablet's Home is always the wall it is registered to.
+        "Blocwerk.Web.Components.Pages.ChooseHome",
+
+        // Adding a past session to the climber's own history: for their own device too, like the live one.
+        "Blocwerk.Web.Components.Pages.Sessions.PastSessionPage",
+
         // Gyms: a tablet belongs to one wall. Finding, adding and logging in a gym is done on a person's own device, and
         // /gyms is under no allowed prefix either.
         "Blocwerk.Web.Components.Pages.Gyms.GymList",
         "Blocwerk.Web.Components.Pages.Gyms.GymCreate",
+        "Blocwerk.Web.Components.Pages.Gyms.GymSuggest",
         "Blocwerk.Web.Components.Pages.Gyms.GymPage",
         "Blocwerk.Web.Components.Pages.Gyms.GymSettings",
         "Blocwerk.Web.Components.Pages.Gyms.GymInvitationPage",
@@ -342,6 +348,7 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Administration.Dashboard",
         "Blocwerk.Web.Components.Pages.Administration.DbStats",
         "Blocwerk.Web.Components.Pages.Administration.DemoLookOverPage",
+        "Blocwerk.Web.Components.Pages.Administration.GymRequests",
         "Blocwerk.Web.Components.Pages.Administration.HoldProductsAdmin",
         "Blocwerk.Web.Components.Pages.Administration.Jobs",
         "Blocwerk.Web.Components.Pages.Administration.Reports",

@@ -7,6 +7,7 @@ using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Pages.Gyms;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests.Gyms;
 
@@ -122,6 +123,20 @@ public sealed class GymInvitationTests
         await GymKit.ServiceAs(h, moderator).AcceptInvitationAsync(asAdmin);
         Assert.Equal([(owner.Id, GymRole.Admin), (moderator.Id, GymRole.Admin)], await GymKit.RolesAsync(h, gymId));
         Assert.Single(await GymKit.ServiceAs(h, owner).InvitationsAsync(gymId));
+    }
+
+    [Fact]
+    public async Task ALinkStillWorks_AfterTheInvitersAccountWasJoinedWithAnother()
+    {
+        using var h = new WallTestHarness();
+        var (sam, target) = (await GymKit.AccountAsync(h, "sam"), await GymKit.AccountAsync(h, "target"));
+        var (gymId, inviter) = await GymKit.GymAsync(h);
+        var token = (await GymKit.ServiceAs(h, inviter).InviteAsync(gymId, GymRole.Moderator)).Token;
+
+        await new AccountMergeService(h.DbContextFactory, NullLogger<AccountMergeService>.Instance).MergeUsersAsync(inviter.Id, target.Id);
+
+        Assert.Single(await GymKit.ServiceAs(h, target).InvitationsAsync(gymId));
+        Assert.Equal(gymId, await GymKit.ServiceAs(h, sam).AcceptInvitationAsync(token));
     }
 
     [Fact]

@@ -70,6 +70,7 @@ public partial class AccountMergeService : IAccountMergeService
         using var feedScope = FeedScope.BeginAccount("account-merge");
         await using var transaction = await db.Database.BeginTransactionAsync();
         await LockUsersAsync(db, sourceUserId, targetUserId);
+        await EnsureNeitherIsSuspendedAsync(db, sourceUserId, targetUserId);
         var feedWalls = await FeedAccountRows.WallsAsync(db, sourceUserId, logger);
 
         await RepointSimpleForeignKeysAsync(db, sourceUserId, targetUserId);
@@ -81,6 +82,12 @@ public partial class AccountMergeService : IAccountMergeService
         await DedupBoulderFavoritesAsync(db, sourceUserId, targetUserId);
         await DedupBoulderProjectsAsync(db, sourceUserId, targetUserId);
         await MergeBlocksAsync(db, sourceUserId, targetUserId);
+        await MoveImportedClimbsAsync(db, sourceUserId, targetUserId);
+        await DedupBoulderSettersAsync(db, sourceUserId, targetUserId);
+        await MoveReportsAsync(db, sourceUserId, targetUserId);
+        await MoveOwnedToolsAsync(db, sourceUserId, targetUserId);
+        await MoveWallUpdatesAsync(db, sourceUserId, targetUserId);
+        await MoveDevicesAsync(db, sourceUserId, targetUserId);
 
         // Move the source's provider identities onto the target so every provider that used to resolve
         // to the source now resolves to the target.

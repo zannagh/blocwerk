@@ -14,7 +14,8 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 /// </summary>
 /// <remarks>
 /// The token stands behind the # of the address (<see cref="Link"/>). A browser does not send that part, so it is in no
-/// request log and no trace; the page reads it once its circuit is up, which knows the whole address.
+/// request log and no trace; the page reads it once its circuit is up, which knows the whole address. The link opened again
+/// in the same tab changes only that part, so the browser does not load the page and the circuit hears nothing: nav.js does.
 /// </remarks>
 public partial class GymInvitationPage
 {
@@ -70,16 +71,22 @@ public partial class GymInvitationPage
             return;
         }
 
-        token = new Uri(Navigation.Uri).Fragment.TrimStart('#');
+        await ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
+        var opened = new Uri(Navigation.Uri).Fragment.TrimStart('#');
+        GymInvitationOffer? found = null;
         try
         {
-            offer = await Invitations.InvitationAsync(token);
+            found = await Invitations.InvitationAsync(opened);
         }
         catch (UnauthorizedAccessException)
         {
-            offer = null;
+            // Shown like a link that doesn't work.
         }
 
-        loading = false;
+        (token, offer, error, loading) = (opened, found, null, false);
     }
 }
