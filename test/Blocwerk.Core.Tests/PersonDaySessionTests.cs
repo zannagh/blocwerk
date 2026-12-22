@@ -5,8 +5,10 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.Sessions;
+using Blocwerk.Core.Services.TopLogger;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests;
 
@@ -130,6 +132,45 @@ public sealed class PersonDaySessionTests
         var activity = await db.Activities.SingleAsync();
         Assert.Equal((picked, activity.Id), (backdated.Timestamp, backdated.ActivityId));
         Assert.Equal((tap, tap.AddMinutes(30)), (activity.StartedAt, activity.LastEventAt));
+    }
+
+    [Fact]
+    public async Task AnImportOfTheNextDay_DoesNotJoinTheEveningBefore()
+    {
+        // 18:00 on 10 July in Denver is the UTC midnight that also stands for an import's mere date, the 11th.
+        using var w = await WorldAsync(Denver);
+        var midnight = new DateTimeOffset(2026, 7, 11, 0, 0, 0, TimeSpan.Zero);
+        var tap = await LogAsync(w, midnight);
+
+        await ImportAsync(w, midnight);
+
+        await using var db = w.Harness.CreateContext();
+        var imported = await db.ExternalAscents.SingleAsync();
+        Assert.Equal(midnight, imported.LoggedAt);
+        Assert.NotEqual(tap.ActivityId, imported.ActivityId);
+        Assert.Equal(midnight.AddHours(6), (await db.Activities.SingleAsync(x => x.Id == imported.ActivityId)).StartedAt);
+    }
+
+    private static async Task ImportAsync(SessionHistoryWorld w, DateTimeOffset at)
+    {
+        var owner = w.Harness.Owner.Id;
+        await using (var db = w.Harness.CreateContext())
+        {
+            db.TopLoggerConnections.Add(new TopLoggerConnection { UserId = owner, AccessTokenProtected = "a", RefreshTokenProtected = "r" });
+            await db.SaveChangesAsync();
+        }
+
+        var api = Substitute.For<ITopLoggerApiClient>();
+        api.GetTicksAsync(default, default, default).ReturnsForAnyArgs(
+            [new TopLoggerTick("t", "c", "Blue", null, "g", "Gym", null, at, null, 1, true, true, null, "6A", "6A")]);
+        var import = new TopLoggerImportService(
+            w.Harness.DbContextFactory,
+            api,
+            Substitute.For<ITopLoggerTokenStore>(),
+            NullLogger<TopLoggerImportService>.Instance,
+            new TopLoggerSettings { Mode = TopLoggerMode.On });
+        var result = await import.SyncAsync(owner);
+        Assert.Equal((true, 1), (result.Success, result.Imported));
     }
 
     private static async Task StoreAsync(SessionHistoryWorld w, DateTimeOffset at, bool imported)
