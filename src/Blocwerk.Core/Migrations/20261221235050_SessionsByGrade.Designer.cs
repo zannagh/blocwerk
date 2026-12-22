@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Blocwerk.Core.Migrations
 {
     [DbContext(typeof(BlocwerkDbContext))]
-    [Migration("20261220130907_SessionsByGrade")]
+    [Migration("20261221235050_SessionsByGrade")]
     partial class SessionsByGrade
     {
         /// <inheritdoc />
@@ -823,6 +823,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<Guid?>("ActivityId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("AddedAfterwards")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("AutoClosed")
                         .HasColumnType("boolean");
@@ -4382,6 +4385,9 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("Generation")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PendingDetectionRevision")
                         .HasColumnType("integer");
 
                     b.Property<byte[]>("Photo")

@@ -21,6 +21,13 @@ namespace Blocwerk.Core.Migrations
                 nullable: false,
                 defaultValue: false);
 
+            migrationBuilder.AddColumn<bool>(
+                name: "AddedAfterwards",
+                table: "ClimbingSessions",
+                type: "boolean",
+                nullable: false,
+                defaultValue: false);
+
             migrationBuilder.AddCheckConstraint(
                 name: "CK_GymAscents_WithoutGym",
                 table: "GymAscents",
@@ -46,6 +53,13 @@ namespace Blocwerk.Core.Migrations
             migrationBuilder.DropColumn(
                 name: "WithoutGym",
                 table: "GymAscents");
+
+            migrationBuilder.DropColumn(
+                name: "AddedAfterwards",
+                table: "ClimbingSessions");
+
+            // The older schema has no session without a place; what it gave its activity stays there.
+            migrationBuilder.Sql("DELETE FROM \"ClimbingSessions\" WHERE \"WallId\" IS NULL AND \"GymId\" IS NULL;");
 
             migrationBuilder.AddCheckConstraint(
                 name: "CK_ClimbingSessions_WallOrGym",
