@@ -59,7 +59,7 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
         var token = header[BearerPrefix.Length..].Trim();
         if (!token.StartsWith(ApiKey.TokenPrefix, StringComparison.Ordinal))
         {
-            // A JWT; the policy scheme normally routes those elsewhere, but never claim them here.
+            // Not one of our keys: nobody.
             return AuthenticateResult.NoResult();
         }
 

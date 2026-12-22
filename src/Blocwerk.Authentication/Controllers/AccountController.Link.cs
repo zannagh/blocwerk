@@ -172,7 +172,7 @@ public partial class AccountController
         string linkProvider,
         string providerUserId)
     {
-        // Trust the provider re-derived by /token; fall back to the stashed provider if absent.
+        // Trust the provider the code was redeemed with; fall back to the stashed provider if absent.
         var provider = string.IsNullOrEmpty(returnedProvider) ? linkProvider : returnedProvider;
 
         await using var db = await _dbContextFactory.CreateDbContextAsync();

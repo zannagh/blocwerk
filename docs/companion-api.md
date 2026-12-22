@@ -52,9 +52,11 @@ The app writes the owner's marks on a boulder with the offline web client's bodi
 | `DELETE /api/v1/me/projects/{boulderId}` | none | `result: { project: false }` |
 | `POST /api/v1/me/comments` | `{ boulderId, text, clientRequestId? }` | `result: { commentId }`; the same `clientRequestId` returns the stored comment |
 | `DELETE /api/v1/me/comments/{commentId}` | none | `result: { commentId }`; the caller's own comments only |
-| `POST /api/v1/me/attempts`, `DELETE /api/v1/me/attempts/{id}` | unchanged (any personal key) | ticks and attempts, with `clientRequestId`, `timestamp`, and optional `timeIsWallClock` for a picked date |
+| `POST /api/v1/me/attempts`, `DELETE /api/v1/me/attempts/{id}` | unchanged (any personal key) | ticks and attempts, with `clientRequestId`, `timestamp`, optional `timeIsWallClock` for a picked date, and optional `laps` for a circuit |
 
 When logging a picked date, send `timeIsWallClock: true` and the selected local clock time as `timestamp` in ISO 8601 form. The offset is ignored, so `2026-12-02T00:15:00Z` and `2026-12-02T00:15:00+01:00` both mean December 2 at 00:15. Omit the flag for taps, including offline replays, and send the real instant.
+
+**Circuits.** A boulder climbed in laps has `lapGrades` in the boulders document: the grades of two, three and more laps, in that order; `grade` is the one of one lap, and more laps than graded count at the last grade. A boulder without `lapGrades` is no circuit. Log a send or flash on one with `laps`, 1 to 99 (anything else is a 400); omitted counts as one lap. On an attempt, or on a boulder that is no circuit, `laps` is ignored. `/api/v1/me/walls/{w}/mine` gives the caller's most laps in a tick as `maxLaps`; it stays when the setter takes the lap grades away, so show it only together with `lapGrades`.
 
 A refusal is `{ message, permanent }`. `permanent: true` means a retry can never succeed, so a queue drops the entry: 400 for a bad body (no boulder id, stars outside 1-5, empty text or more than 1024 characters), 404 for an unknown boulder, a boulder on a wall the owner is not a member of (the same answer, so it does not tell the boulder exists), or a comment that is not the owner's or is already gone, 403 for a draft (attempts). A `clientRequestId` is a replay key for its own sender only: another user's write with the same id is their own new write. The empty id is a 400, and so is a comment id reused on another boulder. `permanent: false` (401, 500) means keep it queued and retry.
 

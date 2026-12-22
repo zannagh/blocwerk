@@ -1,23 +1,12 @@
-using System.Security.Claims;
-using System.Text;
 using System.Text.Json;
 using Blocwerk.Authentication.Resources;
 using Blocwerk.Core.Configuration;
-using Microsoft.IdentityModel.Tokens;
-using TokenHandler = System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler;
 
 namespace Blocwerk.Authentication.Handlers;
 
 public class JwtTokenHandler : ISecurityTokenHandler
 {
-    private readonly IRefreshTokenHandler _refreshTokenHandler;
-    private readonly HttpClient _authenticationClient;
-
-    public JwtTokenHandler(IRefreshTokenHandler refreshTokenHandler)
-    {
-        _authenticationClient = new HttpClient();
-        _refreshTokenHandler = refreshTokenHandler;
-    }
+    private readonly HttpClient _authenticationClient = new();
 
     public async Task<VerificationResult> VerifyMicrosoftAuthentication(BlocwerkSettings settings, string clientId, string clientSecret,
         string code, string redirectUri, string grantType = "", string codeVerifier = "")
@@ -161,34 +150,5 @@ public class JwtTokenHandler : ISecurityTokenHandler
 
         string githubUserName = userJson.RootElement.GetProperty("id").GetInt64().ToString();
         return new VerificationResult { Success = true, UserName = githubLogin, UserId = githubUserName };
-    }
-
-    public async Task<AccessTokenResult> GenerateJwtTokenAsync(string jwtSecret, string jwtIssuer,
-        TimeSpan lifetime, ClaimsIdentity? claimsIdentity)
-    {
-        TokenHandler tokenHandler = new();
-        byte[] key = Encoding.UTF8.GetBytes(jwtSecret);
-
-        SecurityTokenDescriptor tokenDescriptor = new()
-        {
-            Subject = claimsIdentity,
-            Expires = DateTime.UtcNow.Add(lifetime),
-            Issuer = jwtIssuer,
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature),
-            IssuedAt = DateTime.UtcNow,
-        };
-
-        SecurityToken? jwt = tokenHandler.CreateToken(tokenDescriptor);
-        string? jwtString = tokenHandler.WriteToken(jwt);
-
-        var refreshToken = await _refreshTokenHandler.GenerateRefreshTokenAsync(jwtSecret, jwtIssuer, claimsIdentity, TimeSpan.FromDays(14));
-
-        return new AccessTokenResult
-        {
-            AccessToken = jwtString,
-            RefreshToken = refreshToken.Token,
-            TokenType = "Bearer",
-            ExpiresIn = (tokenDescriptor.Expires.Value.ToUniversalTime() - DateTime.UtcNow).Seconds,
-        };
     }
 }

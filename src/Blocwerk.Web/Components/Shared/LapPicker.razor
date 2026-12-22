@@ -1,0 +1,53 @@
+@* How many laps of a circuit were climbed, each number with the grade it counts at. Draws nothing for any other boulder.
+   A plain list on purpose: it works with the connection down, and what the browser shows is what offline-actions.js
+   reads when a log button is tapped. *@
+
+@if (LapGrades is { Count: > 0 })
+{
+    <label class="lap-picker">
+        <span>Laps</span>
+        <select id="@Id" @onchange="Handler">
+            @for (var laps = 1; laps <= Blocwerk.Core.Helpers.LapGrades.MaxLoggedLaps; laps++)
+            {
+                <option @key="laps" value="@laps">@Label(laps)</option>
+            }
+        </select>
+    </label>
+}
+
+@code {
+    private int _picked = 1;
+
+    /// <summary>The boulder's grade: one lap.</summary>
+    [Parameter] public string? Grade { get; set; }
+
+    /// <summary>The grades of two and more laps; null or empty for a boulder that is no circuit.</summary>
+    [Parameter] public IReadOnlyList<string>? LapGrades { get; set; }
+
+    /// <summary>The list's element id, for a log button that reads it in the browser (<see cref="Selector"/>).</summary>
+    [Parameter] public string? Id { get; set; }
+
+    /// <summary>True when the page reads <see cref="Laps"/> on the server; the browser then reports every change.</summary>
+    [Parameter] public bool OnServer { get; set; }
+
+    /// <summary>The picked laps, or null for a boulder that is no circuit. Only known with <see cref="OnServer"/>.</summary>
+    public int? Laps => LapGrades is { Count: > 0 } ? _picked : null;
+
+    // A default callback is not rendered at all, so an offline page never calls a server it cannot reach.
+    private EventCallback<ChangeEventArgs> Handler =>
+        OnServer ? EventCallback.Factory.Create<ChangeEventArgs>(this, Pick) : default;
+
+    /// <summary>The <c>data-bw-laps</c> of a log button that goes with the list, or null without lap grades.</summary>
+    /// <param name="id">The list's element id.</param>
+    /// <param name="lapGrades">The boulder's lap grades.</param>
+    /// <returns>The selector, or null.</returns>
+    public static string? Selector(string id, IReadOnlyList<string>? lapGrades) => lapGrades is { Count: > 0 } ? $"#{id}" : null;
+
+    private string Label(int laps)
+    {
+        var count = laps == 1 ? "1 lap" : $"{laps} laps";
+        return Blocwerk.Core.Helpers.LapGrades.GradeFor(Grade, LapGrades, laps) is { } grade ? $"{count} · {grade}" : count;
+    }
+
+    private void Pick(ChangeEventArgs e) => _picked = int.TryParse(e.Value?.ToString(), out var laps) ? laps : 1;
+}
