@@ -102,9 +102,10 @@ public sealed class GuestTextCleaner
 
     private static void Add(Dictionary<string, bool> to, string key, bool stays) => to[key] = stays && to.GetValueOrDefault(key, true);
 
-    // A word as it stands, without the digits of a handle ("anna92") and without a genitive ("Annas").
+    // A word as it stands, without the digits of a handle ("anna92") and without a genitive ("Annas"). One letter alone is
+    // no name, but it can end one: "Ma-x".
     private static IEnumerable<string> Spellings(IReadOnlyList<string> keys) =>
-        keys.SelectMany(key => new[] { key, key.TrimEnd(Digits), key.EndsWith('s') ? key[..^1] : key }).Where(k => k.Length > 1).Distinct();
+        keys.SelectMany(key => new[] { key, key.TrimEnd(Digits), key.EndsWith('s') ? key[..^1] : key }).Where(k => k.Length > 0).Distinct();
 
     // The words run together, from the keys of each: folding is the slow part, so a text's words are folded once.
     private static IEnumerable<string> Joined(IReadOnlyList<IReadOnlyList<string>> words)
@@ -224,7 +225,7 @@ public sealed class GuestTextCleaner
         }
 
         // One word: a name run together, a one-word name, or a part of a name.
-        var spellings = Spellings(keys[i]).ToList();
+        var spellings = Spellings(keys[i]).Where(k => k.Length > 1).ToList();
         var (all, part) = (Stays(whole, spellings), Stays(parts, spellings));
         if (all is null && part is null)
         {
