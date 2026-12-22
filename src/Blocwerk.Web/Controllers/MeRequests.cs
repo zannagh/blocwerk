@@ -34,6 +34,12 @@ public sealed class LogAttemptApiRequest
 
     /// <summary>Backdates the attempt; omitted means "now".</summary>
     public DateTimeOffset? Timestamp { get; set; }
+
+    /// <summary>
+    /// The finished laps of a send or flash on a circuit (a boulder with lap grades), 1 to 99; omitted counts as one lap.
+    /// Ignored on any other entry.
+    /// </summary>
+    public int? Laps { get; set; }
 }
 
 /// <summary>Body of <c>POST /api/v1/me/training/hangboard</c>.</summary>

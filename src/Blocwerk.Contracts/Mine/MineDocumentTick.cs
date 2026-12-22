@@ -9,4 +9,5 @@ namespace Blocwerk.Contracts.Mine;
 /// <param name="Sent">True when one of them is a send.</param>
 /// <param name="Flashed">True when one of them is a flash.</param>
 /// <param name="LastAt">The newest entry's time.</param>
-public sealed record MineDocumentTick(Guid BoulderId, int Attempts, bool Sent, bool Flashed, DateTimeOffset LastAt);
+/// <param name="MaxLaps">The most laps in any send or flash the reader stated laps for, on a circuit; left out otherwise.</param>
+public sealed record MineDocumentTick(Guid BoulderId, int Attempts, bool Sent, bool Flashed, DateTimeOffset LastAt, int? MaxLaps = null);
