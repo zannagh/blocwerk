@@ -196,7 +196,7 @@ public class BigUpdateSubsetPromoteTests
 
         var photos = new List<BigUpdatePhoto> { new([9, 9, 9], "image/jpeg", 1, 0) };
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<UserFacingException>(
             () => service.StageAsync(w.WallId, photos));
         Assert.Contains("Center-first", ex.Message);
 

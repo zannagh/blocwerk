@@ -73,7 +73,7 @@ public partial class BigWallUpdate
         }
         catch (Exception ex)
         {
-            _error = $"Could not apply the update: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Could not apply the update", WallId);
             _phase = WallUpdatePhase.Confirm;
         }
     }

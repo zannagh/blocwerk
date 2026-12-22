@@ -50,6 +50,9 @@ public partial class ShapeReviewStep
     [Inject]
     private IWallUpdateShapeService Shapes { get; set; } = default!;
 
+    [Inject]
+    private ILogger<ShapeReviewStep> Logger { get; set; } = default!;
+
     private List<ShapeProposalInfo> Visible => (_all ?? []).Where(p => p.Confidence < _below).ToList();
 
     private int BulkCount => (_all ?? []).Count(p =>
@@ -77,7 +80,7 @@ public partial class ShapeReviewStep
         catch (Exception ex)
         {
             _all ??= [];
-            _error = $"Could not load the recognised shapes: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Could not load the recognised shapes", WallId);
         }
     }
 
@@ -112,7 +115,7 @@ public partial class ShapeReviewStep
         }
         catch (Exception ex)
         {
-            _error = $"Could not save that verdict: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Could not save that verdict", WallId);
         }
     }
 
@@ -126,7 +129,7 @@ public partial class ShapeReviewStep
         }
         catch (Exception ex)
         {
-            _error = $"Could not accept the shapes: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Could not accept the shapes", WallId);
         }
         finally
         {

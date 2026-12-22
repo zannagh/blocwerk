@@ -145,7 +145,7 @@ public class HoldMovePromoteTests
         var removed = Assert.Single(plan.Moves, m => m.Outcome == HoldMoveOutcome.Removed);
         Assert.Equal(s.OldMover, removed.OldHoldId);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<UserFacingException>(() =>
             s.Service.PromoteAsync(s.WallId, confirmation with { ExpectedMovesVersion = "stale" }, s.SessionId));
         await s.Service.PromoteAsync(s.WallId, confirmation with { ExpectedMovesVersion = plan.Version }, s.SessionId);
 

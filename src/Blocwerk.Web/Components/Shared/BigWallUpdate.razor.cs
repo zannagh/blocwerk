@@ -120,7 +120,7 @@ public partial class BigWallUpdate : IDisposable
         }
         catch (Exception ex)
         {
-            _error = $"Could not start the update: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Could not start the update", WallId);
             _phase = WallUpdatePhase.Upload;
         }
     }
@@ -140,7 +140,7 @@ public partial class BigWallUpdate : IDisposable
         }
         catch (Exception ex)
         {
-            _error = $"Could not match the detected holds: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Could not match the detected holds", WallId);
             _phase = WallUpdatePhase.Detected;
         }
     }
@@ -170,7 +170,7 @@ public partial class BigWallUpdate : IDisposable
             // persisted — and the carry defaults then invert every unsaved verdict (a Removed hold comes
             // back and un-freezes its boulder, a Changed one loses its flag). Advancing past a failed
             // save is exactly how that silent inversion happens, so the error has to block the step.
-            _error = $"Your carryover decisions could not be saved, so this step is not finished yet: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Your carryover decisions could not be saved, so this step is not finished yet", WallId);
             _phase = WallUpdatePhase.Carryover;
             return;
         }
@@ -218,7 +218,7 @@ public partial class BigWallUpdate : IDisposable
         }
         catch (Exception ex)
         {
-            _error = $"Discard failed: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Discard failed", WallId);
         }
     }
 

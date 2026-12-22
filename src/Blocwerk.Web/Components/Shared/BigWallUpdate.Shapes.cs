@@ -49,7 +49,7 @@ public partial class BigWallUpdate
         }
         catch (Exception ex)
         {
-            _error = $"Could not finish the shape review: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Could not finish the shape review", WallId);
         }
     }
 
