@@ -36,7 +36,7 @@ internal sealed record HiddenScenario(User Member, User Admin, User Tester, Guid
         db.BoulderRatings.AddRange(
             new BoulderRating { BoulderId = boulder, UserId = tester.Id, Stars = 1 },
             new BoulderRating { BoulderId = boulder, UserId = member.Id, Stars = 5 });
-        db.GradeProposals.Add(new GradeProposal { BoulderId = boulder, ProposedByUserId = tester.Id, ProposedGrade = "8A" });
+        db.GradeVotes.Add(new GradeVote { BoulderId = boulder, UserId = tester.Id, Grade = "8A", Against = "6A" });
         db.BoulderSetters.Add(new BoulderSetter { BoulderId = boulder, UserId = tester.Id });
         db.ActivityLog.AddRange(
             new ActivityLogEntry { WallId = h.WallId, BoulderId = boulder, UserId = tester.Id, Type = ActivityType.AttemptLogged },
