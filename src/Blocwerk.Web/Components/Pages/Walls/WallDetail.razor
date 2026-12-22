@@ -1407,7 +1407,7 @@ else
         var terms = BoulderListSearch.Terms(_searchText);
         if (terms.Length > 0)
         {
-            src = src.Where(i => BoulderListSearch.Matches(i, terms, FamilyOf(i).VariantNames));
+            src = src.Where(i => BoulderListSearch.Matches(i, terms, FamilyOf(i)));
         }
 
         if (_fAttempted)

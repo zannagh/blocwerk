@@ -103,7 +103,8 @@ public static class BoulderFamilies
             variants.Aggregate(head.Styles, (styles, v) => styles | v.Styles),
             variants.Select(v => v.Id).ToList(),
             variants.Aggregate(head.HoldTypes, (types, v) => types | v.HoldTypes),
-            CircuitTag(head, variants));
+            CircuitTag(head, variants),
+            CircuitVariants(variants));
     }
 
     private static string? CircuitTag(BoulderFamilyMember head, List<BoulderFamilyMember> variants)
@@ -113,7 +114,15 @@ public static class BoulderFamilies
             return "circuit";
         }
 
-        var names = variants.Where(v => v.LapGrades is { Count: > 0 }).Select(v => v.Name).ToList();
-        return names.Count > 0 ? $"circuit: {string.Join(", ", names)}" : null;
+        var names = CircuitVariants(variants);
+        return names.Count switch
+        {
+            0 => null,
+            1 => $"circuit: {names[0]}",
+            _ => $"{names.Count} circuit variants",
+        };
     }
+
+    private static List<string> CircuitVariants(List<BoulderFamilyMember> variants) =>
+        variants.Where(v => v.LapGrades is { Count: > 0 }).Select(v => v.Name).ToList();
 }

@@ -3,10 +3,14 @@
 
 @if (Family?.Circuit is { } circuit)
 {
-    <span class="circuit-badge" title="Climbed in laps, with a grade for each number of laps">@circuit</span>
+    <span class="circuit-badge" title="@Title">@circuit</span>
 }
 
 @code {
+    // The tag is cut or only counts them, so the names are here in full.
+    private string Title => "Climbed in laps, with a grade for each number of laps"
+        + (Family?.Circuit != "circuit" && Family?.CircuitVariants is { Count: > 0 } names ? $": {string.Join(", ", names)}" : string.Empty);
+
     /// <summary>Gets or sets the row's family.</summary>
     [Parameter]
     public Blocwerk.Core.Helpers.BoulderFamilyRow? Family { get; set; }
