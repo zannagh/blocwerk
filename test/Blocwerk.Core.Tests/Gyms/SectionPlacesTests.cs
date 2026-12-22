@@ -58,6 +58,31 @@ public class SectionPlacesTests
     }
 
     [Fact]
+    public async Task TwoGymsOnOneDay_AreBothNamed_AndAHiddenOneIsLeftOut()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var climber = await GymKit.AccountAsync(h, "climber");
+        var moderator = await GymKit.AccountAsync(h, "second moderator");
+        var (otherGym, _) = await GymKit.GymAsync(h, "Arena", (moderator, GymRole.Moderator));
+        var roof = await SectionKit.SectionsAs(h, moderator).AddAsync(otherGym, "Roof");
+        var boulder = new Boulder { WallId = roof.Id, Name = "Green", CreatedByUserId = moderator.Id };
+        await using (var db = h.CreateContext())
+        {
+            db.Boulders.Add(boulder);
+            await db.SaveChangesAsync();
+        }
+
+        var attempts = new ClimberKit(h, climber).Attempts;
+        await attempts.LogAttemptAsync(w.BoulderId, AttemptType.Send);
+        await attempts.LogAttemptAsync(boulder.Id, AttemptType.Send);
+        Assert.Equal(($"Arena, Roof and {Named}", $"Arena, Roof and {Named}"), await PlacesAsync(h.DbContextFactory, h, climber));
+
+        await GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "root", appAdmin: true)).SetHiddenAsync(otherGym, true);
+        Assert.Equal((Named, Named), await PlacesAsync(h.DbContextFactory, h, climber));
+    }
+
+    [Fact]
     public async Task AHiddenGym_IsNamedToItsTeamOnly()
     {
         using var h = new WallTestHarness();
