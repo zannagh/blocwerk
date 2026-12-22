@@ -303,24 +303,7 @@ public sealed class PublicSharingSettingTests
         Assert.Empty(offenders);
     }
 
-    private static bool InFolder(string file, string folder) =>
-        file.Contains($"{Path.DirectorySeparatorChar}{folder}{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
-
-    private static bool IsComment(string line) =>
-        line.StartsWith("//", StringComparison.Ordinal) || line.StartsWith('*') || line.StartsWith("@*", StringComparison.Ordinal)
-        || line.StartsWith("/*", StringComparison.Ordinal);
-
-    private static async Task<User> AddAsync(WallTestHarness h, string identifier, Action<User> configure)
-    {
-        await using var db = h.CreateContext();
-        var user = new User { Identifier = identifier, DisplayName = identifier };
-        configure(user);
-        db.Users.Add(user);
-        await db.SaveChangesAsync();
-        return user;
-    }
-
-    private static CurrentUserService Service(
+    internal static CurrentUserService Service(
         WallTestHarness h, IKioskContext? kioskContext = null, IApiKeySessionContext? apiKeySession = null)
     {
         var accessor = Substitute.For<IHttpContextAccessor>();
@@ -343,6 +326,23 @@ public sealed class PublicSharingSettingTests
             apiKeySession: apiKeySession,
             authenticationStateProvider: null,
             accessor: accessor);
+    }
+
+    private static bool InFolder(string file, string folder) =>
+        file.Contains($"{Path.DirectorySeparatorChar}{folder}{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
+
+    private static bool IsComment(string line) =>
+        line.StartsWith("//", StringComparison.Ordinal) || line.StartsWith('*') || line.StartsWith("@*", StringComparison.Ordinal)
+        || line.StartsWith("/*", StringComparison.Ordinal);
+
+    private static async Task<User> AddAsync(WallTestHarness h, string identifier, Action<User> configure)
+    {
+        await using var db = h.CreateContext();
+        var user = new User { Identifier = identifier, DisplayName = identifier };
+        configure(user);
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return user;
     }
 
     private static async Task<bool> StoredAsync(WallTestHarness h, Guid userId)

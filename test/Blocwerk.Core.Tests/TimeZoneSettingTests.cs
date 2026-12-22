@@ -3,11 +3,15 @@
 
 using System.Text.Json;
 using Blocwerk.Contracts.Feed;
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests;
 
@@ -77,6 +81,39 @@ public sealed class TimeZoneSettingTests
         Assert.True(await fixture.Service.DeleteAsync(fixture.LeaverId));
 
         Assert.Null(await StoredAsync(h, fixture.LeaverId));
+    }
+
+    [Theory]
+    [InlineData(null, "Europe/Berlin")]
+    [InlineData("America/Denver", "America/Denver")]
+    public async Task AMerge_KeepsTheTargetsZone_AndTakesTheOthersWhenItHasNone(string? targets, string expected)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var (source, target) = (await h.AddMemberAsync("source@test", WallRole.Member), await h.AddMemberAsync("target@test", WallRole.Member));
+        await using (var db = h.CreateContext())
+        {
+            (await db.Users.SingleAsync(u => u.Id == source.Id)).TimeZoneId = "Europe/Berlin";
+            (await db.Users.SingleAsync(u => u.Id == target.Id)).TimeZoneId = targets;
+            await db.SaveChangesAsync();
+        }
+
+        await new AccountMergeService(h.DbContextFactory, NullLogger<AccountMergeService>.Instance).MergeUsersAsync(source.Id, target.Id);
+
+        Assert.Equal(expected, await StoredAsync(h, target.Id));
+    }
+
+    [Fact]
+    public async Task AKioskTablet_NeverSetsIt()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var kiosk = Substitute.For<IKioskContext>();
+        kiosk.IsKiosk.Returns(true);
+
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => PublicSharingSettingTests.Service(h, kioskContext: kiosk).SetTimeZoneAsync("Europe/Berlin"));
+
+        Assert.Null(await StoredAsync(h, h.Owner.Id));
     }
 
     private static JsonElement Json(string json) => JsonDocument.Parse(json).RootElement;

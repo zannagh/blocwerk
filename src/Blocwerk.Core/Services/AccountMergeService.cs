@@ -124,6 +124,7 @@ public partial class AccountMergeService : IAccountMergeService
         // The notice comes again for whatever either of them was not told.
         target.PublicWallNoticeFirstSeenAt = Both(source.PublicWallNoticeFirstSeenAt, target.PublicWallNoticeFirstSeenAt, later: true);
         target.PublicWallNoticeSeenAt = Both(source.PublicWallNoticeSeenAt, target.PublicWallNoticeSeenAt, later: false);
+        target.TimeZoneId ??= source.TimeZoneId;
         await db.SaveChangesAsync();
 
         db.Users.Remove(source);

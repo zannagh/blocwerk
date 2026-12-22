@@ -41,6 +41,12 @@
         }
     </div>
 
+    <div class="section profile-section-card profile-time-zone">
+        <h2>Time zone</h2>
+        <p>@(Viewer.TimeZoneId?.Replace('_', ' ') ?? "Not known yet")</p>
+        <p class="member-since">Your days start and end in this time zone. It follows your phone or browser.</p>
+    </div>
+
     <div class="section profile-section-card">
         <h2>Zoom lens magnification</h2>
         <select class="window-select" value="@zoomLensMag" @onchange="OnZoomLensMagChange">

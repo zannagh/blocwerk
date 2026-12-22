@@ -61,6 +61,7 @@
             @if (_signedIn && !KioskContext.IsKiosk)
             {
                 <PublicWallNoticeCard @rendermode="InteractiveServer" />
+                <TimeZoneReport @rendermode="InteractiveServer" />
             }
             @Body
         }

@@ -43,7 +43,7 @@
 --                      bundle files live outside the database, so the rows would point at nothing here. TrainingAccesses
 --                      stays (user ids and a date): testers keep the feature switched on.
 --   Activities         Apple Health data: HealthStart, HealthEnd -> NULL; an Effort taken from Health (and its source) -> NULL.
---   Users              HealthSyncSince -> NULL too (the Health opt-in; the phone asks again).
+--   Users              HealthSyncSince -> NULL too (the Health opt-in; the phone asks again), and TimeZoneId (hints at where somebody is).
 -- KEPT: OAuth identities, Apple links, walls, panels, photos (bytea), holds, boulders, projects, ticks/attempts, ratings
 -- (effort and session ratings the user chose in Blocwerk included), comments, users, memberships, roles, iPhone scan rows (WallScans) and device write receipts (DeviceWriteReceipts: replay
 -- ids and row ids only). The schema has no outbound webhook or notification target tables, nor recovery codes, security
@@ -68,7 +68,8 @@ SET "Email"           = CASE WHEN "Email" IS NULL THEN NULL ELSE 'user-' || "Id"
     "TotpLastUsedStep"    = NULL,
     "FailedAuthCount"     = 0,
     "LockoutUntil"        = NULL,
-    "HealthSyncSince"     = NULL
+    "HealthSyncSince"     = NULL,
+    "TimeZoneId"          = NULL
 WHERE "Identifier" NOT LIKE 'system:%';
 
 UPDATE "Walls" SET "ShareToken" = NULL, "JoinToken" = NULL WHERE "ShareToken" IS NOT NULL OR "JoinToken" IS NOT NULL;
