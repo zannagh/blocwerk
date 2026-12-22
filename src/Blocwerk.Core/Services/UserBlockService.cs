@@ -72,13 +72,21 @@ public sealed class UserBlockService(
         await db.UserBlocks.Where(b => b.BlockerId == user.Id && b.BlockedId == userId).ExecuteDeleteAsync(ct);
     }
 
-    /// <summary>A wall the caller and a live <paramref name="userId"/> are both on, oldest membership first; or null.</summary>
-    private static Task<Guid?> SharedWallAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct) =>
-        db.WithoutHidden(db.WallMembers)
+    /// <summary>
+    /// A wall the caller and a live <paramref name="userId"/> are both on, oldest membership first, else one of the
+    /// caller's that the person runs through its gym; or null.
+    /// </summary>
+    private static async Task<Guid?> SharedWallAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct) =>
+        await db.WithoutHidden(db.WallMembers)
             .Where(m => m.UserId == userId && m.User.DeletedAt == null && db.Walls.Any(w => w.Id == m.WallId))
             .OrderBy(m => m.JoinedAt)
             .Select(m => (Guid?)m.WallId)
-            .FirstOrDefaultAsync(ct);
+            .FirstOrDefaultAsync(ct)
+        ?? (db.IsListedAsHidden(userId)
+            ? null
+            : await db.Walls
+                .Where(w => db.GymMembers.Any(m => m.GymId == w.GymId && m.UserId == userId && m.User.DeletedAt == null))
+                .OrderBy(w => w.Id).Select(w => (Guid?)w.Id).FirstOrDefaultAsync(ct));
 
     private void EnsureNotKiosk()
     {

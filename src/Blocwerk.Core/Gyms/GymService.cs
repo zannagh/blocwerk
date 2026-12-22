@@ -21,16 +21,13 @@ public sealed partial class GymService(
     PublicWallsSwitch publicWalls,
     Assets.DataDocs.DataDocumentStore documents,
     ILogger<GymService> logger,
-    IKioskContext? kiosk = null) : IGymService
+    IKioskContext? kiosk = null) : IGymService, IGymInvitationService
 {
     /// <summary>The gyms on one page; a larger limit is cut to this. Also the most a search answers.</summary>
     public const int MaxPageSize = 50;
 
     /// <summary>The last page served (zero-based).</summary>
     public const int MaxPage = 19;
-
-    /// <summary>How many gyms one account may add in 24 hours.</summary>
-    public const int DailyLimit = 3;
 
     /// <summary>The answer for a gym that does not exist or is hidden from the caller.</summary>
     public const string NotFoundMessage = "Gym not found";
@@ -43,9 +40,6 @@ public sealed partial class GymService(
 
     /// <summary>The refusal of coordinates that are half given or off the globe.</summary>
     public const string CoordinatesMessage = "Give latitude (-90 to 90) and longitude (-180 to 180) together, or neither.";
-
-    /// <summary>The refusal past <see cref="DailyLimit"/>.</summary>
-    public const string LimitMessage = "You can add at most 3 gyms a day.";
 
     /// <summary>The refusal of anybody but an app admin adding a gym.</summary>
     public const string AppAdminsOnlyMessage = "Only the app's admins can add a gym.";
@@ -74,12 +68,6 @@ public sealed partial class GymService(
         await AppAdminGuard.EnsureAppAdminAsync(db, user.Id, ct);
         TermsGuard.EnsureAccepted(user, kiosk);
         await EnsureExternalGymAsync(db, draft.ExternalGymId, ct);
-        var since = DateTimeOffset.UtcNow.AddDays(-1);
-        if (await db.Gyms.CountAsync(g => g.OwnerId == user.Id && g.CreatedAt > since, ct) >= DailyLimit)
-        {
-            throw new UserFacingException(LimitMessage);
-        }
-
         var gym = new Gym
         {
             Name = name, Address = address, Kind = draft.Kind, Latitude = draft.Latitude, Longitude = draft.Longitude,
@@ -193,7 +181,8 @@ public sealed partial class GymService(
         new(g.Id, g.Name, g.Kind, g.Address, g.Latitude, g.Longitude, g.ExternalGymId, g.IsHidden, g.OwnerId == userId, role,
             g.ExternalGymId is { } linked && await db.ExternalAscents.AnyAsync(a => a.UserId == userId && a.ExternalGymId == linked, ct));
 
-    private static (string Name, string Address) Validate(GymDraft draft)
+    /// <summary>The name and address trimmed and allowed, or the refusal; a request for a gym is held to the same.</summary>
+    internal static (string Name, string Address) Validate(GymDraft draft)
     {
         var (name, address) = (draft.Name?.Trim(), draft.Address?.Trim());
         if (string.IsNullOrEmpty(name) || name.Length > Gym.NameMaxLength || string.IsNullOrEmpty(address) || address.Length > Gym.AddressMaxLength)

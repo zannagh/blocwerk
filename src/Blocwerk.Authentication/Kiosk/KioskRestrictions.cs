@@ -322,7 +322,10 @@ public static class KioskRestrictions
         // /gyms is under no allowed prefix either.
         "Blocwerk.Web.Components.Pages.Gyms.GymList",
         "Blocwerk.Web.Components.Pages.Gyms.GymCreate",
+        "Blocwerk.Web.Components.Pages.Gyms.GymSuggest",
         "Blocwerk.Web.Components.Pages.Gyms.GymPage",
+        "Blocwerk.Web.Components.Pages.Gyms.GymSettings",
+        "Blocwerk.Web.Components.Pages.Gyms.GymInvitationPage",
         "Blocwerk.Web.Components.Pages.Public.PublicGymsPage",
 
         // The static pages for a signed-out visitor of a public wall: a tablet reads its own wall through its own pages,
@@ -345,6 +348,7 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Administration.Dashboard",
         "Blocwerk.Web.Components.Pages.Administration.DbStats",
         "Blocwerk.Web.Components.Pages.Administration.DemoLookOverPage",
+        "Blocwerk.Web.Components.Pages.Administration.GymRequests",
         "Blocwerk.Web.Components.Pages.Administration.HoldProductsAdmin",
         "Blocwerk.Web.Components.Pages.Administration.Jobs",
         "Blocwerk.Web.Components.Pages.Administration.Reports",

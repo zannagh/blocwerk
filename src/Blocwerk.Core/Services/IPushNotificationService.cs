@@ -48,6 +48,15 @@ public interface IPushNotificationService
     /// </summary>
     Task NotifyAccessRequestedAsync(Guid wallId, string wallName, int waiting, IReadOnlyCollection<Guid> wallAdminIds) => Task.CompletedTask;
 
+    /// <summary>Tells the app admins that somebody asked for a gym, without a name. Opt-out <see cref="NotificationType.GymRequests"/>.</summary>
+    Task NotifyGymRequestedAsync(IReadOnlyCollection<Guid> appAdminIds) => Task.CompletedTask;
+
+    /// <summary>
+    /// Tells the person who asked for a gym about the answer: <paramref name="gymId"/> is the new gym, or null when it was
+    /// declined. Opt-out <see cref="NotificationType.GymRequests"/>.
+    /// </summary>
+    Task NotifyGymRequestAnsweredAsync(Guid userId, Guid? gymId) => Task.CompletedTask;
+
     /// <summary>Notifies the wall's members (except the actor) that someone joined.</summary>
     Task NotifyMemberJoinedAsync(Guid wallId, Guid actorId);
 

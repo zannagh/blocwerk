@@ -8167,7 +8167,7 @@
             "description": "OK"
           }
         },
-        "summary": "Makes a person an admin or a moderator of the gym, or changes their role; admins only.",
+        "summary": "Changes the role of one of the gym's maintainers; admins only. Somebody new accepts an invitation first.",
         "tags": [
           "DeviceGyms"
         ]

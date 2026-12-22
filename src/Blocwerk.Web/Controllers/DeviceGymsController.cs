@@ -45,7 +45,7 @@ public sealed class DeviceGymsController(IGymService gyms) : ControllerBase
         GymAnswers.RunAsync(async () => Ok((await gyms.MembersAsync(gymId, ct))
             .Select(m => new { userId = m.UserId, name = m.Name, role = m.Role.ToString(), isOwner = m.IsOwner })));
 
-    /// <summary>Makes a person an admin or a moderator of the gym, or changes their role; admins only.</summary>
+    /// <summary>Changes the role of one of the gym's maintainers; admins only. Somebody new accepts an invitation first.</summary>
     [HttpPut("{gymId:guid}/members/{userId:guid}")]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> SetMember(Guid gymId, Guid userId, [FromBody] DeviceGymRoleRequest? body, CancellationToken ct)

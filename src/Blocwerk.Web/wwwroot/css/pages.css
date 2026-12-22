@@ -1455,6 +1455,8 @@ a.wall3d-link {
     display: block; box-sizing: border-box; width: 100%; margin: 12px 0 0; border: none; text-align: center; text-decoration: none;
 }
 .gym-form > .btn-secondary { border: 1px solid var(--border); }
+.gym-form > ul { margin: 8px 0 16px; padding-left: 20px; }
+.gym-form > h2 { margin: 24px 0 8px; font-size: 1.1rem; }
 
 .hint { font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px; }
 
