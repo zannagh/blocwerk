@@ -3,8 +3,9 @@ using System.Collections.Concurrent;
 namespace Blocwerk.Authentication.Services;
 
 /// <summary>
-/// The failure cap for the delete-account step-up, kept deliberately separate from the persisted
-/// login lockout.
+/// The failure cap for what a signed-in person has to prove again (<see cref="AccountProof"/>), kept deliberately
+/// separate from the persisted login lockout. Each proof has a count of its own, so a right password never clears the
+/// count of wrong codes.
 /// </summary>
 /// <remarks>
 /// Re-auth used to count its failures into <c>ILoginLockoutService</c>, the same per-user counter
@@ -20,22 +21,22 @@ public sealed class AccountReauthThrottle
     private const int MaxFailures = 5;
     private static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
 
-    private readonly ConcurrentDictionary<Guid, AccountReauthFailures> failures = new();
+    private readonly ConcurrentDictionary<(Guid UserId, AccountProof Proof), AccountReauthFailures> failures = new();
 
     /// <summary>True while this user has spent their attempts for the current window.</summary>
-    public bool IsBlocked(Guid userId)
+    public bool IsBlocked(Guid userId, AccountProof proof = AccountProof.StepUp)
     {
-        return failures.TryGetValue(userId, out var state)
+        return failures.TryGetValue((userId, proof), out var state)
                && state.WindowEndsAt > DateTimeOffset.UtcNow
                && state.Count >= MaxFailures;
     }
 
     /// <summary>Records one failed step-up.</summary>
-    public void RegisterFailure(Guid userId)
+    public void RegisterFailure(Guid userId, AccountProof proof = AccountProof.StepUp)
     {
         var now = DateTimeOffset.UtcNow;
         failures.AddOrUpdate(
-            userId,
+            (userId, proof),
             _ => new AccountReauthFailures(1, now.Add(Window)),
             (_, state) => state.WindowEndsAt <= now
                 ? new AccountReauthFailures(1, now.Add(Window))
@@ -43,8 +44,8 @@ public sealed class AccountReauthThrottle
     }
 
     /// <summary>Clears the window after a successful step-up.</summary>
-    public void Reset(Guid userId)
+    public void Reset(Guid userId, AccountProof proof = AccountProof.StepUp)
     {
-        failures.TryRemove(userId, out _);
+        failures.TryRemove((userId, proof), out _);
     }
 }
