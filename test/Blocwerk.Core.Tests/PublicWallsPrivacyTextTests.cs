@@ -64,8 +64,10 @@ public class PublicWallsPrivacyTextTests
             Assert.Contains(claim, privacy, StringComparison.Ordinal);
         }
 
-        // Nobody can add a section yet: the page describes them once somebody can. What it says of bars is held by GymPrivacyTextTests.
+        // Nobody can add a section or bar somebody yet: the page describes them once somebody can.
         Assert.DoesNotContain("sections", privacy, StringComparison.Ordinal);
+        Assert.DoesNotContain(" bar ", privacy, StringComparison.Ordinal);
+        Assert.DoesNotContain("barred", privacy, StringComparison.Ordinal);
 
         // The rule and what is said of it are one switch.
         Assert.False(SectionNames.ShowsClipsOfWhoDoesNotShare);

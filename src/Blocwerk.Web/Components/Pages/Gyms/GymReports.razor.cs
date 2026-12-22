@@ -18,6 +18,7 @@ public partial class GymReports
     private GymView? gym;
     private IReadOnlyList<GymReportView> reports = [];
     private GymReportView? barring;
+    private GymReportView? removed;
     private bool openOnly = true;
     private bool loading = true;
     private bool busy;
@@ -67,7 +68,11 @@ public partial class GymReports
     internal Task DismissAsync(GymReportView report) => HandleAsync(() => Reports.DismissAsync(GymId, report.Id));
 
     /// <summary>Deletes the comment or the clip, or takes the boulder down.</summary>
-    internal Task RemoveAsync(GymReportView report) => HandleAsync(() => Reports.RemoveAsync(GymId, report.Id));
+    internal Task RemoveAsync(GymReportView report) => HandleAsync(async () =>
+    {
+        await Reports.RemoveAsync(GymId, report.Id);
+        removed = report;
+    });
 
     /// <summary>Shows the open ones only, or the closed ones too.</summary>
     internal Task ShowAsync(bool open)
@@ -79,7 +84,7 @@ public partial class GymReports
     /// <inheritdoc/>
     protected override async Task OnParametersSetAsync()
     {
-        (error, barring) = (null, null);
+        (error, barring, removed) = (null, null, null);
         await LoadAsync();
         loading = false;
     }
@@ -107,7 +112,7 @@ public partial class GymReports
             return;
         }
 
-        (busy, error) = (true, null);
+        (busy, error, removed) = (true, null, null);
         try
         {
             await handle();

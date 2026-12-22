@@ -26,11 +26,12 @@ internal static class SeedGym
     /// <param name="owner">Who runs it.</param>
     /// <param name="climberId">Who climbs there.</param>
     /// <param name="otherId">Somebody who climbed and wrote there, under a made-up name, and is barred now.</param>
+    /// <param name="filmer">Somebody who is named in gyms and has a clip there.</param>
     /// <returns>The gym's id and its sections' by name.</returns>
-    public static SeededGym Add(BlocwerkDbContext db, User owner, Guid climberId, Guid otherId)
+    public static SeededGym Add(BlocwerkDbContext db, User owner, Guid climberId, Guid otherId, User filmer)
     {
         var ownerId = owner.Id;
-        owner.SharesInfoInGyms = true;
+        (owner.SharesInfoInGyms, filmer.SharesInfoInGyms) = (true, true);
         var gym = new Gym { Name = Name, Address = "Hafenstrasse 12, 20457 Hamburg", OwnerId = ownerId };
         db.Gyms.Add(gym);
         db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = ownerId, Role = GymRole.Admin });
@@ -57,6 +58,7 @@ internal static class SeedGym
         var cave = db.Boulders.Local.Where(b => b.WallId == ids["Cave"]).ToList();
         AddClimbs(db, cave[4].Id, ownerId, climberId);
         AddTalk(db, cave[4].Id, ownerId, otherId);
+        db.BetaVideos.Add(Clip(cave[5].Id, filmer.Id, DateTimeOffset.UtcNow.AddDays(-1)));
         var closed = new Wall { Name = "Old hall", Kind = WallKind.Section, GymId = gym.Id, OwnerId = ownerId, IsActive = false, UnderMaintenance = true };
         db.Walls.Add(closed);
         AddSet(db, closed.Id, ownerId, 1, 200, shift: 2, archived: false);
@@ -68,6 +70,7 @@ internal static class SeedGym
         {
             ["climbed"] = cave[4].Id,
             ["fresh"] = cave[0].Id,
+            ["filmed"] = cave[5].Id,
             ["archived"] = db.Boulders.Local.First(b => b.WallId == ids["Slab"] && b.IsArchived).Id,
             ["closed"] = db.Boulders.Local.Single(b => b.WallId == closed.Id).Id,
             ["takenDown"] = takenDown.Id,
@@ -95,17 +98,19 @@ internal static class SeedGym
         db.Attempts.Add(new Attempt { BoulderId = boulderId, UserId = otherId, Type = AttemptType.Send, Timestamp = at });
         db.BoulderRatings.Add(new BoulderRating { BoulderId = boulderId, UserId = otherId, Stars = 3 });
         db.GradeVotes.Add(new GradeVote { BoulderId = boulderId, UserId = otherId, Grade = "6A" });
-        db.BetaVideos.Add(new BetaVideo
-        {
-            BoulderId = boulderId,
-            UploadedByUserId = ownerId,
-            ContentType = "video/mp4",
-            Thumbnail = SeedImages.Jpeg(320, 180, 42),
-            EncodingStatus = BetaVideoEncodingStatus.Ready,
-            MetadataRemovedAt = at,
-            CreatedAt = at,
-        });
+        db.BetaVideos.Add(Clip(boulderId, ownerId, at));
     }
+
+    private static BetaVideo Clip(Guid boulderId, Guid uploaderId, DateTimeOffset at) => new()
+    {
+        BoulderId = boulderId,
+        UploadedByUserId = uploaderId,
+        ContentType = "video/mp4",
+        Thumbnail = SeedImages.Jpeg(320, 180, 42),
+        EncodingStatus = BetaVideoEncodingStatus.Ready,
+        MetadataRemovedAt = at,
+        CreatedAt = at,
+    };
 
     // For the gym's team to handle: a comment and a boulder, both by the climber who is barred.
     private static void AddReports(BlocwerkDbContext db, Guid sectionId, Guid boulderSectionId, Guid reporterId, Guid otherId)

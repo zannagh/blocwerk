@@ -32,7 +32,7 @@
             }
             @if (!detail.AddedByReader && !boulder.IsTakenDown)
             {
-                <ContentMenu Kind="ReportTargetKind.Boulder" TargetId="BoulderId" OnReported="LeaveReported" BarGymId="BarGymId" />
+                <ContentMenu Kind="ReportTargetKind.Boulder" TargetId="BoulderId" OnReported="LeaveReported" BarGymId="BarGymId" InSection="true" />
             }
         </header>
         <p class="boulder-facts">@Facts</p>

@@ -4,6 +4,7 @@
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Pages.Gyms;
 using Blocwerk.Web.Components.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -110,6 +111,48 @@ public sealed class GymReportsPageTests
         Assert.Contains("for a comment", admins.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("Anna", admins.Html + admins.State(), StringComparison.Ordinal);
         Assert.DoesNotContain("Barred from this gym", (await SettingsAsync(h, w.Moderator, w)).Html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(ReportStatus.Open)]
+    [InlineData(ReportStatus.Removed)]
+    public async Task ByItsReport_SomebodyIsBarred_AlsoOnceTheCommentIsDeleted(ReportStatus status)
+    {
+        using var h = new WallTestHarness();
+        var (w, author, comment) = await ReportedAsync(h);
+        await ReportsAsync(h, w.Owner, w, async page =>
+        {
+            var report = Assert.Single(page.Shown);
+            if (status == ReportStatus.Removed)
+            {
+                await page.RemoveAsync(report);
+            }
+
+            var bars = GymBarTests.BarsAs(h, w.Owner);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymBarTests.BarsAs(h, w.Moderator).BarByReportAsync(w.GymId, report.Id));
+            await Assert.ThrowsAsync<UserFacingException>(() => bars.BarByReportAsync(w.GymId, Guid.NewGuid()));
+            await bars.BarByReportAsync(w.GymId, report.Id);
+            await bars.BarByReportAsync(w.GymId, report.Id);
+        });
+
+        await using var db = h.CreateContext();
+        var bar = await db.GymBars.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal((author.Id, ReportTargetKind.Comment), (bar.UserId, bar.FromKind));
+        Assert.Equal(status == ReportStatus.Open, await db.BoulderComments.IgnoreQueryFilters().AnyAsync(c => c.Id == comment));
+    }
+
+    [Fact]
+    public async Task AReportOfAnotherGym_BarsNobody()
+    {
+        using var h = new WallTestHarness();
+        var (w, _, _) = await ReportedAsync(h);
+        var (other, owner) = await GymKit.GymAsync(h, "Elsewhere");
+        var report = Assert.Single(await GymSectionReportTests.ReportsAs(h, w.Owner).ListAsync(w.GymId, openOnly: true));
+
+        await Assert.ThrowsAsync<UserFacingException>(() => GymBarTests.BarsAs(h, owner).BarByReportAsync(other, report.Id));
+
+        await using var db = h.CreateContext();
+        Assert.False(await db.GymBars.IgnoreQueryFilters().AnyAsync());
     }
 
     [Fact]

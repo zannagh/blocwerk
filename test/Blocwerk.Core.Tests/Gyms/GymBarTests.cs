@@ -125,7 +125,7 @@ public sealed class GymBarTests
             (ReportTargetKind.Comment, Guid.NewGuid()), (ReportTargetKind.BetaVideo, comment), (ReportTargetKind.Person, climber.Id), (ReportTargetKind.Comment, climber.Id),
         })
         {
-            Assert.Equal(GymBarService.NotFoundMessage, (await Assert.ThrowsAsync<InvalidOperationException>(() => service.BarAsync(w.GymId, kind, target))).Message);
+            Assert.Equal(GymBarService.NotFoundMessage, (await Assert.ThrowsAsync<UserFacingException>(() => service.BarAsync(w.GymId, kind, target))).Message);
         }
 
         // The moderator added the boulder.
@@ -148,7 +148,7 @@ public sealed class GymBarTests
         var (here, onWall) = (await LeaveAsync(h, w.SectionId, climber.Id, kind), await LeaveAsync(h, h.WallId, climber.Id, kind));
         var service = BarsAs(h, w.Owner);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.BarAsync(w.GymId, kind, onWall));
+        await Assert.ThrowsAsync<UserFacingException>(() => service.BarAsync(w.GymId, kind, onWall));
         Assert.True((await MayAsync(h, w, climber.Id)).TakePart);
 
         await service.BarAsync(w.GymId, kind, here);

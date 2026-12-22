@@ -32,7 +32,7 @@
 }
 @if (reporting)
 {
-    <ReportDialog Kind="Kind" TargetId="reportTarget" WallId="WallId" AuthorId="AuthorId" AuthorName="@AuthorName"
+    <ReportDialog Kind="Kind" TargetId="reportTarget" WallId="WallId" InSection="InSection" AuthorId="AuthorId" AuthorName="@AuthorName"
                   OnReported="OnReported" OnBlocked="OnBlocked" OnClose="CloseReport" />
 }
 
@@ -52,6 +52,9 @@
     [Parameter] public Guid? AuthorId { get; set; }
 
     [Parameter] public string AuthorName { get; set; } = "this person";
+
+    /// <summary>In a gym's section: the form says who reads the report.</summary>
+    [Parameter] public bool InSection { get; set; }
 
     /// <summary>The gym whose admin reads this in one of its sections: they can bar whoever it is by.</summary>
     [Parameter] public Guid? BarGymId { get; set; }

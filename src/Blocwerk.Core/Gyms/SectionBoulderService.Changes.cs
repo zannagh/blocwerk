@@ -197,7 +197,7 @@ public sealed partial class SectionBoulderService
         var (db, user) = await OpenAsync(ct);
         try
         {
-            if (await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.TakePart, ct))
+            if (await GymClimberAccess.OpenToChangeAsync(db, boulderId, user.Id, ct))
             {
                 var boulder = await db.Boulders.SingleAsync(b => b.Id == boulderId, ct);
                 var gymId = await db.Walls.Where(w => w.Id == boulder.WallId).Select(w => w.GymId).SingleAsync(ct);

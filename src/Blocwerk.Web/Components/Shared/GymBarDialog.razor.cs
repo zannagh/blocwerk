@@ -24,10 +24,13 @@ public partial class GymBarDialog
     [EditorRequired]
     public ReportTargetKind Kind { get; set; }
 
-    /// <summary>Gets or sets which one.</summary>
+    /// <summary>Gets or sets which one; not needed with <see cref="ReportId"/>.</summary>
     [Parameter]
-    [EditorRequired]
     public Guid TargetId { get; set; }
+
+    /// <summary>Gets or sets the report it starts from, which still works once the thing itself is deleted.</summary>
+    [Parameter]
+    public Guid? ReportId { get; set; }
 
     /// <summary>Gets or sets what happens when the dialog goes away.</summary>
     [Parameter]
@@ -58,7 +61,7 @@ public partial class GymBarDialog
         (busy, error) = (true, null);
         try
         {
-            await Bars.BarAsync(GymId, Kind, TargetId);
+            await (ReportId is { } report ? Bars.BarByReportAsync(GymId, report) : Bars.BarAsync(GymId, Kind, TargetId));
             done = true;
         }
         catch (Exception ex)

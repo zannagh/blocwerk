@@ -108,6 +108,7 @@ public sealed partial class GymService
         var former = gym.OwnerId;
         (gym.OwnerId, gym.UpdatedAt) = (newOwnerId, DateTimeOffset.UtcNow);
         Grant(db, gym, newOwnerId, GymRole.Admin);
+        await GymBarAccounts.LiftForRoleAsync(db, gym.Id, newOwnerId, admin, ct);
         Log(db, gym, admin, GymLogType.HandedOver, newOwnerId, $"from {former}");
         await db.SaveChangesAsync(ct);
         await GymSectionOwner.FollowAsync(db, gymId, newOwnerId, ct);

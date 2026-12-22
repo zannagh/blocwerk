@@ -29,6 +29,16 @@
         {
             <p class="form-error" role="alert">@error</p>
         }
+        @if (removed is not null)
+        {
+            <div class="report-done" role="status">
+                <span>@(removed.TargetKind == ReportTargetKind.Boulder ? "Taken down." : "Deleted.")</span>
+                @if (Admin)
+                {
+                    <button type="button" class="btn-secondary" @onclick="() => barring = removed">Bar whoever it was by</button>
+                }
+            </div>
+        }
         @if (reports.Count == 0)
         {
             <p class="empty-msg">@(openOnly ? "No open reports." : "No reports.")</p>
@@ -53,6 +63,12 @@
                 {
                     <p class="report-note">Note: @report.Note</p>
                 }
+                @if (Admin && report.Status == ReportStatus.Removed)
+                {
+                    <div class="report-actions">
+                        <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => barring = report">Bar from this gym</button>
+                    </div>
+                }
                 @if (report.Status == ReportStatus.Open)
                 {
                     <div class="report-actions">
@@ -63,7 +79,6 @@
                         <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => DismissAsync(report)">Keep it</button>
                         @if (Admin)
                         {
-                            @* Before the content goes: whose it is can only be told from the content. *@
                             <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => barring = report">Bar from this gym</button>
                         }
                         <ConfirmAction Label="@RemoveLabel(report.TargetKind)" ConfirmLabel="@RemoveLabel(report.TargetKind)" Disabled="busy"
@@ -74,7 +89,7 @@
         }
         @if (barring is not null)
         {
-            <GymBarDialog GymId="GymId" Kind="barring.TargetKind" TargetId="barring.TargetId" OnClose="() => barring = null" />
+            <GymBarDialog GymId="GymId" Kind="barring.TargetKind" ReportId="barring.Id" OnClose="() => barring = null" />
         }
     }
 </div>

@@ -40,7 +40,7 @@
                     @if (CanReport(comment) && (BarGymId is not null || !CanDelete(comment.OwnerId)))
                     {
                         <ContentMenu Kind="ReportTargetKind.Comment" TargetId="comment.Id" WallId="WallId"
-                                     AuthorId="@(InSection ? null : comment.OwnerId)" AuthorName="@comment.Author.Name" BarGymId="BarGymId"
+                                     AuthorId="@(InSection ? null : comment.OwnerId)" AuthorName="@comment.Author.Name" BarGymId="BarGymId" InSection="InSection"
                                      OnReported="() => HideReported(comment.Id)" OnBlocked="LoadAsync" />
                     }
                 </div>

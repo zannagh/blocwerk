@@ -92,7 +92,7 @@
                     {
                         <div class="beta-more @(CanDelete(video.UploadedByUserId) ? "beta-more-left" : null)">
                             <ContentMenu Kind="ReportTargetKind.BetaVideo" TargetId="video.Id" WallId="WallId"
-                                         AuthorId="@(InSection ? null : video.UploadedByUserId)" AuthorName="@video.UploaderName" BarGymId="BarGymId"
+                                         AuthorId="@(InSection ? null : video.UploadedByUserId)" AuthorName="@video.UploaderName" BarGymId="BarGymId" InSection="InSection"
                                          OnReported="() => HideReported(video.Id)" OnBlocked="LoadAsync" />
                         </div>
                     }

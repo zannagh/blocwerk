@@ -77,6 +77,7 @@ for (const width of WIDTHS) {
         await expect(others.getByRole('button', { name: /^Block/ })).toHaveCount(0);
         await clickUntil(others.getByRole('button', { name: 'Report' }), () => expect(dialog).toBeVisible({ timeout: 1000 }));
         await expect(dialog.getByText('Why are you reporting it?')).toBeVisible();
+        await expect(dialog.getByText("The gym's team reads your note as you write it, but not who sent it.")).toBeVisible();
         if (process.env.BW_PICTURES) {
             await page.screenshot({ path: path.join(process.env.BW_PICTURES, `report-${width}-light.png`) });
         }
