@@ -41,7 +41,7 @@ internal static class SeedGym
         var ids = new Dictionary<string, Guid>();
         for (var i = 0; i < sections.Length; i++)
         {
-            var section = new Wall { Name = sections[i].Name, Kind = WallKind.Section, GymId = gym.Id, OwnerId = ownerId };
+            var section = new Wall { Name = sections[i].Name, Kind = WallKind.Section, GymId = gym.Id, OwnerId = ownerId, UnderMaintenance = true };
             db.Walls.Add(section);
             ids[section.Name] = section.Id;
             for (var set = 0; set < sections[i].Sets.Length; set++)
