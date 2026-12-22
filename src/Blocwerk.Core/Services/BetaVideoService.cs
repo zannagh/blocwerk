@@ -281,7 +281,7 @@ public partial class BetaVideoService : IBetaVideoService
                 var section = await sectionNames.MeetAsync(db, boulderId, db.CurrentUserId);
                 var clips = await ProjectAsync(db.BetaVideos.IgnoreQueryFilters([BlocwerkDbContext.BlockedFilter])
                     .Where(v => v.BoulderId == boulderId && section.Uploaders.Contains(v.UploadedByUserId))
-                    .Where(Gyms.SectionNames.WatchedBy(db.CurrentUserId)), MemberOf(db));
+                    .InSectionFor(db.CurrentUserId), MemberOf(db));
                 return clips.ConvertAll(section.Show);
             }
 

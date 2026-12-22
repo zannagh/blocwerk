@@ -37,11 +37,15 @@ public sealed class SectionCast(GuestCast cast, Guid readerId)
 
     /// <summary>The clip as the reader may see it.</summary>
     /// <param name="clip">A clip by one of <see cref="Uploaders"/>.</param>
-    /// <returns>Their own as it is, any other without its account.</returns>
-    public BetaVideoInfo Show(BetaVideoInfo clip) =>
-        clip.UploadedByUserId == readerId || GhostUser.Is(clip.UploadedByUserId)
-            ? clip
-            : clip with { UploadedByUserId = Guid.Empty, UploaderName = Of(clip.UploadedByUserId).Name };
+    /// <returns>Their own under their name, any other without its account. Always without the preview's hash: by hash a
+    /// preview goes to the people of a wall, and a section has none, so the page asks by the clip's id.</returns>
+    public BetaVideoInfo Show(BetaVideoInfo clip)
+    {
+        var shown = clip with { ThumbnailSha = null };
+        return clip.UploadedByUserId == readerId || GhostUser.Is(clip.UploadedByUserId)
+            ? shown
+            : shown with { UploadedByUserId = Guid.Empty, UploaderName = Of(clip.UploadedByUserId).Name };
+    }
 
     // Closed for whoever is not shown: a caller that forgot to ask for the authors gets no name and no text.
     private GuestIdentity Of(Guid userId) =>
