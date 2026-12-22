@@ -3,7 +3,6 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Services;
-using Blocwerk.Core.Services.TopLogger;
 using Blocwerk.Core.Tests.Apns;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Http;
@@ -100,8 +99,7 @@ public sealed class MeTermsControllerTests
         var controller = new MeAccountController(
             h.RootContextFactory,
             Substitute.For<IApiKeyService>(),
-            MeProfileControllerTests.RealCurrentUser(h, h.Owner),
-            new TopLoggerSettings())
+            MeProfileControllerTests.RealCurrentUser(h, h.Owner))
         {
             ControllerContext = new ControllerContext
             {
