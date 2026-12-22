@@ -1,0 +1,42 @@
+@page "/home/choose"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject ICurrentUserService CurrentUserService
+@inject NavigationManager Navigation
+
+<PageTitle>Choose your home wall - Blocwerk</PageTitle>
+
+<div class="choose-home">
+    <h1 class="page-title">Choose your home wall</h1>
+    <p>Home in the bar below then opens it with one tap. You can change it in your profile.</p>
+    <WallPicker OnPick="SaveAsync" IncludePublic="true">
+        <Empty>
+            <p>You're not a member of any wall yet.</p>
+            <a href="/walls" class="btn-secondary choose-home-link">Create or join a wall</a>
+        </Empty>
+    </WallPicker>
+    @if (error is not null)
+    {
+        <p class="field-error" role="alert">@error</p>
+    }
+</div>
+
+@code {
+    private string? error;
+
+    private async Task SaveAsync(Guid wallId)
+    {
+        error = null;
+        try
+        {
+            await CurrentUserService.SetHomeWallAsync(wallId);
+        }
+        catch (Exception)
+        {
+            error = "Your home wall was not saved. Please try again.";
+            return;
+        }
+
+        Navigation.NavigateTo($"/walls/{wallId}");
+    }
+}
