@@ -52,15 +52,15 @@ public partial class ProfileEmailCard
         needed = await RecoveryEmail.NeededProofAsync();
     }
 
-    private static string Sentence(RecoveryEmailResult result) => result switch
+    private string Sentence(RecoveryEmailResult result) => result switch
     {
         RecoveryEmailResult.Expired => "That code has expired. Request a new one.",
         RecoveryEmailResult.TooManyAttempts => "Too many attempts. Request a new code.",
-        RecoveryEmailResult.Throttled => "You requested a code very recently. Please wait a minute and try again.",
+        RecoveryEmailResult.Throttled => "You requested a code very recently. Please wait a few minutes and try again.",
         RecoveryEmailResult.NotConfigured => "Email sending isn't configured on this server.",
         RecoveryEmailResult.AddressTaken => "That email is already in use by another account.",
-        RecoveryEmailResult.NotProven => "That didn't match. Check your password and code. After five wrong tries you have to wait 15 minutes.",
-        RecoveryEmailResult.PasswordFirst => "Please set a password first, under \"Password sign-in\" below.",
+        RecoveryEmailResult.NotProven => $"That didn't match. Check your password{(Target.HasTotp ? " and code" : string.Empty)}. After five wrong tries you have to wait 15 minutes.",
+        RecoveryEmailResult.PasswordFirst => "Please set a password first, under \"Password sign-in\" on this page.",
         RecoveryEmailResult.Unchanged => "That is your confirmed address already. Enter the new one.",
         _ => "That code didn't match. Check it and try again.",
     };

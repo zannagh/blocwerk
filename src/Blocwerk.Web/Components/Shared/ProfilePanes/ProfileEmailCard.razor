@@ -25,7 +25,7 @@
     else if (needed == OwnerProof.MailedCode)
     {
         <p class="member-since">
-            To change it, set a password first, under "Password sign-in" below. The password then shows that it is you.
+            To change it, set a password first, under "Password sign-in" on this page. The password then shows that it is you.
             If you can't read mail at the old address any more, write to us: <a href="/support">Contact and support</a>.
         </p>
     }
@@ -61,6 +61,10 @@
                         <text>Forgotten your password? Write to us:</text>
                     }
                     <a href="/support">Contact and support</a>.
+                    @if (Target.HasTotp)
+                    {
+                        <text>Lost the device with your authenticator? Write to us too.</text>
+                    }
                 </p>
             }
 

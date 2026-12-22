@@ -89,6 +89,7 @@
                     you sign in with your password</strong> — signing in through a linked
                     OAuth provider is not affected. Enter a current code to turn it off.
                 </p>
+                <p class="member-since">Lost the device? Write to us: <a href="/support">Contact and support</a>.</p>
                 <div class="field-group">
                     <label class="field-label" for="totp-disable">6-digit code</label>
                     <input id="totp-disable" class="text-input" inputmode="numeric" maxlength="8"
@@ -133,8 +134,9 @@
                     6-digit code from an authenticator app (Google Authenticator, Aegis, 1Password…).
                 </p>
                 <p class="member-since">
-                    If you lose the device, only a linked login gets you in, and two-factor stays on. So link one first,
-                    or keep the secret in a safe place.
+                    If you lose the device, only a linked login gets you in, and two-factor stays on. So link one,
+                    or keep the secret in a safe place. Switching two-factor on unlinks an Apple ID you linked
+                    later: link it again afterwards.
                 </p>
                 <div class="field-actions">
                     <button class="btn-primary" @onclick="EnableTotpAsync" disabled="@totpBusy">Enable 2FA</button>
