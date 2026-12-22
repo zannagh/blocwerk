@@ -95,8 +95,18 @@ test('the list\'s filters and sort survive a reload, through a year-long Lax coo
     expect(mine.slice(2)).toEqual(['4', '1', '', '']);
     expect(decodeURIComponent(cookie.value)).not.toContain('boulder');
 
-    // Every painted frame after the reload: the first card the list shows, whenever it shows one.
+    // Every painted frame after the reload: the first card the list shows, whenever it shows one. Reading the stored
+    // filters is slowed down: a list shown before they are there is then on screen for many frames, not for one now and then.
     await page.addInitScript(() => {
+        let prefs;
+        Object.defineProperty(window, 'bwPrefs', {
+            configurable: true,
+            get: () => prefs,
+            set: value => {
+                const read = value.getBoulderFilters;
+                prefs = Object.assign(value, { getBoulderFilters: () => new Promise(done => setTimeout(() => done(read()), 1000)) });
+            }
+        });
         window.__bwFirstCards = [];
         const tick = () => {
             const card = document.querySelector('.wall-carousel > .wall-page:nth-child(4) .boulder-card');

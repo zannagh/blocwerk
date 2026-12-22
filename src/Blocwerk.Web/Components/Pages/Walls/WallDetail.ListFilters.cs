@@ -17,8 +17,8 @@ namespace Blocwerk.Web.Components.Pages.Walls;
 /// </para>
 /// <para>
 /// Filters: remembered per user and wall in <see cref="BoulderListFilterCookie"/>. The prerender pass shows "Loading..."
-/// and no list, so the cookie is read in the interactive pass alongside the wall load and applied before the render that
-/// first shows the list. Not on a share link or a kiosk tablet: the one is someone else's view, the other a shared device
+/// and no list, so the cookie is read in the interactive pass alongside the wall and applied before the boulders are
+/// loaded: any of the loads beside them may render the page as soon as they are there. Not on a share link or a kiosk tablet: the one is someone else's view, the other a shared device
 /// whose next climber should not inherit the last one's filters.
 /// </para>
 /// </summary>
@@ -34,6 +34,9 @@ public partial class WallDetail
     // The filters the cookie holds for this user and wall, as last read or written: a render whose filters differ
     // writes. Null until the first read has finished (nothing is written before it).
     private WallListFilter? savedFilter;
+
+    // The cookie read of a wall that is being loaded, until its filters are on; Restored: the page keeps its own.
+    private (Task<string?> Cookie, bool Restored)? pendingFilters;
 
     private bool PersistsListFilters => !IsPublicGuest && string.IsNullOrEmpty(ShareToken) && !KioskContext.IsKiosk;
 
@@ -58,22 +61,28 @@ public partial class WallDetail
         _sort = Enum.IsDefined((SortMode)filter.Sort) ? (SortMode)filter.Sort : SortMode.Newest;
     }
 
-    // Loads the wall with the cookie read running beside it. The user is only known once the wall has loaded, and
-    // nothing renders in between, so the stored filters are on before the list is. A page restored from memory keeps
-    // the filters it was left with (they are this wall's anyway); a fresh page or another wall takes the stored ones,
-    // or the defaults.
+    // Loads the wall with the cookie read running beside it; LoadWall puts the filters on (ApplyStoredListFilterAsync)
+    // once it knows the user and before it loads the boulders. A page restored from memory keeps the filters it was
+    // left with (they are this wall's anyway); a fresh page or another wall takes the stored ones, or the defaults.
     private async Task LoadWallAndListFiltersAsync(bool restored)
     {
         savedFilter = null;
-        var cookie = PersistsListFilters ? ReadFilterCookieAsync() : Task.FromResult<string?>(null);
+        pendingFilters = PersistsListFilters ? (ReadFilterCookieAsync(), restored) : null;
         await LoadCurrentWall();
-        var stored = await cookie;
-        if (!PersistsListFilters || _currentUserId == Guid.Empty)
+        pendingFilters = null;
+    }
+
+    // Nothing to do on a reload of the wall on screen: only a wall being opened has a pending read.
+    private async Task ApplyStoredListFilterAsync()
+    {
+        if (pendingFilters is not { } pending || _currentUserId == Guid.Empty)
         {
             return;
         }
 
-        if (!restored)
+        pendingFilters = null;
+        var stored = await pending.Cookie;
+        if (!pending.Restored)
         {
             var filter = BoulderListFilterCookie.Read(stored, _currentUserId, WallId) ?? DefaultListFilter;
             ApplyListFilter(filter with { SearchText = _searchText });
