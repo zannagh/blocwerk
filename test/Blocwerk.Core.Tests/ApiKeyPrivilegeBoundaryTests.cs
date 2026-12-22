@@ -369,7 +369,6 @@ public class ApiKeyPrivilegeBoundaryTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(context);
 
-        // No cookie is present, so the fallback ticket path cannot rescue an API-key request.
-        return new CookieAuthenticationStateProvider(accessor, Substitute.For<IDataProtectionProvider>());
+        return new CookieAuthenticationStateProvider(accessor);
     }
 }

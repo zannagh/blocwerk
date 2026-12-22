@@ -74,7 +74,7 @@ test('an admin removes a member, a member leaves, and the old invite no longer j
     await leaver.context.close();
 
     const removed = await openAs(browser, baseURL, max, '/join/browser-members-join-token', PHONE);
-    await expect(removed.page.locator('.error-state')).toContainText('Invalid invite token');
+    await expect(removed.page.locator('.error-state')).toContainText('This invite link is not valid any more');
     await removed.page.goto('/walls');
     await expect(removed.page.getByText('Members', { exact: true })).toHaveCount(0);
     await removed.context.close();

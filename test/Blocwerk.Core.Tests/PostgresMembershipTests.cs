@@ -78,7 +78,7 @@ public class PostgresMembershipTests
         return new WallMembershipService(h.DbContextFactory, current, h.ActivityLog, h.BetaStorage, NullLogger<WallMembershipService>.Instance);
     }
 
-    private static async Task<Exception?> Capture(Task task)
+    internal static async Task<Exception?> Capture(Task task)
     {
         try
         {
@@ -91,7 +91,7 @@ public class PostgresMembershipTests
         }
     }
 
-    private static async Task WaitForLockWaitersAsync(DbContext db, int count, params Task<Exception?>[] removals)
+    internal static async Task WaitForLockWaitersAsync(DbContext db, int count, params Task<Exception?>[] removals)
     {
         for (var i = 0; i < 1200; i++)
         {

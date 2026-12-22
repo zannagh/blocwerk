@@ -62,7 +62,7 @@ public sealed class BoulderHoldTypeServiceTests
 
         h.ActingUser = other;
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => h.BoulderService.SetBoulderHoldTypesAsync(boulder.Id, BoulderHoldType.None));
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<UserFacingException>(() =>
             h.BoulderService.ReviseBoulderAsync(boulder.Id, null, name: "Theirs now", holdType: new BoulderHoldTypeChange(BoulderHoldType.Jug)));
 
         Assert.Equal(BoulderService.HoldTypeNotAllowedMessage, ex.Message);

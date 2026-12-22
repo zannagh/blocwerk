@@ -30,7 +30,7 @@ public sealed class WallMembershipServiceTests
         await Service(h).RemoveMemberAsync(h.WallId, member.Id);
 
         h.ActingUser = member;
-        await Assert.ThrowsAsync<InvalidOperationException>(() => h.WallService.JoinWallAsync(oldToken));
+        await Assert.ThrowsAsync<UserFacingException>(() => h.WallService.JoinWallAsync(oldToken));
         h.ActingUser = h.Owner;
         Assert.NotEqual(oldToken, await h.WallService.GetOrCreateJoinTokenAsync(h.WallId));
     }
@@ -90,7 +90,7 @@ public sealed class WallMembershipServiceTests
         await Service(h).LeaveAsync(h.WallId, deleteBetaVideos: true);
         Assert.Equal(MembershipRefusal.NotAMember, (await Assert.ThrowsAsync<MembershipRefusedException>(() => Service(h).LeaveAsync(h.WallId, deleteBetaVideos: true))).Reason);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => h.WallService.JoinWallAsync(oldToken));
+        await Assert.ThrowsAsync<UserFacingException>(() => h.WallService.JoinWallAsync(oldToken));
     }
 
     [Fact]

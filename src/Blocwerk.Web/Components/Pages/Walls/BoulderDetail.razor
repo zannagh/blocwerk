@@ -2,6 +2,7 @@
 @page "/walls/{WallId:guid}/boulders/{BoulderId:guid}/shared/{ShareToken}"
 @rendermode InteractiveServer
 @inherits GuestWallComponent
+@using Blocwerk.Core.Grades
 @inject IBoulderService BoulderService
 @inject IBoulderFeedbackService FeedbackService
 @inject IBoulderProjectService ProjectService
@@ -11,10 +12,10 @@
 @inject IAssetHashReader AssetHashes
 @inject WallCacheState Cache
 @inject ICurrentUserService CurrentUserService
+@inject WallStandings Standings
 @inject IKioskContext KioskContext
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
-@inject CircuitEditActivity EditActivity
 @inject ILogger<BoulderDetail> Logger
 @using Blocwerk.Core.Services.Projects
 @using Blocwerk.Web.Components.Shared
@@ -111,9 +112,6 @@ else
                 </div>
             </div>
 
-            @* An open inline editor, kept in the browser when the page is hidden (deploy-drafts.js). *@
-            <div hidden aria-hidden="true" data-bw-keep-key="@KeepKey" data-bw-keep-payload="@KeepPayload"></div>
-
             @if (_boulder.Setters.Count > 0)
             {
                 <p class="meta">Set by @SettersDisplay &middot; added by @CreatorDisplay &middot; @CreatedOn</p>
@@ -196,24 +194,6 @@ else
             <BoulderMovesNotice WallId="WallId" BoulderId="BoulderId" ShareToken="@ShareToken" NeedsReview="_boulder.NeedsReview"
                                 CanManage="CanManageBoulder && !_isAnonymous" HasThen="CanViewHistoric" OnArchive="ArchiveBoulder"
                                 OnConfirm="ConfirmReview" />
-        }
-
-        @* The boulder's setters decide; the wall's admins only when none is left (GradeDeciders). *@
-        @if (_activeProposal != null && _decidesGrade)
-        {
-            <div class="bw-grade-proposal-notice creator">
-                <p><strong>@_activeProposal.ProposedBy.Name</strong> proposed changing the grade to <strong>@_activeProposal.ProposedGrade</strong></p>
-                <div class="proposal-actions">
-                    <button class="proposal-btn accept" @onclick="AcceptProposal">Accept</button>
-                    <button class="proposal-btn reject" @onclick="RejectProposal">Reject</button>
-                </div>
-            </div>
-        }
-        else if (_activeProposal != null)
-        {
-            <div class="bw-grade-proposal-notice viewer">
-                <p>A grade change to <strong>@_activeProposal.ProposedGrade</strong> has been proposed by @_activeProposal.ProposedBy.Name</p>
-            </div>
         }
 
         @* The historic Then/Now toggle, only where the photo cannot show the comparison slider (BoulderDetail.Compare).
@@ -433,6 +413,11 @@ else
 
         <BoulderRulesSummary Boulder="_boulder" />
 
+        @if (!_isAnonymous && !_boulder.IsDraft)
+        {
+            <GradeVotes @ref="_gradeVotes" BoulderId="_boulder.Id" InBetween="_boulder.Wall?.AllowInBetweenGrades == true" OnDecided="ShowDecidedGrade" />
+        }
+
         @if (!ReadOnlyViewer)
         {
             @if (!_boulder.IsDraft)
@@ -489,28 +474,6 @@ else
                 </div>
             </div>
 
-            @* Offered on every boulder but your OWN; the tap says when a log is missing. For a co-setter it
-               changes the grade at once. *@
-            @if (!_isCreator)
-            {
-                @if (_showGradeForm)
-                {
-                    <div class="grade-propose-form">
-                        @* A proposal starts empty: open on the scale the boulder's own grade is written in. *@
-                        <GradePicker @bind-Value="_proposedGrade" DefaultUseFont="@GradeScale.IsFont(_boulder.Grade)"
-                                     InBetween="_boulder.Wall?.AllowInBetweenGrades == true" />
-                        <div class="grade-propose-actions">
-                            <button class="proposal-btn accept" @onclick="SubmitGradeProposal"
-                                    disabled="@(string.IsNullOrEmpty(_proposedGrade))">@(_isSetter ? "Save" : "Propose")</button>
-                            <button class="proposal-btn reject" @onclick="CancelGradeForm">Cancel</button>
-                        </div>
-                    </div>
-                }
-                else
-                {
-                    <button class="btn-propose-grade" @onclick="ShowGradeForm">@(_isSetter ? "Change the grade" : "Propose different grade")</button>
-                }
-            }
         }
         </div>
         </div>
@@ -721,16 +684,7 @@ else
     // fallback renderer for that case (the centre-panel photo is still served by /photo).
     private bool UsingMultiPanel => _boulder is not null && _livePanels.Count > 0;
 
-    private GradeProposal? _activeProposal;
-
-    // Whether this viewer accepts or rejects it; asked of the server's own rule.
-    private bool _decidesGrade;
-
-    private async Task<bool> DecidesGradeAsync(GradeProposal? proposal) =>
-        proposal is not null && !ReadOnlyViewer && await BoulderService.CanDecideGradeAsync(proposal.BoulderId);
-
-    private bool _showGradeForm;
-    private string? _proposedGrade;
+    private GradeVotes? _gradeVotes;
     private bool _isFavorite;
     private bool _isProject;
 
@@ -740,21 +694,6 @@ else
 
     private DateTime _backdateTime = DateTime.Now;
     private LapPicker? _backdateLaps;
-
-    // A single busy lease held whenever any inline editor (name/grade or grade proposal) is open, so a
-    // deploy can't recreate the container while that unsaved edit is on screen. Kept in lock-step with
-    // the edit flags via SyncBoulderEditLease(), released there when both close and in DisposeAsync.
-    private IDisposable? _editLease;
-
-    // Mirrors _editLease onto the browser bwEditGuard so the maintenance watchdog holds back an
-    // auto-reload while an inline meta/grade editor is open with unsaved changes. Synced every render
-    // (the lease toggles on open/close) via EditGuardInterop.
-    private bool _editGuardActive;
-
-    private async Task SyncEditGuardAsync()
-    {
-        _editGuardActive = await EditGuardInterop.SyncAsync(JS, "boulder-edit", _editLease is not null, _editGuardActive, EditActivity);
-    }
 
     private ElementReference _photoViewportRef;
     private string? _fitBoxForUrl;
@@ -814,27 +753,12 @@ else
             }
         }
 
-        // Every render, not just the first: the lease toggles when an inline editor opens or closes.
-        await SyncEditGuardAsync();
-        if (!_restoreChecked)
-        {
-            await RestoreKeptAsync();
-        }
     }
 
     public async ValueTask DisposeAsync()
     {
         Cache.Changed -= OnCacheChanged;
         _statsFeed?.Dispose();
-        _editLease?.Dispose();
-        DisposeDeployFlush();
-
-        if (_editGuardActive)
-        {
-            // Best-effort clear on navigate-away; a torn-down circuit no-ops (the safe failure).
-            _ = EditGuardInterop.SyncAsync(JS, "boulder-edit", editing: false, active: _editGuardActive);
-        }
-
         if (_selfRef != null)
         {
             try
@@ -893,7 +817,9 @@ else
         {
             // The action itself is already saved server-side; only the read-back failed.
             // Say so instead of leaving a stale page that looks like nothing happened.
-            await InvokeAsync(() => ShowToast($"Synced, but the page could not refresh: {failure}"));
+            // Not "try again": what the person did is saved, only the page is old.
+            var text = ActionErrorText.Describe(failure, Logger, "Synced, but the page could not refresh", WallId, "Reload the page.");
+            await InvokeAsync(() => ShowToast(text));
         }
 
         await InvokeAsync(StateHasChanged);
@@ -1227,7 +1153,7 @@ else
         }
         catch (Exception ex)
         {
-            _publishError = ex.Message;
+            _publishError = ActionErrorText.Describe(ex, Logger, "Could not publish the boulder", WallId);
         }
     }
 
@@ -1271,7 +1197,6 @@ else
         (_livePhotoSha, _historicPhotoSha) = (null, null);
         _boulderHoldIds = [];
         _renderHolds = [];
-        _activeProposal = null;
         _isFavorite = false;
         _isProject = false;
         _rating = new(null, 0, null);
@@ -1285,12 +1210,10 @@ else
         }
 
         OpenStatsFeed();
-        _restoreChecked = true;
         StateHasChanged();
 
         await LoadForCurrentRouteAsync();
         ReleaseStats();
-        _restoreChecked = false;
     }
 
     private async Task LoadForCurrentRouteAsync()
@@ -1382,14 +1305,13 @@ else
         // boulder's own Wall include carries no Members, so read the wall from the cache.
         if (!_isAnonymous && string.IsNullOrEmpty(ShareToken))
         {
-            var wall = await Cache.GetWallAsync(WallId);
-            var membership = wall?.Members.FirstOrDefault(m => m.UserId == _currentUserId);
-            // The wall owner counts as an admin even without an explicit Admin member row, matching
-            // WallAdminGuard on the server — otherwise an owner would be offered no revise entry
-            // point yet the server would accept the revise.
-            _isAdmin = membership?.Role == WallRole.Admin || wall?.OwnerId == _currentUserId;
-            _isGuest = membership?.Role == WallRole.Guest;
-            _canWriteAttempts = membership != null || _isAdmin;
+            // The wall owner counts as an admin even without an explicit Admin member row, and so does an admin
+            // of the wall's gym, matching WallAdminGuard on the server — otherwise they would be offered no revise
+            // entry point yet the server would accept the revise.
+            var caller = await Cache.GetWallAsync(WallId) is { } wall ? await Standings.OfAsync(wall, _currentUserId) : null;
+            _isAdmin = caller?.IsAdmin == true;
+            _isGuest = caller?.IsGuest == true;
+            _canWriteAttempts = caller?.IsMember == true;
         }
 
         _boulderHoldIds = _boulder.BoulderHolds.Select(bh => bh.HoldId).ToHashSet();
@@ -1404,9 +1326,6 @@ else
         await ResolveRenderHoldsAsync();
         await LoadWallHolds();
         await LoadPanelData();
-        _activeProposal = await BoulderService.GetActiveProposalAsync(BoulderId);
-        _decidesGrade = await DecidesGradeAsync(_activeProposal);
-
         if (!_isAnonymous)
         {
             _isFavorite = await FeedbackService.IsFavoritedAsync(BoulderId);
@@ -1833,14 +1752,18 @@ else
         if (!string.IsNullOrEmpty(ShareToken))
         {
             _boulder = await BoulderService.GetBoulderByShareTokenAsync(BoulderId, ShareToken);
-            return;
+        }
+        else
+        {
+            _boulder = await Cache.GetBoulderAsync(BoulderId);
+            if (!_isAnonymous)
+            {
+                _summary = await AttemptService.GetBoulderSummaryForUserAsync(BoulderId);
+            }
         }
 
-        _boulder = await Cache.GetBoulderAsync(BoulderId);
-        if (!_isAnonymous)
-        {
-            _summary = await AttemptService.GetBoulderSummaryForUserAsync(BoulderId);
-        }
+        // On a share link too: a member who logs there is asked there.
+        await (_gradeVotes?.ReloadAsync() ?? Task.CompletedTask);
     }
 
     // Logging an attempt, rating, favouriting and commenting are NOT handled here any more.
@@ -1848,7 +1771,7 @@ else
     // keeps them working with the circuit down and — being the only writer — makes a
     // double-application impossible. The page catches up via OnOfflineQueueFlushed.
     //
-    // Everything below still needs a live circuit (delete, archive, grade proposals). Each
+    // Everything below still needs a live circuit (delete, archive). Each
     // runs through Guard so a throw can never strand a flag or vanish silently.
 
     /// <summary>
@@ -1866,50 +1789,12 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"{failureLabel}: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, failureLabel, WallId));
         }
         finally
         {
             StateHasChanged();
         }
-    }
-
-    private Task ShowGradeForm() => Guard(async () =>
-    {
-        // Said before the form is filled in, and asked at the tap: a log just made counts.
-        if (!await BoulderService.CanProposeGradeAsync(BoulderId))
-        {
-            await ShowToast(Blocwerk.Core.Grades.GradeVoteService.NeedsLogMessage);
-            return;
-        }
-
-        _showGradeForm = true;
-        SyncBoulderEditLease();
-    }, "Could not open that");
-
-    private void CancelGradeForm()
-    {
-        _showGradeForm = false;
-        SyncBoulderEditLease();
-    }
-
-    // Single source of truth for the busy lease: acquire when an inline editor opens (and one isn't
-    // already held, so re-opening never double-acquires), release when both editors are closed.
-    // Called after every edit-flag change and from DisposeAsync.
-    private void SyncBoulderEditLease()
-    {
-        if (_showGradeForm)
-        {
-            _editLease ??= EditActivity.BeginBoulderEdit(WallId, _currentUserId == Guid.Empty ? null : _currentUserId);
-        }
-        else
-        {
-            _editLease?.Dispose();
-            _editLease = null;
-            ReleaseStats();
-        }
-
-        SyncDeployFlush();
     }
 
     // A backdated log runs the server path directly (not the offline queue), so it needs a live
@@ -1971,56 +1856,23 @@ else
         await ShowToast("Boulder restored");
     }, "Restore failed");
 
-    private Task SubmitGradeProposal() => Guard(async () =>
+    // The grade at the top follows the decision; the wall's cached copy of the boulder is renewed by the feed.
+    private void ShowDecidedGrade(GradeVoteBlock now)
     {
-        if (string.IsNullOrEmpty(_proposedGrade))
+        if (_boulder is null)
         {
             return;
         }
 
-        var saved = await BoulderService.ProposeGradeAsync(BoulderId, _proposedGrade);
-
-        // A setter's own is not a proposal: the boulder has the grade already. Anybody else's is one vote among others.
-        _activeProposal = saved.IsResolved ? null : await BoulderService.GetActiveProposalAsync(BoulderId);
-        _decidesGrade = await DecidesGradeAsync(_activeProposal);
-        if (saved.IsResolved && _boulder != null)
+        if (now.Lap == 1)
         {
-            _boulder.Grade = saved.ProposedGrade;
+            _boulder.Grade = now.SetGrade;
         }
-
-        _showGradeForm = false;
-        SyncBoulderEditLease();
-        await ShowToast(saved.IsResolved ? "Grade updated" : "Grade proposal submitted");
-    }, "Could not submit that proposal");
-
-    private Task AcceptProposal() => Guard(async () =>
-    {
-        if (_activeProposal == null)
+        else if (_boulder.LapGrades is { } laps && now is { SetGrade: { } grade } && now.Lap - 2 < laps.Count)
         {
-            return;
+            _boulder.LapGrades = [.. laps.Take(now.Lap - 2), grade, .. laps.Skip(now.Lap - 1)];
         }
-
-        await BoulderService.AcceptGradeProposalAsync(_activeProposal.Id, _activeProposal.ProposedGrade);
-        if (_boulder != null)
-        {
-            _boulder.Grade = _activeProposal.ProposedGrade;
-        }
-
-        _activeProposal = null;
-        await ShowToast("Grade updated");
-    }, "Could not accept that proposal");
-
-    private Task RejectProposal() => Guard(async () =>
-    {
-        if (_activeProposal == null)
-        {
-            return;
-        }
-
-        await BoulderService.RejectGradeProposalAsync(_activeProposal.Id);
-        _activeProposal = null;
-        await ShowToast("Proposal rejected");
-    }, "Could not reject that proposal");
+    }
 
     /// <summary>
     /// An upload writes an activity entry, so the feed below the strip is stale until it re-reads.

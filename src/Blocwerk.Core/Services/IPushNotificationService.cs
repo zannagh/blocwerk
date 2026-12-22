@@ -37,7 +37,7 @@ public interface IPushNotificationService
     Task NotifyAscentAsync(Guid boulderId, Guid actorId, bool isFlash, int? laps = null);
 
     /// <summary>Notifies whoever decides on the boulder's grade that somebody proposes another one.</summary>
-    Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade);
+    Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade, int lap = 1);
 
     /// <summary>Notifies the boulder's setters + creator (except the actor) of a new beta video.</summary>
     Task NotifyBetaAsync(Guid boulderId, Guid actorId);
@@ -48,6 +48,18 @@ public interface IPushNotificationService
     /// <see cref="NotificationType.AccessRequested"/>.
     /// </summary>
     Task NotifyAccessRequestedAsync(Guid wallId, string wallName, int waiting, IReadOnlyCollection<Guid> wallAdminIds) => Task.CompletedTask;
+
+    /// <summary>Tells the app admins that somebody asked for a gym, without a name. Opt-out <see cref="NotificationType.GymRequests"/>.</summary>
+    Task NotifyGymRequestedAsync(IReadOnlyCollection<Guid> appAdminIds) => Task.CompletedTask;
+
+    /// <summary>
+    /// Tells the person who asked for a gym about the answer: <paramref name="gymId"/> is the new gym, or null when it was
+    /// declined. Opt-out <see cref="NotificationType.GymRequests"/>.
+    /// </summary>
+    Task NotifyGymRequestAnsweredAsync(Guid userId, Guid? gymId) => Task.CompletedTask;
+
+    /// <summary>Tells a person that an app admin made them the maintainer of a gym. Opt-out <see cref="NotificationType.GymRequests"/>.</summary>
+    Task NotifyGymHandedOverAsync(Guid userId, Guid gymId) => Task.CompletedTask;
 
     /// <summary>Notifies the wall's members (except the actor) that someone joined.</summary>
     Task NotifyMemberJoinedAsync(Guid wallId, Guid actorId);
@@ -115,6 +127,9 @@ public interface IPushNotificationService
     /// </summary>
     Task NotifyContentReportedAsync(Guid wallId, IReadOnlyCollection<Guid> wallAdminIds, IReadOnlyCollection<Guid> appAdminIds) =>
         Task.CompletedTask;
+
+    /// <summary>Tells the app admins that a gym was reported; the same opt-out as <see cref="NotifyContentReportedAsync"/>.</summary>
+    Task NotifyGymReportedAsync(IReadOnlyCollection<Guid> appAdminIds) => Task.CompletedTask;
 
     /// <summary>
     /// Broadcasts an "app back online" notice to every subscribed user who has not opted out of

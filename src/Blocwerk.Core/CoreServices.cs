@@ -11,6 +11,7 @@ using Blocwerk.Core.Detection.Enrichment;
 using Blocwerk.Core.Detection.Gating;
 using Blocwerk.Core.DeviceLinks;
 using Blocwerk.Core.Feed;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.HoldMoves;
 using Blocwerk.Core.HoldStacks;
 using Blocwerk.Core.LookOver;
@@ -161,6 +162,11 @@ public static class CoreServices
         // time the tablet reloaded, which is exactly the thing a spammer would do.
         builder.Services.AddSingleton<KioskAnonymousSettingThrottle>();
         builder.Services.AddScoped<IBoulderService, BoulderService>();
+        builder.Services.AddScoped<IGradeVoteService>(s => new GradeVoteService(
+            s.GetRequiredService<IDbContextFactory<BlocwerkDbContext>>(),
+            s.GetRequiredService<ICurrentUserService>(),
+            s.GetRequiredService<ILogger<GradeVoteService>>(),
+            s.GetService<IPushNotificationService>()));
         builder.Services.AddScoped<Demo.DemoWallCopy>();
         builder.Services.AddScoped<Demo.IDemoAdminService, Demo.DemoAdminService>();
         builder.Services.AddScoped<IWallStyleService, WallStyleService>();
@@ -173,6 +179,8 @@ public static class CoreServices
         builder.Services.AddScoped<ICommentService, CommentService>();
         builder.Services.AddScoped<IContentReportService, ContentReportService>();
         builder.Services.AddScoped<IUserSuspensionService, UserSuspensionService>();
+        builder.Services.AddSingleton<IAccountSessionStates, AccountSessionStates>();
+        builder.Services.AddScoped<ISignOutEverywhereService, SignOutEverywhereService>();
         builder.Services.AddScoped<IUserBlockService, UserBlockService>();
         builder.Services.AddScoped<ITermsService, TermsService>();
         builder.Services.AddScoped<Public.IPublicWallNoticeService, Public.PublicWallNoticeService>();
@@ -321,6 +329,10 @@ public static class CoreServices
         builder.Services.AddScoped<Public.AccessRequests.IWallAccessRequestService, Public.AccessRequests.WallAccessRequestService>();
         builder.Services.AddSingleton<Public.PublicWallList>();
         builder.Services.AddScoped<Gyms.IGymService, Gyms.GymService>();
+        builder.Services.AddScoped<Gyms.IGymInvitationService, Gyms.GymService>();
+        builder.Services.AddScoped<Gyms.IGymRequestService, Gyms.GymRequestService>();
+        builder.Services.AddScoped<Gyms.IGymHandOverService, Gyms.GymHandOverService>();
+        builder.Services.AddScoped<Gyms.IGymWallService, Gyms.GymWallService>();
         builder.Services.AddScoped<Gyms.IGymAscentService, Gyms.GymAscentService>();
         builder.Services.AddScoped<Services.Inventory.IWallHoldInventoryReader, Services.Inventory.WallHoldInventoryReader>();
         builder.Services.AddWall3DView();

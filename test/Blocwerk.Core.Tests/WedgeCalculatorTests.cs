@@ -12,6 +12,16 @@ namespace Blocwerk.Core.Tests;
 public class WedgeCalculatorTests
 {
     [Fact]
+    public void ARefusedInput_IsSaidWithoutTheNameOfTheParameter()
+    {
+        var wedge = Assert.Throws<ArgumentException>(() => WedgeCalculator.Calculate(200, 90, 300, 400, 18, null));
+        var volume = Assert.Throws<ArgumentException>(() => VolumeCalculator.CalculatePyramid(2, 100, 100, 18));
+
+        Assert.Equal("Wall angle must be between 0° and 180°.", wedge.Message);
+        Assert.Equal("Side count must be between 3 and 8.", volume.Message);
+    }
+
+    [Fact]
     public void SimpleWedge_FaceFoldsOntoWallByAngleDifference()
     {
         var result = WedgeCalculator.Calculate(

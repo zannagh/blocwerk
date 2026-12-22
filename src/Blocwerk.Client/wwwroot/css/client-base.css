@@ -66,6 +66,7 @@ h2 { font-size: 1.15rem; }
 svg.stat-value { margin-inline: auto; }
 .wall-side .stat { flex-basis: var(--wall-stat-basis, 0); padding: var(--wall-stat-pad, 11px 8px 10px); }
 .wall-side .stat-value { font-size: var(--wall-stat-size, 1.35rem); }
+.wall-side > .settings-panel { order: var(--guest-activity-order, 0); }
 .stat-label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
 .filter-card { margin-top: 0; margin-bottom: 12px; padding: 14px 16px; }
 .filter-card .filter-card-title { display: inline-flex; align-items: center; gap: 8px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); }
@@ -204,7 +205,7 @@ img.avatar { object-fit: cover; }
 }
 @media (min-width: 900px) {
     @container style(--tier: desktop) {
-        body { --wall-main-display: grid; --wall-main-align: start; --wall-side-display: flex; --wall-side-max-h: calc(var(--bw-app-h, 100dvh) - var(--topbar-h) - var(--bottomnav-h) - 48px); --stats-wrap: wrap; --stat-basis: 130px; --wall-stat-basis: 90px; --wall-stat-pad: 14px 10px 12px; --wall-stat-size: 1.75rem; --boulder-list-display: grid; --boulder-list-columns: repeat(auto-fill, minmax(360px, 1fr)); --browse-landing-list-display: grid; --boulder-detail-display: grid; --boulder-col-display: block; --boulder-wide-display: grid; --boulder-wide-group-display: flex; --boulder-photo-col-position: sticky; --boulder-page-max: 1320px; --boulder-photo-chrome: 190px; }
+        body { --wall-main-display: grid; --wall-main-align: start; --wall-side-display: flex; --guest-activity-order: 1; --wall-side-max-h: calc(var(--bw-app-h, 100dvh) - var(--topbar-h) - var(--bottomnav-h) - 48px); --stats-wrap: wrap; --stat-basis: 130px; --wall-stat-basis: 90px; --wall-stat-pad: 14px 10px 12px; --wall-stat-size: 1.75rem; --boulder-list-display: grid; --boulder-list-columns: repeat(auto-fill, minmax(360px, 1fr)); --browse-landing-list-display: grid; --boulder-detail-display: grid; --boulder-col-display: block; --boulder-wide-display: grid; --boulder-wide-group-display: flex; --boulder-photo-col-position: sticky; --boulder-page-max: 1320px; --boulder-photo-chrome: 190px; }
         .wall-main:has(> .wall-side) { --wall-photo-chrome: var(--wall-photo-chrome-base); }
     }
 }

@@ -60,7 +60,7 @@ public sealed class KioskActivityFeedTests : IAsyncLifetime
         await LogAsync(null, ActivityType.MemberJoined);
         await LogAsync(null, ActivityType.MemberRoleChanged);
         await LogAsync(null, ActivityType.WallPhotoStaged);
-        var wallLevel = await LogAsync(null, ActivityType.HoldAdded);
+        await LogAsync(null, ActivityType.HoldAdded);
         var sentinel = await SentinelAsync(kiosk, share, member);
 
         Assert.Equal([shown], ActivityIds(kiosk, sentinel)); // per boulder only: no wall-wide entry, not even a hold's

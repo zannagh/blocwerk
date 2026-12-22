@@ -85,12 +85,16 @@ public static class SignOutReason
     /// <summary>Stamps a 401 under <c>/api</c> with the reason (<see cref="SignOutReasons.HeaderName"/>).</summary>
     public static void Stamp(HttpContext http) => http.Response.Headers[SignOutReasons.HeaderName] = Of(http);
 
-    /// <summary>A validator's rejection: the principal goes, the cookie is dropped, and the reason is <c>forced</c>.</summary>
-    public static async Task RejectAsync(CookieValidatePrincipalContext context)
+    /// <summary>Whether this very request arrived with a session that was refused.</summary>
+    public static bool WasRefused(HttpContext http) =>
+        http.Items[ItemKey] is SignOutReasons.Forced or SignOutReasons.Gone;
+
+    /// <summary>A validator's rejection: the principal goes, the cookie is dropped, and the reason is <paramref name="reason"/>.</summary>
+    public static async Task RejectAsync(CookieValidatePrincipalContext context, string reason = SignOutReasons.Forced)
     {
         context.RejectPrincipal();
         await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        Mark(context.HttpContext, SignOutReasons.Forced);
+        Mark(context.HttpContext, reason);
     }
 
     // The marker goes: one the request carried, and one this very response set (a rejected session cookie, then a

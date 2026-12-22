@@ -1,0 +1,70 @@
+@* "Sign out everywhere" on the Account pane: ends every browser session of the person, this one included. Not on a
+   kiosk (the Account pane is replaced there) and not for a session signed in with an API key. *@
+@using Blocwerk.Authentication.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@inject ISignOutEverywhereService Sessions
+@inject IApiKeySessionContext ApiKeySession
+@inject AuthenticationStateProvider Authentication
+@inject LogoutTicket LogoutTicket
+@inject OwnSignOut OwnSignOut
+@inject NavigationManager Navigation
+
+@if (!ApiKeySession.IsApiKeySession)
+{
+    <div class="section profile-section-card" id="sign-out-everywhere">
+        <h2>Sign out everywhere</h2>
+        <p class="member-since">
+            Signs you out of Blocwerk in every browser, this one included, and stops the notifications there. Linked apps
+            and API keys keep working.
+        </p>
+        @if (!confirming)
+        {
+            <div class="profile-links">
+                <button type="button" class="btn-secondary" @onclick="() => confirming = true">Sign out everywhere</button>
+            </div>
+        }
+        else
+        {
+            <p class="member-since">
+                You will have to sign in again in every browser. If a browser is still signed in to Google, GitHub or
+                Microsoft, sign out there too.
+            </p>
+            <div class="profile-links profile-links-even">
+                <button type="button" class="btn-primary" @onclick="EndAllAsync" disabled="@busy">Yes, sign out everywhere</button>
+                <button type="button" class="btn-secondary" @onclick="() => confirming = false" disabled="@busy">Cancel</button>
+            </div>
+        }
+        @if (error != null)
+        {
+            <p class="field-error">@error</p>
+        }
+    </div>
+}
+
+@code {
+    private bool confirming;
+    private bool busy;
+    private string? error;
+
+    private async Task EndAllAsync()
+    {
+        busy = true;
+        error = null;
+        OwnSignOut.Begin();
+        try
+        {
+            await Sessions.EndAllAsync();
+        }
+        catch (Exception)
+        {
+            error = "That didn't work, and you are still signed in everywhere. Please try again.";
+            busy = false;
+            OwnSignOut.GiveUp();
+            return;
+        }
+
+        // A real page load, as after deleting the account: only a request can drop the cookie.
+        var principal = (await Authentication.GetAuthenticationStateAsync()).User;
+        Navigation.NavigateTo(LogoutTicket.LogoutPathFor(principal), forceLoad: true);
+    }
+}

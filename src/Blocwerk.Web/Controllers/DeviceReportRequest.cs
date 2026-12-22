@@ -6,7 +6,7 @@ namespace Blocwerk.Web.Controllers;
 /// <summary>The body of <c>POST /api/v1/reports</c>.</summary>
 public sealed class DeviceReportRequest
 {
-    /// <summary>Comment, BetaVideo, GalleryImage, Boulder or Person.</summary>
+    /// <summary>Comment, BetaVideo, GalleryImage, Boulder, Person or Gym.</summary>
     public string? Kind { get; set; }
 
     /// <summary>The comment, video, gallery image, boulder or person.</summary>

@@ -572,7 +572,7 @@ Anyone with an account can report a comment, beta video, gallery photo, boulder 
 | `POST /api/v1/admin/users/{userId}/suspend`, `/unsuspend` | app admins | 204 |
 
 - **Filing.**
-  - `kind` is `Comment`, `BetaVideo`, `GalleryImage`, `Boulder` or `Person`; `reason` is `Offensive`, `Sexual`, `Violence`, `Spam`, `PrivateData` or `Other` (names only, any case).
+  - `kind` is `Comment`, `BetaVideo`, `GalleryImage`, `Boulder`, `Person` or `Gym`; `reason` is `Offensive`, `Sexual`, `Violence`, `Spam`, `PrivateData` or `Other` (names only, any case).
   - `wallId` is required for a `Person` (a wall you share with them) and ignored otherwise. `note` is at most 500 characters.
   - The server keeps a snapshot of the text (comment, clip file name, photo caption, boulder name and rule, display name), so the report reads the same after an edit or a removal.
   - Reporting the same thing again while your report is open answers that report.
@@ -583,9 +583,10 @@ Anyone with an account can report a comment, beta video, gallery photo, boulder 
   - The push names only the wall. Its `url` is `/walls/{w}/reports` for wall admins and `/administration/reports` for app admins.
   - When the server has mail, the operator also gets an e-mail.
   - A report about one of the wall's own admins (or its owner) goes to the app admins only and never shows in the wall's queue.
+  - A report about a gym goes to the app admins only. In their queue it has `gymId`, a `wallId` of all zeros and the gym's name in `wallName`; removing it hides the gym.
   - A report about you never shows in your queue, the wall's or the installation's, even when you became an admin after it was filed. A report about the only app admin therefore waits in the installation queue until there is another app admin (or, if the report is not about one of the wall's admins, a wall admin handles it).
 - **Anonymity.** Wall admins never see who reported. App admins do, to notice misuse of the button.
-- **The report.** `{ id, wallId, wallName, kind, targetId, targetUserId, targetUserName, reason, note, snapshot, status: "Open"|"Removed"|"Dismissed", createdAt, handledAt, reporterId, reporterName }`. `reporterId` and `reporterName` are null on the wall routes.
+- **The report.** `{ id, wallId, wallName, kind, targetId, targetUserId, targetUserName, reason, note, snapshot, status: "Open"|"Removed"|"Dismissed", createdAt, handledAt, reporterId, reporterName, gymId }`. `reporterId` and `reporterName` are null on the wall routes.
 - **Remove.** For a comment, clip or photo, the content is deleted through its usual path (feed rows included); content already gone counts as removed. For a boulder or a person nothing is deleted: edit or delete the boulder, or remove the member (`DELETE /api/v1/walls/{w}/members/{userId}`, then rotate the invite link), then mark the report removed.
 - **Refusals.** A wall the caller is not a member of is a 404. A member without the role gets 403 `{ message }`. A report the caller may not see (one about the caller, another wall's, or on the wall routes one about a wall admin) is a 404.
 - **Account erasure.** Reports stay, as the wall's moderation history. The erased person's notes as a reporter are blanked, and so is the snapshot of a report about them as a person, about a clip of theirs, or about anything of theirs a report already removed.
@@ -660,10 +661,10 @@ A gym is a public place that contains walls: its spray walls are ordinary walls 
 | `GET /api/v1/gyms?page=&limit=` | any signed-in account | none | `{ gyms: [gym], nextPage }`, by name; `limit` 1 to 50 (default 20), `page` 0 to 19; `nextPage` is null on the last page. Hidden gyms are never listed. |
 | `GET /api/v1/gyms/search?name=&town=` | any signed-in account | none | `[gym]`, at most 50: the duplicate check before adding one. `name` (two characters or more) is looked for in the name, `town` (optional) in the address; case is ignored. |
 | `GET /api/v1/gyms/{g}` | any signed-in account | none | `gym`: `{ id, name, kind: "Gym"\|"Crag", address, latitude, longitude, externalGymId, isHidden, isOwner, myRole: "Admin"\|"Moderator"\|null, syncedFromTopLogger }`. A hidden gym is read by its maintainers and app admins only. |
-| `POST /api/v1/gyms` | app admins | `{ name, address, latitude?, longitude?, kind?, externalGymId? }` | 201 `gym`. `name` at most 256 characters, `address` at most 512; coordinates only together; `kind` is `Gym` (a crag is refused for now); the word filter applies. At most 3 new gyms a day per account. 403 `terms_not_accepted` before the agreement to the community rules. |
+| `POST /api/v1/gyms` | app admins | `{ name, address, latitude?, longitude?, kind?, externalGymId? }` | 201 `gym`. `name` at most 256 characters, `address` at most 512; coordinates only together; `kind` is `Gym` (a crag is refused for now); the word filter applies. 403 `terms_not_accepted` before the agreement to the community rules. |
 | `PUT /api/v1/gyms/{g}` | the gym's admins | as `POST`, the whole gym | `gym` |
 | `GET /api/v1/gyms/{g}/members` | the gym's admins and moderators | none | `[{ userId, name, role, isOwner }]` |
-| `PUT /api/v1/gyms/{g}/members/{userId}` | the gym's admins | `{ role: "Admin"\|"Moderator" }` | 204. The owner's role cannot be changed (400). |
+| `PUT /api/v1/gyms/{g}/members/{userId}` | the gym's admins | `{ role: "Admin"\|"Moderator" }` | 204. Changes the role of somebody who maintains the gym already; anybody else is a 404 (new maintainers accept an invitation link on the web). The owner's role cannot be changed (400). |
 | `DELETE /api/v1/gyms/{g}/members/{userId}` | the gym's admins, or the person themselves | none | 204. The owner cannot be removed (400). |
 | `GET /api/v1/gyms/{g}/walls` | any signed-in account | none | `[{ id, name, photoSha256 }]`: every wall for the gym's maintainers; for anybody else the walls they are a member of and, while the server has public walls switched on, the others that are not being updated. |
 

@@ -27,7 +27,7 @@ public sealed partial class GuestWallDemoTests
     // The controls a guest may use: they move, search, sort and filter what is on the page, and none of them writes.
     private static readonly string[] ReadOnlyControls =
     [
-        "class=\"dot", "class=\"stat clickable", "list-search-chip", "list-search-input", "list-search-close",
+        "class=\"dot", "class=\"stat clickable", "class=\"btn-primary guest-all-boulders\"", "list-search-chip", "list-search-input", "list-search-close",
         "settings-card-summary", "filter-select", "grade-select", "class=\"tb-btn tb-toggle\"",
     ];
 
@@ -81,9 +81,18 @@ public sealed partial class GuestWallDemoTests
         Assert.Equal(4, Count(html, "class=\"wall-page "));
         Assert.Equal(4, Count(html, "class=\"dot "));
 
-        // Invite, Visit and "+ New" are plain disabled buttons, and no enabled control writes.
-        Assert.Matches("<button[^>]*class=\"btn-secondary wall-invite\"[^>]* disabled[^>]*>Invite</button>", html);
-        Assert.Matches("<button[^>]*class=\"btn-secondary wall-visit\"[^>]* disabled[^>]*>Visit</button>", html);
+        // The page they arrive on says which wall it is, what went on there and where the boulders are; the settings page does not repeat it.
+        var pages = html.Split("class=\"wall-page ");
+        Assert.Matches("<h1[^>]*class=\"guest-wall-name\"[^>]*>" + Regex.Escape(await NameAsync(h)) + "</h1>", pages[3]);
+        Assert.Contains("Latest activity", pages[3], StringComparison.Ordinal);
+        Assert.Contains(">All boulders</button>", pages[3], StringComparison.Ordinal);
+        Assert.Contains(GuestWallBanner.Text, pages[3], StringComparison.Ordinal);
+        Assert.Contains(GuestWallBanner.Text, pages[1], StringComparison.Ordinal);
+        Assert.DoesNotContain("class=\"activity-row\"", pages[1], StringComparison.Ordinal);
+
+        // Nothing a guest can never use stands in the first row; "+ New" is a plain disabled button, and no enabled control writes.
+        Assert.DoesNotContain("wall-invite", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("wall-visit", html, StringComparison.Ordinal);
         Assert.Matches("<button[^>]*class=\"btn-add-boulder guest-new\"[^>]* disabled", html);
         Assert.DoesNotContain("<form", html, StringComparison.OrdinalIgnoreCase);
         var outside = FieldsetDisabled().Replace(html, string.Empty);
@@ -261,7 +270,7 @@ public sealed partial class GuestWallDemoTests
         var web = Path.Combine(Root(), "src", "Blocwerk.Web", "Components");
         var parts = Directory.GetFiles(Path.Combine(web, "Pages", "Walls"), "Guest*.razor").ToList();
 
-        Assert.Equal(10, parts.Count);
+        Assert.Equal(9, parts.Count);
         foreach (var part in parts)
         {
             var source = File.ReadAllText(part);
@@ -278,6 +287,12 @@ public sealed partial class GuestWallDemoTests
         var onBoulder = File.ReadAllLines(Path.Combine(web, "Pages", "Walls", "BoulderDetail.razor")).Where(l => l.Contains("<Guest", StringComparison.Ordinal)).ToList();
         Assert.Equal(4, onBoulder.Count);
         Assert.All(onBoulder, l => Assert.Contains("if (IsPublicGuest) { <Guest", l, StringComparison.Ordinal));
+    }
+
+    private static async Task<string> NameAsync(WallTestHarness h)
+    {
+        await using var db = h.CreateContext();
+        return await db.Walls.IgnoreQueryFilters().Where(w => w.Id == h.WallId).Select(w => w.Name).SingleAsync();
     }
 
     private static async Task<VisitorContentWorld> WorldAsync()

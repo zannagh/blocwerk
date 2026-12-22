@@ -46,7 +46,7 @@ internal static class FeedStreamEndpoint
             wallId,
             viewer,
             string.IsNullOrEmpty(lastEventId) ? after : lastEventId,
-            async c => (await FeedRequestAccess.ForWallAsync(http, wallId, token, c)).Viewer);
+            c => FeedRequestAccess.AgainForWallAsync(http, wallId, token, c));
         try
         {
             await new FeedStreamSession(host, new FeedStreamWriter(http.Response)).RunAsync(request, ct);
