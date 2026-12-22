@@ -33,8 +33,8 @@ public sealed class SectionBoulderServiceTests
         Assert.Equal(("Red", "6A"), (plain.Name, plain.Grade));
         var list = (await BouldersAs(h, await GymKit.AccountAsync(h, "climber")).ListAsync(w.SectionId))!;
         Assert.Equal((w.GymId, "Cave", false, false), (list.GymId, list.Name, list.IsArchived, list.MayAdd));
-        // The one without a day was added today.
-        Assert.Equal([w.BoulderId, plain.Id, older.Id], list.Boulders.Select(b => b.Id));
+        // The one without a day comes last, though it was added today.
+        Assert.Equal([plain.Id, older.Id, w.BoulderId], list.Boulders.Select(b => b.Id));
         Assert.True((await service.ListAsync(w.SectionId))!.MayAdd);
     }
 

@@ -89,16 +89,15 @@ public sealed partial class SectionBoulderService(
             .ToList();
     }
 
-    // No drafts: a section's boulders are added live, and one that got there otherwise is for its author alone.
-    // One that was taken down is for the same people as by its id (GymClimberAccess.OpenForBoulderAsync).
+    // The newest set first; what has no day comes last, the newest added first.
     private static async Task<IReadOnlyList<SectionBoulderView>> ReadAsync(
         BlocwerkDbContext db, Guid sectionId, Guid gymId, Guid readerId, bool archived, CancellationToken ct)
     {
         var runs = await GymClimberAccess.RunsGymAsync(db, gymId, readerId, ct);
-        var rows = await db.Boulders.AsNoTracking()
-            .Where(b => b.WallId == sectionId && b.IsArchived == archived && !b.IsDraft && (b.TakenDown == null || runs || b.CreatedByUserId == readerId))
+        var rows = await Listed(db.Boulders.AsNoTracking(), runs, readerId)
+            .Where(b => b.WallId == sectionId && b.IsArchived == archived)
             .ToListAsync(ct);
-        return rows.OrderByDescending(b => SetDay(b.SetOn, b.CreatedAt)).ThenByDescending(b => b.CreatedAt).Select(View).ToList();
+        return rows.OrderByDescending(b => b.SetOn).ThenByDescending(b => b.CreatedAt).Select(View).ToList();
     }
 
     // The types stand in the order of the results: an attempt, a send, a flash.

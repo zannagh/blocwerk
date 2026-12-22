@@ -31,14 +31,22 @@ for (const width of WIDTHS) {
         await rows.first().click();
         await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
         const badge = page.locator('.result-badge');
-        const before = await badge.count();
+        await expect(badge).toHaveCount(0);
         await page.getByRole('button', { name: 'Send', exact: true }).click();
-        await expect.poll(() => badge.count()).toBeGreaterThan(before);
+        await expect(badge).toHaveCount(1);
         await page.getByRole('button', { name: 'Rate 4 stars' }).click();
         await expect(page.getByText(/\(1 rating\)/)).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Delete this send' }).first()).toBeVisible();
         await page.getByRole('link', { name: /Slab$/ }).click();
         await expect(page.getByRole('img', { name: 'Sent' })).toHaveCount(1);
+
+        // Taken back, also for the next run in this world: the same log twice within a minute counts as one.
+        await page.locator('.section-boulder', { has: page.getByRole('img', { name: 'Sent' }) }).click();
+        const remove = page.getByRole('button', { name: 'Delete this send' });
+        await expect(remove).toBeVisible();
+        await clickUntil(remove, () => expect(badge).toHaveCount(0, { timeout: 2000 }));
+        await page.getByRole('link', { name: /Slab$/ }).click();
+        await expect(rows).toHaveCount(11);
+        await expect(page.getByRole('img', { name: 'Sent' })).toHaveCount(0);
 
         await page.getByRole('link', { name: 'Boulders that stood here before' }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'Archive of Slab' })).toBeVisible();
