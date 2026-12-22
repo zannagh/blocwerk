@@ -15,9 +15,9 @@
    height and transform, and a Blazor-rendered style attribute is rewritten wholesale when it
    changes — which would wipe the transform mid-gesture. Same rule as .photo-viewport/.photo-editor.
 
-   The world layer is deliberately NOT a `.photo-editor`: that is what the long-press magnifier lens
-   arms on, and the lens reads the image's own getBoundingClientRect() directly, so it cannot be made
-   correct under a rotated stage. Not marking it simply never arms it.
+   data-lens arms the long-press magnifier (viewport-gestures.js) where the photo is only looked at, and
+   data-lens-overlay puts the boulder's marked holds into it, as on the inline photo. The picker's stage
+   has no magnifier, like its inline photo.
 
    `bw-stage-overlay` is also listed in takeoverSurfaceOpen() in wwwroot/js/keyboard-shortcuts.js, so
    the page's letter shortcuts stand down while this is up.
@@ -31,7 +31,8 @@
      aria-label="@Label">
     <div class="bw-stage-viewport" @ref="viewportRef">
         <div class="bw-stage-rot" @ref="stageRef">
-            <div class="bw-stage-world" @ref="worldRef">
+            <div class="bw-stage-world" @ref="worldRef" data-lens="@(Interactive ? null : "true")"
+                 data-lens-overlay="@(LensOverlay ? "true" : null)">
                 @ChildContent
             </div>
             @* Chrome lives INSIDE the rotated layer so it reads upright once the photo does. A
@@ -70,6 +71,9 @@
     /// on it. Read-only viewers pan from anywhere.
     /// </summary>
     [Parameter] public bool Interactive { get; set; }
+
+    /// <summary>Whether the magnifier shows the marked holds too: the boulder page, not the wall view.</summary>
+    [Parameter] public bool LensOverlay { get; set; }
 
     /// <summary>
     /// Identifies the CONTENT under the overlay (a panel id, a boulder id). When it changes the
