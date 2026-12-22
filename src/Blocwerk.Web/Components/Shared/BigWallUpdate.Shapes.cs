@@ -66,9 +66,10 @@ public partial class BigWallUpdate
         {
             _shapeSummary = await ShapeService.GetStatusAsync(WallId);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // The summary is informational; the promote reads the session itself.
+            Logger.LogWarning(ex, "Could not read the shape tally of wall {WallId}", WallId);
             _shapeSummary = null;
         }
     }

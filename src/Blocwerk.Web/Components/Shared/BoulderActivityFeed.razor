@@ -155,10 +155,11 @@
                 Commit(await LoadPageAsync(page));
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // A feed that cannot load must not take the page down with it; the ascent buttons
             // above it are the point of this screen and keep working regardless.
+            Logger.LogWarning(ex, "Could not read the activity of boulder {BoulderId}", BoulderId);
             _items ??= [];
         }
 
