@@ -155,7 +155,8 @@ as names, free text, the program's and the computer's name, the maker's private 
 not count on them. Of the colour profile the texts, a screen's make and serial number and the checksum go; everything the
 colours are computed with stays, so the pixels are the same. In a HEIC also go: data items that are no picture (an iPhone's
 photo style data, which says how much of the picture is people), the items' names, descriptions, and boxes the picture does
-not need (a motion photo's video, a maker's own), which become empty `free` boxes. Depth and gain maps in a HEIC stay.
+not need (a motion photo's video, a maker's own), which become empty `free` boxes. Depth and gain maps in a HEIC stay, and so
+do bytes in its picture data that its index names nowhere: clearing them could cost a damaged file its picture.
 The file's size stays, its hash does not. The server writes only where the file's own structure says such data is, and only
 when everything in it fits. Any other photo, or one that is neither JPEG nor HEIC inside,
 is kept as uploaded but does not leave the server: the job fails (`410`, over) and the scan says which photo it is. For photos the listing's `sha256` therefore differs from the manifest's, and the listing counts.

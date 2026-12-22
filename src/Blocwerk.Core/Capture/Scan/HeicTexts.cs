@@ -26,7 +26,12 @@ internal static class HeicTexts
     public static void Collect(byte[] file, List<HeifItem> items, List<ByteRange> structure, List<PhotoWrite> writes)
     {
         var boxes = HeifBoxes.Whole(file, 0, file.Length);
-        var index = boxes.First(b => b.Type == "meta");
+        if (boxes.Count(b => b.Type == "meta") != 1)
+        {
+            throw new InvalidDataException("The HEIC file has more than one index."); // Only the first is read; names in another would stay.
+        }
+
+        var index = boxes.Single(b => b.Type == "meta");
         var inIndex = HeifBoxes.Whole(file, index.Payload + 4, index.End);
         List<HeifNamedBox> data = [.. boxes.Where(b => b.Type == "mdat"), .. inIndex.Where(b => b.Type == "idat")];
         EnsureItemsLieInData(items, data);

@@ -90,6 +90,16 @@ public class PhotoTextEraserTests
         Assert.Equal(before, photo);
     }
 
+    [Fact]
+    public void AHeicWithASecondIndex_IsUnreadable()
+    {
+        byte[] photo = [.. HeicTextFile.Build(), .. HeicFile.Box("meta", [0, 0, 0, 0, .. HeicFile.Box("udta", "Alice"u8.ToArray())])];
+        var before = photo.ToArray();
+
+        Assert.Equal(PhotoPlaceResult.Unreadable, PhotoPlaceEraser.Erase(photo));
+        Assert.Equal(before, photo);
+    }
+
     [Theory]
     [InlineData("mdat")] // The picture's own box under another name.
     [InlineData("iprp")]
