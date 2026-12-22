@@ -27,3 +27,14 @@ test('the field starts with the local time that many minutes ago', () => {
     const age = Date.now() - new Date(window.bwTime.toInstant(value)).getTime();
     assert.ok(age >= 90 * 60000 && age < 92 * 60000, `${age} ms`);
 });
+
+test('the viewer\'s zone is told by name, and not at all where the browser does not know it', () => {
+    assert.equal(window.bwTime.zone(), 'Europe/Berlin');
+    const real = Intl.DateTimeFormat;
+    try {
+        Intl.DateTimeFormat = () => ({ resolvedOptions: () => ({}) });
+        assert.equal(window.bwTime.zone(), null);
+    } finally {
+        Intl.DateTimeFormat = real;
+    }
+});

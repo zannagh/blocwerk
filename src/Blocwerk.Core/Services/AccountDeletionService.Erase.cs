@@ -313,6 +313,7 @@ public partial class AccountDeletionService
 
         user.HomeWallId = null;
         user.HealthSyncSince = null;
+        user.TimeZoneId = null;
 
         // The consent goes with the person: a tombstone agrees to nothing.
         user.SharesInfoOnPublicWalls = false;

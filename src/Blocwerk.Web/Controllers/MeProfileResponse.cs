@@ -19,6 +19,7 @@ namespace Blocwerk.Web.Controllers;
 /// <param name="AppleLinked">True when an Apple ID is linked, so the app can sign in with Apple on this instance.</param>
 /// <param name="SharesInfoOnPublicWalls">The account's "allow sharing my info on public walls" switch; off unless the person turned it on.</param>
 /// <param name="SharesInfoInGyms">The account's "allow sharing my info in gyms" switch; off unless the person turned it on.</param>
+/// <param name="TimeZone">The zone the person's days are counted in, or null when no device reported one (UTC then).</param>
 public sealed record MeProfileResponse(
     Guid Id,
     string Name,
@@ -32,7 +33,8 @@ public sealed record MeProfileResponse(
     IReadOnlyDictionary<string, bool> Notifications,
     bool AppleLinked,
     bool SharesInfoOnPublicWalls,
-    bool SharesInfoInGyms)
+    bool SharesInfoInGyms,
+    string? TimeZone)
 {
     /// <summary>The anonymous avatar route the web uses too.</summary>
     public static string? AvatarOf(User user) => user.HasAvatar ? $"/api/users/{user.Id}/avatar" : null;
@@ -51,5 +53,6 @@ public sealed record MeProfileResponse(
         ProfileNotifications.Enabled(user.DisabledNotifications),
         appleLinked,
         user.SharesInfoOnPublicWalls,
-        user.SharesInfoInGyms);
+        user.SharesInfoInGyms,
+        user.TimeZoneId);
 }
