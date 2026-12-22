@@ -84,7 +84,7 @@ public sealed class PastSessionTests
     public async Task AStartAtEitherEndOfTheCalendar_IsABadRequest_AndStoresNothing(string start, string message)
     {
         using var w = await SessionHistoryWorld.CreateAsync();
-        var api = new MeGradeSessionsController(w.Sessions, w.Progression);
+        var api = new MePastSessionsController(w.Sessions, w.Progression);
 
         Refused(await api.AddPast(new PastSessionRequest { StartedAt = start, Minutes = 90 }), 400, message);
 
@@ -113,7 +113,7 @@ public sealed class PastSessionTests
     {
         using var w = await SessionHistoryWorld.CreateAsync();
         var (gymId, _) = await GymKit.GymAsync(w.Harness);
-        var api = new MeGradeSessionsController(w.Sessions, w.Progression);
+        var api = new MePastSessionsController(w.Sessions, w.Progression);
 
         // 16:00 in Berlin is 15:00 UTC, three hours before the world's evening.
         var added = Ok<PastSessionResponse>(await api.AddPast(new PastSessionRequest { StartedAt = "2026-03-10T16:00:00+01:00", Minutes = 90 }));
