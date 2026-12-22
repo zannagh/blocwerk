@@ -21,24 +21,30 @@ public partial class PasswordLoginService : IPasswordLoginService
     private readonly IDbContextFactory<BlocwerkDbContext> dbContextFactory;
     private readonly IPasswordService passwordService;
     private readonly IKioskContext? kioskContext;
+    private readonly IAccountSessionStates? sessionStates;
+    private readonly TimeProvider clock;
 
     /// <summary>Creates the service.</summary>
     /// <remarks>
     /// <c>kioskContext</c> is optional: hosts with no HTTP layer never register one, which simply
     /// means "never a kiosk". See <see cref="KioskGuard"/> for why the stamped database context is
-    /// read as a second source.
+    /// read as a second source. <c>sessionStates</c> likewise: a host without browser sessions remembers none.
     /// </remarks>
     public PasswordLoginService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         IPasswordService passwordService,
-        IKioskContext? kioskContext = null)
+        IKioskContext? kioskContext = null,
+        IAccountSessionStates? sessionStates = null,
+        TimeProvider? clock = null)
     {
         this.dbContextFactory = dbContextFactory;
         this.passwordService = passwordService;
         this.kioskContext = kioskContext;
+        this.sessionStates = sessionStates;
+        this.clock = clock ?? TimeProvider.System;
     }
 
-    public async Task SetPasswordAsync(Guid userId, string loginUsername, string password, string? currentPassword)
+    public async Task<DateTimeOffset> SetPasswordAsync(Guid userId, string loginUsername, string password, string? currentPassword)
     {
         var username = (loginUsername ?? string.Empty).Trim();
         if (!IsValidUsername(username))
@@ -88,8 +94,7 @@ public partial class PasswordLoginService : IPasswordLoginService
         }
 
         dbUser.LoginUsername = username;
-        dbUser.PasswordHash = passwordService.Hash(password);
-        await dbContext.SaveChangesAsync();
+        return await StorePasswordAsync(dbContext, dbUser, password);
     }
 
     public async Task<User?> FindByLoginUsernameAsync(string loginUsername)
@@ -248,9 +253,23 @@ public partial class PasswordLoginService : IPasswordLoginService
 
         // No step-up here: the verified reset code is itself the proof of control. Only the password hash
         // changes — the lockout counters are left to the login lockout service, unchanged.
-        dbUser.PasswordHash = passwordService.Hash(newPassword);
         await AppleLinkReset.StageAsync(dbContext, userId);
+        await StorePasswordAsync(dbContext, dbUser, newPassword);
+    }
+
+    // Whoever is signed in elsewhere may be the reason for the new password, so it ends every browser session too.
+    private async Task<DateTimeOffset> StorePasswordAsync(BlocwerkDbContext dbContext, User dbUser, string password)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync();
+        await BrowserSessionEnding.EraseAsync(dbContext, dbUser);
+        var ended = BrowserSessionEnding.Moment(clock);
+        dbUser.PasswordHash = passwordService.Hash(password);
+        dbUser.SessionsEndedAt = ended;
         await dbContext.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        sessionStates?.Forget(dbUser.Id);
+        return ended;
     }
 
     private static bool IsValidUsername(string username)

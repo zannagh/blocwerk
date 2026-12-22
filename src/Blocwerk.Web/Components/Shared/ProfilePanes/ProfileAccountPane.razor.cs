@@ -38,13 +38,16 @@ public partial class ProfileAccountPane
     [Parameter]
     public string? LinkMessage { get; set; }
 
+    /// <summary>Whether the page was just loaded again after a new password was stored.</summary>
+    [Parameter]
+    public bool PasswordSaved { get; set; }
+
     private string pwUsername = string.Empty;
     private string pwCurrent = string.Empty;
     private string pwPassword = string.Empty;
     private string pwConfirm = string.Empty;
     private bool savingPassword;
     private string? passwordError;
-    private bool passwordSuccess;
 
     private TotpEnrollment? totpEnrollment;
     private string totpCode = string.Empty;
@@ -80,35 +83,25 @@ public partial class ProfileAccountPane
 
     private async Task SavePasswordAsync()
     {
+        passwordError = pwPassword.Length < 8 ? "Password must be at least 8 characters."
+            : pwPassword != pwConfirm ? "The passwords don't match."
+            : null;
+        if (passwordError != null)
+        {
+            return;
+        }
+
         savingPassword = true;
-        passwordError = null;
-        passwordSuccess = false;
         try
         {
-            if (pwPassword.Length < 8)
-            {
-                passwordError = "Password must be at least 8 characters.";
-                return;
-            }
-
-            if (pwPassword != pwConfirm)
-            {
-                passwordError = "The passwords don't match.";
-                return;
-            }
-
             // Server-side validation (username format, case-insensitive uniqueness, and — when a password
             // already exists — the current-password step-up check) runs in the service and surfaces here
             // as InvalidOperationException. currentPassword is ignored for a first-time set.
             var currentPassword = Target.HasPassword ? pwCurrent : null;
-            await CurrentUserService.SetPasswordAsync(pwUsername, pwPassword, currentPassword);
-            CurrentUserService.InvalidateCache();
-            await OnSelfChanged.InvokeAsync();
-
-            pwCurrent = string.Empty;
-            pwPassword = string.Empty;
-            pwConfirm = string.Empty;
-            passwordSuccess = true;
+            OwnSignOut.Begin();
+            var ended = await CurrentUserService.SetPasswordAsync(pwUsername, pwPassword, currentPassword);
+            await StaySignedInAsync(ended);
+            return;
         }
         catch (InvalidOperationException ex)
         {
@@ -118,10 +111,16 @@ public partial class ProfileAccountPane
         {
             passwordError = "Couldn't save your password. Please try again.";
         }
-        finally
-        {
-            savingPassword = false;
-        }
+
+        OwnSignOut.GiveUp();
+        savingPassword = false;
+    }
+
+    // The new password ended this browser's session too. Only a request can write a new cookie, so the page is loaded again.
+    private async Task StaySignedInAsync(DateTimeOffset ended)
+    {
+        var principal = (await Authentication.GetAuthenticationStateAsync()).User;
+        Navigation.NavigateTo(SessionRenewal.PathFor(principal, Target.Id, ended), forceLoad: true);
     }
 
     private async Task EnableTotpAsync()

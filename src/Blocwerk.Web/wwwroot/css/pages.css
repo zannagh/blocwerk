@@ -3648,6 +3648,7 @@ a.wall-update-link, a.wall-inventory-link {
 /* API keys link styled to match the app's secondary buttons instead of a bare underlined link.
    Wraps as a row so the moved-off-the-tab-bar entries (Tools, Administration) sit side by side. */
 .profile-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.profile-links-even > * { flex: 1 1 220px; }
 .profile-links a.btn-secondary {
     display: inline-block; width: auto; margin-bottom: 0;
     padding: 10px 16px; font-size: 0.95rem; text-decoration: none;
