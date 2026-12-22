@@ -50,11 +50,11 @@ public sealed class DeviceGymsController(IGymService gyms) : ControllerBase
             ? Ok(DeviceGym.From(gym))
             : DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, GymService.NotFoundMessage));
 
-    /// <summary>Adds a gym; the caller becomes its owner.</summary>
+    /// <summary>Adds a gym; app admins only. The caller becomes its owner.</summary>
     [HttpPost]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Create([FromBody] DeviceGymRequest? body, CancellationToken ct) =>
-        WithDraft(body, async draft => StatusCode(StatusCodes.Status201Created, DeviceGym.From(await gyms.CreateAsync(draft, ct))));
+        WithDraft(body, async draft => StatusCode(StatusCodes.Status201Created, DeviceGym.From(await gyms.CreateAsync(draft, ct))), GymService.AppAdminsOnlyMessage);
 
     /// <summary>Changes a gym; its admins only.</summary>
     [HttpPut("{gymId:guid}")]
@@ -103,7 +103,7 @@ public sealed class DeviceGymsController(IGymService gyms) : ControllerBase
         GymAnswers.RunAsync(async () => Ok((await gyms.WallsAsync(gymId, ct))
             .Select(w => new { id = w.Id, name = w.Name, photoSha256 = w.PhotoSha256 })));
 
-    private static Task<IActionResult> WithDraft(DeviceGymRequest? body, Func<GymDraft, Task<IActionResult>> action)
+    private static Task<IActionResult> WithDraft(DeviceGymRequest? body, Func<GymDraft, Task<IActionResult>> action, string refusal = GymAnswers.MaintainersOnly)
     {
         var kind = GymKind.Gym;
         if (body is null || (body.Kind is not null && (!Enum.TryParse(body.Kind, ignoreCase: true, out kind) || int.TryParse(body.Kind, out _))))
@@ -111,6 +111,6 @@ public sealed class DeviceGymsController(IGymService gyms) : ControllerBase
             return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, "name and address are required; kind is Gym."));
         }
 
-        return GymAnswers.RunAsync(() => action(new GymDraft(body.Name, kind, body.Address, body.Latitude, body.Longitude, body.ExternalGymId)));
+        return GymAnswers.RunAsync(() => action(new GymDraft(body.Name, kind, body.Address, body.Latitude, body.Longitude, body.ExternalGymId)), refusal);
     }
 }
