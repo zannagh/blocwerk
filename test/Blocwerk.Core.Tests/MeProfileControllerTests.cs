@@ -206,7 +206,7 @@ public sealed class MeProfileControllerTests
         Substitute.For<IApiKeyService>(),
         NullLogger<AppleSignInService>.Instance);
 
-    private static MeProfileController Controller(WallTestHarness h, User user) =>
+    internal static MeProfileController Controller(WallTestHarness h, User user) =>
         new(RealCurrentUser(h, user), Apple(h))
         {
             ControllerContext = new ControllerContext

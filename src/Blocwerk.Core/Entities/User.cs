@@ -156,6 +156,14 @@ public class User : IEquatable<User>
     public bool PreferFontGrades { get; set; } = true;
 
     /// <summary>
+    /// The person's time zone ("Europe/Berlin") as their browser or phone last reported it, or null when none did; read
+    /// through <see cref="Blocwerk.Core.Helpers.PersonDay"/>, where null is UTC. It hints at where somebody is, so it is
+    /// shown to the person only.
+    /// </summary>
+    [MaxLength(Helpers.PersonDay.MaxZoneIdLength)]
+    public string? TimeZoneId { get; set; }
+
+    /// <summary>
     /// The account's own switch "allow sharing my info on public walls", off until the person turns it on. On, a visitor
     /// of a public wall may see the name, picture, videos and leaderboard place; off, the person stays unnamed there.
     /// Read through <see cref="Blocwerk.Core.Public.PublicSharingConsent"/>, never on its own: a hidden or erased account

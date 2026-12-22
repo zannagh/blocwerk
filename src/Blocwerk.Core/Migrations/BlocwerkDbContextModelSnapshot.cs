@@ -3424,6 +3424,10 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("TermsAcceptedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("TimeZoneId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<bool>("TotpEnabled")
                         .HasColumnType("boolean");
 

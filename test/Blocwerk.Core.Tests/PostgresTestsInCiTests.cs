@@ -62,12 +62,13 @@ public sealed class PostgresTestsInCiTests
     }
 
     // "if (!PostgresTestDatabase.Enabled) return;" counts as passed without a server, so no skip tells that it never ran.
+    // Asking for the SkipReason is the same question. The two attributes hand it to xUnit ("Skip = ..."), which does skip.
     [Fact]
     public void OnlyTheKnownFiles_AskForTheServerThemselves()
     {
         var folder = Path.Combine(FeedBulkSiteScanner.RepoRoot(), "test", "Blocwerk.Core.Tests");
         var asking = Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories)
-            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"PostgresTestDatabase\s*\.\s*Enabled\b"))
+            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"(?<!\bSkip\s*=\s*)PostgresTestDatabase\s*\.\s*(Enabled|SkipReason)\b"))
             .Select(f => Path.GetFileNameWithoutExtension(f))
             .Where(f => f != nameof(PostgresTestsInCiTests));
 
