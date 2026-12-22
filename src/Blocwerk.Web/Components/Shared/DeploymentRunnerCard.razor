@@ -77,8 +77,9 @@
                 optedOut = wall?.DeploymentRunnerOptOut ?? false;
                 loaded = wall is not null;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                Logger.LogWarning(ex, "Could not read the runner setting of wall {WallId}", wallId);
                 loaded = false;
             }
         }
