@@ -12,9 +12,7 @@ namespace Blocwerk.Authentication.OAuth;
 /// Trades an authorization code with the provider it came from, using this installation's client id and secret.
 /// </summary>
 /// <remarks>
-/// The browser callback calls this in-process. It used to post the code, and the client secret with it, to
-/// <c>/token</c> at a URL built from the request's host, which a forwarded host header could point anywhere.
-/// The secret now only ever goes to the provider's own fixed token endpoint.
+/// The browser callback calls this in-process. The secret only ever goes to the provider's own fixed token endpoint.
 /// </remarks>
 public sealed class OAuthCodeExchange(BlocwerkSettings settings, ISecurityTokenHandler tokens, CodeBasedAuthProvider codes)
 {

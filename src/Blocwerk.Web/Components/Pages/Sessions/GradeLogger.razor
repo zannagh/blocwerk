@@ -1,0 +1,13 @@
+@* The grade pad with what happens after a tap: the climb is saved, said, and can be taken back. *@
+<GradePad PreferFont="font" Busy="saving" OnScale="SaveScaleAsync" OnLog="LogAsync" />
+<div class="grade-logged" role="status">
+    @if (last is not null)
+    {
+        <span>Logged @GradeScale.Display(last.Grade, font) · @last.Type</span>
+        <button type="button" class="btn-link" disabled="@saving" @onclick="UndoAsync">Undo</button>
+    }
+</div>
+@if (error is not null)
+{
+    <p class="grade-log-error" role="alert">@error</p>
+}

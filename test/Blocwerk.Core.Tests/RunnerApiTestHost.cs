@@ -10,7 +10,6 @@ using Blocwerk.Core.Runners;
 using Blocwerk.Web.Endpoints;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -62,7 +61,6 @@ internal sealed class RunnerApiTestHost : IAsyncDisposable
         builder.Services.AddAuthentication("BlocwerkPolicy")
             .AddPolicyScheme("BlocwerkPolicy", "BlocwerkPolicy", o => o.ForwardDefaultSelector = ApiKeySurface.SelectScheme)
             .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme)
-            .AddScheme<AuthenticationSchemeOptions, PermissiveAuthHandler>(JwtBearerDefaults.AuthenticationScheme, _ => { })
             .AddScheme<AuthenticationSchemeOptions, PermissiveAuthHandler>(ApiKeyAuthenticationHandler.SchemeName, _ => { });
         builder.Services.AddAuthorization();
         builder.Services.AddApiKeyLogin();

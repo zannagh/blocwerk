@@ -955,7 +955,7 @@
         "type": "object"
       },
       "DeviceGymAscentRequest": {
-        "description": "Body of `POST /api/v1/gyms/{gymId}/ascents`.",
+        "description": "Body of `POST /api/v1/gyms/{gymId}/ascents` and of `POST /api/v1/me/grade-ascents`.",
         "properties": {
           "clientRequestId": {
             "description": "Optional replay key, unique per user: the same key again answers the climb already saved. Never the empty id.",
@@ -973,8 +973,16 @@
             ]
           },
           "loggedAt": {
-            "description": "When it was climbed; now when left out.",
+            "description": "When it was climbed; now when left out, or with Guid? DeviceGymAscentRequest.SessionId the start of that session.",
             "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sessionId": {
+            "description": "Optional: one of the caller's ended sessions in the same place (a session added afterwards). The climb is then one\nof that session: DateTimeOffset? DeviceGymAscentRequest.LoggedAt must be inside it and is its start when left out.",
+            "format": "uuid",
             "type": [
               "null",
               "string"
@@ -1059,7 +1067,7 @@
         "type": "object"
       },
       "DeviceGymSessionRequest": {
-        "description": "Body of `POST /api/v1/gyms/{gymId}/sessions`; may be left out.",
+        "description": "Body of `POST /api/v1/gyms/{gymId}/sessions` and of `POST /api/v1/me/sessions/grades`; may be left out.",
         "properties": {
           "clientRequestId": {
             "description": "Optional replay key, unique per user: the same key again answers the session already started. Never the empty id.",
@@ -5205,6 +5213,45 @@
           "handShapesKept",
           "skipped"
         ],
+        "type": "object"
+      },
+      "PastSessionRequest": {
+        "description": "Body of `POST /api/v1/me/sessions/past`.",
+        "properties": {
+          "clientRequestId": {
+            "description": "Optional replay key, unique per user: the same key again answers the session already added. Never the empty id.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gymId": {
+            "description": "The gym it was in; left out for a session in no gym.",
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "minutes": {
+            "description": "How long it lasted, 10 to 720 minutes.",
+            "format": "int32",
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ]
+          },
+          "startedAt": {
+            "description": "When it started, as ISO 8601 with `Z` or an offset (`2026-12-14T18:00:00+01:00`). A time without one is\nrefused: it would be read in the server's zone.",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
         "type": "object"
       },
       "ProblemDetails": {
@@ -9378,6 +9425,131 @@
         ]
       }
     },
+    "/api/v1/me/grade-ascents": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "One page of the caller's climbs logged without a gym, newest first: `?page=0&amp;limit=20` (at most 50 a page, 20 pages).",
+        "tags": [
+          "MeGradeAscents"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymAscentRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymAscentRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymAscentRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Logs a climb by its grade, in no gym; the same `clientRequestId` again answers the climb it made.",
+        "tags": [
+          "MeGradeAscents"
+        ]
+      }
+    },
+    "/api/v1/me/grade-ascents/{ascentId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ascentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Deletes one of the caller's climbs logged without a gym.",
+        "tags": [
+          "MeGradeAscents"
+        ]
+      }
+    },
     "/api/v1/me/gym-ascents": {
       "get": {
         "parameters": [
@@ -9785,7 +9957,7 @@
             "description": "OK"
           }
         },
-        "summary": "The live wall session, or 404 when none is open. A session in a gym is not answered here: these routes always\nname a wall. It is read at `GET /api/v1/gyms/sessions/active`.",
+        "summary": "The live wall session, or 404 when none is open. A session in a gym or in no place is not answered here: these\nroutes always name a wall. Any session is read at `GET /api/v1/sessions/active`.",
         "tags": [
           "MeSessions"
         ]
@@ -9804,6 +9976,118 @@
         "summary": "Ends the live session. Idempotent: ending nothing is still a success.",
         "tags": [
           "MeSessions"
+        ]
+      }
+    },
+    "/api/v1/me/sessions/grades": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymSessionRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymSessionRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceGymSessionRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Starts a session in no place (no wall, no gym), ending any session that was still open.",
+        "tags": [
+          "MeGradeSessions"
+        ]
+      }
+    },
+    "/api/v1/me/sessions/past": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PastSessionRequest"
+                  }
+                ]
+              }
+            },
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PastSessionRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PastSessionRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Adds a session that is over, in a gym or in none; the same `clientRequestId` again answers the session it made.",
+        "tags": [
+          "MeGradeSessions"
         ]
       }
     },
@@ -11491,6 +11775,22 @@
         "summary": "Adds or removes one of the owner's walls; answers the walls as `GET …/walls`.",
         "tags": [
           "DeviceRunners"
+        ]
+      }
+    },
+    "/api/v1/sessions/active": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {}
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The caller's live session wherever it is, with its kind of place; 404 when none is open.",
+        "tags": [
+          "MeGradeSessions"
         ]
       }
     },
@@ -21936,6 +22236,12 @@
     },
     {
       "name": "MeBoulderMarks"
+    },
+    {
+      "name": "MeGradeAscents"
+    },
+    {
+      "name": "MeGradeSessions"
     },
     {
       "name": "MeGymAscents"

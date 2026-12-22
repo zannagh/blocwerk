@@ -81,6 +81,7 @@ public partial class AccountMergeService : IAccountMergeService
         await DedupBoulderFavoritesAsync(db, sourceUserId, targetUserId);
         await DedupBoulderProjectsAsync(db, sourceUserId, targetUserId);
         await MergeBlocksAsync(db, sourceUserId, targetUserId);
+        await MoveImportedClimbsAsync(db, sourceUserId, targetUserId);
 
         // Move the source's provider identities onto the target so every provider that used to resolve
         // to the source now resolves to the target.
