@@ -61,6 +61,23 @@ public class RunnerPhotoNamesTests
     }
 
     [Fact]
+    public async Task HowTheJobNamesItsPhotos_IsAskedOnce_WhileItsFileListIsKept()
+    {
+        var (tables, job, asked) = (new ScanJobFileTables(), Guid.NewGuid(), 0);
+        for (var i = 0; i < 3; i++)
+        {
+            var files = await tables.GetAsync(
+                job,
+                () => Task.FromResult<string?>($$"""{"files":[{"name":"{{Uploaded}}","bytes":3,"sha256":"ab"}]}"""),
+                numberPhotos: () => ++asked > 0);
+
+            Assert.Equal(Uploaded, files[Numbered].Name);
+        }
+
+        Assert.Equal(1, asked);
+    }
+
+    [Fact]
     public void TheManifest_ChangesOnlyInThePhotosNames()
     {
         const string manifest = """

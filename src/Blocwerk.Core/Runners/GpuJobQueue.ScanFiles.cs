@@ -164,7 +164,7 @@ public sealed partial class GpuJobQueue
                 job.Id,
                 () => ManifestAsync(scanId, ct),
                 listed => ScanPhotoPlaces.ForRunnerAsync(new ScanStorage(files), scanId, listed, ct),
-                numberPhotos: !new ScanProcessing.ScanJobFiles(files).HasUploadedNames(job));
+                numberPhotos: () => !new ScanProcessing.ScanJobFiles(files).HasUploadedNames(job));
         }
         catch (ScanPhotoUnreadableException ex)
         {

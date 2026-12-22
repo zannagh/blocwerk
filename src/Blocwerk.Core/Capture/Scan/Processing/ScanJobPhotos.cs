@@ -36,7 +36,8 @@ public static class ScanJobPhotos
         var result = new List<ScanJobPhoto>();
         foreach (var photo in chosen)
         {
-            var file = offered.FirstOrDefault(o => string.Equals(o.File, photo.File, StringComparison.OrdinalIgnoreCase))?.File
+            var file = (offered.FirstOrDefault(o => o.File == photo.File)
+                        ?? offered.FirstOrDefault(o => string.Equals(o.File, photo.File, StringComparison.OrdinalIgnoreCase)))?.File
                        ?? throw Bad($"{photo.File} is not a photo of this scan.");
             if (photo.Col is not { } col || photo.Row is not { } row || Math.Abs(col) > MaxPanelOffset || Math.Abs(row) > MaxPanelOffset)
             {

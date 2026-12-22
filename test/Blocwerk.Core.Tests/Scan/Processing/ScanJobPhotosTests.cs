@@ -62,6 +62,16 @@ public class ScanJobPhotosTests
     }
 
     [Fact]
+    public void PhotosThatDifferOnlyInCase_CanBothBeChosen()
+    {
+        var manifest = new ScanManifest { Files = [new("photos/a.HEIC", 1, "ab"), new("photos/A.heic", 1, "ab")] };
+
+        var chosen = ScanJobPhotos.Choose(manifest, [new("photos/A.heic", 0, 0), new("photos/a.HEIC", 1, 0)]);
+
+        Assert.Equal([("p02", "photos/A.heic"), ("p01", "photos/a.HEIC")], chosen.Select(p => (p.Name, p.Uploaded)));
+    }
+
+    [Fact]
     public void APhotoChosenTwice_IsRefused()
     {
         var refused = Assert.Throws<ScanUploadException>(

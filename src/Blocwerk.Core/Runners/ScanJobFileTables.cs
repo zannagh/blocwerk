@@ -41,13 +41,13 @@ internal sealed class ScanJobFileTables
     /// <param name="jobId">The job.</param>
     /// <param name="loadManifestJson">Reads the stored manifest, when the list is not kept.</param>
     /// <param name="storedHashes">The SHA-256 of files that are no longer as the manifest lists them, by name; throws when the files must not be sent.</param>
-    /// <param name="numberPhotos">Whether the runner knows the photos by number (<see cref="ScanPhotoNames"/>).</param>
+    /// <param name="numberPhotos">Whether the runner knows the photos by number (<see cref="ScanPhotoNames"/>); asked only when the list is not kept.</param>
     /// <returns>The files.</returns>
     public async Task<IReadOnlyDictionary<string, ScanFileEntry>> GetAsync(
         Guid jobId,
         Func<Task<string?>> loadManifestJson,
         Func<IReadOnlyCollection<ScanFileEntry>, Task<IReadOnlyDictionary<string, string>>>? storedHashes = null,
-        bool numberPhotos = false)
+        Func<bool>? numberPhotos = null)
     {
         lock (sync)
         {
@@ -75,7 +75,7 @@ internal sealed class ScanJobFileTables
             }
         }
 
-        if (numberPhotos)
+        if (numberPhotos?.Invoke() == true)
         {
             var names = ScanPhotoNames.Numbered(listed.Select(f => f.Name));
             files = files.ToDictionary(f => names.GetValueOrDefault(f.Key, f.Key), f => f.Value, StringComparer.Ordinal);
