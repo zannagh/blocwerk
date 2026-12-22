@@ -1,0 +1,39 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Helpers;
+
+namespace Blocwerk.Core.Tests;
+
+/// <summary>The points of a disputed grade: the average of the votes and the set grade, no vote counting too far away.</summary>
+public sealed class DisputedGradeTests
+{
+    [Theory]
+    [InlineData("6B+", "6C", 6585)]
+    [InlineData("6B", "6B+ 6B+ 6B", 6415)]
+    [InlineData("6A", "7A", 6165)] // counts as 6B
+    [InlineData("6A", "9A 9A 9A 9A 9A 9A 9A 9A 9A 9A", 6300)] // together no further than 6B either
+    [InlineData("6A", "4", 5500)] // counts as 5
+    [InlineData("2", "2+", 2250)] // the ends of the ladder
+    [InlineData("3", "2", 2500)]
+    [InlineData("2+", "2", 2250)]
+    [InlineData("8C+", "9A", 8915)]
+    [InlineData("9A", "8C+ 9A", 8943)]
+    [InlineData("V4-", "V4+", 6415)]
+    [InlineData("V4-", "6B", 6330)] // the same grade in the other scale
+    [InlineData("6B", "", 6330)]
+    [InlineData("6B", "hard 6B+", 6415)] // no known grade: not a vote
+    public void ThePoints_AreTheAverageOfAllVotes_AndTheSetGrade(string set, string votes, int points)
+    {
+        var given = votes.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.Equal(points, DisputedGrade.GetScore(set, given, isFlash: false));
+        Assert.Equal(points + GradeScoring.FlashBonus, DisputedGrade.GetScore(set, given, isFlash: true));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("hard")]
+    public void WithoutASetGrade_ThereAreNoPoints(string? set) => Assert.Equal(0, DisputedGrade.GetScore(set, ["6B", "6C"], isFlash: true));
+}

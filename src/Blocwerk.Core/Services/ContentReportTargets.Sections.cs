@@ -24,7 +24,7 @@ internal static partial class ContentReportTargets
         {
             ReportTargetKind.Comment => await db.BoulderComments.IgnoreQueryFilters().Where(c => c.Id == id)
                 .Select(c => new SectionContent(c.BoulderId, c.Boulder.WallId, c.UserId, c.Text)).FirstOrDefaultAsync(ct),
-            ReportTargetKind.BetaVideo => await db.BetaVideos.IgnoreQueryFilters().Where(v => v.Id == id).Where(SectionNames.WatchedBy(db.CurrentUserId))
+            ReportTargetKind.BetaVideo => await db.BetaVideos.IgnoreQueryFilters().Where(v => v.Id == id).InSectionFor(db.CurrentUserId)
                 .Select(v => new SectionContent(v.BoulderId, v.Boulder.WallId, v.UploadedByUserId, v.FileName)).FirstOrDefaultAsync(ct),
             ReportTargetKind.Boulder => await db.Boulders.IgnoreQueryFilters().Where(b => b.Id == id)
                 .Select(b => new SectionContent(b.Id, b.WallId, b.CreatedByUserId, b.CustomRule == null ? b.Name : b.Name + " | " + b.CustomRule)).FirstOrDefaultAsync(ct),

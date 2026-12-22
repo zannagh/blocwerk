@@ -2,10 +2,7 @@
 // See License in the project root for license information.
 
 using System.Collections.Concurrent;
-using System.Linq.Expressions;
 using Blocwerk.Core.Data;
-using Blocwerk.Core.Entities;
-using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Public;
 
@@ -40,12 +37,6 @@ public sealed class SectionNames
         var visit = visits.GetOrAdd(boulderId, _ => new GuestVisit());
         return new SectionCast(visit.Meet(await GuestPeopleQueries.LoadSectionAsync(db, sectionId, boulderId, readerId, ct)), readerId);
     }
-
-    /// <summary>The clips a reader may watch in a section: their own, and of others only what is converted.</summary>
-    /// <param name="readerId">The reader.</param>
-    /// <returns>The condition, for the list and for playing alike.</returns>
-    public static Expression<Func<BetaVideo, bool>> WatchedBy(Guid readerId) =>
-        v => v.UploadedByUserId == readerId || v.EncodingStatus == BetaVideoEncodingStatus.Ready;
 
     /// <summary>Whether the reader is shown the comments this person wrote in a section.</summary>
     /// <param name="db">The caller's context.</param>

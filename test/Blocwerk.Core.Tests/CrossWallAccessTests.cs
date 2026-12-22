@@ -15,7 +15,7 @@ namespace Blocwerk.Core.Tests;
 public class CrossWallAccessTests
 {
     private static readonly byte[] Clip = [0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70];
-    private static readonly byte[] Poster = [0xFF, 0xD8, 0xFF, 0xE0];
+    private static readonly byte[] Poster = BetaVideoPreview.Clean(CaptureScenario.TinyJpeg())!;
 
     [Fact]
     public async Task GetBoulder_DoesNotReachAnotherWallsBoulder()
@@ -154,6 +154,8 @@ public class CrossWallAccessTests
         var video = await h.BetaVideoService.AddVideoAsync(
             foreign.Boulder.Id, Clip, "video/mp4", Poster, "beta.mp4");
 
+        await ClipStates.PutAsync(h, video.Id, ClipStates.Converted);
+
         // Being signed in used to be the whole check: the clip carried no wall reference at all,
         // so GET /api/beta-videos/{guid} served any clip in the installation to any session.
         h.ActingUser = h.Owner;
@@ -194,7 +196,8 @@ public class CrossWallAccessTests
 
         h.ActingUser = foreign.Member;
         await activity.LogAsync(foreign.WallId, foreign.Boulder.Id, ActivityType.BoulderCreated, "theirs");
-        await h.BetaVideoService.AddVideoAsync(foreign.Boulder.Id, Clip, "video/mp4", Poster, "beta.mp4");
+        var clip = await h.BetaVideoService.AddVideoAsync(foreign.Boulder.Id, Clip, "video/mp4", Poster, "beta.mp4");
+        await ClipStates.PutAsync(h, clip.Id, ClipStates.Converted);
 
         var token = await ShareWallAsync(h, foreign.WallId);
 

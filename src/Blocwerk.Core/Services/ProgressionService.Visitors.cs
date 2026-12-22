@@ -4,6 +4,7 @@
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -15,6 +16,7 @@ public partial class ProgressionService
     /// The scores of <paramref name="userIds"/> on a wall, scored as the members' board is, from climbs that were
     /// done and entered before the last midnight (UTC): a visitor who is watching must not learn from a moving score who is at the wall right now. Without
     /// drafts, and without anybody who has sent nothing, so that the rows do not count the members. No volume, no names.
+    /// A disputed grade counts as set: a vote of today would move the score today, and votes are for members.
     /// </summary>
     /// <param name="db">An ordinary context; the caller has decided that visitors see the board.</param>
     /// <param name="wallId">The wall.</param>
@@ -45,7 +47,7 @@ public partial class ProgressionService
                     Boulder = new Boulder { Name = string.Empty, Grade = a.Grade, LapGrades = a.LapGrades },
                 }).ToList();
                 var (grade, hardest) = HardestSend(mine);
-                var score = (int)Math.Round(CalculateBoulderScore(mine.Where(a => a.Timestamp >= cutoff).ToList()));
+                var score = (int)Math.Round(CalculateBoulderScore(mine.Where(a => a.Timestamp >= cutoff).ToList(), GradeDisputes.None));
                 return new WallLeaderboardEntry(g.Key, string.Empty, false, grade, hardest, score, 0);
             })
             .Where(e => e.HardestSendScore > 0)

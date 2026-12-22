@@ -29,10 +29,10 @@ internal static class AssetFileLookups
     }
 
     public static async Task<ResolvedAsset?> TextureAsync(
-        BlocwerkDbContext db, ICaptureFileStore files, Guid wallId, byte[] sha, CancellationToken ct)
+        BlocwerkDbContext db, ICaptureFileStore files, Guid wallId, byte[] sha, bool everyModel, CancellationToken ct)
     {
         var row = await db.WallGeometryTextures.AsNoTracking()
-            .Where(t => t.GeometryModel.WallId == wallId && t.Sha256 == sha)
+            .Where(t => t.GeometryModel.WallId == wallId && (everyModel || t.GeometryModel.IsActive) && t.Sha256 == sha)
             .Select(t => new { t.Id, t.StoredPath, t.ContentType, t.SizeBytes })
             .FirstOrDefaultAsync(ct);
         return row is null
@@ -41,10 +41,10 @@ internal static class AssetFileLookups
     }
 
     public static async Task<ResolvedAsset?> MaskAsync(
-        BlocwerkDbContext db, ICaptureFileStore files, Guid wallId, byte[] sha, CancellationToken ct)
+        BlocwerkDbContext db, ICaptureFileStore files, Guid wallId, byte[] sha, bool everyModel, CancellationToken ct)
     {
         var row = await db.WallGeometryTextures.AsNoTracking()
-            .Where(t => t.GeometryModel.WallId == wallId && t.MaskStoredPath != null && t.MaskSha256 == sha)
+            .Where(t => t.GeometryModel.WallId == wallId && (everyModel || t.GeometryModel.IsActive) && t.MaskStoredPath != null && t.MaskSha256 == sha)
             .Select(t => new { t.Id, t.MaskStoredPath, t.MaskSizeBytes })
             .FirstOrDefaultAsync(ct);
         return row is null
@@ -57,11 +57,11 @@ internal static class AssetFileLookups
     /// <c>LodLevelsJson</c>, so the rows are narrowed by a text match first and the level is then picked exactly.
     /// </summary>
     public static async Task<ResolvedAsset?> SplatAsync(
-        BlocwerkDbContext db, ICaptureFileStore files, Guid wallId, byte[] sha, CancellationToken ct)
+        BlocwerkDbContext db, ICaptureFileStore files, Guid wallId, byte[] sha, bool everyModel, CancellationToken ct)
     {
         var hex = ContentHash.ToHex(sha)!;
         var rows = await db.WallGeometrySplats.AsNoTracking()
-            .Where(s => s.GeometryModel.WallId == wallId
+            .Where(s => s.GeometryModel.WallId == wallId && (everyModel || s.GeometryModel.IsActive)
                 && (s.Sha256 == sha || s.MobileSha256 == sha || (s.LodLevelsJson != null && s.LodLevelsJson.Contains(hex))))
             .Select(s => new
             {
