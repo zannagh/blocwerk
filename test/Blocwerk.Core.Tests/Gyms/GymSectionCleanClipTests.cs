@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Assets;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +38,26 @@ public sealed class GymSectionCleanClipTests
         foreach (var who in new[] { await GymKit.AccountAsync(h, "stranger"), w.Moderator, w.Owner })
         {
             Assert.Equal((others, others, others, others), await GetsAsync(new ClimberKit(h, who), w.BoulderId, clip));
+        }
+    }
+
+    /// <summary>The route by hash is for a wall's people and opens no section, so the list must not send anybody there.</summary>
+    [Fact]
+    public async Task TheListNamesAnAddressForThePreview_ThatOpens()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var user = await UploaderAsync(h);
+        var clip = await ConvertedAsync(h, new ClimberKit(h, user), w.BoulderId);
+
+        foreach (var who in new[] { user, await GymKit.AccountAsync(h, "stranger"), w.Moderator })
+        {
+            var kit = new ClimberKit(h, who);
+            var listed = Assert.Single(await kit.Videos.GetVideosAsync(w.BoulderId));
+
+            Assert.True(listed.HasThumbnail);
+            Assert.Equal($"/api/beta-videos/{clip}/thumbnail", AssetUrls.VideoThumbnail(listed.WallId, listed.Id, listed.ThumbnailSha));
+            Assert.NotNull(await kit.Videos.GetThumbnailAsync(clip));
         }
     }
 

@@ -2,6 +2,8 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
@@ -40,6 +42,34 @@ public sealed class GymTakeDownFilesTests
         await using var db = h.CreateContext();
         Assert.Equal(0, await db.BetaVideos.IgnoreQueryFilters().CountAsync());
         Assert.Equal($"2 videos in section {w.SectionId}", (await db.GymLog.SingleAsync(e => e.Type == GymLogType.ContentTakenDown)).Details);
+    }
+
+    [Fact]
+    public async Task WithoutItsEntryInTheGymsLog_NoClipIsTakenDown()
+    {
+        using var h = new WallTestHarness();
+        var (w, userId, clips) = await BarredWithClipsAsync(h, clips: 1);
+        var contexts = Substitute.For<IDbContextFactory<BlocwerkDbContext>>();
+        contexts.CreateDbContextAsync(Arg.Any<CancellationToken>()).Returns(_ => ContextWithoutALog(h));
+
+        await Assert.ThrowsAsync<IOException>(() => GymBarTests.BarsAs(h, w.Owner, contexts: contexts).TakeDownAsync(w.GymId, userId));
+
+        var clip = await OldClips.RowAsync(h, Assert.Single(clips));
+        Assert.True(File.Exists(h.BetaStorage.ResolvePhysicalPath(clip.StoragePath!)));
+        Assert.True(Directory.Exists(h.BetaStorage.GetHlsDirectory(clip.Id)));
+    }
+
+    private static BlocwerkDbContext ContextWithoutALog(WallTestHarness h)
+    {
+        var db = h.CreateContext();
+        db.SavingChanges += (_, _) =>
+        {
+            if (db.ChangeTracker.Entries<GymLogEntry>().Any(e => e.State == EntityState.Added))
+            {
+                throw new IOException("The log cannot be written.");
+            }
+        };
+        return db;
     }
 
     /// <summary>Somebody barred from the gym, with converted clips on the section's boulder.</summary>
