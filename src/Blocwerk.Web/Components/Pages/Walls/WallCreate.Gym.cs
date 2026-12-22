@@ -38,6 +38,12 @@ public partial class WallCreate
     /// <inheritdoc/>
     protected override async Task OnParametersSetAsync()
     {
+        // Another gym in the same page: what was confirmed for the one before does not count for it.
+        if (GymId != gym?.Id)
+        {
+            (gym, gymMissing, visitorsSee, photosLookedOver, settersAgreed) = (null, false, false, false, false);
+        }
+
         if (GymId is not { } id)
         {
             return;

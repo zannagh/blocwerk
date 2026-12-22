@@ -24,6 +24,11 @@
     </div>
     return;
 }
+else if (GymId is not null && gym is null)
+{
+    <p class="loading">Loading...</p>
+    return;
+}
 
 <div class="create-wall">
     <h1>@(gym is null ? "Create Wall" : $"Add a wall to {gym.Name}")</h1>

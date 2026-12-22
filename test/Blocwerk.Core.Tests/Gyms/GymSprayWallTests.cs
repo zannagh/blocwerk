@@ -117,6 +117,29 @@ public sealed partial class GymSprayWallTests
     }
 
     [Fact]
+    public async Task WhatWasConfirmedForOneGym_DoesNotCountForTheNext()
+    {
+        using var h = new WallTestHarness();
+        var moderator = await GymKit.AccountAsync(h, "mod");
+        var (first, _) = await GymKit.GymAsync(h, "Blockhaus", (moderator, GymRole.Moderator));
+        var (second, _) = await GymKit.GymAsync(h, "Other", (moderator, GymRole.Moderator));
+        var kit = await GymPageKit.RenderAsync<WallCreate>(h, moderator, $"gyms/{first}/walls/create", new() { [nameof(WallCreate.GymId)] = first });
+        var page = kit.The<WallCreate>();
+        string[] points = ["visitorsSee", "photosLookedOver", "settersAgreed"];
+        foreach (var point in points)
+        {
+            Field(point).SetValue(page, true);
+        }
+
+        await ParametersSetAsync(page);
+        Assert.All(points, p => Assert.Equal(true, Field(p).GetValue(page)));
+
+        typeof(WallCreate).GetProperty(nameof(WallCreate.GymId))!.SetValue(page, second);
+        await ParametersSetAsync(page);
+        Assert.All(points, p => Assert.Equal(false, Field(p).GetValue(page)));
+    }
+
+    [Fact]
     public async Task TheGymsPage_OffersIt_OnlyToThePeopleWhoRunTheGym()
     {
         using var h = new WallTestHarness();
@@ -162,6 +185,9 @@ public sealed partial class GymSprayWallTests
     // An assignment or initialiser, a bulk update, and the column by its name in a statement.
     [GeneratedRegex(@"(?<!\w)GymId\s*=(?![=>""])|SetProperty\([^,]*\.GymId\b|""GymId""\s*=")]
     private static partial Regex Setter();
+
+    private static Task ParametersSetAsync(WallCreate page) =>
+        (Task)typeof(WallCreate).GetMethod("OnParametersSetAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, [])!;
 
     private static Task<Wall> AddAsync(
         WallTestHarness h, User who, Guid gymId, PublicWallChecklist confirmed, PublicWallsSwitch? publicWalls = null, Guid? key = null)
