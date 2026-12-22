@@ -74,6 +74,13 @@
                 Only on walls you administer. Leave it off for keys that only read or log your own climbing.
             </p>
         </div>
+        <div class="form-group">
+            <label>
+                <input type="checkbox" @bind="allowLogging" />
+                Allow this key to log climbs in gyms
+            </label>
+            <p class="hint">@ApiKeyRow.LoggingHint</p>
+        </div>
         <button type="button" class="btn-submit" disabled="@(busy || string.IsNullOrWhiteSpace(name))" @onclick="Create">
             @(busy ? "Working..." : "Create key")
         </button>
@@ -93,7 +100,7 @@
         {
             @foreach (var key in keys)
             {
-                <ApiKeyRow @key="key.Id" Key="key" Busy="busy" OnRevoke="Revoke" />
+                <ApiKeyRow @key="key.Id" Key="key" Busy="busy" OnRevoke="Revoke" ShowLogging="true" OnLoggingChanged="SetLogging" />
             }
         }
     </section>
@@ -106,6 +113,7 @@
     private DateTime? expiresOn;
     private bool allowWrite;
     private bool writeByDefault;
+    private bool allowLogging;
     private string? newToken;
     private string? error;
     private string copyLabel = "Copy to clipboard";
@@ -149,12 +157,13 @@
         busy = true;
         try
         {
-            var (_, token) = await ApiKeyService.CreateUserKeyAsync(userId, userId, name.Trim(), expiresAt, allowWrite);
+            var (_, token) = await ApiKeyService.CreateUserKeyAsync(userId, userId, name.Trim(), expiresAt, allowWrite, allowLogging);
             newToken = token;
             copyLabel = "Copy to clipboard";
             name = string.Empty;
             expiresOn = null;
             allowWrite = writeByDefault;
+            allowLogging = false;
             keys = await ApiKeyService.GetUserKeysAsync(userId, userId);
         }
         catch (ApiKeySessionRestrictedException ex)
@@ -165,6 +174,35 @@
         {
             Serilog.Log.Error(ex, "Creating a personal API key for user {UserId} failed", userId);
             error = "The key could not be created. Please try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task SetLogging((Guid KeyId, bool Allowed) change)
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        error = null;
+        busy = true;
+        try
+        {
+            await ApiKeyService.SetLoggingAsync(change.KeyId, userId, change.Allowed);
+            keys = await ApiKeyService.GetUserKeysAsync(userId, userId);
+        }
+        catch (UserFacingException ex)
+        {
+            error = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "Changing personal API key {ApiKeyId} failed", change.KeyId);
+            error = "The key could not be changed. Please try again.";
         }
         finally
         {

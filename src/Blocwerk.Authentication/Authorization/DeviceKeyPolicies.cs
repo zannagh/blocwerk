@@ -47,4 +47,14 @@ public static class DeviceKeyPolicies
             .RequireClaim(ApiKeyClaimTypes.Device, "true")
             .Build();
     }
+
+    /// <summary>Builds <see cref="BlocwerkPolicies.LoggingApiKey"/>.</summary>
+    public static AuthorizationPolicy BuildLoggingApiKey(AuthorizationPolicyBuilder policy)
+    {
+        return policy
+            .AddAuthenticationSchemes(ApiKeyAuthenticationHandler.SchemeName)
+            .RequireAuthenticatedUser()
+            .RequireAssertion(context => context.User.MayLogClimbs())
+            .Build();
+    }
 }

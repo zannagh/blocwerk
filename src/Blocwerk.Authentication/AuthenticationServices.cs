@@ -224,6 +224,7 @@ public static class AuthenticationServices
         options.AddPolicy(BlocwerkPolicies.WallSync, DeviceKeyPolicies.BuildWallSync(new AuthorizationPolicyBuilder()));
         options.AddPolicy(BlocwerkPolicies.PublicRead, DeviceKeyPolicies.BuildPublicRead(new AuthorizationPolicyBuilder()));
         options.AddPolicy(BlocwerkPolicies.DeviceApiKey, DeviceKeyPolicies.BuildDeviceApiKey(new AuthorizationPolicyBuilder()));
+        options.AddPolicy(BlocwerkPolicies.LoggingApiKey, DeviceKeyPolicies.BuildLoggingApiKey(new AuthorizationPolicyBuilder()));
         options.AddPolicy(BlocwerkPolicies.AppAdmin, BuildAppAdminPolicy(new AuthorizationPolicyBuilder()));
     }
 
