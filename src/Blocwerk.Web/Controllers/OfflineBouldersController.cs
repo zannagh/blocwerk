@@ -92,9 +92,11 @@ public sealed class OfflineBouldersController : ControllerBase
                 request.CustomRule,
                 (BoulderStyle)request.Styles,
                 request.VariantOfBoulderId,
-                keepOnOldWall: true);
+                keepOnOldWall: true,
+                lapGrades: request.LapGrades,
+                filledInEarlier: true);
 
-            return Canonical(boulder);
+            return Canonical(boulder, BoulderService.LoweredNote(boulder, request.Grade, request.LapGrades));
         });
     }
 
@@ -126,9 +128,11 @@ public sealed class OfflineBouldersController : ControllerBase
                 request.Setters,
                 request.CustomRule,
                 StylesToStore(request, current),
-                await HoldTypesToStoreAsync(request, current));
+                await HoldTypesToStoreAsync(request, current),
+                request.LapGrades,
+                filledInEarlier: true);
 
-            return Canonical(boulder);
+            return Canonical(boulder, BoulderService.LoweredNote(boulder, request.Grade, request.LapGrades));
         });
     }
 
@@ -151,7 +155,9 @@ public sealed class OfflineBouldersController : ControllerBase
     }
 
     /// <summary>The boulder as a create or revise answers it; shared with the companion app's setter routes.</summary>
-    internal static object Canonical(Boulder boulder) => new
+    /// <param name="boulder">The stored boulder.</param>
+    /// <param name="notice">What the setter should hear about it, shown by the offline queue until dismissed; usually null.</param>
+    internal static object Canonical(Boulder boulder, string? notice = null) => new
     {
         boulderId = boulder.Id,
         wallId = boulder.WallId,
@@ -160,6 +166,7 @@ public sealed class OfflineBouldersController : ControllerBase
         isDraft = boulder.IsDraft,
         isHistoric = boulder.IsHistoric,
         holdCount = boulder.BoulderHolds.Count,
+        notice,
     };
 
     /// <summary>
@@ -204,6 +211,11 @@ public sealed class OfflineBouldersController : ControllerBase
         catch (InvalidOperationException ex) when (PermanentGuards.TryGetValue(ex.Message, out var guardStatus))
         {
             return StatusCode(guardStatus, new OfflineActionError(ex.Message, true));
+        }
+        catch (UserFacingException ex)
+        {
+            // Written for the person (an unknown lap grade, for one): sending the same again can never succeed.
+            return Permanent(ex.Message);
         }
         catch (Exception ex)
         {

@@ -59,7 +59,7 @@ public sealed partial class GradeVoteService(
         var setGrade = LapGrades.GradeFor(boulder.Grade, boulder.LapGrades, lap);
         await EnsureMayVoteAsync(db, boulder, lap, user.Id, ct);
         EnsureSeen(seen, setGrade);
-        var felt = ReadGrade(grade, setGrade);
+        var felt = await ReadGradeAsync(db, boulder, grade, setGrade);
 
         var vote = await db.GradeVotes.IgnoreQueryFilters()
             .FirstOrDefaultAsync(v => v.BoulderId == boulderId && v.UserId == user.Id && v.Lap == lap, ct);
@@ -131,10 +131,10 @@ public sealed partial class GradeVoteService(
     }
 
     // "V2" on a 6A is the set grade, "5+" stays 5+: what the person read decides.
-    private static string ReadGrade(string grade, string? setGrade)
+    private static async Task<string> ReadGradeAsync(BlocwerkDbContext db, Boulder boulder, string grade, string? setGrade)
     {
-        BoulderService.EnsureNotInBetween(grade);
-        var felt = GradeScale.FromLabel(grade.Trim(), setGrade) ?? throw new UserFacingException("Pick a Font or V grade.");
+        var felt = GradeScale.FromLabel(GradeScale.Spelling(grade), setGrade) ?? throw new UserFacingException("Pick a Font or V grade.");
+        await BoulderService.EnsureGradeAllowedAsync(db, boulder, felt);
         return GradeScale.FromLabel(felt, near: null) ?? felt;
     }
 

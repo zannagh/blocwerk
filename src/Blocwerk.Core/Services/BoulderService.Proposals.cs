@@ -3,7 +3,7 @@
 
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Grades;
-using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;

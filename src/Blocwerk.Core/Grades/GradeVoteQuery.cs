@@ -78,6 +78,24 @@ internal static class GradeVoteQuery
         }
     }
 
+    /// <summary>As <see cref="SettleAsync"/> for every number of laps whose grade the setters have just changed, added or removed.</summary>
+    /// <param name="db">The context the grades are changed in.</param>
+    /// <param name="boulder">The boulder with its new grades.</param>
+    /// <param name="grade">Its grade before.</param>
+    /// <param name="lapGrades">Its lap grades before.</param>
+    public static async Task SettleChangedAsync(BlocwerkDbContext db, Boulder boulder, string? grade, IReadOnlyList<string>? lapGrades)
+    {
+        string?[] before = [grade, .. lapGrades ?? []];
+        string?[] after = [boulder.Grade, .. boulder.LapGrades ?? []];
+        for (var lap = 1; lap <= Math.Max(before.Length, after.Length); lap++)
+        {
+            if (!CountedGradeVote.SameGrade(before.ElementAtOrDefault(lap - 1), after.ElementAtOrDefault(lap - 1)))
+            {
+                await SettleAsync(db, boulder.Id, lap);
+            }
+        }
+    }
+
     private static CountedGradeVote Counted(GradeVote vote, string? setGrade) => new(
         vote.Id,
         vote.BoulderId,

@@ -107,6 +107,46 @@ public sealed class GradeVoteTests
         Assert.Equal((true, false), ((await s.BlockAsync(climber)).Disputed, (await s.BlockAsync(climber, lap: 2)).Disputed));
     }
 
+    [Fact]
+    public async Task ChangingALapGradeInTheForm_SettlesThatLapOnly()
+    {
+        using var h = new WallTestHarness();
+        var s = await GradeVoteScenario.SeedAsync(h, "6A", ["6B", "6C"]);
+        var climber = await s.ClimberAsync("climber");
+        await s.LogAsync(climber, laps: 2);
+        await s.LogAsync(climber, laps: 3);
+        await s.VoteAsync(climber, "6A+");
+        await s.VoteAsync(climber, "6B+", lap: 2);
+        await s.VoteAsync(climber, "7A", lap: 3);
+
+        // The second lap changed and back, the third removed and added again.
+        h.ActingUser = s.Setter;
+        await h.BoulderService.ReviseBoulderAsync(s.BoulderId, null, lapGrades: ["6A+"]);
+        await h.BoulderService.ReviseBoulderAsync(s.BoulderId, null, lapGrades: ["6B", "6C"]);
+
+        bool[] disputed = [.. (await s.As(climber).GetAsync(s.BoulderId)).Select(b => b.Disputed)];
+        Assert.Equal([true, false, false], disputed);
+    }
+
+    [Fact]
+    public async Task AnInBetweenGrade_IsAVoteOnlyWhereTheWallAllowsIt()
+    {
+        using var h = new WallTestHarness();
+        var s = await GradeVoteScenario.SeedAsync(h, "6A");
+        var climber = await s.ClimberAsync("climber");
+        await Assert.ThrowsAsync<UserFacingException>(() => s.VoteAsync(climber, "6A/6A+"));
+        Assert.Equal("6A+", (await s.BlockAsync(climber)).Above?.Grade);
+
+        await using (var db = h.CreateContext())
+        {
+            await db.Walls.ExecuteUpdateAsync(w => w.SetProperty(x => x.AllowInBetweenGrades, true));
+        }
+
+        await s.VoteAsync(climber, "6A/6A+");
+        var block = await s.BlockAsync(climber);
+        Assert.Equal((true, "6A/6A+", "6A/6A+"), (block.Disputed, block.Mine?.Grade, block.Above?.Grade));
+    }
+
     [Theory]
     [InlineData("hidden", 0)]
     [InlineData("suspended", 0)]
