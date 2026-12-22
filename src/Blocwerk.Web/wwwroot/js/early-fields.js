@@ -4,7 +4,7 @@
  * suggests a name, takes back a kept copy).
  *
  * A part of a form asks for it with data-bw-carry="<name>", and says with data-bw-carry-ready that it has loaded. Until
- * then every entry is noted here. A new field shows it at once, with the cursor where it was; when the part is ready the
+ * then every entry is noted here. A new text field or box shows it at once, with the cursor where it was; when the part is ready the
  * page is told, with the events a person's own entry makes. The page must not save before that. A field is known by its
  * id, or by its place in its part.
  */
@@ -84,7 +84,10 @@
     function show(entry, field) {
         const old = entry.field;
         entry.field = field;
-        fill(entry, field);
+        // A list waits for the hand-over: if its choices change before that, it would show one the page knows nothing of.
+        if (field.type !== 'select-one') {
+            fill(entry, field);
+        }
         if (lastFocused === old && document.activeElement === document.body) {
             field.focus({ preventScroll: true });
             if (typeof old.selectionStart === 'number') {

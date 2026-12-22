@@ -93,21 +93,27 @@ test('nothing can be saved while the fields show what the page has not heard of 
 
 test('a grade the live list does not offer leaves the boulder its own', async ({ page, world }) => {
     await signIn(page, world.users.alice, '/walls');
-    await openFirstHtml(page, `/walls/${world.walls.alpha.id}/boulders/${world.walls.alpha.boulder}/revise`);
-    await enter(page, 'Other scale');
+    await openFirstHtml(page, `/walls/${world.walls.alpha.id}/boulders/create`);
+    await enter(page, 'Has a grade');
+    await goLive(page);
+    await page.getByRole('button', { name: 'Save as Draft' }).click();
+    await expect(page).toHaveURL(/\/boulders\/[0-9a-f-]{36}$/);
+
+    await openFirstHtml(page, `${page.url()}/revise`);
+    await gradeOf(page).selectOption('6B');
     await goLiveHeld(page);
-    await expect(page.getByRole('button', { name: /^Save/ }).first()).toBeDisabled();
     await page.getByRole('button', { name: 'V Scale' }).click();
     await expect(gradeOf(page).locator('option', { hasText: /^VB$/ })).toBeAttached();
-    const own = await page.locator('#bw-boulder-form').evaluate(e => JSON.parse(e.dataset.bwBoulderSnapshot).grade);
-    expect(own).toBeTruthy();
-    expect(own).not.toBe('7A');
+    const shown = await gradeOf(page).inputValue();
+    expect(shown).toMatch(/^V/);
 
     await page.evaluate(() => window.__release());
     await loaded(page);
-    await expect(nameOf(page)).toHaveValue('Other scale');
-    await expect(page.locator('[data-bw-keep-payload*="Other scale"]')).toBeAttached();
-    expect(await page.locator('#bw-boulder-form').evaluate(e => JSON.parse(e.dataset.bwBoulderSnapshot).grade)).toBe(own);
+    // Whatever the script sent is on its way before this one.
+    await ruleOf(page).fill('Sent after it');
+    await expect(page.locator('#bw-boulder-form[data-bw-boulder-snapshot*="Sent after it"]')).toBeAttached();
+    expect(await page.locator('#bw-boulder-form').evaluate(e => JSON.parse(e.dataset.bwBoulderSnapshot).grade)).toBe('7A');
+    await expect(gradeOf(page)).toHaveValue(shown);
 });
 
 test('a clip can be added only once the page is live', async ({ page, world }) => {
