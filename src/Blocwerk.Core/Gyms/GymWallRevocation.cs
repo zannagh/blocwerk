@@ -36,7 +36,7 @@ internal static class GymWallRevocation
     public static async Task ClosedAsync(
         BlocwerkDbContext db, IReadOnlyCollection<(Guid Id, int Generation)> walls, ILogger logger, CancellationToken ct = default)
     {
-        await PublicWalls.ClearVisitorHomesAsync(db, walls.Select(w => w.Id).ToList(), ct);
+        await VisitorHomes.ClearAsync(db, walls.Select(w => w.Id).ToList(), logger, ct);
         await FeedBulkWrite.AppendAsync(
             db, "Gyms.Closed", walls.Select(w => FeedBulkRows.WallUpdated(w.Id, w.Generation, FeedAudience.Wall, null)), logger);
     }

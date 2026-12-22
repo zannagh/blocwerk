@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Security.Claims;
+using Blocwerk.Contracts.Feed;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
@@ -77,11 +78,15 @@ public sealed class PublicHomeWallTests
         await Account(h, member, PublicWallsSwitch.On).SetHomeWallAsync(h.WallId);
         await Account(h, visitor, PublicWallsSwitch.On).SetHomeWallAsync(h.WallId);
         var root = GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "root", appAdmin: true));
+        var before = (await ToldAsync(h)).Count;
 
         await (delete ? root.DeleteAsync(gymId) : root.SetHiddenAsync(gymId, true));
 
         Assert.Null(await HomeAsync(h, visitor));
         Assert.Equal(h.WallId, await HomeAsync(h, member));
+
+        // The visitor's own devices hear of it, nobody else's.
+        Assert.Equal([visitor.Id], (await ToldAsync(h)).Skip(before));
     }
 
     [Fact]
@@ -110,6 +115,14 @@ public sealed class PublicHomeWallTests
         await GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "root", appAdmin: true)).SetHiddenAsync(gymId, true);
 
         Assert.Equal(h.WallId, await HomeAsync(h, moderator));
+    }
+
+    // Whose own devices were told of a profile change, in order.
+    private static async Task<List<Guid?>> ToldAsync(WallTestHarness h)
+    {
+        await using var db = h.CreateContext();
+        return (await db.WallChanges.Where(c => c.Kind == FeedKinds.UserProfile && c.Audience == FeedAudience.User).ToListAsync())
+            .OrderBy(c => c.Seq).Select(c => c.AudienceUserId).ToList();
     }
 
     // The harness wall in a gym with one moderator, who has no row on the wall itself.

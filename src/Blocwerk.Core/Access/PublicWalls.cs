@@ -25,7 +25,13 @@ public static class PublicWalls
     /// <param name="walls">The walls to narrow.</param>
     /// <returns>The walls whose flag is set, or that belong to a gym that is not hidden, and that are not being updated.</returns>
     public static IQueryable<Wall> OnlyPublic(this IQueryable<Wall> walls) =>
-        walls.Where(w => (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance);
+        walls.MadePublic().Where(w => !w.UnderMaintenance);
+
+    /// <summary>The public walls among <paramref name="walls"/>, those being updated just now included.</summary>
+    /// <param name="walls">The walls to narrow.</param>
+    /// <returns>The walls whose flag is set, or that belong to a gym that is not hidden.</returns>
+    internal static IQueryable<Wall> MadePublic(this IQueryable<Wall> walls) =>
+        walls.Where(w => w.IsPublic || (w.Gym != null && !w.Gym.IsHidden));
 
     /// <summary>Whether <paramref name="wall"/> carries the flag (the stored value, whatever the instance switch says).</summary>
     /// <param name="wall">A loaded wall.</param>
@@ -55,7 +61,7 @@ public static class PublicWalls
         {
             if (!isPublic)
             {
-                await ClearVisitorHomesAsync(db, [wall.Id], ct);
+                await VisitorHomes.ClearAsync(db, [wall.Id], logger, ct);
             }
 
             await FeedBulkWrite.AppendAsync(
@@ -84,15 +90,16 @@ public static class PublicWalls
     /// </summary>
     /// <param name="db">The erasure's context, inside its transaction; the membership filter is ignored.</param>
     /// <param name="wallId">The wall that changed hands.</param>
+    /// <param name="logger">Logs a failed feed append.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>True when the wall was public.</returns>
-    internal static async Task<bool> ClearOnHandoverAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    internal static async Task<bool> ClearOnHandoverAsync(BlocwerkDbContext db, Guid wallId, ILogger logger, CancellationToken ct)
     {
         var cleared = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId && w.IsPublic)
             .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, false), ct) > 0;
         if (cleared)
         {
-            await ClearVisitorHomesAsync(db, [wallId], ct);
+            await VisitorHomes.ClearAsync(db, [wallId], logger, ct);
             db.ActivityLog.Add(new ActivityLogEntry
             {
                 WallId = wallId, UserId = GhostUser.Id, Type = ActivityType.WallMadePrivate, Timestamp = DateTimeOffset.UtcNow,
@@ -102,23 +109,6 @@ public static class PublicWalls
 
         return cleared;
     }
-
-    /// <summary>
-    /// Takes the walls that are no longer public, by their own flag or through their gym, from the people who had one as
-    /// their home and can no longer read it: everybody but its owner, its members and its gym's maintainers.
-    /// </summary>
-    /// <param name="db">The caller's context, after the change was saved.</param>
-    /// <param name="wallIds">The walls whose access changed; one that is still public is left alone.</param>
-    /// <param name="ct">Cancellation.</param>
-    /// <returns>How many people lost their home wall.</returns>
-    internal static Task<int> ClearVisitorHomesAsync(BlocwerkDbContext db, IReadOnlyCollection<Guid> wallIds, CancellationToken ct) =>
-        db.Users.IgnoreQueryFilters()
-            .Where(u => u.HomeWallId != null && wallIds.Contains(u.HomeWallId.Value))
-            .Where(u => !db.WallMembers.Any(m => m.WallId == u.HomeWallId && m.UserId == u.Id))
-            .Where(u => !db.Walls.Any(w => w.Id == u.HomeWallId
-                && (w.OwnerId == u.Id || w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)
-                    || db.GymMembers.Any(g => g.GymId == w.GymId && g.UserId == u.Id))))
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.HomeWallId, (Guid?)null), ct);
 
     /// <summary>
     /// The read grant for <paramref name="wallId"/> on a public-only context: <see cref="WallReadGrantKind.Public"/> when the
