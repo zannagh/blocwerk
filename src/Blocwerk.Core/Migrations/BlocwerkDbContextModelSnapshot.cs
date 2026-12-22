@@ -3728,6 +3728,8 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("Walls", t =>
                         {
                             t.HasCheckConstraint("CK_Walls_SectionHasGym", "\"Kind\" = 0 OR \"GymId\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Walls_SectionInUpdateMode", "\"Kind\" = 0 OR \"UnderMaintenance\"");
                         });
                 });
 

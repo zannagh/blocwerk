@@ -711,7 +711,11 @@ public partial class BlocwerkDbContext : DbContext
                     v => v == null ? null : JsonSerializer.Deserialize<List<ShapePoint>>(v, (JsonSerializerOptions?)null),
                     NullableShapePointsComparer);
 
-            entity.ToTable(t => t.HasCheckConstraint(SectionHasGymConstraint, "\"Kind\" = 0 OR \"GymId\" IS NOT NULL"));
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint(SectionHasGymConstraint, "\"Kind\" = 0 OR \"GymId\" IS NOT NULL");
+                t.HasCheckConstraint(SectionInUpdateModeConstraint, "\"Kind\" = 0 OR \"UnderMaintenance\"");
+            });
 
             // Independent gates, ANDed. The first is the ordinary membership gate and is
             // unchanged (Guid.Empty still disables it for anonymous/share-token reads). The second

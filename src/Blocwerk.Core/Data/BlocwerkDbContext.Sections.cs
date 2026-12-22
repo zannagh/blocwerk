@@ -15,6 +15,13 @@ public partial class BlocwerkDbContext
     /// <summary>The check that a section has a gym: a gym with sections cannot be deleted from under them.</summary>
     public const string SectionHasGymConstraint = "CK_Walls_SectionHasGym";
 
+    /// <summary>
+    /// The check that a section is always in update mode (<see cref="Entities.Wall.UnderMaintenance"/>). It means nothing here,
+    /// but a version from before sections takes one for a public wall of its gym, and shows no wall in update mode to anybody
+    /// outside: so going back to such a version opens no section, and nobody can switch it off there.
+    /// </summary>
+    public const string SectionInUpdateModeConstraint = "CK_Walls_SectionInUpdateMode";
+
     /// <summary>The section this context may see, or null for none.</summary>
     public Guid? OpenSectionId { get; private set; }
 
