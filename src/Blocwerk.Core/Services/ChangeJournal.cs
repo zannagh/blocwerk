@@ -18,6 +18,7 @@ public sealed partial class ChangeJournal : IChangeJournal
     private readonly AsyncLocal<ChangeJournalBatchScope?> current = new();
     private readonly Func<BlocwerkDbContext>? registryContextFactory;
 
+    /// <summary>Initializes a new instance of the <see cref="ChangeJournal"/> class.</summary>
     /// <param name="registryContextFactory">
     /// Creates a context used ONLY to read/write the batch registry itself (find-or-create the open
     /// wall-update batch, seal it). Null for callers that never open a wall-update batch (unit tests
