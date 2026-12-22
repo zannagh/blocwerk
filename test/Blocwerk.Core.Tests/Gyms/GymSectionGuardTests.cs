@@ -2,6 +2,8 @@
 // See License in the project root for license information.
 
 using System.Text.RegularExpressions;
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Entities;
 
 namespace Blocwerk.Core.Tests.Gyms;
 
@@ -16,6 +18,7 @@ public sealed partial class GymSectionGuardTests
     [
         "src/Blocwerk.Core/Access/PublicWalls.cs", // the wall's own owner tools, behind PublicWallService's refusal of a section
         "src/Blocwerk.Core/Demo/DemoWallClear.cs", // keeps a made-up person who owns anything
+        "src/Blocwerk.Core/Feed/FeedUserFootprint.cs", // where an erased or merged person is told of; opens nothing
         "src/Blocwerk.Core/Feed/FeedUserWalls.cs", // where a changed profile is told; opens nothing
         "src/Blocwerk.Core/Jobs/JobProgressService.cs", // whose jobs are shown; a section has none
         "src/Blocwerk.Core/Public/AccessRequests/WallAccessRequestService.Admin.cs", // requests to join, which no section takes
@@ -30,12 +33,22 @@ public sealed partial class GymSectionGuardTests
         "src/Blocwerk.Core/Visits/WallVisitService.cs", // refused right after, by SectionGuard
     ];
 
+    private static readonly string[] TiedThroughSomethingElse =
+    [
+        "ApnsDevice", // a person's own phone, through its key
+        "DemoLookOverChoice", // the demo wall alone
+        "WallCapturePhoto", "WallGeometrySplat", "WallGeometryTexture", "WallMarkerObservation", "WallPanelCrop",
+        "WallScan", "WallScanFile", "WallScanMesh", "WallScanZoom",
+        "WallUpdateException", "WallUpdateHoldDecision", "WallUpdateNeighbourDecision", "WallUpdateRelocationProposal",
+        "WallUpdateReviewAnswer", "WallUpdateShapeProposal",
+    ];
+
     [Fact]
     public void AQueryPastTheFilter_ThatAsksForTheOwner_LeavesSectionsOut()
     {
         var found = Sources()
             .Where(f => Statement().Matches(f.Text).Any(m =>
-                m.Value.Contains("OwnerId", StringComparison.Ordinal)
+                (m.Value.Contains("OwnerId", StringComparison.Ordinal) || Unnarrowed().IsMatch(m.Value))
                 && !m.Value.Contains("OnlyBoards()", StringComparison.Ordinal)
                 && !m.Value.Contains("WallKind.", StringComparison.Ordinal)))
             .Select(f => f.Path).Order(StringComparer.Ordinal);
@@ -51,9 +64,29 @@ public sealed partial class GymSectionGuardTests
         Assert.Equal(["src/Blocwerk.Core/Access/GymClimberAccess.cs"], found);
     }
 
+    [Fact]
+    public async Task ARowTiedToAWallThroughSomethingElse_IsKnown()
+    {
+        using var h = new WallTestHarness();
+        await using var db = h.CreateContext();
+
+        // The write lock finds a section by WallId or BoulderId. These hang on something else (mostly a photo, a scan or
+        // an update of the wall), which no section has; a new type here needs its own answer in SectionWriteInterceptor.
+        var found = db.Model.GetEntityTypes()
+            .Where(t => t.ClrType != typeof(Wall) && WallReferences.Leads(t)
+                && t.FindProperty(WallReferences.WallId) is null && t.FindProperty("BoulderId") is null)
+            .Select(t => t.ClrType.Name).Order(StringComparer.Ordinal);
+
+        Assert.Equal(TiedThroughSomethingElse, found);
+    }
+
     // From the set of walls past its filters to the end of the statement.
     [GeneratedRegex(@"(?:\bWalls|Set<Wall>\(\))(?:\s*\.AsNoTracking\(\))?\s*\.IgnoreQueryFilters\(\)[^;]*;")]
     private static partial Regex Statement();
+
+    // Every wall put aside for a later statement, which this test can't follow.
+    [GeneratedRegex(@"\.IgnoreQueryFilters\(\)(?:\s*\.AsNoTracking\(\))?;$")]
+    private static partial Regex Unnarrowed();
 
     private static IEnumerable<(string Path, string Text)> Sources()
     {

@@ -24,5 +24,14 @@ public partial class BlocwerkDbContext
     /// <summary>Opens one section. Only <see cref="Access.GymClimberAccess"/> calls this, after its check (a guard test fails otherwise).</summary>
     /// <param name="sectionId">The section.</param>
     /// <param name="access">What was granted.</param>
-    internal void OpenSection(Guid sectionId, SectionAccess access) => (OpenSectionId, OpenSectionAccess) = (sectionId, access);
+    /// <exception cref="InvalidOperationException">The context is a visitor's, which no section is ever opened on.</exception>
+    internal void OpenSection(Guid sectionId, SectionAccess access)
+    {
+        if (PublicOnly)
+        {
+            throw new InvalidOperationException("A gym section can't be opened on a public-only context.");
+        }
+
+        (OpenSectionId, OpenSectionAccess) = (sectionId, access);
+    }
 }

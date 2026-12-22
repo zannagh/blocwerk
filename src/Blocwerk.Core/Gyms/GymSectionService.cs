@@ -9,6 +9,7 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Moderation;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Gyms;
@@ -79,6 +80,7 @@ public sealed class GymSectionService(
 
         await EnsureNameFreeAsync(db, section, clean, ct);
         db.Walls.Add(section);
+        Log(db, section, user, GymLogType.SectionAdded);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         logger.LogInformation("Section {SectionId} added to gym {GymId} by {UserId}", section.Id, gymId, user.Id);
@@ -89,15 +91,18 @@ public sealed class GymSectionService(
     public async Task RenameAsync(Guid sectionId, string name, CancellationToken ct = default)
     {
         var clean = Validate(name);
-        var (db, section, _) = await ManageAsync(sectionId, ct);
+        var (db, section, user) = await ManageAsync(sectionId, ct);
         await using var held = db;
+        await using var transaction = await LockAsync(db, section, ct);
         if (section.IsActive)
         {
             await EnsureNameFreeAsync(db, section, clean, ct);
         }
 
         section.Name = clean;
+        Log(db, section, user, GymLogType.SectionRenamed);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 
     /// <inheritdoc />
@@ -105,6 +110,7 @@ public sealed class GymSectionService(
     {
         var (db, section, user) = await ManageAsync(sectionId, ct);
         await using var held = db;
+        await using var transaction = await LockAsync(db, section, ct);
         if (section.IsActive != archived)
         {
             return;
@@ -116,12 +122,26 @@ public sealed class GymSectionService(
         }
 
         section.IsActive = !archived;
+        Log(db, section, user, archived ? GymLogType.SectionArchived : GymLogType.SectionReopened);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         logger.LogInformation("Section {SectionId} {Change} by {UserId}", sectionId, archived ? "archived" : "opened again", user.Id);
     }
 
     private static IQueryable<Wall> Sections(BlocwerkDbContext db, Guid gymId) =>
         db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && w.Kind == WallKind.Section);
+
+    private static void Log(BlocwerkDbContext db, Wall section, User actor, GymLogType type) =>
+        db.GymLog.Add(new GymLogEntry { GymId = section.GymId!.Value, ActorId = actor.Id, Type = type, Details = section.Name });
+
+    // Names are compared one change after the other, so two sections never take the same one at once.
+    private static async Task<IDbContextTransaction> LockAsync(BlocwerkDbContext db, Wall section, CancellationToken ct)
+    {
+        var transaction = await db.Database.BeginTransactionAsync(ct);
+        await GymRoleLock.TakeAsync(db, [section.GymId!.Value], ct);
+        await db.Entry(section).ReloadAsync(ct);
+        return transaction;
+    }
 
     private static string Validate(string name)
     {

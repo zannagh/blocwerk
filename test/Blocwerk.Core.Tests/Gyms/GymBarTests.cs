@@ -74,7 +74,7 @@ public sealed class GymBarTests
         await using var db = h.CreateContext();
         Assert.Equal(
             [(GymLogType.Barred, w.Owner.Id, (Guid?)climber.Id), (GymLogType.BarLifted, w.Owner.Id, climber.Id)],
-            (await db.GymLog.OrderBy(e => e.Type).ToListAsync()).Select(e => (e.Type, e.ActorId, e.SubjectUserId)));
+            (await db.GymLog.Where(e => e.SubjectUserId == climber.Id).OrderBy(e => e.Type).ToListAsync()).Select(e => (e.Type, e.ActorId, e.SubjectUserId)));
     }
 
     [Fact]

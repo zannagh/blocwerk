@@ -34,6 +34,15 @@ public sealed class GymSectionClosedTests
         Assert.Empty(await db.Boulders.ToListAsync());
         Assert.False((await PublicWalls.GrantAsync(db, w.SectionId)).IsGranted);
         Assert.False(await GymClimberAccess.OpenAsync(db, w.SectionId, w.Moderator.Id, SectionAccess.Read));
+        Assert.Throws<InvalidOperationException>(() => db.OpenSection(w.SectionId, SectionAccess.Read));
+    }
+
+    [Fact]
+    public async Task ASectionTurnedIntoAWall_IsRefusedAsAnyChangeOfTheSection()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        Assert.False(await SavesAsync(h, w, null, db => db.Walls.IgnoreQueryFilters().Single(x => x.Id == w.SectionId).Kind = WallKind.Board));
     }
 
     [Fact]

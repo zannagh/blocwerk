@@ -32,4 +32,16 @@ public enum GymLogType
 
     /// <summary>An admin lifted the subject's bar.</summary>
     BarLifted = 8,
+
+    /// <summary>A section was added; the details keep its name.</summary>
+    SectionAdded = 9,
+
+    /// <summary>A section was renamed; the details keep its new name.</summary>
+    SectionRenamed = 10,
+
+    /// <summary>A section was archived; the details keep its name.</summary>
+    SectionArchived = 11,
+
+    /// <summary>An archived section was opened again; the details keep its name.</summary>
+    SectionReopened = 12,
 }

@@ -45,7 +45,7 @@ public sealed partial class GymService(
     public const string AppAdminsOnlyMessage = "Only the app's admins can add a gym.";
 
     /// <summary>The refusal to delete a gym that has sections: what climbers wrote there would go with it.</summary>
-    public const string HasSectionsMessage = "This gym has sections with climbers' boulders, so it can't be deleted. Hide it instead.";
+    public const string HasSectionsMessage = "This gym has sections, so it can't be deleted. Hide it instead.";
 
     /// <inheritdoc />
     public async Task<bool> MayAddAsync(CancellationToken ct = default)
