@@ -1405,7 +1405,11 @@ a.wall3d-link {
     cursor: pointer; padding: 0 6px;
 }
 .beta-player {
-    width: 100%; max-height: 78vh; border-radius: var(--r-md); background: #000; display: block;
+    width: 100%; max-height: 78vh; border-radius: var(--r-md); background: #000; color: #fff; display: block;
+}
+/* White on black in both themes: it lies on the dimmed page, whose own text would show through. */
+.beta-player-note {
+    margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: #000; color: #fff; font-size: 0.9rem;
 }
 
 .activity-feed { margin-bottom: 20px; }
