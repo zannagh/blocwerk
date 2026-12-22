@@ -113,6 +113,11 @@ public sealed partial class GymService
         {
             gym.IsHidden = hidden;
             Log(db, gym, admin, hidden ? GymLogType.Hidden : GymLogType.Shown, null, null);
+            if (!hidden)
+            {
+                await Access.PublicWalls.NoteShownGymAsync(db, gymId, ct);
+            }
+
             await SaveAndCloseWallsAsync(db, gymId, ct);
             logger.LogWarning("Gym {GymId} {Change} by {AdminId}", gymId, hidden ? "hidden" : "shown", admin);
         }

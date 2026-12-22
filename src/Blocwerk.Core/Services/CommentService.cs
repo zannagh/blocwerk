@@ -4,6 +4,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Moderation;
+using Blocwerk.Core.Public;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -232,7 +233,8 @@ public class CommentService : ICommentService
     /// </summary>
     private async Task<Guid?> CanReadBoulderAsync(BlocwerkDbContext db, Guid boulderId, string? shareToken)
     {
-        if (!string.IsNullOrEmpty(shareToken))
+        // On a public wall a share link opens no comment: they carry names (PublicWalls.IsLinkOfAsync).
+        if (!string.IsNullOrEmpty(shareToken) && !await PublicWalls.IsLinkOfAsync(db, shareToken))
         {
             db.CurrentUserId = Guid.Empty;
             return await db.Boulders.Where(b => b.Id == boulderId).OnSharedWall(shareToken).AnyAsync()

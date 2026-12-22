@@ -7,8 +7,8 @@ namespace Blocwerk.Core.Public;
 
 /// <summary>
 /// A wall's leaderboard for a visit: the members' rows with every person replaced by the visit's identity, so a score
-/// stays where it is and the person behind it is named only if they agreed. No route serves it yet: a visitor sees the
-/// leaderboard only when the wall's owner has switched stats on, which a later change adds.
+/// stays where it is and the person behind it is named only if they agreed. A visitor sees it only where the
+/// wall's owner has switched it on.
 /// </summary>
 public static class PublicLeaderboard
 {

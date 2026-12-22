@@ -5,6 +5,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Moderation;
+using Blocwerk.Core.Public;
 using Blocwerk.Core.Telemetry;
 using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
@@ -680,6 +681,27 @@ public partial class BoulderService : IBoulderService
         }
     }
 
+    // Whoever came by a link reads "a setter" on a public wall for everybody who does not share, and no climb of anybody.
+    private async Task MaskSettersAsync(BlocwerkDbContext db, Boulder? boulder, bool shareLink)
+    {
+        if (boulder is not null && await PublicWallSetters.ApplyAsync(db, boulder.WallId, _kioskContext, shareLink, _currentUserService))
+        {
+            await PublicWallSetters.MaskAsync(db, boulder.WallId, [boulder]);
+            boulder.Attempts = [];
+        }
+    }
+
+    // On a public wall only a member reads who proposed a grade: a share link shows the proposal too.
+    private async Task MaskProposerForOutsidersAsync(BlocwerkDbContext db, GradeProposal proposal)
+    {
+        var wallId = await db.Boulders.Where(b => b.Id == proposal.BoulderId).Select(b => b.WallId).FirstOrDefaultAsync();
+        if (await PublicWallSetters.ApplyAsync(db, wallId, _kioskContext, shareLink: true, _currentUserService))
+        {
+            proposal.ProposedBy = KioskBylines.Mask(proposal.ProposedBy, named: false);
+            proposal.ProposedByUserId = Guid.Empty;
+        }
+    }
+
     public async Task<Boulder?> GetBoulderAsync(Guid boulderId)
     {
         using var op = BlocwerkMetrics.TimeOperation("Boulder.Get");
@@ -715,6 +737,11 @@ public partial class BoulderService : IBoulderService
                 // resolves to that member and keeps them.
                 .Where(b => db.Walls.Any(w => w.Id == b.WallId) && (viewerId != Guid.Empty || !b.IsDraft))
                 .FirstOrDefaultAsync(b => b.Id == boulderId);
+
+            if (viewerId == Guid.Empty)
+            {
+                await MaskSettersAsync(db, boulder, shareLink: false);
+            }
 
             await AttachWallWithoutPhotosAsync(db, boulder);
             return boulder;
@@ -769,6 +796,7 @@ public partial class BoulderService : IBoulderService
                 .OnSharedWall(shareToken)
                 .FirstOrDefaultAsync();
 
+            await MaskSettersAsync(db, boulder, shareLink: true);
             await AttachWallWithoutPhotosAsync(db, boulder);
             return boulder;
         }
@@ -1443,6 +1471,10 @@ public partial class BoulderService : IBoulderService
             if (proposal is not null && await KioskBylines.IsRestingKioskAsync(_currentUserService, _kioskContext))
             {
                 await KioskBylines.MaskProposerAsync(db, proposal, _kioskContext);
+            }
+            else if (proposal is not null)
+            {
+                await MaskProposerForOutsidersAsync(db, proposal);
             }
 
             return proposal;
