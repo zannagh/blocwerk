@@ -61,7 +61,7 @@ public class HoldMoveFollowUpTests
         var changed = await Service(h, at60).PreviewHoldMovesAsync(s.WallId, confirmation);
 
         Assert.NotEqual(confirmed.Version, changed.Version);
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<UserFacingException>(() =>
             Service(h, at60).PromoteAsync(s.WallId, confirmation with { ExpectedMovesVersion = confirmed.Version }, s.SessionId));
         await Service(h, at340).PromoteAsync(s.WallId, confirmation with { ExpectedMovesVersion = confirmed.Version }, s.SessionId);
 
