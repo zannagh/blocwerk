@@ -32,7 +32,7 @@ public sealed partial class GymService
         // name, everybody else the placeholder.
         var named = await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct);
         var rows = await db.GymMembers.IgnoreQueryFilters().AsNoTracking().Where(m => m.GymId == gymId).OrderBy(m => m.CreatedAt)
-            .Select(m => new { m.UserId, m.User.DisplayName, m.User.CustomDisplayName, m.Role })
+            .Select(m => new { m.UserId, m.User.DisplayName, m.User.CustomDisplayName, m.Role, m.CreatedAt })
             .ToListAsync(ct);
         return rows
             .Select(m => new GymMemberView(
@@ -41,7 +41,8 @@ public sealed partial class GymService
                     ? PlaceholderIdentity.DisplayName
                     : string.IsNullOrWhiteSpace(m.CustomDisplayName) ? m.DisplayName : m.CustomDisplayName,
                 m.Role,
-                m.UserId == gym.OwnerId))
+                m.UserId == gym.OwnerId,
+                m.CreatedAt))
             .ToList();
     }
 
@@ -56,9 +57,9 @@ public sealed partial class GymService
             throw new UserFacingException(userId == gym.OwnerId ? OwnerMessage : "role must be Admin or Moderator.");
         }
 
-        await EnsureLiveAsync(db, userId, ct);
-        await EnsureReachableAsync(db, user.Id, userId, ct);
-        Grant(db, gym, userId, role);
+        // Only somebody who said yes to a role before: whoever is new accepts an invitation first.
+        var member = gym.Members.FirstOrDefault(m => m.UserId == userId) ?? throw new InvalidOperationException(MemberNotFoundMessage);
+        member.Role = role;
         Log(db, gym, user.Id, GymLogType.MemberSet, userId, role.ToString());
         await db.SaveChangesAsync(ct);
     }
@@ -164,20 +165,6 @@ public sealed partial class GymService
     private static async Task EnsureLiveAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct)
     {
         if (GhostUser.Is(userId) || !await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == userId && u.DeletedAt == null && u.SuspendedAt == null, ct))
-        {
-            throw new InvalidOperationException(MemberNotFoundMessage);
-        }
-    }
-
-    // Nobody is named a maintainer without being asked who hides from the caller: an account on the hidden list, one
-    // that blocked the caller, one the caller blocked. The same answer as for no account, so the route is no way to
-    // find out which. (An invitation the person accepts comes with the web pages.)
-    private static async Task EnsureReachableAsync(BlocwerkDbContext db, Guid callerId, Guid userId, CancellationToken ct)
-    {
-        if (userId != callerId
-            && (db.IsListedAsHidden(userId)
-                || await db.UserBlocks.IgnoreQueryFilters().AnyAsync(
-                    b => (b.BlockerId == callerId && b.BlockedId == userId) || (b.BlockerId == userId && b.BlockedId == callerId), ct)))
         {
             throw new InvalidOperationException(MemberNotFoundMessage);
         }

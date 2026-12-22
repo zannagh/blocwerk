@@ -21,7 +21,7 @@ public sealed partial class GymService(
     PublicWallsSwitch publicWalls,
     Assets.DataDocs.DataDocumentStore documents,
     ILogger<GymService> logger,
-    IKioskContext? kiosk = null) : IGymService
+    IKioskContext? kiosk = null) : IGymService, IGymInvitationService
 {
     /// <summary>The gyms on one page; a larger limit is cut to this. Also the most a search answers.</summary>
     public const int MaxPageSize = 50;

@@ -129,7 +129,7 @@ public sealed class GymServiceTests
         var (gymId, owner) = await GymKit.GymAsync(h, "Blockhaus", (moderator, GymRole.Moderator));
         var asOwner = GymKit.ServiceAs(h, owner);
 
-        await asOwner.SetMemberAsync(gymId, newcomer.Id, GymRole.Moderator);
+        await GymKit.JoinAsync(h, owner, gymId, newcomer, GymRole.Moderator);
         await asOwner.SetMemberAsync(gymId, newcomer.Id, GymRole.Admin);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, moderator).SetMemberAsync(gymId, stranger.Id, GymRole.Moderator));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GymKit.ServiceAs(h, moderator).RemoveMemberAsync(gymId, newcomer.Id));

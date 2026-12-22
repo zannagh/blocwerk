@@ -15,6 +15,8 @@ public partial class BlocwerkDbContext
 
     public DbSet<GymLogEntry> GymLog => Set<GymLogEntry>();
 
+    public DbSet<GymInvitation> GymInvitations => Set<GymInvitation>();
+
     public DbSet<GymAscent> GymAscents => Set<GymAscent>();
 
     /// <summary>The check that a session names exactly one of a wall and a gym.</summary>
@@ -44,6 +46,14 @@ public partial class BlocwerkDbContext
         {
             entity.HasIndex(e => new { e.GymId, e.Timestamp });
             entity.HasOne(e => e.Gym).WithMany().HasForeignKey(e => e.GymId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<GymInvitation>(entity =>
+        {
+            entity.HasIndex(i => i.TokenHash).IsUnique();
+            entity.HasIndex(i => i.GymId);
+            entity.HasIndex(i => i.InvitedById);
+            entity.HasOne(i => i.Gym).WithMany().HasForeignKey(i => i.GymId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(i => i.InvitedBy).WithMany().HasForeignKey(i => i.InvitedById).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<GymAscent>(entity =>
         {

@@ -50,7 +50,7 @@ internal sealed class GymPageKit : IComponentActivator
         var kit = new GymPageKit(path);
         var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
             .AddSingleton(current).AddSingleton<IComponentActivator>(kit)
-            .AddSingleton<IGymService>(GymKit.ServiceAs(h, who, publicWalls)).AddSingleton(publicWalls)
+            .AddSingleton<IGymService>(GymKit.ServiceAs(h, who, publicWalls)).AddSingleton<IGymInvitationService>(GymKit.ServiceAs(h, who, publicWalls)).AddSingleton(publicWalls)
             .AddSingleton(ascents ?? new GymAscentService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GymAscentService>.Instance))
             .AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory)
             .AddSingleton(kit.Navigation).AddSupplyValueFromQueryProvider()

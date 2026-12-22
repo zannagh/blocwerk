@@ -60,32 +60,6 @@ public sealed class GymRevocationTests
     }
 
     [Fact]
-    public async Task NobodyIsNamedAMaintainer_WhoIsHidden_OrBlockedEitherWay_WithTheAnswerForNoAccount()
-    {
-        using var h = new WallTestHarness();
-        var (hidden, blocker, blocked, fine) = (
-            await GymKit.AccountAsync(h, "hidden"), await GymKit.AccountAsync(h, "blocker"), await GymKit.AccountAsync(h, "blocked"), await GymKit.AccountAsync(h, "fine"));
-        var (gymId, owner) = await GymKit.GymAsync(h);
-        await using (var db = h.CreateContext())
-        {
-            db.UserBlocks.Add(new UserBlock { BlockerId = blocker.Id, BlockedId = owner.Id });
-            db.UserBlocks.Add(new UserBlock { BlockerId = owner.Id, BlockedId = blocked.Id });
-            await db.SaveChangesAsync();
-        }
-
-        h.DbContextFactory.HiddenAccountIds = [hidden.Id];
-        var unknown = await Assert.ThrowsAsync<InvalidOperationException>(() => GymKit.ServiceAs(h, owner).SetMemberAsync(gymId, Guid.NewGuid(), GymRole.Moderator));
-        foreach (var who in new[] { hidden, blocker, blocked })
-        {
-            var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => GymKit.ServiceAs(h, owner).SetMemberAsync(gymId, who.Id, GymRole.Moderator));
-            Assert.Equal((unknown.Message, unknown.GetType()), (refused.Message, refused.GetType()));
-        }
-
-        await GymKit.ServiceAs(h, owner).SetMemberAsync(gymId, fine.Id, GymRole.Moderator);
-        Assert.Equal([(owner.Id, GymRole.Admin), (fine.Id, GymRole.Moderator)], await GymKit.RolesAsync(h, gymId));
-    }
-
-    [Fact]
     public async Task AMaintainerWhoWentHidden_IsNamedToAppAdminsOnly()
     {
         using var h = new WallTestHarness();

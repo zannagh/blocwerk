@@ -1,0 +1,56 @@
+@page "/gyms/invitation"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Blocwerk.Core.Enums
+
+<PageTitle>Invitation - Blocwerk</PageTitle>
+
+<div class="create-wall">
+    @if (loading)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (token.Length == 0)
+    {
+        @* Signing in drops what follows the # of the address, so the link has to be opened once more. *@
+        <h1>Open the link once more</h1>
+        <p class="form-hint">You are signed in now. Open the invitation link you were sent again; it still works.</p>
+        <a href="@WallBrowse.GymsHref" class="btn-secondary">All gyms</a>
+    }
+    else if (offer is null)
+    {
+        <h1>This invitation doesn't work</h1>
+        <p class="form-hint">It was used, taken back or ran out. Ask the person who sent it for a new one.</p>
+        <a href="@WallBrowse.GymsHref" class="btn-secondary">All gyms</a>
+    }
+    else if (offer.AlreadyHeld)
+    {
+        <h1>@offer.GymName</h1>
+        <p class="form-hint">@GymService.AlreadyHeldMessage</p>
+        <a href="/gyms/@offer.GymId" class="btn-primary">Open the gym</a>
+    }
+    else
+    {
+        <h1>Help run @offer.GymName?</h1>
+        <p class="gym-address">@offer.GymAddress</p>
+        <p>You are invited as @(offer.Role == GymRole.Admin ? "an admin" : "a moderator").</p>
+        <ul>
+            @if (offer.Role == GymRole.Admin)
+            {
+                <li>You can change the gym, invite others, and manage every wall in it.</li>
+            }
+            else
+            {
+                <li>You can help look after every wall in the gym.</li>
+            }
+            <li>The others who run the gym see your name.</li>
+            <li>You can stop at any time.</li>
+        </ul>
+        @if (error is not null)
+        {
+            <p class="form-error" role="alert">@error</p>
+        }
+        <button type="button" class="btn-primary" disabled="@busy" @onclick="AcceptAsync">Accept</button>
+        <a href="@WallBrowse.GymsHref" class="btn-secondary">Not now</a>
+    }
+</div>

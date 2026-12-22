@@ -28,6 +28,7 @@
             @if (gym.MyRole is { } role)
             {
                 <span class="gym-role">You are its @(gym.IsOwner ? "maintainer" : role.ToString().ToLowerInvariant())</span>
+                <a href="/gyms/@GymId/settings" class="btn-secondary">Settings</a>
             }
         </header>
 

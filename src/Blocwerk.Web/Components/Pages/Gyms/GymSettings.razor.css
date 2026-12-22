@@ -1,0 +1,5 @@
+.gym-page { padding: 16px; max-width: var(--page-max, 600px); margin: 0 auto; }
+.gym-person { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.gym-person-name { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.gym-person-role, .gym-person-since { color: var(--text-secondary); font-size: 0.9rem; }
+.gym-invite-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }

@@ -1746,6 +1746,44 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("GymGradePoints");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GymId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InvitedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GymId");
+
+                    b.HasIndex("InvitedById");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("GymInvitations");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.GymLogEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6070,6 +6108,25 @@ namespace Blocwerk.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("ExternalGym");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GymInvitation", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Gym", "Gym")
+                        .WithMany()
+                        .HasForeignKey("GymId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "InvitedBy")
+                        .WithMany()
+                        .HasForeignKey("InvitedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Gym");
+
+                    b.Navigation("InvitedBy");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GymLogEntry", b =>

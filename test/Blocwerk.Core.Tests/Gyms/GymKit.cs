@@ -47,6 +47,10 @@ internal static class GymKit
         return new GymAscentService(h.DbContextFactory, current, NullLogger<GymAscentService>.Instance, kiosk);
     }
 
+    /// <summary>Gives <paramref name="who"/> a role the way it is given: <paramref name="admin"/> invites and they accept.</summary>
+    public static async Task JoinAsync(WallTestHarness h, User admin, Guid gymId, User who, GymRole role) =>
+        await ServiceAs(h, who).AcceptInvitationAsync((await ServiceAs(h, admin).InviteAsync(gymId, role)).Token);
+
     /// <summary>Hides the gym, as an app admin does.</summary>
     public static async Task HideAsync(WallTestHarness h, Guid gymId)
     {

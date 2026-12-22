@@ -651,7 +651,7 @@ A gym is a public place that contains walls: its spray walls are ordinary walls 
 | `POST /api/v1/gyms` | any signed-in account | `{ name, address, latitude?, longitude?, kind?, externalGymId? }` | 201 `gym`. `name` at most 256 characters, `address` at most 512; coordinates only together; `kind` is `Gym` (a crag is refused for now); the word filter applies. At most 3 new gyms a day per account. 403 `terms_not_accepted` before the agreement to the community rules. |
 | `PUT /api/v1/gyms/{g}` | the gym's admins | as `POST`, the whole gym | `gym` |
 | `GET /api/v1/gyms/{g}/members` | the gym's admins and moderators | none | `[{ userId, name, role, isOwner }]` |
-| `PUT /api/v1/gyms/{g}/members/{userId}` | the gym's admins | `{ role: "Admin"\|"Moderator" }` | 204. The owner's role cannot be changed (400). |
+| `PUT /api/v1/gyms/{g}/members/{userId}` | the gym's admins | `{ role: "Admin"\|"Moderator" }` | 204. Changes the role of somebody who maintains the gym already; anybody else is a 404 (new maintainers accept an invitation link on the web). The owner's role cannot be changed (400). |
 | `DELETE /api/v1/gyms/{g}/members/{userId}` | the gym's admins, or the person themselves | none | 204. The owner cannot be removed (400). |
 | `GET /api/v1/gyms/{g}/walls` | any signed-in account | none | `[{ id, name, photoSha256 }]`: every wall for the gym's maintainers; for anybody else the walls they are a member of and, while the server has public walls switched on, the others that are not being updated. |
 
