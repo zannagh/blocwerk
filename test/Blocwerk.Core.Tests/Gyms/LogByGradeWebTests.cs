@@ -107,7 +107,7 @@ public sealed class LogByGradeWebTests
         var user = Substitute.For<ICurrentUserService>();
         user.GetCurrentUserAsync().Returns(new User { Identifier = "climber", PreferFontGrades = false });
         var ascents = Substitute.For<IGymAscentService>();
-        ascents.ListWithoutGymAsync(0, Arg.Any<int>(), Arg.Any<CancellationToken>())
+        ascents.ListWithoutGymAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(new GymAscentPage([new GymAscent { WithoutGym = true, Grade = "6B", Type = AttemptType.Send, LoggedAt = DateTimeOffset.UtcNow }], null));
 
         await using var services = new ServiceCollection()

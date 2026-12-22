@@ -313,6 +313,9 @@ public static class KioskRestrictions
         // The live session is the climber's own, on their own device; a shared tablet never shows one.
         "Blocwerk.Web.Components.Pages.Sessions.SessionPage",
 
+        // Adding a past session to the climber's own history: for their own device too, like the live one.
+        "Blocwerk.Web.Components.Pages.Sessions.PastSessionPage",
+
         // The static pages for a signed-out visitor of a public wall: a tablet reads its own wall through its own pages,
         // and is never sent to these (PublicWallRedirect leaves kiosk sessions alone).
         "Blocwerk.Web.Components.Pages.Public.PublicWallsPage",
