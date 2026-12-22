@@ -196,7 +196,6 @@ internal static class FeedBulkSites
         Excluded("Visits/WallVisitService.cs", typeof(WallVisitLink), 2, "visit link redemption and expiry cleanup, never in the feed"),
         Excluded("Visits/View3DSessionStore.cs", typeof(WallVisitLink), 2, "3D view link redemption and expiry cleanup, never in the feed"),
         Excluded("Services/Membership/WallMembershipEnd.cs", typeof(WallVisitLink), 1, "a departing member's visitor links, never in the feed"),
-        Excluded("Gyms/GymService.Invitations.cs", typeof(GymInvitation), 3, "invitations to help run a gym: taken back, accepted or expired, on no wall and never in the feed"),
     ];
 
     private static IEnumerable<FeedBulkSite> Demo()
