@@ -14,7 +14,8 @@ namespace Blocwerk.Core.Helpers;
 /// <param name="VariantIds">The variants the row stands for, so a filter can match the family through any of them.</param>
 /// <param name="Styles">Every style tag a published member carries: the family shows under each of them.</param>
 /// <param name="HoldTypes">Every effective hold type a published member has: the family shows under each of them.</param>
-/// <param name="Circuit">The row's tag when a member is climbed in laps: "circuit", or the names of the variants that are; null otherwise.</param>
+/// <param name="Circuit">The row's tag when a member is climbed in laps: "circuit", the one variant that is, or how many are; null otherwise.</param>
+/// <param name="CircuitVariants">The names of the variants that are climbed in laps.</param>
 public sealed record BoulderFamilyRow(
     int VariantCount,
     string? GradeRange,
@@ -24,4 +25,5 @@ public sealed record BoulderFamilyRow(
     BoulderStyle Styles = BoulderStyle.None,
     IReadOnlyList<Guid>? VariantIds = null,
     BoulderHoldType HoldTypes = BoulderHoldType.None,
-    string? Circuit = null);
+    string? Circuit = null,
+    IReadOnlyList<string>? CircuitVariants = null);
