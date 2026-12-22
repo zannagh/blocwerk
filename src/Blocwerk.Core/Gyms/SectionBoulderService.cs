@@ -97,7 +97,7 @@ public sealed partial class SectionBoulderService(
         var rows = await db.Boulders.AsNoTracking()
             .Where(b => b.WallId == sectionId && b.IsArchived == archived && !b.IsDraft && (b.TakenDown == null || runs || b.CreatedByUserId == readerId))
             .ToListAsync(ct);
-        return rows.OrderByDescending(b => b.SetOn ?? DateOnly.FromDateTime(b.CreatedAt.UtcDateTime)).ThenByDescending(b => b.CreatedAt).Select(View).ToList();
+        return rows.OrderByDescending(b => SetDay(b.SetOn, b.CreatedAt)).ThenByDescending(b => b.CreatedAt).Select(View).ToList();
     }
 
     private static SectionBoulderView View(Boulder b) => new(b.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.IsArchived, b.TakenDown is not null);

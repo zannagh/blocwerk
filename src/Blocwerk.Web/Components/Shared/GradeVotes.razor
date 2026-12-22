@@ -111,14 +111,10 @@
         {
             await save();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or UserFacingException)
-        {
-            _refusal = ex.Message;
-        }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "A grade vote on boulder {BoulderId} could not be saved", BoulderId);
-            _refusal = "That could not be saved. Try again.";
+            using var scope = Logger.BeginScope("Grade votes of boulder {BoulderId}", BoulderId);
+            _refusal = ActionErrorText.Describe(ex, Logger, "That could not be saved", wallId: null, ActionErrorText.TryAgain);
         }
         finally
         {

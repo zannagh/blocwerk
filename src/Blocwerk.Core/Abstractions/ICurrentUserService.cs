@@ -59,6 +59,15 @@ public interface ICurrentUserService
     Task SetSharesInfoInGymsAsync(bool shares);
 
     /// <summary>
+    /// Stores the time zone the current user's own browser or phone reports (<see cref="Entities.User.TimeZoneId"/>).
+    /// Writes and invalidates the cached user only when it differs from the stored one.
+    /// </summary>
+    /// <param name="zoneId">A zone name such as "Europe/Berlin".</param>
+    /// <returns>A task that completes when the zone is saved.</returns>
+    /// <exception cref="ArgumentException">The name is unknown; nothing changes.</exception>
+    Task SetTimeZoneAsync(string zoneId);
+
+    /// <summary>
     /// Enables or disables a single notification type for the current user. The stored value is an
     /// opt-OUT bitmask (<see cref="Entities.User.DisabledNotifications"/>): <paramref name="disabled"/>
     /// true sets the type's bit (opts out), false clears it (opts back in). Invalidates the cached user.

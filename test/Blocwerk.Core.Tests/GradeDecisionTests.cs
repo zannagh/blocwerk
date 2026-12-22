@@ -27,8 +27,8 @@ public sealed class GradeDecisionTests
 
         // The owner administers the wall, and is no setter of this boulder.
         Assert.False(await As(h, h.Owner).CanDecideGradeAsync(boulderId));
-        var accept = await Assert.ThrowsAsync<InvalidOperationException>(() => As(h, h.Owner).AcceptGradeProposalAsync(proposal.Id));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => As(h, h.Owner).RejectGradeProposalAsync(proposal.Id));
+        var accept = await Assert.ThrowsAsync<UserFacingException>(() => As(h, h.Owner).AcceptGradeProposalAsync(proposal.Id));
+        await Assert.ThrowsAsync<UserFacingException>(() => As(h, h.Owner).RejectGradeProposalAsync(proposal.Id));
         Assert.Equal(BoulderService.GradeDecisionMessage, accept.Message);
         Assert.False(await As(h, climber).CanDecideGradeAsync(boulderId));
 
@@ -51,7 +51,7 @@ public sealed class GradeDecisionTests
         var own = await As(h, h.Owner).ProposeGradeAsync(boulderId, "7A");
         Assert.False(own.IsResolved);
         Assert.False(await As(h, h.Owner).CanDecideGradeAsync(boulderId));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => As(h, h.Owner).AcceptGradeProposalAsync(own.Id));
+        await Assert.ThrowsAsync<UserFacingException>(() => As(h, h.Owner).AcceptGradeProposalAsync(own.Id));
 
         var other = await As(h, climber).ProposeGradeAsync(boulderId, "6C");
         Assert.True(await As(h, h.Owner).CanDecideGradeAsync(boulderId));
