@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Components;
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
 /// <summary>
-/// One gym: its name and address, logging by grade, its walls, and the reader's climbs there. Everything is read through <see cref="IGymService"/>
+/// One gym: its name and address, its sections, logging by grade, its walls, and the reader's climbs there. Everything is read through <see cref="IGymService"/>
 /// as the signed-in reader, so a hidden gym is a missing one to anybody but its maintainers and app admins, and the
 /// walls are the ones this reader may open.
 /// </summary>
@@ -22,6 +22,7 @@ public partial class GymPage
 {
     private GymView? gym;
     private IReadOnlyList<GymWallView> walls = [];
+    private IReadOnlyList<GymSectionCard> sections = [];
 
     // The card photos' hashes as the asset reader gives them to this reader; a wall without one keeps the plain photo url.
     private IReadOnlyDictionary<Guid, string> photos = new Dictionary<Guid, string>();
@@ -39,6 +40,9 @@ public partial class GymPage
     private IGymService Gyms { get; set; } = null!;
 
     [Inject]
+    private ISectionBoulderService Boulders { get; set; } = null!;
+
+    [Inject]
     private ICurrentUserService CurrentUser { get; set; } = null!;
 
     [Inject]
@@ -49,12 +53,13 @@ public partial class GymPage
 
     protected override async Task OnParametersSetAsync()
     {
-        (gym, walls, loading) = (null, [], true);
+        (gym, walls, sections, loading) = (null, [], [], true);
         try
         {
             gym = await Gyms.GetAsync(GymId);
             if (gym is not null)
             {
+                sections = await Boulders.SectionsAsync(GymId);
                 walls = await Gyms.WallsAsync(GymId);
                 photos = await AssetHashes.WallPhotosAsync(walls.Select(w => w.Id).ToList()) ?? photos;
                 preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
@@ -63,7 +68,7 @@ public partial class GymPage
         catch (Exception ex) when (ex is UnauthorizedAccessException || ex.Message == GymService.NotFoundMessage)
         {
             // A suspended account, or a gym hidden between the two reads: a missing gym, as for anybody it is hidden from.
-            (gym, walls) = (null, []);
+            (gym, walls, sections) = (null, [], []);
         }
 
         loading = false;

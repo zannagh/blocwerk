@@ -9,6 +9,12 @@ namespace Blocwerk.Core.Gyms;
 /// </summary>
 public interface ISectionBoulderService
 {
+    /// <summary>The gym's open sections by name, for anybody who may read them; what its page shows.</summary>
+    /// <param name="gymId">The gym whose sections are read.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The sections, none when the reader may not read them, on a tablet, or when the gym has none.</returns>
+    Task<IReadOnlyList<GymSectionCard>> SectionsAsync(Guid gymId, CancellationToken ct = default);
+
     /// <summary>A section and its boulders.</summary>
     /// <param name="sectionId">The section.</param>
     /// <param name="archived">The archived boulders instead of those that stand there now.</param>

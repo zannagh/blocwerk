@@ -34,6 +34,7 @@ namespace Blocwerk.Browser.Seed;
 /// <item><b>look</b>: Lou's wall with a look-over open (<see cref="SeedLookOver"/>).</item>
 /// <item><b>busy</b>: Pam's wall crowded with holds, for the wall editor's pull directions (<see cref="SeedBusyWall"/>).</item>
 /// </list>
+/// Besides the walls there is Hugo's gym with its sections, where Finn climbs (<see cref="SeedGym"/>).
 /// </summary>
 internal sealed class SeedWalls
 {
@@ -136,6 +137,9 @@ internal sealed class SeedWalls
         var updateReady = AddWall("Update ready", quinn, panels: 1, seed: 145);
         SeedUpdateReady.Add(db, updateReady.Wall, quinn.Id, remy.Id);
         var updateReadyKiosk = AddKioskKey(updateReady.Wall.Id, quinn.Id);
+        var hugo = AddUser("hugo@browser.test", "Hugo");
+        var finn = AddUser("finn@browser.test", "Finn");
+        var gym = SeedGym.Add(db, hugo.Id);
         await db.SaveChangesAsync();
 
         return new SeededWorld(
@@ -168,6 +172,8 @@ internal sealed class SeedWalls
                 ["quinn"] = new(quinn.Id, quinn.DisplayName),
                 ["remy"] = new(remy.Id, remy.DisplayName),
                 ["pam"] = new(pam.Id, pam.DisplayName),
+                ["hugo"] = new(hugo.Id, hugo.DisplayName),
+                ["finn"] = new(finn.Id, finn.DisplayName),
             },
             new Dictionary<string, SeededWall>
             {
@@ -194,7 +200,8 @@ internal sealed class SeedWalls
             alpha.Wall.ShareToken,
             social,
             multiPanel,
-            expiredVisitToken);
+            expiredVisitToken,
+            gym);
     }
 
     // One boulder per browser project for the specs that log on a boulder (boulder-page-cleanup): the browsers share this
@@ -320,7 +327,7 @@ internal sealed class SeedWalls
 
 internal sealed record SeededWorld(
     Dictionary<string, SeededUser> Users, Dictionary<string, SeededWall> Walls, string KioskToken, string ShareToken, SeededSocial Social,
-    SeededMultiPanel MultiPanel, string ExpiredVisitToken);
+    SeededMultiPanel MultiPanel, string ExpiredVisitToken, SeededGym Gym);
 
 internal sealed record SeededUser(Guid Id, string Name);
 
