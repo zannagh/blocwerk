@@ -7,6 +7,7 @@ using Blocwerk.Core.Assets.DataDocs;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -45,6 +46,14 @@ internal static class GymKit
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
         return new GymAscentService(h.DbContextFactory, current, NullLogger<GymAscentService>.Instance, kiosk);
+    }
+
+    /// <summary>Asking for a gym, and deciding about it, as <paramref name="who"/>.</summary>
+    public static GymRequestService RequestsAs(WallTestHarness h, User who, IPushNotificationService? push = null, IEmailSender? mail = null, IKioskContext? kiosk = null)
+    {
+        var current = Substitute.For<ICurrentUserService>();
+        current.GetCurrentUserAsync().Returns(who);
+        return new GymRequestService(h.DbContextFactory, current, new Blocwerk.Core.Configuration.BlocwerkSettings(), NullLogger<GymRequestService>.Instance, push, mail, kiosk);
     }
 
     /// <summary>Hides the gym, as an app admin does.</summary>

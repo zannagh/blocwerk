@@ -194,6 +194,8 @@ internal static class FeedBulkSites
         Excluded("Recognition/RecognitionQueue.Report.cs", typeof(RecognitionJob), 1, RecognitionQueue),
         Excluded("Runners/GpuJobQueue.Failures.cs", typeof(GpuRunnerFailure), 1, "runner failure retention, runner administration"),
         Excluded("Visits/WallVisitService.cs", typeof(WallVisitLink), 2, "visit link redemption and expiry cleanup, never in the feed"),
+        Excluded("Gyms/GymRequestService.cs", typeof(GymRequest), 1, "a person takes their request for a gym back, on no wall and never in the feed"),
+        Excluded("Gyms/GymRequestService.Admin.cs", typeof(GymRequest), 2, "an app admin's single-use decision on a request for a gym, on no wall and never in the feed"),
         Excluded("Visits/View3DSessionStore.cs", typeof(WallVisitLink), 2, "3D view link redemption and expiry cleanup, never in the feed"),
         Excluded("Services/Membership/WallMembershipEnd.cs", typeof(WallVisitLink), 1, "a departing member's visitor links, never in the feed"),
     ];

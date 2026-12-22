@@ -39,7 +39,7 @@ internal static class WallLessEntities
         typeof(TrainingAccess), typeof(TrainingProject), typeof(TrainingBundle), typeof(TrainingExport), typeof(TrainingSplit),
 
         // A gym and who maintains it: a place of its own that contains walls. Who may change it is decided by GymService.
-        typeof(Gym), typeof(GymMember), typeof(GymLogEntry),
+        typeof(Gym), typeof(GymMember), typeof(GymLogEntry), typeof(GymRequest),
 
         // A person's own climbs logged by grade in a gym: part of their training log, on no wall.
         typeof(GymAscent),

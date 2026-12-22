@@ -1,0 +1,85 @@
+@page "/gyms/suggest"
+@rendermode InteractiveServer
+@attribute [Authorize]
+
+<PageTitle>Suggest a gym - Blocwerk</PageTitle>
+
+<div class="create-wall">
+    <h1>Suggest a gym</h1>
+    <p class="form-hint">We look at every suggestion before a gym appears. Once it is added, you run it: you can add its walls and choose who helps you.</p>
+
+    <div class="form-group">
+        <label for="gym-name">Name</label>
+        <input id="gym-name" @bind="Name" @bind:after="Changed" class="form-input" maxlength="256" placeholder="e.g. Blockhaus" />
+    </div>
+    <div class="form-group">
+        <label for="gym-street">Street and number (optional)</label>
+        <input id="gym-street" @bind="Street" class="form-input" maxlength="250" placeholder="e.g. Musterstr. 1" />
+    </div>
+    <div class="form-group">
+        <label for="gym-town">Town</label>
+        <input id="gym-town" @bind="Town" @bind:after="Changed" class="form-input" maxlength="250" placeholder="e.g. Freiburg" />
+    </div>
+    <div class="form-group">
+        <label for="gym-website">Website (optional)</label>
+        <input id="gym-website" type="url" @bind="Website" class="form-input" maxlength="256" placeholder="https://" />
+    </div>
+    <div class="form-group">
+        <label for="gym-relation">You and the gym</label>
+        <select id="gym-relation" @bind="Relation" class="form-input">
+            <option value="@GymRelation.Climber">@GymRequestText.Mine(GymRelation.Climber)</option>
+            <option value="@GymRelation.Staff">@GymRequestText.Mine(GymRelation.Staff)</option>
+            <option value="@GymRelation.Operator">@GymRequestText.Mine(GymRelation.Operator)</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="gym-reason">Why should we add it?</label>
+        <textarea id="gym-reason" @bind="Reason" class="form-input" rows="4" maxlength="1000"></textarea>
+    </div>
+
+    @if (Error is not null)
+    {
+        <p class="form-error" role="alert">@Error</p>
+    }
+
+    @if (Similar is null)
+    {
+        <button type="button" class="btn-primary" disabled="@(!Complete || busy)" @onclick="CheckAsync">Continue</button>
+    }
+    else
+    {
+        <SimilarGyms Gyms="Similar" Town="@Town" />
+        <button type="button" class="btn-primary" disabled="@(!Complete || busy)" @onclick="AskAsync">
+            @(Similar.Count == 0 ? "Send the suggestion" : "None of these: send the suggestion")
+        </button>
+    }
+
+    <a href="@WallBrowse.GymsHref" class="btn-secondary">Cancel</a>
+
+    @if (Mine.Count > 0)
+    {
+        <h2>Your suggestions</h2>
+        @foreach (var request in Mine)
+        {
+            <div class="report-row" @key="request.Id">
+                <div class="report-head">
+                    <strong>@request.Name</strong>
+                    <span>@request.Address</span>
+                    <span class="report-status">@GymRequestText.Status(request.Status)</span>
+                </div>
+                @if (request.Answer is not null)
+                {
+                    <p class="report-note">@request.Answer</p>
+                }
+                @if (request.GymId is { } gymId)
+                {
+                    <a href="/gyms/@gymId" class="btn-secondary">Open the gym</a>
+                }
+                @if (request.Status == GymRequestStatus.Pending)
+                {
+                    <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => WithdrawAsync(request.Id)">Take it back</button>
+                }
+            </div>
+        }
+    }
+</div>

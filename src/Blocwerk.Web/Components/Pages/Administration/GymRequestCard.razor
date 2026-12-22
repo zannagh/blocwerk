@@ -1,0 +1,63 @@
+@* One waiting request. The website is the person's own text: it opens in a new tab and learns nothing about this page. *@
+<div class="report-row">
+    <div class="report-head">
+        <strong>@Entry.Request.Name</strong>
+        <span>@Entry.Request.Address</span>
+        <span class="hint"><LocalTime Value="@Entry.Request.CreatedAt" Format="LocalTimeFormat.Relative" /></span>
+    </div>
+    <div class="hint">Asked by @Entry.Request.AskedBy, who @GymRequestText.Theirs(Entry.Request.Relation)</div>
+    <p class="report-note">@Entry.Request.Reason</p>
+    @if (Entry.Request.Website is { } website)
+    {
+        <a href="@website" target="_blank" rel="noopener noreferrer nofollow">@website</a>
+    }
+    @if (Entry.Similar.Count > 0)
+    {
+        <div class="hint">
+            Similar gyms:
+            @foreach (var gym in Entry.Similar)
+            {
+                <a href="/gyms/@gym.Id">@gym.Name (@gym.Address)</a>
+            }
+        </div>
+    }
+    @if (!Entry.Request.CanApprove)
+    {
+        <p class="form-error">The account that asked is suspended, so this can only be declined.</p>
+    }
+
+    <div class="form-group">
+        <label for="name-@Entry.Request.Id">Name</label>
+        <input id="name-@Entry.Request.Id" class="form-input" maxlength="256" @bind="Entry.Name" />
+    </div>
+    <div class="form-group">
+        <label for="address-@Entry.Request.Id">Address</label>
+        <input id="address-@Entry.Request.Id" class="form-input" maxlength="512" @bind="Entry.Address" />
+    </div>
+    <div class="form-group">
+        <label for="reason-@Entry.Request.Id">Reason, if you decline</label>
+        <input id="reason-@Entry.Request.Id" class="form-input" maxlength="500" @bind="Entry.Reason" @bind:event="oninput" />
+    </div>
+    <div class="report-actions">
+        <button type="button" class="btn-primary" disabled="@(Busy || !Entry.Request.CanApprove)" @onclick="Approve">Approve</button>
+        <button type="button" class="btn-secondary" disabled="@(Busy || string.IsNullOrWhiteSpace(Entry.Reason))" @onclick="Decline">Decline</button>
+    </div>
+</div>
+
+@code {
+    /// <summary>The request and what is typed for it.</summary>
+    [Parameter, EditorRequired]
+    public GymRequestEntry Entry { get; set; } = null!;
+
+    /// <summary>Whether a decision is being saved.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Approve was tapped.</summary>
+    [Parameter]
+    public EventCallback Approve { get; set; }
+
+    /// <summary>Decline was tapped.</summary>
+    [Parameter]
+    public EventCallback Decline { get; set; }
+}

@@ -11,6 +11,10 @@
         {
             <a href="/gyms/create" class="btn-create">+ Add a gym</a>
         }
+        else
+        {
+            <a href="/gyms/suggest" class="btn-create">Suggest a gym</a>
+        }
     </div>
 
     <WallBrowseSwitch Gyms="true" />
@@ -53,7 +57,7 @@
     else if (gyms.Count == 0)
     {
         <div class="empty-state">
-            <p>@(Searching ? "No gym matches." : "No gyms yet.")</p>
+            <p>@(Searching ? "No gym matches. You can suggest it." : "No gyms yet. Suggest the first one!")</p>
         </div>
     }
     else

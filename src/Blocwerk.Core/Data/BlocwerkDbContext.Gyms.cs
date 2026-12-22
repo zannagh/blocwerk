@@ -15,6 +15,8 @@ public partial class BlocwerkDbContext
 
     public DbSet<GymLogEntry> GymLog => Set<GymLogEntry>();
 
+    public DbSet<GymRequest> GymRequests => Set<GymRequest>();
+
     public DbSet<GymAscent> GymAscents => Set<GymAscent>();
 
     /// <summary>The check that a session names exactly one of a wall and a gym.</summary>
@@ -44,6 +46,18 @@ public partial class BlocwerkDbContext
         {
             entity.HasIndex(e => new { e.GymId, e.Timestamp });
             entity.HasOne(e => e.Gym).WithMany().HasForeignKey(e => e.GymId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<GymRequest>(entity =>
+        {
+            entity.Property(r => r.Name).HasMaxLength(Gym.NameMaxLength);
+            entity.Property(r => r.Address).HasMaxLength(Gym.AddressMaxLength);
+            entity.Property(r => r.Website).HasMaxLength(GymRequest.WebsiteMaxLength);
+            entity.Property(r => r.Reason).HasMaxLength(GymRequest.ReasonMaxLength);
+            entity.Property(r => r.Answer).HasMaxLength(GymRequest.AnswerMaxLength);
+            entity.HasIndex(r => new { r.UserId, r.CreatedAt });
+            entity.HasIndex(r => new { r.Status, r.CreatedAt });
+            entity.HasOne(r => r.User).WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(r => r.Gym).WithMany().HasForeignKey(r => r.GymId).OnDelete(DeleteBehavior.SetNull);
         });
         modelBuilder.Entity<GymAscent>(entity =>
         {

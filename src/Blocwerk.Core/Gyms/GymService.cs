@@ -193,7 +193,8 @@ public sealed partial class GymService(
         new(g.Id, g.Name, g.Kind, g.Address, g.Latitude, g.Longitude, g.ExternalGymId, g.IsHidden, g.OwnerId == userId, role,
             g.ExternalGymId is { } linked && await db.ExternalAscents.AnyAsync(a => a.UserId == userId && a.ExternalGymId == linked, ct));
 
-    private static (string Name, string Address) Validate(GymDraft draft)
+    /// <summary>The name and address trimmed and allowed, or the refusal; a request for a gym is held to the same.</summary>
+    internal static (string Name, string Address) Validate(GymDraft draft)
     {
         var (name, address) = (draft.Name?.Trim(), draft.Address?.Trim());
         if (string.IsNullOrEmpty(name) || name.Length > Gym.NameMaxLength || string.IsNullOrEmpty(address) || address.Length > Gym.AddressMaxLength)
