@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
@@ -72,6 +73,7 @@ public sealed class GymInvitationTests
     [InlineData("gym hidden")]
     [InlineData("inviter no admin any more")]
     [InlineData("inviter suspended")]
+    [InlineData("inviter erased")]
     [InlineData("invitee hidden")]
     [InlineData("invitee blocked the inviter")]
     [InlineData("inviter blocked the invitee")]
@@ -92,6 +94,7 @@ public sealed class GymInvitationTests
                 "gym hidden" => GymKit.HideAsync(h, gymId),
                 "inviter no admin any more" => db.GymMembers.Where(m => m.UserId == admin.Id).ExecuteUpdateAsync(s => s.SetProperty(m => m.Role, GymRole.Moderator)),
                 "inviter suspended" => db.Users.Where(u => u.Id == admin.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.SuspendedAt, DateTimeOffset.UtcNow)),
+                "inviter erased" => db.Users.Where(u => u.Id == admin.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.DeletedAt, DateTimeOffset.UtcNow)),
                 "invitee hidden" => Task.FromResult(h.DbContextFactory.HiddenAccountIds = [sam.Id]),
                 "invitee blocked the inviter" => BlockAsync(h, sam, admin),
                 _ => BlockAsync(h, admin, sam),
@@ -123,6 +126,57 @@ public sealed class GymInvitationTests
         await GymKit.ServiceAs(h, moderator).AcceptInvitationAsync(asAdmin);
         Assert.Equal([(owner.Id, GymRole.Admin), (moderator.Id, GymRole.Admin)], await GymKit.RolesAsync(h, gymId));
         Assert.Single(await GymKit.ServiceAs(h, owner).InvitationsAsync(gymId));
+    }
+
+    [Fact]
+    public async Task AHiddenGymInvitesNobody_AndAnotherGymsAdminTakesNoInvitationBack()
+    {
+        using var h = new WallTestHarness();
+        var (gymId, owner) = await GymKit.GymAsync(h);
+        var (otherId, otherOwner) = await GymKit.GymAsync(h, "Other");
+        await GymKit.ServiceAs(h, owner).InviteAsync(gymId, GymRole.Moderator);
+        var id = Assert.Single(await GymKit.ServiceAs(h, owner).InvitationsAsync(gymId)).Id;
+
+        // Their own gym, but an invitation of the first one.
+        await GymKit.ServiceAs(h, otherOwner).WithdrawInvitationAsync(otherId, id);
+        Assert.Equal(id, Assert.Single(await GymKit.ServiceAs(h, owner).InvitationsAsync(gymId)).Id);
+
+        await GymKit.HideAsync(h, gymId);
+        var refused = await Assert.ThrowsAsync<UserFacingException>(() => GymKit.ServiceAs(h, owner).InviteAsync(gymId, GymRole.Moderator));
+        Assert.Equal(GymService.HiddenGymMessage, refused.Message);
+    }
+
+    [Fact]
+    public async Task WhoHasNotAcceptedTheTerms_AcceptsNoRole()
+    {
+        using var h = new WallTestHarness();
+        var fresh = await GymKit.AccountAsync(h, "fresh");
+        fresh.TermsAcceptedAt = null;
+        var (gymId, owner) = await GymKit.GymAsync(h);
+        var token = (await GymKit.ServiceAs(h, owner).InviteAsync(gymId, GymRole.Moderator)).Token;
+
+        await Assert.ThrowsAsync<TermsNotAcceptedException>(() => GymKit.ServiceAs(h, fresh).AcceptInvitationAsync(token));
+        Assert.Equal([(owner.Id, GymRole.Admin)], await GymKit.RolesAsync(h, gymId));
+    }
+
+    /// <summary>Two people open the same link and accept at the same moment: one gets the role. Run on Postgres.</summary>
+    internal static async Task OneOfTwoAcceptsAsync(WallTestHarness h)
+    {
+        using var held = h;
+        var (sam, kim) = (await GymKit.AccountAsync(h, "sam"), await GymKit.AccountAsync(h, "kim"));
+        var (gymId, owner) = await GymKit.GymAsync(h);
+        for (var round = 0; round < 5; round++)
+        {
+            var token = (await GymKit.ServiceAs(h, owner).InviteAsync(gymId, GymRole.Moderator)).Token;
+            var tries = new[] { sam, kim }.Select(who => Task.Run(() => GymKit.ServiceAs(h, who).AcceptInvitationAsync(token))).ToList();
+            await Task.WhenAll(tries).ContinueWith(_ => { }, TaskScheduler.Default);
+
+            Assert.Single(tries, t => t.IsCompletedSuccessfully);
+            Assert.Equal(GymService.InvitationGoneMessage, tries.Single(t => t.IsFaulted).Exception!.InnerException!.Message);
+            Assert.Equal(2, (await GymKit.RolesAsync(h, gymId)).Count);
+            await using var db = h.CreateContext();
+            await db.GymMembers.Where(m => m.GymId == gymId && m.UserId != owner.Id).ExecuteDeleteAsync();
+        }
     }
 
     [Fact]
