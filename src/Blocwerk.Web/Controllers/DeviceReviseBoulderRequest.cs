@@ -19,6 +19,12 @@ public sealed class DeviceReviseBoulderRequest
     /// <summary>A Font or V grade; "" clears it.</summary>
     public string? Grade { get; set; }
 
+    /// <summary>
+    /// A circuit's grades for two and more laps, in that order; the boulder's grade is the one for one lap.
+    /// Left out keeps them, an empty list makes the boulder no circuit.
+    /// </summary>
+    public List<string?>? LapGrades { get; set; }
+
     public bool? KickboardFootholdsOn { get; set; }
 
     public bool? HandsFollowFeet { get; set; }

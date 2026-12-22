@@ -1,7 +1,0 @@
-.grade-types { display: flex; gap: 8px; margin-bottom: 12px; }
-.grade-type { flex: 1; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-surface); color: var(--text); }
-.grade-type.active { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-.grade-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin-bottom: 16px; }
-.grade-button { min-height: 48px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-surface); color: var(--text); font-weight: 600; }
-.grade-button:disabled { opacity: 0.5; }
-.grade-remove { border: 0; background: none; color: var(--text-secondary); font-size: 1.1rem; min-width: 32px; min-height: 32px; }

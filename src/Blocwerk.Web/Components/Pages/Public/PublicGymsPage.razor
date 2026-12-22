@@ -13,14 +13,19 @@
 <PageTitle>@(gym?.Name ?? "Gyms") - Blocwerk</PageTitle>
 <PublicHead Tags="@(new[] { ("robots", "noindex") })" />
 
-<div class="wall-list">
+<div class="wall-list gym-list">
     @if (!found)
     {
+        @if (PublicWalls.Enabled)
+        {
+            <a href="/public/gyms" class="back-link">&larr; Gyms</a>
+        }
         <h1 class="page-title" tabindex="-1">Gyms</h1>
         <p>@(PublicWalls.Enabled ? "Gym not found." : "Public gyms aren't available.")</p>
     }
     else if (gym is not null)
     {
+        <a href="/public/gyms" class="back-link">&larr; Gyms</a>
         <h1 class="page-title" tabindex="-1">@gym.Name</h1>
         <p class="guest-intro">@gym.Address</p>
         <p class="guest-intro">
@@ -38,7 +43,6 @@
                 <GuestWallCard Wall="wall" />
             }
         </div>
-        <nav class="guest-pages" aria-label="Gyms"><a href="/public/gyms">All gyms</a></nav>
     }
     else
     {

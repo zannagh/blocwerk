@@ -50,7 +50,7 @@
                         <a class="public-boulder-row" href="@($"/public/walls/{WallId}/boulders/{boulder.Id}")">
                             @if (!string.IsNullOrWhiteSpace(boulder.Grade))
                             {
-                                <span class="public-boulder-grade">@boulder.Grade</span>
+                                <span class="public-boulder-grade">@LapGrades.Label(boulder.Grade, boulder.LapGrades)</span>
                             }
                             <span class="public-boulder-text">
                                 <span class="public-boulder-name">@boulder.Name</span>

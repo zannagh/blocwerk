@@ -46,6 +46,12 @@ public sealed class CreateBoulderRequest
 
     public string? Grade { get; set; }
 
+    /// <summary>
+    /// A circuit's grades for two and more laps, in that order; the boulder's grade is the one for one lap.
+    /// Left out or empty: no circuit.
+    /// </summary>
+    public List<string?>? LapGrades { get; set; }
+
     public bool IsDraft { get; set; }
 
     public bool KickboardFootholdsOn { get; set; } = true;
@@ -94,6 +100,12 @@ public sealed class ReviseBoulderRequest
     public string? Name { get; set; }
 
     public string? Grade { get; set; }
+
+    /// <summary>
+    /// A circuit's grades for two and more laps, in that order; the boulder's grade is the one for one lap.
+    /// Left out keeps them, an empty list makes the boulder no circuit.
+    /// </summary>
+    public List<string?>? LapGrades { get; set; }
 
     public bool KickboardFootholdsOn { get; set; } = true;
 

@@ -27,6 +27,9 @@ public partial class GymList
     [Inject]
     private IGymService Gyms { get; set; } = null!;
 
+    // Every match while searching; else the gyms that are not listed as the reader's own above.
+    private IReadOnlyList<GymView> Listed => Searching ? gyms ?? [] : (gyms ?? []).Where(g => own.All(o => o.Id != g.Id)).ToList();
+
     private bool Searching => name.Trim().Length >= 2;
 
     private bool TownAlone => !Searching && town.Trim().Length > 0;
