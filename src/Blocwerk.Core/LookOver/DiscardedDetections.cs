@@ -26,7 +26,8 @@ internal static class DiscardedDetections
     /// </summary>
     public static readonly Expression<Func<WallLookOverFinding, bool>> Counts =
         f => f.Kind != LookOverFindingKind.DiscardedDetection
-            || (f.Confidence >= LookOverRules.SureDetection && f.Overlap < LookOverRules.NoOverlapBelow);
+            || (f.Confidence >= LookOverRules.SureDetection && f.Overlap < LookOverRules.NoOverlapBelow
+                && f.DiscardReason != LookOverRules.OnMarker);
 
     /// <summary>
     /// Every finding but a discarded detection on a photo that is no longer live: that one cannot be added any more, so it is

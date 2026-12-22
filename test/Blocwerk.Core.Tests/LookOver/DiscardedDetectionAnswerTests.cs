@@ -19,19 +19,35 @@ namespace Blocwerk.Core.Tests.LookOver;
 public class DiscardedDetectionAnswerTests
 {
     [Fact]
+    public async Task OnlyADuplicateLeftOut_IsCounted_AndItsChipIsShown()
+    {
+        using var s = await DiscardedScenario.ApplyAsync((HoldColorScenario.BlueSpot, 0.99, KnownHoldIn3D));
+        var service = s.LookOver();
+        var listing = new LookOverListing();
+        listing.Take(await service.ListAsync(s.WallId));
+
+        // The update page's link says 1; "all" asks about none, so the page must show the way to the duplicates.
+        Assert.Equal(1, (await service.GetStateAsync(s.WallId))!.LeftOutDetections);
+        var chips = listing.Chips(null);
+        Assert.Equal([0, 1], chips.Select(c => c.Open));
+        Assert.True(LookOverListing.ShowsChips(chips));
+        Assert.False(LookOverListing.ShowsChips([chips[0], new LookOverChip(new LookOverFilter(Kind: LookOverFindingKind.UnsureMatch), "Unsure matches", 1)]));
+    }
+
+    [Fact]
     public async Task TheCards_ComeLikelyMissedFirst_AndDuplicatesAreBehindTheirOwnChip()
     {
         using var s = await DiscardedScenario.ApplyAsync(
-            (HoldColorScenario.RedSpot, 0.6, OnMarker),
+            (HoldColorScenario.RedSpot, 0.98, OnMarkerInNewPhoto),
             (HoldColorScenario.BlueSpot, 0.99, KnownHoldIn3D),
             (HoldColorScenario.YellowSpot, 0.92, UnchangedSinceOldPhoto),
             (HoldColorScenario.GreenSpot, 0.97, SeenOnNeighbourPanel));
 
         var listed = await s.LookOver().ListAsync(s.WallId);
 
-        // On no hold before on a hold, the surest first; each says why it was discarded and takes both answers.
-        Assert.Equal([0.97, 0.92, 0.6, 0.99], listed.Select(f => f.Confidence!.Value));
-        Assert.Equal(["SeenOnNeighbourPanel", "UnchangedSinceOldPhoto", "OnMarker", "KnownHoldIn3D"], listed.Select(f => f.DiscardReason));
+        // On no hold before on a marker before on a hold, the surest first; each says why it was discarded and takes both answers.
+        Assert.Equal([0.97, 0.92, 0.98, 0.99], listed.Select(f => f.Confidence!.Value));
+        Assert.Equal(["SeenOnNeighbourPanel", "UnchangedSinceOldPhoto", "OnMarkerInNewPhoto", "KnownHoldIn3D"], listed.Select(f => f.DiscardReason));
         Assert.All(listed, f => Assert.Equal([LookOverAnswer.Settle, LookOverAnswer.AddHold], f.Answers));
         Assert.All(listed, f => Assert.Single(f.Pictures!));
 
@@ -102,7 +118,7 @@ public class DiscardedDetectionAnswerTests
         using var s = await DiscardedScenario.ApplyAsync(
             (HoldColorScenario.YellowSpot, 0.97, UnchangedSinceOldPhoto),
             (HoldColorScenario.YellowSpot, 0.93, KnownHoldIn3D),
-            (HoldColorScenario.RedSpot, 0.6, OnMarker),
+            (HoldColorScenario.RedSpot, 0.95, OnMarkerInNewPhoto),
             (HoldColorScenario.BlueSpot, 0.99, KnownHoldIn3D),
             (HoldColorScenario.GreenSpot, 0.91, OutsideOldPhoto));
         var service = s.LookOver();
@@ -117,7 +133,7 @@ public class DiscardedDetectionAnswerTests
         // The second detection of the yellow hold is covered by the hold just added: a duplicate now.
         var after = await service.ListAsync(s.WallId);
         var open = after.Where(f => f.Status == LookOverFindingStatus.Open).ToList();
-        Assert.Equal([(0.6, false), (0.93, true), (0.99, true)], open.OrderBy(f => f.Confidence).Select(f => (f.Confidence!.Value, f.ProbablyDuplicate)));
+        Assert.Equal([(0.93, true), (0.95, false), (0.99, true)], open.OrderBy(f => f.Confidence).Select(f => (f.Confidence!.Value, f.ProbablyDuplicate)));
 
         var settled = await service.SettleAllAsync(
             s.WallId, LookOverFindingKind.DiscardedDetection, [.. open.Where(f => f.ProbablyDuplicate).Select(f => f.Id)], onlyWithoutBoulders: false);
