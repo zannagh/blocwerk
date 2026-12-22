@@ -35,6 +35,8 @@ public sealed class GuestTextCleanerTests
     [InlineData("Anna Bergs beta", "someone beta")]
     [InlineData("thanks Anna\U0001F44D", "thanks someone\U0001F44D")]
     [InlineData("thanks Ma-x", "thanks someone")]
+    [InlineData("Anna Berg 5 times", "someone 5 times")]
+    [InlineData("Max's beta", "someone's beta")]
     public void APartOfAName_IsSomeone(string text, string expected) => Assert.Equal(expected, Clean(text, sharer: true));
 
     [Theory]
