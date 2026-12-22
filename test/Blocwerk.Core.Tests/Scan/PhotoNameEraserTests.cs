@@ -18,8 +18,6 @@ public class PhotoNameEraserTests
     private const ushort Make = 0x010F;
     private const ushort LensModel = 0xA434;
 
-    private static readonly byte[] Ftyp = [0, 0, 0, 0x18, .. "ftypheic"u8, 0, 0, 0, 0, .. "mif1heic"u8];
-
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, false)]
@@ -57,6 +55,9 @@ public class PhotoNameEraserTests
     [InlineData(0xA436)] // ImageTitle
     [InlineData(0xA437)] // Photographer
     [InlineData(0xA438)] // ImageEditor
+    [InlineData(0xFDE8)] // OwnerName, as raw converters write it
+    [InlineData(0x0131)] // Software
+    [InlineData(0xEEEE)] // One that no standard knows
     public void FreeTextAndTheMakersBlock_GoFromEitherBlock(int tag)
     {
         var photo = Photo(new ExifTextBlock(little: false).Build(
@@ -66,19 +67,6 @@ public class PhotoNameEraserTests
 
         Assert.False(Has(photo, "Alice") || Has(photo, "Olga"));
         Assert.True(Has(photo, "Maker") && Has(photo, "Lens 24mm"));
-    }
-
-    [Fact]
-    public void AWrongLength_NeverReachesTheJpegsPicture()
-    {
-        var tiff = new ExifTextBlock(little: true).Build(first: [(Artist, "Alice Artist")], exif: [], thumbnail: []);
-        BinaryPrimitives.WriteUInt32LittleEndian(tiff.AsSpan(14), 18); // More than the segment has left.
-        var photo = Photo(tiff, jpeg: true);
-        var picture = photo[^9..];
-
-        Assert.Equal(PhotoPlaceResult.Unreadable, PhotoPlaceEraser.Erase(photo));
-
-        Assert.Equal(picture, photo[^9..]);
     }
 
     [Fact]
@@ -92,19 +80,43 @@ public class PhotoNameEraserTests
     }
 
     [Fact]
-    public void ANameThatDoesNotFit_IsNeverCalledClean()
+    public void WhatNoFieldPointsTo_GoesToo_AndSoDoesASecondBlocksName()
     {
-        var tiff = new ExifTextBlock(little: true).Build(first: [(Artist, "Alice Artist")], exif: [], thumbnail: []);
-        BinaryPrimitives.WriteUInt32LittleEndian(tiff.AsSpan(14), 90000); // The first entry's count.
+        var tiff = new ExifTextBlock(little: true).Build(first: [(Make, "Maker"), (Artist, "Alice Artist")], exif: [(CameraOwner, "Olga Owner")], thumbnail: []);
+        var second = tiff.Length;
+        tiff = [.. tiff, 1, 0, 0x30, 0xA4, 2, 0, 5, 0, 0, 0, (byte)(second + 14), 0, 0, 0, .. "Anna\0"u8, .. "Left behind"u8];
+        BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(22), 0x8769); // The artist becomes a second pointer to a camera block.
+        BinaryPrimitives.WriteUInt16LittleEndian(tiff.AsSpan(24), 4);
+        BinaryPrimitives.WriteUInt32LittleEndian(tiff.AsSpan(26), 1);
+        BinaryPrimitives.WriteUInt32LittleEndian(tiff.AsSpan(30), (uint)second);
+        var photo = Photo(tiff, jpeg: false);
 
-        Assert.Equal(PhotoPlaceResult.Unreadable, PhotoPlaceEraser.Erase(Photo(tiff, jpeg: false)));
+        Assert.Equal(PhotoPlaceResult.Erased, PhotoPlaceEraser.Erase(photo));
+
+        Assert.All(new[] { "Alice", "Olga", "Anna", "Left" }, name => Assert.False(Has(photo, name)));
+        Assert.True(Has(photo, "Maker") && photo.AsSpan().EndsWith(HeicFile.Picture));
+    }
+
+    [Theory]
+    [InlineData(14, 15)] // The camera's make claims the artist's bytes too.
+    [InlineData(26, 20)] // The artist claims the lens's bytes too.
+    [InlineData(26, 90000)] // The artist claims more than there is.
+    public void ANameWithAWrongLength_IsNeverCalledClean_AndNothingIsWritten(int countAt, uint count)
+    {
+        var tiff = new ExifTextBlock(little: true).Build(first: [(Make, "Maker"), (Artist, "Alice Artist")], exif: [(LensModel, "Lens 24mm")], thumbnail: []);
+        BinaryPrimitives.WriteUInt32LittleEndian(tiff.AsSpan(countAt), count);
+        var photo = Photo(tiff, jpeg: false);
+        var before = photo.ToArray();
+
+        Assert.Equal(PhotoPlaceResult.Unreadable, PhotoPlaceEraser.Erase(photo));
+        Assert.Equal(before, photo);
     }
 
     private static byte[] Photo(byte[] tiff, bool jpeg)
     {
         if (!jpeg)
         {
-            return [.. Ftyp, .. tiff, 9, 9];
+            return HeicFile.Build(HeicFile.Exif(tiff));
         }
 
         var length = tiff.Length + 8;

@@ -1031,6 +1031,9 @@ else
                                     </div>
                                 }
                                 @if (IsPublicGuest) { <GuestBoulderTools Filters="true" /> }
+                                <button type="button" class="btn-primary filter-show" @onclick="CloseFiltersAsync">
+                                    @(ActiveBoulders.Count switch { 0 => "No boulders match", 1 => "Show 1 boulder", var n => $"Show {n} boulders" })
+                                </button>
                             </div>
                         </div>
                         }
@@ -1322,13 +1325,16 @@ else
     // where focus sits while the search box is in use.
     private async Task OnFilterKeyDownAsync(KeyboardEventArgs e)
     {
-        if (!filtersOpen || e.Key != "Escape")
+        if (filtersOpen && e.Key == "Escape")
         {
-            return;
+            await CloseFiltersAsync();
         }
+    }
 
+    private async Task CloseFiltersAsync()
+    {
         filtersOpen = false;
-        await filtersToggle.FocusAsync();
+        await filtersToggle.FocusAsync(preventScroll: true);
     }
 
     // Active-filter badge for the collapsed filter card: a grade bound and each checked box count

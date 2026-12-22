@@ -149,10 +149,11 @@ The package is not zipped again (a scan is several GB). A runner fetches the fil
 | `GET /api/runners/jobs/{jobId}/scan/files/{name}` | one file by its package name (`video/seg0-000.mov`, `photos/p01.heic`, …), `application/octet-stream`. `Range: bytes=N-` and `bytes=N-M` answer `206` with `Content-Range`, so a stopped download goes on; `Accept-Ranges: bytes`; `X-Content-SHA256` carries the file's hash as the listing has it (check it over the whole file) |
 
 The server erases where a photo (`photos/`) was taken: its GPS block and XMP, in a JPEG also comments, other text and
-everything behind the picture (a motion photo's video, a gain map). It also clears every EXIF field that can hold a
-person's name: artist, copyright, photographer, editor, camera owner, author, the name of the computer, all free text (title,
-description, comment, subject, keywords) and the maker's private block (MakerNote). A runner must not count on them. The size and the camera's EXIF stay (with the time, the
-lens and the camera's names); the hash does not. A photo that cannot be read to the end, or is neither JPEG nor HEIC inside,
+everything behind the picture (a motion photo's video, a gain map). Of the EXIF only the
+camera, lens, exposure, time, orientation, size and colour fields stay (`ExifKeptTags`); all other fields are cleared, such
+as names, free text, the program's and the computer's name, the maker's private block and the preview picture. A runner must
+not count on them. The file's size stays, its hash does not. It writes only inside the EXIF and XMP that
+the file's own structure names, and only when everything there fits. Any other photo, or one that is neither JPEG nor HEIC inside,
 is kept as uploaded but does not leave the server: the job fails (`410`, over) and the scan says which photo it is. For photos the listing's `sha256` therefore differs from the manifest's, and the listing counts.
 Videos and raw streams go out as uploaded.
 
