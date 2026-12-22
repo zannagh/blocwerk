@@ -1,0 +1,41 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Enums;
+using Blocwerk.Web.Components.Pages.Gyms;
+using Microsoft.EntityFrameworkCore;
+
+namespace Blocwerk.Core.Tests.Gyms;
+
+/// <summary>The reader's own climbs on a gym's page: right below the grades, the newest few first.</summary>
+public sealed class GymClimbsTests
+{
+    [Fact]
+    public async Task TheClimbs_StandBetweenTheGradesAndTheWalls_TheNewestFive_UntilMoreIsAskedFor()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var sam = await GymKit.AccountAsync(h, "sam");
+        var (gymId, _) = await GymKit.GymAsync(h);
+        await using (var db = h.CreateContext())
+        {
+            (await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == h.WallId)).GymId = gymId;
+            await db.SaveChangesAsync();
+        }
+
+        foreach (var grade in new[] { "4", "5", "6A", "6B", "6C", "7A" })
+        {
+            await GymKit.AscentsAs(h, sam).LogAsync(gymId, grade, AttemptType.Send);
+        }
+
+        var kit = await GymPageKit.RenderAsync<GymPage>(h, sam, $"gyms/{gymId}", new() { [nameof(GymPage.GymId)] = gymId });
+
+        int At(string id) => kit.Html.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
+        Assert.True(At("gym-log") > 0 && At("gym-log") < At("gym-climbs") && At("gym-climbs") < At("gym-walls"));
+        Assert.Contains(">Show more</button>", kit.Html, StringComparison.Ordinal);
+        var climbs = kit.The<GymClimbs>();
+        Assert.Equal(["7A", "6C", "6B", "6A", "5"], climbs.Listed.Select(c => c.Grade));
+        climbs.ShowAll();
+        Assert.Equal(6, climbs.Listed.Count);
+    }
+}

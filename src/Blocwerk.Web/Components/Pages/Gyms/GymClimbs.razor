@@ -9,7 +9,7 @@
     {
         <p class="gym-climbs-hint">Nothing logged yet.</p>
     }
-    @foreach (var climb in climbs ?? [])
+    @foreach (var climb in Listed)
     {
         var grade = GradeScale.Display(climb.Grade, PreferFont);
         <div class="summary-row" @key="climb.Id">
@@ -20,5 +20,9 @@
                 <button type="button" class="gym-climb-remove" disabled="@busy" aria-label="@($"Delete the {grade} climb")" @onclick="() => DeleteAsync(climb.Id)">×</button>
             </span>
         </div>
+    }
+    @if (Listed.Count < climbs?.Count)
+    {
+        <button type="button" class="btn-secondary gym-climbs-more" @onclick="ShowAll">Show more</button>
     }
 </section>
