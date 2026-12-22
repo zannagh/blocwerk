@@ -118,6 +118,7 @@ internal sealed class SeedWalls
         SeedView3D.AddGeometry(db, model.Wall.Id);
         SeedView3D.AddGeometry(db, modelTwo.Wall.Id);
         var uma = AddUser("uma@browser.test", "Uma");
+        (uma.LoginUsername, uma.PasswordHash) = ("uma", new PasswordService().Hash(SeedSignIn.PasswordToChange));
         var undo = AddWall("Undo", uma, panels: 1, seed: 130);
         SeedUndo.Add(db, undo.Wall, db.WallPanels.Local.Single(p => p.WallId == undo.Wall.Id), uma.Id);
         var lou = AddUser("lou@browser.test", "Lou");
@@ -126,6 +127,7 @@ internal sealed class SeedWalls
         var pam = AddUser("pam@browser.test", "Pam");
         var busy = AddWall("Busy", pam, panels: 1, seed: 160);
         SeedBusyWall.Add(db, busy.Wall.Id, db.WallPanels.Local.Single(p => p.WallId == busy.Wall.Id));
+        SeedSignIn.Add(db);
         var circuit = SeedBusyWall.AddCircuit(db, busy.Wall.Id, pam.Id);
         var (tara, tess) = SeedWallTraining();
         await SeedTraining.AddAsync(db, settings, tess.Id);
@@ -293,7 +295,7 @@ internal sealed class SeedWalls
         var thumbnail = SeedImages.Jpeg(320, 180, 42);
         var boulder = new Boulder { WallId = wallId, Name = "Seeded boulder", CreatedByUserId = uploaderId, CustomRule = "No heel hooks <b>here</b>" };
         db.Boulders.Add(boulder);
-        db.BetaVideos.Add(new BetaVideo { BoulderId = boulder.Id, UploadedByUserId = uploaderId, ContentType = "video/mp4", Thumbnail = thumbnail });
+        db.BetaVideos.Add(new BetaVideo { BoulderId = boulder.Id, UploadedByUserId = uploaderId, ContentType = "video/mp4", Thumbnail = thumbnail, MetadataRemovedAt = DateTimeOffset.UtcNow });
         return (Hex(thumbnail), boulder.Id);
     }
 

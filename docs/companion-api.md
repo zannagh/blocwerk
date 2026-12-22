@@ -127,7 +127,7 @@ The app can also sign in with the account's login username (or its confirmed e-m
 | --- | --- | --- | --- |
 | `POST /api/device-link/password` | none; 5 a minute per address, 10 per 15 minutes per account | `{ login, password, totpCode?, device }` | 200 `{ token, keyId, name }` as `/api/device-link/token`; 400 `{ error }`; 429 with `Retry-After`; 403 `{ message }` from a kiosk tablet; 404 when turned off |
 
-- **The web's checks.** The route calls the web form's own checks (`PasswordCredentialCheck`, shared by `/account/password` and `/account/totp/verify`): the same lookup, password verify, lockout and code check. A login with `@` is looked up as a confirmed e-mail address, anything else as the login username, case ignored.
+- **The web's checks.** The route calls the web form's own checks (`PasswordCredentialCheck`, shared by `/account/password` and `/account/totp/verify`): the same lookup, password verify, lockout and code check. A login is looked up as the login username first and then, with an `@`, as a confirmed e-mail address, case ignored.
 - **Errors.** `invalid_grant` for an unknown login, an account without a password, a wrong password and a locked account, all alike and each spending one password hash, so neither the answer nor its timing tells which accounts exist. `totp_required` only after a right password, when the account has two-factor on: send the same body again with `totpCode`. `invalid_totp` for a wrong code or one already used. `invalid_request` for a missing field, a login over 320 characters, a password over 1024 or a bad device name.
 - **Lockout.** Wrong passwords and wrong codes count together: 5 lock the account for 15 minutes, on the web and here alike, and while it is locked even the right password answers `invalid_grant`. With two-factor on, only a right code clears the count; a right password alone does not.
 - **The key.** It is minted exactly as by the device link's code exchange: a device key named `iPhone: <device>`, an older key of the same name revoked, at most 5 live device keys, idle expiry after 90 days. It is fresh, so the app can link an Apple ID (`POST /api/v1/me/apple`) within the next 15 minutes.
@@ -263,7 +263,7 @@ The app adds and removes media through the web's own upload code, as the key's o
 | --- | --- | --- |
 | `POST /api/v1/walls/{w}/gallery?clientRequestId=` | wall admins (owner or Admin) | one photo, multipart with a `file` part or the raw image body, as the wall camera sends it |
 | `DELETE /api/v1/walls/{w}/gallery/{imageId}` | wall admins | an uploaded photo of that wall (the wall photo and retired photos are not deletable) |
-| `GET /api/v1/walls/{w}/boulders/{b}/beta-videos` | members | the boulder page's beta carousel, newest first: `[{ id, uploadedByUserId, uploaderName, createdAt, contentType, sizeBytes, encodingStatus, thumbnailSha, videoUrl, hlsUrl, thumbnailUrl, mine }]` |
+| `GET /api/v1/walls/{w}/boulders/{b}/beta-videos` | members | the boulder page's beta carousel, newest first, without somebody else's clip whose file could not be freed of what the camera wrote into it (its uploader still gets it; `thumbnailSha` is null then, use `thumbnailUrl`): `[{ id, uploadedByUserId, uploaderName, createdAt, contentType, sizeBytes, encodingStatus, thumbnailSha, videoUrl, hlsUrl, thumbnailUrl, mine }]` |
 | `POST /api/v1/walls/{w}/boulders/{b}/beta-videos?clientRequestId=` | members | one clip, multipart with a `file` part (a video type) and an optional `thumbnail` part, as the boulder page sends it |
 | `DELETE /api/v1/walls/{w}/boulders/{b}/beta-videos/{videoId}` | the uploader, or a wall admin | their own clip, or any clip on a wall they administer |
 | `GET /api/v1/beta-videos/{id}`, `/thumbnail`, `/hls/{*path}` | members | the web's own playback handlers for `/api/beta-videos/{id}…`: the file with range requests, the poster frame, the HLS ladder |
@@ -544,16 +544,35 @@ The web boulder page's buttons, through `IBoulderService`. **Device key only**, 
 | `PUT …/{b}/variants` | `{ variantIds: [] }` (replaces the list; at most 100, distinct) | the same | the links as stored: `{ boulderId, parentId, variantIds }` |
 
 - **Who may.** This is the service's one authority rule (`CanManageBoulderAsync`), as on the web: an unauthorised caller gets 403. `canPropose` and `canResolve` say beforehand which buttons to show, as the web page does.
-- **Grade proposals are grade votes**: one per person. `proposal` is the grade most people voted for against the set one (on a tie the nearest to it, then the newest). `proposedByName` is "A climber" and `proposedByUserId` the empty id, unless the caller voted for that grade; without that, `createdAt` is the day only. `canPropose` is true for somebody who logged the boulder and did not set it, and for a setter who did not create it. Only the grade of one lap.
+- **Grade proposals are grade votes** (next section), for apps from before them. `proposal` is the grade most people voted for against the set one (on a tie the nearest to it, then the newest). `proposedByName` is "A climber" and `proposedByUserId` the empty id, unless the caller voted for that grade; without that, `createdAt` is the day only. `canPropose` is true for somebody who logged the boulder and did not set it, and for a setter who did not create it. Only the grade of one lap.
 - **Variants.** These are the "Mark Variant" page's two modes (`SetParentAsync`, `SetVariantsAsync`). The service's refusals pass through as 400: a cycle, another wall, or a draft, archived or historic boulder. Its permission refusals are 403.
 - **Per-boulder activity** is `GET /api/v1/walls/{w}/boulders/{b}/activity` (see *Wall activity*).
+
+## Grade votes
+
+What a boulder felt like to the people who climbed it, and the setters' decision. **Device key only**, `no-store`, members of the wall only (404 otherwise), refusals are `{ message }`. Votes carry no names.
+
+| Route | Body | Who |
+| --- | --- | --- |
+| `GET /api/v1/walls/{w}/boulders/{b}/grade-vote` | none | members |
+| `PUT …/grade-vote` | `{ grade, setGradeSeen, lap? }` | who has a log of that number of laps and did not set the boulder (403 otherwise) |
+| `DELETE …/grade-vote?lap=1` | none | everybody, for their own vote |
+| `POST …/grade-vote/decide` | `{ action: "keep" \| "move", grade?, setGradeSeen, votesSeen: [{ grade, count }], lap? }` | the setters; a wall admin only when none is left, and only when somebody else disagrees |
+
+All answer `{ laps: [{ lap, setGrade, setLabel, disputed, votes: [{ grade, label, count }], leading, mine, below, above, canVote, canDecide }] }`: one block, or one per graded number of laps on a circuit. `leading`, `mine`, `below` and `above` are `{ grade, label }` or null; `grade` is Font, `label` is in the person's scale. `setGrade` is as stored, `setLabel` the same in the person's scale. `leading` is the other grade most people gave, until the setters decide; also on a boulder without a grade.
+
+- **What was seen.** `setGradeSeen` is the block's `setGrade` as shown (null for none), `votesSeen` its `votes`. If either changed, the answer is a 409 and nothing is stored: read again.
+- **"V2" is both 5+ and 6A.** A grade sent as a V label that reads like the set grade is a vote for the set grade. `below` and `above` skip grades that read the same.
+- **Disputed** means that somebody disagrees and nobody has decided since. Until then the climb counts the average of all votes and the set grade, each vote at most two grades away from the set one. The set grade stays what lists, filters and colours show.
+- A vote stays stored when its log is deleted, and does not count until there is one again.
+- A change arrives in the feed as the boulder's statistics event.
 
 ## Boulder people and flags
 
 `GET /api/v1/walls/{w}/boulder-meta` returns one entry per boulder of the wall, ordered by id: `[{ boulderId, createdByUserId, setterIds, hasBetaVideo, needsReview, canEdit }]`. This is what the web wall page uses for "Created by me", "Has beta video", "Needs review" (filter and badge) and the edit pencil. **Device key only**, members of the wall only (anyone else gets a bare 404), counted in the key's sync bucket, `no-store`.
 
 - **Why not in the `boulders` document.** That document deliberately carries no user id, because share links read it too. These fields are one wall's people, so they are served to members here instead.
-- **Fields.** `canEdit` is the web's rule: the creator, one of the setters, or a wall admin. `hasBetaVideo` counts any clip, as the web filter does. Every boulder a member sees is listed, drafts and the archive included.
+- **Fields.** `canEdit` is the web's rule: the creator, one of the setters, or a wall admin. `hasBetaVideo` counts the clips the beta list shows this person. Every boulder a member sees is listed, drafts and the archive included.
 - **Refresh.** Read it again on the feed's `boulder.changed`, `video.added` and `video.deleted` rows.
 
 ## Reports and moderation

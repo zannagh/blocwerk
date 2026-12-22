@@ -28,12 +28,8 @@ public sealed class SignOutEverywhereService(
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var user = await db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, ct);
-        var tokens = await AccountDeletionService.ResolveRefreshTokenOwnershipAsync(db, user, ct);
-        await AccountDeletionService.EraseRefreshTokensAsync(db, tokens, ct);
-        await db.PushSubscriptions.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);
-
-        // Milliseconds, as a session's own start: one that began in this very millisecond counts as ended.
-        var now = DateTimeOffset.FromUnixTimeMilliseconds(clock.GetUtcNow().ToUnixTimeMilliseconds());
+        await BrowserSessionEnding.EraseAsync(db, user, ct);
+        var now = BrowserSessionEnding.Moment(clock);
         await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.SessionsEndedAt, now), ct);
         await transaction.CommitAsync(ct);
 
