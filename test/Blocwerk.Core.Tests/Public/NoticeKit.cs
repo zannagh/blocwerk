@@ -44,10 +44,12 @@ internal static class NoticeKit
     }
 
     // The unfiltered factory: the membership filter of the app's contexts is not what decides here.
-    public static PublicWallNoticeService Service(VisitorContentWorld w, User user, PublicWallsSwitch? publicWalls = null, IKioskContext? kiosk = null)
+    public static PublicWallNoticeService Service(VisitorContentWorld w, User user, PublicWallsSwitch? publicWalls = null, IKioskContext? kiosk = null, bool apiKeySession = false)
     {
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(user);
-        return new PublicWallNoticeService(w.Harness.DbContextFactory, current, publicWalls ?? PublicWallsSwitch.On, kiosk ?? Substitute.For<IKioskContext>());
+        var key = Substitute.For<IApiKeySessionContext>();
+        key.IsApiKeySession.Returns(apiKeySession);
+        return new PublicWallNoticeService(w.Harness.DbContextFactory, current, publicWalls ?? PublicWallsSwitch.On, kiosk ?? Substitute.For<IKioskContext>(), key);
     }
 }

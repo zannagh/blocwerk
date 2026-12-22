@@ -133,6 +133,24 @@ public static class PublicWalls
     }
 
     /// <summary>
+    /// Notes in the log of a gym's walls that they are public again, as the gym is shown again: what was written while it
+    /// was hidden stays with the members, and they are told anew. A wall with its own flag was public all along. The entry
+    /// has no person as its actor (the Ghost row). The caller saves.
+    /// </summary>
+    /// <param name="db">The gym service's context.</param>
+    /// <param name="gymId">The gym that is shown again.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>A task that completes with the entries added.</returns>
+    internal static async Task NoteShownGymAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct)
+    {
+        var walls = await db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && !w.IsPublic).Select(w => w.Id).ToListAsync(ct);
+        db.ActivityLog.AddRange(walls.Select(id => new ActivityLogEntry
+        {
+            WallId = id, UserId = GhostUser.Id, Type = ActivityType.WallMadePublic, Timestamp = DateTimeOffset.UtcNow,
+        }));
+    }
+
+    /// <summary>
     /// The read grant for <paramref name="wallId"/> on a public-only context: <see cref="WallReadGrantKind.Public"/> when the
     /// wall is public, otherwise a refusal. A context that is not stamped <see cref="BlocwerkDbContext.PublicOnly"/> never
     /// gets one, so the grant cannot be had by accident.

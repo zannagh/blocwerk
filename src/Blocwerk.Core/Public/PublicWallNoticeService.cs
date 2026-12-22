@@ -15,12 +15,13 @@ public sealed class PublicWallNoticeService(
     IDbContextFactory<BlocwerkDbContext> contexts,
     ICurrentUserService currentUser,
     PublicWallsSwitch publicWalls,
-    IKioskContext kiosk) : IPublicWallNoticeService
+    IKioskContext kiosk,
+    IApiKeySessionContext apiKeySession) : IPublicWallNoticeService
 {
     /// <inheritdoc />
     public async Task<PublicWallNotice?> CurrentAsync(CancellationToken ct = default)
     {
-        if (!publicWalls.Enabled || kiosk.IsKiosk || await UserIdAsync() is not { } userId)
+        if (!publicWalls.Enabled || kiosk.IsKiosk || apiKeySession.IsApiKeySession || await UserIdAsync() is not { } userId)
         {
             return null;
         }
@@ -33,6 +34,9 @@ public sealed class PublicWallNoticeService(
     public async Task CloseAsync(DateTimeOffset asOf, CancellationToken ct = default)
     {
         KioskGuard.EnsureNotKiosk(kiosk, "Closing a notice");
+
+        // A script that drives the page has read nothing for the person, and the moment never moves back.
+        ApiKeySessionGuard.EnsureNotApiKeySession(apiKeySession);
         var user = await currentUser.GetCurrentUserAsync();
         await using var db = await contexts.CreateDbContextAsync(ct);
 
