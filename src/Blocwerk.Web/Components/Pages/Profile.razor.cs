@@ -152,7 +152,8 @@ public partial class Profile
         {
             _isSelf = true;
             _target = _viewer;
-            _topLogger = await TopLogger.GetAsync(_viewer.Id);
+            // Not offered on a wall tablet, where the service refuses it.
+            _topLogger = KioskContext.IsKiosk ? new(false, 0) : await TopLogger.GetAsync(_viewer.Id);
             _tabs = ProfileTabs.For(_topLogger.Any);
             _myWalls = await WallService.GetMyWallsAsync();
             _linkedProviders = await CurrentUserService.GetLinkedProvidersAsync();

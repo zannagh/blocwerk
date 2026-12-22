@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
@@ -72,6 +73,24 @@ public class TopLoggerRemovedTests
         Assert.Empty(await after.TopLoggerConnections.IgnoreQueryFilters().ToListAsync());
         Assert.Equal(!deleteClimbs, await after.DeletedExternalAscents.AnyAsync());
         Assert.Equal(!deleteClimbs, await after.UserGradeMappings.AnyAsync());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AKiosk_IsRefused(bool deleteClimbs)
+    {
+        using var harness = new WallTestHarness();
+        await harness.SeedWallAsync();
+        await SeedConnectionAsync(harness);
+        await SeedClimbsAsync(harness);
+        var kiosk = Substitute.For<IKioskContext>();
+        kiosk.IsKiosk.Returns(true);
+        var service = new StoredTopLoggerService(harness.DbContextFactory, NullLogger<StoredTopLoggerService>.Instance, kiosk);
+
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => service.RemoveAsync(harness.Owner.Id, deleteClimbs));
+
+        Assert.Equal(new StoredTopLoggerData(true, 2), await service.GetAsync(harness.Owner.Id));
     }
 
     [Theory]

@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -12,9 +13,12 @@ namespace Blocwerk.Core.Services;
 
 /// <summary>
 /// What is left of the TopLogger import for a person: they can remove the connection they stored, tokens included, and the
-/// climbs it brought, also when the connection is long gone.
+/// climbs it brought, also when the connection is long gone. Never from a wall tablet: the climbs cannot be imported again.
 /// </summary>
-public sealed class StoredTopLoggerService(IDbContextFactory<BlocwerkDbContext> contexts, ILogger<StoredTopLoggerService> logger)
+public sealed class StoredTopLoggerService(
+    IDbContextFactory<BlocwerkDbContext> contexts,
+    ILogger<StoredTopLoggerService> logger,
+    IKioskContext? kiosk = null)
 {
     /// <summary>What is stored for the person.</summary>
     /// <param name="userId">The person.</param>
@@ -36,6 +40,7 @@ public sealed class StoredTopLoggerService(IDbContextFactory<BlocwerkDbContext> 
     public async Task RemoveAsync(Guid userId, bool deleteClimbs, CancellationToken ct = default)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
+        KioskGuard.EnsureNotKiosk(kiosk, db, "Removing the TopLogger import");
         db.CurrentUserId = userId;
         if (deleteClimbs)
         {
