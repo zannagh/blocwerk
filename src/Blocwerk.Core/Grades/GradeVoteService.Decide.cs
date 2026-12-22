@@ -29,13 +29,13 @@ public sealed partial class GradeVoteService
         if (!await GradeDeciders.MayDecideAsync(db, boulder.WallId, boulderId, user.Id, others.Any()))
         {
             logger.LogWarning("Grade decision denied: user {UserId}, boulder {BoulderId}", user.Id, boulderId);
-            throw new InvalidOperationException(BoulderService.GradeDecisionMessage);
+            throw new UserFacingException(BoulderService.GradeDecisionMessage);
         }
 
         EnsureSeen(decision.Seen, tally.SetGrade);
         if (decision.Seen?.Votes is { } seen && !tally.Counts().ToDictionary(c => c.Grade, c => c.Count).OrderBy(c => c.Key).SequenceEqual(seen.OrderBy(c => c.Key)))
         {
-            throw new InvalidOperationException(ChangedMessage);
+            throw new UserFacingException(ChangedMessage);
         }
 
         if (moveTo is not null && !CountedGradeVote.SameGrade(moveTo, tally.SetGrade))

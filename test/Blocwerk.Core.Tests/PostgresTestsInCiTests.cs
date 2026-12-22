@@ -16,6 +16,13 @@ public sealed class PostgresTestsInCiTests
     /// <summary>They need more than a server, which CI does not have: a private scan, and a switch for a measurement.</summary>
     private static readonly string[] NotForCi = ["ScanViewerRealDataTests", "FeedSavePathTimingTests"];
 
+    /// <summary>They ask for the server in the test itself, as they also run without it. Everything else takes the attributes.</summary>
+    private static readonly string[] AskThemselves =
+    [
+        "ReOutlineMoveTests", "ScanViewerImportTests", "ScanViewerMigrationTests", "ScanViewerVersionTests", "InsideCarriedHoldServiceTests",
+        .. NotForCi,
+    ];
+
     private static readonly List<MethodInfo> Tests = typeof(PostgresTestsInCiTests).Assembly.GetTypes()
         .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
         .Where(m => m.IsDefined(typeof(FactAttribute)))
@@ -52,6 +59,19 @@ public sealed class PostgresTestsInCiTests
 
         Assert.NotEmpty(skipping);
         Assert.Empty(skipping.Where(f => !f.Text.Contains("[Trait(\"Db\", \"Postgres\")]", StringComparison.Ordinal)).Select(f => f.Name));
+    }
+
+    // "if (!PostgresTestDatabase.Enabled) return;" counts as passed without a server, so no skip tells that it never ran.
+    [Fact]
+    public void OnlyTheKnownFiles_AskForTheServerThemselves()
+    {
+        var folder = Path.Combine(FeedBulkSiteScanner.RepoRoot(), "test", "Blocwerk.Core.Tests");
+        var asking = Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories)
+            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"PostgresTestDatabase\s*\.\s*Enabled\b"))
+            .Select(f => Path.GetFileNameWithoutExtension(f))
+            .Where(f => f != nameof(PostgresTestsInCiTests));
+
+        Assert.Equal(AskThemselves.Order(StringComparer.Ordinal), asking.Order(StringComparer.Ordinal));
     }
 
     private static bool Marked(MethodInfo test) =>
