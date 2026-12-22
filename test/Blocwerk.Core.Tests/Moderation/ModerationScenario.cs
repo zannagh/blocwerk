@@ -2,9 +2,11 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Tests.Gyms;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests.Moderation;
@@ -54,6 +56,7 @@ internal sealed record ModerationScenario(
             Comments(h),
             h.BetaVideoService,
             h.WallImageService,
+            GymKit.ServiceWith(h, h.CurrentUser, PublicWallsSwitch.On),
             NullLogger<ContentReportService>.Instance,
             push,
             mail);

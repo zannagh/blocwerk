@@ -29,7 +29,7 @@
                 </div>
                 @if (WallId is null)
                 {
-                    <div class="hint">Wall: @report.WallName</div>
+                    <div class="hint">@(report.GymId is null ? "Wall" : "Gym"): @report.WallName</div>
                 }
                 @if (report.TargetUserName is not null)
                 {
@@ -54,6 +54,10 @@
                         {
                             <a class="btn-secondary" href="/walls/@report.WallId/boulders/@report.TargetId">Open boulder</a>
                             <a class="btn-secondary" href="/walls/@report.WallId/boulders/@report.TargetId/revise">Edit boulder</a>
+                        }
+                        @if (report.GymId is { } gymId)
+                        {
+                            <a class="btn-secondary" href="/gyms/@gymId">Open gym</a>
                         }
                         <button type="button" class="btn-secondary" disabled="@busy"
                                 @onclick="() => RemoveAsync(report)">@ReportText.RemoveLabel(report.TargetKind)</button>

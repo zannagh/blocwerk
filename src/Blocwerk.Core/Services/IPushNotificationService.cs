@@ -127,6 +127,9 @@ public interface IPushNotificationService
     Task NotifyContentReportedAsync(Guid wallId, IReadOnlyCollection<Guid> wallAdminIds, IReadOnlyCollection<Guid> appAdminIds) =>
         Task.CompletedTask;
 
+    /// <summary>Tells the app admins that a gym was reported; the same opt-out as <see cref="NotifyContentReportedAsync"/>.</summary>
+    Task NotifyGymReportedAsync(IReadOnlyCollection<Guid> appAdminIds) => Task.CompletedTask;
+
     /// <summary>
     /// Broadcasts an "app back online" notice to every subscribed user who has not opted out of
     /// <see cref="NotificationType.AppOnline"/>. For use ONLY after a real downtime window.

@@ -8,7 +8,7 @@ using Blocwerk.Core.Enums;
 namespace Blocwerk.Core.Entities;
 
 /// <summary>
-/// One person's report of content on a wall, for the wall's admins and the app admins. The reporter is never shown to
+/// One person's report of content on a wall, for the wall's admins and the app admins, or of a gym, for the app admins. The reporter is never shown to
 /// wall admins. <see cref="Snapshot"/> keeps the reported text, so the report still reads after an edit or a removal.
 /// </summary>
 public class ContentReport
@@ -28,11 +28,17 @@ public class ContentReport
     [ForeignKey(nameof(ReporterId))]
     public User Reporter { get; set; } = null!;
 
-    /// <summary>The wall the content is on (for a person: the wall the reporter shares with them).</summary>
-    public Guid WallId { get; set; }
+    /// <summary>The wall the content is on (for a person: the wall the reporter shares with them); null for a gym.</summary>
+    public Guid? WallId { get; set; }
 
     [ForeignKey(nameof(WallId))]
-    public Wall Wall { get; set; } = null!;
+    public Wall? Wall { get; set; }
+
+    /// <summary>The gym, when the report is about one; null otherwise.</summary>
+    public Guid? GymId { get; set; }
+
+    [ForeignKey(nameof(GymId))]
+    public Gym? Gym { get; set; }
 
     public ReportTargetKind TargetKind { get; set; }
 
@@ -52,7 +58,7 @@ public class ContentReport
 
     /// <summary>
     /// True when the report is about one of the wall's admins (or its owner): only app admins see it then, so the
-    /// person reported never reads it.
+    /// person reported never reads it. Always true for a gym.
     /// </summary>
     public bool AppAdminsOnly { get; set; }
 

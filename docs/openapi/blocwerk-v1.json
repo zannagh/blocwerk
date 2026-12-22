@@ -2269,7 +2269,7 @@
         "description": "The body of `POST /api/v1/reports`.",
         "properties": {
           "kind": {
-            "description": "Comment, BetaVideo, GalleryImage, Boulder or Person.",
+            "description": "Comment, BetaVideo, GalleryImage, Boulder, Person or Gym.",
             "type": [
               "null",
               "string"

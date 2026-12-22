@@ -898,6 +898,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("GymId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset?>("HandledAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -930,10 +933,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("TargetUserId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("WallId")
+                    b.Property<Guid?>("WallId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("GymId");
 
                     b.HasIndex("Status");
 
@@ -5977,6 +5982,11 @@ namespace Blocwerk.Core.Migrations
 
             modelBuilder.Entity("Blocwerk.Core.Entities.ContentReport", b =>
                 {
+                    b.HasOne("Blocwerk.Core.Entities.Gym", "Gym")
+                        .WithMany()
+                        .HasForeignKey("GymId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Blocwerk.Core.Entities.User", "Reporter")
                         .WithMany()
                         .HasForeignKey("ReporterId")
@@ -5986,8 +5996,9 @@ namespace Blocwerk.Core.Migrations
                     b.HasOne("Blocwerk.Core.Entities.Wall", "Wall")
                         .WithMany()
                         .HasForeignKey("WallId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Gym");
 
                     b.Navigation("Reporter");
 
