@@ -92,11 +92,12 @@
         var unlinkedProviders = AllProviders.Where(p => !IsProviderLinked(p.Key)).ToList();
         var linkedLabels = AllProviders.Where(p => IsProviderLinked(p.Key)).Select(p => p.Label).ToList();
 
-        <details class="section profile-collapsible">
+        @* Open when somebody comes back from linking: the answer stands in here. *@
+        <details class="section profile-collapsible" id="linked-accounts" open="@(LinkMessage != null)">
             <summary>Linked accounts</summary>
             @if (LinkMessage != null)
             {
-                <p class="field-label">@LinkMessage</p>
+                <p class="field-label" role="status">@LinkMessage</p>
             }
             <p class="member-since">Sign in with any linked provider to reach this account. Linking a provider that already belongs to another account merges that account into this one, unless it has a password, two-factor or a confirmed address.</p>
 

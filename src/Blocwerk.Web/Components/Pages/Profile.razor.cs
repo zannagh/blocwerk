@@ -222,7 +222,7 @@ public partial class Profile
         "apple_elsewhere" => "That Apple ID already signs in to another Blocwerk account. Unlink it there first.",
         "apple_removed" => "Apple ID removed. Revoke the key of the device that linked it under API keys.",
         "apple_already" => "This account already has an Apple ID. Unlink it first to link another one.",
-        "protected" => $"That login belongs to another Blocwerk account with a password, two-factor or a confirmed address, so it isn't joined into this one. If both are yours, write to {Blocwerk.Core.Configuration.BlocwerkContact.Email}.",
+        "protected" => $"That login belongs to another Blocwerk account with a password, two-factor or a confirmed address, so it isn't joined into this one. If both are yours, sign in to the other one and link this account's login there. If that doesn't work, write to {Blocwerk.Core.Configuration.BlocwerkContact.Email}.",
         "error" => "Couldn't link that account. Please try again.",
         "unavailable" => "That provider isn't available.",
         "apikey" => Blocwerk.Core.Services.ApiKeySessionRestrictedException.UserMessage,

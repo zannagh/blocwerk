@@ -184,7 +184,7 @@ public class EmailVerificationService : IEmailVerificationService
     {
         var action = purpose switch
         {
-            EmailVerificationPurpose.PasswordReset => "reset your password",
+            EmailVerificationPurpose.PasswordReset => "set your password",
             EmailVerificationPurpose.Signup => "finish signing up",
             _ => "verify your email address",
         };

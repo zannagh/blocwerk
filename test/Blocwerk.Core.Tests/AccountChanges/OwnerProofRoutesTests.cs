@@ -87,7 +87,7 @@ public sealed partial class OwnerProofRoutesTests : IDisposable
 
     public void Dispose() => h.Dispose();
 
-    [GeneratedRegex(@"\b(PasswordHash|TotpSecretProtected|TotpEnabled|EmailVerified)\) = \(|\b(PasswordHash|TotpSecretProtected|TotpEnabled|EmailVerified) = [^=]|SetProperty\(\w+ => \w+\.(PasswordHash|TotpSecretProtected|TotpEnabled|EmailVerified|Email)\b")]
+    [GeneratedRegex(@"\b(PasswordHash|TotpSecretProtected|TotpEnabled|EmailVerified)\) = \(|\b(PasswordHash|TotpSecretProtected|TotpEnabled|EmailVerified) = [^=]|\w\.Email = [^=]|SetProperty\(\w+ => \w+\.(PasswordHash|TotpSecretProtected|TotpEnabled|EmailVerified|Email)\b")]
     private static partial Regex CredentialWrite();
 
     private async Task TryAsync(string route, Guid id)

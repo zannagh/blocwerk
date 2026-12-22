@@ -43,7 +43,7 @@ public partial class ProfilePasswordCard
             error = status switch
             {
                 EmailVerificationStatus.Success => null,
-                EmailVerificationStatus.Throttled => "You requested a code very recently. Please wait a minute and try again.",
+                EmailVerificationStatus.Throttled => "You requested a code very recently. Please wait a few minutes and try again.",
                 _ => "We couldn't send the code. Please try again.",
             };
         }

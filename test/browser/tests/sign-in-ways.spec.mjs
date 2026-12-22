@@ -1,7 +1,7 @@
 // Every way in from the sign-in page: a password, a password with a code, a password reset by mail, and a provider's
 // button (as far as the provider's own page). SeedSignIn has a person for each test, browser and retry; its mail people
 // came with a provider and have neither a username nor a password.
-import { test, expect, clickUntil } from '../harness/fixtures.mjs';
+import { test, expect } from '../harness/fixtures.mjs';
 import { totpCode } from '../harness/totp.mjs';
 
 const FIRST = 'the-first-password';
@@ -31,7 +31,12 @@ async function switchCodeOn(page) {
     const card = page.locator('details', { hasText: 'Two-factor authentication' });
     const secret = card.locator('code');
     await card.locator('summary').click();
-    await clickUntil(card.getByRole('button', { name: 'Enable 2FA' }), () => expect(secret).toBeVisible({ timeout: 2000 }));
+    // The password is typed again with each click: a try empties the field.
+    await expect(async () => {
+        await page.locator('#totp-password').fill(FIRST, { timeout: 1000 });
+        await card.getByRole('button', { name: 'Enable 2FA' }).click({ timeout: 1000 });
+        await expect(secret).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 40000 });
     const text = await secret.textContent();
     await page.locator('#totp-confirm').fill(totpCode(text));
     await card.getByRole('button', { name: 'Confirm & enable' }).click();
