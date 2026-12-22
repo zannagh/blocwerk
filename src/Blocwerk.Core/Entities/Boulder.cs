@@ -21,6 +21,12 @@ public class Boulder
     [MaxLength(16)]
     public string? Grade { get; set; }
 
+    /// <summary>
+    /// The grades of two, three and more laps of a circuit, in that order (<see cref="Helpers.LapGrades"/>);
+    /// <see cref="Grade"/> is the grade of one lap. Null for a boulder that is no circuit.
+    /// </summary>
+    public List<string>? LapGrades { get; set; }
+
     public Guid CreatedByUserId { get; set; }
 
     [ForeignKey(nameof(CreatedByUserId))]

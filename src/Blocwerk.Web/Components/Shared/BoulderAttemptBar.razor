@@ -13,6 +13,7 @@
 *@
 
 <div class="attempt-section">
+    <LapPicker @key="BoulderId" Id="@LapsId" Grade="@Grade" LapGrades="LapGrades" />
     @* The three ascent buttons are self-explanatory, so no "Log Attempt" heading above them —
        removing it also helps the boulder detail top fit one viewport. *@
     <div class="attempt-buttons">
@@ -25,7 +26,7 @@
             <span>Attempt</span>
         </button>
         <button type="button" class="attempt-btn send"
-                data-bw-action="attempt" data-bw-boulder="@BoulderId" data-bw-type="Send">
+                data-bw-action="attempt" data-bw-boulder="@BoulderId" data-bw-type="Send" data-bw-laps="@LapPicker.Selector(LapsId, LapGrades)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                 <polyline points="22 4 12 14.01 9 11.01" />
@@ -33,7 +34,7 @@
             <span>Send</span>
         </button>
         <button type="button" class="attempt-btn flash"
-                data-bw-action="attempt" data-bw-boulder="@BoulderId" data-bw-type="Flash">
+                data-bw-action="attempt" data-bw-boulder="@BoulderId" data-bw-type="Flash" data-bw-laps="@LapPicker.Selector(LapsId, LapGrades)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
             </svg>
@@ -44,4 +45,12 @@
 
 @code {
     [Parameter] public Guid BoulderId { get; set; }
+
+    /// <summary>The boulder's grade, shown beside one lap of a circuit.</summary>
+    [Parameter] public string? Grade { get; set; }
+
+    /// <summary>A circuit's grades for two and more laps; the bar then asks for the laps too.</summary>
+    [Parameter] public IReadOnlyList<string>? LapGrades { get; set; }
+
+    private string LapsId => $"bw-laps-{BoulderId}";
 }

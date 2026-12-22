@@ -21,6 +21,9 @@ public class Attempt
 
     public AttemptType Type { get; set; }
 
+    /// <summary>The finished laps of a send or flash on a circuit. Null when not stated, which counts as one lap.</summary>
+    public int? Laps { get; set; }
+
     public DateTimeOffset Timestamp { get; set; } = DateTimeOffset.UtcNow;
 
     /// <summary>

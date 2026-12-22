@@ -74,6 +74,8 @@ public sealed class GradeDecisionTests
         await As(h, climber).ProposeGradeAsync(boulderId, "6C");
         push.ClearReceivedCalls();
 
+        // The wall's rule on grades holds for a setter as well.
+        await Assert.ThrowsAsync<UserFacingException>(() => As(h, coSetter).ProposeGradeAsync(boulderId, "6B/6B+"));
         Assert.True((await As(h, coSetter).ProposeGradeAsync(boulderId, "6B+")).IsResolved);
 
         Assert.Equal("6B+", await GradeAsync(h, boulderId));

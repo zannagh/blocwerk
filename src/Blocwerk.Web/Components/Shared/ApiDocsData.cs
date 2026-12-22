@@ -43,7 +43,8 @@ internal static partial class ApiDocsData
                 null,
                 "[\n  {\n    \"id\": \"<guid>\",\n    \"boulderId\": \"<guid>\",\n    \"type\": \"Send\","
                     + "\n    \"timestamp\": \"2026-08-29T18:20:00+00:00\",\n    \"notes\": null,"
-                    + "\n    \"clientRequestId\": \"<guid>\",\n    \"activityId\": \"<guid>\"\n  }\n]"),
+                    + "\n    \"clientRequestId\": \"<guid>\",\n    \"activityId\": \"<guid>\",\n    \"laps\": 3\n  }\n]",
+                "laps is there only for a send or flash on a circuit that was logged with its laps."),
             new ApiEndpointDoc(
                 "POST",
                 "/api/v1/me/attempts",
@@ -51,10 +52,12 @@ internal static partial class ApiDocsData
                 None,
                 "{\n  \"boulderId\": \"<guid>\",\n  \"type\": \"Send\","
                     + "\n  \"notes\": \"felt easy\",\n  \"clientRequestId\": \"<guid>\","
-                    + "\n  \"timestamp\": \"2026-08-29T18:20:00+00:00\"\n}",
+                    + "\n  \"timestamp\": \"2026-08-29T18:20:00+00:00\",\n  \"laps\": 3\n}",
                 "// same shape as one item of GET /attempts",
                 "type is Attempt, Send or Flash (name or number). notes, clientRequestId and timestamp "
-                    + "are optional; omit timestamp for \"now\"."),
+                    + "are optional; omit timestamp for \"now\". laps (1 to 99) are the finished laps of a send or flash "
+                    + "on a circuit, a boulder graded per number of laps; omitted counts as one lap, and any other "
+                    + "entry ignores it."),
             new ApiEndpointDoc(
                 "DELETE",
                 "/api/v1/me/attempts/{id}",
@@ -159,7 +162,7 @@ internal static partial class ApiDocsData
                 null,
                 "{\n  \"id\": \"<guid>\",\n  \"startedAt\": \"...\",\n  \"durationMinutes\": 95,"
                     + "\n  \"durationIsManual\": false,\n  \"boulders\": [\n    {\n      \"boulderName\": \"Red arête\","
-                    + "\n      \"grade\": \"6b\",\n      \"bestResult\": \"Send\",\n      \"attemptCount\": 3\n    }\n  ],"
+                    + "\n      \"grade\": \"6b\",\n      \"bestResult\": \"Send\",\n      \"attemptCount\": 3,\n      \"laps\": 3\n    }\n  ],"
                     + "\n  \"hangboard\": [ /* ... */ ],\n  \"pullups\": [ /* ... */ ],"
                     + "\n  \"wallName\": \"The Attic\"\n}"),
             new ApiEndpointDoc(

@@ -33,7 +33,7 @@ internal static class ContentReportMail
             $"Content: {report.Snapshot ?? "-"}",
             $"Reported by: {reporterName} ({report.ReporterId})",
             report.AppAdminsOnly ? "About one of the wall's admins: only app admins see it." : "The wall's admins were told too.",
-            "Please handle it within 24 hours.",
+            "Please handle it as soon as possible.",
         };
         var text = string.Join("\n", lines);
         var html = string.Join("<br>", lines.Select(WebUtility.HtmlEncode));
