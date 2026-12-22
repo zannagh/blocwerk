@@ -525,6 +525,7 @@ public partial class BetaVideoService : IBetaVideoService
 
             // The last argument is a boolean, not the bytes: poster frames are fetched by the
             // tiles themselves, one request each, so the list query stays blob-free.
+            // By its hash a preview goes to everybody on the wall alike: an uploader alone gets no hash and asks by id.
             .Select(v => new BetaVideoInfo(
                 v.Id,
                 v.BoulderId,
@@ -540,8 +541,6 @@ public partial class BetaVideoService : IBetaVideoService
                 v.HasHls,
                 v.EncodingStatus,
                 v.Boulder.WallId,
-
-                // By its hash a preview goes to everybody on the wall alike, so an uploader alone gets no hash and asks by id.
                 ContentHash.ToHex(v.MetadataRemovedAt != null || (memberId != null && v.MembersKeepUncleaned) ? v.ThumbnailSha256 : null),
                 v.MetadataRemovedAt == null && !v.MembersKeepUncleaned && v.EncodingStatus >= BetaVideoEncodingStatus.Ready))
             .ToListAsync();
