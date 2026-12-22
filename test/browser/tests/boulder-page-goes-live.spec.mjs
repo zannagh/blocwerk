@@ -126,3 +126,37 @@ test('somebody who has just tapped into the comment box is still in it once the 
     await page.keyboard.type('Now');
     await expect(page.locator('.comment-input')).toHaveValue('Now');
 });
+
+// Every size the photo's box has while the page is drawn, from the first HTML until the script has measured the photo.
+const watchBox = page => page.addInitScript(() => {
+    const seen = window.__boxes = [];
+    const look = () => {
+        const box = document.querySelector('.boulder-detail .photo-viewport.photo-section');
+        if (box && getComputedStyle(box).overflowY === 'auto') {
+            const { width, height } = box.getBoundingClientRect();
+            const size = `${Math.round(width)}x${Math.round(height)}`;
+            if (seen.at(-1) !== size) {
+                seen.push(size);
+            }
+        }
+        requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+});
+
+for (const width of [390, 1280]) {
+    test(`the photo has its final size in the first HTML, ${width} wide`, async ({ page, world }) => {
+        const alpha = world.walls.alpha;
+        const boulder = `/walls/${alpha.id}/boulders/${alpha.boulder}`;
+        await page.setViewportSize({ width, height: 800 });
+        await signIn(page, world.users.carol, boulder);
+        await expect(page.locator('.vote-ask, .vote-said').first()).toBeVisible();
+        await watchBox(page);
+        await page.goto(boulder);
+
+        const box = page.locator('.boulder-detail .photo-viewport.photo-section');
+        await expect.poll(() => box.evaluate(b => b.style.getPropertyValue('--fit-aspect'))).not.toBe('');
+        await page.waitForTimeout(500);
+        expect(await page.evaluate(() => window.__boxes)).toHaveLength(1);
+    });
+}

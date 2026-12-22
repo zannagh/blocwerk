@@ -21,6 +21,9 @@ public sealed record PublicGuestPage(
     IReadOnlyDictionary<Guid, string> Credits,
     Wall3DViewResult Model)
 {
+    /// <summary>Gets the shapes of the photos (<see cref="IPhotoShapeReader"/>): the panels', or the wall row's own without panels.</summary>
+    public IReadOnlyDictionary<Guid, double> PhotoAspects { get; init; } = new Dictionary<Guid, double>();
+
     /// <summary>Gets the members a guest is shown as themselves; everybody else is a placeholder the page makes up.</summary>
     public PublicGuestPeople People { get; init; } = PublicGuestPeople.None;
 

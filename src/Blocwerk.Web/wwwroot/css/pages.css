@@ -2354,7 +2354,9 @@ html.bw-compact {
     width: auto;
     height: auto;
     max-height: var(--fit-h);
-    max-width: min(100%, calc(var(--fit-h) * var(--fit-aspect, 1)));
+    /* --photo-aspect is the server's word (BoulderDetail.PhotoShape.cs), so the box has its size in the first HTML. */
+    aspect-ratio: var(--fit-aspect, var(--photo-aspect, auto));
+    max-width: min(100%, calc(var(--fit-h) * var(--fit-aspect, var(--photo-aspect, 1))));
     margin-inline: auto;
 }
 
