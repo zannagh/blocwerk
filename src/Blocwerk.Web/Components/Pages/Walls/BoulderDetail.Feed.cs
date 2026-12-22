@@ -7,10 +7,9 @@ using Blocwerk.Web.State.Live;
 namespace Blocwerk.Web.Components.Pages.Walls;
 
 /// <summary>
-/// The boulder page's live counts (design §5.5). <c>boulder.stats</c> is coarse (ticks, ratings or grade proposals of the
+/// The boulder page's live counts (design §5.5). <c>boulder.stats</c> is coarse (ticks, ratings or grade votes of the
 /// boulder changed), and so are the viewer's own rows (<c>tick.mine</c>, <c>rating.mine</c>, <c>favorite.changed</c>, <c>project.changed</c>, from
-/// their other devices; never on a kiosk): each re-reads every count, computed at read time. Held while the name/grade or the proposal form is open, so a
-/// refresh never replaces what the user is choosing; applied when the form closes.
+/// their other devices; never on a kiosk): each re-reads every count, computed at read time.
 /// </summary>
 public partial class BoulderDetail
 {
@@ -21,8 +20,8 @@ public partial class BoulderDetail
 
     private LeafFeed? _statsFeed;
 
-    // Share-link views read through the uncached share path and are not live, as with Cache.Changed. Held, besides the
-    // inline forms, until the page's own load has a boulder: it releases them after (ReleaseStats).
+    // Share-link views read through the uncached share path and are not live, as with Cache.Changed. Held until the
+    // page's own load has a boulder: it releases them after (ReleaseStats).
     private void OpenStatsFeed()
     {
         _statsFeed?.Dispose();
@@ -32,12 +31,12 @@ public partial class BoulderDetail
                 new LeafScope(WallId, BoulderId, StatsKinds),
                 InvokeAsync,
                 ApplyStatsAsync,
-                () => _showGradeForm || _boulder is null,
+                () => _boulder is null,
                 Logger)
             : null;
     }
 
-    // Called on the dispatcher when the last inline form closed, or the page's load finished: applies what was held.
+    // Called on the dispatcher when the page's load finished: applies what was held.
     private void ReleaseStats() => _ = ReleaseStatsAsync();
 
     private async Task ReleaseStatsAsync()
@@ -78,6 +77,7 @@ public partial class BoulderDetail
             Logger.LogDebug(ex, "A live stats refresh of boulder {BoulderId} failed; the counts stay as they are", boulderId);
         }
 
+        await (_gradeVotes?.ReloadAsync() ?? Task.CompletedTask);
         StateHasChanged();
     }
 
@@ -85,17 +85,11 @@ public partial class BoulderDetail
     // one would let a held rating or favourite event below its cursor be dropped unread.
     private async Task<BoulderStatsRead> ReadStatsAsync(Guid boulderId, bool anonymous)
     {
-        var read = new BoulderStatsRead
-        {
-            ProposalRead = true,
-            Proposal = await BoulderService.GetActiveProposalAsync(boulderId),
-        };
+        var read = new BoulderStatsRead();
         if (anonymous)
         {
             return read;
         }
-
-        read.DecidesGrade = await DecidesGradeAsync(read.Proposal);
 
         read.Summary = await AttemptService.GetBoulderSummaryForUserAsync(boulderId);
         read.Rating = await FeedbackService.GetRatingAsync(boulderId);
@@ -106,12 +100,6 @@ public partial class BoulderDetail
 
     private void ApplyStats(BoulderStatsRead read)
     {
-        if (read.ProposalRead)
-        {
-            _activeProposal = read.Proposal;
-            _decidesGrade = read.DecidesGrade;
-        }
-
         _summary = read.Summary ?? _summary;
         _rating = read.Rating ?? _rating;
         _isFavorite = read.Favorite ?? _isFavorite;

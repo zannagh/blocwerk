@@ -70,10 +70,6 @@ public static class EditorFlushPolicy
         : isDraft ? EditFlushAction.SaveOnServer
         : EditFlushAction.KeepOnDevice;
 
-    /// <summary>The boulder page's inline rename/regrade and grade proposal act on a live boulder at once: kept, never sent.</summary>
-    public static EditFlushAction InlineBoulderEdit(bool dirty) =>
-        dirty ? EditFlushAction.KeepOnDevice : EditFlushAction.Nothing;
-
     /// <summary>A new wall is never created on the user's behalf: the form is kept (the photo cannot be).</summary>
     public static EditFlushAction WallCreate(bool dirty, bool submitting) =>
         !dirty || submitting ? EditFlushAction.Nothing : EditFlushAction.KeepOnDevice;
