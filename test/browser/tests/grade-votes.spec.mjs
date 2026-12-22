@@ -60,9 +60,7 @@ test('on a share link, a member\'s votes are read again after what they do there
     await vote(own, grade);
     await expect(page.locator('.vote-said')).not.toContainText(`Your vote: ${grade}`);
 
-    // Marking a favourite reads the page again as a log does, and can be taken back.
-    const favorite = page.locator('.boulder-marks .mark-favorite');
-    await favorite.click();
+    // A star rating reads the page again as a log does. No other spec looks at Carol's.
+    await page.getByRole('button', { name: 'Rate 4 stars' }).click();
     await expect(page.locator('.vote-said')).toContainText(`Your vote: ${grade}`);
-    await favorite.click();
 });
