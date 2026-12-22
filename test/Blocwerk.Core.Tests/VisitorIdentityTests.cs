@@ -64,22 +64,24 @@ public sealed class VisitorIdentityTests
     }
 
     [Fact]
-    public void APseudonym_IsStableInsideAVisit_AndChangesWithTheVisit_AndWithTheWall()
+    public void APseudonym_AndAHandle_AreStableInsideAVisit_AndChangeWithTheVisit_AndWithTheWall()
     {
         var people = Enumerable.Range(0, 25).Select(i => new VisitorPerson(Guid.NewGuid(), $"P{i}", false, true)).ToList();
+        var sharing = Enumerable.Range(0, 5).Select(i => new VisitorPerson(Guid.NewGuid(), $"S{i}", true, true)).ToList();
+        List<VisitorPerson> all = [.. people, .. sharing];
         var visit = VisitKey.New(WallA);
         var sameSecretOtherWall = VisitKey.Restore(Guid.NewGuid(), visit.ExportSecret());
 
-        var first = VisitorIdentities.Assign(visit, people);
-        var again = VisitorIdentities.Assign(visit, people.AsEnumerable().Reverse());
-        var next = VisitorIdentities.Assign(VisitKey.New(WallA), people);
-        var elsewhere = VisitorIdentities.Assign(sameSecretOtherWall, people);
+        var first = VisitorIdentities.Assign(visit, all);
+        var again = VisitorIdentities.Assign(visit, all.AsEnumerable().Reverse());
+        var next = VisitorIdentities.Assign(VisitKey.New(WallA), all);
+        var elsewhere = VisitorIdentities.Assign(sameSecretOtherWall, all);
 
-        Assert.All(people, p => Assert.Equal(first[p.Id], again[p.Id]));
+        Assert.All(all, p => Assert.Equal(first[p.Id], again[p.Id]));
         Assert.True(people.Count(p => first[p.Id].Name != next[p.Id].Name) >= 23, "names change with the visit");
-        Assert.All(people, p => Assert.NotEqual(first[p.Id].AvatarHandle, next[p.Id].AvatarHandle));
+        Assert.All(sharing, p => Assert.NotEqual(first[p.Id].AvatarHandle, next[p.Id].AvatarHandle));
         Assert.True(people.Count(p => first[p.Id].Name != elsewhere[p.Id].Name) >= 23, "names change with the wall");
-        Assert.All(people, p => Assert.NotEqual(first[p.Id].AvatarHandle, elsewhere[p.Id].AvatarHandle));
+        Assert.All(sharing, p => Assert.NotEqual(first[p.Id].AvatarHandle, elsewhere[p.Id].AvatarHandle));
     }
 
     [Fact]
