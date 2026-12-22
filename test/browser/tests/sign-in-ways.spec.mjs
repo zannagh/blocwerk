@@ -36,9 +36,10 @@ async function switchCodeOn(page) {
     return text;
 }
 
-async function changePassword(page) {
+async function changePassword(page, name) {
     await page.locator('#password-section > summary').click();
     await page.locator('#login-current-password').fill(FIRST);
+    await page.locator('#login-username').fill(name);
     await page.locator('#login-password').fill(SECOND);
     await page.locator('#login-password-confirm').fill(SECOND);
     await page.locator('#password-section .btn-primary').click();
@@ -68,7 +69,7 @@ test('a password signs in, a wrong code gets another try, and a new password sta
         const waiting = await later.newPage();
         await enterPassword(waiting, name, FIRST);
         await expect(waiting).toHaveURL(/\/account\/totp/);
-        await changePassword(page);
+        await changePassword(page, name);
         await signedIn(page);
         await enterCode(waiting, totpCode(secret, 1));
         await expect(waiting.getByRole('alert')).toContainText('Your sign-in was not finished.');
