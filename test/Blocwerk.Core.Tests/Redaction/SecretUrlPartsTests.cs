@@ -71,19 +71,19 @@ public sealed class SecretUrlPartsTests
             await app.StartAsync();
             var root = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
             using var client = new HttpClient();
-            (await client.GetAsync($"{root}/visit/{Secret}?token={Secret}&w=1")).EnsureSuccessStatusCode();
+            (await client.GetAsync($"{root}/visit/{Secret}/traced?token={Secret}&w=1")).EnsureSuccessStatusCode();
             await app.StopAsync();
         }
 
         // The request lines, the path attached to every line of the request and our own line are all there, without it.
         var lines = sink.Events.Select(e => e.RenderMessage(CultureInfo.InvariantCulture) + string.Join(' ', e.Properties.Values)).ToList();
-        Assert.Contains(lines, l => l.Contains("Request starting", StringComparison.Ordinal) && l.Contains("/visit/REDACTED", StringComparison.Ordinal));
-        Assert.Contains(sink.Events, e => e.Properties.TryGetValue("RequestPath", out var path) && path.ToString() == "\"/visit/REDACTED\"");
-        Assert.Contains(lines, l => l.Contains("Own line: \"/visit/REDACTED\" [\"/visit/REDACTED\"] \"http://site.example/visit/REDACTED\"", StringComparison.Ordinal));
+        Assert.Contains(lines, l => l.Contains("Request starting", StringComparison.Ordinal) && l.Contains("/visit/REDACTED/traced", StringComparison.Ordinal));
+        Assert.Contains(sink.Events, e => e.Properties.TryGetValue("RequestPath", out var path) && path.ToString() == "\"/visit/REDACTED/traced\"");
+        Assert.Contains(lines, l => l.Contains("Own line: \"/visit/REDACTED/traced\" [\"/visit/REDACTED/traced\"] \"http://site.example/visit/REDACTED/traced\"", StringComparison.Ordinal));
         Assert.DoesNotContain(lines, l => l.Contains(Secret, StringComparison.Ordinal));
 
         var tags = Assert.Single(spans).TagObjects.ToDictionary(t => t.Key, t => t.Value?.ToString());
-        Assert.Equal(("/visit/REDACTED", "/visit/REDACTED"), (tags["url.path"], tags["http.request.path"]));
+        Assert.Equal(("/visit/REDACTED/traced", "/visit/REDACTED/traced"), (tags["url.path"], tags["http.request.path"]));
         Assert.DoesNotContain(tags.Values, v => v?.Contains(Secret, StringComparison.Ordinal) == true);
     }
 
@@ -110,7 +110,7 @@ public sealed class SecretUrlPartsTests
             .AddProcessor(new SecretUrlTraceProcessor())
             .AddProcessor(new SimpleActivityExportProcessor(new ListExporter(spans))));
         var app = builder.Build();
-        app.MapGet("/visit/{token}", (HttpContext http, ILogger<SecretUrlPartsTests> log) =>
+        app.MapGet("/visit/{token}/traced", (HttpContext http, ILogger<SecretUrlPartsTests> log) =>
         {
             log.LogWarning("Own line: {Path} {Parts} {Uri}", http.Request.Path.Value, new[] { http.Request.Path.Value }, new Uri($"http://site.example{http.Request.Path}"));
             return Results.Ok();
@@ -131,8 +131,8 @@ public sealed class SecretUrlPartsTests
         {
             foreach (var span in batch)
             {
-                // The runner's other tests make requests of their own meanwhile.
-                if (span.TagObjects.Any(t => t.Key == "http.route" && t.Value is "/visit/{token}"))
+                // The runner's other tests make requests of their own meanwhile. (The route's own parameter reads as hidden too.)
+                if (span.TagObjects.Any(t => t.Key == "http.route" && t.Value is "/visit/REDACTED/traced"))
                 {
                     spans.Enqueue(span);
                 }
