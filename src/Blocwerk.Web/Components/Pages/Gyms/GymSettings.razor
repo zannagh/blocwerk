@@ -12,13 +12,14 @@
     }
     else if (gym is null)
     {
+        <a href="@WallBrowse.GymsHref" class="back-link">&larr; Gyms</a>
         <h1 class="page-title">Gym</h1>
         <p class="empty-msg">Gym not found.</p>
-        <a href="@WallBrowse.GymsHref" class="btn-secondary">All gyms</a>
     }
     else
     {
-        <h1 class="page-title">@gym.Name</h1>
+        <a href="/gyms/@GymId" class="back-link">&larr; @gym.Name</a>
+        <h1 class="page-title">Gym settings</h1>
         @if (error is not null)
         {
             <p class="form-error" role="alert">@error</p>
@@ -113,7 +114,5 @@
                 }
             </section>
         }
-
-        <a href="/gyms/@GymId" class="gym-all">Back to the gym</a>
     }
 </div>
