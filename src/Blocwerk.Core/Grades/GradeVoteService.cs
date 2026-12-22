@@ -115,12 +115,12 @@ public sealed partial class GradeVoteService(
     {
         if (await IsCreditedAsync(db, boulder, userId, ct))
         {
-            throw new InvalidOperationException(SetterMessage);
+            throw new UserFacingException(SetterMessage);
         }
 
         if (!(await LoggedLapsAsync(db, boulder, userId, ct)).Contains(lap))
         {
-            throw new InvalidOperationException(NeedsLogMessage);
+            throw new UserFacingException(NeedsLogMessage);
         }
     }
 
@@ -138,7 +138,7 @@ public sealed partial class GradeVoteService(
     {
         if (seen is not null && !CountedGradeVote.SameGrade(seen.SetGrade, setGrade))
         {
-            throw new InvalidOperationException(ChangedMessage);
+            throw new UserFacingException(ChangedMessage);
         }
     }
 
