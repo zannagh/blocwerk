@@ -34,7 +34,7 @@ internal static class PublicDocumentBuilder
             .Where(w => w.Id == wallId)
             .Select(w => new
             {
-                w.Name, w.Description, w.Angle, w.CurrentGeneration, HasPhoto = w.Photo != null, w.PhotoSha256, w.BorderPoints,
+                w.Name, w.Description, w.Angle, w.CurrentGeneration, w.BorderPoints,
                 w.UnderMaintenance,
                 w.AllowInBetweenGrades,
             })
@@ -50,6 +50,7 @@ internal static class PublicDocumentBuilder
             .Where(p => live.Contains(p.Id))
             .Select(p => new { p.Id, p.Col, p.Row, p.Generation, p.PhotoSha256, p.PhotoContentType })
             .ToListAsync(ct);
+        var covers = await CoverPhotoShas.ReadAsync(db, db.Walls, [wallId], ct);
         return new WallDocument(
             DataDocumentSchema.Version,
             wallId,
@@ -57,7 +58,7 @@ internal static class PublicDocumentBuilder
             wall.Description,
             wall.Angle,
             wall.CurrentGeneration,
-            wall.HasPhoto ? ContentHash.ToHex(wall.PhotoSha256) : null,
+            covers.GetValueOrDefault(wallId),
             DocumentPoints.From(wall.BorderPoints),
             segments.OrderBy(s => s.SortOrder).ThenBy(s => s.Id)
                 .Select(s => new WallDocumentSegment(
