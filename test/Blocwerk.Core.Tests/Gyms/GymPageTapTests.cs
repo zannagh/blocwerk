@@ -74,7 +74,7 @@ public sealed class GymPageTapTests
         using var h = new WallTestHarness();
         var gyms = Listing();
         var more = new TaskCompletionSource<Blocwerk.Core.Gyms.GymPage>();
-        gyms.ListAsync(1, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(_ => more.Task);
+        gyms.ListAsync(Arg.Is(1), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(_ => more.Task);
         gyms.SearchAsync("Kegel", Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns([Gym("Kegelhof")]);
         var sam = await GymKit.AccountAsync(h, "sam");
         var page = (await GymPageKit.RenderAsync<GymList>(h, sam, "gyms", gyms: gyms)).The<GymList>();
@@ -116,7 +116,7 @@ public sealed class GymPageTapTests
     {
         var gyms = Substitute.For<IGymService>();
         gyms.MineAsync(default).ReturnsForAnyArgs([]);
-        gyms.ListAsync(0, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(new Blocwerk.Core.Gyms.GymPage([Gym("First")], 1));
+        gyms.ListAsync(Arg.Is(0), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(new Blocwerk.Core.Gyms.GymPage([Gym("First")], 1));
         return gyms;
     }
 

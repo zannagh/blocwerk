@@ -10,7 +10,8 @@ namespace Blocwerk.Web.Components.Pages.Administration;
 /// <param name="similar">The gyms with a similar name there are.</param>
 public sealed class GymRequestEntry(GymRequestView request, IReadOnlyList<GymView> similar)
 {
-    public GymRequestView Request { get; } = request;
+    /// <summary>Gets or sets the request as last read; what is typed below stays.</summary>
+    public GymRequestView Request { get; set; } = request;
 
     public IReadOnlyList<GymView> Similar { get; } = similar;
 

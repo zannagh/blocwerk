@@ -7,6 +7,7 @@ using Blocwerk.Core.Gyms;
 using Blocwerk.Web.Components.Pages.Administration;
 using Blocwerk.Web.Components.Pages.Gyms;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Gyms;
 
@@ -63,5 +64,16 @@ public sealed class GymRequestPagesTests
         Assert.Single(await GymKit.ServiceAs(h, sam).SearchAsync("Blockhaus Freiburg", null));
         await page.ApproveAsync(first);
         Assert.Equal(GymRequestService.NotWaitingMessage, page.Error);
+
+        // Suspended while the list is open: the next read says so, and what is typed stays.
+        await using var db = h.CreateContext();
+        await db.Users.Where(u => u.Id == sam.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.SuspendedAt, DateTimeOffset.UtcNow));
+        await page.ApproveAsync(first);
+        Assert.Equal((false, "Half typed"), page.Waiting!.Select(e => (e.Request.CanApprove, e.Reason)).Single());
+
+        // The admin role lost while the list is open: a refusal, and nothing of the requests stays.
+        await db.Users.Where(u => u.Id == admin.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.Role, IdentityRole.User));
+        await page.DeclineAsync(second);
+        Assert.Equal((0, "Only the app's admins can see and answer these requests."), (page.Waiting!.Count, page.Error));
     }
 }
