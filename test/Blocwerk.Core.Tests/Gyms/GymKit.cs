@@ -56,6 +56,14 @@ internal static class GymKit
         return new GymRequestService(h.DbContextFactory, current, new Blocwerk.Core.Configuration.BlocwerkSettings(), NullLogger<GymRequestService>.Instance, push, mail, kiosk);
     }
 
+    /// <summary>Finding and handing over gyms as <paramref name="who"/>.</summary>
+    public static GymHandOverService HandOversAs(WallTestHarness h, User who, IPushNotificationService? push = null, IKioskContext? kiosk = null)
+    {
+        var current = Substitute.For<ICurrentUserService>();
+        current.GetCurrentUserAsync().Returns(who);
+        return new GymHandOverService(h.DbContextFactory, current, ServiceAs(h, who, kiosk: kiosk), push, kiosk);
+    }
+
     /// <summary>Hides the gym, as an app admin does.</summary>
     public static async Task HideAsync(WallTestHarness h, Guid gymId)
     {

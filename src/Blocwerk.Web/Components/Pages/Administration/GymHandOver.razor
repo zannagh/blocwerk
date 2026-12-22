@@ -1,0 +1,63 @@
+@* Finds a gym and an account, shows both, and hands the gym over after a question that names them. *@
+@if (Error is not null)
+{
+    <p class="form-error" role="alert">@Error</p>
+}
+@if (Done is not null)
+{
+    <p class="session-hint" role="status">@Done</p>
+}
+<form @onsubmit="FindGymsAsync" @onsubmit:preventDefault="true">
+    <div class="form-group">
+        <label for="hand-over-gym">Name of the gym</label>
+        <input id="hand-over-gym" class="form-input" maxlength="256" @bind="GymName" />
+    </div>
+    <button type="submit" class="btn-secondary" disabled="@busy">Find the gym</button>
+</form>
+@if (Found is { Count: 0 })
+{
+    <p class="empty-msg">No gym has this in its name.</p>
+}
+@foreach (var gym in Found ?? [])
+{
+    <div class="report-row" @key="gym.Id">
+        <div class="report-head">
+            <strong>@gym.Name</strong>
+            <span>@gym.Address</span>
+            @if (gym.IsHidden)
+            {
+                <span class="report-status">Hidden</span>
+            }
+        </div>
+        <div class="hint">@(gym.Maintainer is null ? "Nobody runs it: the account was deleted." : $"Run by {gym.Maintainer}")</div>
+        <div class="report-actions">
+            <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => Pick(gym)">Hand over</button>
+            <button type="button" class="btn-secondary" disabled="@busy" @onclick="() => SetHiddenAsync(gym)">@(gym.IsHidden ? "Show" : "Hide")</button>
+        </div>
+    </div>
+}
+@if (Picked is { } picked)
+{
+    <form @onsubmit="FindPeopleAsync" @onsubmit:preventDefault="true">
+        <div class="form-group">
+            <label for="hand-over-account">E-mail address or login name of who gets @picked.Name</label>
+            <input id="hand-over-account" class="form-input" maxlength="256" autocomplete="off" @bind="Account" />
+        </div>
+        <button type="submit" class="btn-secondary" disabled="@busy">Find the account</button>
+    </form>
+    @if (People is { Count: 0 })
+    {
+        <p class="empty-msg">No account has exactly this confirmed e-mail address or login name.</p>
+    }
+    @foreach (var person in People ?? [])
+    {
+        <div class="report-row" @key="person.Id">
+            <div class="report-head">
+                <strong>@person.Name</strong>
+                <span class="hint">here since <LocalTime Value="@person.CreatedAt" Format="LocalTimeFormat.Date" /></span>
+            </div>
+            <ConfirmAction Label="@($"Hand over to {person.Name}")" ConfirmLabel="Hand over" Disabled="busy" OnConfirm="() => HandOverAsync(picked, person)"
+                           Question="@($"Hand {picked.Name} over to {person.Name}? They run it from then on. Whoever runs it now stays one of its admins.")" />
+        </div>
+    }
+}
