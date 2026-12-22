@@ -155,7 +155,7 @@
         }
         return {
             detail: summary.detail,
-            errors: queueState.rejected.map(item => item.kind + ': ' + item.message),
+            errors: queueState.rejected.map(item => item.saved ? item.message : item.kind + ': ' + item.message),
             actions: actions
         };
     }
@@ -179,7 +179,10 @@
             return flashState ? { tone: flashState.tone, label: flashState.label, openable: false, flash: true } : null;
         }
         const conflict = window.bwStatus ? window.bwStatus.label('conflict', { count: rejected }) : 'Not saved';
-        const effective = summary || { tone: 'error', label: conflict, detail: 'Some actions could not be saved. They are listed below.' };
+        const onlyNotes = queueState.rejected.every(item => item.saved);
+        const effective = summary || (onlyNotes
+            ? { tone: 'warn', label: 'Saved with a change', detail: 'Saved, but not exactly as sent. See below.' }
+            : { tone: 'error', label: conflict, detail: 'Some actions could not be saved. They are listed below.' });
         return {
             tone: effective.tone, label: effective.label, bubble: effective.bubble || null, openable: true,
             badge: summary && summary.bubble !== 'conflict' ? rejected : 0, expanded: expanded,

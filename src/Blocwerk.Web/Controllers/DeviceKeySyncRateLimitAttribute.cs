@@ -20,7 +20,7 @@ public sealed class DeviceKeySyncRateLimitAttribute : ActionFilterAttribute
     public override void OnActionExecuting(ActionExecutingContext context)
     {
         var http = context.HttpContext;
-        if (!http.User.IsDeviceKey() || http.User.GetApiKeyId() is not { } keyId)
+        if (!http.User.MayLogClimbs() || http.User.GetApiKeyId() is not { } keyId)
         {
             return;
         }

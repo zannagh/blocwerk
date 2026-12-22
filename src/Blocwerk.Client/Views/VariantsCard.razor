@@ -22,7 +22,7 @@
                             }
                             @if (!string.IsNullOrEmpty(member.Grade))
                             {
-                                <span class="grade-badge">@member.Grade</span>
+                                <span class="grade-badge">@Blocwerk.Core.Helpers.LapGrades.Label(member.Grade, member.LapGrades)</span>
                             }
                         </a>
                     </li>

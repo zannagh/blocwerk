@@ -3,8 +3,52 @@ name: "Security and Quality"
 queries:
   - uses: security-and-quality
 
-# Build output and source-generated code are not hand-written source; alerts there
-# are not actionable and drown out the real findings.
+# Has no effect on compiled C#, which is read as it is built; the workflow drops these results before the upload.
 paths-ignore:
   - "**/obj/**"
   - "**/bin/**"
+
+# Rules nobody acts on here. Everything else stays on, and a new rule is on until it is listed.
+query-filters:
+  # The one security rule. IgnoreAntiforgeryApiKeyOnlyTests checks the same for every controller write, and knows
+  # that a bearer key is not a cookie.
+  - exclude:
+      id: cs/web/missing-token-validation
+
+  # Always true of code that joins paths; names from outside are checked before they are joined.
+  - exclude:
+      id: cs/path-combine
+
+  # Pages and workers catch at their edge on purpose.
+  - exclude:
+      id: cs/catch-of-all-exceptions
+
+  # Style.
+  - exclude:
+      id:
+        - cs/call-to-object-tostring
+        - cs/complex-block
+        - cs/complex-condition
+        - cs/linq/missed-select
+        - cs/linq/missed-where
+        - cs/local-shadows-member
+        - cs/missed-ternary-operator
+        - cs/nested-if-statements
+        - cs/too-many-ref-parameters
+        - cs/useless-cast-to-self
+        - cs/useless-upcast
+
+  # Numbers: small grids, and comparisons of stored values or against zero.
+  - exclude:
+      id:
+        - cs/equality-on-floats
+        - cs/loss-of-precision
+
+  # Done on purpose where it happens: counters, native image memory, and streams handed on.
+  - exclude:
+      id:
+        - cs/call-to-gc
+        - cs/call-to-unmanaged-code
+        - cs/local-not-disposed
+        - cs/static-field-written-by-instance
+        - cs/unmanaged-code
