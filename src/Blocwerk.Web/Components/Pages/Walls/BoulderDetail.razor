@@ -596,8 +596,6 @@ else
                            ShapePoints="bh.Hold.ShapePoints.AsDocumentRing()" ShapeHoles="bh.Hold.ShapeHoles.AsDocumentRings()"
                            Color="@BoulderHoldColors.Outline(bh.Type, bh.Usage)" Smooth="true"
                            Look="@(subdued ? "base" : null)" />
-                <HoldPullArrow X="bh.Hold.X" Y="bh.Hold.Y" Radius="bh.Hold.Radius" Pull="Blocwerk.Contracts.Documents.DocumentPoint.Of(bh.Hold.PullDx, bh.Hold.PullDy)" />
-                <HoldSqueezeMark X="bh.Hold.X" Y="bh.Hold.Y" Radius="bh.Hold.Radius" Squeeze="Blocwerk.Contracts.Documents.DocumentPoint.Of(bh.Hold.SqueezeDx, bh.Hold.SqueezeDy)" />
             }
         </svg>
     </text>;
@@ -1897,8 +1895,7 @@ else
     // is stored verbatim (offset zero) to preserve the chosen climb date.
     private Task LogBackdated(AttemptType type) => Guard(async () =>
     {
-        var when = new DateTimeOffset(DateTime.SpecifyKind(_backdateTime, DateTimeKind.Unspecified), TimeSpan.Zero);
-        await AttemptService.LogAttemptAsync(BoulderId, type, timestamp: when, startsSession: false);
+        await PickedClimb.LogAsync(AttemptService, BoulderId, type, _backdateTime);
         await LoadBoulder();
         if (_activityFeed != null)
         {
