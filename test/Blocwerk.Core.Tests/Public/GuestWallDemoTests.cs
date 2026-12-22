@@ -283,6 +283,7 @@ public sealed partial class GuestWallDemoTests
     private static async Task<VisitorContentWorld> WorldAsync()
     {
         var w = await VisitorContentWorld.CreateAsync();
+        await GuestKit.ShowCommentsFromAsync(w, DateTimeOffset.UtcNow.AddDays(-3));
         await using var db = w.Harness.CreateContext();
         var wall = await db.Walls.SingleAsync();
         wall.ShareToken = "secret-share";
@@ -298,7 +299,7 @@ public sealed partial class GuestWallDemoTests
             Entry(w, w.Sharing, ActivityType.AttemptLogged, w.BoulderId),
             Entry(w, w.Sharing, ActivityType.BoulderCreated, draft.Id),
             Entry(w, w.Sharing, ActivityType.MemberRemoved, null, w.Hidden.Id),
-            Entry(w, w.Sharing, ActivityType.WallMadePublic, null));
+            new ActivityLogEntry { WallId = w.Harness.WallId, UserId = w.Sharing.Id, Type = ActivityType.WallMadePublic, Timestamp = DateTimeOffset.UtcNow.AddDays(-2) });
         await db.SaveChangesAsync();
         return w;
     }

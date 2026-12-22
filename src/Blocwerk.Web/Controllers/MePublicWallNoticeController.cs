@@ -26,6 +26,7 @@ public sealed class MePublicWallNoticeController(IPublicWallNoticeService notice
 {
     /// <summary>The notice to show, or 204 when there is nothing to tell.</summary>
     [HttpGet]
+    [DeviceKeySyncRateLimit]
     public async Task<IActionResult> Get(CancellationToken ct) =>
         await notices.CurrentAsync(ct) is { } notice
             ? Ok(new PublicWallNoticeResponse(notice.Walls, notice.Shares, notice.LeftOut, notice.CommentsSince, notice.AsOf))
