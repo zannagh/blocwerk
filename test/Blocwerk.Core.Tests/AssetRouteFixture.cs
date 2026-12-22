@@ -227,6 +227,7 @@ public sealed class AssetRouteFixture : IDisposable
         db.BetaVideos.Add(new BetaVideo
         {
             BoulderId = boulder.Id, UploadedByUserId = Harness.Owner.Id, ContentType = "video/mp4", Thumbnail = thumbnail,
+            EncodingStatus = Blocwerk.Core.Enums.BetaVideoEncodingStatus.Ready, MetadataRemovedAt = DateTimeOffset.UtcNow,
         });
         return Task.FromResult(Hex(thumbnail));
     }
