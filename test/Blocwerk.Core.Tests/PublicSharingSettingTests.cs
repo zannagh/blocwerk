@@ -266,7 +266,10 @@ public sealed class PublicSharingSettingTests
             ["src/Blocwerk.Core/Public/PublicSharingConsent.cs"] = ["return users.Where(u => u.SharesInfoOnPublicWalls && u.DeletedAt == null && u.SuspendedAt == null"],
             ["src/Blocwerk.Core/Abstractions/ICurrentUserService.cs"] = ["Task SetSharesInfoOnPublicWallsAsync(bool shares);"],
             ["src/Blocwerk.Authentication/Services/CurrentUserService.cs"] =
-                ["public async Task SetSharesInfoOnPublicWallsAsync(bool shares)", "dbUser.SharesInfoOnPublicWalls = shares;"],
+            [
+                "public async Task SetSharesInfoOnPublicWallsAsync(bool shares)",
+                "dbUser.SharedInfoBefore |= shares || dbUser.SharesInfoOnPublicWalls;", "dbUser.SharesInfoOnPublicWalls = shares;",
+            ],
             ["src/Blocwerk.Core/Capture/CaptureActingUser.cs"] = ["public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();"],
             ["src/Blocwerk.Web/State/RedetectActingUser.cs"] = ["public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();"],
             ["src/Blocwerk.Web/Endpoints/DevOwnerCurrentUserService.cs"] = ["public Task SetSharesInfoOnPublicWallsAsync(bool shares) => throw NotSupported();"],
