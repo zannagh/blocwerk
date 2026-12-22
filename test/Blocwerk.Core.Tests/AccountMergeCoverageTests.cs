@@ -10,6 +10,11 @@ namespace Blocwerk.Core.Tests;
 /// <summary>
 /// Every column that names a person has a rule for joining two accounts (<see cref="AccountMergeRules"/>): each foreign key
 /// to a user, and each id column named like one. A new table fails here until somebody decided what happens to it.
+/// <para>
+/// A column without a foreign key is found by its name only ("…UserId", "…ById", "…ActorId"): another name, or an id
+/// stored as text, passes unseen. Two such columns can hold a user's id today: <c>ContentReport.TargetId</c> (moved for a
+/// report about a person) and <c>WallChange.EntityId</c> (the feed forgets the source).
+/// </para>
 /// </summary>
 public sealed class AccountMergeCoverageTests
 {

@@ -5,6 +5,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.Gyms;
+using Blocwerk.Core.Tests.Refresh;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -79,6 +80,35 @@ public sealed class AccountMergeRemainingTests
         Assert.Equal((ReportStatus.Removed, (Guid?)target.Id), (rows[handled.Id].Status, rows[handled.Id].HandledById));
     }
 
+    [Fact]
+    public async Task AWallUpdateUnderWay_GoesOn_AndCanStillBeDiscarded()
+    {
+        using var h = new WallTestHarness();
+        using var s = new RefreshScenario(h);
+        s.Capture.Client.IsConfigured = false;
+        await s.SeedWallAsync();
+        var view = await s.PrepareAsync();
+        Assert.NotNull(await WallUpdateSessionFixture.Sessions(h).GetOpenSessionAsync(h.WallId));
+        var target = await GymKit.AccountAsync(h, "target");
+
+        await MergeAsync(h, h.Owner, target);
+
+        h.ActingUser = target;
+        await using (var db = h.CreateContext())
+        {
+            Assert.Equal(target.Id, (await db.WallRefreshes.SingleAsync()).CreatedByUserId);
+            var session = await db.WallUpdateSessions.SingleAsync();
+            Assert.Equal(target.Id, session.CreatedByUserId);
+            Assert.NotEqual(h.Owner.Id, session.LastActiveByUserId);
+        }
+
+        await s.Service.DiscardAsync(view.Id);
+
+        await using var after = h.CreateContext();
+        Assert.Equal(WallRefreshStatus.Discarded, (await after.WallRefreshes.SingleAsync()).Status);
+        Assert.Null(await WallUpdateSessionFixture.Sessions(h).GetOpenSessionAsync(h.WallId));
+    }
+
     private static async Task EverythingAsync(WallTestHarness harness)
     {
         using var h = harness;
@@ -98,6 +128,7 @@ public sealed class AccountMergeRemainingTests
         Assert.Equal(target.Id, (await after.HoldManufacturers.SingleAsync(m => m.Name == "Maker")).CreatedByUserId);
         Assert.Equal(target.Id, (await after.HoldProducts.SingleAsync(p => p.Name == "Sloper")).CreatedByUserId);
         Assert.Equal(target.Id, (await after.GpuRunners.SingleAsync()).OwnerUserId);
+        Assert.Equal(target.Id, (await after.GpuRunnerApprovals.SingleAsync()).ApprovedByUserId);
         Assert.Equal(target.Id, (await after.WallCaptures.SingleAsync()).CreatedByUserId);
         Assert.Equal(target.Id, (await after.ApnsDevices.SingleAsync()).UserId);
         Assert.Equal(target.Id, (await after.PushSubscriptions.SingleAsync()).UserId);
@@ -114,7 +145,9 @@ public sealed class AccountMergeRemainingTests
         var key = new ApiKey { Name = "iPhone", UserId = source.Id, KeyHash = "hash", Prefix = "bwk_0123", IsDevice = true };
         db.AddRange(maker, key);
         db.HoldProducts.Add(new HoldProduct { ManufacturerId = maker.Id, Name = "Sloper", CreatedByUserId = source.Id });
-        db.GpuRunners.Add(new GpuRunner { Name = "Attic", KeyHash = "runner", KeyPrefix = "r", OwnerUserId = source.Id });
+        var runner = new GpuRunner { Name = "Attic", KeyHash = "runner", KeyPrefix = "r", OwnerUserId = source.Id };
+        db.GpuRunners.Add(runner);
+        db.GpuRunnerApprovals.Add(new GpuRunnerApproval { WallId = h.WallId, RunnerId = runner.Id, ApprovedByUserId = source.Id });
         db.WallCaptures.Add(new WallCapture { WallId = h.WallId, CreatedByUserId = source.Id });
         db.ApnsDevices.Add(new ApnsDevice { UserId = source.Id, ApiKeyId = key.Id, Token = "token" });
         db.PushSubscriptions.Add(new PushSubscription { UserId = source.Id, Endpoint = "https://push.test/1", P256dh = "p", Auth = "a" });

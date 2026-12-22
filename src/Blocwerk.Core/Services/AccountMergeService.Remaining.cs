@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Services;
 
 /// <summary>
-/// The rest of what names a person: setter credits, reports, runners, catalogue entries, devices and captures. Every column
+/// The rest of what names a person: setter credits, reports, runners, catalogue entries, devices, captures and wall updates. Every column
 /// with a user id has a stated rule in the tests (<c>AccountMergeRules</c>); a new one fails there until it has one.
 /// </summary>
 public partial class AccountMergeService
@@ -62,6 +62,10 @@ public partial class AccountMergeService
     {
         await db.GpuRunners.Where(r => r.OwnerUserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.OwnerUserId, (Guid?)targetUserId));
+
+        // An approval counts only while the admin who gave it still administers the wall.
+        await db.GpuRunnerApprovals.Where(a => a.ApprovedByUserId == sourceUserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.ApprovedByUserId, targetUserId));
         await db.HoldProducts.Where(p => p.CreatedByUserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.CreatedByUserId, (Guid?)targetUserId));
         await db.HoldManufacturers.Where(m => m.CreatedByUserId == sourceUserId)
@@ -70,6 +74,20 @@ public partial class AccountMergeService
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.CreatedByUserId, targetUserId));
         await db.Walls.IgnoreQueryFilters().Where(w => w.MaintenanceByUserId == sourceUserId)
             .ExecuteUpdateAsync(s => s.SetProperty(w => w.MaintenanceByUserId, (Guid?)targetUserId));
+    }
+
+    /// <summary>
+    /// A wall update under way goes on: each step of a run, and discarding it, acts as the person who started it, and a
+    /// restarted run finds its session by comparing the two creators, so all three columns move together.
+    /// </summary>
+    private static async Task MoveWallUpdatesAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
+    {
+        await db.WallRefreshes.Where(r => r.CreatedByUserId == sourceUserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.CreatedByUserId, targetUserId));
+        await db.WallUpdateSessions.Where(u => u.CreatedByUserId == sourceUserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.CreatedByUserId, (Guid?)targetUserId));
+        await db.WallUpdateSessions.Where(u => u.LastActiveByUserId == sourceUserId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.LastActiveByUserId, (Guid?)targetUserId));
     }
 
     /// <summary>The source's devices keep getting push, and a write one of them repeats after the merge is still recognised.</summary>

@@ -86,6 +86,7 @@ public partial class AccountMergeService : IAccountMergeService
         await DedupBoulderSettersAsync(db, sourceUserId, targetUserId);
         await MoveReportsAsync(db, sourceUserId, targetUserId);
         await MoveOwnedToolsAsync(db, sourceUserId, targetUserId);
+        await MoveWallUpdatesAsync(db, sourceUserId, targetUserId);
         await MoveDevicesAsync(db, sourceUserId, targetUserId);
 
         // Move the source's provider identities onto the target so every provider that used to resolve
