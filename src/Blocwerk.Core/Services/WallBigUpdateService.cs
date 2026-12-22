@@ -218,7 +218,7 @@ public partial class WallBigUpdateService : IWallBigUpdateService
             // ("map changed holds manually") instead of a mute 0/0/0/0. The session still returns the
             // full old-hold data below, so carry-all works with zero proposals.
             autoMatchStatus = ClassifyAutoMatchFailure(ex);
-            autoMatchMessage = ex.Message;
+            autoMatchMessage = WrittenForPeople.Is(ex) ? ex.Message : null; // shown to the wall's admins; the log has the rest
             unalignedCarry.Add(centerPanelId);
 
             // None of them was re-found: count them as such (as a failed neighbour does), so the review's
