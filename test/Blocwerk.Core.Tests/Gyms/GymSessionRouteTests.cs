@@ -23,7 +23,7 @@ public sealed class GymSessionRouteTests
         using var w = await SessionHistoryWorld.CreateAsync();
         var ((gymId, _), (otherGym, _)) = (await GymKit.GymAsync(w.Harness), await GymKit.GymAsync(w.Harness, "Other"));
         var owner = w.Harness.Owner;
-        var api = new DeviceGymAscentsController(GymKit.AscentsAs(w.Harness, owner), w.Sessions, w.Progression);
+        var api = new DeviceGymSessionsController(w.Sessions, w.Progression);
         var session = await w.Sessions.StartGymSessionAsync(gymId);
 
         Assert.IsType<NotFoundObjectResult>(await new MeSessionsController(w.Sessions).GetActive());

@@ -1,4 +1,4 @@
-@* The rule chips shown under a boulder's photo/schematic. *@
+@* The rule chips shown under a boulder's photo/schematic, and a circuit's grades by laps. *@
 
 <div class="rules-bar">
     <span class="rule-chip @(Boulder.KickboardFootholdsOn ? "on" : "off")">
@@ -16,6 +16,7 @@
         <span class="rule-chip off">Dedicated footholds</span>
     }
 </div>
+<Blocwerk.Shared.Ui.Styles.LapGradeTable Grade="@Boulder.Grade" LapGrades="Boulder.LapGrades" />
 
 @code {
     [Parameter, EditorRequired] public Boulder Boulder { get; set; } = null!;
