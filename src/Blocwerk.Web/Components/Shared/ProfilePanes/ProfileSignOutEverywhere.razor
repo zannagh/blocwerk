@@ -25,11 +25,11 @@
         }
         else
         {
-            <p>
+            <p class="member-since">
                 You will have to sign in again in every browser. If a browser is still signed in to Google, GitHub or
                 Microsoft, sign out there too.
             </p>
-            <div class="profile-links">
+            <div class="profile-links profile-links-even">
                 <button type="button" class="btn-primary" @onclick="EndAllAsync" disabled="@busy">Yes, sign out everywhere</button>
                 <button type="button" class="btn-secondary" @onclick="() => confirming = false" disabled="@busy">Cancel</button>
             </div>
@@ -50,7 +50,7 @@
     {
         busy = true;
         error = null;
-        OwnSignOut.UnderWay = true;
+        OwnSignOut.Begin();
         try
         {
             await Sessions.EndAllAsync();
@@ -59,7 +59,7 @@
         {
             error = "That didn't work, and you are still signed in everywhere. Please try again.";
             busy = false;
-            OwnSignOut.UnderWay = false;
+            OwnSignOut.GiveUp();
             return;
         }
 

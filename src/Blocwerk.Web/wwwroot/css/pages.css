@@ -1405,7 +1405,11 @@ a.wall3d-link {
     cursor: pointer; padding: 0 6px;
 }
 .beta-player {
-    width: 100%; max-height: 78vh; border-radius: var(--r-md); background: #000; display: block;
+    width: 100%; max-height: 78vh; border-radius: var(--r-md); background: #000; color: #fff; display: block;
+}
+/* White on black in both themes: it lies on the dimmed page, whose own text would show through. */
+.beta-player-note {
+    margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: #000; color: #fff; font-size: 0.9rem;
 }
 
 .activity-feed { margin-bottom: 20px; }
@@ -2096,6 +2100,7 @@ img.avatar { object-fit: cover; }
 .legal-page p { color: var(--text); font-size: 0.95rem; line-height: 1.6; margin-bottom: 12px; }
 .legal-page ul { padding-left: 20px; margin-bottom: 12px; }
 .legal-page li { color: var(--text); font-size: 0.95rem; line-height: 1.6; margin-bottom: 4px; }
+.legal-page code { overflow-wrap: anywhere; }
 .legal-page blockquote { border-left: 3px solid var(--secondary); padding: 4px 12px; margin: 0 0 16px; }
 .legal-links { font-size: 0.85rem; }
 .signup-terms { margin: 12px 0; }
@@ -3637,6 +3642,7 @@ a.wall-update-link, a.wall-inventory-link {
 /* API keys link styled to match the app's secondary buttons instead of a bare underlined link.
    Wraps as a row so the moved-off-the-tab-bar entries (Tools, Administration) sit side by side. */
 .profile-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.profile-links-even > * { flex: 1 1 220px; }
 .profile-links a.btn-secondary {
     display: inline-block; width: auto; margin-bottom: 0;
     padding: 10px 16px; font-size: 0.95rem; text-decoration: none;

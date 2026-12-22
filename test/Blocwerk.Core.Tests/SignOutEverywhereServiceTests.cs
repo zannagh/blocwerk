@@ -118,7 +118,12 @@ public sealed class SignOutEverywhereServiceTests : IDisposable
         var pageState = Substitute.For<AuthenticationStateProvider>();
         pageState.GetAuthenticationStateAsync().Returns(new AuthenticationState(session));
         var navigation = new RootNavigation();
-        var own = new OwnSignOut { UnderWay = what == "ended by this page" };
+        var own = new OwnSignOut(clock);
+        if (what == "ended by this page")
+        {
+            own.Begin();
+        }
+
         var check = new BrowserSessionCheck(new AccountSessionStates(h.RootContextFactory, clock), h.RootContextFactory, clock, NullLogger<BrowserSessionCheck>.Instance);
         var page = new BrowserSessionCircuitHandler(
             pageState, check, h.CurrentUser, navigation, own, NullLogger<BrowserSessionCircuitHandler>.Instance);
@@ -135,8 +140,8 @@ public sealed class SignOutEverywhereServiceTests : IDisposable
         Assert.Equal(what == "live" ? 2 : 0, clicks);
         Assert.Equal(what is "ended" or "suspended" ? [BrowserSessionCircuitHandler.EndedPath] : [], navigation.WentTo);
 
-        // The page's own sign-out did not come through: the next click leaves after all.
-        own.UnderWay = false;
+        // The page's own page load was lost: the next click leaves after all.
+        clock.Advance(OwnSignOut.Longest);
         await click(null!);
         Assert.Equal(what == "live" ? [] : [BrowserSessionCircuitHandler.EndedPath], navigation.WentTo);
     }
