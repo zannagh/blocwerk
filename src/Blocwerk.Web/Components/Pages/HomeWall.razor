@@ -33,7 +33,7 @@
     protected override async Task OnInitializedAsync()
     {
         // Resolve the current user's home wall. This page is [Authorize], but GetCurrentUserAsync
-        // can still throw for an edge-case unauthenticated call — fall back to /walls rather than crash.
+        // can still throw for an edge-case unauthenticated call — ask for a home wall rather than crash.
         Guid? homeWallId;
         try
         {
@@ -61,7 +61,7 @@
 
         if (homeWallId is null)
         {
-            Navigation.NavigateTo("/walls", replace: true);
+            Navigation.NavigateTo("/home/choose", replace: true);
             return;
         }
 
@@ -69,7 +69,7 @@
         // same session (FK SetNull clears the DB but the per-circuit current-user cache is stale) or it
         // was otherwise removed. Resolve it the way WallDetail does; GetWallAsync returns null when the
         // wall doesn't exist or isn't accessible to the current user. A null resolution — or a service
-        // failure — must not dead-end on WallDetail's endless "Loading…", so fall back to /walls.
+        // failure — must not dead-end on WallDetail's endless "Loading…", so ask for another one.
         Wall? homeWall;
         try
         {
@@ -82,7 +82,7 @@
 
         if (homeWall is null)
         {
-            Navigation.NavigateTo("/walls", replace: true);
+            Navigation.NavigateTo("/home/choose", replace: true);
             return;
         }
 
