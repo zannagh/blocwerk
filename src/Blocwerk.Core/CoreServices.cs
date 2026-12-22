@@ -323,6 +323,7 @@ public static class CoreServices
         builder.Services.AddScoped<Gyms.IGymService, Gyms.GymService>();
         builder.Services.AddScoped<Gyms.IGymInvitationService, Gyms.GymService>();
         builder.Services.AddScoped<Gyms.IGymRequestService, Gyms.GymRequestService>();
+        builder.Services.AddScoped<Gyms.IGymHandOverService, Gyms.GymHandOverService>();
         builder.Services.AddScoped<Gyms.IGymAscentService, Gyms.GymAscentService>();
         builder.Services.AddScoped<Services.Inventory.IWallHoldInventoryReader, Services.Inventory.WallHoldInventoryReader>();
         builder.Services.AddWall3DView();

@@ -57,6 +57,9 @@ public interface IPushNotificationService
     /// </summary>
     Task NotifyGymRequestAnsweredAsync(Guid userId, Guid? gymId) => Task.CompletedTask;
 
+    /// <summary>Tells a person that an app admin made them the maintainer of a gym. Opt-out <see cref="NotificationType.GymRequests"/>.</summary>
+    Task NotifyGymHandedOverAsync(Guid userId, Guid gymId) => Task.CompletedTask;
+
     /// <summary>Notifies the wall's members (except the actor) that someone joined.</summary>
     Task NotifyMemberJoinedAsync(Guid wallId, Guid actorId);
 

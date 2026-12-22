@@ -14,6 +14,12 @@ public sealed partial class PushNotificationService
             new PushPayload(Title: "New gym request", Body: "Somebody asked for a gym. Please have a look.", Url: "/administration/gym-requests", Tag: "gym-requests"),
             NotificationType.GymRequests));
 
+    public Task NotifyGymHandedOverAsync(Guid userId, Guid gymId) =>
+        GuardAsync(nameof(NotifyGymHandedOverAsync), async _ => await SendToUsersAsync(
+            [userId],
+            new PushPayload(Title: "You run a gym now", Body: "A gym was handed over to you. Please have a look.", Url: $"/gyms/{gymId}", Tag: $"gym-request-{gymId}"),
+            NotificationType.GymRequests));
+
     public Task NotifyGymRequestAnsweredAsync(Guid userId, Guid? gymId) =>
         GuardAsync(nameof(NotifyGymRequestAnsweredAsync), async _ => await SendToUsersAsync(
             [userId],

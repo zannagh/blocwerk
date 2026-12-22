@@ -57,7 +57,8 @@ public interface IGymService
     Task RemoveMemberAsync(Guid gymId, Guid userId, CancellationToken ct = default);
 
     /// <summary>Hands the gym to <paramref name="newOwnerId"/>, with an audit entry; app admins only. The former owner stays an admin.</summary>
-    Task HandOverAsync(Guid gymId, Guid newOwnerId, CancellationToken ct = default);
+    /// <returns>False when they own it already: nothing changed.</returns>
+    Task<bool> HandOverAsync(Guid gymId, Guid newOwnerId, CancellationToken ct = default);
 
     /// <summary>Hides the gym or shows it again, with an audit entry; app admins only.</summary>
     Task SetHiddenAsync(Guid gymId, bool hidden, CancellationToken ct = default);
