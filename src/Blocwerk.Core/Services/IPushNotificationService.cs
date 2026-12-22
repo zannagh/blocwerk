@@ -98,6 +98,12 @@ public interface IPushNotificationService
     Task NotifyInitialPhotoReadyAsync(Guid wallId) => Task.CompletedTask;
 
     /// <summary>
+    /// Tells the wall's owner and admins that the server's own runner has started to work on the wall's photos, and where to
+    /// turn it off. The caller sends it once per wall. Sent whatever notices they opted out of: it is about where the photos go.
+    /// </summary>
+    Task NotifyServerRunnerStartedAsync(Guid wallId) => Task.CompletedTask;
+
+    /// <summary>
     /// Tells the wall's owner and admins that the 3D model a first scan made is ready for a person to check and confirm.
     /// Opt-out <see cref="NotificationType.WallModelReady"/>.
     /// </summary>

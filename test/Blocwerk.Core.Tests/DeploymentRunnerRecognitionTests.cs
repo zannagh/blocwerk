@@ -14,7 +14,6 @@ namespace Blocwerk.Core.Tests;
 /// </summary>
 public class DeploymentRunnerRecognitionTests
 {
-    private const string InstanceKey = "instance-key-for-tests-0123456789abcdefghijk";
     private static readonly CancellationToken None = CancellationToken.None;
 
     [Fact]
@@ -139,19 +138,6 @@ public class DeploymentRunnerRecognitionTests
         }
     }
 
-    private static async Task<GpuRunner> OnlineAsync(RecognitionFixture f, RunnerScope scope, string? capabilities = null)
-    {
-        var runner = scope == RunnerScope.Instance
-            ? (await DeploymentRunnerSupport.RegisterInstanceAsync(f.Runners, DeploymentRunnerSupport.RecognitionOptions(InstanceKey)))!
-            : (await DeploymentRunnerSupport.RegisterAsync(f.Runners, DeploymentRunnerSupport.Enabled()))!;
-        runner.Capabilities = capabilities ?? string.Join(',', RecognitionKinds.All);
-        runner.MemoryBudgetMb = 2048;
-        runner.LastSeenAt = f.Clock.GetUtcNow();
-        await using var db = f.Harness.CreateContext();
-        await db.GpuRunners.Where(r => r.Id == runner.Id).ExecuteUpdateAsync(s => s
-            .SetProperty(r => r.Capabilities, runner.Capabilities)
-            .SetProperty(r => r.MemoryBudgetMb, runner.MemoryBudgetMb)
-            .SetProperty(r => r.LastSeenAt, runner.LastSeenAt));
-        return runner;
-    }
+    private static Task<GpuRunner> OnlineAsync(RecognitionFixture f, RunnerScope scope, string? capabilities = null) =>
+        DeploymentRunnerSupport.RecognitionRunnerAsync(f, scope, capabilities);
 }

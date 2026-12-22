@@ -32,7 +32,8 @@ public sealed partial class RecognitionQueue(
     RecognitionWaiters waiters,
     ILogger<RecognitionQueue> logger,
     TimeProvider? clock = null,
-    RecognitionClaimants? claimants = null)
+    RecognitionClaimants? claimants = null,
+    Services.IPushNotificationService? notifications = null)
 {
     /// <summary>The envelope's <c>service</c> for the recognition kinds.</summary>
     public const string Service = "recognition";

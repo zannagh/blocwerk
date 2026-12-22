@@ -195,6 +195,7 @@ public sealed partial class RecognitionQueue
         logger.LogInformation(
             "Runner {RunnerId} ({Name}) claimed recognition job {JobId} ({Kind}, {Lane}, claim {Claim})",
             runner.Id, runner.Name, pick.Id, pick.Kind, pick.Lane, pick.Attempts + 1);
+        await TellAdminsOnceAsync(db, runner, pick.WallId);
         return await db.RecognitionJobs.AsNoTracking().FirstAsync(j => j.Id == pick.Id, ct);
     }
 }

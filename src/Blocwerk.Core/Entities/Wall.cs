@@ -128,6 +128,12 @@ public class Wall
     public bool DeploymentRunnerOptOut { get; set; }
 
     /// <summary>
+    /// When the wall's admins were told that the deployment's own runner works on its photos, or null while it never took
+    /// such a job. Set once, by the recognition queue.
+    /// </summary>
+    public DateTimeOffset? DeploymentRunnerNoticeAt { get; set; }
+
+    /// <summary>
     /// True for the instance's demo wall: an anonymised wall anyone may read through its share token, which
     /// <c>GET /api/v1/demo</c> hands out. <b>Default false.</b> Nobody can join it, invite to it, make visitor links
     /// for it, pair a kiosk with it, make a wall API key for it or give it a 3D runner (<c>DemoWallGuard</c>), so nothing but the app admin's

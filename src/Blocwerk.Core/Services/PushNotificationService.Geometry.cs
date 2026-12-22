@@ -74,6 +74,19 @@ public sealed partial class PushNotificationService
                 NotificationType.WallUpdateReady);
         });
 
+    public Task NotifyServerRunnerStartedAsync(Guid wallId) =>
+        GuardAsync(nameof(NotifyServerRunnerStartedAsync), async db =>
+        {
+            var wallName = await WallNameAsync(db, wallId);
+            var payload = new PushPayload(
+                Title: wallName,
+                Body: $"This server's own runner now works on photos of {wallName}, for example to find holds. You can turn that off in the wall's settings under 3D runners.",
+                Url: $"/walls/{wallId}",
+                Tag: $"wall-server-runner-{wallId}");
+
+            await SendToUsersAsync(await WallAdminIdsAsync(db, wallId), payload, type: null);
+        });
+
     public Task NotifyWallUpdateReadyAsync(Guid wallId) =>
         GuardAsync(nameof(NotifyWallUpdateReadyAsync), async db =>
         {

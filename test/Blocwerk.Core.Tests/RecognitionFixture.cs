@@ -91,5 +91,5 @@ internal sealed class RecognitionFixture : IDisposable
 
     private RecognitionQueue NewQueue() =>
         new(Harness.RootContextFactory, Runners.Files, Options, Runners.Queue, new GpuJobSignal(), Waiters,
-            NullLogger<RecognitionQueue>.Instance, Clock, Claimants);
+            NullLogger<RecognitionQueue>.Instance, Clock, Claimants, Runners.Push);
 }
