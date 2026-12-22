@@ -61,6 +61,13 @@ public sealed partial class SectionBoulderService
             throw new UnauthorizedAccessException(NotAllowed);
         }
 
+        // The climber's own row is held first: the daily limit holds for several boulders at once too.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (!await GymClimberAccess.RunsGymAsync(db, gym, user.Id, ct))
+        {
+            await SectionLimits.LockPersonAsync(db, user.Id, ct);
+        }
+
         await SectionLimits.EnsureRoomAsync(db, user.Id, ActivityType.BoulderCreated, ct);
         await EnsureNotFullAsync(db, sectionId, ct);
         var boulder = new Boulder { WallId = sectionId, Name = string.Empty, CreatedByUserId = user.Id, PublishedAt = DateTimeOffset.UtcNow };
@@ -74,6 +81,7 @@ public sealed partial class SectionBoulderService
             WallId = sectionId, BoulderId = boulder.Id, UserId = user.Id, Type = ActivityType.BoulderCreated, Details = boulder.Name,
         });
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         logger.LogInformation("Boulder {BoulderId} added to section {SectionId} by {UserId}", boulder.Id, sectionId, user.Id);
         return View(boulder);
     }

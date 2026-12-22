@@ -18,6 +18,7 @@ public class GymPrivacyTextTests
     [InlineData("The others who run the gym and the administrators of this server see it with your name; the gym's page names nobody")]
     [InlineData("In a gym's sections it is the gym's admins and moderators who see the report instead of a wall's admins")]
     [InlineData("your note as you wrote it, but neither who reported nor whose comment, video or boulder it is; the operator sees both")]
+    [InlineData("taking down what they added and bringing back together what one person marked as gone")]
     [InlineData("It also says who marked a boulder as gone, which a gym can let every climber do")]
     [InlineData("sees how many boulders that are, but not who it was")]
     [InlineData("We store who is barred, by whom, since when and whether it was for a comment, a video or a boulder")]
