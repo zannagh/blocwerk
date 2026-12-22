@@ -3,10 +3,13 @@
 
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using Blocwerk.Core.Capture.Replay;
 using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using ScanProcessing = Blocwerk.Core.Capture.Scan.Processing;
 
 namespace Blocwerk.Core.Runners;
 
@@ -14,6 +17,9 @@ namespace Blocwerk.Core.Runners;
 /// A scan job's runner reads its scan's files one by one (<c>docs/scan-processing.md</c>, "Scan files"), only while it holds
 /// the claim (<see cref="FindClaimedAsync"/>): the scan is not copied into a bundle. The file list comes from the stored
 /// manifest, kept while the job runs (<see cref="ScanJobFileTables"/>), so tens of thousands of small requests stay cheap.
+/// Its photos go out without the place they were taken at, with their own hash (<see cref="ScanPhotoPlaces"/>);
+/// a scan with a photo that cannot be read is not sent at all, and its job fails. They go out under numbered names, in the
+/// manifest too (<see cref="ScanPhotoNames"/>), unless the job is from before those.
 /// </summary>
 public sealed partial class GpuJobQueue
 {
@@ -36,14 +42,18 @@ public sealed partial class GpuJobQueue
             return (found, null);
         }
 
-        if (await ManifestAsync(job.CaptureId, ct) is not { } stored)
+        if (await ManifestForRunnerAsync(job, ct) is not { } sent)
         {
             return (await ScanGoneAsync(job, ct), null);
         }
 
-        var manifest = Encoding.UTF8.GetBytes(stored);
-        var table = await FileTableAsync(job.CaptureId, ct);
-        var listed = table.Values.Select(f => new RunnerScanFile(f.Name!, f.Bytes ?? 0, f.Sha256!.ToLowerInvariant())).OrderBy(f => f.Name, StringComparer.Ordinal).ToList();
+        var manifest = Encoding.UTF8.GetBytes(sent);
+        if (await FileTableAsync(job, ct) is not { } table)
+        {
+            return (RunnerJobOutcome.Over, null);
+        }
+
+        var listed = table.Select(f => new RunnerScanFile(f.Key, f.Value.Bytes ?? 0, f.Value.Sha256!.ToLowerInvariant())).OrderBy(f => f.Name, StringComparer.Ordinal).ToList();
         return (RunnerJobOutcome.Ok, new RunnerScanListing(job.CaptureId, manifest.LongLength, Convert.ToHexStringLower(SHA256.HashData(manifest)), listed));
     }
 
@@ -55,12 +65,12 @@ public sealed partial class GpuJobQueue
             return (found, null);
         }
 
-        return await ManifestAsync(job.CaptureId, ct) is { } manifest ? (RunnerJobOutcome.Ok, manifest) : (await ScanGoneAsync(job, ct), null);
+        return await ManifestForRunnerAsync(job, ct) is { } manifest ? (RunnerJobOutcome.Ok, manifest) : (await ScanGoneAsync(job, ct), null);
     }
 
     /// <summary>
-    /// The path and manifest hash of one file of the claimed job's scan; <see cref="RunnerJobOutcome.NotYours"/> for a name the
-    /// manifest does not list. A listed file missing on the server fails the job at once (no runner could process it).
+    /// The path and hash of one file of the claimed job's scan, by the name the listing gives it;
+    /// <see cref="RunnerJobOutcome.NotYours"/> for any other name. A listed file missing on the server fails the job at once (no runner could process it).
     /// </summary>
     public async Task<(RunnerJobOutcome Outcome, string? Path, string? Sha256)> ScanFileForRunnerAsync(
         GpuRunner runner, Guid jobId, string name, CancellationToken ct)
@@ -71,21 +81,41 @@ public sealed partial class GpuJobQueue
             return (found, null, null);
         }
 
-        if (!(await FileTableAsync(job.CaptureId, ct)).TryGetValue(name, out var entry) || ScanFileNames.KindOf(name) == ScanFileKind.Invalid)
+        if (await FileTableAsync(job, ct) is not { } table)
+        {
+            return (RunnerJobOutcome.Over, null, null);
+        }
+
+        if (!table.TryGetValue(name, out var entry) || ScanFileNames.KindOf(name) == ScanFileKind.Invalid)
         {
             return (RunnerJobOutcome.NotYours, null, null);
         }
 
-        var path = new ScanStorage(files).FilePath(job.CaptureId, name);
+        var path = new ScanStorage(files).FilePath(job.CaptureId, entry.Name!);
         if (File.Exists(path) && new FileInfo(path).Length == entry.Bytes)
         {
             return (RunnerJobOutcome.Ok, path, entry.Sha256!.ToLowerInvariant());
         }
 
-        logger.LogError("Scan job {JobId}: {File} of scan {ScanId} is missing on the server; the job fails", job.Id, name, job.CaptureId);
+        logger.LogError("Scan job {JobId}: {File} of scan {ScanId} is missing on the server; the job fails", job.Id, entry.Name, job.CaptureId);
         await using var db = dbContextFactory.CreateDbContext();
-        var released = await ReleaseAsync(db, job, ReleaseKind.Fatal, $"the scan's file {name} is missing on the server", ct);
+        var released = await ReleaseAsync(db, job, ReleaseKind.Fatal, $"the scan's file {entry.Name} is missing on the server", ct);
         return (released ? RunnerJobOutcome.Over : RunnerJobOutcome.Gone, null, null);
+    }
+
+    /// <summary>
+    /// Those of <paramref name="scanIds"/> that a scan job is waiting or running for, on any runner. A runner asks before it
+    /// removes what an earlier job left there. Not limited to the walls it serves: a wrong "no" would cost hours of work.
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> WaitingScansAsync(IReadOnlyList<Guid> scanIds, CancellationToken ct)
+    {
+        await using var db = dbContextFactory.CreateDbContext();
+        var jobs = await db.GpuJobs.AsNoTracking()
+            .Where(j => j.Kind == GpuJobKind.ProcessScan
+                        && (j.Status == GpuJobStatus.Queued || j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running)
+                        && scanIds.Contains(j.CaptureId))
+            .Select(j => j.CaptureId).Distinct().ToListAsync(ct);
+        return jobs;
     }
 
     /// <summary>The job's scan was removed while it ran (no manifest left): the job fails at once; no runner could process it.</summary>
@@ -111,6 +141,37 @@ public sealed partial class GpuJobQueue
         return await db.WallScans.AsNoTracking().Where(s => s.CaptureId == scanId).Select(s => s.ManifestJson).FirstOrDefaultAsync(ct);
     }
 
-    private Task<IReadOnlyDictionary<string, ScanFileEntry>> FileTableAsync(Guid scanId, CancellationToken ct) =>
-        ScanJobFiles.GetAsync(scanId, () => ManifestAsync(scanId, ct));
+    /// <summary>The manifest as the job's runner gets it: with the photos' numbered names, for an old job as uploaded.</summary>
+    private async Task<string?> ManifestForRunnerAsync(GpuJob job, CancellationToken ct)
+    {
+        var stored = await ManifestAsync(job.CaptureId, ct);
+        if (stored is null || new ScanProcessing.ScanJobFiles(files).HasUploadedNames(job))
+        {
+            return stored;
+        }
+
+        var listed = JsonSerializer.Deserialize<ScanManifestFiles>(stored, CapturePackageFiles.Json);
+        return ScanPhotoNames.InManifest(stored, ScanPhotoNames.Numbered((listed?.Files ?? []).Concat(listed?.RawFiles ?? []).Select(f => f.Name)));
+    }
+
+    /// <summary>The files a runner may have; null when a photo cannot be read: the job has failed with that reason then.</summary>
+    private async Task<IReadOnlyDictionary<string, ScanFileEntry>?> FileTableAsync(GpuJob job, CancellationToken ct)
+    {
+        var scanId = job.CaptureId;
+        try
+        {
+            return await ScanJobFiles.GetAsync(
+                job.Id,
+                () => ManifestAsync(scanId, ct),
+                listed => ScanPhotoPlaces.ForRunnerAsync(new ScanStorage(files), scanId, listed, ct),
+                numberPhotos: () => !new ScanProcessing.ScanJobFiles(files).HasUploadedNames(job));
+        }
+        catch (ScanPhotoUnreadableException ex)
+        {
+            logger.LogWarning("Scan job {JobId}: {Reason}", job.Id, ex.Message);
+            await using var db = dbContextFactory.CreateDbContext();
+            await ReleaseAsync(db, job, ReleaseKind.Fatal, ex.Message, ct);
+            return null;
+        }
+    }
 }

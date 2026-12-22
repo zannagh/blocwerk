@@ -13,6 +13,7 @@ internal static class RobustHomographyFitter
 {
     private const int RandomSamples = 300;
 
+    /// <summary>Fits a homography that outlying correspondences do not pull away; null when none fits.</summary>
     /// <param name="pairs">Correspondences; plane mm as source, image px as destination.</param>
     /// <param name="groupSize">Correspondences per marker (4), used to seed per-marker hypotheses.</param>
     /// <param name="thresholdPx">Image-space inlier threshold.</param>

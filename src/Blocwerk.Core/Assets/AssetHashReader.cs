@@ -27,34 +27,7 @@ public sealed class AssetHashReader(IDbContextFactory<BlocwerkDbContext> dbConte
         }
 
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
-        var centres = await db.WallPanels.AsNoTracking()
-            .Where(p => wallIds.Contains(p.WallId) && p.Col == 0 && p.Row == 0 && p.Photo != null)
-            .Select(p => new { p.WallId, p.Generation, p.PhotoSha256 })
-            .ToListAsync(ct);
-        var photos = await db.Walls.IgnoreQueryFilters().AsNoTracking()
-            .Where(w => wallIds.Contains(w.Id) && w.Photo != null && w.PhotoSha256 != null)
-            .Select(w => new { w.Id, w.PhotoSha256 })
-            .ToListAsync(ct);
-
-        // The route serves the newest live centre row ((WallId, Col, Row, Generation) is unique, so there is one). An
-        // unhashed newest row gives no hash at all: never an older row's, which would be other bytes.
-        var result = new Dictionary<Guid, string>();
-        var withCentre = centres.Select(c => c.WallId).ToHashSet();
-        foreach (var wall in centres.GroupBy(c => c.WallId))
-        {
-            if (ContentHash.ToHex(wall.MaxBy(c => c.Generation)!.PhotoSha256) is { } sha)
-            {
-                result[wall.Key] = sha;
-            }
-        }
-
-        // The retiring Wall.Photo is what /photo falls back to only when no live centre panel exists.
-        foreach (var photo in photos.Where(p => !withCentre.Contains(p.Id)))
-        {
-            result[photo.Id] = ContentHash.ToHex(photo.PhotoSha256)!;
-        }
-
-        return result;
+        return await CoverPhotoShas.ReadAsync(db, db.Walls.IgnoreQueryFilters(), wallIds, ct);
     }
 
     /// <inheritdoc/>

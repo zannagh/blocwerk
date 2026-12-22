@@ -32,7 +32,6 @@ public partial class DemoLookOverPage
         DemoLookOverKind.StyleName => "Style",
         DemoLookOverKind.HoldTypeName => "Hold type",
         DemoLookOverKind.BoulderName => "Boulder",
-        DemoLookOverKind.WallPhoto => "Wall photo",
         _ => item.Place ?? "Panel photo",
     };
 

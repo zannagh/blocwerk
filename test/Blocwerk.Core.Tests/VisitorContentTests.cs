@@ -66,6 +66,59 @@ public sealed class VisitorContentTests
     }
 
     [Fact]
+    public async Task AWholeComment_NamesNobodyWhoDoesNotShare_ByAnyNameOfTheirs()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        await using (var db = w.Harness.CreateContext())
+        {
+            await db.Users.Where(u => u.Id == w.Hidden.Id).ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.DisplayName, "Theodora Lindqvist").SetProperty(u => u.CustomDisplayName, "Crimpy Lind")
+                .SetProperty(u => u.LoginUsername, "tlq77").SetProperty(u => u.Identifier, "local__0123456789"));
+        }
+
+        await w.CommentAsync(w.Sharing, "Theodora Lindqvist, Crimpy, tlq77 or @tlq77 at the local wall, 0170 123 45 67");
+
+        var json = (await w.GetAsync(VisitorContentEndpoints.CommentsAsync, w.NewVisit(), w.BoulderId))!;
+
+        Assert.Equal(
+            "someone, someone, someone or someone at the local wall, [removed]",
+            JsonDocument.Parse(json).RootElement[0].GetProperty("text").GetString());
+    }
+
+    [Fact]
+    public async Task ReportedCommentsAndClips_AreLeftOut_UntilTheReportIsDecided()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        await w.CommentAsync(w.Sharing, "whole");
+        await w.CommentAsync(w.Hidden, "skeleton");
+        var clip = await w.VideoAsync(w.Sharing);
+        await using (var db = w.Harness.CreateContext())
+        {
+            foreach (var comment in await db.BoulderComments.Select(c => c.Id).ToListAsync())
+            {
+                db.Add(Report(ReportTargetKind.Comment, comment));
+            }
+
+            db.Add(Report(ReportTargetKind.BetaVideo, clip));
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal((0, 0), (await CountAsync(VisitorContentEndpoints.CommentsAsync), await CountAsync(VisitorContentEndpoints.VideosAsync)));
+        await using (var db = w.Harness.CreateContext())
+        {
+            await db.ContentReports.ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReportStatus.Dismissed));
+        }
+
+        Assert.Equal((2, 1), (await CountAsync(VisitorContentEndpoints.CommentsAsync), await CountAsync(VisitorContentEndpoints.VideosAsync)));
+
+        ContentReport Report(ReportTargetKind kind, Guid target) =>
+            new() { WallId = w.Harness.WallId, ReporterId = w.Hidden.Id, TargetUserId = w.Sharing.Id, TargetKind = kind, TargetId = target };
+
+        async Task<int> CountAsync(Func<Guid, string, Guid, HttpContext, CancellationToken, Task<IResult>> route) =>
+            JsonDocument.Parse((await w.GetAsync(route, w.NewVisit(), w.BoulderId))!).RootElement.GetArrayLength();
+    }
+
+    [Fact]
     public async Task ASkeleton_TellsOnlyOneOfThreeWidths_TheSameForTextsOfDifferentLengthInABucket()
     {
         using var w = await VisitorContentWorld.CreateAsync();

@@ -25,7 +25,7 @@ public class NewHoldTriageTests
     {
         var result = NewHoldTriage.Classify(Input(Shifted()), Presence);
 
-        Assert.Equal(NewHoldDiscardReason.OnMarker, result[Marker]);
+        Assert.Equal(NewHoldDiscardReason.OnMarkerInNewPhoto, result[Marker]);
         Assert.Equal(NewHoldDiscardReason.OutsideOldPhoto, result[OffPanel]);
         Assert.Equal(NewHoldDiscardReason.UnchangedSinceOldPhoto, result[Unchanged]);
         Assert.False(result.ContainsKey(RealNew));

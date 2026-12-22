@@ -67,7 +67,7 @@ public static class PhotoTextureRegistration
         PhotoTextureMatch match, int photoWidth, int photoHeight, TexturePlaneFrame frame, PlaneRectMm extent)
     {
         var id = frame.FacetId;
-        if (match.Failure is { } failure || match.Pairs.Count < 4 || !frame.IsValid || photoWidth <= 0 || photoHeight <= 0)
+        if (match.Failure is not null || match.Pairs.Count < 4 || !frame.IsValid || photoWidth <= 0 || photoHeight <= 0)
         {
             var why = match.Failure ?? (frame.IsValid ? "too few matches" : "the texture has no usable grid");
             return FacetRegistration.Rejected(id, extent, match.Pairs.Count, match.CoarseInliers, why);

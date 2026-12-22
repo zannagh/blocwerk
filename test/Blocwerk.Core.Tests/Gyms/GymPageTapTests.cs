@@ -22,7 +22,7 @@ public sealed class GymPageTapTests
         var page = (await GymPageKit.RenderAsync<GymCreate>(h, await GymKit.AccountAsync(h, "sam"), "gyms/create", gyms: gyms)).The<GymCreate>();
 
         var first = page.CreateAsync();
-        await page.CreateAsync();
+        await page.CreateAsync().WaitAsync(TimeSpan.FromSeconds(10));
         creating.SetResult(Gym("Blockhaus"));
         await first;
 
@@ -80,7 +80,7 @@ public sealed class GymPageTapTests
         var page = (await GymPageKit.RenderAsync<GymList>(h, sam, "gyms", gyms: gyms)).The<GymList>();
 
         var first = page.MoreAsync();
-        await page.MoreAsync();
+        await page.MoreAsync().WaitAsync(TimeSpan.FromSeconds(10));
         more.SetResult(new([Gym("Second")], 2));
         await first;
         Assert.Equal(["First", "Second"], Shown(page));

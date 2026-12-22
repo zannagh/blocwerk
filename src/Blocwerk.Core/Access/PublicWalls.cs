@@ -33,6 +33,28 @@ public static class PublicWalls
     internal static IQueryable<Wall> MadePublic(this IQueryable<Wall> walls) =>
         walls.Where(w => w.IsPublic || (w.Gym != null && !w.Gym.IsHidden));
 
+    /// <summary>
+    /// Whether a link to the wall opens no more than its public page: it is public by its flag or its gym, also while it is
+    /// being updated. Never the demo wall, whose climbers are made up and whose link the app reads. By the stored value on
+    /// purpose, also while public walls are switched off for the whole server: whoever read the public page before still
+    /// remembers its made-up names, and a link that names people then would explain them.
+    /// </summary>
+    /// <param name="db">Any context.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <returns>True for a public wall that is not the demo.</returns>
+    internal static Task<bool> IsFlaggedAsync(BlocwerkDbContext db, Guid wallId) =>
+        db.Walls.IgnoreQueryFilters().MadePublic().AnyAsync(w => w.Id == wallId && !w.IsDemo);
+
+    /// <summary>
+    /// Whether a share link belongs to a public wall. It opens nobody's words or deeds there: a member reads them as a
+    /// member, and everybody else on the public page.
+    /// </summary>
+    /// <param name="db">Any context.</param>
+    /// <param name="shareToken">The token of the link.</param>
+    /// <returns>True for the link of a public wall that is not the demo.</returns>
+    internal static Task<bool> IsLinkOfAsync(BlocwerkDbContext db, string shareToken) =>
+        db.Walls.IgnoreQueryFilters().SharedWith(shareToken).MadePublic().AnyAsync(w => !w.IsDemo);
+
     /// <summary>Whether <paramref name="wall"/> carries the flag (the stored value, whatever the instance switch says).</summary>
     /// <param name="wall">A loaded wall.</param>
     /// <returns>The stored flag.</returns>
@@ -56,7 +78,7 @@ public static class PublicWalls
     {
         var changed = await db.Walls.IgnoreQueryFilters()
             .Where(w => w.Id == wall.Id && w.OwnerId == ownerId && (!isPublic || !w.IsDemo) && w.IsPublic != isPublic)
-            .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, isPublic), ct) > 0;
+            .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, isPublic).SetProperty(w => w.VisitorsSeeLeaderboard, false), ct) > 0;
         if (changed)
         {
             if (!isPublic)
@@ -70,6 +92,34 @@ public static class PublicWalls
 
         return changed;
     }
+
+    /// <summary>
+    /// Shows the leaderboard to visitors of a public wall, or hides it, in one conditional statement: only for
+    /// <paramref name="ownerId"/>'s own wall, only where the value differs, and shown only while the wall itself is public.
+    /// </summary>
+    /// <param name="db">A context with an open transaction.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="ownerId">The caller, who must own the wall.</param>
+    /// <param name="shown">The new value.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>True when this call changed it.</returns>
+    internal static async Task<bool> SetLeaderboardAsync(BlocwerkDbContext db, Guid wallId, Guid ownerId, bool shown, CancellationToken ct) =>
+        await db.Walls.IgnoreQueryFilters()
+            .Where(w => w.Id == wallId && w.OwnerId == ownerId && w.VisitorsSeeLeaderboard != shown && (!shown || (w.IsPublic && !w.IsDemo && w.GymId == null)))
+            .ExecuteUpdateAsync(s => s.SetProperty(w => w.VisitorsSeeLeaderboard, shown), ct) > 0;
+
+    /// <summary>Whether a visitor of the wall sees its leaderboard. Never on a gym's wall, whose owner has no such setting.</summary>
+    /// <param name="db">A public-only context, so a private wall is never found.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>True when the owner switched it on.</returns>
+    internal static Task<bool> ShowsLeaderboardAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
+        db.Walls.OnlyPublic().AnyAsync(w => w.Id == wallId && w.VisitorsSeeLeaderboard && w.GymId == null, ct);
+
+    /// <summary>Whether the owner switched the leaderboard on for visitors of <paramref name="wall"/> (the stored value).</summary>
+    /// <param name="wall">A loaded wall.</param>
+    /// <returns>The stored value.</returns>
+    internal static bool LeaderboardIsOn(Wall wall) => wall.VisitorsSeeLeaderboard;
 
     /// <summary>The owner, the flag and the demo mark of a wall as they are stored now, inside the caller's transaction.</summary>
     /// <param name="db">A context with an open transaction.</param>
@@ -96,7 +146,7 @@ public static class PublicWalls
     internal static async Task<bool> ClearOnHandoverAsync(BlocwerkDbContext db, Guid wallId, ILogger logger, CancellationToken ct)
     {
         var cleared = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId && w.IsPublic)
-            .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, false), ct) > 0;
+            .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, false).SetProperty(w => w.VisitorsSeeLeaderboard, false), ct) > 0;
         if (cleared)
         {
             await VisitorHomes.ClearAsync(db, [wallId], logger, ct);
@@ -140,6 +190,24 @@ public static class PublicWalls
         }
 
         return left;
+    }
+
+    /// <summary>
+    /// Notes in the log of a gym's walls that they are public again, as the gym is shown again: what was written while it
+    /// was hidden stays with the members, and they are told anew. A wall with its own flag was public all along. The entry
+    /// has no person as its actor (the Ghost row). The caller saves.
+    /// </summary>
+    /// <param name="db">The gym service's context.</param>
+    /// <param name="gymId">The gym that is shown again.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>A task that completes with the entries added.</returns>
+    internal static async Task NoteShownGymAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct)
+    {
+        var walls = await db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && !w.IsPublic).Select(w => w.Id).ToListAsync(ct);
+        db.ActivityLog.AddRange(walls.Select(id => new ActivityLogEntry
+        {
+            WallId = id, UserId = GhostUser.Id, Type = ActivityType.WallMadePublic, Timestamp = DateTimeOffset.UtcNow,
+        }));
     }
 
     /// <summary>

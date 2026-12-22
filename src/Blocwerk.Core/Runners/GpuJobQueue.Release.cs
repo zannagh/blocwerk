@@ -99,7 +99,7 @@ public sealed partial class GpuJobQueue
             signal.Pulse();
             if (job.Kind == GpuJobKind.ProcessScan)
             {
-                ScanJobFiles.Drop(job.CaptureId);
+                ScanJobFiles.Drop(job.Id);
                 await ScanFollowsJobAsync(db, job.Id, ct);
             }
 

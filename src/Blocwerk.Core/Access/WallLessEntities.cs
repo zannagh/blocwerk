@@ -32,14 +32,14 @@ internal static class WallLessEntities
         // A person's own 3D runner; which walls it serves are rows of their own, which name the wall.
         typeof(GpuRunner),
 
-        // The installation's runner wake: one row of the app's own state, no wall's.
-        typeof(RunnerWakeState),
+        // The installation's runner wake, and since when guests read comments: one row each of the app's own state, no wall's.
+        typeof(RunnerWakeState), typeof(GuestContentStart),
 
         // Wall Training: a person's own photos, and who may upload them. Access is decided by TrainingGate.
         typeof(TrainingAccess), typeof(TrainingProject), typeof(TrainingBundle), typeof(TrainingExport), typeof(TrainingSplit),
 
         // A gym and who maintains it: a place of its own that contains walls. Who may change it is decided by GymService.
-        typeof(Gym), typeof(GymMember), typeof(GymLogEntry),
+        typeof(Gym), typeof(GymMember), typeof(GymLogEntry), typeof(GymInvitation), typeof(GymRequest),
 
         // A person's own climbs logged by grade in a gym: part of their training log, on no wall.
         typeof(GymAscent),
