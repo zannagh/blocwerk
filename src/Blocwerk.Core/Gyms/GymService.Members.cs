@@ -126,7 +126,7 @@ public sealed partial class GymService
             Log(db, gym, admin, hidden ? GymLogType.Hidden : GymLogType.Shown, null, null);
             if (hidden)
             {
-                await GymWallRevocation.RecordAsync(db, gymId, admin, ct);
+                await GymWallRevocation.RecordAsync(db, gymId, ct);
             }
             else
             {
@@ -146,7 +146,7 @@ public sealed partial class GymService
 
         if (!gym.IsHidden)
         {
-            await GymWallRevocation.RecordAsync(db, gymId, admin, ct);
+            await GymWallRevocation.RecordAsync(db, gymId, ct);
         }
 
         // Its walls stay, as home walls of their owners: the database clears their GymId.

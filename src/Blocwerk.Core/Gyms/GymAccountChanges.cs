@@ -40,7 +40,7 @@ internal static class GymAccountChanges
             {
                 gym.IsHidden = true;
                 db.GymLog.Add(new GymLogEntry { GymId = gym.Id, ActorId = GhostUser.Id, Type = GymLogType.Hidden, Details = "owner erased" });
-                await GymWallRevocation.RecordAsync(db, gym.Id, GhostUser.Id, ct);
+                await GymWallRevocation.RecordAsync(db, gym.Id, ct);
                 closed.AddRange(await GymWallRevocation.WallsAsync(db, gym.Id, ct));
             }
         }
