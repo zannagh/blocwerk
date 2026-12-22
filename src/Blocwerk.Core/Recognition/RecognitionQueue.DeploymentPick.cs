@@ -26,16 +26,7 @@ public sealed partial class RecognitionQueue
         }
 
         var walls = candidates.Select(j => j.WallId).Distinct().ToList();
-        var online = Now - gpuQueue.Options.OnlineWindow;
-        var holding = db.RecognitionJobs
-            .Where(j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && j.ClaimedByRunnerId != null)
-            .Select(j => j.ClaimedByRunnerId!.Value);
-        var training = db.GpuJobs
-            .Where(j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && j.ClaimedByRunnerId != null)
-            .Select(j => j.ClaimedByRunnerId!.Value);
-        var idle = gpuQueue.ActiveRunners(db)
-            .Where(r => r.LastSeenAt >= online && r.Paused != true && !holding.Contains(r.Id) && !training.Contains(r.Id));
-
+        var idle = IdleRunners(db);
         var instance = await idle.Where(r => r.Scope == RunnerScope.Instance).AsNoTracking().ToListAsync(ct);
         var serving = await gpuQueue.ServingRunners(db)
             .Where(s => walls.Contains(s.WallId) && s.Runner.Scope != RunnerScope.Deployment && idle.Any(r => r.Id == s.Runner.Id))
@@ -47,5 +38,19 @@ public sealed partial class RecognitionQueue
         return candidates
             .Where(j => instance.Any(r => Takes(j, r)) || serving.Any(s => s.WallId == j.WallId && Takes(j, s.Runner)))
             .Select(j => j.Id).ToHashSet();
+    }
+
+    /// <summary>The runners that are online, not paused and hold no job of either queue.</summary>
+    private IQueryable<GpuRunner> IdleRunners(BlocwerkDbContext db)
+    {
+        var online = Now - gpuQueue.Options.OnlineWindow;
+        var holding = db.RecognitionJobs
+            .Where(j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && j.ClaimedByRunnerId != null)
+            .Select(j => j.ClaimedByRunnerId!.Value);
+        var training = db.GpuJobs
+            .Where(j => (j.Status == GpuJobStatus.Claimed || j.Status == GpuJobStatus.Running) && j.ClaimedByRunnerId != null)
+            .Select(j => j.ClaimedByRunnerId!.Value);
+        return gpuQueue.ActiveRunners(db)
+            .Where(r => r.LastSeenAt >= online && r.Paused != true && !holding.Contains(r.Id) && !training.Contains(r.Id));
     }
 }

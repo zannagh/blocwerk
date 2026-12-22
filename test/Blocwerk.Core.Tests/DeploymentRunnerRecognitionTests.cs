@@ -94,6 +94,25 @@ public class DeploymentRunnerRecognitionTests
         Assert.Equal(takenBy is null ? null : job.Id, (await f.Queue.TryClaimAsync(own, None))?.Id);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AJobTheInstanceRunnerFailed_IsTriedAgain_WhileTheDeploymentRunnerTrains(bool training)
+    {
+        using var h = new WallTestHarness();
+        using var f = await RecognitionFixture.CreateAsync(h);
+        var instance = await OnlineAsync(f, RunnerScope.Instance);
+        var deployment = await OnlineAsync(f, RunnerScope.Deployment);
+        var job = await f.EnqueueAsync(RecognitionLane.Interactive);
+        await PutAsync(f, instance, job, "failed");
+        if (training)
+        {
+            await DeploymentRunnerSupport.HeldJobAsync(f.Runners, deployment.Id);
+        }
+
+        Assert.Equal(training ? job.Id : null, (await f.Queue.TryClaimAsync(instance, None))?.Id);
+    }
+
     private static async Task PutAsync(RecognitionFixture f, GpuRunner runner, RecognitionJob job, string state)
     {
         await using var db = f.Harness.CreateContext();

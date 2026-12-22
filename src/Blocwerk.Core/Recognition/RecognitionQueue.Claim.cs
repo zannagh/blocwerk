@@ -147,7 +147,10 @@ public sealed partial class RecognitionQueue
         return null;
     }
 
-    /// <summary>Whether a runner that did not fail <paramref name="job"/>, may serve its wall and could take it is online and not paused.</summary>
+    /// <summary>
+    /// Whether a runner that did not fail <paramref name="job"/>, may serve its wall and could take it is online and not paused.
+    /// The deployment runner counts only while it holds no job: it may train for hours, and still calls all that time.
+    /// </summary>
     private async Task<bool> AnotherRunnerOnlineAsync(BlocwerkDbContext db, RecognitionJob job, IReadOnlyList<Guid> failed, CancellationToken ct)
     {
         var online = Now - gpuQueue.Options.OnlineWindow;
@@ -158,11 +161,13 @@ public sealed partial class RecognitionQueue
             .Where(a => a.WallId == job.WallId && a.Runner.LastSeenAt >= online && a.Runner.Paused != true && !failed.Contains(a.RunnerId))
             .Select(a => new { a.Runner.Capabilities, a.Runner.MemoryBudgetMb }).ToListAsync(ct);
         var instance = await gpuQueue.ActiveRunners(db)
-            .Where(r => (r.Scope == RunnerScope.Instance
-                         || (r.Scope == RunnerScope.Deployment && GpuJobQueue.DeploymentServedWalls(db).Contains(job.WallId)))
-                        && r.LastSeenAt >= online && r.Paused != true && !failed.Contains(r.Id))
+            .Where(r => r.Scope == RunnerScope.Instance && r.LastSeenAt >= online && r.Paused != true && !failed.Contains(r.Id))
             .Select(r => new { r.Capabilities, r.MemoryBudgetMb }).ToListAsync(ct);
-        return own.Concat(shared).Concat(instance).Any(r => Able(job, r.Capabilities, r.MemoryBudgetMb));
+        var deployment = await IdleRunners(db)
+            .Where(r => r.Scope == RunnerScope.Deployment && !failed.Contains(r.Id)
+                        && GpuJobQueue.DeploymentServedWalls(db).Contains(job.WallId))
+            .Select(r => new { r.Capabilities, r.MemoryBudgetMb }).ToListAsync(ct);
+        return own.Concat(shared).Concat(instance).Concat(deployment).Any(r => Able(job, r.Capabilities, r.MemoryBudgetMb));
     }
 
     private async Task<RecognitionJob?> ClaimPickAsync(BlocwerkDbContext db, GpuRunner runner, RecognitionJob pick, CancellationToken ct)
