@@ -27,7 +27,7 @@ internal static class ScanViewSeed
         await ChangeAsync(f, async db =>
         {
             var model = await db.WallGeometryModels.SingleAsync(m => m.WallId == f.Harness.WallId);
-            model.IsActive = true;
+
             var zoom = new WallScanZoom
             {
                 PanelId = f.Seeded.PanelId, PhotoSha256 = ContentHash.Of(f.PanelBytes), GeometryModelId = model.Id,
@@ -41,6 +41,25 @@ internal static class ScanViewSeed
             db.WallScanFiles.Add(await FileAsync(f, WallScanFileKind.MeshTexture, TextureBytes, "image/jpeg", null, mesh.Id));
         });
     }
+
+    /// <summary>Crops the seeded photo so that the seeded tile lies inside, one tile crosses the edge and one lies outside.</summary>
+    public static Task CropAsync(AssetRouteFixture f, byte[] crosses, byte[] outside) => ChangeAsync(f, async db =>
+    {
+        var panel = await db.WallPanels.SingleAsync(p => p.Id == f.Seeded.PanelId);
+        db.WallPanelCrops.Add(new WallPanelCrop
+        {
+            WallPanelId = panel.Id, OriginalPhoto = panel.Photo!, OriginalPhotoContentType = panel.PhotoContentType,
+            Left = 0.25, Top = 0, Width = 0.55, Height = 1,
+        });
+        panel.Photo = [12, 45];
+        var zoomId = await db.WallScanZooms.Select(z => z.Id).SingleAsync();
+        db.WallScanFiles.Add(await TileAsync(f, zoomId, crosses, col: 0));
+        db.WallScanFiles.Add(await TileAsync(f, zoomId, outside, col: 3));
+    });
+
+    /// <summary>One more close-up tile of a zoom.</summary>
+    public static Task<WallScanFile> TileAsync(AssetRouteFixture f, Guid zoomId, byte[] bytes, int col) =>
+        FileAsync(f, WallScanFileKind.Tile, bytes, "image/webp", zoomId, null, level: 2, col: col);
 
     /// <summary>Applies <paramref name="change"/> in a fresh context and saves it.</summary>
     public static async Task ChangeAsync(AssetRouteFixture f, Func<Data.BlocwerkDbContext, Task> change)
