@@ -1,0 +1,19 @@
+@* What a gym leaves to its climbers. For its admins; off until one of them turns it on. *@
+@using Blocwerk.Core.Access
+<section class="section" aria-labelledby="gym-climbers">
+    <h2 id="gym-climbers">What climbers can do</h2>
+    <label class="checkbox-label">
+        @* A new element after each try: a refused change would otherwise leave the browser on what was tapped. *@
+        <input type="checkbox" @key="tries" checked="@allowed" disabled="@Off" @onchange="e => SetAsync(e.Value is true)" />
+        Climbers can add boulders and mark them as gone
+    </label>
+    <p class="climbers-hint">
+        On, everybody who is signed in can add up to @SectionLimits.Boulders boulders a day to your sections, change their own, and mark any boulder as gone, up to
+        @SectionLimits.Archived a day. A boulder that is gone goes to the archive with everything people wrote, and your team can bring it back.
+        Sections, and the names and grades of other people's boulders, stay with your team.
+    </p>
+    @if (Error is not null)
+    {
+        <p class="field-error" role="alert">@Error</p>
+    }
+</section>
