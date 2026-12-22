@@ -9,8 +9,8 @@ namespace Blocwerk.Web.Components.Pages.Walls;
 public static class WallActivityText
 {
     /// <summary>
-    /// The word on the row's chip: what the entry is about, in the same chip style as the boulder history's
-    /// Send / Flash / Attempt. A single letter said nothing on its own.
+    /// The word on the row's chip: what the entry is about, in the same chip style as the Send / Flash / Attempt chips
+    /// on a boulder. A single letter said nothing on its own.
     /// </summary>
     public static string Chip(ActivityType type) => type switch
     {

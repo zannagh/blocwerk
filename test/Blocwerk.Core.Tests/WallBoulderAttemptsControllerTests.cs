@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// <c>GET /api/v1/walls/{w}/boulders/{b}/attempts</c> for the companion app: the web boulder page's History, everyone's
+/// <c>GET /api/v1/walls/{w}/boulders/{b}/attempts</c> for the companion app: everyone's
 /// rows with their names, newest first, for the wall's members only. Who may call at all is
 /// <see cref="DeviceApiRoutePostureTests"/>.
 /// </summary>

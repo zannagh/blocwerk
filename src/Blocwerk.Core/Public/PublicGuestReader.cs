@@ -275,7 +275,7 @@ public sealed class PublicGuestReader(
         }
     }
 
-    // Scan files, textures and splats are outside the public asset allow-list. The schematic needs only geometry.
+    // The schematic needs only geometry. The photo viewer reads live scan imagery separately.
     private static Wall3DViewResult Schematic(Wall wall, string? json, Guid? boulder, List<HoldLinkPair> links)
     {
         if (json is null)

@@ -12,8 +12,8 @@ namespace Blocwerk.Web.Endpoints;
 
 /// <summary>
 /// A wall's scan imagery for the photo viewer: which tiles lie over which panel photo, the photos' cameras and the mesh
-/// pieces (<see cref="ScanViewDocument"/>). Members and their device keys (<see cref="ScanViewAccess"/>); everyone else,
-/// and a wall without scan imagery, is the same 404. The files are read through <see cref="AssetEndpoints"/>.
+/// pieces (<see cref="ScanViewDocument"/>). Public visitors have a separate grant from <see cref="ScanViewAccess"/>.
+/// A refusal and a wall without scan imagery give the same 404. Files are read through <see cref="AssetEndpoints"/>.
 /// </summary>
 public static class ScanViewEndpoint
 {
@@ -24,15 +24,27 @@ public static class ScanViewEndpoint
     public static void MapScanView(this WebApplication app)
     {
         app.MapMethods(Route, [HttpMethods.Get, HttpMethods.Head], HandleAsync)
-            .RequireAuthorization(BlocwerkPolicies.WallSync)
+            .RequireAuthorization(BlocwerkPolicies.PublicRead)
             .DenyApiKeyPrincipalsExceptDevices()
-            .RequireDeviceKeySyncRateLimit();
+            .RequireDeviceKeySyncRateLimit()
+            .RequireAnonymousReadRateLimit();
     }
 
     internal static async Task<IResult> HandleAsync(
         Guid wallId, ClaimsPrincipal user, HttpContext http, [FromServices] IScanViewService scans, CancellationToken ct)
     {
-        if (user.IsNonDeviceApiKey() || await scans.GetAsync(wallId, ct) is not { } document)
+        if (user.IsNonDeviceApiKey())
+        {
+            return Results.NotFound();
+        }
+
+        var document = await scans.GetAsync(wallId, ct);
+        if (document is null && !user.IsApiKeyPrincipal() && !http.Request.Query.ContainsKey("token"))
+        {
+            document = await scans.GetPublicAsync(wallId, ct);
+        }
+
+        if (document is null)
         {
             return Results.NotFound();
         }

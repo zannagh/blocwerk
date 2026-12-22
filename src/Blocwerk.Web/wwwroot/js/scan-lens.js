@@ -14,13 +14,13 @@ const SMALL_TEXTURE = 2048; // longest side of the texture on a phone
 const NEAR = 50, FAR = 20000;
 const MARK_REACH = 1.5;     // marks this many lens widths around the spot are drawn (more come into view when tilted)
 
-export function createScanLens({ view, panel, fileUrl, fetchFile = url => fetch(url, { credentials: 'same-origin' }) }) {
+export function createScanLens({ picture, context, view, panel, fileUrl, fetchFile = url => fetch(url, { credentials: 'same-origin' }) }) {
     // The page shows `canvas`: the 3D picture, rendered off the page, with the marks drawn over it.
     const canvas = document.createElement('canvas');
     canvas.className = 'bw-scan-lens';
-    const picture = document.createElement('canvas'), ratio = Math.min(2, window.devicePixelRatio || 1);
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
     // No preserveDrawingBuffer: the picture is copied onto `canvas` in the same frame it is rendered.
-    const renderer = new THREE.WebGLRenderer({ canvas: picture, alpha: true, antialias: true });
+    const renderer = new THREE.WebGLRenderer({ canvas: picture, context, alpha: true, antialias: true });
     renderer.setPixelRatio(ratio);
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
     const group = new THREE.Group();

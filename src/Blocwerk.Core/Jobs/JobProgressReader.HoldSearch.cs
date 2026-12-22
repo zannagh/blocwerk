@@ -27,6 +27,8 @@ public sealed partial class JobProgressReader
             Stage = s.State == JobStates.Queued ? "queued" : "searching",
             Detail = s.State switch
             {
+                JobStates.Running when s.InitialPhoto => "Finding and outlining holds",
+                JobStates.Succeeded when s.InitialPhoto => "Hold detection complete",
                 JobStates.Running => string.Create(CultureInfo.InvariantCulture, $"{s.Done} of {s.Total} photos searched"),
                 JobStates.Succeeded => s.Result is { } r ? $"{r.Proposals} possible new holds" : null,
                 _ => null,

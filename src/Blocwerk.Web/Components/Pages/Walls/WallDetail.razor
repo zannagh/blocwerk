@@ -2,7 +2,9 @@
 @page "/walls/{WallId:guid}/shared/{ShareToken}"
 @rendermode InteractiveServer
 @inherits GuestWallComponent
+@inject IHoldColorProposalService HoldColors
 @inject IWallService WallService
+@inject Blocwerk.Core.Capture.ICapturePhotoConverter Converter
 @inject IUserBlockService BlockService
 @inject IWallPanelService WallPanelService
 @inject WallCacheState Cache
@@ -222,6 +224,10 @@ else
                    restored when it closes. See the note on the guard inside the Wall Settings card. *@
                 @if (!_showBigUpdate)
                 {
+                @if (PhotoAccess.CanRetry)
+                {
+                    <button class="btn-secondary" @onclick="SuggestColorsAsync">Find colours for uncoloured holds</button>
+                }
                 <LazySettingsCard Title="Wall Shape">
                     <div class="form-group">
                         <label>Fallback angle: @_wall.Angle&deg; <span class="segment-angle-word">@WallAngleRange.Label(_wall.Angle)</span></label>
@@ -491,6 +497,10 @@ else
         </Page2>
 
         <Page3>
+            @if (PhotoAccess.Visible)
+            {
+                <InitialPhotoStatus @key="WallId" WallId="WallId" Admin="PhotoAccess.CanRetry" Pending="@(_livePanels.Any(p => p.DetectionPending))" OnFinished="RefreshPhotoAsync" />
+            }
             @* Overview (centre page — the wall itself) *@
             @* A prepared update waiting for its confirm: wall admins only, on their own device, never behind a share link. *@
             @if (_isAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
@@ -652,7 +662,7 @@ else
                         {
                             @* Big wall: step between the live panel images instead of one flat photo.
                                Editing the panel grid lives in the wall settings, never here. *@
-                            <MultiPanelViewer WallId="_wall.Id" ShareToken="@ShareToken" Panels="_livePanels"
+                            <MultiPanelViewer OverlayVersion="overlayVersion" WallId="_wall.Id" ShareToken="@ShareToken" Panels="_livePanels"
                                               StartCol="0" StartRow="0"
                                               ArrowMode="MultiPanelViewer.ArrowDisplayMode.AllNeighbours"
                                               HoldsProvider="LoadPanelHolds"
@@ -1773,7 +1783,7 @@ else
                     var user = await CurrentUserService.GetCurrentUserAsync();
                     var caller = await Standings.OfAsync(_wall, user.Id);
                     _currentUserId = user.Id;
-                    _isMember = caller.Role is not null;
+                    _isMember = caller.IsMember;
                     (_isAdmin, _isModerator, _isGuest) = (caller.IsAdmin, caller.IsModerator, caller.IsGuest);
                 }
             }
@@ -2191,28 +2201,46 @@ else
         Navigation.NavigateTo("/walls");
     }
 
-    private async Task OnPhotoSelected(InputFileChangeEventArgs e)
-    {
-        var file = e.File;
-        if (file.Size > 10 * 1024 * 1024)
-        {
-            await ShowToast("Photo too large (max 10 MB)");
-            return;
-        }
+    private int overlayVersion;
 
+    private (bool Visible, bool CanRetry) PhotoAccess =>
+        InitialPhotoStatus.Access(_isMember, _isGuest, _isAdmin, KioskContext.IsKiosk, ShareToken);
+
+    private async Task RefreshPhotoAsync()
+    {
+        Cache.InvalidateWall(WallId);
+        await LoadWall();
+        overlayVersion++;
+    }
+
+    private async Task SuggestColorsAsync()
+    {
         try
         {
-            using var stream = file.OpenReadStream(10 * 1024 * 1024);
-            using var ms = new MemoryStream();
-            await stream.CopyToAsync(ms);
+            var result = await HoldColors.SuggestMissingAsync(WallId);
+            await RefreshPhotoAsync();
+            await ShowToast(result.Summary());
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Colour detection failed for wall {WallId}", WallId);
+            await ShowToast("Could not find hold colours. Try again.");
+        }
+    }
 
-            await WallService.UploadPhotoAsync(WallId, ms.ToArray(), file.ContentType);
+    private async Task OnPhotoSelected(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            var (photo, type) = await BrowserWallPhoto.ReadAsync(e.File, Converter);
+            await WallService.UploadPhotoAsync(WallId, photo, type);
             await LoadWall();
             await ShowToast($"Photo uploaded — {_holds.Count} holds detected");
         }
         catch (Exception ex)
         {
-            await ShowToast($"Upload failed: {ex.Message}");
+            Logger.LogWarning(ex, "Photo upload failed for wall {WallId}", WallId);
+            await ShowToast(ex is UserFacingException ? ex.Message : "Photo upload failed. Try again.");
         }
     }
 

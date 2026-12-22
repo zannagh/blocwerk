@@ -9,9 +9,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Assets.Resolution;
 
 /// <summary>
-/// The assets the public audience may fetch from a public wall: the bytes its documents list and nothing else. The
+/// The photos the public audience may fetch from a public wall. Scan files have their own lookup in PublicScanFiles. The
 /// lookups run on a public-only context and lift none of its filters, so the wall must be public; the panel photos are
-/// narrowed to the live ones the wall document names. Reset photos, gallery images, 3D files, scan files and video
+/// narrowed to the live ones the wall document names. Reset photos, gallery images, 3D files and video
 /// posters are never found (<see cref="PublicAssetKinds"/>), whatever sha is asked for.
 /// </summary>
 internal static class PublicAssetLookups
