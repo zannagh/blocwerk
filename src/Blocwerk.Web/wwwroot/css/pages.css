@@ -2096,6 +2096,7 @@ img.avatar { object-fit: cover; }
 .legal-page p { color: var(--text); font-size: 0.95rem; line-height: 1.6; margin-bottom: 12px; }
 .legal-page ul { padding-left: 20px; margin-bottom: 12px; }
 .legal-page li { color: var(--text); font-size: 0.95rem; line-height: 1.6; margin-bottom: 4px; }
+.legal-page code { overflow-wrap: anywhere; }
 .legal-page blockquote { border-left: 3px solid var(--secondary); padding: 4px 12px; margin: 0 0 16px; }
 .legal-links { font-size: 0.85rem; }
 .signup-terms { margin: 12px 0; }
