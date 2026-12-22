@@ -38,7 +38,9 @@ public sealed class LogByGradeWebTests
     [Fact]
     public async Task ThePad_IsOffAndSaysSo_UntilThePageIsLive()
     {
-        var html = await RenderAsync<GradePad>(null);
+        await using var services = new ServiceCollection().BuildServiceProvider();
+        await using var renderer = new InteractiveHtmlRenderer(services, interactive: false);
+        var html = await renderer.RenderAsync<GradePad>(new Dictionary<string, object?>());
 
         Assert.Contains(">Connecting", html);
         Assert.DoesNotContain("Which grade did you climb?", html);
