@@ -17,6 +17,7 @@ public partial class ProfilePasswordCard
     private string password = string.Empty;
     private string confirm = string.Empty;
     private string mailCode = string.Empty;
+    private string totpCode = string.Empty;
     private string? error;
     private string? info;
     private bool busy;
@@ -38,7 +39,7 @@ public partial class ProfilePasswordCard
         (busy, opened, error, info) = (true, true, null, null);
         try
         {
-            var status = await FirstPassword.SendCodeAsync();
+            var status = await OwnPassword.SendCodeAsync();
             info = status == EmailVerificationStatus.Success ? "We sent you a 6-digit code. It expires in 10 minutes." : null;
             error = status switch
             {
@@ -74,12 +75,9 @@ public partial class ProfilePasswordCard
         DateTimeOffset? stored = null;
         try
         {
-            // The services check the username and the current password or the code; their refusals surface here as
-            // InvalidOperationException.
+            // The service checks the username and who the person is; its refusals surface here as InvalidOperationException.
             OwnSignOut.Begin();
-            stored = NeedsCode
-                ? await FirstPassword.SetAsync(username, password, mailCode)
-                : await CurrentUserService.SetPasswordAsync(username, password, Target.HasPassword ? current : null);
+            stored = await OwnPassword.SetAsync(username, password, current, NeedsCode ? mailCode : totpCode);
         }
         catch (InvalidOperationException ex)
         {

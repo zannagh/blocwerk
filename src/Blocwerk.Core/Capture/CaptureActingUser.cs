@@ -35,8 +35,6 @@ internal sealed class CaptureActingUser(User user) : ICurrentUserService
 
     public Task SetAvatarAsync(byte[]? image, string? contentType) => throw NotSupported();
 
-    public Task<DateTimeOffset> SetPasswordAsync(string loginUsername, string password, string? currentPassword) => throw NotSupported();
-
     public Task<TotpEnrollment> BeginTotpEnrollmentAsync(string? currentPassword) => throw NotSupported();
 
     public Task<bool> ConfirmTotpAsync(string code) => throw NotSupported();

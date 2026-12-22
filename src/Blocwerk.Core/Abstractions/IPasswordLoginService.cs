@@ -16,7 +16,8 @@ public interface IPasswordLoginService
     /// case-insensitive uniqueness across all other users, and the password (min 8 chars), then
     /// stores a salted hash. When the user ALREADY has a password, <paramref name="currentPassword"/>
     /// must match it (step-up re-auth). A first password on an account with a confirmed address needs
-    /// <paramref name="addressProven"/>: the caller has checked a code sent there. Throws
+    /// <paramref name="addressProven"/>: the caller has checked a code sent there. The code of an
+    /// authenticator is not asked for here but by the one caller for somebody signed in, OwnPasswordService. Throws
     /// <see cref="InvalidOperationException"/> on any validation failure (invalid username, taken
     /// username, short password, wrong current password, or unknown user) and changes nothing.
     /// Ends every browser session of the user and returns the moment they ended.

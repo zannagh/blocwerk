@@ -86,7 +86,7 @@ public sealed class SecondFactorChangeTests : IDisposable
         }
 
         // A right password in between clears nothing, and another page counts with this one.
-        await Page(id).SetPasswordAsync("anna", "another-horse-2", Password);
+        await Passwords(id).SetAsync("anna", "another-horse-2", Password, DevicePasswordSignInTestHost.CodeFor(enrolment.Secret));
         var refusal = await Assert.ThrowsAsync<UserFacingException>(
             () => Page(id).DisableTotpAsync(DevicePasswordSignInTestHost.CodeFor(enrolment.Secret)));
 
@@ -110,19 +110,53 @@ public sealed class SecondFactorChangeTests : IDisposable
     }
 
     [Fact]
-    public async Task FiveWrongCurrentPasswords_MakeANewOneWait()
+    public async Task ANewPassword_AsksForTheCodeToo_WhileTwoFactorIsOn()
+    {
+        var id = await AddUserAsync();
+        var enrolment = await Page(id).BeginTotpEnrollmentAsync(Password);
+        await Page(id).ConfirmTotpAsync(DevicePasswordSignInTestHost.CodeFor(enrolment.Secret));
+
+        // Without a code it is no wrong try, however often.
+        for (var i = 0; i < 6; i++)
+        {
+            await Assert.ThrowsAsync<UserFacingException>(() => Passwords(id).SetAsync("anna", "another-horse-2", Password, null));
+        }
+
+        await Assert.ThrowsAsync<UserFacingException>(() => Passwords(id).SetAsync("anna", "another-horse-2", Password, "12"));
+        Assert.True(await HasPasswordAsync(id, Password));
+        await Passwords(id).SetAsync("anna", "another-horse-2", Password, DevicePasswordSignInTestHost.CodeFor(enrolment.Secret));
+
+        Assert.True(await HasPasswordAsync(id, "another-horse-2"));
+    }
+
+    [Fact]
+    public async Task FiveWrongCurrentPasswords_MakeANewOneWait_AndTheSignInStaysOpen()
     {
         var id = await AddUserAsync();
         for (var i = 0; i < 5; i++)
         {
-            await Assert.ThrowsAsync<WrongCurrentPasswordException>(() => Page(id).SetPasswordAsync("anna", "another-horse-2", "wrong"));
+            await Assert.ThrowsAsync<UserFacingException>(() => Passwords(id).SetAsync("anna", "another-horse-2", "wrong", null));
         }
 
-        await Assert.ThrowsAsync<UserFacingException>(() => Page(id).SetPasswordAsync("anna", "another-horse-2", Password));
-        await Assert.ThrowsAsync<UserFacingException>(() => Page(id).BeginTotpEnrollmentAsync(Password));
+        await Assert.ThrowsAsync<UserFacingException>(() => Passwords(id).SetAsync("anna", "another-horse-2", Password, null));
+
+        Assert.True(await HasPasswordAsync(id, Password));
         var user = await ReloadAsync(id);
-        Assert.True(new PasswordService().Verify(user.PasswordHash!, Password));
         Assert.Equal((0, null), (user.FailedAuthCount, user.LockoutUntil));
+    }
+
+    [Fact]
+    public async Task FiveWrongCurrentPasswords_MakeSwitchingItOnWait()
+    {
+        var id = await AddUserAsync();
+        for (var i = 0; i < 5; i++)
+        {
+            await Assert.ThrowsAsync<WrongCurrentPasswordException>(() => Page(id).BeginTotpEnrollmentAsync("wrong"));
+        }
+
+        var refusal = await Assert.ThrowsAsync<UserFacingException>(() => Page(id).BeginTotpEnrollmentAsync(Password));
+
+        Assert.Contains("wait 15 minutes", refusal.Message);
     }
 
     public void Dispose() => h.Dispose();
@@ -144,6 +178,22 @@ public sealed class SecondFactorChangeTests : IDisposable
             accessor: accessor,
             throttle: throttle);
     }
+
+    private OwnPasswordService Passwords(Guid userId)
+    {
+        var page = Page(userId);
+        var reauth = new AccountReauthService(
+            page, h.DbContextFactory, new PasswordService(), new TotpService(protection), new AccountReauthTicketStore(), throttle, new BlocwerkSettings());
+        return new OwnPasswordService(
+            page,
+            reauth,
+            Substitute.For<IEmailVerificationService>(),
+            new PasswordLoginService(h.DbContextFactory, new PasswordService()),
+            h.DbContextFactory);
+    }
+
+    private async Task<bool> HasPasswordAsync(Guid id, string password) =>
+        new PasswordService().Verify((await ReloadAsync(id)).PasswordHash!, password);
 
     private async Task<Guid> AddUserAsync()
     {

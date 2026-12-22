@@ -73,17 +73,6 @@ public interface ICurrentUserService
     Task SetAvatarAsync(byte[]? image, string? contentType);
 
     /// <summary>
-    /// Sets (or changes) the current user's password-login username + password. The user must already
-    /// be authenticated (this only ever configures a credential on the existing signed-in user — never
-    /// a signup). Validates the username's format and case-insensitive uniqueness and the password
-    /// length; throws <see cref="InvalidOperationException"/> on failure and changes nothing. Invalidates
-    /// the cached user. When the user already has a password, <paramref name="currentPassword"/> must
-    /// match the existing one (step-up re-auth); a first-time set ignores it.
-    /// Ends every browser session of the user, this one included, and returns the moment they ended.
-    /// </summary>
-    Task<DateTimeOffset> SetPasswordAsync(string loginUsername, string password, string? currentPassword);
-
-    /// <summary>
     /// Begins TOTP enrolment for the signed-in user: generates a fresh secret, persists it in its
     /// encrypted form on the user (leaving <see cref="Entities.User.TotpEnabled"/> false — enrolment is
     /// pending until a code is confirmed), and returns the secret, provisioning URI and QR to display

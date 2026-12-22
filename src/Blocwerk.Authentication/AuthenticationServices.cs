@@ -111,7 +111,7 @@ public static class AuthenticationServices
         app.Services.AddSingleton<AccountReauthThrottle>();
         app.Services.AddScoped<IAccountReauthService, AccountReauthService>();
         app.Services.AddScoped<RecoveryEmailService>();
-        app.Services.AddScoped<FirstPasswordService>();
+        app.Services.AddScoped<OwnPasswordService>();
         app.Services.AddSingleton<IAuthorizationHandler, WallGalleryImageHandler>();
         app.Services.AddSingleton<BrowserSessionCheck>();
         app.Services.AddSingleton<SessionRenewal>();

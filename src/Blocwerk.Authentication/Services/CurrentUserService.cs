@@ -246,29 +246,6 @@ public partial class CurrentUserService : ICurrentUserService
         InvalidateCache();
     }
 
-    public async Task<DateTimeOffset> SetPasswordAsync(string loginUsername, string password, string? currentPassword)
-    {
-        EnsureNotKiosk("Changing the password");
-
-        // Resolve the signed-in user first: this asserts an authenticated identity and gives the id
-        // the credential is attached to. There is no path here that creates a user.
-        var user = await GetCurrentUserAsync();
-
-        EnsureNotThrottled(user.Id, AccountProof.CurrentPassword);
-        try
-        {
-            var ended = await _passwordLoginService.SetPasswordAsync(user.Id, loginUsername, password, currentPassword);
-            _throttle.Reset(user.Id, AccountProof.CurrentPassword);
-            InvalidateCache();
-            return ended;
-        }
-        catch (WrongCurrentPasswordException)
-        {
-            _throttle.RegisterFailure(user.Id, AccountProof.CurrentPassword);
-            throw;
-        }
-    }
-
     public async Task<TotpEnrollment> BeginTotpEnrollmentAsync(string? currentPassword)
     {
         EnsureNotKiosk("Enrolling a second factor");

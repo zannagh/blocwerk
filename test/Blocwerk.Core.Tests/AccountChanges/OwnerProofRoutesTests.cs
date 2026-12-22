@@ -71,21 +71,30 @@ public sealed partial class OwnerProofRoutesTests : IDisposable
     }
 
     [Fact]
-    public void EveryWrite_IsOnARouteOfThisTable()
+    public void EveryWrite_IsOnARouteOfThisTable() => Assert.Equal(Writers, FilesWith(CredentialWrite()));
+
+    /// <summary>The write itself does not know the authenticator, so nobody else may call it.</summary>
+    [Fact]
+    public void OnlyOneService_SetsThePasswordOfSomebodySignedIn() =>
+        Assert.Equal(["src/Blocwerk.Authentication/Services/OwnPasswordService.cs"], FilesWith(PasswordCall()));
+
+    public void Dispose() => h.Dispose();
+
+    private static List<string> FilesWith(Regex pattern)
     {
         var root = FeedBulkSiteScanner.RepoRoot();
-        var found = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories)
+        return Directory.EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories)
             .Where(f => f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal))
             .Select(f => (Path: Path.GetRelativePath(root, f).Replace('\\', '/'), File: f))
             .Where(f => !f.Path.Contains("/obj/") && !f.Path.Contains("/bin/") && !f.Path.Contains("/Migrations/"))
-            .Where(f => CredentialWrite().IsMatch(File.ReadAllText(f.File)))
+            .Where(f => pattern.IsMatch(File.ReadAllText(f.File)))
             .Select(f => f.Path)
-            .Order(StringComparer.Ordinal);
-
-        Assert.Equal(Writers, found);
+            .Order(StringComparer.Ordinal)
+            .ToList();
     }
 
-    public void Dispose() => h.Dispose();
+    [GeneratedRegex(@"\.SetPasswordAsync\(")]
+    private static partial Regex PasswordCall();
 
     [GeneratedRegex(@"\b(PasswordHash|TotpSecretProtected|TotpEnabled|EmailVerified)\) = \(|\b(PasswordHash|TotpSecretProtected|TotpEnabled|EmailVerified) = [^=]|\w\.Email = [^=]|SetProperty\(\w+ => \w+\.(PasswordHash|TotpSecretProtected|TotpEnabled|EmailVerified|Email)\b")]
     private static partial Regex CredentialWrite();
@@ -97,7 +106,7 @@ public sealed partial class OwnerProofRoutesTests : IDisposable
             switch (route)
             {
                 case "password":
-                    await Session(id).SetPasswordAsync("another", "another-horse-2", null);
+                    await Passwords(id).SetAsync("another", "another-horse-2", null, null);
                     break;
                 case "address":
                     var address = Address(id);
@@ -149,12 +158,22 @@ public sealed partial class OwnerProofRoutesTests : IDisposable
 
     private RecoveryEmailService Address(Guid userId)
     {
-        var (session, passwords) = (Session(userId), new PasswordService());
-        var reauth = new AccountReauthService(
-            session, h.DbContextFactory, passwords, new TotpService(protection), new AccountReauthTicketStore(), new AccountReauthThrottle(), new BlocwerkSettings());
-        var codes = new EmailVerificationService(h.DbContextFactory, passwords, mail, NullLogger<EmailVerificationService>.Instance);
-        return new RecoveryEmailService(session, reauth, codes, mail, h.DbContextFactory, NullLogger<RecoveryEmailService>.Instance);
+        var session = Session(userId);
+        return new RecoveryEmailService(session, Reauth(session), Codes(), mail, h.DbContextFactory, NullLogger<RecoveryEmailService>.Instance);
     }
+
+    private OwnPasswordService Passwords(Guid userId)
+    {
+        var session = Session(userId);
+        return new OwnPasswordService(
+            session, Reauth(session), Codes(), new PasswordLoginService(h.DbContextFactory, new PasswordService()), h.DbContextFactory);
+    }
+
+    private AccountReauthService Reauth(CurrentUserService session) => new(
+        session, h.DbContextFactory, new PasswordService(), new TotpService(protection), new AccountReauthTicketStore(), new AccountReauthThrottle(), new BlocwerkSettings());
+
+    private EmailVerificationService Codes() =>
+        new(h.DbContextFactory, new PasswordService(), mail, NullLogger<EmailVerificationService>.Instance);
 
     private async Task<Guid> AddUserAsync(string kind)
     {

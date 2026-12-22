@@ -230,7 +230,7 @@ public class KioskEscalationTests
             h.PasswordService,
             StubKiosk(isKiosk: true, h.WallId));
 
-        // /reset-password calls this directly, NOT CurrentUserService.SetPasswordAsync, so the
+        // /reset-password calls this directly, NOT OwnPasswordService.SetAsync, so the
         // EnsureNotKiosk over there never covered it.
         await Assert.ThrowsAsync<KioskRestrictedException>(
             () => logins.ResetPasswordAsync(h.Owner.Id, "hunter2hunter2"));
@@ -522,14 +522,12 @@ public class KioskEscalationTests
             Substitute.For<ITotpService>(),
             kioskContext: StubKiosk(isKiosk: true, h.WallId));
 
-        // The three account-security writes that live on that page. Each guard runs BEFORE the
+        // Two-factor; OwnPasswordTests and RecoveryEmailTests ask the same of the password and the address. Each guard runs BEFORE the
         // service resolves a user or touches the database, which is why no session is needed here.
-        await Assert.ThrowsAsync<KioskRestrictedException>(
-            () => users.SetPasswordAsync("climber", "hunter2hunter2", null));
         await Assert.ThrowsAsync<KioskRestrictedException>(() => users.BeginTotpEnrollmentAsync("password"));
         await Assert.ThrowsAsync<KioskRestrictedException>(() => users.DisableTotpAsync("123456"));
 
-        // And the fourth thing the page links to: minting a key. The inner service must not even be
+        // And what the page links to: minting a key. The inner service must not even be
         // reached — the refusal is the wrapper's, not a permission check that could go the other way.
         var inner = Substitute.For<IApiKeyService>();
         var keys = new KioskGuardedApiKeyService(inner, StubKiosk(isKiosk: true, h.WallId));

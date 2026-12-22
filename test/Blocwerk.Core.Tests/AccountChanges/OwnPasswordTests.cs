@@ -11,8 +11,8 @@ using NSubstitute;
 
 namespace Blocwerk.Core.Tests.AccountChanges;
 
-/// <summary>A first password on an account with a confirmed address goes through a code sent there.</summary>
-public sealed class FirstPasswordTests : IDisposable
+/// <summary>A first password on an account with a confirmed address goes through a code sent there; who may not set one at all.</summary>
+public sealed class OwnPasswordTests : IDisposable
 {
     private const string Address = "me@example.test";
     private const string Password = "correct-horse-1";
@@ -20,6 +20,7 @@ public sealed class FirstPasswordTests : IDisposable
     private readonly WallTestHarness h = new();
     private readonly IEmailVerificationService codes = Substitute.For<IEmailVerificationService>();
     private readonly IKioskContext kiosk = Substitute.For<IKioskContext>();
+    private readonly IApiKeySessionContext apiKey = Substitute.For<IApiKeySessionContext>();
 
     [Fact]
     public async Task TheRightCode_StoresThePassword_AndAWrongOneDoesNot()
@@ -29,10 +30,10 @@ public sealed class FirstPasswordTests : IDisposable
         Answer("222222", EmailVerificationStatus.Success, Guid.NewGuid());
         Answer("333333", EmailVerificationStatus.Success, user.Id);
 
-        await Assert.ThrowsAsync<UserFacingException>(() => Service().SetAsync("anna", Password, "111111"));
-        await Assert.ThrowsAsync<UserFacingException>(() => Service().SetAsync("anna", Password, "222222"));
+        await Assert.ThrowsAsync<UserFacingException>(() => Service().SetAsync("anna", Password, null, "111111"));
+        await Assert.ThrowsAsync<UserFacingException>(() => Service().SetAsync("anna", Password, null, "222222"));
         Assert.False(await HasPasswordAsync(user));
-        await Service().SetAsync("anna", Password, "333333");
+        await Service().SetAsync("anna", Password, null, "333333");
 
         Assert.True(await HasPasswordAsync(user));
     }
@@ -43,7 +44,7 @@ public sealed class FirstPasswordTests : IDisposable
         await AddUserAsync("taken", null, "taken");
         await AddUserAsync("anna", Address);
 
-        await Assert.ThrowsAsync<UserFacingException>(() => Service().SetAsync("taken", Password, "333333"));
+        await Assert.ThrowsAsync<UserFacingException>(() => Service().SetAsync("taken", Password, null, "333333"));
 
         await codes.DidNotReceiveWithAnyArgs().VerifyCodeAsync(default, default!, default!);
     }
@@ -67,7 +68,7 @@ public sealed class FirstPasswordTests : IDisposable
         var user = await AddUserAsync("anna", Address, "anna");
         Answer("333333", EmailVerificationStatus.Success, user.Id);
 
-        await Assert.ThrowsAsync<UserFacingException>(() => Service().SetAsync("anna2", Password, "333333"));
+        await Assert.ThrowsAsync<UserFacingException>(() => Service().SetAsync("anna2", Password, null, "333333"));
         await Assert.ThrowsAsync<UserFacingException>(() => Service().SendCodeAsync());
     }
 
@@ -78,7 +79,16 @@ public sealed class FirstPasswordTests : IDisposable
         kiosk.IsKiosk.Returns(true);
 
         await Assert.ThrowsAsync<KioskRestrictedException>(() => Service().SendCodeAsync());
-        await Assert.ThrowsAsync<KioskRestrictedException>(() => Service().SetAsync("anna", Password, "333333"));
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => Service().SetAsync("anna", Password, null, "333333"));
+    }
+
+    [Fact]
+    public async Task ASessionOfAnApiKey_SetsNoPassword()
+    {
+        await AddUserAsync("anna", null);
+        apiKey.IsApiKeySession.Returns(true);
+
+        await Assert.ThrowsAsync<ApiKeySessionRestrictedException>(() => Service().SetAsync("anna", Password, null, null));
     }
 
     public void Dispose() => h.Dispose();
@@ -86,8 +96,8 @@ public sealed class FirstPasswordTests : IDisposable
     private void Answer(string code, EmailVerificationStatus status, Guid? user) =>
         codes.VerifyCodeAsync(EmailVerificationPurpose.PasswordReset, Address, code, Arg.Any<CancellationToken>()).Returns(new VerifyResult(status, user));
 
-    private FirstPasswordService Service() =>
-        new(h.CurrentUser, codes, new PasswordLoginService(h.DbContextFactory, h.PasswordService), h.DbContextFactory, kiosk);
+    private OwnPasswordService Service() =>
+        new(h.CurrentUser, Substitute.For<IAccountReauthService>(), codes, new PasswordLoginService(h.DbContextFactory, h.PasswordService), h.DbContextFactory, kiosk, apiKey);
 
     private async Task<User> AddUserAsync(string name, string? address, string? username = null)
     {

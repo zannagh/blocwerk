@@ -98,8 +98,6 @@ public class KioskThrottleTests
     {
         var service = BuildCurrentUserService(isKiosk: true);
 
-        await Assert.ThrowsAsync<KioskRestrictedException>(
-            () => service.SetPasswordAsync("climber", "hunter2hunter2", null));
         await Assert.ThrowsAsync<KioskRestrictedException>(() => service.BeginTotpEnrollmentAsync("password"));
         await Assert.ThrowsAsync<KioskRestrictedException>(() => service.ConfirmTotpAsync("123456"));
         await Assert.ThrowsAsync<KioskRestrictedException>(() => service.DisableTotpAsync("123456"));

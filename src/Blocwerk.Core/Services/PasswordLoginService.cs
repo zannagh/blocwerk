@@ -250,7 +250,7 @@ public partial class PasswordLoginService : IPasswordLoginService
         await using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
         // This is the SECOND way to write a password hash, and it does not go through
-        // CurrentUserService.SetPasswordAsync — so the EnsureNotKiosk there never covered it. A
+        // OwnPasswordService.SetAsync — so the EnsureNotKiosk there never covered it. A
         // password set from a public tablet outlives the session by definition, which is the whole
         // reason account-security changes are refused on a kiosk in the first place.
         KioskGuard.EnsureNotKiosk(kioskContext, dbContext, "Resetting a password");
