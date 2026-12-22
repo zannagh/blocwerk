@@ -1,0 +1,86 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Security.Claims;
+using Blocwerk.Authentication.Services;
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using NSubstitute;
+using static Blocwerk.Core.Tests.Public.PublicWallKit;
+
+namespace Blocwerk.Core.Tests.Public;
+
+/// <summary>A public wall can be somebody's home without a membership, for as long as it is public.</summary>
+public sealed class PublicHomeWallTests
+{
+    [Fact]
+    public async Task APublicWall_CanBeTheHomeOfSomebodyWhoIsNotOnIt()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var visitor = await MeProfileControllerTests.AddUserAsync(h, "visitor@test");
+        await Service(h).MakePublicAsync(h.WallId, Confirmed);
+
+        await Account(h, visitor, PublicWallsSwitch.On).SetHomeWallAsync(h.WallId);
+
+        Assert.Equal(h.WallId, await HomeAsync(h, visitor));
+    }
+
+    [Fact]
+    public async Task APrivateWall_OrOneBehindTheSwitch_IsRefused()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var visitor = await MeProfileControllerTests.AddUserAsync(h, "visitor@test");
+
+        await Assert.ThrowsAsync<NotAWallMemberException>(() => Account(h, visitor, PublicWallsSwitch.On).SetHomeWallAsync(h.WallId));
+        await Service(h).MakePublicAsync(h.WallId, Confirmed);
+        await Assert.ThrowsAsync<NotAWallMemberException>(() => Account(h, visitor, PublicWallsSwitch.Off).SetHomeWallAsync(h.WallId));
+
+        Assert.Null(await HomeAsync(h, visitor));
+    }
+
+    [Fact]
+    public async Task MadePrivate_TheWallIsNoLongerAVisitorsHome_AndStaysAMembers()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var member = await h.AddMemberAsync("member@test", WallRole.Member);
+        var visitor = await MeProfileControllerTests.AddUserAsync(h, "visitor@test");
+        await Service(h).MakePublicAsync(h.WallId, Confirmed);
+        await Account(h, member, PublicWallsSwitch.On).SetHomeWallAsync(h.WallId);
+        await Account(h, visitor, PublicWallsSwitch.On).SetHomeWallAsync(h.WallId);
+
+        await Service(h).MakePrivateAsync(h.WallId);
+
+        Assert.Null(await HomeAsync(h, visitor));
+        Assert.Equal(h.WallId, await HomeAsync(h, member));
+    }
+
+    private static async Task<Guid?> HomeAsync(WallTestHarness h, User user)
+    {
+        await using var db = h.CreateContext();
+        return (await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id)).HomeWallId;
+    }
+
+    private static CurrentUserService Account(WallTestHarness h, User user, PublicWallsSwitch publicWalls)
+    {
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, "subject-" + user.Id), new Claim(ClaimTypes.Name, user.DisplayName),
+            new Claim("uid", user.Id.ToString()),
+        };
+        var accessor = Substitute.For<IHttpContextAccessor>();
+        accessor.HttpContext.Returns(new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Cookies")) });
+        return new CurrentUserService(
+            new BlocwerkSettings(), h.DbContextFactory, Substitute.For<IPasswordLoginService>(), Substitute.For<ITotpService>(),
+            accessor: accessor, publicReads: new PublicOnlyDbContextFactory(h.RootContextFactory, publicWalls));
+    }
+}

@@ -53,6 +53,11 @@ public static class PublicWalls
             .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, isPublic), ct) > 0;
         if (changed)
         {
+            if (!isPublic)
+            {
+                await ClearVisitorHomesAsync(db, wall.Id, ct);
+            }
+
             await FeedBulkWrite.AppendAsync(
                 db, "PublicWalls.Set", [FeedBulkRows.WallUpdated(wall.Id, wall.CurrentGeneration, FeedAudience.Wall, null)], logger);
         }
@@ -87,6 +92,7 @@ public static class PublicWalls
             .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, false), ct) > 0;
         if (cleared)
         {
+            await ClearVisitorHomesAsync(db, wallId, ct);
             db.ActivityLog.Add(new ActivityLogEntry
             {
                 WallId = wallId, UserId = GhostUser.Id, Type = ActivityType.WallMadePrivate, Timestamp = DateTimeOffset.UtcNow,
@@ -96,6 +102,12 @@ public static class PublicWalls
 
         return cleared;
     }
+
+    // Somebody who is not on the wall could make it their home only while it was public.
+    private static Task<int> ClearVisitorHomesAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
+        db.Users.IgnoreQueryFilters()
+            .Where(u => u.HomeWallId == wallId && !db.WallMembers.IgnoreQueryFilters().Any(m => m.WallId == wallId && m.UserId == u.Id))
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.HomeWallId, (Guid?)null), ct);
 
     /// <summary>
     /// The read grant for <paramref name="wallId"/> on a public-only context: <see cref="WallReadGrantKind.Public"/> when the

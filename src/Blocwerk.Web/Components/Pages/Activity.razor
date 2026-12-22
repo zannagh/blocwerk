@@ -338,7 +338,7 @@
     @if (_showWallPicker)
     {
         <Modal Title="Which wall are you on?" OnClose="() => _showWallPicker = false">
-                <WallPicker OnPick="wall => StartSession(wall.Id)">
+                <WallPicker OnPick="StartSession">
                     <Empty>
                         <p class="empty-day">You're not a member of any wall yet. You can still log what you climb by its grade.</p>
                         <button type="button" class="wall-pick-item" @onclick="OpenLogByGrade">Log by grade</button>

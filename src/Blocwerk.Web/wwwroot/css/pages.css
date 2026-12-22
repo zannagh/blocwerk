@@ -1632,6 +1632,7 @@ body:has(.panel-crop-modal) .bw-toolbar { display: none; }
     .bw-modal.panel-crop-modal { padding: 12px; gap: 8px; }
 }
 .wall-pick-list { display: flex; flex-direction: column; gap: 8px; }
+.wall-pick-title { margin: 20px 0 8px; font-size: 1rem; }
 .wall-pick-item {
     text-align: left; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
     background: var(--bg-surface); color: var(--text); font-weight: 600; font-size: 0.95rem; cursor: pointer;

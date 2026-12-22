@@ -5,6 +5,7 @@
 @inject NavigationManager Navigation
 @inject ICurrentUserService CurrentUserService
 @inject IWallService WallService
+@inject Blocwerk.Core.Data.PublicOnlyDbContextFactory PublicReads
 @inject Blocwerk.Core.Abstractions.IKioskContext KioskContext
 
 <PageTitle>Blocwerk</PageTitle>
@@ -80,7 +81,7 @@
             homeWall = null;
         }
 
-        if (homeWall is null)
+        if (homeWall is null && !await IsPublicAsync(homeWallId.Value))
         {
             Navigation.NavigateTo("/home/choose", replace: true);
             return;
@@ -92,5 +93,12 @@
         // places. The wall overview is the whole meaning of "home"; the last-page resume stays on the
         // landing page ("/"), where it belongs.
         Navigation.NavigateTo($"/walls/{homeWallId}", replace: true);
+    }
+
+    // Somebody who is not on the wall sees its guest view.
+    private async Task<bool> IsPublicAsync(Guid wallId)
+    {
+        await using var db = PublicReads.CreateDbContext();
+        return (await Blocwerk.Core.Access.PublicWalls.GrantAsync(db, wallId)).IsGranted;
     }
 }
