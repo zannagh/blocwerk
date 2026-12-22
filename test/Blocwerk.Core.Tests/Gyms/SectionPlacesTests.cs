@@ -1,0 +1,79 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests.Gyms;
+
+/// <summary>What the place of somebody's own climbs in a gym's section is called in their activities, and when it stays unnamed.</summary>
+public class SectionPlacesTests
+{
+    private const string Named = "Blockhaus, Cave";
+    private const string Unnamed = "another wall";
+
+    [Fact]
+    public async Task AClimbInASection_NamesTheGymAndTheSection_AlsoWhenItIsClosed()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var climber = await GymKit.AccountAsync(h, "climber");
+        await new ClimberKit(h, climber).Attempts.LogAttemptAsync(w.BoulderId, AttemptType.Send);
+        Assert.Equal((Named, Named), await PlacesAsync(h.DbContextFactory, h, climber));
+
+        await SectionKit.SectionsAs(h, w.Moderator).SetArchivedAsync(w.SectionId, true);
+        Assert.Equal((Named, Named), await PlacesAsync(h.DbContextFactory, h, climber));
+    }
+
+    [Fact]
+    public async Task AHiddenGym_IsNamedToItsTeamOnly()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var climber = await GymKit.AccountAsync(h, "climber");
+        foreach (var who in new[] { climber, w.Moderator })
+        {
+            await new ClimberKit(h, who).Attempts.LogAttemptAsync(w.BoulderId, AttemptType.Send);
+        }
+
+        await GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "root", appAdmin: true)).SetHiddenAsync(w.GymId, true);
+
+        Assert.Equal((Unnamed, Unnamed), await PlacesAsync(h.DbContextFactory, h, climber));
+        Assert.Equal((Named, Named), await PlacesAsync(h.DbContextFactory, h, w.Moderator));
+    }
+
+    [Fact]
+    public async Task AWallTablet_NamesNoSection()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var w = await SectionKit.WorldAsync(h);
+        var climber = await GymKit.AccountAsync(h, "climber");
+        await new ClimberKit(h, climber).Attempts.LogAttemptAsync(w.BoulderId, AttemptType.Send);
+        var tablet = Substitute.For<IDbContextFactory<BlocwerkDbContext>>();
+        tablet.CreateDbContextAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            var db = h.CreateContext();
+            db.KioskWallId = h.WallId;
+            return db;
+        });
+
+        Assert.Equal((Unnamed, Unnamed), await PlacesAsync(tablet, h, climber));
+    }
+
+    // In the list and on the activity's own page.
+    private static async Task<(string? List, string? Page)> PlacesAsync(IDbContextFactory<BlocwerkDbContext> contexts, WallTestHarness h, User who)
+    {
+        var current = Substitute.For<ICurrentUserService>();
+        current.GetCurrentUserAsync().Returns(who);
+        var service = new ProgressionService(contexts, current, h.WallService, NullLogger<ProgressionService>.Instance);
+        var row = Assert.Single(await service.GetActivitiesAsync());
+        return (row.WallName, (await service.GetActivityAsync(row.Id))!.WallName);
+    }
+}

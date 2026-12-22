@@ -591,6 +591,7 @@ public partial class ProgressionService : IProgressionService
 
             var counts = await ActivityItemCounts.LoadAsync(db, ids);
             var days = await ActivityDays.LoadAsync(db, ids, PersonDay.Zone(user.TimeZoneId));
+            var sections = await SectionPlaces.NamesAsync(db, activities, user.Id);
 
             return activities.Select(a => new ActivitySummary(
                 a.Id,
@@ -600,7 +601,7 @@ public partial class ProgressionService : IProgressionService
                 counts.Boulders(a.Id),
                 counts.Hangboard(a.Id),
                 counts.Pullups(a.Id),
-                WallLabel(a),
+                WallLabel(a, sections),
                 a.ExternalGym?.Name,
                 a.Effort,
                 Activity.ShownEffortSource(a.Effort, a.EffortSource),
@@ -663,6 +664,7 @@ public partial class ProgressionService : IProgressionService
             var hangboard = await db.HangboardSessions.Where(h => h.ActivityId == activityId).ToListAsync();
             var pullups = await db.PullupSessions.Where(p => p.ActivityId == activityId).ToListAsync();
 
+            var sections = await SectionPlaces.NamesAsync(db, [activity], user.Id);
             return new ActivityDetail(
                 activity.Id,
                 activity.StartedAt,
@@ -671,7 +673,7 @@ public partial class ProgressionService : IProgressionService
                 boulders,
                 hangboard,
                 pullups,
-                WallLabel(activity),
+                WallLabel(activity, sections),
                 activity.ExternalGym?.Name,
                 activity.Effort,
                 Activity.ShownEffortSource(activity.Effort, activity.EffortSource),
@@ -895,16 +897,17 @@ public partial class ProgressionService : IProgressionService
     /// yields null while <see cref="Activity.WallId"/> is still set. Rendering that as nothing made
     /// the row read as a training-only activity, which it is not. Naming the wall is not an option
     /// (the whole point of the filter is that this context may not see it), so it is named as what it
-    /// is: some other wall. An activity with no wall at all still gets null, unchanged.
+    /// is: some other wall. An activity with no wall at all still gets null, unchanged. A gym's section is
+    /// never visible here without being opened; <see cref="SectionPlaces"/> names those the reader may read.
     /// </remarks>
-    private static string? WallLabel(Activity a)
+    private static string? WallLabel(Activity a, IReadOnlyDictionary<Guid, string> sections)
     {
         if (a.Wall?.Name is { } name)
         {
             return name;
         }
 
-        return a.WallId is not null ? OtherWallLabel : null;
+        return a.WallId is { } wallId ? sections.GetValueOrDefault(wallId, OtherWallLabel) : null;
     }
 
     /// <summary>Stands in for a wall this session may not see. Deliberately names no wall.</summary>
