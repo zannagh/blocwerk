@@ -1,7 +1,7 @@
 // Back from a boulder to the wall's boulder list (?view=boulders) must land straight on the list: no painted frame of a
 // hidden carousel, of the carousel on another page, or with another page's dot active (the "blank page 1, then jump"
 // report), with the list's own scroll position and URL kept, and with one server load per visit.
-import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
 import { serverStats, statsDelta } from '../harness/server-stats.mjs';
 
 const LIST_PAGE = 3;
@@ -203,8 +203,13 @@ test('tapping Edit on a restored wall and leaving at once leaves no edit lease b
     await page.evaluate(() => window.Blazor.navigateTo('/walls'));
     await expect(page).toHaveURL(/\/walls$/);
 
-    await expect.poll(async () => {
+    // The server may work off the tap only after the page has gone: idle at the first look proves nothing. It has to stay so.
+    const gate = async () => {
         const ready = await page.request.get('/health/ready-to-deploy');
         return `${ready.status()} ${(await ready.text()).trim()}`;
-    }, { timeout: 15000 }).toBe('200 idle');
+    };
+    await expect.poll(gate, { timeout: 15000 }).toBe('200 idle');
+    await page.waitForTimeout(2000);
+    expect(await gate()).toBe('200 idle');
+    await leaveEditors(page);
 });

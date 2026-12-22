@@ -528,13 +528,14 @@ else
             @if (PhotoAccess.Visible)
             {
                 <InitialPhotoStatus @key="WallId" WallId="WallId" Admin="PhotoAccess.CanRetry" Pending="@(_livePanels.Any(p => p.DetectionPending))" OnFinished="RefreshPhotoAsync" />
+                <ScanStatusLine @key="@((WallId, "scan"))" WallId="WallId" Admin="PhotoAccess.CanRetry" OnUnderWay="on => scanUnderWay = on ? WallId : null"
+                                OnFinished="@(() => _isEditing ? Task.CompletedTask : RefreshPhotoAsync())" />
             }
             @* Overview (centre page — the wall itself) *@
             @* A prepared update waiting for its confirm: wall admins only, on their own device, never behind a share link. *@
             @if (_isAdmin && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
             {
-                <WallUpdateReadyBanner WallId="WallId" />
-                <WallModelProposedBanner WallId="WallId" />
+                <WallUpdateReadyBanner @key="@((WallId, overlayVersion))" WallId="WallId" />
             }
             @* A pending look-over is the first thing an admin or moderator sees: one strip above photo and stats, on a
                phone and on a desktop (inside .wall-main it became a narrow column beside the photo). Renders nothing
@@ -743,7 +744,7 @@ else
                         }
                         else if (panelsReadFor == _wall.Id)
                         {
-                            <WallWithoutPhoto Name="@(IsPublicGuest ? null : _wall.Name)" CanAdd="_isAdmin && _canEditHolds" />
+                            <WallWithoutPhoto Name="@(IsPublicGuest ? null : _wall.Name)" CanAdd="_isAdmin && _canEditHolds && scanUnderWay != WallId" />
                         }
                     </div>
                 </div>
@@ -2254,6 +2255,9 @@ else
 
     private (bool Visible, bool CanRetry) PhotoAccess =>
         InitialPhotoStatus.Access(_isMember, _isGuest, _isAdmin, KioskContext.IsKiosk, ShareToken);
+
+    // The wall whose first scan is on its way; another wall opened on this page is not meant.
+    private Guid? scanUnderWay;
 
     private async Task RefreshPhotoAsync()
     {

@@ -1,0 +1,108 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Capture.Scan.Progress;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Jobs;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests.Scan;
+
+/// <summary>What the wall's page says about a scan on its way, and to whom.</summary>
+public sealed class ScanProgressServiceTests
+{
+    [Theory]
+    [InlineData(WallCaptureStatus.Received, ScanProgressStep.Received, true)]
+    [InlineData(WallCaptureStatus.ProcessingQueued, ScanProgressStep.Queued, false)]
+    [InlineData(WallCaptureStatus.Processing, ScanProgressStep.Processing, false)]
+    [InlineData(WallCaptureStatus.ModelProposed, ScanProgressStep.ModelWaits, false)]
+    [InlineData(WallCaptureStatus.Importing, ScanProgressStep.Importing, false)]
+    [InlineData(WallCaptureStatus.ProcessingFailed, ScanProgressStep.Failed, true)]
+    public async Task EveryStateOfTheScan_HasItsStep_AndOnlyAnAdminMayStart(WallCaptureStatus status, ScanProgressStep step, bool startable)
+    {
+        using var h = new WallTestHarness();
+        var s = await ScanProgressScenario.SeedAsync(h, status, error: "it broke");
+
+        var admin = await s.ReadAsync();
+        await s.ActAsAsync(WallRole.Member);
+        var member = await s.ReadAsync();
+
+        var reason = step == ScanProgressStep.Failed ? "it broke" : null;
+        Assert.Equal(new ScanProgress(s.ScanId, step, true, null, reason, startable), admin);
+        Assert.Equal(new ScanProgress(s.ScanId, step, true), member);
+    }
+
+    [Fact]
+    public async Task TheRemainingTime_IsShownWhereItIsKnown_AndOnlyThatScans()
+    {
+        using var h = new WallTestHarness();
+        var s = await ScanProgressScenario.SeedAsync(h, WallCaptureStatus.Processing);
+        s.Jobs.Add(Job(h.WallId, Guid.NewGuid(), 60));
+        Assert.Null((await s.ReadAsync())!.SecondsLeft);
+
+        s.Jobs.Add(Job(h.WallId, s.ScanId, 2400));
+
+        Assert.Equal(2400, (await s.ReadAsync())!.SecondsLeft);
+    }
+
+    [Fact]
+    public async Task AWallWithContent_TellsItsAdminsOnly()
+    {
+        using var h = new WallTestHarness();
+        var s = await ScanProgressScenario.SeedAsync(h, WallCaptureStatus.Processing, newWall: false);
+        Assert.False((await s.ReadAsync())!.FirstContent);
+
+        await s.ActAsAsync(WallRole.Member);
+
+        Assert.Null(await s.ReadAsync());
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task AFailureLongAgo_StaysOnANewWall_ButNotOnOneWithContent(bool newWall, bool shown)
+    {
+        using var h = new WallTestHarness();
+        var s = await ScanProgressScenario.SeedAsync(h, WallCaptureStatus.Draft, newWall);
+        await s.AddScanAsync(WallCaptureStatus.ProcessingFailed, "old", DateTimeOffset.UtcNow - ScanProgressService.FailedShown - TimeSpan.FromHours(1));
+
+        Assert.Equal(shown, await s.ReadAsync() is not null);
+    }
+
+    [Fact]
+    public async Task AModelThatWaits_ComesBeforeANewerScan()
+    {
+        using var h = new WallTestHarness();
+        var s = await ScanProgressScenario.SeedAsync(h, WallCaptureStatus.ModelProposed);
+        await s.AddScanAsync(WallCaptureStatus.Received, at: DateTimeOffset.UtcNow.AddHours(1));
+
+        Assert.Equal((s.ScanId, ScanProgressStep.ModelWaits), ((await s.ReadAsync())!.ScanId, (await s.ReadAsync())!.Step));
+    }
+
+    [Fact]
+    public async Task AGuestAndAStranger_AreToldNothing_AndAKioskHasNoButtonAndNoReason()
+    {
+        using var h = new WallTestHarness();
+        var s = await ScanProgressScenario.SeedAsync(h, WallCaptureStatus.ProcessingFailed, error: "it broke");
+        var kiosk = Substitute.For<IKioskContext>();
+        kiosk.IsKiosk.Returns(true);
+        kiosk.KioskWallId.Returns(_ => h.WallId);
+        var tablet = await s.ReadAsync(kiosk);
+        await s.ActAsAsync(WallRole.Guest);
+        var guest = await s.ReadAsync();
+        h.ActingUser = new User { Id = Guid.NewGuid(), Identifier = "stranger@test" };
+        var stranger = await s.ReadAsync();
+
+        Assert.Equal((false, (string?)null), (tablet!.CanStart, tablet.Reason));
+        Assert.Null(guest);
+        Assert.Null(stranger);
+    }
+
+    private static JobProgressItem Job(Guid wallId, Guid scanId, double left) => new()
+    {
+        Id = $"gpuScan:{scanId}", Kind = JobKinds.GpuScan, State = JobStates.Running, Stage = "processing", WallId = wallId, CaptureId = scanId,
+        EtaSeconds = left, UpdatedAt = DateTimeOffset.UtcNow,
+    };
+}

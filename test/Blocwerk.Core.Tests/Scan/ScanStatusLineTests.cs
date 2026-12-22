@@ -1,0 +1,135 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Net;
+using Blocwerk.Core.Capture.Scan.Processing;
+using Blocwerk.Core.Capture.Scan.Progress;
+using Blocwerk.Web.Components.Shared;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests.Scan;
+
+/// <summary>The scan's line on the wall's page: its words, its spinner and its button.</summary>
+public sealed class ScanStatusLineTests
+{
+    private static readonly Guid Scan = Guid.NewGuid();
+
+    [Theory]
+    [InlineData(ScanProgressStep.Received, true, "is uploaded and waits to be processed.", false, "Start processing")]
+    [InlineData(ScanProgressStep.Queued, true, "Processing starts as soon as a computer is free…", true, null)]
+    [InlineData(ScanProgressStep.Processing, false, "The 3D scan of this wall is being processed, about 40 min left…", true, null)]
+    [InlineData(ScanProgressStep.ModelWaits, true, "Open the Blocwerk app to check it and confirm it.", false, null)]
+    [InlineData(ScanProgressStep.ModelWaits, false, "waits for an admin to confirm it.", false, null)]
+    [InlineData(ScanProgressStep.Importing, false, "Putting the photos on the wall and finding its holds…", true, null)]
+    [InlineData(ScanProgressStep.ReviewWaits, false, "An admin checks them, then the wall opens.", false, null)]
+    [InlineData(ScanProgressStep.Failed, true, "could not be used yet: it broke.", false, "Retry")]
+    [InlineData(ScanProgressStep.UpdateFailed, true, "its photos and holds could not be put on the wall: it broke.", false, "Process again")]
+    [InlineData(ScanProgressStep.UpdateFailed, false, "its photos and holds could not be put on the wall.", false, null)]
+    [InlineData(ScanProgressStep.NotChecked, true, "Process the scan again to find them once more.", false, "Process again")]
+    [InlineData(ScanProgressStep.NotChecked, false, "so they were discarded and the wall is still empty. An admin can process the scan again.", false, null)]
+    [InlineData(ScanProgressStep.UpdateDiscarded, true, "The holds found by the 3D scan were discarded", false, "Process again")]
+    public async Task EachStep_HasItsWords_ItsSpinnerAndItsButton(ScanProgressStep step, bool admin, string words, bool busy, string? button)
+    {
+        var html = await RenderAsync(new ScanProgress(Scan, step, true, 2400, admin ? "it broke." : null, admin && button is not null), admin);
+
+        Assert.Contains(words, html);
+        Assert.Equal(busy, html.Contains("photo-status-spinner"));
+        Assert.Equal(button is not null, html.Contains("<button"));
+        Assert.Contains(button ?? string.Empty, html);
+        Assert.Equal(admin && step == ScanProgressStep.UpdateFailed, html.Contains("/update\">Open the update</a>"));
+        Assert.Contains(step >= ScanProgressStep.Failed ? "role=\"alert\"" : "role=\"status\"", html);
+    }
+
+    [Fact]
+    public async Task AMember_SeesThatItFailed_WithoutTheReasonAndTheButton()
+    {
+        var html = await RenderAsync(new ScanProgress(Scan, ScanProgressStep.Failed, true), admin: false);
+
+        Assert.Contains("The 3D scan of this wall could not be used yet.", html);
+        Assert.DoesNotContain("<button", html);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NothingIsShown_WithoutAScan_OrWhereTheAdminsOwnBannerAsks(bool withoutScan)
+    {
+        var html = await RenderAsync(withoutScan ? null : new ScanProgress(Scan, ScanProgressStep.ReviewWaits, true), admin: true);
+
+        Assert.Empty(html.Trim());
+    }
+
+    [Theory]
+    [InlineData(ScanProgressStep.Processing, true)]
+    [InlineData(ScanProgressStep.ReviewWaits, true)]
+    [InlineData(ScanProgressStep.UpdateFailed, false)]
+    public async Task ThePageKnowsWhetherAScanIsOnItsWay_SoItAsksForNoPhotoThen(ScanProgressStep step, bool told)
+    {
+        bool? underWay = null;
+
+        await RenderAsync(new ScanProgress(Scan, step, true), admin: true, on => underWay = on);
+
+        Assert.Equal(told ? true : null, underWay);
+    }
+
+    [Fact]
+    public async Task WhenTheHoldsAreFound_ThePageIsToldOnce()
+    {
+        ScanStatusLine.Every = TimeSpan.FromMilliseconds(20);
+        try
+        {
+            var service = Substitute.For<IScanProgressService>();
+            var step = ScanProgressStep.Importing;
+            service.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => new ScanProgress(Scan, step, true));
+            var told = 0;
+            var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await using var services = Services(service);
+            await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+            await renderer.Dispatcher.InvokeAsync(() => renderer.RenderComponentAsync<ScanStatusLine>(Parameters(true, () =>
+            {
+                told++;
+                first.TrySetResult();
+            })));
+            Assert.Equal(0, told);
+
+            step = ScanProgressStep.ReviewWaits;
+            await first.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            var asked = service.ReceivedCalls().Count();
+            while (service.ReceivedCalls().Count() < asked + 3)
+            {
+                await Task.Delay(20);
+            }
+
+            Assert.Equal(1, told);
+        }
+        finally
+        {
+            ScanStatusLine.Every = TimeSpan.FromSeconds(10);
+        }
+    }
+
+    private static async Task<string> RenderAsync(ScanProgress? scan, bool admin, Action<bool>? underWay = null)
+    {
+        var service = Substitute.For<IScanProgressService>();
+        service.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(scan);
+        await using var services = Services(service);
+        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+        return await renderer.Dispatcher.InvokeAsync(async () =>
+            WebUtility.HtmlDecode((await renderer.RenderComponentAsync<ScanStatusLine>(Parameters(admin, () => { }, underWay))).ToHtmlString()));
+    }
+
+    private static ServiceProvider Services(IScanProgressService service) =>
+        new ServiceCollection().AddLogging().AddSingleton(service).AddSingleton(Substitute.For<IWallScanProcessService>()).BuildServiceProvider();
+
+    private static ParameterView Parameters(bool admin, Action finished, Action<bool>? underWay = null) => ParameterView.FromDictionary(new Dictionary<string, object?>
+    {
+        [nameof(ScanStatusLine.WallId)] = Guid.NewGuid(),
+        [nameof(ScanStatusLine.Admin)] = admin,
+        [nameof(ScanStatusLine.OnFinished)] = EventCallback.Factory.Create(new object(), finished),
+        [nameof(ScanStatusLine.OnUnderWay)] = EventCallback.Factory.Create<bool>(new object(), underWay ?? (_ => { })),
+    });
+}

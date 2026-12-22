@@ -158,16 +158,18 @@ public class ScanReimportTests
     }
 
     [Fact]
-    public async Task AScanWhoseUpdateFailed_IsRefused()
+    public async Task AScanWhoseUpdateReallyFailed_ImportsItsKeptResultAgain()
     {
         using var h = new WallTestHarness();
         using var s = await ScanImportScenario.CreateAsync(h);
-        var run = (await s.Service.UploadResultAsync(s.Wall.WallId, s.ScanId, s.ResultZip(), None)).RefreshId!.Value;
-        await SetRunAsync(h, run, WallRefreshStatus.Failed);
+        var line = new ScanLineScenario(h, s);
+        var run = await line.ImportAsync();
+        await line.FailAsync(run);
 
-        var refused = await Assert.ThrowsAsync<ScanUploadException>(() => s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, None));
+        Assert.Equal(s.JobId, await s.Service.StartAsync(s.Wall.WallId, s.ScanId, null, None));
 
-        Assert.Equal(WallScanProcessService.UnknownRunRefusal, refused.Message);
+        Assert.Equal(WallCaptureStatus.Imported, (await s.CaptureAsync()).Status);
+        Assert.NotEqual(run, new ScanJobFiles(s.Files).RecordedRun(s.ScanId, s.JobId));
     }
 
     [Fact]

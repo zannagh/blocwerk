@@ -1,0 +1,151 @@
+@using Blocwerk.Core.Capture.Scan.Processing
+@using Blocwerk.Core.Capture.Scan.Progress
+@* The wall page's line about a 3D scan that is on its way to the wall, in the look of the photo's line
+   (InitialPhotoStatus). Members see it while the scan makes the wall; the buttons are for the wall's admins. An update that
+   waits for its check has a line of its own for them (WallUpdateReadyBanner). *@
+@inject IScanProgressService Scans
+@inject IWallScanProcessService Processing
+@inject ILogger<ScanStatusLine> Logger
+@implements IDisposable
+
+@if (scan is { } s && !(Admin && s.Step == ScanProgressStep.ReviewWaits))
+{
+    <WallStatusLine Text="@ScanStatusWords.Text(s, Admin)" Busy="@ScanStatusWords.IsBusy(s.Step)" Alert="@ScanStatusWords.IsStopped(s.Step)">
+        @if (Admin && s.CanStart)
+        {
+            <button type="button" class="btn btn-secondary" disabled="@starting" @onclick="StartAsync">
+                @ScanStatusWords.Button(s.Step)
+            </button>
+        }
+        @if (Admin && s.Step == ScanProgressStep.UpdateFailed)
+        {
+            <a class="btn btn-secondary" href="/walls/@WallId/update">Open the update</a>
+        }
+    </WallStatusLine>
+    @if (refusal is not null)
+    {
+        <p class="error-msg" role="alert">@refusal</p>
+    }
+}
+
+@code {
+    /// <summary>How often the line looks again while a scan is on its way.</summary>
+    internal static TimeSpan Every { get; set; } = TimeSpan.FromSeconds(10);
+
+    [Parameter] public Guid WallId { get; set; }
+    [Parameter] public bool Admin { get; set; }
+
+    /// <summary>The scan's update is ready or applied: the page has something new to show.</summary>
+    [Parameter] public EventCallback OnFinished { get; set; }
+
+    /// <summary>Told whether a scan is on its way: the page then does not ask for a photo.</summary>
+    [Parameter] public EventCallback<bool> OnUnderWay { get; set; }
+
+    private bool underWay;
+    private readonly CancellationTokenSource stopping = new();
+    private ScanProgress? scan;
+    private bool starting;
+    private string? refusal;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Without a scan on its way nothing is asked again: the next visit of the page looks anew.
+        var ct = stopping.Token;
+        if (await ReadAsync(ct))
+        {
+            _ = ObserveAsync(ct);
+        }
+    }
+
+    private async Task ObserveAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(Every);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+            {
+                var before = scan?.Step;
+                var goesOn = await ReadAsync(ct);
+                if (!ct.IsCancellationRequested && scan?.Step != before && scan is null or { Step: ScanProgressStep.ReviewWaits })
+                {
+                    await OnFinished.InvokeAsync();
+                }
+
+                StateHasChanged();
+                if (!goesOn)
+                {
+                    return;
+                }
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+    }
+
+    /// <summary>Reads the state; false when nothing is left to wait for. A failed read keeps what is shown.</summary>
+    private async Task<bool> ReadAsync(CancellationToken ct)
+    {
+        try
+        {
+            scan = await Scans.GetAsync(WallId, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            scan = null;
+        }
+        catch (Exception ex)
+        {
+            // A notice only: whatever goes wrong here, the wall page must still render.
+            Logger.LogWarning(ex, "Could not read the scan state of wall {WallId}", WallId);
+            return true;
+        }
+
+        var now = scan is not null && !ScanStatusWords.IsStopped(scan.Step);
+        if (now != underWay)
+        {
+            underWay = now;
+            await OnUnderWay.InvokeAsync(now);
+        }
+
+        return scan is not null;
+    }
+
+    private async Task StartAsync()
+    {
+        if (scan is not { } s || starting)
+        {
+            return;
+        }
+
+        (starting, refusal) = (true, null);
+        try
+        {
+            await Processing.StartAsync(WallId, s.ScanId, null, CancellationToken.None);
+            await ReadAsync(stopping.Token);
+        }
+        catch (UserFacingException ex)
+        {
+            refusal = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not start processing scan {ScanId} of wall {WallId}", s.ScanId, WallId);
+            refusal = "Could not start processing. Please try again.";
+        }
+        finally
+        {
+            starting = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        stopping.Cancel();
+        stopping.Dispose();
+    }
+}
