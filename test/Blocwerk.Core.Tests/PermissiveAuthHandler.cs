@@ -10,8 +10,8 @@ using Microsoft.Extensions.Options;
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// A scheme that signs in ANY bearer as "impostor". Registered under the JWT and API-key scheme names in
-/// <see cref="RunnerApiTestHost"/>: if a runner key ever reached either handler, the request would be authenticated,
+/// A scheme that signs in ANY bearer as "impostor". Registered under the API-key scheme name in
+/// <see cref="RunnerApiTestHost"/>: if a runner key ever reached that handler, the request would be authenticated,
 /// so "still anonymous" proves the scheme selector never forwarded it there.
 /// </summary>
 internal sealed class PermissiveAuthHandler(

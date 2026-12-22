@@ -1,0 +1,38 @@
+@* What was logged in a session, last climbed first: boulders of its wall, or grades. *@
+<section class="session-card" aria-label="Logged so far">
+    <h2>Logged so far</h2>
+    @if (Logged.Count == 0)
+    {
+        <p class="session-hint">Nothing yet.</p>
+    }
+    @foreach (var b in Logged)
+    {
+        <a href="@(b.BoulderId is null ? null : $"/walls/{WallId}/boulders/{b.BoulderId}")" class="summary-row">
+            <span class="summary-name">@(b.BoulderId is null ? GradeScale.Display(b.Name, PreferFont) : b.Name)</span>
+            <span class="summary-meta">
+                @if (b.BoulderId is not null && !string.IsNullOrEmpty(b.Grade))
+                {
+                    <span class="mini-grade">@b.Grade</span>
+                }
+                <span class="result-badge @b.Best.ToString().ToLowerInvariant()">@b.Best</span>
+                @if (b.Laps is { } laps)
+                {
+                    <span class="attempt-count">@LapGrades.Count(laps)</span>
+                }
+                @if (b.Tries > 1)
+                {
+                    <span class="attempt-count">@b.Tries @(b.BoulderId is null ? "climbs" : "tries")</span>
+                }
+            </span>
+        </a>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<SessionLoggedBoulder> Logged { get; set; } = [];
+
+    [Parameter] public Guid? WallId { get; set; }
+
+    /// <summary>The scale a climb logged by its grade is shown in.</summary>
+    [Parameter] public bool PreferFont { get; set; } = true;
+}

@@ -1,0 +1,63 @@
+@* The grades of one scale. Tap one, then say how it went; the page that holds the pad logs it. *@
+<div class="grade-pad">
+    <div class="grade-pad-head">
+        <span class="grade-pad-title">@(picked is null ? "Which grade did you climb?" : "How did it go?")</span>
+        <div class="grade-pad-scale" role="group" aria-label="Grade scale">
+            <button type="button" class="@(PreferFont ? "active" : null)" aria-pressed="@(PreferFont ? "true" : "false")" disabled="@Busy" @onclick="() => PickScaleAsync(true)">Font</button>
+            <button type="button" class="@(PreferFont ? null : "active")" aria-pressed="@(PreferFont ? "false" : "true")" disabled="@Busy" @onclick="() => PickScaleAsync(false)">V</button>
+        </div>
+    </div>
+    <div class="grade-pad-grid">
+        @foreach (var grade in PreferFont ? GradeScale.FontGrades : GradeScale.VGrades)
+        {
+            <button type="button" class="grade-pad-grade @(grade == picked ? "picked" : null)" aria-pressed="@(grade == picked ? "true" : "false")"
+                    disabled="@Busy" @onclick="() => Pick(grade)">@grade</button>
+        }
+    </div>
+    @if (picked is { } chosen)
+    {
+        <div class="grade-pad-how" role="group" aria-label="@($"Log {chosen}")">
+            <span class="grade-pad-chosen">@chosen</span>
+            <button type="button" class="attempt-btn flash" disabled="@Busy" @onclick="() => LogAsync(chosen, AttemptType.Flash)">Flash</button>
+            <button type="button" class="attempt-btn send" disabled="@Busy" @onclick="() => LogAsync(chosen, AttemptType.Send)">Send</button>
+            <button type="button" class="attempt-btn try" disabled="@Busy" @onclick="() => LogAsync(chosen, AttemptType.Attempt)">Attempt</button>
+        </div>
+    }
+</div>
+
+@code {
+    private string? picked;
+
+    /// <summary>Whether the pad shows Fontainebleau grades, else the V scale.</summary>
+    [Parameter] public bool PreferFont { get; set; } = true;
+
+    /// <summary>A climb is being saved: nothing can be tapped.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback<bool> OnScale { get; set; }
+
+    [Parameter] public EventCallback<GradeTick> OnLog { get; set; }
+
+    private void Pick(string grade) => picked = grade == picked ? null : grade;
+
+    private async Task PickScaleAsync(bool font)
+    {
+        if (font != PreferFont)
+        {
+            picked = null;
+            await OnScale.InvokeAsync(font);
+        }
+    }
+
+    private async Task LogAsync(string grade, AttemptType type)
+    {
+        // The second tap of a double tap, on buttons the first one already took away.
+        if (Busy || picked != grade)
+        {
+            return;
+        }
+
+        picked = null;
+        await OnLog.InvokeAsync(new GradeTick(grade, type));
+    }
+}

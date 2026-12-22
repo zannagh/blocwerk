@@ -66,7 +66,11 @@ jobs:
     services:
       # A container job reaches its services by name on the job's network, not on a localhost port.
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17
+        # Docker Hub's official image, copied by ci-images.yml: public registries limit anonymous pulls from shared runners.
+        image: ghcr.io/zannagh/blocwerk-ci-postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
+        credentials:
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
         env:
           POSTGRES_PASSWORD: blocwerk
           POSTGRES_DB: bw_browser_ci
