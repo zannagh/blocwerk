@@ -125,7 +125,7 @@ public sealed class GymPagesTests
         Assert.Equal(climb.Id, Assert.Single((await GymKit.AscentsAs(h, sam).ListMineAsync(gymId, 0, 20)).Ascents).Id);
 
         var again = await GymPageKit.RenderAsync<GymPage>(h, sam, $"gyms/{gymId}", new() { [nameof(GymPage.GymId)] = gymId });
-        Assert.Contains("Delete the 6C climb", again.Html, StringComparison.Ordinal);
+        Assert.Contains("Delete the V5 climb", again.Html, StringComparison.Ordinal);
         await again.The<GymGradeButtons>().DeleteAsync(climb.Id);
         Assert.False(await db.GymAscents.AnyAsync());
 
