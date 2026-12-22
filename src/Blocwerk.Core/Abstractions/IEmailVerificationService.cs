@@ -30,7 +30,8 @@ public interface IEmailVerificationService
     /// attempt count and invalidates the code once its cap is hit. On success marks the code consumed and
     /// returns the associated <c>UserId</c> when one was stored. Failures are deliberately generic
     /// (<see cref="EmailVerificationStatus.Invalid"/>) so callers cannot use them to probe whether an
-    /// email belongs to an account.
+    /// email belongs to an account. For <see cref="EmailVerificationPurpose.PasswordReset"/> a code that is too old or was
+    /// tried too often answers <see cref="EmailVerificationStatus.Invalid"/> too.
     /// </summary>
     Task<VerifyResult> VerifyCodeAsync(
         EmailVerificationPurpose purpose,

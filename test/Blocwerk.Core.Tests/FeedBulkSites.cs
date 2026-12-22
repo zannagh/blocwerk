@@ -144,6 +144,7 @@ internal static class FeedBulkSites
         Resync(Erase, typeof(AppleLink), 1, "the linked Apple ID deleted; the erasure scrubs every row addressed to the user"),
         Resync(Merge, typeof(AppleLink), 2, "the source's Apple ID moved or dropped; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Excluded("Services/ApiKeyService.Validation.cs", typeof(ApiKey), 1, "LastUsedAt stamp on validation"),
+        Excluded("Blocwerk.Authentication/Services/CurrentUserService.cs", typeof(User), 2, "User.TotpSecretProtected and TotpEnabled only: the second factor, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Services/SignOutEverywhereService.cs", typeof(User), 1, "User.SessionsEndedAt only: when the owner ended their browser sessions, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Services/TermsService.cs", typeof(User), 1, "User.TermsAcceptedAt only: the owner's agreement to the community rules, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Public/PublicWallNoticeService.cs", typeof(User), 2, "the two moments of the notice about public walls: the person's own, not among UserProfileFeedMapper's columns and not a feed event"),
@@ -236,7 +237,7 @@ internal static class FeedBulkSites
 
     private static FeedBulkSite Excluded(string file, Type? entity, int count, string reason) => Site(file, entity, count, FeedBulkHandling.Excluded, reason);
 
-    // Files are named relative to Blocwerk.Core/, unless they already carry the prefix.
+    // Files are named relative to Blocwerk.Core/, unless they name their project themselves.
     private static FeedBulkSite Site(string file, Type? entity, int count, FeedBulkHandling handling, string reason) =>
-        new(file.StartsWith(Core, StringComparison.Ordinal) ? file : Core + file, entity, count, handling, reason);
+        new(file.StartsWith("Blocwerk.", StringComparison.Ordinal) ? file : Core + file, entity, count, handling, reason);
 }
