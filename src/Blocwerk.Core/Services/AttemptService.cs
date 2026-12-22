@@ -180,10 +180,12 @@ public class AttemptService : IAttemptService
                 await _sessionAutoStart.OnLoggedAsync(user.Id, boulder.WallId, attempt.Timestamp);
             }
 
-            // Notify the boulder's setters + creator ONLY for a genuinely new send or flash — never a
+            // Notify the boulder's setters + creator ONLY for this person's first send or flash of it — never a
             // plain attempt, and only here, past the draft/replay/debounce early-returns, so a replayed
             // or debounced call never re-notifies. Flash vs send is taken from the AttemptType.
-            if (_pushNotificationService is not null && type is AttemptType.Send or AttemptType.Flash)
+            if (_pushNotificationService is not null && type is AttemptType.Send or AttemptType.Flash
+                && !await db.Attempts.AnyAsync(a => a.BoulderId == boulderId && a.UserId == user.Id && a.Id != attempt.Id
+                    && (a.Type == AttemptType.Send || a.Type == AttemptType.Flash)))
             {
                 await _pushNotificationService.NotifyAscentAsync(boulderId, user.Id, type == AttemptType.Flash);
             }
