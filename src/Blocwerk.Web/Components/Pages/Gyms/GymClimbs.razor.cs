@@ -14,8 +14,11 @@ namespace Blocwerk.Web.Components.Pages.Gyms;
 /// </summary>
 public partial class GymClimbs
 {
+    private const int FirstShown = 5;
+
     private IReadOnlyList<GymAscent>? climbs;
     private int? shown;
+    private bool all;
     private bool busy;
     private string? error;
 
@@ -32,11 +35,17 @@ public partial class GymClimbs
     [Parameter]
     public int Version { get; set; }
 
+    /// <summary>Gets the climbs shown: the newest few, so the gym's walls below stay near, or all that were read.</summary>
+    internal IReadOnlyList<GymAscent> Listed => all ? climbs ?? [] : (climbs ?? []).Take(FirstShown).ToList();
+
     [Inject]
     private IGymAscentService Ascents { get; set; } = null!;
 
     [Inject]
     private ILogger<GymClimbs> Logger { get; set; } = null!;
+
+    /// <summary>Shows every climb that was read.</summary>
+    internal void ShowAll() => all = true;
 
     /// <summary>Deletes one of the reader's climbs here; a second tap while it is deleted does nothing.</summary>
     internal async Task DeleteAsync(Guid climbId)

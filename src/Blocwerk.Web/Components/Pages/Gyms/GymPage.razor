@@ -48,6 +48,8 @@
             </section>
         }
 
+        <GymClimbs @key="@($"climbs-{gym.Id}")" GymId="gym.Id" PreferFont="preferFont" Version="climbsVersion" />
+
         @if (walls.Count > 0)
         {
             <section class="section" aria-labelledby="gym-walls">
@@ -72,7 +74,5 @@
                 </div>
             </section>
         }
-
-        <GymClimbs @key="@($"climbs-{gym.Id}")" GymId="gym.Id" PreferFont="preferFont" Version="climbsVersion" />
     }
 </div>
