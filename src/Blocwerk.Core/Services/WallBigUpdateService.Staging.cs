@@ -160,7 +160,7 @@ public partial class WallBigUpdateService
 
         using (FeedAudienceScope.Begin(FeedAudience.Setters))
         using (FeedScope.Begin(wallId, ChangeJournal.WallUpdateBatchLabel))
-        using (var supersedeBatch = changeJournal?.BeginWallUpdateBatch(wallId))
+        using (changeJournal?.BeginWallUpdateBatch(wallId))
         {
             await DiscardStagedAsync(db, wallId, stagedGen);
             await WallUpdateSessions.CloseOpenAsync(db, wallId, WallUpdateSessionStatus.Discarded, userId);

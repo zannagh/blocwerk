@@ -70,7 +70,7 @@ public sealed class DeviceBouldersController : ControllerBase
             return Task.FromResult<IActionResult>(OfflineActionRunner.Permanent(error));
         }
 
-        return RunAsync(request.ClientRequestId, CreateKind, wallId, () => boulders.CreateBoulderAsync(
+        return RunAsync(request.ClientRequestId, CreateKind, wallId, (request.Grade, request.LapGrades), () => boulders.CreateBoulderAsync(
             wallId,
             request.Name,
             request.Grade,
@@ -85,7 +85,9 @@ public sealed class DeviceBouldersController : ControllerBase
             request.CustomRule,
             (BoulderStyle)request.Styles,
             request.VariantOfBoulderId,
-            keepOnOldWall: true));
+            keepOnOldWall: true,
+            lapGrades: request.LapGrades,
+            filledInEarlier: true));
     }
 
     /// <summary>
@@ -123,7 +125,7 @@ public sealed class DeviceBouldersController : ControllerBase
             Log.Warning("Device revise of boulder {BoulderId} names hold types the wall does not have: {Names}", boulderId, unknown);
         }
 
-        return await RunAsync(request.ClientRequestId, ReviseKind, boulderId, () => boulders.ReviseBoulderAsync(
+        return await RunAsync(request.ClientRequestId, ReviseKind, boulderId, (request.Grade, request.LapGrades), () => boulders.ReviseBoulderAsync(
             boulderId,
             HoldsFor(request.Holds, current),
             request.Name,
@@ -137,7 +139,9 @@ public sealed class DeviceBouldersController : ControllerBase
             request.Styles is { } styles
                 ? BoulderStyles.KeepUnknown((BoulderStyle)styles, (BoulderStyle?)request.KnownStyles, current.Styles)
                 : null,
-            BoulderHoldTypeChange.FromNames(request.HoldTypes, holdTypes, (BoulderHoldType?)request.KnownHoldTypes)));
+            BoulderHoldTypeChange.FromNames(request.HoldTypes, holdTypes, (BoulderHoldType?)request.KnownHoldTypes),
+            request.LapGrades,
+            filledInEarlier: true));
     }
 
     // The holds to save: the ones sent, else none for a live boulder (a metadata-only save keeps them and its review
@@ -147,8 +151,14 @@ public sealed class DeviceBouldersController : ControllerBase
         : current.IsDraft ? current.BoulderHolds.Select(h => new BoulderHoldInput(h.HoldId, h.Type, h.Usage)).ToList()
         : null;
 
-    // Takes the replay key, runs the write, completes or releases the key, and maps the service's refusals.
-    private async Task<IActionResult> RunAsync(Guid? clientRequestId, string kind, Guid scopeId, Func<Task<Boulder>> write)
+    // Takes the replay key, runs the write, completes or releases the key, and maps the service's refusals. The app may send
+    // from its queue, so an in-between grade the wall no longer takes is lowered and the answer says so, on a replay too.
+    private async Task<IActionResult> RunAsync(
+        Guid? clientRequestId,
+        string kind,
+        Guid scopeId,
+        (string? Grade, IReadOnlyList<string?>? LapGrades) sent,
+        Func<Task<Boulder>> write)
     {
         Guid userId;
         try
@@ -163,7 +173,7 @@ public sealed class DeviceBouldersController : ControllerBase
         var claim = await receipts.ClaimAsync(userId, clientRequestId, kind, scopeId, HttpContext.RequestAborted);
         if (claim.State == DeviceWriteClaimState.Replay)
         {
-            return await ReplayAsync(clientRequestId, claim.SubjectId!.Value);
+            return await ReplayAsync(clientRequestId, claim.SubjectId!.Value, sent);
         }
 
         if (DeviceWriteAnswers.Refusal(claim) is { } refused)
@@ -175,7 +185,7 @@ public sealed class DeviceBouldersController : ControllerBase
         {
             var boulder = await write();
             await receipts.CompleteAsync(userId, clientRequestId, boulder.Id, HttpContext.RequestAborted);
-            return OfflineActionRunner.Applied(clientRequestId, OfflineBouldersController.Canonical(boulder));
+            return Answer(clientRequestId, boulder, sent);
         }
         catch (Exception ex)
         {
@@ -185,10 +195,16 @@ public sealed class DeviceBouldersController : ControllerBase
     }
 
     // The boulder as it is now: a retry never re-applies an old snapshot over a newer revision.
-    private async Task<IActionResult> ReplayAsync(Guid? clientRequestId, Guid boulderId) =>
+    private async Task<IActionResult> ReplayAsync(
+        Guid? clientRequestId, Guid boulderId, (string? Grade, IReadOnlyList<string?>? LapGrades) sent) =>
         await boulders.GetBoulderAsync(boulderId) is { } boulder
-            ? OfflineActionRunner.Applied(clientRequestId, OfflineBouldersController.Canonical(boulder))
+            ? Answer(clientRequestId, boulder, sent)
             : DeviceWriteAnswers.Refused(StatusCodes.Status404NotFound, "Boulder not found");
+
+    private static IActionResult Answer(Guid? clientRequestId, Boulder boulder, (string? Grade, IReadOnlyList<string?>? LapGrades) sent) =>
+        OfflineActionRunner.Applied(
+            clientRequestId,
+            OfflineBouldersController.Canonical(boulder, BoulderService.LoweredNote(boulder, sent.Grade, sent.LapGrades)));
 
     private static IActionResult Refusal(Exception ex) => ex switch
     {

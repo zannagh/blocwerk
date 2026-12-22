@@ -101,7 +101,7 @@ public sealed class MeProfileController : ControllerBase
         }
         catch (NotAWallMemberException)
         {
-            return BadRequest(new ApiErrorResponse("homeWallId must be a wall you are a member of."));
+            return BadRequest(new ApiErrorResponse("homeWallId must be a wall you are a member of, or a public one."));
         }
     }
 

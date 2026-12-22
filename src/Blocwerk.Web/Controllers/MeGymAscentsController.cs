@@ -13,11 +13,11 @@ namespace Blocwerk.Web.Controllers;
 /// All of the caller's climbs logged by grade, whichever gym: also those of a gym that was deleted since, which no gym
 /// route reaches any more.
 /// </summary>
-/// <remarks>A linked device key only, never cached. The read takes the key's sync limit, the delete its write limit.</remarks>
+/// <remarks>A linked device key, or a personal key its owner allowed to log climbs; never cached. The read takes the key's sync limit, the delete its write limit.</remarks>
 [ApiController]
 [Route("api/v1/me/gym-ascents")]
-[Authorize(Policy = BlocwerkPolicies.DeviceApiKey, AuthenticationSchemes = ApiKeyAuthenticationHandler.SchemeName)]
-[DeviceKeyOnly]
+[Authorize(Policy = BlocwerkPolicies.LoggingApiKey, AuthenticationSchemes = ApiKeyAuthenticationHandler.SchemeName)]
+[LoggingKeyOnly]
 [IgnoreAntiforgeryToken]
 [Produces("application/json")]
 public sealed class MeGymAscentsController(IGymAscentService ascents) : ControllerBase

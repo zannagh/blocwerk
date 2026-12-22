@@ -111,7 +111,7 @@ public sealed class DeviceBoulderActionsController : ControllerBase
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Propose(Guid wallId, Guid boulderId, [FromBody] DeviceBoulderActionRequests request, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(request.Grade) || !GradeScale.IsWhole(request.Grade.Trim()))
+        if (string.IsNullOrWhiteSpace(request.Grade) || GradeScale.IsFont(request.Grade.Trim()) is null)
         {
             return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, "grade must be a Font or V grade."));
         }
@@ -229,10 +229,8 @@ public sealed class DeviceBoulderActionsController : ControllerBase
         var proposal = open is null
             ? null
             : new DeviceGradeProposal(open.Id, open.ProposedGrade, open.ProposedByUserId, open.ProposedBy?.Name ?? "Unknown", open.CreatedAt);
-        var mayManage = ctx.Boulder.CreatedByUserId == ctx.Caller.UserId
-                        || ctx.Boulder.Setters.Any(s => s.UserId == ctx.Caller.UserId)
-                        || ctx.Caller.IsAdmin;
-        return new DeviceGradeProposalState(proposal, ctx.Boulder.CreatedByUserId != ctx.Caller.UserId, mayManage);
+        var mayDecide = await boulders.CanDecideGradeAsync(ctx.Boulder.Id);
+        return new DeviceGradeProposalState(proposal, ctx.Boulder.CreatedByUserId != ctx.Caller.UserId, mayDecide);
     }
 
     // The caller is a member, the boulder is on this wall: run the action, and map the service's refusals.

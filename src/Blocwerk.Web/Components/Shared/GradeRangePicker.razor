@@ -44,7 +44,7 @@
 
         // Keep the selected bounds meaningful by converting them to the new scale.
         Min = Convert(Min, font);
-        Max = Convert(Max, font);
+        Max = font && !string.IsNullOrEmpty(Max) ? GradeScale.HardestFont(Max) : Convert(Max, font);
         await MinChanged.InvokeAsync(Min);
         await MaxChanged.InvokeAsync(Max);
     }
