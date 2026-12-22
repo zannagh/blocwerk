@@ -86,17 +86,17 @@ public sealed class GymServiceTests
     }
 
     [Fact]
-    public async Task OneAccount_AddsThreeGymsADay_AndAnUnknownTopLoggerGymIsRefused()
+    public async Task AnAppAdmin_AddsManyGymsADay_AndAnUnknownTopLoggerGymIsRefused()
     {
         using var h = new WallTestHarness();
         var service = GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "sam", appAdmin: true));
         await Assert.ThrowsAsync<UserFacingException>(() => service.CreateAsync(GymKit.Draft with { ExternalGymId = Guid.NewGuid() }));
-        for (var i = 0; i < GymService.DailyLimit; i++)
+        for (var i = 0; i < 5; i++)
         {
             await service.CreateAsync(GymKit.Draft with { Name = "Gym " + i });
         }
 
-        Assert.Equal(GymService.LimitMessage, (await Assert.ThrowsAsync<UserFacingException>(() => service.CreateAsync(GymKit.Draft))).Message);
+        Assert.Equal(5, (await service.MineAsync()).Count);
     }
 
     [Fact]

@@ -92,14 +92,6 @@ public sealed class GymPagesTests
         Assert.Equal(("Blockhaus", "Neue Str. 5, Freiburg"), (added.Name, added.Address));
         Assert.EndsWith($"/gyms/{added.Id}", kit.Navigation.Uri, StringComparison.Ordinal);
 
-        for (var i = 1; i < GymService.DailyLimit; i++)
-        {
-            page.Name = "Halle " + i;
-            await page.CreateAsync();
-        }
-
-        await page.CreateAsync();
-        Assert.Equal(GymService.LimitMessage, page.Error);
         page.Street = string.Empty;
         Assert.False(page.Complete);
 
