@@ -14,7 +14,7 @@
     private string? Message => Store.Cleared switch
     {
         ClearResult.Failed => "Some offline data is still on this device. Please try again.",
-        ClearResult.Reopen => "Some offline data is still on this device. Close Blocwerk, open it again and clear once more.",
+        ClearResult.Reopen => "Some offline data may still be on this device. Close Blocwerk, open it again and clear once more.",
         ClearResult.Slow => "Clearing is taking longer than usual. If this message stays, close Blocwerk, open it again and clear once more.",
         _ => null,
     };

@@ -40,6 +40,10 @@ window.bwAssetSession = (function () {
     const ME_CURSOR_KEY = 'bw-me-cursor';
     // Equal to no user tag, so an unreadable mirror counts as a changed user.
     const UNKNOWN_TAG = '\u0000unknown';
+    // How long a disagreement between ledger and mirror must stand (checkOwner): a start writes one right after the other.
+    const SETTLE_MS = 200;
+    const SETTLE_LOOKS = 5;
+    let wrote = null;
 
     // { activePartition, userTag, locked } of the last start, or null when localStorage cannot be read.
     function readMirror(win) {
@@ -52,11 +56,19 @@ window.bwAssetSession = (function () {
         }
     }
 
+    // True when it is stored.
     function writeMirror(win, value) {
         try {
             win.localStorage.setItem(MIRROR_KEY, JSON.stringify(value));
+            return true;
         } catch (e) {
-            /* no mirror: a degraded start then announces, which is the safe side */
+            // A full storage: no mirror (a degraded start then announces, which is the safe side) rather than an outdated one.
+            try {
+                win.localStorage.removeItem(MIRROR_KEY);
+            } catch (e2) {
+                /* no storage at all */
+            }
+            return false;
         }
     }
 
@@ -124,8 +136,12 @@ window.bwAssetSession = (function () {
         }
     }
 
-    /** Returns the label this page caches under: a real label, or 'none' / 'offline' / 'unknown' (caches nothing). */
-    async function begin(win, ledger) {
+    /**
+     * Returns the label this page caches under: a real label, or 'none' / 'offline' / 'unknown' (caches nothing).
+     * `again`: the page's second start, on storage that works again (asset-retry.js). The first one has announced a changed
+     * identity already and noted it in the mirror, so only a change since then is announced: the drafts written meanwhile stay.
+     */
+    async function begin(win, ledger, again) {
         const Wipe = win.bwAssetWipe;
         const Lock = win.bwAssetLock;
         const env = { caches: win.caches, ledger, origin: win.location.origin };
@@ -137,6 +153,8 @@ window.bwAssetSession = (function () {
         const userTag = offline ? meta.userTag : Wipe.userTagOf(win.document);
         const userChanged = !offline && typeof meta.userTag === 'string' && meta.userTag !== userTag;
         const decision = Wipe.decide(meta.activePartition, label, !!Wipe.tokenOf(win.location), userChanged);
+        const told = (again && readMirror(win)) || meta;
+        const toldUserChanged = !offline && typeof told.userTag === 'string' && told.userTag !== userTag;
         const lockPlan = Lock.plan(meta.activePartition, meta.locked, { label, reason: Lock.signOutOf(win.document), userChanged }, Date.now());
         await applyWipes(Wipe, env, decision, lockPlan, [meta.dropLocked, meta.dropCleared]);
         const locked = lockPlan.lock;
@@ -150,13 +168,51 @@ window.bwAssetSession = (function () {
             await ledger.setMeta({ activatedAt: Date.now() });
         }
         // A durable start has dropped a degraded Clear's label; a degraded one passes it on.
-        writeMirror(win, { activePartition: decision.active, userTag, locked, cleared: ledger.degraded ? meta.cleared : null, kiosk: kioskOf(win, label, offline) });
+        const identity = { activePartition: decision.active, userTag, locked, cleared: ledger.degraded ? meta.cleared : null, kiosk: kioskOf(win, label, offline) };
+        wrote = writeMirror(win, identity) ? identity : {};
         await Lock.sync(locked, JSON.stringify(locked) !== JSON.stringify(Lock.valid(meta.locked)) || !!lockPlan.drop || !!meta.dropLocked);
         // Unlocking is the same user coming back (the label is an HMAC of the id): only a changed acting user announces.
-        if (lockPlan.unlocked ? userChanged : decision.identityChanged) {
+        if (lockPlan.unlocked ? toldUserChanged : Wipe.decide(told.activePartition, label, !!Wipe.tokenOf(win.location), toldUserChanged).identityChanged) {
             Wipe.announceIdentityChange(win);
         }
         return decision.page;
+    }
+
+    // Where the ledger's label and the mirror's disagree: { active, owner, kept } (`kept`: the lock only the mirror knows), else null.
+    async function disagreement(win, ledger) {
+        const saved = readMirror(win);
+        const active = (await ledger.getMeta()).activePartition ?? null;
+        if (!saved || !('activePartition' in saved) || saved.activePartition === active || !REAL_LABEL.test(String(active))) {
+            return null;
+        }
+        const lock = win.bwAssetLock.valid(saved.locked);
+        return { active, owner: saved.activePartition, kept: lock && lock.label === active ? lock : null };
+    }
+
+    /**
+     * The offline view checks whose copy it is: the ledger and the identity mirror must name the same label, else nothing
+     * is shown and the ledger's partition goes. A label the mirror holds locked is locked here too, and kept. A page that
+     * starts in another tab writes the two one after the other, so only what still stands after a moment counts.
+     */
+    async function checkOwner(win, env) {
+        const ledger = env.ledger;
+        let found = ledger.degraded ? null : await disagreement(win, ledger);
+        for (let looks = 0; found && looks < SETTLE_LOOKS; looks++) {
+            await new Promise(resolve => win.setTimeout(resolve, SETTLE_MS));
+            const now = await disagreement(win, ledger);
+            const stands = JSON.stringify(now) === JSON.stringify(found);
+            found = now;
+            if (stands) {
+                break;
+            }
+        }
+        if (!found) {
+            return;
+        }
+        await ledger.setMeta(found.kept ? { activePartition: found.owner, locked: found.kept } : { activePartition: null });
+        if (!found.kept) {
+            await win.bwAssetWipe.dropPartition(env, found.active);
+        }
     }
 
     function guard(ledger) {
@@ -185,5 +241,8 @@ window.bwAssetSession = (function () {
         }
     }
 
-    return { begin, guard, pageLabel, mirror, clearedOf, forgetMeCursor };
+    /** What this page's own start wrote into the mirror, whatever another tab has written since; {} when it could not. */
+    const own = () => wrote;
+
+    return { begin, own, checkOwner, guard, pageLabel, mirror, clearedOf, forgetMeCursor };
 })();
