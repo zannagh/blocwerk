@@ -37,6 +37,11 @@ public sealed class TrainingExportTests : IDisposable
         Assert.Contains($"images/{split}/{approved}.jpg", files.Keys);
         Assert.Equal(2, Encoding.UTF8.GetString(files[$"labels/{split}/{approved}.txt"]).Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
         Assert.Equal(2, JsonDocument.Parse(files[$"coco/{split}.json"]).RootElement.GetProperty("annotations").GetArrayLength());
+        var task = Assert.Single(JsonDocument.Parse(files["label-studio/tasks-01.json"]).RootElement.EnumerateArray());
+        Assert.Equal($"/data/local-files/?d=images/{split}/{approved}.jpg", task.GetProperty("data").GetProperty("image").GetString());
+        Assert.Equal(2, task.GetProperty("annotations")[0].GetProperty("result").GetArrayLength());
+        Assert.NotEqual(0, task.GetProperty("predictions")[0].GetProperty("result").GetArrayLength());
+        Assert.Contains("label-studio/config.xml", files.Keys);
         Assert.Contains("data.yaml", files.Keys);
         Assert.Equal(1, JsonDocument.Parse(files["report.json"]).RootElement.GetProperty("photos").GetInt32());
 

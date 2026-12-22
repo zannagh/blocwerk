@@ -39,7 +39,8 @@ public partial class AccountController
 
         if (!hadCookie)
         {
-            return TotpFailure(returnUrl: null, keepSignedIn: true);
+            // Over the challenge's time limit: the cookie held the box's state, so the box comes back unticked.
+            return TotpFailure(returnUrl: null, keepSignedIn: false);
         }
 
         // The account re-read, the lockout, the code, the replay guard and the success write live in

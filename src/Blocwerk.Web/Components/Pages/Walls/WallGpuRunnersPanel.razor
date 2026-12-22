@@ -5,9 +5,9 @@
 <div class="gpu-runners">
     <p class="apikey-blurb">
         Optional. The photo-real view needs a GPU. A <strong>3D runner</strong> is a machine with one (a gaming PC, a
-        rented GPU box, a Mac) that connects <em>out</em> to Blocwerk with a runner key, takes the training and sends
-        back only the result; no open ports needed. Everything else (photos, camera positions, alignment, export)
-        stays on this server. Without a runner nothing changes: captures finish as before, and a photo-real view that
+        rented GPU box, a Mac) that connects <em>out</em> to Blocwerk with a runner key, fetches the photos or the
+        scan it needs, does the work and sends back the result; no open ports needed. It can also find holds and make
+        wall textures. Without a runner nothing changes: captures finish as before, and a photo-real view that
         waits for a runner is added whenever one picks it up.
     </p>
 
@@ -72,9 +72,11 @@
     <DeploymentRunnerCard WallId="WallId" />
 
     <p class="hint">
-        Shared runners (offered by a site admin) are listed above too. One trains this wall's photo-real view only
-        once you tick <em>Let this runner train this wall</em> on it, and only while none of this wall's own runners
-        is online. This wall's capture photos (metadata removed) then go to that machine, which someone else owns.
+        Shared runners (offered by a site admin) are listed above too. Once you tick <em>Let this runner work on
+        this wall's photos</em>, one may build this wall's photo-real view and textures and find holds in its photos. The photos then go
+        to that machine, which someone else owns. A shared runner that belongs to a site admin may also process this
+        wall's scans without the tick, while none of this wall's own runners is free.
+        <a href="/privacy">What runners get and keep</a>
     </p>
 
     @if (Runners.Enabled && !Runners.CanChangeRunners)

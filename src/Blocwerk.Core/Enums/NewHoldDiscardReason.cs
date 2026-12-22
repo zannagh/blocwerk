@@ -7,7 +7,10 @@ namespace Blocwerk.Core.Enums;
 /// <summary>Why an unpaired staged detection is suggested as not-a-new-hold (discarded by default).</summary>
 public enum NewHoldDiscardReason
 {
-    /// <summary>It sits on a printed marker detected on the staged photo.</summary>
+    /// <summary>
+    /// It sits where the old photo or the 3D model has a printed marker, and the staged photo shows none there: the marker may
+    /// have been taken off for a new hold. Entries stored before <see cref="OnMarkerInNewPhoto"/> existed mean either.
+    /// </summary>
     OnMarker,
 
     /// <summary>The old photo of the panel did not cover that spot (off the panel, or a neighbouring wall).</summary>
@@ -36,4 +39,7 @@ public enum NewHoldDiscardReason
     /// not sure of it.
     /// </summary>
     OutsideWall,
+
+    /// <summary>It sits on a printed marker the staged photo itself shows.</summary>
+    OnMarkerInNewPhoto,
 }

@@ -56,6 +56,17 @@ internal sealed class DemoLookOver
         : choices.TryGetValue((kind, hex), out var c) ? c.Photo : unseenPhoto;
 
     /// <summary>
+    /// Whether the admin once answered that the source wall's own photo hashed <paramref name="sha"/> must not show. New
+    /// demos are not asked any more (the demo shows its centre panel's photo), but a stored answer stays in force.
+    /// </summary>
+    /// <param name="sha">The source wall's own photo's hash, or null for none.</param>
+    /// <returns>True for a stored answer other than keep.</returns>
+    public bool WithholdsWallPhoto(byte[]? sha) =>
+        ContentHash.ToHex(sha) is { } hex
+        && choices.TryGetValue((DemoLookOverKind.WallPhoto, hex), out var c)
+        && c.Photo != DemoPhotoChoice.Keep;
+
+    /// <summary>
     /// The hash of the earlier photo the admin was shown and chose for the panel photo hashed <paramref name="sha"/>
     /// (<see cref="DemoPhotoChoice.EarlierPhoto"/>), or null: then the panel shows no photo.
     /// </summary>

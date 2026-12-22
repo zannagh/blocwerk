@@ -212,7 +212,8 @@ window.bwAssetLock = (function (win) {
     /**
      * A 401 or 410 of a running page (the manifest, the docs index, the marks): a `u-` label locks on a 401 `expired`
      * and is wiped otherwise; `anon` and `k-` are wiped. Only while the ledger still names this page's label: a tab
-     * another tab already moved on only stops.
+     * another tab already moved on only stops. So does a tab that started before the label last became active (a new
+     * sign-in in another tab): its answer is a late one about the old session.
      */
     async function refused(state, response) {
         const label = state.active;
@@ -222,7 +223,7 @@ window.bwAssetLock = (function (win) {
         }
         stop(state);
         const meta = await env.ledger.getMeta();
-        if (meta.activePartition !== label) {
+        if (meta.activePartition !== label || (Number.isFinite(meta.activatedAt) && Number.isFinite(state.beganAt) && meta.activatedAt > state.beganAt)) {
             return;
         }
         const reason = response.headers && typeof response.headers.get === 'function' ? response.headers.get(HEADER) : null;

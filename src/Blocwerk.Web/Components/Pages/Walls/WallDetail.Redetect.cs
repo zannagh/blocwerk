@@ -84,7 +84,7 @@ public partial class WallDetail
         }
         catch (Exception ex)
         {
-            await ShowToast($"Re-detect failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Re-detect failed", WallId));
         }
         finally
         {
@@ -110,7 +110,7 @@ public partial class WallDetail
         catch (Exception ex)
         {
             redetectPlan = null;
-            await ShowToast($"Re-detect failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Re-detect failed", WallId));
         }
         finally
         {

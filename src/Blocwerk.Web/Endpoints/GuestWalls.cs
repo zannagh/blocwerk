@@ -34,13 +34,17 @@ public sealed class GuestWalls(
 
         await using var db = root.CreateDbContext();
         var demo = await Demo(db, id)
-            .Select(w => new { w.Name, w.ShareToken, Sha = w.Photo != null ? w.PhotoSha256 : null })
+            .Select(w => new { w.Name, w.ShareToken })
             .SingleOrDefaultAsync(ct);
 
         // An empty token is no token; it is not compared in SQL.
-        return demo is null || string.IsNullOrEmpty(demo.ShareToken)
-            ? null
-            : (new PublicWallListItem(id, demo.Name, ContentHash.ToHex(demo.Sha)), demo.ShareToken);
+        if (demo is null || string.IsNullOrEmpty(demo.ShareToken))
+        {
+            return null;
+        }
+
+        var covers = await CoverPhotoShas.ReadAsync(db, Demo(db, id), [id], ct);
+        return (new PublicWallListItem(id, demo.Name, covers.GetValueOrDefault(id)), demo.ShareToken);
     }
 
     // The app and the website publish the same demo. Never expose a real wall's token through a mistaken setting.

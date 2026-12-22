@@ -20,6 +20,9 @@ namespace Blocwerk.Core.Public;
 public sealed record PublicSetterCredits(
     IReadOnlyDictionary<Guid, string> Bylines, IReadOnlyDictionary<Guid, IReadOnlyList<Guid>> People, IReadOnlySet<Guid> Sharing)
 {
+    /// <summary>Gets the boulders a report is open about: no visitor is shown them until it is decided.</summary>
+    public IReadOnlySet<Guid> Reported { get; init; } = new HashSet<Guid>();
+
     /// <summary>Gets the credits of a wall nobody is credited on.</summary>
     public static PublicSetterCredits None { get; } =
         new(new Dictionary<Guid, string>(), new Dictionary<Guid, IReadOnlyList<Guid>>(), new HashSet<Guid>());
@@ -52,7 +55,7 @@ public sealed record PublicSetterCredits(
             b => (IReadOnlyList<Guid>)(setters[b.Id].Any() ? setters[b.Id].Distinct().ToList() : [b.CreatedByUserId]));
         var names = await SharingNamesAsync(db, wallId, people.Values.SelectMany(p => p).Distinct().ToList(), ct);
         var bylines = people.ToDictionary(p => p.Key, p => Byline(p.Value, names));
-        return new PublicSetterCredits(bylines, people, names.Keys.ToHashSet());
+        return new PublicSetterCredits(bylines, people, names.Keys.ToHashSet()) { Reported = await GuestReports.BouldersAsync(db, wallId, ct) };
     }
 
     /// <summary>The people among <paramref name="people"/> who are named to visitors right now.</summary>

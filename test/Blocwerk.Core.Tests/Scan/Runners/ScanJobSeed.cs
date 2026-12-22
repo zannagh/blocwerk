@@ -23,13 +23,14 @@ internal static class ScanJobSeed
         [Depth] = [137, 80, 78, 71, 1, 2, 3],
     };
 
-    /// <summary>Seeds the scan and queues its job on <paramref name="wallId"/> (with <paramref name="create"/>, a create job: no model).</summary>
-    public static async Task<GpuJob> AddAsync(RunnerFixture f, Guid wallId, bool create = false)
+    /// <summary>Seeds the scan and queues its job on <paramref name="wallId"/> (with <paramref name="create"/>, a create job: no model), with <paramref name="photo"/> as one more file.</summary>
+    public static async Task<GpuJob> AddAsync(RunnerFixture f, Guid wallId, bool create = false, (string Name, byte[] Bytes)? photo = null)
     {
+        var all = photo is { } extra ? Files.Append(new(extra.Name, extra.Bytes)).ToList() : Files.ToList();
         f.Clock.Advance(TimeSpan.FromSeconds(1));
         var scanId = Guid.NewGuid();
         var storage = new ScanStorage(f.Files);
-        foreach (var (name, bytes) in Files)
+        foreach (var (name, bytes) in all)
         {
             var path = storage.FilePath(scanId, name);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -40,7 +41,7 @@ internal static class ScanJobSeed
         {
             ["schemaVersion"] = "blocwerk-scan/1",
             ["scanId"] = scanId.ToString().ToUpperInvariant(),
-            ["files"] = new JsonArray(Files.Select(p => (JsonNode)new JsonObject
+            ["files"] = new JsonArray(all.Select(p => (JsonNode)new JsonObject
             {
                 ["name"] = p.Key, ["bytes"] = p.Value.Length, ["sha256"] = Sha(p.Value),
             }).ToArray()),

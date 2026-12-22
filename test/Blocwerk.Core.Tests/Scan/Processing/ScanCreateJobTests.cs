@@ -37,7 +37,7 @@ public class ScanCreateJobTests
         Assert.False(raw.ContainsKey("model") || raw.ContainsKey("holds") || raw.ContainsKey("options"));
         var document = ScanJobBundle.Read(p.Scans.Files, job.BundlePath);
         Assert.True(document.IsCreate);
-        Assert.Equal((jobId, scanId, h.WallId, (Guid?)null, h.Owner.Id), (document.JobId, document.ScanId, document.WallId, document.ModelId, document.RequestedBy));
+        Assert.Equal((jobId, scanId, h.WallId, (Guid?)null, Guid.Empty), (document.JobId, document.ScanId, document.WallId, document.ModelId, document.RequestedBy));
         Assert.Equal([new ScanJobPhoto(ScanPhotoPackage.Placed, "p01", 1, -2)], document.Photos);
         Assert.Equal(WallCaptureStatus.ProcessingQueued, (await p.CaptureAsync(scanId)).Status);
     }

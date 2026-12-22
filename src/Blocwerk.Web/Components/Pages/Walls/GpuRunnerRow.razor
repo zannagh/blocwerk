@@ -68,7 +68,7 @@
             <label class="gpu-runner-toggle">
                 <input type="checkbox" checked="@Runner.ApprovedForThisWall" disabled="@(Busy || Locked)" title="@LockHint"
                        @onchange="e => SetApprovedAsync(e.Value is true)" />
-                Let this runner train this wall's photo-real view
+                Let this runner work on this wall's photos (3D view, textures, finding holds)
             </label>
         </div>
     }
