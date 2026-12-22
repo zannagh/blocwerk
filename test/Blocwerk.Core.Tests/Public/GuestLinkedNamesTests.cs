@@ -134,6 +134,24 @@ public sealed class GuestLinkedNamesTests
         Assert.Single((await comments.GetCommentsAsync(w.BoulderId, shareToken: Token)).Items);
     }
 
+    /// <summary>A member who opens the link is still known as the boulder's setter there.</summary>
+    [Fact]
+    public async Task AMemberOnAShareLink_ReadsTheSetters_AsOnTheWallsOwnPage()
+    {
+        using var w = await WorldAsync(coSetter: true);
+        var h = w.Harness;
+        h.ActingUser = w.Hidden;
+        var walls = new WallService(h.DbContextFactory, h.CurrentUser, h.HoldDetection, h.ActivityLog, NullLogger<WallService>.Instance);
+        var boulders = new BoulderService(h.DbContextFactory, h.CurrentUser, h.ActivityLog, NullLogger<BoulderService>.Instance);
+
+        var boulder = await boulders.GetBoulderByShareTokenAsync(w.BoulderId, Token);
+
+        Assert.Equal(w.Hidden.Id, boulder!.CreatedByUserId);
+        Assert.Contains(boulder.Setters, s => s.UserId == w.Hidden.Id);
+        Assert.Equal(w.Hidden.Id, (await walls.GetWallByShareTokenAsync(Token))!.Boulders.Single().CreatedByUserId);
+        Assert.Contains("Theodora Lindqvist", (await walls.GetBoulderSetterNamesAsync(h.WallId, Token))[w.BoulderId]);
+    }
+
     [Fact]
     public async Task AReportedBoulder_HasNoCommentsForTheAppEither()
     {

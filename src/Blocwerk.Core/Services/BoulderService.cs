@@ -678,7 +678,7 @@ public partial class BoulderService : IBoulderService
     // Whoever came by a link reads "a setter" on a public wall for everybody who does not share, and no climb of anybody.
     private async Task MaskSettersAsync(BlocwerkDbContext db, Boulder? boulder, bool shareLink)
     {
-        if (boulder is not null && await PublicWallSetters.ApplyAsync(db, boulder.WallId, _kioskContext, shareLink))
+        if (boulder is not null && await PublicWallSetters.ApplyAsync(db, boulder.WallId, _kioskContext, shareLink, _currentUserService))
         {
             await PublicWallSetters.MaskAsync(db, boulder.WallId, [boulder]);
             boulder.Attempts = [];
