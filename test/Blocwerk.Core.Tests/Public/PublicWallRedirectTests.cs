@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
@@ -89,6 +90,20 @@ public sealed class PublicWallRedirectTests
         await using var onTablet = await StartAsync(w, PublicWallsSwitch.On, tablet);
         await AssertPassesAsync(asMember, wall + link.Replace("{b}", w.BoulderId.ToString()));
         await AssertPassesAsync(onTablet, wall + link.Replace("{b}", w.BoulderId.ToString()));
+    }
+
+    /// <summary>The demo's climbers are made up, and the app opens its share link.</summary>
+    [Fact]
+    public async Task TheDemoWallsShareLink_StaysAsItIs_AlsoWhenTheWallIsPublic()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        await using (var db = w.Harness.CreateContext())
+        {
+            await db.Walls.ExecuteUpdateAsync(s => s.SetProperty(x => x.IsDemo, true));
+        }
+
+        await using var app = await StartAsync(w, PublicWallsSwitch.On, Substitute.For<IKioskContext>());
+        await AssertPassesAsync(app, $"/walls/{w.Harness.WallId}/shared/t0ken");
     }
 
     [Theory]

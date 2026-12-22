@@ -29,7 +29,7 @@ public sealed partial class PublicWallRedirect(RequestDelegate next)
         PublicGuestReader reader)
     {
         if (publicWalls.Enabled && SharedPage(context) is var (sharedWall, page)
-            && await publicSet.ContainsAsync(publicReads, sharedWall) is true && await IsNoMemberAsync(kiosk, reader, sharedWall))
+            && await publicSet.TakesShareLinksAsync(publicReads, sharedWall) && await IsNoMemberAsync(kiosk, reader, sharedWall))
         {
             context.Response.Redirect(page + context.Request.QueryString);
             return;
