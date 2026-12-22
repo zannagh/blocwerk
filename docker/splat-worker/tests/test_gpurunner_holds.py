@@ -134,6 +134,13 @@ def test_tiling_off_runs_the_whole_image_once_at_its_own_confidence():
 
 # --- the bundle -----------------------------------------------------------------------------------------------------
 
+def test_the_model_source_in_the_job_document_changes_nothing():
+    with zipfile.ZipFile(io.BytesIO(holds_bundle(job=JOB | {"modelSource": "where the model comes from"}))) as zf:
+        job, model, photos = read_bundle(zf)
+    detector = hd.Detector(FakeSession(), ["hold", "volume"], 640, job)
+    assert model == b"onnx" and len(photos) == 2 and detector.tile == 1280
+
+
 @pytest.mark.parametrize("extra,why", [((("../evil.jpg", b"x"),), "unexpected"), ((("photos/a b.jpg", b"x"),), "unexpected")])
 def test_a_bundle_with_other_files_is_refused(extra, why):
     with zipfile.ZipFile(io.BytesIO(holds_bundle(extra=extra))) as zf, pytest.raises(HoldsBundleError, match=why):
