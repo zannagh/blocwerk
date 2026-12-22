@@ -21,6 +21,8 @@ namespace Blocwerk.Authentication.Services;
 /// <para>The lockout (<see cref="ILoginLockoutService"/>) is checked before the password and counts wrong passwords and
 /// wrong codes alike. A right password clears it only when no second factor follows; with two-factor on, only a right
 /// code clears it, so knowing the password never resets the count of wrong codes.</para>
+/// <para>A sign-in belongs to the password it began with: it passes only while the account's
+/// <see cref="User.SessionsEndedAt"/> is the one read together with the password's hash.</para>
 /// </remarks>
 public sealed class PasswordCredentialCheck
 {
@@ -83,6 +85,12 @@ public sealed class PasswordCredentialCheck
             return new PasswordCheckResult(PasswordCheckOutcome.Failed);
         }
 
+        // Comparing the hash takes its time; the account may have moved on meanwhile.
+        if (await LoadLiveUserAsync(user.Id) is not { } now || !IsSameMoment(now.SessionsEndedAt, user.SessionsEndedAt))
+        {
+            return new PasswordCheckResult(PasswordCheckOutcome.Failed);
+        }
+
         if (user.TotpEnabled)
         {
             return new PasswordCheckResult(PasswordCheckOutcome.TotpRequired, user);
@@ -109,10 +117,13 @@ public sealed class PasswordCredentialCheck
     /// account, so one erased or locked in between does not pass; on success records the used time step and clears the
     /// lockout in one write.
     /// </summary>
-    public async Task<(TotpCheckOutcome Outcome, User? User)> CheckTotpAsync(Guid userId, string? code)
+    /// <param name="userId">The account.</param>
+    /// <param name="code">The code.</param>
+    /// <param name="sessionsEndedAt">The account's <see cref="User.SessionsEndedAt"/> in the password step.</param>
+    public async Task<(TotpCheckOutcome Outcome, User? User)> CheckTotpAsync(Guid userId, string? code, DateTimeOffset? sessionsEndedAt)
     {
         var user = await LoadLiveUserAsync(userId);
-        if (user is null || !user.TotpEnabled || string.IsNullOrEmpty(user.TotpSecretProtected)
+        if (user is null || !IsSameMoment(user.SessionsEndedAt, sessionsEndedAt) || !user.TotpEnabled || string.IsNullOrEmpty(user.TotpSecretProtected)
             || await lockout.IsLockedAsync(userId))
         {
             return (TotpCheckOutcome.Refused, null);
@@ -144,6 +155,10 @@ public sealed class PasswordCredentialCheck
         await RecordTotpSuccessAsync(userId, matchedStep);
         return (TotpCheckOutcome.Passed, user);
     }
+
+    // To the millisecond, which is what the web's pending cookie carries.
+    private static bool IsSameMoment(DateTimeOffset? one, DateTimeOffset? other) =>
+        one?.ToUnixTimeMilliseconds() == other?.ToUnixTimeMilliseconds();
 
     // Erased accounts are filtered out: the two steps can be separate requests, and an account erased in between must
     // not finish signing in.

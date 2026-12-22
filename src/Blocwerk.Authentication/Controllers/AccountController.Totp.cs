@@ -34,10 +34,10 @@ public partial class AccountController
     public async Task<IActionResult> TotpVerify([FromForm] string? code)
     {
         // Single-use: drop the pending cookie before doing anything so a replay can't reuse it.
-        var hadCookie = TryReadTotpPending(out var userId, out var returnUrl, out var attempts, out var isPersistent);
+        var pending = ReadTotpPending();
         Response.Cookies.Delete(TotpPendingCookieName, TotpPendingCookieDeleteOptions());
 
-        if (!hadCookie)
+        if (pending is null)
         {
             // Over the challenge's time limit: the cookie held the box's state, so the box comes back unticked.
             return TotpFailure(returnUrl: null, keepSignedIn: false);
@@ -45,15 +45,15 @@ public partial class AccountController
 
         // The account re-read, the lockout, the code, the replay guard and the success write live in
         // PasswordCredentialCheck, shared with the companion app's password sign-in.
-        var (outcome, user) = await _credentials.CheckTotpAsync(userId, code);
+        var (outcome, user) = await _credentials.CheckTotpAsync(pending.UserId, code, pending.SessionsEndedAt);
         if (outcome == Services.TotpCheckOutcome.Passed && user is not null)
         {
-            return await CompletePasswordSignInAsync(user, returnUrl, isPersistent);
+            return await CompletePasswordSignInAsync(user, pending.ReturnUrl, pending.IsPersistent);
         }
 
         if (outcome != Services.TotpCheckOutcome.WrongCode)
         {
-            return TotpFailure(returnUrl, isPersistent);
+            return TotpFailure(pending.ReturnUrl, pending.IsPersistent);
         }
 
         // A wrong code already counted toward the persisted, per-user lockout (the security cap).
@@ -61,80 +61,49 @@ public partial class AccountController
         // counter advanced (a fat-finger UX affordance only), and bounce back to the challenge with a
         // generic error. Once the cap is hit the bridge is gone (cookie already deleted) and the user
         // must start from the password.
-        var nextAttempt = attempts + 1;
-        if (nextAttempt < MaxTotpAttempts)
+        var next = pending with { Attempts = pending.Attempts + 1 };
+        if (next.Attempts < MaxTotpAttempts)
         {
-            IssueTotpPendingCookie(userId, returnUrl, isPersistent, nextAttempt);
+            IssueTotpPendingCookie(next);
             var challenge = "/account/totp?terror=1";
-            if (!string.IsNullOrEmpty(returnUrl))
+            if (!string.IsNullOrEmpty(next.ReturnUrl))
             {
-                challenge += $"&returnUrl={Uri.EscapeDataString(returnUrl)}";
+                challenge += $"&returnUrl={Uri.EscapeDataString(next.ReturnUrl)}";
             }
 
             return Redirect(challenge);
         }
 
-        return TotpFailure(returnUrl, isPersistent);
+        return TotpFailure(pending.ReturnUrl, pending.IsPersistent);
     }
 
     /// <summary>
-    /// Writes the signed, short-lived pending marker (userId + returnUrl + expiry + attempt count) that
+    /// Writes the signed, short-lived pending marker (<see cref="Services.TotpPending"/>) that
     /// bridges a verified password to the TOTP challenge.
     /// </summary>
-    private void IssueTotpPendingCookie(Guid userId, string? returnUrl, bool isPersistent, int attempts = 0)
-    {
-        var expiresAt = DateTimeOffset.UtcNow.Add(TotpPendingTtl).ToUnixTimeSeconds();
-        var encodedReturn = Uri.EscapeDataString(returnUrl ?? string.Empty);
-        var payload = $"{userId:N}|{encodedReturn}|{expiresAt}|{attempts}|{(isPersistent ? 1 : 0)}";
-        Response.Cookies.Append(TotpPendingCookieName, _totpPendingProtector.Protect(payload), TotpPendingCookieOptions());
-    }
+    private void IssueTotpPendingCookie(Services.TotpPending pending) => Response.Cookies.Append(
+        TotpPendingCookieName,
+        _totpPendingProtector.Protect(pending.Write(DateTimeOffset.UtcNow.Add(TotpPendingTtl))),
+        TotpPendingCookieOptions());
 
-    /// <summary>
-    /// Reads and validates the pending cookie. Returns false (with empty outputs) when it is absent,
-    /// tampered, malformed or expired.
-    /// </summary>
-    private bool TryReadTotpPending(out Guid userId, out string? returnUrl, out int attempts, out bool isPersistent)
+    /// <summary>Reads the pending cookie: null when it is absent, tampered, malformed or expired.</summary>
+    private Services.TotpPending? ReadTotpPending()
     {
-        userId = Guid.Empty;
-        returnUrl = null;
-        attempts = 0;
-        isPersistent = false;
-
         if (!Request.Cookies.TryGetValue(TotpPendingCookieName, out var raw) || string.IsNullOrEmpty(raw))
         {
-            return false;
+            return null;
         }
 
         try
         {
-            var decoded = _totpPendingProtector.Unprotect(raw);
-            var parts = decoded.Split('|');
-            if (parts.Length != 5
-                || !Guid.TryParseExact(parts[0], "N", out var parsedUser)
-                || !long.TryParse(parts[2], out var expiresAtUnix)
-                || !int.TryParse(parts[3], out var parsedAttempts)
-                || !int.TryParse(parts[4], out var parsedPersistent))
-            {
-                return false;
-            }
-
-            if (DateTimeOffset.FromUnixTimeSeconds(expiresAtUnix) < DateTimeOffset.UtcNow)
-            {
-                return false;
-            }
-
-            userId = parsedUser;
-            var candidate = Uri.UnescapeDataString(parts[1]);
+            var pending = Services.TotpPending.Read(_totpPendingProtector.Unprotect(raw), DateTimeOffset.UtcNow);
 
             // Only ever honour a local returnUrl — the same guard the password endpoint applies.
-            returnUrl = !string.IsNullOrEmpty(candidate) && Url.IsLocalUrl(candidate) ? candidate : null;
-            attempts = parsedAttempts;
-            isPersistent = parsedPersistent == 1;
-            return true;
+            return pending is { ReturnUrl: { } target } && !Url.IsLocalUrl(target) ? pending with { ReturnUrl = null } : pending;
         }
         catch (Exception)
         {
-            return false;
+            return null;
         }
     }
 
