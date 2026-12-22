@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Configuration;
+using Blocwerk.Core.Recognition;
 
 namespace Blocwerk.Core.Runners;
 
@@ -29,9 +30,13 @@ public static class RunnerHoldsBundle
     /// <summary>YoloDotNet's IoU for the per-window NMS (<c>YoloTiledDetector.WindowIoU</c>).</summary>
     public const double WindowIoU = 0.45;
 
-    /// <summary>The job document the runner reads (its detector replays the app's, see <c>gpurunner/holds.py</c>).</summary>
-    public static string JobDocument(HoldDetectionTilingSettings tiling) =>
-        new JsonObject
+    /// <summary>
+    /// The job document the runner reads (its detector replays the app's, see <c>gpurunner/holds.py</c>). The model's source
+    /// is a field here and not a file of its own: a runner refuses a bundle with a file it does not know.
+    /// </summary>
+    public static string JobDocument(HoldDetectionTilingSettings tiling, string? modelSource = null)
+    {
+        var document = new JsonObject
         {
             ["version"] = 1,
             ["tiling"] = new JsonObject
@@ -44,7 +49,14 @@ public static class RunnerHoldsBundle
             },
             ["wholeImageConfidence"] = WholeImageConfidence,
             ["windowIoU"] = WindowIoU,
-        }.ToJsonString();
+        };
+        if (modelSource is not null)
+        {
+            document["modelSource"] = modelSource;
+        }
+
+        return document.ToJsonString();
+    }
 
     /// <summary>Whether the runner's detector can replay these settings (it samples windows the app's default way only).</summary>
     public static bool Replayable(HoldDetectionTilingSettings tiling) =>
@@ -65,7 +77,7 @@ public static class RunnerHoldsBundle
             async (output, token) =>
             {
                 using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
-                Write(zip, JobFile, Encoding.UTF8.GetBytes(JobDocument(tiling)), CompressionLevel.Optimal);
+                Write(zip, JobFile, Encoding.UTF8.GetBytes(JobDocument(tiling, DetectorSource.Of(modelPath))), CompressionLevel.Optimal);
                 await WriteFileAsync(zip, ModelFile, modelPath, token);
                 count = await WritePhotosAsync(zip, files, photos, token);
             },
