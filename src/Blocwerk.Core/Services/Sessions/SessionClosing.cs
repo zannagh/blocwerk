@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Blocwerk.Core.Services.Sessions;
 
 /// <summary>
-/// Closes an open <see cref="ClimbingSession"/>. A session is quiet once nothing was logged on its wall for longer than
+/// Closes an open <see cref="ClimbingSession"/>. A session is quiet once nothing was logged in its place for longer than
 /// the activity gap (counted from its start, or from the last item of an unbroken chain). One ended while not quiet
 /// counts: it ends now and, from <see cref="MinimumLength"/>, enters the history. A quiet one was forgotten: it is
 /// closed automatically, ends at the last sign of climbing and touches no activity, because the moment somebody noticed
@@ -90,10 +90,11 @@ internal static class SessionClosing
                 && (gymId == null ? a.Boulder.WallId == session.WallId : a.Boulder.Wall.GymId == gymId))
             .Select(a => a.Timestamp)
             .ToListAsync(ct);
-        if (gymId is not null)
+        if (session.WallId is null)
         {
+            // In its gym; a session in no place counts the climbs logged without a gym, never those of a deleted gym.
             logged.AddRange(await db.GymAscents
-                .Where(a => a.UserId == session.UserId && a.GymId == gymId && a.LoggedAt >= from && a.LoggedAt <= now)
+                .Where(a => a.UserId == session.UserId && (gymId == null ? a.WithoutGym : a.GymId == gymId) && a.LoggedAt >= from && a.LoggedAt <= now)
                 .Select(a => a.LoggedAt)
                 .ToListAsync(ct));
         }

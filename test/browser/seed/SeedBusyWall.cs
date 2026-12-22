@@ -8,8 +8,8 @@ using Blocwerk.Core.Enums;
 namespace Blocwerk.Browser.Seed;
 
 /// <summary>
-/// The Busy wall (Pam's), which only the wall editor's pull-direction spec opens: a panel crowded with holds, as a real
-/// home wall is. Fixed layout, no randomness: a grid with a small offset per row, every fourth hold without a colour,
+/// The Busy wall (Pam's), which only the wall editor's pull-direction spec and laps.spec open: a panel crowded with
+/// holds, as a real home wall is. Fixed layout, no randomness: a grid with a small offset per row, every fourth hold without a colour,
 /// every third with a pull direction, every seventh a foot, every fifth with a traced octagon outline. The spec finds
 /// holds by their order on the overlay, so nothing here may move without the spec moving with it.
 /// </summary>
@@ -43,5 +43,17 @@ internal static class SeedBusyWall
                 db.Holds.Add(hold);
             }
         }
+    }
+
+    /// <summary>The wall's one boulder, a circuit for laps.spec: one lap 5, two 6A, three 6B.</summary>
+    public static Guid AddCircuit(BlocwerkDbContext db, Guid wallId, Guid ownerId)
+    {
+        var circuit = new Boulder
+        {
+            WallId = wallId, Name = "Round the wall", Grade = "5", LapGrades = ["6A", "6B"], CreatedByUserId = ownerId,
+            PublishedAt = DateTimeOffset.UtcNow,
+        };
+        db.Boulders.Add(circuit);
+        return circuit.Id;
     }
 }

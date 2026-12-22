@@ -44,7 +44,7 @@ public sealed class MineDocumentService(RootDbContextFactory dbContextFactory, I
             .Select(b => b.Id);
         var attempts = await db.Attempts.AsNoTracking()
             .Where(a => a.UserId == userId && boulders.Contains(a.BoulderId))
-            .Select(a => new { a.BoulderId, a.Type, a.Timestamp })
+            .Select(a => new { a.BoulderId, a.Type, a.Laps, a.Timestamp })
             .ToListAsync(ct);
         var favourites = await db.BoulderFavorites.AsNoTracking()
             .Where(f => f.UserId == userId && boulders.Contains(f.BoulderId))
@@ -67,7 +67,8 @@ public sealed class MineDocumentService(RootDbContextFactory dbContextFactory, I
                 g.Count(),
                 g.Any(a => a.Type == AttemptType.Send),
                 g.Any(a => a.Type == AttemptType.Flash),
-                g.Max(a => a.Timestamp)))
+                g.Max(a => a.Timestamp),
+                g.Max(a => a.Laps)))
             .ToList();
         return new MineDocument(
             DataDocumentSchema.Version,

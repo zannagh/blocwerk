@@ -37,6 +37,12 @@ public sealed class LogAttemptApiRequest
 
     /// <summary>True when Timestamp gives a picked calendar day and wall-clock time. Its offset is ignored.</summary>
     public bool? TimeIsWallClock { get; set; }
+
+    /// <summary>
+    /// The finished laps of a send or flash on a circuit (a boulder with lap grades), 1 to 99; omitted counts as one lap.
+    /// Ignored on any other entry.
+    /// </summary>
+    public int? Laps { get; set; }
 }
 
 /// <summary>Body of <c>POST /api/v1/me/training/hangboard</c>.</summary>
