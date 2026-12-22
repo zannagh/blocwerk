@@ -52,7 +52,7 @@
                 <h2 id="gym-log">Log by grade</h2>
                 @if (gym.SyncedFromTopLogger)
                 {
-                    <p class="gym-note" role="note">You also import this gym from TopLogger. What you log here may count twice.</p>
+                    <p class="gym-note" role="note">You have climbs from this gym that were imported from TopLogger. If you log one of them here again, it may count twice.</p>
                 }
                 <GradeLogger @key="gym.Id" GymId="gym.Id" OnLogged="ClimbsChanged" OnUndone="ClimbsChanged" OnScale="SetScale" />
             </section>
