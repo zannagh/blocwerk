@@ -1897,8 +1897,7 @@ else
     // is stored verbatim (offset zero) to preserve the chosen climb date.
     private Task LogBackdated(AttemptType type) => Guard(async () =>
     {
-        var when = new DateTimeOffset(DateTime.SpecifyKind(_backdateTime, DateTimeKind.Unspecified), TimeSpan.Zero);
-        await AttemptService.LogAttemptAsync(BoulderId, type, timestamp: when, startsSession: false, timeIsWallClock: true);
+        await PickedClimb.LogAsync(AttemptService, BoulderId, type, _backdateTime);
         await LoadBoulder();
         if (_activityFeed != null)
         {
