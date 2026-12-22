@@ -49,7 +49,20 @@ public sealed class OwnPasswordTests : IDisposable
         await codes.DidNotReceiveWithAnyArgs().VerifyCodeAsync(default, default!, default!);
     }
 
-    /// <summary>The page is from before the address was confirmed in another tab: the write itself asks.</summary>
+    /// <summary>The page is from before the address was confirmed in another tab, so it has no field for the code.</summary>
+    [Fact]
+    public async Task WithoutTheCode_ItSaysWhatIsMissing()
+    {
+        var user = await AddUserAsync("anna", Address);
+
+        var refusal = await Assert.ThrowsAsync<UserFacingException>(() => Service().SetAsync("anna", Password, null, string.Empty));
+
+        Assert.Contains("reload the page", refusal.Message);
+        Assert.False(await HasPasswordAsync(user));
+        await codes.DidNotReceiveWithAnyArgs().VerifyCodeAsync(default, default!, default!);
+    }
+
+    /// <summary>Whoever calls the write without having checked a code is refused there.</summary>
     [Fact]
     public async Task WithoutTheCode_TheWriteItselfRefuses()
     {

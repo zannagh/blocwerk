@@ -88,6 +88,12 @@ public sealed class OwnPasswordService(
 
     private async Task EnsureMailedCodeAsync(User user, string username, string? code)
     {
+        // A page from before the address was confirmed has no field for the code.
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            throw new UserFacingException("Please enter the code we sent to your confirmed address. If there is no field for it, reload the page.");
+        }
+
         // Before the code is used up: a name that is taken should not cost a new one.
         if (!await passwords.IsUsernameAvailableAsync(username))
         {
