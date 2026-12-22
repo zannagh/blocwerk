@@ -15,6 +15,7 @@ public sealed class TrainingDraftWriter(IDbContextFactory<BlocwerkDbContext> dbC
 {
     private readonly TimeProvider clock = time ?? TimeProvider.System;
 
+    /// <summary>Changes a draft's labels and saves them.</summary>
     /// <param name="projectId">The project.</param>
     /// <param name="stamp">The stamp the change was made from; null takes the current one (a change of its own).</param>
     /// <param name="change">The new labels from the saved ones.</param>
