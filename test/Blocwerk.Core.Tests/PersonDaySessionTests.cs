@@ -120,7 +120,7 @@ public sealed class PersonDaySessionTests
 
         var listed = Assert.Single(await w.Progression.GetActivitiesAsync());
         var page = await w.Progression.GetActivityAsync(listed.Id);
-        Assert.Equal((DateOnly.FromDateTime(day), listed.Date, false), (page!.Date, page.Date, page.HasStartTime));
+        Assert.Equal((DateOnly.FromDateTime(day), listed.Date, false, null), (page!.Date, page.Date, page.HasStartTime, page.PickedStart));
     }
 
     [Fact]
@@ -135,20 +135,33 @@ public sealed class PersonDaySessionTests
         Assert.Equal((listed.Date, true), (page!.Date, page.HasStartTime));
     }
 
+    [Fact]
+    public async Task ThePageOfATap_SaysWhenItStarted()
+    {
+        using var w = await WorldAsync(Denver);
+        var day = DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(-3);
+        await LogAsync(w, new DateTimeOffset(day, TimeSpan.Zero).AddMinutes(30));
+
+        var listed = Assert.Single(await w.Progression.GetActivitiesAsync());
+        var page = await w.Progression.GetActivityAsync(listed.Id);
+        Assert.Equal((listed.Date, true, null), (page!.Date, page.HasStartTime, page.PickedStart));
+        Assert.Equal(DateOnly.FromDateTime(day.AddDays(-1)), page.Date);
+    }
+
+    // Stored by 1.7: the activity's start is the picked time taken for UTC.
     [Theory]
-    [InlineData(null)]
     [InlineData(true)]
-    public async Task ThePageOfATap_SaysWhenItStarted_AndThatOfAPickedDateDoesNot(bool? wallClock)
+    [InlineData(false)]
+    public async Task ThePageOfAPickedTime_SaysThatTime_AlsoWhenItWasStoredBefore(bool storedBefore)
     {
         using var w = await WorldAsync(Denver);
         var day = DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(-3);
         var at = new DateTimeOffset(day, TimeSpan.Zero).AddMinutes(30);
-        await (wallClock is true ? LogAsync(w, at, wallClock: true, type: AttemptType.Flash) : LogAsync(w, at));
+        await (storedBefore ? StoreAsync(w, at, imported: false) : LogAsync(w, at, wallClock: true, type: AttemptType.Flash));
 
         var listed = Assert.Single(await w.Progression.GetActivitiesAsync());
         var page = await w.Progression.GetActivityAsync(listed.Id);
-        Assert.Equal((listed.Date, wallClock is null), (page!.Date, page.HasStartTime));
-        Assert.Equal(DateOnly.FromDateTime(wallClock is true ? day : day.AddDays(-1)), page.Date);
+        Assert.Equal((DateOnly.FromDateTime(day), false, new TimeOnly(0, 30)), (page!.Date, page.HasStartTime, page.PickedStart!.Value));
     }
 
     [Fact]

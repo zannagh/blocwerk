@@ -142,7 +142,8 @@ public record ActivityDetail(
     ActivityEffortSource? EffortSource = null,
     ActivityTimeSource TimeSource = ActivityTimeSource.Events,
     int? SessionRating = null,
-    bool HasStartTime = true);
+    bool HasStartTime = true,
+    TimeOnly? PickedStart = null);
 
 public partial class ProgressionService : IProgressionService
 {
@@ -681,7 +682,8 @@ public partial class ProgressionService : IProgressionService
                 Activity.ShownEffortSource(activity.Effort, activity.EffortSource),
                 ActivityTimes.Of(activity).Source,
                 activity.SessionRating,
-                days.HasStartTime(activity));
+                days.HasStartTime(activity),
+                days.PickedStart(activity));
         }
         catch (Exception ex)
         {
