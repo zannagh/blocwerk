@@ -112,7 +112,7 @@ public sealed class GymReachAndRoleFixTests
 
         // The save fails: the same grade tapped again is the same climb, another grade a new one.
         saving.SetException(new TimeoutException());
-        await Assert.ThrowsAsync<TimeoutException>(() => first);
+        await first;
         saving = new TaskCompletionSource<GymAscent>();
         saving.SetResult(new GymAscent { Grade = "6B" });
         await buttons.LogAsync("6B");

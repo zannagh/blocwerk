@@ -19,33 +19,64 @@ public partial class GymList
     private string town = string.Empty;
     private string? error;
 
+    // The newest search: an answer to an older one is dropped, whenever it arrives.
+    private int newest;
+    private bool readingMore;
+
     [Inject]
     private IGymService Gyms { get; set; } = null!;
 
     private bool Searching => name.Trim().Length >= 2;
 
+    private bool TownAlone => !Searching && town.Trim().Length > 0;
+
     protected override Task OnInitializedAsync() => ReadAsync(async () =>
     {
         own = await Gyms.MineAsync();
-        await LoadAsync(0);
+        await LoadAsync(0, newest);
     });
 
-    private Task SearchAsync() => ReadAsync(async () =>
+    /// <summary>Reads what is typed now: the matches, or the first page while no name is given.</summary>
+    internal Task SearchAsync()
     {
-        if (!Searching)
+        var request = ++newest;
+        return ReadAsync(async () =>
         {
-            await LoadAsync(0);
+            if (!Searching)
+            {
+                await LoadAsync(0, request);
+                return;
+            }
+
+            var found = await Gyms.SearchAsync(name, town);
+            if (request == newest)
+            {
+                (gyms, nextPage) = (found.ToList(), null);
+            }
+        });
+    }
+
+    /// <summary>Adds the next page; a second tap while it is read does nothing.</summary>
+    internal async Task MoreAsync()
+    {
+        if (readingMore || nextPage is not { } page)
+        {
             return;
         }
 
-        (gyms, nextPage) = ((await Gyms.SearchAsync(name, town)).ToList(), null);
-    });
+        readingMore = true;
+        await ReadAsync(() => LoadAsync(page, newest));
+        readingMore = false;
+    }
 
-    private Task MoreAsync() => ReadAsync(() => LoadAsync(nextPage ?? 0));
-
-    private async Task LoadAsync(int page)
+    private async Task LoadAsync(int page, int request)
     {
         var read = await Gyms.ListAsync(page, GymService.MaxPageSize);
+        if (request != newest)
+        {
+            return;
+        }
+
         gyms = page == 0 ? read.Gyms.ToList() : [.. gyms ?? [], .. read.Gyms];
         nextPage = read.NextPage;
     }
