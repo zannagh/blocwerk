@@ -128,9 +128,10 @@ public partial class AccountController : Controller
         {
             // The user cancelled or denied at the provider (no code returned) — route through the
             // normal error path rather than dead-ending on a bare 400.
-            // Taking the round trip spends its cookie and tells whether the sign-in form's box was ticked.
+            // Taking the round trip spends its cookie and tells whether the sign-in form's box was ticked. Without the
+            // cookie (the provider step took longer than it lives) nobody knows, so the box comes back unticked.
             var cancelled = _roundTripCookie.Take(Request, Response, state);
-            return Redirect(LoginFailure("cancelled", cancelled?.Persistent ?? true));
+            return Redirect(LoginFailure("cancelled", cancelled?.Persistent ?? false));
         }
 
         // Only the browser that started this round trip may complete it. Everything below — step-up,
@@ -139,7 +140,8 @@ public partial class AccountController : Controller
         var roundTrip = TakeRoundTrip(state);
         if (roundTrip is null)
         {
-            return Redirect("/account/login?error=auth_failed");
+            // The cookie is gone or expired, and the box's state with it: unticked, never a longer session than asked for.
+            return Redirect(LoginFailure("auth_failed", persistent: false));
         }
 
         // An Apple round trip completes through the Apple link model rather than through UserIdentities: its sign-in,

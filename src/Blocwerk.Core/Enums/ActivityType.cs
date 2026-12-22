@@ -36,5 +36,11 @@ public enum ActivityType
     WallMadePrivate = 35,
     AttemptLogged = 40,
     CommentAdded = 50,
+
+    /// <summary>An admin removed somebody else's comment; the entry's author is the admin, and it does not say whose it was.</summary>
+    CommentRemoved = 51,
     BetaVideoUploaded = 60,
+
+    /// <summary>An admin removed somebody else's beta video; the entry's author is the admin, and it does not say whose it was.</summary>
+    BetaVideoRemoved = 61,
 }
