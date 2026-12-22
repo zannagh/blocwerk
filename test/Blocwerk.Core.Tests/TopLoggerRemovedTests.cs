@@ -114,6 +114,7 @@ public class TopLoggerRemovedTests
 
         Assert.Contains(button, html, StringComparison.Ordinal);
         Assert.Equal(connected, html.Contains("Your stored connection", StringComparison.Ordinal));
+        Assert.DoesNotContain(".Your", html, StringComparison.Ordinal);
         Assert.Equal(count is not null, html.Contains("Still stored", StringComparison.Ordinal));
         Assert.Contains(count ?? "no longer imports", html, StringComparison.Ordinal);
     }
