@@ -4,6 +4,7 @@
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Runners;
+using Blocwerk.Core.Services;
 using Blocwerk.Core.Visits;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -41,7 +42,7 @@ public sealed class DemoWallClosureTests
         await MarkDemoAsync(h);
         h.ActingUser = climber;
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => h.WallService.JoinWallAsync(invite));
+        await Assert.ThrowsAsync<UserFacingException>(() => h.WallService.JoinWallAsync(invite));
 
         Assert.Null(await h.WallService.GetWallByJoinTokenAsync(invite));
         await using var db = h.CreateContext();

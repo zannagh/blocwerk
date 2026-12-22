@@ -1113,7 +1113,7 @@ public partial class WallService : IWallService
             if (wall == null)
             {
                 _logger.LogWarning("Invalid invite token used to join by {UserId}", user.Id);
-                throw new InvalidOperationException("Invalid invite token");
+                throw new UserFacingException("This invite link is not valid any more.");
             }
 
             if (await NewMembers.AddAsync(db, wall.Id, user.Id) is not null)
