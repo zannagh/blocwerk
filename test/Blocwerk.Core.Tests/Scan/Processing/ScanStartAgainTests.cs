@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Capture.Scan.Processing;
+using Blocwerk.Core.Capture.Scan.Progress;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,21 @@ public sealed class ScanStartAgainTests
         await ConfirmAndApplyAsync(s);
         Assert.Equal((22, 1), ((await s.LiveHoldsAsync()).Count, (await s.WallAsync()).CurrentGeneration));
         Assert.NotNull(await s.Scan.Service.GetStartAgainAsync(s.WallId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TheWallPagesLine_SaysThatTheWallWasStartedAgain_NotThatTheScanFailed()
+    {
+        using var h = new WallTestHarness();
+        using var s = await AppliedAsync(h);
+        var line = new ScanLineScenario(h, s.Scan);
+        Assert.Null(await line.ReadAsync());
+
+        await s.Scan.Service.StartAgainAsync(s.WallId, s.Scan.ScanId, CancellationToken.None);
+
+        Assert.Equal(new ScanProgress(s.Scan.ScanId, ScanProgressStep.StartedAgain, true, CanStart: true), await line.ReadAsync());
+        await line.ActAsMemberAsync();
+        Assert.Equal(new ScanProgress(s.Scan.ScanId, ScanProgressStep.StartedAgain, true), await line.ReadAsync());
     }
 
     [Fact]

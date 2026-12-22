@@ -10,6 +10,35 @@ namespace Blocwerk.Browser.Seed;
 /// <summary>Walls without a photo, each with its first 3D scan in another state, and a plain member on all of them.</summary>
 internal static class SeedScanLine
 {
+    /// <summary>What a confirmed first scan leaves: one panel photo with four holds, its model and its applied update.</summary>
+    public static void AddOnlyScan(BlocwerkDbContext db, Wall wall, Guid ownerId)
+    {
+        var panel = db.WallPanels.Local.Single(p => p.WallId == wall.Id);
+        (wall.CurrentGeneration, panel.Generation, wall.Photo, wall.PhotoContentType) = (1, 1, panel.Photo, panel.PhotoContentType);
+        for (var i = 0; i < 4; i++)
+        {
+            db.Holds.Add(new Hold { WallId = wall.Id, WallPanelId = panel.Id, Generation = 1, X = 0.2 + (0.2 * i), Y = 0.5, Radius = 0.04 });
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var scan = new WallCapture
+        {
+            WallId = wall.Id, CreatedByUserId = ownerId, GeometryMode = WallCaptureGeometryMode.Device, Status = WallCaptureStatus.Imported,
+        };
+        var job = new GpuJob
+        {
+            WallId = wall.Id, CaptureId = scan.Id, Kind = GpuJobKind.ProcessScan, Status = GpuJobStatus.Succeeded, CompletedAt = now, InstalledAt = now,
+            BundlePath = "scan.zip", PreparedPath = "scan.zip", BundleSha256 = new string('0', 64),
+        };
+        var model = new WallGeometryModel { WallId = wall.Id, Json = "{}", Source = $"scan job {job.Id}", IsActive = true };
+        db.AddRange(
+            scan, job, model,
+            new WallUpdateSession
+            {
+                WallId = wall.Id, StagedGeneration = 1, CreatedByUserId = ownerId, Status = WallUpdateSessionStatus.Promoted, ScanModelId = model.Id,
+            });
+    }
+
     public static void Add(BlocwerkDbContext db, Guid ownerId, Guid memberId, Guid runs, Guid model, Guid failed, Guid updateFailed, Guid notChecked)
     {
         AddScan(runs, WallCaptureStatus.Processing);

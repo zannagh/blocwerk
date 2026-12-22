@@ -15,6 +15,9 @@ internal static class ScanStatusWords
     /// <summary>Whether the scan stopped, so that nothing goes on without a person.</summary>
     public static bool IsStopped(ScanProgressStep step) => step >= ScanProgressStep.Failed;
 
+    /// <summary>Whether the scan stopped by itself: an admin who threw it away knows, so that is no alarm.</summary>
+    public static bool IsAlarm(ScanProgressStep step) => IsStopped(step) && step != ScanProgressStep.StartedAgain;
+
     /// <summary>The button that starts the scan, or starts it again.</summary>
     public static string Button(ScanProgressStep step) => step switch
     {
@@ -42,6 +45,8 @@ internal static class ScanStatusWords
                 scan.Reason),
             ScanProgressStep.NotChecked => $"Nobody checked the holds found by the 3D scan for a day, so they were discarded and the wall is still empty. {Again(admin)}",
             ScanProgressStep.UpdateDiscarded => $"The holds found by the 3D scan were discarded, so the wall is still empty. {Again(admin)}",
+            ScanProgressStep.StartedAgain when admin => "This wall was started again and is empty. Process its 3D scan once more, or upload a new one.",
+            ScanProgressStep.StartedAgain => "This wall was started again and is empty. It waits for an admin to put a 3D scan on it.",
             _ => Because($"{what} could not be used yet", scan.Reason),
         };
     }

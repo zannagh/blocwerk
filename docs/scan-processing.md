@@ -309,6 +309,12 @@ A person who may process the wall's scans then reads the proposal and either:
 - or **discards** it ("scan again"): the proposed model is deleted, the wall stays without one, and the scan is
   Processing failed with its result kept, so Retry proposes it again.
 
+While that first scan is all the wall has and nobody has set a boulder on it (a draft or an archived one counts), an admin can
+start the wall again in the wall's settings ("Start this wall again"). That takes the photos, panels, holds and segments the scan
+made off the wall, retires its model and gives back the angle typed before the model was confirmed, unless the angle was changed
+since or the scan was confirmed before that angle was recorded. The scan goes to Processing failed with its result kept: Retry
+proposes it again, or runs it anew with other photos. Refused (409) while an update or a scan of the wall is open.
+
 A create result whose wall got a model meanwhile is refused with the result kept, and so is one that arrives while
 another scan's proposal waits. The routes are in [companion-api.md](companion-api.md) (`…/proposed-model`).
 

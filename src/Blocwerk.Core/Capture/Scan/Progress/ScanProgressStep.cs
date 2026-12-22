@@ -35,4 +35,7 @@ public enum ScanProgressStep
 
     /// <summary>A person discarded the update made from it.</summary>
     UpdateDiscarded,
+
+    /// <summary>An admin threw the scan away and started the wall again; the scan can still be used once more.</summary>
+    StartedAgain,
 }

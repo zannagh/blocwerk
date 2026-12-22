@@ -40,6 +40,12 @@ for (const [name, state] of Object.entries(states)) {
         await expect(page.locator('.wall-without-photo')).toHaveText(
             state.button ? 'This wall has no photo yet. Tap the pencil to add one.' : 'This wall has no photo yet.');
         expect(await line(page).evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+        if (state.link) {
+            // Two equal buttons in one row, also on a phone.
+            const [again, open] = await Promise.all([line(page).getByRole('button'), line(page).getByRole('link')].map(b => b.boundingBox()));
+            expect(Math.abs(again.y - open.y)).toBeLessThan(1);
+            expect(Math.abs(again.height - open.height)).toBeLessThan(1);
+        }
         await pictures(page, name);
     });
 }

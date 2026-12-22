@@ -57,7 +57,7 @@ public sealed class ScanProgressService(
         }
 
         var old = at is ScanProgressStep.Failed or ScanProgressStep.UpdateFailed && (clock ?? TimeProvider.System).GetUtcNow() - (scan.UpdatedAt ?? scan.CreatedAt) > FailedShown;
-        var discarded = at is ScanProgressStep.NotChecked or ScanProgressStep.UpdateDiscarded;
+        var discarded = at is ScanProgressStep.NotChecked or ScanProgressStep.UpdateDiscarded or ScanProgressStep.StartedAgain;
         if (!first && (old || discarded))
         {
             return null;
@@ -77,6 +77,7 @@ public sealed class ScanProgressService(
         WallCaptureStatus.Processing => (ScanProgressStep.Processing, null),
         WallCaptureStatus.ModelProposed => (ScanProgressStep.ModelWaits, null),
         WallCaptureStatus.Importing => (ScanProgressStep.Importing, null),
+        WallCaptureStatus.ProcessingFailed when error == WallScanProcessService.StartedAgainReason => (ScanProgressStep.StartedAgain, null),
         WallCaptureStatus.ProcessingFailed => (ScanProgressStep.Failed, error),
         WallCaptureStatus.Imported => await UpdateStepAsync(db, scanId, ct),
         _ => (null, null),

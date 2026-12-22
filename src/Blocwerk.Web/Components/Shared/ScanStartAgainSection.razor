@@ -7,13 +7,13 @@
     <h3 class="glyph-heading" id="start-again-title">Start this wall again</h3>
     <p class="hint">
         Did the scan go wrong, or are the photos on the wrong panels? While nobody has set a boulder here, you can throw the scan
-        away and start again. The scan is kept: use it once more with <strong>Retry</strong>, or upload a new one.
+        away and start again. The scan is kept: process it once more, or upload a new one.
     </p>
     @if (failure is not null)
     {
         <p class="field-error" role="alert">@failure</p>
     }
-    <div class="undo-confirm">
+    <div class="start-again-action">
         <ConfirmAction Label="Throw this scan away and start again" ConfirmLabel="Throw it away" Disabled="@busy"
                        Question="@Question(o)" OnConfirm="StartAgainAsync" />
     </div>

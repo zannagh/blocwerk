@@ -27,7 +27,10 @@ public sealed partial class WallScanProcessService
     /// <summary>Why starting again waits.</summary>
     public const string StartAgainBusyRefusal = "An update or a scan of this wall is still open. Finish or discard it first.";
 
-    /// <summary>The scan's stage and reason after the wall started again.</summary>
+    /// <summary>The scan's reason after the wall started again; the wall page's line knows such a scan by it.</summary>
+    public const string StartedAgainReason = "The wall was started again.";
+
+    /// <summary>The scan's stage after the wall started again.</summary>
     public const string StartedAgainStage = "The wall was started again. Retry uses this scan once more; or upload a new scan.";
 
     /// <summary>The label of the change-journal batch.</summary>
@@ -157,6 +160,6 @@ public sealed partial class WallScanProcessService
         // A job that still counts as installed would not be imported again.
         (await db.GpuJobs.FirstAsync(j => j.Id == first.JobId, ct)).InstalledAt = null;
         var capture = await db.WallCaptures.FirstAsync(c => c.Id == first.ScanId, ct);
-        (capture.Status, capture.Stage, capture.Error) = (WallCaptureStatus.ProcessingFailed, StartedAgainStage, "The wall was started again.");
+        (capture.Status, capture.Stage, capture.Error) = (WallCaptureStatus.ProcessingFailed, StartedAgainStage, StartedAgainReason);
     }
 }

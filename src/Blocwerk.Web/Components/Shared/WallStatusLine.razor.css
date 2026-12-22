@@ -32,6 +32,16 @@
 .photo-status ::deep .btn {
     width: auto;
     margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.3;
+    text-decoration: none;
+}
+
+/* Several buttons stay together: beside the words, or in one row below them where the line is narrow. */
+.photo-status ::deep .photo-status-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 @keyframes photo-status-spin { to { transform: rotate(360deg); } }

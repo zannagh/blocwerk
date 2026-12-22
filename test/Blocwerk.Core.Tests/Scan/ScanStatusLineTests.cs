@@ -32,6 +32,8 @@ public sealed class ScanStatusLineTests
     [InlineData(ScanProgressStep.NotChecked, true, "Process the scan again to find them once more.", false, "Process again")]
     [InlineData(ScanProgressStep.NotChecked, false, "so they were discarded and the wall is still empty. An admin can process the scan again.", false, null)]
     [InlineData(ScanProgressStep.UpdateDiscarded, true, "The holds found by the 3D scan were discarded", false, "Process again")]
+    [InlineData(ScanProgressStep.StartedAgain, true, "Process its 3D scan once more, or upload a new one.", false, "Process again")]
+    [InlineData(ScanProgressStep.StartedAgain, false, "It waits for an admin to put a 3D scan on it.", false, null)]
     public async Task EachStep_HasItsWords_ItsSpinnerAndItsButton(ScanProgressStep step, bool admin, string words, bool busy, string? button)
     {
         var html = await RenderAsync(new ScanProgress(Scan, step, true, 2400, admin ? "it broke." : null, admin && button is not null), admin);
@@ -41,7 +43,7 @@ public sealed class ScanStatusLineTests
         Assert.Equal(button is not null, html.Contains("<button"));
         Assert.Contains(button ?? string.Empty, html);
         Assert.Equal(admin && step == ScanProgressStep.UpdateFailed, html.Contains("/update\">Open the update</a>"));
-        Assert.Contains(step >= ScanProgressStep.Failed ? "role=\"alert\"" : "role=\"status\"", html);
+        Assert.Contains(step is >= ScanProgressStep.Failed and not ScanProgressStep.StartedAgain ? "role=\"alert\"" : "role=\"status\"", html);
     }
 
     [Fact]

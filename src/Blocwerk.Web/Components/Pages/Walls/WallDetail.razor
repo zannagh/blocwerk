@@ -529,7 +529,7 @@ else
             @if (PhotoAccess.Visible)
             {
                 <InitialPhotoStatus @key="WallId" WallId="WallId" Admin="PhotoAccess.CanRetry" Pending="@(_livePanels.Any(p => p.DetectionPending))" OnFinished="RefreshPhotoAsync" />
-                <ScanStatusLine @key="@((WallId, "scan"))" WallId="WallId" Admin="PhotoAccess.CanRetry" OnUnderWay="on => scanUnderWay = on ? WallId : null"
+                <ScanStatusLine @key="@((WallId, "scan", _panelGridKey))" WallId="WallId" Admin="PhotoAccess.CanRetry" OnUnderWay="on => scanUnderWay = on ? WallId : null"
                                 OnFinished="@(() => _isEditing ? Task.CompletedTask : RefreshPhotoAsync())" />
             }
             @* Overview (centre page — the wall itself) *@
