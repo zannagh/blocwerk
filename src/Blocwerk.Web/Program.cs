@@ -18,6 +18,7 @@ using Blocwerk.Web.Endpoints;
 using Blocwerk.Web.Endpoints.Feed;
 using Blocwerk.Web.HealthChecks;
 using Blocwerk.Web.Maintenance;
+using Blocwerk.Web.Redaction;
 using Blocwerk.Web.State;
 using Blocwerk.Web.State.Feed;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -49,12 +50,14 @@ public static class Program
         var loggerConfiguration = new LoggerConfiguration()
             .Enrich.FromLogContext()
 
+            // After every other enricher: link tokens and sign-in codes never reach a sink.
+            .Enrich.With<SecretUrlLogEnricher>()
+
             // stdout only: docker captures it, and in production the host's log collector ships the container log to
             // Loki (Grafana), which keeps it across redeploys. No log files in the container or on the host.
             // Full date and level on every line, so a line read on its own (Loki, grep) is dated, and the collector can
             // join exception continuation lines to the line that starts with this prefix.
-            .WriteTo.Console(
-                outputTemplate: "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} {Level:u3}] {Message:lj}{NewLine}{Exception}");
+            .WriteTo.Console(new LogEntryFormatter());
 
         // Levels per category: defaults in LoggingLevels, overridable with Logging__LogLevel__<Category> (compose/env).
         // The framework categories stay at Warning so only genuine problems (and our own Information logs) ship; Debug
@@ -96,20 +99,17 @@ public static class Program
                         options.RecordException = true;
                         options.EnrichWithHttpRequest = (activity, httpRequest) =>
                         {
-                            activity.SetTag("http.request.path", httpRequest.Path);
-
-                            // A 3D view token is a credential for its minute: never into a trace.
-                            if (httpRequest.Query.ContainsKey(Blocwerk.Authentication.View3D.View3DViewerPaths.TokenQueryKey))
-                            {
-                                activity.SetTag("url.query", Blocwerk.Authentication.View3D.View3DViewerPaths.TokenQueryKey + "=REDACTED");
-                            }
+                            activity.SetTag("http.request.path", httpRequest.Path.Value);
                         };
                         options.EnrichWithHttpResponse = (activity, httpResponse) =>
                         {
                             activity.SetTag("http.response.status_code", httpResponse.StatusCode);
                         };
                     })
-                    .AddHttpClientInstrumentation(options => { options.RecordException = true; });
+                    .AddHttpClientInstrumentation(options => { options.RecordException = true; })
+
+                    // Before the exporter: link tokens and sign-in codes never leave with a trace.
+                    .AddProcessor(new SecretUrlTraceProcessor());
 
                 if (!string.IsNullOrEmpty(otlpEndpoint))
                 {

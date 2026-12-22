@@ -16,15 +16,14 @@ namespace Blocwerk.Core.Tests.Gyms;
 public sealed class GymSessionTests
 {
     [Fact]
-    public async Task ASession_IsOnAWallOrInAGym_NeverBothAndNeverNeither()
+    public async Task ASession_IsNeverOnAWallAndInAGymAtOnce()
     {
         using var w = await SessionHistoryWorld.CreateAsync();
         var (gymId, _) = await GymKit.GymAsync(w.Harness);
 
-        foreach (var (wallId, gym) in new (Guid?, Guid?)[] { (w.Harness.WallId, gymId), (null, null) })
+        await using (var db = w.Harness.CreateContext())
         {
-            await using var db = w.Harness.CreateContext();
-            db.ClimbingSessions.Add(new ClimbingSession { UserId = w.Harness.Owner.Id, WallId = wallId, GymId = gym });
+            db.ClimbingSessions.Add(new ClimbingSession { UserId = w.Harness.Owner.Id, WallId = w.Harness.WallId, GymId = gymId });
             await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
         }
 

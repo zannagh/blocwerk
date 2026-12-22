@@ -32,6 +32,17 @@ public sealed class PickedClimbTests
     }
 
     [Fact]
+    public async Task TheWebCard_KeepsTheLapsOfACircuit()
+    {
+        var attempts = Attempts();
+
+        await PickedClimb.LogAsync(attempts, Guid.NewGuid(), AttemptType.Send, new DateTime(2026, 12, 2, 0, 15, 0), laps: 3);
+
+        await attempts.Received(1).LogAttemptAsync(
+            Arg.Any<Guid>(), AttemptType.Send, null, null, Arg.Any<DateTimeOffset?>(), startsSession: false, timeIsWallClock: true, laps: 3);
+    }
+
+    [Fact]
     public async Task TheWebCard_StartsNoSession()
     {
         var attempts = Attempts();
@@ -48,7 +59,7 @@ public sealed class PickedClimbTests
     {
         var page = File.ReadAllText(Path.Combine(Root(), "src", "Blocwerk.Web", "Components", "Pages", "Walls", "BoulderDetail.razor"));
 
-        Assert.Contains("PickedClimb.LogAsync(AttemptService, BoulderId, type, _backdateTime)", page, StringComparison.Ordinal);
+        Assert.Contains("PickedClimb.LogAsync(AttemptService, BoulderId, type, _backdateTime, _backdateLaps?.Laps)", page, StringComparison.Ordinal);
         Assert.DoesNotContain("AttemptService.LogAttemptAsync(", page, StringComparison.Ordinal);
     }
 

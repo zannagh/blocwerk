@@ -182,7 +182,7 @@ public sealed class KioskController : Controller
     /// ascent that was tapped on a boulder page before anybody was picked.
     /// </summary>
     /// <remarks>
-    /// The three <c>pending*</c> fields arrive from a link the anonymous tablet rendered, so they
+    /// The <c>pending*</c> fields arrive from a link the anonymous tablet rendered, so they
     /// are pure user input: the boulder is re-checked against the wall in the DEVICE COOKIE before
     /// anything is logged, <paramref name="pendingUserId"/> must match the member who actually
     /// signed in, and any mismatch drops the pending action rather than failing the sign-in.
@@ -195,9 +195,10 @@ public sealed class KioskController : Controller
         [FromForm] string? pin,
         [FromForm] Guid? pendingBoulderId = null,
         [FromForm] string? pendingType = null,
-        [FromForm] Guid? pendingUserId = null)
+        [FromForm] Guid? pendingUserId = null,
+        [FromForm] int? pendingLaps = null)
     {
-        var pending = new KioskPendingAction(pendingBoulderId, pendingUserId, pendingType);
+        var pending = new KioskPendingAction(pendingBoulderId, pendingUserId, pendingType, pendingLaps);
 
         // The wall comes from the validated device cookie and NOWHERE else. A wall id in the form
         // would let anyone reachable at this endpoint pick a user on any wall they can name.

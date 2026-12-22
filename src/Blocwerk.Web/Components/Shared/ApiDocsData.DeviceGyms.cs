@@ -20,7 +20,7 @@ internal static partial class ApiDocsData
 
     private const string GymAscentJson =
         "{\n  \"id\": \"<guid>\", \"gymId\": \"<guid>\", \"grade\": \"6B\", \"type\": \"Send\",\n"
-        + "  \"loggedAt\": \"2026-12-20T18:05:00+00:00\", \"clientRequestId\": null, \"activityId\": \"<guid>\"\n}";
+        + "  \"loggedAt\": \"2026-12-20T18:05:00+00:00\", \"clientRequestId\": null, \"activityId\": \"<guid>\", \"withoutGym\": false\n}";
 
     private const string GymSessionJson =
         "{\n  \"id\": \"<guid>\", \"wallId\": null, \"gymId\": \"<guid>\", \"gymName\": \"Blockhaus\",\n"
@@ -92,7 +92,7 @@ internal static partial class ApiDocsData
             + "wallName. The /api/v1/me/sessions routes always name a wall and never answer it: read it at "
             + "GET /api/v1/gyms/sessions/active. It closes by itself like a wall session, by what is logged in the gym."),
         new("GET", "/api/v1/gyms/sessions/active", "Your live session, when it is in a gym.", [], null, GymSessionJson,
-            GymNotes + " 404 when no session is open or the open one is on a wall."),
+            GymNotes + " 404 when no session is open or the open one is on a wall or in no place."),
         new("POST", "/api/v1/gyms/{gymId}/sessions/{sessionId}/keep", "\"Still climbing\": inactivity of this gym session counts from now.",
             [GymParam, new("sessionId", "path", "The session.")], null, GymSessionJson,
             GymNotes + " 409 once the session has ended."),
@@ -100,7 +100,7 @@ internal static partial class ApiDocsData
             [new("page", "query", "Zero-based page, 0 to 19."), new("limit", "query", "Climbs a page, 1 to 50 (default 20).")],
             null,
             "{\n  \"ascents\": [ " + "{ … }" + " ],\n  \"nextPage\": null\n}",
-            LoggingNotes + " Also the climbs of a gym that was deleted since: their gymId is null."),
+            LoggingNotes + " Also the climbs of a gym that was deleted since (gymId null, withoutGym false) and those logged without a gym (withoutGym true)."),
         new("DELETE", "/api/v1/me/gym-ascents/{ascentId}", "Delete one of your climbs, whichever gym.",
             [new("ascentId", "path", "The climb.")], null, null,
             LoggingNotes + " 204. 404 for a climb that is not yours."),
