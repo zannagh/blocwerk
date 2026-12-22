@@ -112,7 +112,7 @@
 
     private Task AddAsync()
     {
-        _choices.Add(Another(_choices.Count, _choices[^1].Meant!));
+        _choices.Add(Another(_choices.Count, _choices[^1].ToSave(_font)!));
         return TellAsync();
     }
 
@@ -126,7 +126,7 @@
     private GradeChoice Another(int index, string grade)
     {
         var choice = new GradeChoice(_opened.ElementAtOrDefault(index));
-        choice.Pick(GradeScale.ToFont(grade) ?? grade);
+        choice.Pick(grade);
         return choice;
     }
 

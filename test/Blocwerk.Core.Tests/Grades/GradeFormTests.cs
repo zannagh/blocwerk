@@ -1,6 +1,8 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Helpers;
+
 namespace Blocwerk.Core.Tests.Grades;
 
 /// <summary>Switching the scale of the edit form changes what it shows, not what it saves; a pick is saved as picked.</summary>
@@ -62,6 +64,39 @@ public sealed class GradeFormTests
         Assert.Equal("V2 V2", await form.ShownAsync());
         Assert.Equal("5+", form.Grade);
         Assert.Equal(["5+"], form.Laps);
+    }
+
+    /// <summary>
+    /// A form restored after an update opens with what was in it (6A+), not with what is stored (6A): the save compares with
+    /// the stored grade and would keep 6A for "V2".
+    /// </summary>
+    [Fact]
+    public async Task ARestoredForm_SavesAFontPickInFont_WhereItsVLabelIsShared()
+    {
+        await using var form = await GradeForm.OpenAsync("6A+", "6A+", "6A+");
+        await form.PickAsync("5+");
+        await form.PickLapAsync(0, "5+");
+        await form.PickLapAsync(1, "6B");
+
+        await form.ScaleAsync(font: false);
+
+        Assert.Equal("V2 V2 V4-", await form.ShownAsync());
+        Assert.Equal("5+", GradeScale.KeepStored(form.Grade, "6A"));
+        Assert.Equal(["5+", "V4-"], LapGrades.KeepStored(form.Laps, ["6A", "6A"]));
+    }
+
+    [Fact]
+    public async Task AVGradePickedInV_StaysOne_AlsoOnTheLapsAddedAfterIt()
+    {
+        await using var form = await GradeForm.OpenAsync(null);
+        await form.ScaleAsync(font: false);
+
+        await form.PickAsync("V2");
+        await form.CircuitAsync(on: true);
+        await form.AddLapAsync();
+
+        Assert.Equal("V2", form.Grade);
+        Assert.Equal(["V2", "V2"], form.Laps);
     }
 
     [Fact]
