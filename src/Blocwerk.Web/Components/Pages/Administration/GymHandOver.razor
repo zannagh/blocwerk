@@ -57,10 +57,10 @@
                 <strong>@person.Name</strong>
                 <span class="hint">here since <LocalTime Value="@person.CreatedAt" Format="LocalTimeFormat.Date" /></span>
             </div>
-            <ConfirmAction Label="@($"Hand over to {person.Name}")" ConfirmLabel="Hand over" Disabled="busy" OnConfirm="() => HandOverAsync(picked, person)" OnCancel="() => Alone = false"
+            <ConfirmAction Label="@($"Hand over to {person.Name}")" ConfirmLabel="Hand over" Disabled="busy" OnConfirm="() => HandOverAsync(picked, person)" OnCancel="() => AloneFor = null"
                            Question="@Question(picked, person)">
                 <label class="checkbox-label">
-                    <input type="checkbox" checked="@Alone" disabled="@busy" @onchange="e => Alone = e.Value is true" />
+                    <input type="checkbox" checked="@(AloneFor == person.Id)" disabled="@busy" @onchange="e => AloneFor = e.Value is true ? person.Id : null" />
                     Take the role from everybody else
                 </label>
             </ConfirmAction>
