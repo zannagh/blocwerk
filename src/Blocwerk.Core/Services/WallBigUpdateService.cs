@@ -131,8 +131,8 @@ public partial class WallBigUpdateService : IWallBigUpdateService
     private async Task<BigUpdateSession> BuildSessionAsync(
         BlocwerkDbContext db, Wall wall, Guid centerPanelId, int stagedGen, bool use3DEvidence)
     {
-        // The wall was fully reset: nothing old is matched or carried, every detection is a new hold.
-        if (await IsFullRevisionAsync(db, wall.Id))
+        // The wall was fully reset, or these are its first photos: nothing old is matched or carried, every detection is a new hold.
+        if (await IsFullRevisionAsync(db, wall.Id) || await HasNothingLiveAsync(db, wall))
         {
             return await BuildFullRevisionSessionAsync(db, wall, centerPanelId, stagedGen, use3DEvidence);
         }

@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Capture.Scan.Processing;
@@ -71,9 +72,9 @@ internal sealed class ScanImportScenario : IDisposable
 
     public ScanJobDocument Job { get; private set; } = null!;
 
-    public static async Task<ScanImportScenario> CreateAsync(WallTestHarness harness, bool start = true)
+    public static async Task<ScanImportScenario> CreateAsync(WallTestHarness harness, bool start = true, IHoldOverlapMatcher? matcher = null)
     {
-        var wall = await ScanUpdateWall.SeedAsync(harness);
+        var wall = await ScanUpdateWall.SeedAsync(harness, matcher);
         var scenario = new ScanImportScenario(harness, wall);
         scenario.Actors.Actors = new WallRefreshActors(null!, null!, wall.Service, wall.Sessions, null);
         await scenario.SeedScanAsync();
