@@ -671,7 +671,7 @@ The rule exists so that a leaked key can never become a permanent takeover: a ne
 
 ## Gyms
 
-A gym is a public place that contains walls: its spray walls are ordinary walls with a gym. An app admin adds a gym and becomes its owner; the owner names admins and moderators. Climbers do not join a gym. **Device key only**, `no-store`; reads count in the key's sync bucket, writes in its write bucket. A refusal is `{ message }`: 400 for a bad body, 403 without the role (also a suspended account), 404 for a gym that does not exist or is hidden.
+A gym is a public place that contains walls: its spray walls are ordinary walls with a gym. An app admin adds a gym and becomes its owner; the owner names admins and moderators. Climbers do not join a gym. **Device key only**, except finding a gym (the first three routes) and the climbs and past sessions under *Logging by grade*, which also take a personal key its owner allowed to log climbs ([logging-from-outside.md](logging-from-outside.md)); `no-store`; reads count in the key's sync bucket, writes in its write bucket. A refusal is `{ message }`: 400 for a bad body, 403 without the role (also a suspended account), 404 for a gym that does not exist or is hidden.
 
 | Route | Who | Body | Answer |
 | --- | --- | --- | --- |

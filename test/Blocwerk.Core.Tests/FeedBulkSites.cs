@@ -16,6 +16,7 @@ internal static class FeedBulkSites
     private const string Core = "Blocwerk.Core/";
     private const string Erase = Core + "Services/AccountDeletionService.Erase.cs";
     private const string Merge = Core + "Services/AccountMergeService.cs";
+    private const string MergeRest = Core + "Services/AccountMergeService.Remaining.cs";
     private const string ErasedWalls = "the erasure's walls each get a wall.resync in its transaction (FeedAccountRows.EraseAsync)";
     private const string MergedWalls = "the source's walls each get a wall.resync in the merge's transaction (FeedAccountRows.MergeAsync)";
     private const string Quarantined = "Assets/Resolution/AssetHashQuarantine.cs";
@@ -130,6 +131,12 @@ internal static class FeedBulkSites
         Resync(Merge, typeof(WallPanel), 1, "staging stamp; " + MergedWalls),
         Resync(Merge, typeof(WallReset), 1, MergedWalls),
         Resync(Core + "Services/AccountMergeService.Imports.cs", typeof(ExternalAscent), 1, "imported climbs moved; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
+        Resync(MergeRest, typeof(Wall), 1, "update mode follows its holder; " + MergedWalls),
+        Excluded(MergeRest, typeof(ContentReport), 5, "moderation queue, read on demand (FeedCoverage: excluded)"),
+        Excluded(MergeRest, typeof(GpuRunnerApproval), 1, "whose approval it is, runner administration"),
+        Excluded(MergeRest, typeof(WallRefresh), 1, "whose run it is (update procedure)"),
+        Excluded(MergeRest, typeof(WallUpdateSession), 2, "whose update it is (update procedure)"),
+        Excluded(MergeRest, typeof(WallCapture), 1, "whose capture it is (unpublished capture workflow)"),
         Excluded(Merge, typeof(User), 1, "a no-op row lock on User.HealthSyncSince, taken in Health writes' order: no column changes"),
         Excluded(Merge, typeof(Activity), 1, "user-private training activity (FeedCoverage: excluded)"),
         Excluded(Merge, typeof(ClimbingSession), 1, "user-private check-ins (FeedCoverage: excluded)"),

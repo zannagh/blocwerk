@@ -154,6 +154,11 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<ApiKeyAuthentic
             claims.Add(new Claim(ApiKeyClaimTypes.AllowWrite, "true"));
         }
 
+        if (key.AllowLogging && key.Scope == ApiKeyScope.User)
+        {
+            claims.Add(new Claim(ApiKeyClaimTypes.AllowLogging, "true"));
+        }
+
         if (key.IsDevice && key.Scope == ApiKeyScope.User)
         {
             claims.Add(new Claim(ApiKeyClaimTypes.Device, "true"));
