@@ -6,7 +6,7 @@ namespace Blocwerk.Web.Components.Shared.ProfilePanes;
 /// <summary>Which profile screens a member is offered. A screen that is not offered cannot be opened by URL either.</summary>
 public static class ProfileTabs
 {
-    /// <summary>The tab bar, in order. TopLogger is offered only to remove a stored connection.</summary>
+    /// <summary>The tab bar, in order. TopLogger is offered only to remove what the former import stored.</summary>
     public static IReadOnlyList<ProfileTab> For(bool topLoggerStored) =>
         topLoggerStored
             ? [ProfileTab.App, ProfileTab.Account, ProfileTab.TopLogger]

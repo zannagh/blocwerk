@@ -553,5 +553,6 @@ public static class CoreServices
         builder.Services.AddScoped<ITopLoggerAuthService, TopLoggerAuthService>();
         builder.Services.AddScoped<ITopLoggerApiClient, TopLoggerApiClient>();
         builder.Services.AddScoped<ITopLoggerImportService, TopLoggerImportService>();
+        builder.Services.AddScoped<StoredTopLoggerService>();
     }
 }

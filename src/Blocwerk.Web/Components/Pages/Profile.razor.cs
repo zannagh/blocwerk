@@ -54,8 +54,9 @@ public partial class Profile
     private const ProfileTab DefaultTab = ProfileTab.App;
 
     [Inject]
-    private Blocwerk.Core.Services.TopLogger.ITopLoggerImportService TopLoggerImport { get; set; } = default!;
+    private StoredTopLoggerService TopLogger { get; set; } = default!;
 
+    private StoredTopLoggerData _topLogger = new(false, 0);
     private IReadOnlyList<ProfileTab> _tabs = ProfileTabs.For(topLoggerStored: false);
 
     private ProfileTab _tab = DefaultTab;
@@ -151,7 +152,8 @@ public partial class Profile
         {
             _isSelf = true;
             _target = _viewer;
-            _tabs = ProfileTabs.For(await TopLoggerImport.HasConnectionAsync(_viewer.Id));
+            _topLogger = await TopLogger.GetAsync(_viewer.Id);
+            _tabs = ProfileTabs.For(_topLogger.Any);
             _myWalls = await WallService.GetMyWallsAsync();
             _linkedProviders = await CurrentUserService.GetLinkedProvidersAsync();
             _allProviders = EnabledProviders();
@@ -176,12 +178,17 @@ public partial class Profile
         _loading = false;
     }
 
-    // The disconnect-only screen has nothing left to offer once the connection is gone.
-    private async Task LeaveTopLoggerAsync()
+    // The screen stays while climbs are left that the person can still delete.
+    private async Task OnTopLoggerRemovedAsync()
     {
-        _tabs = ProfileTabs.For(topLoggerStored: false);
-        SelectTab(DefaultTab);
-        await ShowToast("TopLogger connection removed.");
+        _topLogger = await TopLogger.GetAsync(_viewer!.Id);
+        _tabs = ProfileTabs.For(_topLogger.Any);
+        if (!_topLogger.Any)
+        {
+            SelectTab(DefaultTab);
+        }
+
+        await ShowToast(_topLogger.Any ? "TopLogger connection removed." : "TopLogger data removed.");
     }
 
     // Enabled providers, in a stable display order, for the linked-accounts list.

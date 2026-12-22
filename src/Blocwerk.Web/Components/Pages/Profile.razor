@@ -85,7 +85,7 @@
                         break;
 
                     case ProfileTab.TopLogger:
-                        <ProfileTopLoggerOff ViewerId="_target.Id" OnDisconnected="LeaveTopLoggerAsync" />
+                        <ProfileTopLoggerOff ViewerId="_target.Id" Stored="_topLogger" OnRemoved="OnTopLoggerRemovedAsync" />
                         break;
 
                     default:
