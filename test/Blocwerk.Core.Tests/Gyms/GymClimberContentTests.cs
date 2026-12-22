@@ -100,6 +100,16 @@ public sealed class GymClimberContentTests
         await SeedEntriesAsync(h, next.Id, user.Id, SectionLimits.Comments - 1, SectionLimits.Videos - 1);
         await SeedEntriesAsync(h, next.Id, w.Moderator.Id, SectionLimits.Comments, SectionLimits.Videos);
 
+        // What they wrote on a wall they are a member of does not count.
+        await h.SeedWallAsync(holdCount: 0);
+        await using (var db = h.CreateContext())
+        {
+            db.WallMembers.Add(new WallMember { WallId = h.WallId, UserId = user.Id, Role = WallRole.Member });
+            await db.SaveChangesAsync();
+        }
+
+        await SeedEntriesAsync(h, h.WallId, user.Id, SectionLimits.Comments, SectionLimits.Videos);
+
         var last = await climber.Comments.AddCommentAsync(w.BoulderId, "Nice");
         var video = await climber.AddVideoAsync(w.BoulderId);
         await climber.Comments.DeleteCommentAsync(last.Id);

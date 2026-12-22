@@ -27,6 +27,13 @@ public sealed class GymBarTests
         Assert.Equal((true, true, false), await MayAsync(h, w, climber.Id));
         Assert.Equal((false, false, false), await MayAsync(h, w, suspended.Id));
         Assert.Equal((false, false, false), await MayAsync(h, w, Guid.Empty));
+        var erased = await GymKit.AccountAsync(h, "erased");
+        await using (var db = h.CreateContext())
+        {
+            await db.Users.Where(u => u.Id == erased.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.DeletedAt, DateTimeOffset.UtcNow));
+        }
+
+        Assert.Equal((false, false, false), await MayAsync(h, w, erased.Id));
 
         await using (var db = h.CreateContext())
         {
@@ -53,6 +60,22 @@ public sealed class GymBarTests
         Assert.True(await GymClimberAccess.MayAddBouldersAsync(db, w.GymId, climber.Id));
         await BarsAs(h, w.Owner).BarAsync(w.GymId, climber.Id);
         Assert.False(await GymClimberAccess.MayAddBouldersAsync(db, w.GymId, climber.Id));
+    }
+
+    [Fact]
+    public async Task ABarInAnotherGym_ChangesNothingHere()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var climber = await GymKit.AccountAsync(h, "climber");
+        var (otherId, otherOwner) = await GymKit.GymAsync(h, "Another gym");
+        await using (var db = h.CreateContext())
+        {
+            db.GymBars.Add(new GymBar { GymId = otherId, UserId = climber.Id, BarredById = otherOwner.Id });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal((true, true, false), await MayAsync(h, w, climber.Id));
     }
 
     [Fact]

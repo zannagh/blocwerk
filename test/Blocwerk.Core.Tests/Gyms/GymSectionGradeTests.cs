@@ -61,6 +61,19 @@ public sealed class GymSectionGradeTests
         Assert.Empty(await after.GradeVotes.IgnoreQueryFilters().ToListAsync());
     }
 
+    [Fact]
+    public async Task ASuspendedModerator_NoLongerDecides()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        await using var db = h.CreateContext();
+        Assert.Equal(new[] { w.Owner.Id, w.Moderator.Id }.Order(), (await GradeDeciders.SettersAsync(db, w.BoulderId)).Order());
+
+        await db.Users.Where(u => u.Id == w.Moderator.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.SuspendedAt, DateTimeOffset.UtcNow));
+
+        Assert.Equal([w.Owner.Id], await GradeDeciders.SettersAsync(db, w.BoulderId));
+    }
+
     private static async Task PrepareAsync(WallTestHarness h, SectionWorld w, Guid addedBy)
     {
         await using var db = h.CreateContext();
