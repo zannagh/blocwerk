@@ -135,6 +135,12 @@ public class Wall
     public bool IsPublic { get; set; }
 
     /// <summary>
+    /// Whether visitors of this public wall see its leaderboard. <b>Default false.</b> Read and written only by
+    /// <c>PublicWalls</c>: the owner's setting, cleared when the wall becomes private, and without effect on a gym's wall.
+    /// </summary>
+    public bool VisitorsSeeLeaderboard { get; set; }
+
+    /// <summary>
     /// On a demo wall (<see cref="IsDemo"/>): the wall it is copied from, which a refresh copies again in place. Null on
     /// every other wall. Not a foreign key: deleting the source leaves it as it is, and a refresh then fails with "The
     /// source wall does not exist." while the demo keeps what it last copied. Set only by the demo copy.

@@ -1,9 +1,11 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Public;
@@ -33,6 +35,12 @@ public sealed partial class PublicGuestReader
         static DateTimeOffset Day(DateTimeOffset at) => new(at.UtcDateTime.Date, TimeSpan.Zero);
     }
 
+    private static async Task<IReadOnlyList<PublicLeaderboardEntry>> BoardAsync(BlocwerkDbContext db, Guid wallId, GuestCast cast, CancellationToken ct)
+    {
+        var identities = cast.Named.Concat(cast.MadeUp).ToDictionary(id => id, id => new VisitorIdentity(cast.Of(id)!.Name, cast.Of(id)!.MadeUp, null));
+        return PublicLeaderboard.For(await ProgressionService.VisitorBoardAsync(db, wallId, identities.Keys, ct), identities);
+    }
+
     private async Task<int> GoneAsync(CancellationToken ct)
     {
         await using var db = root.CreateDbContext();
@@ -44,6 +52,8 @@ public sealed partial class PublicGuestReader
         await using var db = root.CreateDbContext();
         var credits = await PublicSetterCredits.LoadAsync(db, wallId, ct);
         var reported = await GuestReports.Open(db, ReportTargetKind.Boulder).Where(id => credits.People.Keys.Contains(id)).ToListAsync(ct);
-        return new GuestWallState(credits, await GuestPeopleQueries.LoadAsync(db, wallId, viewer, ct), reported);
+        await using var open = reads.CreateDbContext();
+        return new GuestWallState(
+            credits, await GuestPeopleQueries.LoadAsync(db, wallId, viewer, ct), reported, await PublicWalls.ShowsLeaderboardAsync(open, wallId, ct));
     }
 }

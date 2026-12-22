@@ -215,6 +215,7 @@ public sealed partial class PublicGuestReader(
             wall, ContentHash.ToHex(rowData.PhotoSha256), panels, links, styles, types, products, ids.ToDictionary(id => id, id => cast.Byline(state.Credits.People.GetValueOrDefault(id) ?? [])), Schematic(wall, json, null, links))
         {
             People = await PublicGuestPeople.LoadAsync(people, wallId, cast, shown, ct),
+            Leaderboard = state.Leaderboard ? await BoardAsync(people, wallId, cast, ct) : null,
         };
         wallRows = shown;
         return (await PublicWalls.GrantAsync(db, wallId, ct)).IsGranted ? (page, json) : null;

@@ -15,6 +15,9 @@ public static class GuestNote
     /// <summary>Under the member list, whether there are more or not.</summary>
     public const string Members = "Members who don't share their info aren't listed.";
 
+    /// <summary>Under the leaderboard, where the owner shows it.</summary>
+    public const string Scores = "Climbs count from the next day on. People who don't share their info appear under a made-up name.";
+
     /// <summary>In place of the leaderboard.</summary>
     public const string Leaderboard = "Only members of this wall can see the leaderboard.";
 }

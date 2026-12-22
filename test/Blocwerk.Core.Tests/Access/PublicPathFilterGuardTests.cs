@@ -62,6 +62,10 @@ public sealed class PublicPathFilterGuardTests
 
         // Not a read either: the owner's own change of the flag, by wall id and owner id, in the owner's transaction.
         "src/Blocwerk.Core/Access/PublicWalls.cs: var changed = await db.Walls.IgnoreQueryFilters()",
+
+        // The owner's own change of who sees the leaderboard, by wall id and owner id, in the owner's transaction.
+        "src/Blocwerk.Core/Access/PublicWalls.cs: await db.Walls.IgnoreQueryFilters()",
+
         // AssetBlobLookups serves members, share links and kiosks on the request's own context, where the wall and its
         // resets are looked up by id past the membership filter (the access gate has decided already). The public path
         // never calls these four: its lookups and its bytes are PublicAssetLookups', on the public-only context.

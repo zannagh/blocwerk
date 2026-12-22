@@ -3451,6 +3451,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("UnderMaintenance")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("VisitorsSeeLeaderboard")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("VolumesHaveFlatSides")
                         .HasColumnType("boolean");
 

@@ -54,6 +54,7 @@ public sealed class VisitFieldCoverageTests
             ["PublicGuestPeople.Activity"] = "what members set, commented, uploaded or climbed on a published boulder",
             ["PublicGuestActivity.Type"] = "boulder created or revised, comment, beta video, climb; never an entry about a second person",
             ["PublicGuestActivity.On"] = "the day (UTC) of the entry or the climb, no time of day; a climb of someone who does not share only from the next day on",
+            ["PublicGuestPage.Leaderboard"] = "entries above, only where the owner shows them to visitors; climbs until the last midnight (UTC)",
             ["PublicGuestPage.Stamp"] = "a hash of who set what, who is shown how, and what was removed or reported, for the watching page to compare",
             ["PublicGuestActivity.Person"] = "identity below",
             ["PublicGuestActivity.Tick"] = "tried, sent or flashed, on a climb",

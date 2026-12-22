@@ -1,8 +1,8 @@
 @using Blocwerk.Core.Public
 @using Blocwerk.Web.Components.Shared
 @* Members and leaderboard as a guest of a public wall gets them. Members who share their info are named, without a link,
-   a picture or a role. The line under them is the same on every wall, so no count shows. No score, rank or number of
-   anyone is read for a guest. *@
+   a picture or a role. The line under them is the same on every wall, so no count shows. Scores are read
+   only where the owner shows the leaderboard to visitors. *@
 <div class="settings-panel">
     <h2>Members</h2>
     @foreach (var name in Page?.People.Members ?? [])
@@ -16,7 +16,42 @@
 
 <div class="settings-panel">
     <h2>Leaderboard</h2>
-    <p class="hint">@GuestNote.Leaderboard</p>
+    @if (Page?.Leaderboard is not { } board)
+    {
+        <p class="hint">@GuestNote.Leaderboard</p>
+    }
+    else
+    {
+        @if (board.Count == 0)
+        {
+            <p class="leaderboard-empty">Nobody has sent a boulder here yet.</p>
+        }
+        else
+        {
+            <div class="leaderboard-scroll">
+                <table class="leaderboard-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col" class="num">Hardest send</th>
+                            <th scope="col" class="num">Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in board)
+                        {
+                            <tr>
+                                <td><span class="member-name-link"><UserAvatar Name="@row.Name" CssClass="avatar-sm" /> @row.Name</span></td>
+                                <td class="num">@row.HardestSendGrade</td>
+                                <td class="num">@row.Score</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <p class="hint">@GuestNote.Scores</p>
+    }
 </div>
 
 @code {

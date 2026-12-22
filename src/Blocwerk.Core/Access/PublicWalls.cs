@@ -50,7 +50,7 @@ public static class PublicWalls
     {
         var changed = await db.Walls.IgnoreQueryFilters()
             .Where(w => w.Id == wall.Id && w.OwnerId == ownerId && (!isPublic || !w.IsDemo) && w.IsPublic != isPublic)
-            .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, isPublic), ct) > 0;
+            .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, isPublic).SetProperty(w => w.VisitorsSeeLeaderboard, false), ct) > 0;
         if (changed)
         {
             await FeedBulkWrite.AppendAsync(
@@ -59,6 +59,34 @@ public static class PublicWalls
 
         return changed;
     }
+
+    /// <summary>
+    /// Shows the leaderboard to visitors of a public wall, or hides it, in one conditional statement: only for
+    /// <paramref name="ownerId"/>'s own wall, only where the value differs, and shown only while the wall itself is public.
+    /// </summary>
+    /// <param name="db">A context with an open transaction.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="ownerId">The caller, who must own the wall.</param>
+    /// <param name="shown">The new value.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>True when this call changed it.</returns>
+    internal static async Task<bool> SetLeaderboardAsync(BlocwerkDbContext db, Guid wallId, Guid ownerId, bool shown, CancellationToken ct) =>
+        await db.Walls.IgnoreQueryFilters()
+            .Where(w => w.Id == wallId && w.OwnerId == ownerId && w.VisitorsSeeLeaderboard != shown && (!shown || (w.IsPublic && !w.IsDemo && w.GymId == null)))
+            .ExecuteUpdateAsync(s => s.SetProperty(w => w.VisitorsSeeLeaderboard, shown), ct) > 0;
+
+    /// <summary>Whether a visitor of the wall sees its leaderboard. Never on a gym's wall, whose owner has no such setting.</summary>
+    /// <param name="db">A public-only context, so a private wall is never found.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>True when the owner switched it on.</returns>
+    internal static Task<bool> ShowsLeaderboardAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct) =>
+        db.Walls.OnlyPublic().AnyAsync(w => w.Id == wallId && w.VisitorsSeeLeaderboard && w.GymId == null, ct);
+
+    /// <summary>Whether the owner switched the leaderboard on for visitors of <paramref name="wall"/> (the stored value).</summary>
+    /// <param name="wall">A loaded wall.</param>
+    /// <returns>The stored value.</returns>
+    internal static bool LeaderboardIsOn(Wall wall) => wall.VisitorsSeeLeaderboard;
 
     /// <summary>The owner, the flag and the demo mark of a wall as they are stored now, inside the caller's transaction.</summary>
     /// <param name="db">A context with an open transaction.</param>
@@ -84,7 +112,7 @@ public static class PublicWalls
     internal static async Task<bool> ClearOnHandoverAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
     {
         var cleared = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId && w.IsPublic)
-            .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, false), ct) > 0;
+            .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, false).SetProperty(w => w.VisitorsSeeLeaderboard, false), ct) > 0;
         if (cleared)
         {
             db.ActivityLog.Add(new ActivityLogEntry

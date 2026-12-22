@@ -10,7 +10,7 @@ namespace Blocwerk.Core.Public;
 /// <param name="Credits">Who set which boulder.</param>
 /// <param name="People">Everybody around the wall and whether they are shown.</param>
 /// <param name="Reported">The boulders a report is open about.</param>
-public sealed record GuestWallState(PublicSetterCredits Credits, IReadOnlyList<GuestPerson> People, IReadOnlyList<Guid> Reported)
+public sealed record GuestWallState(PublicSetterCredits Credits, IReadOnlyList<GuestPerson> People, IReadOnlyList<Guid> Reported, bool Leaderboard)
 {
     /// <summary>A hash that differs when a page has to be read again.</summary>
     /// <param name="gone">How many rows of the open page may not be shown any more.</param>
@@ -20,7 +20,7 @@ public sealed record GuestWallState(PublicSetterCredits Credits, IReadOnlyList<G
         var lines = Credits.People.OrderBy(b => b.Key).Select(b => $"{b.Key:N}{string.Join(',', b.Value)}")
             .Concat(People.Select(p => $"{p.Id:N}{p.Showing}{p.Name}|{string.Join('|', p.Aliases)}"))
             .Concat(Reported.Order().Select(r => $"{r:N}"))
-            .Append($"{gone}");
+            .Append($"{gone} {Leaderboard}");
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', lines))));
     }
 }

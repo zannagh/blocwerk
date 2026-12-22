@@ -23,6 +23,11 @@
                 This wall is public: anyone can read it without an account. Visitors see its name, description, photos, holds
                 and published boulders. Visitors can also see the wall's 3D scan if one is available.
             </p>
+            <label class="checkbox-label">
+                <input type="checkbox" checked="@shown.LeaderboardShown" disabled="@busy" @onchange="ShowLeaderboardAsync" />
+                Visitors can see the leaderboard, with everybody's hardest send and score. Members who don't share their info
+                appear on it under a made-up name.
+            </label>
             <button class="btn btn-secondary" disabled="@busy" @onclick="MakePrivateAsync">Make this wall private</button>
         }
         else if (!confirming)
@@ -97,6 +102,14 @@
 
     private Task MakePrivateAsync() =>
         RunAsync(() => PublicWall.MakePrivateAsync(WallId), "The wall is private again. Visitors can't read it any more.");
+
+    private Task ShowLeaderboardAsync(ChangeEventArgs e)
+    {
+        var show = e.Value is true;
+        return RunAsync(
+            () => PublicWall.ShowLeaderboardAsync(WallId, show),
+            show ? "Visitors can see the leaderboard now." : "Only members can see the leaderboard now.");
+    }
 
     private void Cancel()
     {

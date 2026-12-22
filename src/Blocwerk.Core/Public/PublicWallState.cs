@@ -13,7 +13,8 @@ namespace Blocwerk.Core.Public;
 /// False when the instance switch is off: the wall is flagged from before, nobody reads it without an account now, and
 /// the owner can only make it private (so it stays private if the switch comes back).
 /// </param>
-public sealed record PublicWallState(bool Available, bool IsPublicNow, bool SwitchedOn = true)
+/// <param name="LeaderboardShown">Whether visitors of the public wall see its leaderboard.</param>
+public sealed record PublicWallState(bool Available, bool IsPublicNow, bool SwitchedOn = true, bool LeaderboardShown = false)
 {
     /// <summary>Gets the state that hides the setting.</summary>
     public static PublicWallState Hidden { get; } = new(false, false);

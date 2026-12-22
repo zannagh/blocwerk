@@ -24,6 +24,9 @@ public sealed record PublicGuestPage(
     /// <summary>Gets the members a guest is shown as themselves; everybody else is a placeholder the page makes up.</summary>
     public PublicGuestPeople People { get; init; } = PublicGuestPeople.None;
 
+    /// <summary>Gets the leaderboard as this visit shows it, or null where the owner has not switched it on for visitors.</summary>
+    public IReadOnlyList<PublicLeaderboardEntry>? Leaderboard { get; init; }
+
     /// <summary>Gets the stamp this page was read under: what a watching page compares the wall's stamp with.</summary>
     public string? Stamp { get; init; }
 
