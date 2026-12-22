@@ -18,10 +18,12 @@ internal static class GradeVoteQuery
     /// <summary>The votes on <paramref name="boulderIds"/> that count.</summary>
     /// <param name="db">Any context; its filters are ignored, so the answer does not depend on who asks.</param>
     /// <param name="boulderIds">The boulders.</param>
+    /// <param name="undecidedOnly">Only boulders and laps that still have an unsettled vote: enough to know the points.</param>
     /// <param name="ct">Cancels the read.</param>
     public static async Task<List<CountedGradeVote>> CountedAsync(
         BlocwerkDbContext db,
         IReadOnlyCollection<Guid> boulderIds,
+        bool undecidedOnly = false,
         CancellationToken ct = default)
     {
         if (boulderIds.Count == 0)
@@ -30,8 +32,13 @@ internal static class GradeVoteQuery
         }
 
         var hidden = db.HiddenAccountIds;
-        var rows = await db.GradeVotes.IgnoreQueryFilters().AsNoTracking()
-            .Where(v => boulderIds.Contains(v.BoulderId))
+        var votes = db.GradeVotes.IgnoreQueryFilters().AsNoTracking().Where(v => boulderIds.Contains(v.BoulderId));
+        if (undecidedOnly)
+        {
+            votes = votes.Where(v => db.GradeVotes.Any(o => o.BoulderId == v.BoulderId && o.Lap == v.Lap && !o.Settled));
+        }
+
+        var rows = await votes
             .Where(v => v.UserId != GhostUser.Id && v.User.DeletedAt == null && v.User.SuspendedAt == null && !hidden.Contains(v.UserId))
             .Where(v => v.UserId != v.Boulder.CreatedByUserId
                 && !db.BoulderSetters.Any(s => s.BoulderId == v.BoulderId && s.UserId == v.UserId))

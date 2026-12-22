@@ -7,7 +7,6 @@ using Blocwerk.Core.Capture.Scan;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Blocwerk.Core.Tests.Scan;
@@ -42,14 +41,8 @@ internal sealed class ScanScenario : IDisposable
 
     public WallUpdateModeService Modes { get; }
 
-    /// <summary>Seeds the harness wall and switches it to scans.</summary>
-    public async Task SeedScanWallAsync()
-    {
-        await Harness.SeedWallAsync();
-        await using var db = Harness.CreateContext();
-        var wall = await db.Walls.IgnoreQueryFilters().FirstAsync(w => w.Id == Harness.WallId);
-        await db.SaveChangesAsync();
-    }
+    /// <summary>Seeds the harness wall, which takes scans as it is.</summary>
+    public Task SeedScanWallAsync() => Harness.SeedWallAsync();
 
     /// <summary>Sends every file the state names as missing (or only the first <paramref name="limit"/>); answers the new state.</summary>
     public async Task<ScanUploadState> PutMissingAsync(ScanUploadState state, Dictionary<string, byte[]> files, int limit = int.MaxValue)

@@ -1,0 +1,12 @@
+@* The browser's two lists: public gyms, and the home walls somebody is on. Each keeps a route of its own (/gyms,
+   and /walls as before); the menu still leads to the walls, and this switch to the gyms. *@
+<nav class="browse-switch" aria-label="Gyms or home walls">
+    <a href="@WallBrowse.GymsHref" class="browse-option @(Gyms ? "active" : string.Empty)" aria-current="@(Gyms ? "page" : null)">Gyms</a>
+    <a href="@WallBrowse.HomeWallsHref" class="browse-option @(Gyms ? string.Empty : "active")" aria-current="@(Gyms ? null : "page")">Home walls</a>
+</nav>
+
+@code {
+    /// <summary>True on the gyms list, false on the home walls.</summary>
+    [Parameter]
+    public bool Gyms { get; set; }
+}

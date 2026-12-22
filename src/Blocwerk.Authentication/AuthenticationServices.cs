@@ -111,6 +111,8 @@ public static class AuthenticationServices
         app.Services.AddSingleton<AccountReauthThrottle>();
         app.Services.AddScoped<IAccountReauthService, AccountReauthService>();
         app.Services.AddSingleton<IAuthorizationHandler, WallGalleryImageHandler>();
+        app.Services.AddSingleton<BrowserSessionCheck>();
+        app.Services.AddSingleton<SessionRenewal>();
 
         // App-wide admin gate. Scoped, not singleton, because it resolves the current user through the
         // scoped ICurrentUserService — the Admin role is not a claim, so it must be read per request.
@@ -152,6 +154,11 @@ public static class AuthenticationServices
                 // claim leaves the validator untouched on its first line, so the 8h sliding window,
                 // the claims and the cookie of an ordinary login are exactly as they were.
                 KioskSessionValidator.Configure(options);
+
+                // When each session began, and the refusal of the ones the person ended ("sign out everywhere") or
+                // whose account is gone.
+                BrowserSessionStart.Configure(options);
+                BrowserSessionValidator.Configure(options);
 
                 // A sign-in drops the sticky `forced`/`gone` marker of an earlier sign-out (the device's 401 lock).
                 SignOutReason.Configure(options);

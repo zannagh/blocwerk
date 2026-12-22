@@ -40,7 +40,7 @@ internal sealed class DevOwnerCurrentUserService(User owner) : ICurrentUserServi
 
     public Task SetAvatarAsync(byte[]? image, string? contentType) => throw NotSupported();
 
-    public Task SetPasswordAsync(string loginUsername, string password, string? currentPassword) => throw NotSupported();
+    public Task<DateTimeOffset> SetPasswordAsync(string loginUsername, string password, string? currentPassword) => throw NotSupported();
 
     public Task<TotpEnrollment> BeginTotpEnrollmentAsync() => throw NotSupported();
 

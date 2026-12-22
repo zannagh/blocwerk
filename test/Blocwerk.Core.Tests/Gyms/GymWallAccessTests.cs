@@ -136,7 +136,7 @@ public sealed class GymWallAccessTests
 
         // The wall's own member keeps the higher of the two roles.
         var both = await h.AddMemberAsync("both@test", WallRole.Admin);
-        await GymKit.ServiceAs(h, admin).SetMemberAsync(gymId, both.Id, GymRole.Moderator);
+        await GymKit.JoinAsync(h, admin, gymId, both, GymRole.Moderator);
         Assert.Equal((true, true, true, "Admin"), await StandingAsync(h, both.Id));
         Assert.Equal(["Blockhaus"], (await GymKit.ServiceAs(h, stranger).SearchAsync("block", "FREIBURG")).Select(g => g.Name));
     }

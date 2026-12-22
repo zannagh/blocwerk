@@ -433,7 +433,8 @@ public class KioskPairingTests
             harness.CurrentUser,
             harness.WallService,
             registry,
-            NullLogger<KioskPairingApprover>.Instance);
+            NullLogger<KioskPairingApprover>.Instance,
+            new WallStandings(harness.DbContextFactory));
 
         var entry = registry.Create()!;
 
@@ -475,6 +476,7 @@ public class KioskPairingTests
             harness.CurrentUser,
             harness.WallService,
             registry,
-            NullLogger<KioskPairingApprover>.Instance);
+            NullLogger<KioskPairingApprover>.Instance,
+            new WallStandings(harness.DbContextFactory));
     }
 }

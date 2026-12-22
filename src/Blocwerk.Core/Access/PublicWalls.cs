@@ -55,6 +55,13 @@ public static class PublicWalls
     internal static Task<bool> IsLinkOfAsync(BlocwerkDbContext db, string shareToken) =>
         db.Walls.IgnoreQueryFilters().SharedWith(shareToken).MadePublic().AnyAsync(w => !w.IsDemo);
 
+    /// <summary>The walls that are public through their gym alone, not by their owner's own flag: what hiding or deleting the gym closes.</summary>
+    /// <param name="db">Any context; the filters are ignored.</param>
+    /// <param name="gymId">The gym.</param>
+    /// <returns>The walls.</returns>
+    internal static IQueryable<Wall> ThroughGymAlone(BlocwerkDbContext db, Guid gymId) =>
+        db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && !w.IsPublic);
+
     /// <summary>Whether <paramref name="wall"/> carries the flag (the stored value, whatever the instance switch says).</summary>
     /// <param name="wall">A loaded wall.</param>
     /// <returns>The stored flag.</returns>
@@ -161,6 +168,38 @@ public static class PublicWalls
     }
 
     /// <summary>
+    /// Takes a wall out of its gym in one statement: it becomes a private home wall, whatever its own flag said, and its
+    /// invite link is replaced, as the gym's people could hold it. Only for the wall's owner or an admin of that gym, checked in
+    /// the same statement. Must run inside the caller's transaction, which also holds the audit entry. A change appends
+    /// <c>wall.updated</c>, so everybody with the wall open, visitors and the gym's people, decides their access again.
+    /// It is also no longer the home wall of anybody but its owner and its members.
+    /// </summary>
+    /// <param name="db">A context with an open transaction.</param>
+    /// <param name="wall">The wall, as read before.</param>
+    /// <param name="userId">The caller.</param>
+    /// <param name="logger">Logs a failed feed append.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>True when this call took it out.</returns>
+    internal static async Task<bool> LeaveGymAsync(BlocwerkDbContext db, Wall wall, Guid userId, ILogger logger, CancellationToken ct)
+    {
+        var joinToken = Services.WallTokens.Create();
+        var left = await db.Walls.IgnoreQueryFilters()
+            .Where(w => w.Id == wall.Id && w.GymId != null && w.GymId == wall.GymId
+                && (w.OwnerId == userId
+                    || db.GymMembers.Any(m => m.GymId == w.GymId && m.UserId == userId && m.Role == GymRole.Admin)))
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(w => w.GymId, (Guid?)null).SetProperty(w => w.IsPublic, false).SetProperty(w => w.JoinToken, joinToken), ct) > 0;
+        if (left)
+        {
+            await VisitorHomes.ClearAsync(db, [wall.Id], logger, ct);
+            await FeedBulkWrite.AppendAsync(
+                db, "PublicWalls.LeaveGym", [FeedBulkRows.WallUpdated(wall.Id, wall.CurrentGeneration, FeedAudience.Wall, null)], logger);
+        }
+
+        return left;
+    }
+
+    /// <summary>
     /// Notes in the log of a gym's walls that they are public again, as the gym is shown again: what was written while it
     /// was hidden stays with the members, and they are told anew. A wall with its own flag was public all along. The entry
     /// has no person as its actor (the Ghost row). The caller saves.
@@ -171,7 +210,7 @@ public static class PublicWalls
     /// <returns>A task that completes with the entries added.</returns>
     internal static async Task NoteShownGymAsync(BlocwerkDbContext db, Guid gymId, CancellationToken ct)
     {
-        var walls = await db.Walls.IgnoreQueryFilters().Where(w => w.GymId == gymId && !w.IsPublic).Select(w => w.Id).ToListAsync(ct);
+        var walls = await ThroughGymAlone(db, gymId).Select(w => w.Id).ToListAsync(ct);
         db.ActivityLog.AddRange(walls.Select(id => new ActivityLogEntry
         {
             WallId = id, UserId = GhostUser.Id, Type = ActivityType.WallMadePublic, Timestamp = DateTimeOffset.UtcNow,

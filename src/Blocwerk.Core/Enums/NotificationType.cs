@@ -47,4 +47,7 @@ public enum NotificationType
 
     /// <summary>Someone would give a boulder you set another grade.</summary>
     GradeVoteOnYourBoulder = 4096,
+
+    /// <summary>Your request for a gym was answered; for an app admin also: somebody asked for a gym.</summary>
+    GymRequests = 8192,
 }

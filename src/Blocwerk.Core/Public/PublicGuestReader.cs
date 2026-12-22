@@ -257,11 +257,13 @@ public sealed partial class PublicGuestReader(
         return await HoldsDocumentProducts.ForAsync(catalogue, holds.Select(h => h.HoldProductId), ct) ?? [];
     }
 
-    // Every membership counts, including the read-only Guest role.
+    // Every membership counts, including the read-only Guest role, and so does a role in the wall's gym: its admins and
+    // moderators run the wall without a member row and never get the guest view of it.
     private async Task<bool> IsMemberAsync(Guid wallId, Guid userId)
     {
         await using var db = root.CreateDbContext();
-        return await db.Walls.AnyAsync(w => w.Id == wallId && (w.OwnerId == userId || w.Members.Any(m => m.UserId == userId)));
+        return await db.Walls.AnyAsync(w => w.Id == wallId && (w.OwnerId == userId || w.Members.Any(m => m.UserId == userId)))
+            || await GymWallAccess.RoleAsync(db, wallId, userId) is not null;
     }
 
     private bool Take() => !(Limited = budget?.TryTake() == false);

@@ -30,7 +30,7 @@
     <p>
         Blocwerk is self-hosted. Your data is stored in a PostgreSQL database and in file storage on
         servers in Germany operated by @(Hosts), depending on availability; both act as processors
-        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. Photos and scans can also be processed on other computers, which can stand elsewhere and hold copies while they work: see "Other computers that process photos and scans" below. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider in Germany: short-lived codes for sign-up, password reset and e-mail verification, and messages to the operator about a content report or a block. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
+        under a data processing agreement. The instance runs in Germany (Falkenstein), its backups are stored in Frankfurt, and logs and metrics are kept on a server in Germany. Photos and scans can also be processed on other computers, which can stand elsewhere and hold copies while they work: see "Other computers that process photos and scans" below. No analytics, error-tracking or CDN service is used. E-mails go through a mail provider in Germany: short-lived codes for sign-up, password reset and e-mail verification, and messages to the operator about a content report, a block or a suggested gym. Push notifications go through Apple. Wall photos, panel photos and avatars are stored in the database,
         and so are the earlier wall photos kept after a reset, the original panel photos from before cropping, photos staged for a wall, hold product pictures and the poster thumbnails of beta clips (older clips may still sit in the database too);
         gallery images and beta video clips are held as files on that server's disk, and so are scan uploads, captures, training photos and 3D files, under the instance's storage path.
     </p>
@@ -294,8 +294,8 @@
     </p>
     <p>
         <strong>If you share your info</strong>, they see your name, your profile picture (without its metadata),
-        the videos you uploaded, your comments, what you did on the wall's boulders and the climbs you
-        logged since this rule came, your name on boulders you set while you are a member and, where the wall shows a leaderboard, your place on it.
+        the videos you uploaded, your comments (also old ones, and those you wrote before the wall was public),
+        what you did on the wall's boulders and the climbs you logged since this rule came, your name on boulders you set while you are a member and, where the wall shows a leaderboard, your place on it.
     </p>
     <p>
         <strong>If you shared your info and stop</strong>, visitors already know which comments and climbs are yours, so you do
@@ -371,14 +371,22 @@
 
     <h2>Reports and blocking</h2>
     <p>
-        If you report a comment, beta video, gallery photo, boulder, person or request to join, we store who reported, what
+        If you report a comment, beta video, gallery photo, boulder, person, request to join or gym, we store who reported, what
         and why (a reason and an optional note of up to 500 characters) and a copy of the reported text, so the
-        report reads the same after an edit. The wall's admins and the operator of this server see the report;
+        report reads the same after an edit. The wall's admins and the operator of this server see the report (of a gym, the operator alone);
         wall admins never see who reported, the operator does, to notice misuse. If you block someone, we store
         that block so their comments, videos and activity are hidden for you; the blocked person is not told,
         and the operator is notified of the block. Deleting your account removes the blocks you made and the
         blocks of you; reports stay as the wall's moderation history, with your notes and the copied text about
         you blanked.
+    </p>
+
+    <h2>Suggesting a gym</h2>
+    <p>
+        If you suggest a gym, we store what you wrote (its name, address and website, what you have to do with it and why it
+        should be added), that it was you, and the answer. The operator and the other administrators of this server read it, nobody
+        else does. Approving it makes the gym public and you its maintainer. Deleting your account deletes your suggestions, but
+        cannot take back the e-mail about them; a gym that was added stays.
     </p>
 
     <h2>Push notifications</h2>
@@ -411,6 +419,10 @@
         When someone reports content (see below), an e-mail goes to the operator's address above with the
         wall, the reported item, the reason, the reporter's note and a copy of the reported content, and the
         reporter's name and account id.
+    </p>
+    <p>
+        When someone suggests a gym, an e-mail goes to the operator with everything written in the suggestion, and the
+        name and account id of whoever suggested it.
     </p>
 
     <h2>Cookies and local storage</h2>
@@ -495,12 +507,13 @@
         <li>Your TopLogger connection, its stored tokens and every ascent imported from it</li>
         <li>Your hangboard, pull-up and climbing sessions, your training activities, your favourites, your grade votes and your projects</li>
         <li>Your wall memberships, and with them your kiosk consent and kiosk PIN</li>
+        <li>The gyms you suggested, with your reasons</li>
         <li>Beta video clips you uploaded, including the files themselves</li>
     </ul>
     <p><strong>It deliberately does not erase</strong> the content other people's walls are built on:</p>
     <ul>
         <li>Boulders you created and setter credits naming you</li>
-        <li>Comments, star ratings and grade proposals you wrote</li>
+        <li>Comments, star ratings and old grade proposals (from before grade votes) you wrote</li>
         <li>Attempts you logged, so the send counts on shared boulders do not change</li>
         <li>Wall history entries (resets, photo updates) on walls you helped run</li>
         <li>
@@ -520,7 +533,7 @@
     </p>
     <p>
         <strong>Be aware of what that leaves.</strong> The words you wrote stay: the names you gave
-        your boulders, the text of your comments, your grade proposals. If any of it names you or
+        your boulders, the text of your comments, your old grade proposals. If any of it names you or
         describes you, it is still there after the deletion, credited to Ghost. We cannot review it
         for you &mdash; so if you want a specific boulder, comment or photo removed as well, ask us
         at @BlocwerkContact.Email before you delete your account.

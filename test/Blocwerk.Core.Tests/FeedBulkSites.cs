@@ -117,8 +117,8 @@ internal static class FeedBulkSites
         Rows(
             Core + "Access/PublicWalls.cs",
             typeof(Wall),
-            3,
-            "the owner's public flag: wall.updated in the change's transaction, so a visitor's stream decides again; whether visitors see the leaderboard: no row, an open page notices by its stamp; and the flag cleared "
+            4,
+            "the owner's public flag and the way out of a gym: wall.updated in the change's transaction, so a visitor's stream decides again; whether visitors see the leaderboard: no row, an open page notices by its stamp; and the flag cleared "
             + "as a wall changes hands in the erasure's ownership transfer: " + ErasedWalls),
         Resync(Merge, typeof(Attempt), 1, MergedWalls),
         Resync(Merge, typeof(ActivityLogEntry), 2, MergedWalls),
@@ -137,13 +137,14 @@ internal static class FeedBulkSites
         Excluded(MergeRest, typeof(WallRefresh), 1, "whose run it is (update procedure)"),
         Excluded(MergeRest, typeof(WallUpdateSession), 2, "whose update it is (update procedure)"),
         Excluded(MergeRest, typeof(WallCapture), 1, "whose capture it is (unpublished capture workflow)"),
-        Excluded(Merge, typeof(User), 1, "a no-op row lock on User.HealthSyncSince, taken in Health writes' order: no column changes"),
+        Excluded(Merge, typeof(User), 2, "a no-op row lock on User.HealthSyncSince, taken in Health writes' order, and User.SessionsEndedAt: the owner's own sessions, not among UserProfileFeedMapper's columns"),
         Excluded(Merge, typeof(Activity), 1, "user-private training activity (FeedCoverage: excluded)"),
         Excluded(Merge, typeof(ClimbingSession), 1, "user-private check-ins (FeedCoverage: excluded)"),
         Excluded(Merge, typeof(ApiKey), 1, "credentials; no wall view shows them"),
         Resync(Erase, typeof(AppleLink), 1, "the linked Apple ID deleted; the erasure scrubs every row addressed to the user"),
         Resync(Merge, typeof(AppleLink), 2, "the source's Apple ID moved or dropped; the target's devices get user.resync (FeedAccountRows.MergeAsync)"),
         Excluded("Services/ApiKeyService.Validation.cs", typeof(ApiKey), 1, "LastUsedAt stamp on validation"),
+        Excluded("Services/SignOutEverywhereService.cs", typeof(User), 1, "User.SessionsEndedAt only: when the owner ended their browser sessions, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Services/TermsService.cs", typeof(User), 1, "User.TermsAcceptedAt only: the owner's agreement to the community rules, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Public/PublicWallNoticeService.cs", typeof(User), 2, "the two moments of the notice about public walls: the person's own, not among UserProfileFeedMapper's columns and not a feed event"),
     ];

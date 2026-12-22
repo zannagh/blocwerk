@@ -5,6 +5,7 @@ using System.Text.Json;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Public;
 using Blocwerk.Web.Endpoints;
 using Microsoft.EntityFrameworkCore;
@@ -89,6 +90,29 @@ public sealed class GuestThreeWaysTests
         Assert.NotNull(page.Comments[1].Author.AvatarHandle);
         Assert.False(JsonDocument.Parse(route).RootElement[0].GetProperty("author").TryGetProperty("avatarHandle", out var handle) && handle.ValueKind != JsonValueKind.Null);
         Assert.DoesNotContain("AvatarHandle\":\"", guest, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// What the sharing switch, the notice and the privacy page tell whoever shares: also old comments, and those written
+    /// before the wall was public. Here and in the activity of the wall and the boulder.
+    /// </summary>
+    [Fact]
+    public async Task ACommentOfWhoeverShares_WrittenBeforeTheWallWasPublic_IsReadInAllThree()
+    {
+        using var w = await WorldAsync();
+        await NoticeKit.CommentedAsync(w, w.Sharing, "long ago", DateTimeOffset.UtcNow.AddYears(-1));
+        await NoticeKit.CommentedAsync(w, w.Hidden, "long ago too", DateTimeOffset.UtcNow.AddYears(-1).AddMinutes(9));
+        await NoticeKit.MadePublicAsync(w, DateTimeOffset.UtcNow.AddHours(-1));
+
+        var page = (await StaticAsync(w))!;
+        var route = JsonDocument.Parse((await w.GetAsync(VisitorContentEndpoints.CommentsAsync, w.NewVisit(), w.BoulderId))!).RootElement;
+        var guest = await GuestKit.BoulderAsync(w);
+
+        Assert.Equal(["long ago", null], page.Comments.Select(c => c.Text));
+        Assert.Equal("long ago", route[0].GetProperty("text").GetString());
+        Assert.Equal("long ago", Assert.Single(guest.Comments).Text);
+        Assert.Equal(ActivityType.CommentAdded, Assert.Single(guest.Activity).Type);
+        Assert.Equal(ActivityType.CommentAdded, Assert.Single((await GuestKit.PeopleAsync(w)).Activity).Type);
     }
 
     private static Task<PublicBoulderView?> StaticAsync(VisitorContentWorld w) =>
