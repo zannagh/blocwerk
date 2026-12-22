@@ -68,12 +68,19 @@ public partial class AccountController
     /// <summary>
     /// The sign-out a navigation can reach. Signed out already, or with a ticket for this session, it signs out; a
     /// signed-in browser without one gets a page with the sign-out button instead, so a link on a third-party page
-    /// cannot end somebody's session.
+    /// cannot end somebody's session. A page whose session is over comes here too (<paramref name="ended"/>): the browser
+    /// may have signed in again since, in another tab, and that newer session is not the one that ended.
     /// </summary>
     [HttpGet("/account/logout")]
     [AllowAnonymous]
-    public async Task<IActionResult> LogoutByGet([FromQuery(Name = LogoutTicket.QueryParameter)] string? ticket = null)
+    public async Task<IActionResult> LogoutByGet(
+        [FromQuery(Name = LogoutTicket.QueryParameter)] string? ticket = null, [FromQuery] bool ended = false)
     {
+        if (ended && User.Identity?.IsAuthenticated == true)
+        {
+            return LocalRedirect("/");
+        }
+
         if (User.Identity?.IsAuthenticated != true || _logoutTicket.IsValidFor(User, ticket))
         {
             return await Logout();

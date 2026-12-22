@@ -86,6 +86,23 @@ public sealed class SignOutEverywhereTests : IAsyncLifetime
         Assert.StartsWith("/oauth-select", await LoginLeadsToAsync(there));
     }
 
+    /// <summary>A tab from before is led to the signed-out page; the newer session of its browser is not its own to end.</summary>
+    [Fact]
+    public async Task AnOldTab_DoesNotEndTheSessionTheBrowserBeganSince()
+    {
+        const string leave = "/account/logout?ended=true";
+        var me = await here.SignInAsync(host, "github", "me");
+        await there.SignInAsync(host, "github", "me");
+        await EndAsync();
+        host.Clock.Advance(TimeSpan.FromSeconds(1));
+        await here.SignInAsync(host, "github", "me");
+
+        Assert.Equal("/", (await here.GetAsync(leave)).Headers.Location?.ToString());
+        Assert.Equal(me, await here.WhoAmIAsync());
+        Assert.Equal(HttpStatusCode.OK, (await there.GetAsync(leave)).StatusCode);
+        Assert.Equal("anonymous", await there.WhoAmIAsync());
+    }
+
     /// <summary>Its cookie is there before its account: not finding the account must not refuse it.</summary>
     [Fact]
     public async Task SomebodyNew_SignsUpWithAProvider_AndStaysIn()

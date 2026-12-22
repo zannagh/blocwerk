@@ -13,7 +13,6 @@ using Blocwerk.Core.Tests.OfflineClientViews;
 using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -117,7 +116,7 @@ public sealed class SignOutEverywhereServiceTests : IDisposable
         var navigation = new TestNavigation("profile");
         var check = new BrowserSessionCheck(new AccountSessionStates(h.RootContextFactory, clock), h.RootContextFactory, clock, NullLogger<BrowserSessionCheck>.Instance);
         var page = new BrowserSessionCircuitHandler(
-            pageState, check, h.CurrentUser, navigation, new LogoutTicket(new EphemeralDataProtectionProvider()), NullLogger<BrowserSessionCircuitHandler>.Instance);
+            pageState, check, h.CurrentUser, navigation, NullLogger<BrowserSessionCircuitHandler>.Instance);
         var clicks = 0;
         var click = page.CreateInboundActivityHandler(_ =>
         {
@@ -129,7 +128,7 @@ public sealed class SignOutEverywhereServiceTests : IDisposable
         await click(null!);
 
         Assert.Equal(what == "live" ? 2 : 0, clicks);
-        Assert.Equal(what != "live", navigation.Uri.Contains("/account/logout?", StringComparison.Ordinal));
+        Assert.Equal(what != "live", navigation.Uri.EndsWith(BrowserSessionCircuitHandler.EndedPath, StringComparison.Ordinal));
     }
 
     private static PushSubscription Push(User user) => new() { UserId = user.Id, Endpoint = $"https://push.test/{user.Id}", P256dh = "p", Auth = "a" };

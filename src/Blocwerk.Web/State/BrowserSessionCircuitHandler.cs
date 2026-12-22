@@ -19,16 +19,17 @@ namespace Blocwerk.Web.State;
 /// <param name="check">The verdict on the session.</param>
 /// <param name="currentUser">Its remembered person goes with the session.</param>
 /// <param name="navigation">Leads to the signed-out page.</param>
-/// <param name="logoutTicket">Lets that navigation sign out.</param>
 /// <param name="logger">Notes the ending.</param>
 public sealed class BrowserSessionCircuitHandler(
     AuthenticationStateProvider authentication,
     BrowserSessionCheck check,
     ICurrentUserService currentUser,
     NavigationManager navigation,
-    LogoutTicket logoutTicket,
     ILogger<BrowserSessionCircuitHandler> logger) : CircuitHandler
 {
+    /// <summary>Where a page goes whose session is over: signed out there, unless the browser signed in again since.</summary>
+    internal const string EndedPath = "/account/logout?ended=true";
+
     private bool over;
 
     /// <inheritdoc />
@@ -67,7 +68,7 @@ public sealed class BrowserSessionCircuitHandler(
         logger.LogInformation("An open page is signed out: {Verdict}", verdict);
         try
         {
-            navigation.NavigateTo(logoutTicket.LogoutPathFor(principal), forceLoad: true);
+            navigation.NavigateTo(EndedPath, forceLoad: true);
         }
         catch (Exception ex)
         {
