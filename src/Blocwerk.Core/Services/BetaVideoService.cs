@@ -105,6 +105,7 @@ public partial class BetaVideoService : IBetaVideoService
     private readonly BetaVideoNormalizationSignal? normalizationSignal;
     private readonly Blocwerk.Core.Public.PublicVideoAccess? publicAccess;
     private readonly IKioskContext? kioskContext;
+    private readonly Gyms.SectionNames sectionNames;
 
     public BetaVideoService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
@@ -115,8 +116,10 @@ public partial class BetaVideoService : IBetaVideoService
         IPushNotificationService? pushNotificationService = null,
         BetaVideoNormalizationSignal? normalizationSignal = null,
         Blocwerk.Core.Public.PublicVideoAccess? publicAccess = null,
-        IKioskContext? kioskContext = null)
+        IKioskContext? kioskContext = null,
+        Gyms.SectionNames? sectionNames = null)
     {
+        this.sectionNames = sectionNames ?? new Gyms.SectionNames();
         this.publicAccess = publicAccess;
         this.kioskContext = kioskContext;
         this.dbContextFactory = dbContextFactory;
@@ -279,7 +282,14 @@ public partial class BetaVideoService : IBetaVideoService
             // Same gate as the clip bytes: wall membership, decided by the wall query filter. The
             // list is metadata only, but it still names the people who uploaded.
             await using var db = await OpenReadableAsync(shareToken: null);
-            await Access.GymClimberAccess.OpenForBoulderAsync(db, boulderId, db.CurrentUserId, SectionAccess.Read);
+            if (await Access.GymClimberAccess.OpenForBoulderAsync(db, boulderId, db.CurrentUserId, SectionAccess.Read))
+            {
+                // The cast says who is left out, blocks included.
+                var section = await sectionNames.MeetAsync(db, boulderId, db.CurrentUserId);
+                var clips = await ProjectAsync(db.BetaVideos.IgnoreQueryFilters([BlocwerkDbContext.BlockedFilter])
+                    .Where(v => v.BoulderId == boulderId && section.Authors.Contains(v.UploadedByUserId)));
+                return clips.ConvertAll(section.Show);
+            }
 
             return await ProjectAsync(db.BetaVideos
                 .Where(v => v.BoulderId == boulderId
@@ -382,8 +392,7 @@ public partial class BetaVideoService : IBetaVideoService
             }
 
             await using var db = await OpenReadableAsync(shareToken);
-            await OpenSectionOfAsync(db, videoId);
-            var meta = await AccessibleVideos(db, videoId, shareToken)
+            var meta = await (await SectionVideoAsync(db, videoId) ?? AccessibleVideos(db, videoId, shareToken))
                 .Select(v => new { v.EncodingStatus, v.HasHls })
                 .FirstOrDefaultAsync();
 

@@ -1,5 +1,6 @@
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Public;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -207,7 +208,7 @@ public sealed partial class PushNotificationService
 
             var boulder = await db.Boulders
                 .Where(b => b.Id == boulderId)
-                .Select(b => new { b.Name, b.WallId })
+                .Select(b => new { b.Name, b.WallId, InSection = b.Wall.Kind == WallKind.Section })
                 .FirstOrDefaultAsync();
             if (boulder is null)
             {
@@ -220,7 +221,8 @@ public sealed partial class PushNotificationService
                 return;
             }
 
-            var actor = await ActorNameAsync(db, actorId);
+            // In a gym's section by name only who shares their info; no made-up name, which holds for one reader's visit alone.
+            var actor = boulder.InSection && !await PublicSharingConsent.SharesAsync(db, actorId) ? FallbackName : await ActorNameAsync(db, actorId);
             var payload = new PushPayload(
                 Title: boulder.Name,
                 Body: bodyBuilder(actor, boulder.Name),

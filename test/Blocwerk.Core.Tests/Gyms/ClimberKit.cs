@@ -5,6 +5,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -17,14 +18,15 @@ internal sealed class ClimberKit
 {
     public ClimberKit(WallTestHarness h, User who, IDbContextFactory<BlocwerkDbContext>? contexts = null)
     {
+        var names = new SectionNames(); // one a session, as registered
         contexts ??= h.DbContextFactory;
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
         var log = new ActivityLogService(contexts, current);
-        Comments = new CommentService(contexts, current, log, NullLogger<CommentService>.Instance);
+        Comments = new CommentService(contexts, current, log, NullLogger<CommentService>.Instance, sectionNames: names);
         Attempts = new AttemptService(contexts, current, NullLogger<AttemptService>.Instance);
         Feedback = new BoulderFeedbackService(contexts, current, NullLogger<BoulderFeedbackService>.Instance);
-        Videos = new BetaVideoService(contexts, current, log, h.BetaStorage, NullLogger<BetaVideoService>.Instance);
+        Videos = new BetaVideoService(contexts, current, log, h.BetaStorage, NullLogger<BetaVideoService>.Instance, sectionNames: names);
     }
 
     public CommentService Comments { get; }

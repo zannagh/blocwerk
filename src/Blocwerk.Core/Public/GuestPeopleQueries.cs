@@ -13,7 +13,7 @@ namespace Blocwerk.Core.Public;
 /// guests, and whoever else set, wrote or climbed there, since their names can stand in a comment too. Always three
 /// queries, however many people there are.
 /// </summary>
-public static class GuestPeopleQueries
+public static partial class GuestPeopleQueries
 {
     /// <summary>Reads the people of a wall.</summary>
     /// <param name="db">An ordinary context (consent is not read on a public-only one).</param>
@@ -21,7 +21,13 @@ public static class GuestPeopleQueries
     /// <param name="viewerId">The signed-in guest, or null. Blocks in both directions leave out sharing members only: a made-up name that is missing would tell the viewer whose it is.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>The people, shown or not.</returns>
-    public static async Task<IReadOnlyList<GuestPerson>> LoadAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId, CancellationToken ct)
+    public static Task<IReadOnlyList<GuestPerson>> LoadAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId, CancellationToken ct) =>
+        WithHiddenAsync(db, () => ReadAsync(db, wallId, viewerId, ct));
+
+    // The name members see.
+    internal static string Shown(string? name, string? custom) => (string.IsNullOrWhiteSpace(custom) ? name : custom)?.Trim() ?? string.Empty;
+
+    private static async Task<IReadOnlyList<GuestPerson>> WithHiddenAsync(BlocwerkDbContext db, Func<Task<IReadOnlyList<GuestPerson>>> read)
     {
         // Hidden accounts too: they are never shown, but their names must not be read in a comment either. Whoever uses the
         // context next must not see them.
@@ -29,7 +35,7 @@ public static class GuestPeopleQueries
         db.ShowHiddenAccounts = true;
         try
         {
-            return await ReadAsync(db, wallId, viewerId, ct);
+            return await read();
         }
         finally
         {
@@ -37,15 +43,11 @@ public static class GuestPeopleQueries
         }
     }
 
-    // The name members see.
-    internal static string Shown(string? name, string? custom) => (string.IsNullOrWhiteSpace(custom) ? name : custom)?.Trim() ?? string.Empty;
-
-    private static async Task<IReadOnlyList<GuestPerson>> ReadAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId, CancellationToken ct)
+    private static Task<IReadOnlyList<GuestPerson>> ReadAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId, CancellationToken ct)
     {
         var members = db.WallMembers.AsNoTracking().Where(m => m.WallId == wallId).Select(m => m.UserId);
         var boulders = db.Boulders.AsNoTracking().Where(b => b.WallId == wallId);
         var ids = boulders.Select(b => b.Id);
-        var ghost = GhostUser.Id;
         var log = db.ActivityLog.AsNoTracking().Where(a => a.WallId == wallId);
         var wall = db.Walls.AsNoTracking().Where(w => w.Id == wallId);
 
@@ -60,6 +62,14 @@ public static class GuestPeopleQueries
             .Union(db.Attempts.Where(a => ids.Contains(a.BoulderId)).Select(a => a.UserId))
             .Union(log.Select(a => a.UserId))
             .Union(log.Where(a => a.SubjectUserId != null).Select(a => a.SubjectUserId!.Value));
+        return PeopleAsync(db, around, members, viewerId, ct);
+    }
+
+    // Everybody in "around", of whom only "members" may be shown.
+    private static async Task<IReadOnlyList<GuestPerson>> PeopleAsync(
+        BlocwerkDbContext db, IQueryable<Guid> around, IQueryable<Guid> members, Guid? viewerId, CancellationToken ct)
+    {
+        var ghost = GhostUser.Id;
         var rows = await db.Users.AsNoTracking()
             .Where(u => u.Id != ghost && around.Contains(u.Id))
             .OrderBy(u => u.Id)
