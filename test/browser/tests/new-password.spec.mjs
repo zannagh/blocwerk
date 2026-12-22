@@ -7,10 +7,14 @@ const PASSWORD = 'a-password-for-the-test';
 // Repeated until the page has left: what is typed before the page is interactive is lost.
 async function saveNewPassword(page) {
     const saved = () => new URL(page.url()).searchParams.get('saved') === 'password';
-    await page.locator('#password-section > summary').click();
+    const section = page.locator('#password-section');
     await expect(async () => {
         if (saved()) {
             return;
+        }
+        // Opened again when the page goes live: that closes a section opened before.
+        if (!await section.evaluate(details => details.open)) {
+            await section.locator('> summary').click({ timeout: 1000 });
         }
         const current = page.locator('#login-current-password');
         if (await current.count()) {
@@ -47,4 +51,31 @@ test('the browser that sets a new password stays signed in, another one does not
     } finally {
         await elsewhere.close();
     }
+});
+
+test.describe('while the browser asks for something else', () => {
+    // The renewal is held back below, and a request the service worker makes cannot be.
+    test.use({ serviceWorkers: 'block' });
+
+    test('the browser that sets a new password stays signed in', async ({ page, context, world }) => {
+        await signIn(page, world.users.uma, '/profile?tab=account');
+        const tab = await context.newPage();
+        await tab.goto('/about');
+
+        // The sessions have ended and the page is on its way to its new cookie: now a second tab asks with the old one.
+        const seen = [];
+        await page.route(/\/account\/renew-session/, async route => {
+            const answer = tab.waitForResponse(/\/alive$/);
+            await tab.evaluate(() => fetch('/alive', { cache: 'no-store' }).then(r => r.text()));
+            const set = (await (await answer).headersArray()).filter(h => h.name.toLowerCase() === 'set-cookie').map(h => h.value.split('=')[0]);
+            seen.push({ set, kept: (await context.cookies()).some(c => c.name === '.AspNetCore.Cookies') });
+            await route.continue();
+        });
+        await saveNewPassword(page);
+
+        expect(seen).toEqual([{ set: [], kept: true }]);
+        await expect(page.locator('#password-section')).toContainText('Password saved. Your other browsers are signed out.');
+        await page.goto('/profile?tab=account');
+        await expect(page.locator('meta[name="bw-partition"]')).toHaveAttribute('content', /^u-/);
+    });
 });

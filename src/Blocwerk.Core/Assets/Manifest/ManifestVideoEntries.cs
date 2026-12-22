@@ -4,13 +4,15 @@
 using Blocwerk.Contracts.Assets;
 using Blocwerk.Core.Assets.Resolution;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Assets.Manifest;
 
 /// <summary>
 /// Beta-video poster frames, the one kind whose grant depends on the caller (<c>AssetBlobLookups.VideoThumbnailAsync</c>):
-/// a member sees every boulder's, a share-link viewer only those of boulders that are not drafts, and a kiosk none.
+/// a member sees every boulder's, a share-link viewer only those of converted clips of boulders that are not drafts, and a
+/// kiosk none. Of a clip not known to be clean, see <see cref="Blocwerk.Core.Access.BetaVideoGrants"/>.
 /// </summary>
 internal static class ManifestVideoEntries
 {
@@ -23,7 +25,10 @@ internal static class ManifestVideoEntries
 
         var drafts = audience is ManifestAudience.Member or ManifestAudience.Guest;
         var rows = await db.BetaVideos.AsNoTracking()
-            .Where(v => v.Boulder.WallId == wallId && (drafts || !v.Boulder.IsDraft) && v.Thumbnail != null)
+            .Where(v => v.Boulder.WallId == wallId && v.Thumbnail != null
+                && (drafts
+                    ? v.MetadataRemovedAt != null || v.MembersKeepUncleaned
+                    : v.MetadataRemovedAt != null && !v.Boulder.IsDraft && v.EncodingStatus == BetaVideoEncodingStatus.Ready))
             .Select(v => new { v.Id, v.BoulderId, v.ThumbnailSha256, Length = (long)v.Thumbnail!.Length })
             .ToListAsync(ct);
         return rows.Select(v => new ManifestAsset

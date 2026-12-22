@@ -79,7 +79,7 @@ public sealed record PublicGuestBoulder(
         var named = cast.Named;
         var reported = GuestReports.Open(db, ReportTargetKind.BetaVideo);
         var rows = await db.BetaVideos.AsNoTracking()
-            .Where(v => v.BoulderId == boulderId && v.EncodingStatus == BetaVideoEncodingStatus.Ready && named.Contains(v.UploadedByUserId) && !reported.Contains(v.Id))
+            .Where(v => v.BoulderId == boulderId && v.EncodingStatus == BetaVideoEncodingStatus.Ready && v.MetadataRemovedAt != null && named.Contains(v.UploadedByUserId) && !reported.Contains(v.Id))
             .OrderByDescending(v => v.CreatedAt).ThenBy(v => v.Id)
             .Take(Most)
             .Select(v => new { v.Id, v.UploadedByUserId, HasThumbnail = v.Thumbnail != null })

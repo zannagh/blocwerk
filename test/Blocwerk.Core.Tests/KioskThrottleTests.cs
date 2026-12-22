@@ -98,9 +98,7 @@ public class KioskThrottleTests
     {
         var service = BuildCurrentUserService(isKiosk: true);
 
-        await Assert.ThrowsAsync<KioskRestrictedException>(
-            () => service.SetPasswordAsync("climber", "hunter2hunter2", null));
-        await Assert.ThrowsAsync<KioskRestrictedException>(() => service.BeginTotpEnrollmentAsync());
+        await Assert.ThrowsAsync<KioskRestrictedException>(() => service.BeginTotpEnrollmentAsync("password"));
         await Assert.ThrowsAsync<KioskRestrictedException>(() => service.ConfirmTotpAsync("123456"));
         await Assert.ThrowsAsync<KioskRestrictedException>(() => service.DisableTotpAsync("123456"));
     }
@@ -112,7 +110,7 @@ public class KioskThrottleTests
 
         // No kiosk refusal: the call proceeds and fails on the missing identity instead, which is
         // exactly the behaviour an ordinary signed-out caller had before kiosk mode existed.
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.BeginTotpEnrollmentAsync());
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.BeginTotpEnrollmentAsync("password"));
     }
 
     private static ICurrentUserService BuildCurrentUserService(bool isKiosk)

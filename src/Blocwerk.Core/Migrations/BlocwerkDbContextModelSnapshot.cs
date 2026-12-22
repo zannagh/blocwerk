@@ -401,6 +401,12 @@ namespace Blocwerk.Core.Migrations
                     b.Property<DateTimeOffset?>("LastEncodedUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("MembersKeepUncleaned")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("MetadataRemovedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
 

@@ -94,7 +94,7 @@ public sealed class DeviceLinkService(
 
         if (!await IsLiveUserAsync(row.UserId, ct))
         {
-            logger.LogWarning("Device link exchange refused for code {CodeId}: user {UserId} gone", row.Id, row.UserId);
+            logger.LogWarning("Device link exchange refused for code {CodeId}: user {UserId} gone or suspended", row.Id, row.UserId);
             return null;
         }
 
@@ -150,6 +150,6 @@ public sealed class DeviceLinkService(
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
         db.CurrentUserId = Guid.Empty;
-        return await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == userId && u.DeletedAt == null, ct);
+        return await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == userId && u.DeletedAt == null && u.SuspendedAt == null, ct);
     }
 }
