@@ -43,6 +43,16 @@ public static class DisplayNameRules
         return false;
     }
 
+    /// <summary>The text without any invisible character, but with the joiners that build one emoji out of several.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The text as it can be seen.</returns>
+    internal static string WithoutInvisible(string text)
+    {
+        var runes = text.EnumerateRunes().ToList();
+        return string.Concat(runes.Where((rune, i) =>
+            rune.Value == ZeroWidthJoiner ? JoinsEmoji(runes, i) : Rune.GetUnicodeCategory(rune) != UnicodeCategory.Format));
+    }
+
     private static bool IsInvisible(int value) => value switch
     {
         >= 0x200B and <= 0x200F => true,

@@ -30,14 +30,17 @@ public sealed class GuestTextCleanerTests
     [InlineData("maximal hard, bananas", "maximal hard, bananas")]
     [InlineData("Clara Stein showed me", "Clara Stein showed me")]
     [InlineData("she climbs well", "she climbs well")]
+    [InlineData("thanks Anna Berg", "thanks someone")]
+    [InlineData("thanks anna  BERG", "thanks someone")]
+    [InlineData("Anna Bergs beta", "someone beta")]
+    [InlineData("thanks Anna\U0001F44D", "thanks someone\U0001F44D")]
+    [InlineData("thanks Ma-x", "thanks someone")]
     public void APartOfAName_IsSomeone(string text, string expected) => Assert.Equal(expected, Clean(text, sharer: true));
 
     [Theory]
-    [InlineData("thanks Anna Berg", "thanks {0}")]
-    [InlineData("thanks anna  BERG", "thanks {0}")]
     [InlineData("thanks @anna.climbs.", "thanks {0}.")]
-    [InlineData("Anna Bergs beta", "{0} beta")]
-    public void AWholeNameOrHandle_IsTheVisitsNameOfThatPerson(string text, string expected)
+    [InlineData("thanks @AnnaBerg!", "thanks {0}!")]
+    public void AHandleBehindAnAt_IsTheVisitsNameOfThatPerson(string text, string expected)
     {
         var (cast, names) = Cast();
 
@@ -66,6 +69,42 @@ public sealed class GuestTextCleanerTests
     [Fact]
     public void ASharersLink_Stays_UnlessItNamesSomebodyElse() =>
         Assert.Equal("https://example.org/topo and [removed]", Clean("https://example.org/topo and instagram.com/anna.climbs", sharer: true));
+
+    /// <summary>Whose address or number it is cannot be told, also when the author shares their own info.</summary>
+    [Theory]
+    [InlineData("Annas number is 0170 123 45 67", "someone number is [removed]")]
+    [InlineData("write a.b@example.org", "write [removed]")]
+    [InlineData("https://wa.example/491701234567", "[removed]")]
+    [InlineData("https://example.org/?to=a.b@example.org", "[removed]")]
+    public void MailAddressesAndPhoneNumbers_GoFromASharersCommentToo(string text, string expected) => Assert.Equal(expected, Clean(text, sharer: true));
+
+    /// <summary>Everybody can tell which words stood there, so a made-up name in their place would tell whose it is.</summary>
+    [Theory]
+    [InlineData("send it!", "someone!")]
+    [InlineData("on top rope", "on someone")]
+    [InlineData("Top Rope is fun", "someone is fun")]
+    [InlineData("no hands", "someone")]
+    [InlineData("Anna-Lena and anna lena", "someone and someone")]
+    public void ANameMadeOfOrdinaryWords_NeverBecomesTheMadeUpName(string text, string expected)
+    {
+        var people = new[] { Person("Finn", GuestShowing.MadeUp, "send.it"), Person("Top Rope", GuestShowing.MadeUp), Person("no.hands", GuestShowing.MadeUp), Person("Annalena", GuestShowing.MadeUp) };
+
+        Assert.Equal(expected, new GuestVisit().Meet(people).Clean(text, new GuestIdentity("X", false)));
+    }
+
+    [Fact]
+    public void OfSomebodyWhoShares_OnlyTheNameTheyAreShownByStays()
+    {
+        var crimpy = Person("Crimpy Stein", GuestShowing.AsThemselves, "Clara Stein", "crimpy.stein");
+
+        var clean = new GuestVisit().Meet([crimpy]).Clean("Crimpy Stein, Crimpy, @crimpy.stein, Clara Stein and Clara", new GuestIdentity("X", false));
+
+        Assert.Equal("Crimpy Stein, Crimpy, @crimpy.stein, someone and someone", clean);
+    }
+
+    [Fact]
+    public void AnEmojiMadeOfSeveral_StaysOne() =>
+        Assert.Equal("\U0001F469\u200D\U0001F680 yes", Clean("\U0001F469\u200D\U0001F680 y\u200Des", sharer: true));
 
     [Fact]
     public void ANameTwoPeopleHave_IsNobodys_AlsoWhenOneOfThemShares()

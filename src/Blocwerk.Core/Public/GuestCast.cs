@@ -30,7 +30,7 @@ public sealed class GuestCast(IReadOnlyDictionary<Guid, GuestIdentity> shown, IR
     /// <summary>What a guest reads of a comment.</summary>
     /// <param name="text">The comment as written.</param>
     /// <param name="author">Its author.</param>
-    /// <returns>The text without anybody's name who is not shown by it.</returns>
+    /// <returns>The text without anybody's name who is not shown by it, without mail addresses and phone numbers.</returns>
     public string Clean(string text, GuestIdentity author) => cleaner.Clean(text, author.MadeUp);
 
     /// <summary>The byline of a boulder: the people credited, and "a setter" for all who are not shown.</summary>
