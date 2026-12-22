@@ -72,6 +72,15 @@ public sealed partial class LookOverListing
     /// <returns>True to show them.</returns>
     public static bool ShowsChips(IReadOnlyList<LookOverChip> chips) => chips.Count > 2 || chips.Any(c => c.Filter.DuplicatesOnly);
 
+    /// <summary>
+    /// The filter the page opens with when no look-over is waiting: everything, or the duplicates when nothing else is open.
+    /// "All" leaves them out, so it would say that nothing is open.
+    /// </summary>
+    /// <param name="boulderId">Only findings on a hold of this boulder.</param>
+    /// <returns>The filter.</returns>
+    public LookOverFilter FirstFilter(Guid? boulderId) =>
+        Queue(LookOverFilter.All, boulderId).Count == 0 && Queue(LookOverFilter.Duplicates, boulderId).Count > 0 ? LookOverFilter.Duplicates : LookOverFilter.All;
+
     /// <summary>The open discarded detections a hold on the wall covers: what "not a hold for all" is about.</summary>
     /// <returns>Their ids.</returns>
     public IReadOnlyList<Guid> DuplicateIds() =>
