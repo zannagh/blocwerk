@@ -14,9 +14,12 @@ namespace Blocwerk.Core.Services;
 /// <param name="Instant">The moment of the tap.</param>
 public readonly record struct ClimbDay(DateOnly? Picked, DateTimeOffset? Instant)
 {
+    // Every time zone's midnight falls on a quarter hour of UTC.
+    private static readonly long QuarterHour = TimeSpan.FromMinutes(15).Ticks;
+
     /// <summary>
     /// The day to show for <paramref name="entry"/>, or null: no attempt was read with it (not an attempt's row, an old
-    /// row without a link, or a reader the date is not for), or the legacy row had no separate day.
+    /// row without a link, or a reader the date is not for), or the row's own time already gives the day.
     /// </summary>
     public static ClimbDay? Of(ActivityLogEntry entry)
     {
@@ -29,10 +32,15 @@ public readonly record struct ClimbDay(DateOnly? Picked, DateTimeOffset? Instant
         return attempt.TimeIsWallClock switch
         {
             true => new ClimbDay(day, null),
+            false when SameDayEverywhere(attempt.Timestamp, entry.Timestamp) => null,
             false => new ClimbDay(null, attempt.Timestamp),
             // Preserve the label older rows had before the time convention was stored.
             null when day != DateOnly.FromDateTime(entry.Timestamp.UtcDateTime) => new ClimbDay(day, null),
             _ => null,
         };
     }
+
+    /// <summary>Whether no time zone has a midnight between the two moments.</summary>
+    private static bool SameDayEverywhere(DateTimeOffset climbed, DateTimeOffset logged) =>
+        climbed.UtcTicks / QuarterHour == logged.UtcTicks / QuarterHour;
 }

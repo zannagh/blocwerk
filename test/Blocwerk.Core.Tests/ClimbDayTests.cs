@@ -2,19 +2,20 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
-using Blocwerk.Core.Services.Projects;
-using NSubstitute;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.Projects;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
 /// The day shown beside an attempt's activity row (<see cref="ClimbDay"/>): a climb logged at a picked date shows the
-/// picked day to every viewer, a tap shows its moment in the viewer's time zone. On the web row and through the device API, from what the writers store.
+/// picked day to every viewer, a tap logged later shows its moment in the viewer's time zone. On the web row and through
+/// the device API, from what the writers store.
 /// </summary>
 public sealed class ClimbDayTests
 {
@@ -40,16 +41,38 @@ public sealed class ClimbDayTests
 
     [Theory]
     [InlineData(22, 59, 58)] // 23:59:58 in Berlin
-    [InlineData(23, 0, 3)]   // 00:00:03 in Berlin
-    public void ATapAroundMidnight_ShowsItsOwnDayEvenWhenTheLogCrossesMidnight(int hour, int minute, int second)
+    [InlineData(22, 59, 59)] // 23:59:59 in Berlin
+    public void ATapJustBeforeMidnight_ShowsItsOwnDay_WhenTheLogCrossesMidnight(int hour, int minute, int second)
     {
         var tap = new DateTimeOffset(2026, 12, 19, hour, minute, second, TimeSpan.Zero);
 
         var day = ClimbDay.Of(Entry(loggedAt: tap.AddSeconds(2), climbedAt: tap, wallClock: false));
 
         Assert.Equal(new ClimbDay(null, tap), day);
-        Assert.Equal(hour == 22 ? 19 : 20, DayIn(Berlin, day!.Value.Instant!.Value).Day);
-        Assert.Equal(19, DayIn(LosAngeles, day.Value.Instant.Value).Day);
+        Assert.Equal(19, DayIn(Berlin, day!.Value.Instant!.Value).Day);
+        Assert.Equal(20, DayIn(Berlin, tap.AddSeconds(2)).Day);
+    }
+
+    [Theory]
+    [InlineData(22, 59, 50)] // both before midnight in Berlin
+    [InlineData(23, 0, 3)]   // both after it
+    [InlineData(18, 32, 0)]
+    public void ATapLoggedRightAway_NeedsNoDateBesideTheRowsOwnTime(int hour, int minute, int second)
+    {
+        var tap = new DateTimeOffset(2026, 12, 19, hour, minute, second, TimeSpan.Zero);
+
+        Assert.Null(ClimbDay.Of(Entry(loggedAt: tap.AddSeconds(2), climbedAt: tap, wallClock: false)));
+    }
+
+    [Fact]
+    public void AClimbPickedForToday_ShowsThePickedDay()
+    {
+        // The picked clock time says nothing about the moment, so it is never compared with the row's time.
+        var picked = new DateTimeOffset(2026, 12, 20, 0, 5, 0, TimeSpan.Zero);
+
+        var day = ClimbDay.Of(Entry(loggedAt: picked.AddMinutes(1), climbedAt: picked, wallClock: true));
+
+        Assert.Equal(new ClimbDay(new DateOnly(2026, 12, 20), null), day);
     }
 
     [Fact]
@@ -104,7 +127,7 @@ public sealed class ClimbDayTests
         var byAttempt = rows.ToDictionary(r => r.AttemptId!.Value);
         Assert.Equal(("2026-12-02", (DateTimeOffset?)null), (byAttempt[backdated.Id].ClimbedOn, byAttempt[backdated.Id].ClimbedAt));
         Assert.Equal(((string?)null, (DateTimeOffset?)lateTap), (byAttempt[late.Id].ClimbedOn, byAttempt[late.Id].ClimbedAt));
-        Assert.Equal(((string?)null, (DateTimeOffset?)now.Timestamp), (byAttempt[now.Id].ClimbedOn, byAttempt[now.Id].ClimbedAt));
+        Assert.Null(byAttempt[now.Id].ClimbedOn); // the row's own time says it
 
         // Not for a guest of the wall: the rule of who gets the date at all stays.
         h.ActingUser = await h.AddMemberAsync("guest@test", WallRole.Guest);

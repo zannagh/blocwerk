@@ -34,7 +34,7 @@
                         <span class="activity-climbed"> (climbed
                             @if (climbed.Picked is { } day)
                             {
-                                @day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+                                @day.ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)
                             }
                             else
                             {
