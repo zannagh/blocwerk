@@ -50,8 +50,10 @@ public sealed partial class GradeVoteService(
             return [];
         }
 
-        // A log needs a member row, and so does a vote. In a gym's section both need the right to take part.
+        // Who can log can vote: a member, one of the people who run the wall's gym, who need no member row, and in a gym's
+        // section whoever may take part there.
         var mayVote = await db.WallMembers.AnyAsync(m => m.WallId == boulder.WallId && m.UserId == user.Id && m.Role != WallRole.Guest, ct)
+            || await GymWallAccess.RoleAsync(db, boulder.WallId, user.Id, ct) is not null
             || await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct);
         return await BlocksAsync(db, boulder, user, mayVote, ct);
     }
