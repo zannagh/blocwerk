@@ -117,7 +117,7 @@ public sealed partial class PushNotificationService
             var payload = new PushPayload(
                 Title: boulder.Name,
                 Body: lap == 1 ? $"Someone voted {grade} for {boulder.Name}." : $"Someone voted {grade} for {lap} laps of {boulder.Name}.",
-                Url: $"/walls/{boulder.WallId}/boulders/{boulderId}",
+                Url: await BoulderUrlAsync(db, boulder.WallId, boulderId),
                 Tag: $"grade-{boulderId}");
 
             await SendToUsersAsync(recipients, payload, NotificationType.GradeVoteOnYourBoulder);
@@ -217,7 +217,7 @@ public sealed partial class PushNotificationService
             var payload = new PushPayload(
                 Title: boulder.Name,
                 Body: bodyBuilder(actor, boulder.Name),
-                Url: $"/walls/{boulder.WallId}/boulders/{boulderId}",
+                Url: await BoulderUrlAsync(db, boulder.WallId, boulderId),
                 Tag: $"{tagPrefix}-{boulderId}");
 
             await SendToUsersAsync(recipients, payload, type);

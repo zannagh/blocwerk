@@ -1286,6 +1286,10 @@ else
         {
             await LoadBoulderContextAsync();
         }
+        else
+        {
+            await LeadToSectionAsync();
+        }
     }
 
     private async Task LoadBoulderContextAsync()

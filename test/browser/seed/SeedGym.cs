@@ -9,7 +9,7 @@ using Blocwerk.Core.Gyms;
 namespace Blocwerk.Browser.Seed;
 
 /// <summary>
-/// A gym full of boulders, for the pages of its sections: Hugo runs it, Finn climbs there. Every section was set on days
+/// A gym full of boulders, for the pages of its sections: Hugo runs it and is named in gyms, Finn climbs there. Every section was set on days
 /// of its own, some boulders have a name and a rule and most are called by their colour, one section has an archive, one
 /// was just stripped and holds nothing.
 /// </summary>
@@ -23,11 +23,14 @@ internal static class SeedGym
 
     /// <summary>Seeds the gym with its sections and boulders.</summary>
     /// <param name="db">The seed's context.</param>
-    /// <param name="ownerId">Who runs it.</param>
+    /// <param name="owner">Who runs it.</param>
     /// <param name="climberId">Who climbs there.</param>
+    /// <param name="otherId">Somebody who climbed and wrote there, under a made-up name, and is barred now.</param>
     /// <returns>The gym's id and its sections' by name.</returns>
-    public static SeededGym Add(BlocwerkDbContext db, Guid ownerId, Guid climberId)
+    public static SeededGym Add(BlocwerkDbContext db, User owner, Guid climberId, Guid otherId)
     {
+        var ownerId = owner.Id;
+        owner.SharesInfoInGyms = true;
         var gym = new Gym { Name = Name, Address = "Hafenstrasse 12, 20457 Hamburg", OwnerId = ownerId };
         db.Gyms.Add(gym);
         db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = ownerId, Role = GymRole.Admin });
@@ -53,7 +56,21 @@ internal static class SeedGym
         AddSet(db, ids["Slab"], ownerId, 4, 70, shift: 5, archived: true);
         var cave = db.Boulders.Local.Where(b => b.WallId == ids["Cave"]).ToList();
         AddClimbs(db, cave[4].Id, ownerId, climberId);
-        return new SeededGym(gym.Id, gym.Name, ids, new() { ["climbed"] = cave[4].Id, ["fresh"] = cave[0].Id });
+        AddTalk(db, cave[4].Id, ownerId, otherId);
+        var closed = new Wall { Name = "Old hall", Kind = WallKind.Section, GymId = gym.Id, OwnerId = ownerId, IsActive = false };
+        db.Walls.Add(closed);
+        AddSet(db, closed.Id, ownerId, 1, 200, shift: 2, archived: false);
+        db.GymBars.Add(new GymBar { GymId = gym.Id, UserId = otherId, BarredById = ownerId });
+        var takenDown = db.Boulders.Local.First(b => b.WallId == ids["Kids"]);
+        takenDown.TakenDown = BoulderTakeDown.ByGym;
+        return new SeededGym(gym.Id, gym.Name, ids, new()
+        {
+            ["climbed"] = cave[4].Id,
+            ["fresh"] = cave[0].Id,
+            ["archived"] = db.Boulders.Local.First(b => b.WallId == ids["Slab"] && b.IsArchived).Id,
+            ["closed"] = db.Boulders.Local.Single(b => b.WallId == closed.Id).Id,
+            ["takenDown"] = takenDown.Id,
+        });
     }
 
     // The climber got it on the third go and finds it good; the person who runs the gym rated it too.
@@ -64,6 +81,29 @@ internal static class SeedGym
         db.Attempts.AddRange(goes.Select((type, i) => new Attempt { BoulderId = boulderId, UserId = climberId, Type = type, Timestamp = at.AddMinutes(7 * i) }));
         db.BoulderRatings.Add(new BoulderRating { BoulderId = boulderId, UserId = climberId, Stars = 5 });
         db.BoulderRatings.Add(new BoulderRating { BoulderId = boulderId, UserId = ownerId, Stars = 4 });
+    }
+
+    // Two comments and a clip, by somebody with a name and somebody without one.
+    private static void AddTalk(BlocwerkDbContext db, Guid boulderId, Guid ownerId, Guid otherId)
+    {
+        var at = DateTimeOffset.UtcNow.AddDays(-2);
+        db.BoulderComments.Add(new BoulderComment { BoulderId = boulderId, UserId = ownerId, Text = "Try the left heel on the big volume, then it is only one hard move.", CreatedAt = at });
+        db.BoulderComments.Add(new BoulderComment { BoulderId = boulderId, UserId = otherId, Text = "Harder than it looks!", CreatedAt = at.AddHours(5) });
+
+        // Barred by now: what they left stays, and they can take it back.
+        db.Attempts.Add(new Attempt { BoulderId = boulderId, UserId = otherId, Type = AttemptType.Send, Timestamp = at });
+        db.BoulderRatings.Add(new BoulderRating { BoulderId = boulderId, UserId = otherId, Stars = 3 });
+        db.GradeVotes.Add(new GradeVote { BoulderId = boulderId, UserId = otherId, Grade = "6A" });
+        db.BetaVideos.Add(new BetaVideo
+        {
+            BoulderId = boulderId,
+            UploadedByUserId = ownerId,
+            ContentType = "video/mp4",
+            Thumbnail = SeedImages.Jpeg(320, 180, 42),
+            EncodingStatus = BetaVideoEncodingStatus.Ready,
+            MetadataRemovedAt = at,
+            CreatedAt = at,
+        });
     }
 
     private static void AddSet(BlocwerkDbContext db, Guid sectionId, Guid setterId, int count, int daysAgo, int shift, bool archived)

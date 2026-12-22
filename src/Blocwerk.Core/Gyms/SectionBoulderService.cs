@@ -67,7 +67,9 @@ public sealed partial class SectionBoulderService(
             own,
             takesPart && SectionBoulders.MayChange(boulder, own, runs, mayAdd),
             takesPart && boulder.IsArchived && SectionBoulders.MayBringBack(boulder, own, runs, appAdmin),
-            takesPart);
+            takesPart,
+            runs || appAdmin,
+            await GymSharingConsent.NamingAsync(db, user.Id, ct));
     }
 
     /// <inheritdoc />

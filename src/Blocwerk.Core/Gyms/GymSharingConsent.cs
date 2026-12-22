@@ -28,4 +28,17 @@ public static class GymSharingConsent
     /// <returns>True when they agreed and nothing stronger hides them.</returns>
     public static Task<bool> SharesAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct = default) =>
         Sharing(db, db.Users.AsNoTracking().Where(u => u.Id == userId)).AnyAsync(ct);
+
+    /// <summary>How others see what the person writes in a gym's sections.</summary>
+    /// <param name="db">An ordinary context.</param>
+    /// <param name="userId">The person.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The same answer as others get with their comments (<see cref="GuestPeopleQueries.LoadOneAsync"/>).</returns>
+    public static async Task<SectionNaming> NamingAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct = default) =>
+        (await GuestPeopleQueries.LoadOneAsync(db, userId, Guid.Empty, ct))?.Showing switch
+        {
+            GuestShowing.AsThemselves => SectionNaming.Named,
+            GuestShowing.MadeUp => SectionNaming.MadeUp,
+            _ => SectionNaming.LeftOut,
+        };
 }
