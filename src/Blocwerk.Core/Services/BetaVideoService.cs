@@ -93,9 +93,6 @@ public interface IBetaVideoService
 
 public partial class BetaVideoService : IBetaVideoService
 {
-    /// <summary>The browser-produced poster frame is a small JPEG; anything larger is not one.</summary>
-    private const int MaxThumbnailBytes = 512 * 1024;
-
     private readonly IDbContextFactory<BlocwerkDbContext> dbContextFactory;
     private readonly ICurrentUserService currentUserService;
     private readonly IActivityLogService activityLogService;
@@ -150,12 +147,9 @@ public partial class BetaVideoService : IBetaVideoService
                 throw new InvalidOperationException("Only video files can be uploaded as beta.");
             }
 
-            if (thumbnail is { Length: > MaxThumbnailBytes })
-            {
-                // Not worth failing the upload over: drop the oversized poster frame and let the
-                // tile fall back to its placeholder.
-                thumbnail = null;
-            }
+            // Not worth failing the upload over: a preview that cannot be used is dropped, and the
+            // tile falls back to its placeholder.
+            thumbnail = BetaVideoPreview.Clean(thumbnail);
 
             var user = await currentUserService.GetCurrentUserAsync();
             await using var db = await dbContextFactory.CreateDbContextAsync();
@@ -217,11 +211,10 @@ public partial class BetaVideoService : IBetaVideoService
                 video.CreatedAt,
                 video.ContentType,
                 video.SizeBytes,
-                thumbnail is { Length: > 0 },
+                thumbnail is { Length: > 0 } && MemberOf(db) is not null,
                 video.HasHls,
                 video.EncodingStatus,
-                boulder.WallId,
-                ContentHash.ToHex(video.ThumbnailSha256));
+                boulder.WallId);
         }
         catch (Exception ex)
         {
@@ -282,7 +275,8 @@ public partial class BetaVideoService : IBetaVideoService
 
             return await ProjectAsync(db.BetaVideos
                 .Where(v => v.BoulderId == boulderId
-                            && db.Walls.Any(w => w.Id == v.Boulder.WallId)));
+                            && db.Walls.Any(w => w.Id == v.Boulder.WallId))
+                .ListedFor(MemberOf(db)), MemberOf(db));
         }
         catch (Exception ex)
         {
@@ -305,7 +299,7 @@ public partial class BetaVideoService : IBetaVideoService
             db.CurrentUserId = Guid.Empty;
             return await ProjectAsync(db.BetaVideos
                 .Where(v => v.BoulderId == boulderId)
-                .OnSharedWall(shareToken));
+                .OnSharedWall(shareToken), memberId: null);
         }
         catch (Exception ex)
         {
@@ -412,11 +406,10 @@ public partial class BetaVideoService : IBetaVideoService
             await using var db = await dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
 
-            // Grab just the stored file name (not the blob) before deleting the row, so the file
-            // on disk can be removed too. The uploader may always; anyone else as a moderator (ModerationRights).
+            // The uploader may always; anyone else as a moderator (ModerationRights).
             var clip = await db.BetaVideos.IgnoreQueryFilters()
                 .Where(v => v.Id == videoId)
-                .Select(v => new { v.StoragePath, v.UploadedByUserId, v.BoulderId, v.Boulder.WallId })
+                .Select(v => new { v.UploadedByUserId, v.BoulderId, v.Boulder.WallId })
                 .FirstOrDefaultAsync();
             var allowed = clip is not null
                 && (clip.UploadedByUserId == user.Id
@@ -428,21 +421,22 @@ public partial class BetaVideoService : IBetaVideoService
                 await Access.GuestAccess.EnsureNotGuestAsync(db, clip!.WallId, user.Id);
             }
 
-            // ExecuteDelete rather than load-then-Remove: loading the entity would pull the whole
-            // clip into memory just to throw it away. It bypasses the feed interceptor, so the
-            // video.deleted row is appended in the same transaction.
-            var deleted = await FeedVideoBulk.DeleteAsync(
-                db, db.BetaVideos.IgnoreQueryFilters().Where(v => allowed && v.Id == videoId), logger, CancellationToken.None);
+            IReadOnlyList<BetaVideoFiles> deleted;
+            await using (var transaction = await db.Database.BeginTransactionAsync())
+            {
+                deleted = await BetaVideoDeletion.DeleteRowsAsync(
+                    db, db.BetaVideos.IgnoreQueryFilters().Where(v => allowed && v.Id == videoId), announce: true, logger, CancellationToken.None);
+                await transaction.CommitAsync();
+            }
 
-            if (deleted == 0)
+            if (deleted.Count == 0)
             {
                 logger.LogWarning("Cannot delete beta video {VideoId}: not found for {UserId}", videoId, user.Id);
                 throw new InvalidOperationException("Beta video not found");
             }
 
-            storage.Delete(clip!.StoragePath);
-            storage.DeleteHlsDirectory(videoId);
-            logger.LogInformation("Beta video {VideoId} by {AuthorId} deleted by {UserId}", videoId, clip.UploadedByUserId, user.Id);
+            BetaVideoDeletion.DeleteFiles(storage, deleted, logger);
+            logger.LogInformation("Beta video {VideoId} by {AuthorId} deleted by {UserId}", videoId, clip!.UploadedByUserId, user.Id);
             if (ModerationRights.IsModeration(clip.UploadedByUserId, user.Id))
             {
                 db.ActivityLog.Add(ModerationLog.Entry(clip.WallId, clip.BoulderId, user.Id, ActivityType.BetaVideoRemoved));
@@ -524,13 +518,14 @@ public partial class BetaVideoService : IBetaVideoService
         }
     }
 
-    private static Task<List<BetaVideoInfo>> ProjectAsync(IQueryable<BetaVideo> query) =>
+    private static Task<List<BetaVideoInfo>> ProjectAsync(IQueryable<BetaVideo> query, Guid? memberId) =>
         query
             .AsNoTracking()
             .OrderByDescending(v => v.CreatedAt)
 
             // The last argument is a boolean, not the bytes: poster frames are fetched by the
             // tiles themselves, one request each, so the list query stays blob-free.
+            // By its hash a preview goes to everybody on the wall alike: an uploader alone gets no hash and asks by id.
             .Select(v => new BetaVideoInfo(
                 v.Id,
                 v.BoulderId,
@@ -542,11 +537,12 @@ public partial class BetaVideoService : IBetaVideoService
                 v.CreatedAt,
                 v.ContentType,
                 v.SizeBytes,
-                v.Thumbnail != null && v.Thumbnail.Length > 0,
+                v.Thumbnail != null && v.Thumbnail.Length > 0 && (v.MetadataRemovedAt != null || (memberId != null && (v.MembersKeepUncleaned || v.UploadedByUserId == memberId))),
                 v.HasHls,
                 v.EncodingStatus,
                 v.Boulder.WallId,
-                ContentHash.ToHex(v.ThumbnailSha256)))
+                ContentHash.ToHex(v.MetadataRemovedAt != null || (memberId != null && v.MembersKeepUncleaned) ? v.ThumbnailSha256 : null),
+                v.MetadataRemovedAt == null && !v.MembersKeepUncleaned && v.EncodingStatus >= BetaVideoEncodingStatus.Ready))
             .ToListAsync();
 
     /// <summary>
@@ -596,15 +592,19 @@ public partial class BetaVideoService : IBetaVideoService
     /// The clip, if this caller may have it. <see cref="BetaVideo"/> carries no query filter of its
     /// own, so the non-share branch reaches the only filtered entity in the model — the wall — and
     /// lets its filter decide. Without that predicate the id alone was the whole check and any
-    /// signed-in session could read every clip in the installation.
+    /// signed-in session could read every clip in the installation. Which of
+    /// them may have a file not known to be clean is <see cref="BetaVideoGrants"/>'s.
     /// </summary>
-    private static IQueryable<BetaVideo> AccessibleVideos(BlocwerkDbContext db, Guid videoId, string? shareToken)
+    private IQueryable<BetaVideo> AccessibleVideos(BlocwerkDbContext db, Guid videoId, string? shareToken)
     {
         var query = db.BetaVideos.AsNoTracking().Where(v => v.Id == videoId);
         return string.IsNullOrEmpty(shareToken)
-            ? query.Where(v => db.Walls.Any(w => w.Id == v.Boulder.WallId))
+            ? query.Where(v => db.Walls.Any(w => w.Id == v.Boulder.WallId)).WithFileFor(MemberOf(db))
             : query.OnSharedWall(shareToken);
     }
+
+    // The signed-in member for BetaVideoGrants; nobody on a tablet, whoever is picked there.
+    private Guid? MemberOf(BlocwerkDbContext db) => kioskContext is { IsKiosk: true } ? null : db.CurrentUserId;
 
     private static string? Truncate(string? value, int max) =>
         string.IsNullOrWhiteSpace(value) ? null

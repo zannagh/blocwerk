@@ -262,7 +262,7 @@ The app adds and removes media through the web's own upload code, as the key's o
 | --- | --- | --- |
 | `POST /api/v1/walls/{w}/gallery?clientRequestId=` | wall admins (owner or Admin) | one photo, multipart with a `file` part or the raw image body, as the wall camera sends it |
 | `DELETE /api/v1/walls/{w}/gallery/{imageId}` | wall admins | an uploaded photo of that wall (the wall photo and retired photos are not deletable) |
-| `GET /api/v1/walls/{w}/boulders/{b}/beta-videos` | members | the boulder page's beta carousel, newest first: `[{ id, uploadedByUserId, uploaderName, createdAt, contentType, sizeBytes, encodingStatus, thumbnailSha, videoUrl, hlsUrl, thumbnailUrl, mine }]` |
+| `GET /api/v1/walls/{w}/boulders/{b}/beta-videos` | members | the boulder page's beta carousel, newest first, without somebody else's clip whose file could not be freed of what the camera wrote into it (its uploader still gets it; `thumbnailSha` is null then, use `thumbnailUrl`): `[{ id, uploadedByUserId, uploaderName, createdAt, contentType, sizeBytes, encodingStatus, thumbnailSha, videoUrl, hlsUrl, thumbnailUrl, mine }]` |
 | `POST /api/v1/walls/{w}/boulders/{b}/beta-videos?clientRequestId=` | members | one clip, multipart with a `file` part (a video type) and an optional `thumbnail` part, as the boulder page sends it |
 | `DELETE /api/v1/walls/{w}/boulders/{b}/beta-videos/{videoId}` | the uploader, or a wall admin | their own clip, or any clip on a wall they administer |
 | `GET /api/v1/beta-videos/{id}`, `/thumbnail`, `/hls/{*path}` | members | the web's own playback handlers for `/api/beta-videos/{id}…`: the file with range requests, the poster frame, the HLS ladder |
@@ -571,7 +571,7 @@ All answer `{ laps: [{ lap, setGrade, setLabel, disputed, votes: [{ grade, label
 `GET /api/v1/walls/{w}/boulder-meta` returns one entry per boulder of the wall, ordered by id: `[{ boulderId, createdByUserId, setterIds, hasBetaVideo, needsReview, canEdit }]`. This is what the web wall page uses for "Created by me", "Has beta video", "Needs review" (filter and badge) and the edit pencil. **Device key only**, members of the wall only (anyone else gets a bare 404), counted in the key's sync bucket, `no-store`.
 
 - **Why not in the `boulders` document.** That document deliberately carries no user id, because share links read it too. These fields are one wall's people, so they are served to members here instead.
-- **Fields.** `canEdit` is the web's rule: the creator, one of the setters, or a wall admin. `hasBetaVideo` counts any clip, as the web filter does. Every boulder a member sees is listed, drafts and the archive included.
+- **Fields.** `canEdit` is the web's rule: the creator, one of the setters, or a wall admin. `hasBetaVideo` counts the clips the beta list shows this person. Every boulder a member sees is listed, drafts and the archive included.
 - **Refresh.** Read it again on the feed's `boulder.changed`, `video.added` and `video.deleted` rows.
 
 ## Reports and moderation

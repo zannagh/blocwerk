@@ -156,7 +156,7 @@ public sealed class AssetResolver(
             ?? await AssetFileLookups.TextureAsync(db, captureFiles, wallId, hash, everyModel, ct)
             ?? await AssetFileLookups.MaskAsync(db, captureFiles, wallId, hash, everyModel, ct)
             ?? await AssetFileLookups.SplatAsync(db, captureFiles, wallId, hash, everyModel, ct)
-            ?? await AssetBlobLookups.VideoThumbnailAsync(db, wallId, hash, access, ct)
+            ?? await AssetBlobLookups.VideoThumbnailAsync(db, wallId, hash, access, member, ct)
             ?? (access is AssetAccess.Member or AssetAccess.KioskAnonymous ? await ScanFileAsync(db, wallId, hash, access, ct) : null);
     }
 

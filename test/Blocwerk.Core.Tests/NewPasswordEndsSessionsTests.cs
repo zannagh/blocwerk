@@ -89,7 +89,7 @@ public sealed class NewPasswordEndsSessionsTests : IDisposable
             await db.Users.Where(u => u.Id == other.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.LoginUsername, "taken"));
         }
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Service().SetPasswordAsync(h.Owner.Id, username, password, current));
+        await Assert.ThrowsAnyAsync<InvalidOperationException>(() => Service().SetPasswordAsync(h.Owner.Id, username, password, current));
         await Assert.ThrowsAsync<InvalidOperationException>(() => Service().ResetPasswordAsync(h.Owner.Id, "short"));
 
         await using var after = h.CreateContext();

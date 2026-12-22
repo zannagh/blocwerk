@@ -165,7 +165,10 @@ function appEnvironment(pg, port, runDir, storage, githubUrl) {
         Blocwerk__Postgres__Password: pg.password,
         Blocwerk__WallImage__StoragePath: storage,
         Blocwerk__BetaVideo__StoragePath: path.join(runDir, 'videos'),
-        Blocwerk__GitHubOAuth__Enabled: 'false',
+        // Made up: the pages offer the login, and no test follows it to GitHub.
+        Blocwerk__GitHubOAuth__Enabled: 'true',
+        Blocwerk__GitHubOAuth__ClientId: 'made-up',
+        Blocwerk__GitHubOAuth__ClientSecret: 'made-up',
         Blocwerk__Server__Url: `http://127.0.0.1:${port}`,
         Blocwerk__Releases__ApiBaseUrl: githubUrl,
         // The seeded installation administrator (SeedWalls.SeedWallTraining); the role follows this list.

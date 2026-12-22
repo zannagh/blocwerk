@@ -37,7 +37,7 @@ public sealed class WallMembershipService(
         // A removed person can no longer reach the wall to take their clips down, and the clips show them climbing:
         // personal data, which account deletion removes too. So removal deletes them (see WallMembershipEnd).
         var files = await EndAsync(db, new MembershipEnding(wallId, userId, caller.Id, DeleteBetaVideos: true), ct);
-        DeleteVideoFiles(userId, files);
+        BetaVideoDeletion.DeleteFiles(videoStorage, files, logger);
         await activityLog.LogAboutMemberAsync(wallId, ActivityType.MemberRemoved, userId);
         logger.LogInformation("User {UserId} removed from wall {WallId} by {AdminId}", userId, wallId, caller.Id);
     }
@@ -53,12 +53,12 @@ public sealed class WallMembershipService(
         db.GuestWritesAllowed = true;
 
         var files = await EndAsync(db, new MembershipEnding(wallId, caller.Id, RemovedBy: null, deleteBetaVideos), ct);
-        DeleteVideoFiles(caller.Id, files);
+        BetaVideoDeletion.DeleteFiles(videoStorage, files, logger);
         await activityLog.LogAboutMemberAsync(wallId, ActivityType.MemberLeft, caller.Id);
         logger.LogInformation("User {UserId} left wall {WallId}", caller.Id, wallId);
     }
 
-    private static async Task<IReadOnlyList<MembershipVideoFile>> EndAsync(BlocwerkDbContext db, MembershipEnding ending, CancellationToken ct)
+    private static async Task<IReadOnlyList<BetaVideoFiles>> EndAsync(BlocwerkDbContext db, MembershipEnding ending, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await MembershipRowLock.LockAsync(db, ending.WallId, ending.LockedUsers, ct);
@@ -87,22 +87,5 @@ public sealed class WallMembershipService(
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return files;
-    }
-
-    // After the commit, as account deletion does: a file that cannot be removed is an orphan to sweep up, not a failure.
-    private void DeleteVideoFiles(Guid userId, IReadOnlyList<MembershipVideoFile> files)
-    {
-        foreach (var file in files)
-        {
-            try
-            {
-                videoStorage.Delete(file.StoragePath);
-                videoStorage.DeleteHlsDirectory(file.VideoId);
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Beta clip {VideoId} of {UserId} could not be removed from storage; it is orphaned", file.VideoId, userId);
-            }
-        }
     }
 }
