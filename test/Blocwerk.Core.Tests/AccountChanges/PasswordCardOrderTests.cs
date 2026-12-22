@@ -69,6 +69,25 @@ public sealed class PasswordCardOrderTests : IDisposable
         Assert.False(IsAnnounced());
     }
 
+    [Fact]
+    public async Task ASecondClick_DoesNothing_WhileTheFirstOneIsSaving()
+    {
+        var saving = new TaskCompletionSource<DateTimeOffset>();
+        Storing().Returns(_ => saving.Task, _ => throw new UserFacingException("That didn't match."));
+
+        await SaveAsync(async click =>
+        {
+            var first = click();
+            await click();
+            Assert.True(IsAnnounced());
+            saving.SetResult(DateTimeOffset.UtcNow);
+            await first;
+        });
+
+        Assert.Contains(SessionRenewal.Path, navigation.Uri, StringComparison.Ordinal);
+        Assert.True(IsAnnounced());
+    }
+
     public void Dispose() => h.Dispose();
 
     private Task<DateTimeOffset> Storing() => passwords.SetPasswordAsync(
@@ -77,7 +96,9 @@ public sealed class PasswordCardOrderTests : IDisposable
     private bool IsAnnounced() => renewal.Awaits(new DefaultHttpContext(), session);
 
     // The form is filled in and its button pressed, on the card as the page renders it.
-    private async Task SaveAsync()
+    private Task SaveAsync() => SaveAsync(click => click());
+
+    private async Task SaveAsync(Func<Func<Task>, Task> press)
     {
         var user = new User { Identifier = $"me__{Guid.NewGuid():N}" };
         await using (var db = h.CreateContext())
@@ -101,7 +122,7 @@ public sealed class PasswordCardOrderTests : IDisposable
         Fill(cards.Card!, "username", "me");
         Fill(cards.Card!, "password", "correct-horse-1");
         Fill(cards.Card!, "confirm", "correct-horse-1");
-        await renderer.Dispatcher.InvokeAsync(() => (Task)Member(cards.Card!, "SaveAsync").Invoke(cards.Card, null)!);
+        await renderer.Dispatcher.InvokeAsync(() => press(() => (Task)Member(cards.Card!, "SaveAsync").Invoke(cards.Card, null)!));
     }
 
     private static void Fill(ProfilePasswordCard card, string field, string value) =>

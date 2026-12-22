@@ -62,6 +62,12 @@ public partial class ProfilePasswordCard
 
     private async Task SaveAsync()
     {
+        // A second click before the button is off: its failure would take back what the first one announced.
+        if (busy)
+        {
+            return;
+        }
+
         (opened, info) = (true, null);
         error = password.Length < 8 ? "Password must be at least 8 characters."
             : password != confirm ? "The passwords don't match."
@@ -74,11 +80,11 @@ public partial class ProfilePasswordCard
         busy = true;
         DateTimeOffset? stored = null;
         var session = (await Authentication.GetAuthenticationStateAsync()).User;
+        var announcement = SessionRenewal.Announce(session);
         try
         {
             // The service checks the username and who the person is; its refusals surface here as InvalidOperationException.
             OwnSignOut.Begin();
-            SessionRenewal.Announce(session);
             stored = await OwnPassword.SetAsync(username, password, current, NeedsCode ? mailCode : totpCode);
         }
         catch (InvalidOperationException ex)
@@ -97,7 +103,7 @@ public partial class ProfilePasswordCard
             return;
         }
 
-        SessionRenewal.Withdraw(session);
+        SessionRenewal.Withdraw(session, announcement);
         OwnSignOut.GiveUp();
         busy = false;
     }

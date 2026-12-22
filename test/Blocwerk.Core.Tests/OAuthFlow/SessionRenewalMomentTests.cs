@@ -64,14 +64,42 @@ public sealed class SessionRenewalMomentTests : IAsyncLifetime
     {
         if (withdrawn)
         {
-            await here.GetAsync(OAuthFlowTestHost.AnnouncePath);
-            await here.GetAsync(OAuthFlowTestHost.WithdrawPath);
+            await WithdrawAsync(await AnnounceAsync());
         }
 
         await there.GetAsync(OAuthFlowTestHost.EndEverywherePath);
 
         Assert.Equal("anonymous", await here.WhoAmIAsync());
         Assert.False(here.HasCookieStartingWith(SessionCookie));
+    }
+
+    // Two tabs of one browser save at once, and the second one's save fails.
+    [Fact]
+    public async Task ATabThatTakesItsOwnBack_LeavesTheOtherOnesAnnouncement_WhileThatIsSaving()
+    {
+        var first = await AnnounceAsync();
+        var second = await AnnounceAsync();
+
+        await WithdrawAsync(second);
+        await there.GetAsync(OAuthFlowTestHost.EndEverywherePath);
+        Assert.Equal("anonymous", await here.WhoAmIAsync());
+        Assert.True(here.HasCookieStartingWith(SessionCookie));
+
+        await WithdrawAsync(first);
+        Assert.Equal("anonymous", await here.WhoAmIAsync());
+        Assert.False(here.HasCookieStartingWith(SessionCookie));
+    }
+
+    [Fact]
+    public async Task ATabThatTakesItsOwnBack_LeavesTheOtherOnesTicket()
+    {
+        var second = await AnnounceAsync();
+        var renew = await EndOthersAsync();
+
+        await WithdrawAsync(second);
+
+        Assert.Equal(Renewed, await LeadsToAsync(here, renew));
+        Assert.Equal(me, await here.WhoAmIAsync());
     }
 
     // An open page in a second tab leaves for the signed-out page by itself.
@@ -84,6 +112,23 @@ public sealed class SessionRenewalMomentTests : IAsyncLifetime
 
         Assert.Equal(Renewed, await LeadsToAsync(here, renew));
         Assert.Equal(me, await here.WhoAmIAsync());
+    }
+
+    // The provider would sign that tab in again without a click, as after any other refusal.
+    [Fact]
+    public async Task TheSignInPage_InAnotherTab_DoesNotGoToTheRememberedProviderByItself()
+    {
+        const string remembered = "; bw_login_method=github";
+        await EndOthersAsync();
+
+        var refused = await SendWithOldCookieAsync("/account/login", remembered);
+        host.Clock.Advance(SessionRenewal.Ttl);
+        using var visitor = new HttpRequestMessage(HttpMethod.Get, "/account/login");
+        visitor.Headers.Add("Cookie", remembered[2..]);
+        var nobody = await underWay.SendAsync(visitor);
+
+        Assert.StartsWith("/oauth-select", refused.Headers.Location!.ToString(), StringComparison.Ordinal);
+        Assert.StartsWith("/account/external?provider=github", nobody.Headers.Location!.ToString(), StringComparison.Ordinal);
     }
 
     // A link on somebody else's page must not sign anybody out, in this minute either.
@@ -163,6 +208,12 @@ public sealed class SessionRenewalMomentTests : IAsyncLifetime
         return renew;
     }
 
+    private async Task<string> AnnounceAsync() =>
+        await (await here.GetAsync(OAuthFlowTestHost.AnnouncePath)).Content.ReadAsStringAsync();
+
+    private async Task WithdrawAsync(string by) =>
+        (await here.GetAsync($"{OAuthFlowTestHost.WithdrawPath}?by={by}")).EnsureSuccessStatusCode();
+
     // The header's button.
     private async Task SignOutAsync() =>
         (await here.PostFormAsync("/account/logout", new Dictionary<string, string>
@@ -170,10 +221,10 @@ public sealed class SessionRenewalMomentTests : IAsyncLifetime
             ["__RequestVerificationToken"] = await here.AntiforgeryTokenAsync(),
         })).EnsureSuccessStatusCode();
 
-    private async Task<HttpResponseMessage> SendWithOldCookieAsync(string path)
+    private async Task<HttpResponseMessage> SendWithOldCookieAsync(string path, string more = "")
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
-        request.Headers.Add("Cookie", $"{SessionCookie}={old}");
+        request.Headers.Add("Cookie", $"{SessionCookie}={old}{more}");
         return await underWay.SendAsync(request);
     }
 }

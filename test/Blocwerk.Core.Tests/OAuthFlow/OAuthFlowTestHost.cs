@@ -48,10 +48,10 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
     /// <summary>As <see cref="EndEverywherePath"/>, and answers with the path that keeps the caller's own browser signed in.</summary>
     public const string EndOthersPath = "/test/end-others";
 
-    /// <summary>Tells the renewal that the caller's session is about to be renewed.</summary>
+    /// <summary>Tells the renewal that the caller's session is about to be renewed; answers with what takes that back.</summary>
     public const string AnnouncePath = "/test/announce-renewal";
 
-    /// <summary>Takes <see cref="AnnouncePath"/> back.</summary>
+    /// <summary>Takes one <see cref="AnnouncePath"/> back, by its answer.</summary>
     public const string WithdrawPath = "/test/withdraw-renewal";
 
     /// <summary>Whether the request is signed in, without ever loading the account.</summary>
@@ -211,8 +211,8 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
             $"token={antiforgery.GetAndStoreTokens(http).RequestToken}");
         web.MapGet(LogoutTicketPath, (LogoutTicket tickets, HttpContext http) => tickets.LogoutPathFor(http.User));
         web.MapGet(EndEverywherePath, (ISignOutEverywhereService sessions, HttpContext http) => sessions.EndAllAsync(http.RequestAborted));
-        web.MapGet(AnnouncePath, (SessionRenewal renewal, HttpContext http) => renewal.Announce(http.User));
-        web.MapGet(WithdrawPath, (SessionRenewal renewal, HttpContext http) => renewal.Withdraw(http.User));
+        web.MapGet(AnnouncePath, (SessionRenewal renewal, HttpContext http) => renewal.Announce(http.User).ToString());
+        web.MapGet(WithdrawPath, (SessionRenewal renewal, HttpContext http, Guid by) => renewal.Withdraw(SessionRenewal.AwaitedOf(http) ?? http.User, by));
         web.MapGet(EndOthersPath, async (
             ISignOutEverywhereService sessions, ICurrentUserService users, IAccountSessionStates states, SessionRenewal renewal, HttpContext http) =>
         {

@@ -51,11 +51,16 @@ public sealed class SessionRenewal(IAccountSessionStates states, TimeProvider cl
 
     /// <summary>To be called before the sessions end: <paramref name="principal"/>'s is about to be renewed.</summary>
     /// <param name="principal">The session that ends the others.</param>
-    public void Announce(ClaimsPrincipal principal) => notices.Announce(SessionOf(principal), Ttl);
+    /// <returns>What <see cref="Withdraw"/> needs to take this very announcement back.</returns>
+    public Guid Announce(ClaimsPrincipal principal) => notices.Announce(SessionOf(principal), Ttl);
 
-    /// <summary>Nothing was ended, so nothing will be renewed.</summary>
+    /// <summary>
+    /// This caller ended nothing, so it renews nothing. Another tab of the same browser may have: its announcement stays,
+    /// and so does the one of a ticket (<see cref="PathFor"/>).
+    /// </summary>
     /// <param name="principal">The announced session.</param>
-    public void Withdraw(ClaimsPrincipal principal) => notices.Withdraw(SessionOf(principal));
+    /// <param name="by">What <see cref="Announce"/> gave.</param>
+    public void Withdraw(ClaimsPrincipal principal, Guid by) => notices.Withdraw(SessionOf(principal), by);
 
     /// <summary>Whether the refused session of a request is an announced one, so that its cookie has to stay. It lets nobody in.</summary>
     /// <param name="http">The request.</param>
@@ -88,7 +93,7 @@ public sealed class SessionRenewal(IAccountSessionStates states, TimeProvider cl
             }
         }
 
-        // From here on it is the ticket's minute.
+        // From here on it is the ticket's minute, and nobody takes that back.
         Announce(principal);
         var ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         tickets[ticket] = new Ticket(userId, SessionOf(principal), ended, now + Ttl);

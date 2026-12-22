@@ -24,7 +24,8 @@ internal sealed class RenewalNotices(TimeProvider clock)
     /// <summary>Notes the session, or gives its note more time; a sign-out noted meanwhile stays.</summary>
     /// <param name="session">The session.</param>
     /// <param name="time">For how long.</param>
-    public void Announce(string session, TimeSpan time)
+    /// <returns>What takes this very announcement back.</returns>
+    public Guid Announce(string session, TimeSpan time)
     {
         lock (gate)
         {
@@ -34,18 +35,33 @@ internal sealed class RenewalNotices(TimeProvider clock)
                 announced.Remove(old);
             }
 
-            var noted = announced.GetValueOrDefault(session) ?? new RenewalNotice(now, null, false);
-            announced[session] = noted with { Until = now + time };
+            var noted = announced.GetValueOrDefault(session) ?? new RenewalNotice([], now, null, false);
+            var by = Guid.NewGuid();
+            announced[session] = noted with { By = noted.By.Add(by), Until = now + time };
+            return by;
         }
     }
 
-    /// <summary>Forgets the session.</summary>
+    /// <summary>Takes one announcement back. The session is forgotten with the last one, but not a sign-out.</summary>
     /// <param name="session">The session.</param>
-    public void Withdraw(string session)
+    /// <param name="by">What <see cref="Announce"/> gave.</param>
+    public void Withdraw(string session, Guid by)
     {
         lock (gate)
         {
-            announced.Remove(session);
+            if (!announced.TryGetValue(session, out var notice))
+            {
+                return;
+            }
+
+            var left = notice.By.Remove(by);
+            if (left.IsEmpty && !notice.SignedOut)
+            {
+                announced.Remove(session);
+                return;
+            }
+
+            announced[session] = notice with { By = left };
         }
     }
 

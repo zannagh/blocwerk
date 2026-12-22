@@ -104,6 +104,7 @@ public partial class AccountController : Controller
         // provider is still enabled, challenge it straight away and skip the selection page. Not in the request
         // whose session was just refused: the provider would sign the browser in again without a click.
         if (!Services.SignOutReason.WasRefused(HttpContext)
+            && Services.SessionRenewal.AwaitedOf(HttpContext) is null
             && Request.Cookies.TryGetValue(RememberedMethodCookie, out var remembered)
             && !string.IsNullOrEmpty(remembered)
             && GetProviderAuthConfig(remembered) is not null)
