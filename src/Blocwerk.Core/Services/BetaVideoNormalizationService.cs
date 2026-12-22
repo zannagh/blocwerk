@@ -27,19 +27,56 @@ public sealed class BetaVideoNormalizationService : BackgroundService
 
     private readonly RootDbContextFactory dbContextFactory;
     private readonly BetaVideoNormalizer normalizer;
+    private readonly BetaVideoCleaner cleaner;
     private readonly BetaVideoNormalizationSignal signal;
     private readonly ILogger<BetaVideoNormalizationService> logger;
+
+    /// <summary>What came of the clips from before the cleaning that this start tried: each once, not in a circle.</summary>
+    private readonly Dictionary<Guid, BetaVideoCleanOutcome> tried = [];
+
+    private bool cleaningReported;
 
     public BetaVideoNormalizationService(
         RootDbContextFactory dbContextFactory,
         BetaVideoNormalizer normalizer,
+        BetaVideoCleaner cleaner,
         BetaVideoNormalizationSignal signal,
         ILogger<BetaVideoNormalizationService> logger)
     {
         this.dbContextFactory = dbContextFactory;
         this.normalizer = normalizer;
+        this.cleaner = cleaner;
         this.signal = signal;
         this.logger = logger;
+    }
+
+    /// <summary>
+    /// Cleans the next clip whose file is not known to be clean. Which ones are left is read from the rows each time, so a
+    /// restart goes on where it stopped. Returns false when there is none, or at a shutdown.
+    /// </summary>
+    internal async Task<bool> CleanNextAsync(CancellationToken ct)
+    {
+        try
+        {
+            if (await cleaner.NextAsync(tried.Keys, ct) is not { } videoId)
+            {
+                await ReportCleaningAsync(ct);
+                return false;
+            }
+
+            cleaningReported = false;
+            tried[videoId] = await cleaner.CleanAsync(videoId, ct);
+            return true;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Beta normalizer could not look for clips to clean; retrying after the poll interval.");
+            return false;
+        }
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -87,6 +124,12 @@ public sealed class BetaVideoNormalizationService : BackgroundService
                 continue;
             }
 
+            // Nothing waits to be converted: one clip from before the cleaning, then look for new uploads again.
+            if (await CleanNextAsync(stoppingToken))
+            {
+                continue;
+            }
+
             try
             {
                 await signal.WaitAsync(PollInterval, stoppingToken);
@@ -96,6 +139,29 @@ public sealed class BetaVideoNormalizationService : BackgroundService
                 return;
             }
         }
+    }
+
+    // One line when nothing is left to try, with the files in the store that belong to no clip: counted, never deleted here.
+    private async Task ReportCleaningAsync(CancellationToken ct)
+    {
+        if (cleaningReported)
+        {
+            return;
+        }
+
+        var unnamed = await cleaner.CountUnnamedFilesAsync(ct);
+        cleaningReported = true;
+        if (tried.Count == 0 && unnamed == 0)
+        {
+            return;
+        }
+
+        logger.LogInformation(
+            "Old beta clips: {Cleaned} cleaned, {Failed} failed (for their uploader only), {Left} left for the next start. {Unnamed} files in the store belong to no clip.",
+            tried.Values.Count(o => o == BetaVideoCleanOutcome.Cleaned),
+            tried.Values.Count(o => o == BetaVideoCleanOutcome.Refused),
+            tried.Values.Count(o => o == BetaVideoCleanOutcome.Postponed),
+            unnamed);
     }
 
     private async Task<Guid?> NextPendingAsync(CancellationToken ct)

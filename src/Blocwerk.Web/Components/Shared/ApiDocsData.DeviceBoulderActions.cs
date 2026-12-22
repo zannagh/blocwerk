@@ -30,7 +30,7 @@ internal static partial class ApiDocsData
             [WallParam, BoulderParam], null, "{\n  \"boulderId\": \"<guid>\",\n  \"needsReview\": false\n}",
             ManageNotes + " A boulder not marked answers the same; 409 for a historic or archived boulder (revise it instead)."),
         new("GET", "/api/v1/walls/{wallId}/boulders/{boulderId}/grade-proposal", "The open grade proposal and what you may do about it.",
-            [WallParam, BoulderParam], null, ProposalAnswer, "Device key only; members of the wall. The grade most people voted for against the set one."),
+            [WallParam, BoulderParam], null, ProposalAnswer, "Device key only; members of the wall. For older apps: the grade most people voted for against the set one, see grade-vote."),
         new("POST", "/api/v1/walls/{wallId}/boulders/{boulderId}/grade-proposal", "Vote for a different grade.",
             [WallParam, BoulderParam], "{\n  \"grade\": \"7A\",\n  \"clientRequestId\": \"<guid>\"\n}", ProposalAnswer,
             "Device key only; who has logged the boulder and did not set it (403). clientRequestId is optional; the same one again answers the current state."),

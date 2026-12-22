@@ -1,11 +1,14 @@
 // Every way in from the sign-in page: a password, a password with a code, a password reset by mail, and a provider's
-// button (as far as the provider's own page). SeedSignIn has a person for each test, browser and retry.
-import { test, expect, clickUntil } from '../harness/fixtures.mjs';
+// button (as far as the provider's own page). SeedSignIn has a person for each test, browser and retry; its mail people
+// came with a provider and have neither a username nor a password.
+import { test, expect } from '../harness/fixtures.mjs';
 import { totpCode } from '../harness/totp.mjs';
 
 const FIRST = 'the-first-password';
 const SECOND = 'the-second-password';
+const REFUSED = 'Invalid username, e-mail or password.';
 
+const mailPersonOf = info => `mail-${(info.project.name === 'webkit' ? 2 : 0) + Math.min(info.retry, 1)}@browser.test`;
 const personOf = (info, which) => `way-${(info.project.name === 'webkit' ? 4 : 0) + (2 * which) + Math.min(info.retry, 1)}`;
 
 async function enterPassword(page, name, password) {
@@ -27,8 +30,16 @@ const signedIn = page => expect(page.locator('#sign-out-everywhere')).toBeVisibl
 async function switchCodeOn(page) {
     const card = page.locator('details', { hasText: 'Two-factor authentication' });
     const secret = card.locator('code');
-    await card.locator('summary').click();
-    await clickUntil(card.getByRole('button', { name: 'Enable 2FA' }), () => expect(secret).toBeVisible({ timeout: 2000 }));
+    // Opened again when the page goes live: that closes a section opened before. The password is typed again with each
+    // click: a try empties the field.
+    await expect(async () => {
+        if (!await card.evaluate(section => section.open)) {
+            await card.locator('summary').click({ timeout: 2000 });
+        }
+        await page.locator('#totp-password').fill(FIRST, { timeout: 1000 });
+        await card.getByRole('button', { name: 'Enable 2FA' }).click({ timeout: 1000 });
+        await expect(secret).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 40000 });
     const text = await secret.textContent();
     await page.locator('#totp-confirm').fill(totpCode(text));
     await card.getByRole('button', { name: 'Confirm & enable' }).click();
@@ -36,9 +47,10 @@ async function switchCodeOn(page) {
     return text;
 }
 
-async function changePassword(page, name) {
+async function changePassword(page, name, code) {
     await page.locator('#password-section > summary').click();
     await page.locator('#login-current-password').fill(FIRST);
+    await page.locator('#login-totp').fill(code);
     await page.locator('#login-username').fill(name);
     await page.locator('#login-password').fill(SECOND);
     await page.locator('#login-password-confirm').fill(SECOND);
@@ -50,7 +62,7 @@ test('a password signs in, a wrong code gets another try, and a new password sta
     test.setTimeout(120000);
     const name = personOf(info, 0);
     await enterPassword(page, name, 'not-the-password');
-    await expect(page.getByRole('alert')).toHaveText('Invalid username or password.');
+    await expect(page.getByRole('alert')).toHaveText(REFUSED);
     await enterPassword(page, name, FIRST);
     await signedIn(page);
     const secret = await switchCodeOn(page);
@@ -69,7 +81,7 @@ test('a password signs in, a wrong code gets another try, and a new password sta
         const waiting = await later.newPage();
         await enterPassword(waiting, name, FIRST);
         await expect(waiting).toHaveURL(/\/account\/totp/);
-        await changePassword(page, name);
+        await changePassword(page, name, totpCode(secret));
         await signedIn(page);
         await enterCode(waiting, totpCode(secret, 1));
         await expect(waiting.getByRole('alert')).toContainText('Your sign-in was not finished.');
@@ -84,9 +96,8 @@ test('a password signs in, a wrong code gets another try, and a new password sta
     }
 });
 
-test('a password reset by mail signs in with the new password only', async ({ page }, info) => {
-    const name = personOf(info, 1);
-    await page.goto(`/reset-password?email=${name}%40browser.test`);
+async function resetPassword(page, email) {
+    await page.goto(`/reset-password?email=${encodeURIComponent(email)}`);
     const done = () => new URL(page.url()).pathname === '/oauth-select';
     // Repeated until the page has left: what is typed before the page is interactive is lost.
     await expect(async () => {
@@ -99,11 +110,28 @@ test('a password reset by mail signs in with the new password only', async ({ pa
         await page.waitForURL(done, { timeout: 5000 });
     }).toPass({ timeout: 40000 });
     await expect(page.getByRole('status').filter({ hasText: 'Your password was reset.' })).toBeVisible();
+}
+
+test('a password reset by mail signs in with the new password only', async ({ page }, info) => {
+    const name = personOf(info, 1);
+    await resetPassword(page, `${name}@browser.test`);
 
     await enterPassword(page, name, FIRST);
-    await expect(page.getByRole('alert')).toHaveText('Invalid username or password.');
+    await expect(page.getByRole('alert')).toHaveText(REFUSED);
     await enterPassword(page, name, SECOND);
     await signedIn(page);
+});
+
+test('an account without a username resets its password by mail and signs in with its address', async ({ page }, info) => {
+    const email = mailPersonOf(info);
+    await resetPassword(page, email);
+
+    await enterPassword(page, email, FIRST);
+    await expect(page.getByRole('alert')).toHaveText(REFUSED);
+    await enterPassword(page, email.toUpperCase(), SECOND);
+    await signedIn(page);
+    await page.locator('#password-section > summary').click();
+    await expect(page.locator('#password-section')).toContainText('You sign in with it and your confirmed e-mail address.');
 });
 
 test.describe('without the service worker', () => {

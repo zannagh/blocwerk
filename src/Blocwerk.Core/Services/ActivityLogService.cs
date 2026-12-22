@@ -100,6 +100,7 @@ public class ActivityLogService : IActivityLogService
     private async Task WriteAsync(Guid wallId, Guid? boulderId, ActivityType type, Guid userId, string? details, Guid? subjectUserId = null)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync();
+        await GymClimberAccess.OpenAsync(db, wallId, userId, SectionAccess.TakePart);
 
         db.ActivityLog.Add(new ActivityLogEntry
         {

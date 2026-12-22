@@ -113,6 +113,19 @@ public class Boulder
     /// </summary>
     public BoulderHoldType HoldTypes { get; set; }
 
+    /// <summary>The colour of its holds in a gym's section, a key of <c>SectionColors</c>; null on a wall, where the holds have theirs.</summary>
+    [MaxLength(32)]
+    public string? HoldColor { get; set; }
+
+    /// <summary>The day it was set, as far as whoever added it to a gym's section knew; null on a wall.</summary>
+    public DateOnly? SetOn { get; set; }
+
+    /// <summary>
+    /// Set while a boulder in a gym's section is taken down, and by whom: it is archived then, and only the gym's people and
+    /// whoever added it still read it. Null for one that is archived as usual, which everybody reads, and on a wall.
+    /// </summary>
+    public BoulderTakeDown? TakenDown { get; set; }
+
     public bool IsHistoric { get; set; }
 
     public bool NeedsReview { get; set; }

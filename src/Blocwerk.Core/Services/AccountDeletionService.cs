@@ -122,18 +122,11 @@ public partial class AccountDeletionService : IAccountDeletionService
             throw new AccountDeletionBlockedException(provisionalBlocking);
         }
 
-        await OnOwnershipResolvedAsync(ct);
-
-        // Read the file names BEFORE the rows go, but delete the files only after the transaction
-        // commits — an aborted transaction must not leave clips missing from disk.
-        var betaVideoFiles = await db.BetaVideos
-            .Where(v => v.UploadedByUserId == userId && v.StoragePath != null)
-            .Select(v => v.StoragePath!)
-            .ToListAsync(ct);
-
         // RefreshToken.UserId is the OAuth subject string, not a User FK, so the subjects have to be
         // captured before the identities are deleted.
         var tokenOwnership = await ResolveRefreshTokenOwnershipAsync(db, user, ct);
+
+        await OnOwnershipResolvedAsync(ct);
 
         // Serializable, because the ownership decision below is a read the writes depend on: two
         // co-admins deleting at the same moment would otherwise each see the other as a live
@@ -157,7 +150,7 @@ public partial class AccountDeletionService : IAccountDeletionService
         var trainingPhotos = await TrainingFileNamesAsync(db, userId, ct);
         var feedWalls = await FeedAccountRows.WallsAsync(db, userId, logger);
         await TransferWallOwnershipAsync(db, userId, transfers, logger, ct);
-        await ErasePersonalRowsAsync(db, userId, tokenOwnership, logger, ct);
+        var clips = await ErasePersonalRowsAsync(db, userId, tokenOwnership, logger, ct);
         await ScrubUserRowAsync(db, user, ct);
         await AssertNoWallLeftToADeletedOwnerAsync(db, transfers, ct);
         await FeedAccountRows.EraseAsync(db, userId, feedWalls, logger);
@@ -169,7 +162,8 @@ public partial class AccountDeletionService : IAccountDeletionService
         // snapshot above could not see them; a short read-committed pass catches those. Never fails.
         await FeedAccountRows.ScrubCommittedAsync(db, userId, logger);
 
-        DeleteBetaVideoFiles(userId, betaVideoFiles);
+        // Only now: an aborted transaction must not leave clips missing from the disk.
+        BetaVideoDeletion.DeleteFiles(betaVideoStorage, clips, logger);
         DeleteTrainingFiles(userId, trainingPhotos);
 
         // The audit record: that a deletion happened, when, and how much moved — and nothing about
@@ -179,7 +173,7 @@ public partial class AccountDeletionService : IAccountDeletionService
             userId,
             user.DeletedAt,
             transfers.Count,
-            betaVideoFiles.Count);
+            clips.Count);
 
         return true;
     }
@@ -208,34 +202,6 @@ public partial class AccountDeletionService : IAccountDeletionService
         {
             throw new UnauthorizedAccessException(
                 "An account can only be previewed or erased by the person signed in to it.");
-        }
-    }
-
-    /// <summary>
-    /// Unlinks the beta clips whose rows the (already committed) transaction removed.
-    /// </summary>
-    /// <remarks>
-    /// The commit is the point of no return: the account IS erased by the time this runs. A storage
-    /// failure here therefore may not be reported as "nothing was deleted" and must not stop the
-    /// caller signing the person out — it leaves orphaned files, which is a cleanup job, not a failed
-    /// deletion. The paths are logged at warning level so they can be swept up by hand.
-    /// </remarks>
-    private void DeleteBetaVideoFiles(Guid userId, IReadOnlyList<string> files)
-    {
-        foreach (var file in files)
-        {
-            try
-            {
-                betaVideoStorage.Delete(file);
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(
-                    ex,
-                    "Account {UserId} was erased, but the beta clip file {StoragePath} could not be removed; it is now orphaned and needs deleting by hand.",
-                    userId,
-                    file);
-            }
         }
     }
 }

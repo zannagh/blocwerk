@@ -50,6 +50,7 @@ public static class WallQueryExtensions
             DeploymentRunnerOptOut = w.DeploymentRunnerOptOut,
             DeploymentRunnerNoticeAt = w.DeploymentRunnerNoticeAt,
             IsDemo = w.IsDemo,
+            Kind = w.Kind,
             GymId = w.GymId,
             LinksFinalizedGeneration = w.LinksFinalizedGeneration,
             GlyphsEnabled = w.GlyphsEnabled,

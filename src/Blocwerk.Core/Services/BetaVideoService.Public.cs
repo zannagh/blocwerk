@@ -44,7 +44,9 @@ public partial class BetaVideoService
             }
         }
 
-        if (!anonymous && await read(AccessibleVideos(db, videoId, shareToken)) is { } granted)
+        if (!anonymous
+            && (await read(AccessibleVideos(db, videoId, shareToken))
+                ?? (await SectionVideoAsync(db, videoId) is { } inSection ? await read(inSection) : null)) is { } granted)
         {
             return (granted, false);
         }
@@ -58,6 +60,22 @@ public partial class BetaVideoService
         }
 
         return anonymous ? throw new UnauthorizedAccessException() : (null, false);
+    }
+
+    // The clip of a section, or null. Exactly the clips the list shows can be played. Past the reader's blocks, as the list: the
+    // people rule says whom a block hides.
+    private async Task<IQueryable<BetaVideo>?> SectionVideoAsync(BlocwerkDbContext db, Guid videoId)
+    {
+        var clip = db.BetaVideos.IgnoreQueryFilters([BlocwerkDbContext.BlockedFilter]).AsNoTracking().Where(v => v.Id == videoId);
+        var reader = db.CurrentUserId;
+        if (await clip.Select(v => new { v.BoulderId, v.UploadedByUserId }).FirstOrDefaultAsync() is not { } found
+            || !await GymClimberAccess.OpenForBoulderAsync(db, found.BoulderId, reader, Enums.SectionAccess.Read))
+        {
+            return null;
+        }
+
+        // Asked for every piece of a clip: about this one uploader, and without a name.
+        return await Gyms.SectionNames.ShowsClipsOfAsync(db, found.UploadedByUserId, reader) ? clip.InSectionFor(reader) : clip.Where(v => false);
     }
 
     /// <summary>

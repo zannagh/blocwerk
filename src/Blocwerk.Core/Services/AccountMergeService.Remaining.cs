@@ -23,6 +23,19 @@ public partial class AccountMergeService
         }
     }
 
+    /// <summary>
+    /// Refuses to dissolve an account whose owner would have to show more than one linked login: its password,
+    /// two-factor and address would be gone, and a provider often signs in again without asking. Read under the lock.
+    /// </summary>
+    private static async Task EnsureSourceHasNothingToShowAsync(BlocwerkDbContext db, Guid sourceUserId)
+    {
+        var source = await db.Users.AsNoTracking().FirstAsync(u => u.Id == sourceUserId);
+        if (source.HasTotp || OwnerProofRule.For(source) != OwnerProof.None)
+        {
+            throw new AccountMergeRefusedException(isProtected: true);
+        }
+    }
+
     private static async Task DedupBoulderSettersAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
     {
         var sourceCredits = await db.BoulderSetters.Where(s => s.UserId == sourceUserId).ToListAsync();

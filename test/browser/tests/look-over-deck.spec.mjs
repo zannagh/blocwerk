@@ -1,24 +1,24 @@
 // The look-over deck on a phone (Lou's wall, SeedLookOver): a tap on bare wall asks "It is here?" without moving the
 // zoomed photo (the question makes the photo's box smaller), and a card about a hold the scan did not link says which
 // scan rule asked.
-import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 
 const SHOTS = process.env.BW_SHOTS_DIR;
 
-/** Turns the deck to the card whose question contains `text`. */
+/**
+ * Turns the deck to the card whose question contains `text`, by at least one turn (the deck goes round): the prerendered
+ * page shows a card too, whose elements the live page replaces, and only a turn that worked proves that it has.
+ */
 async function turnTo(page, text) {
     const detail = page.locator('.card-deck .deck-about .deck-detail').first();
     const position = page.locator('.card-deck .deck-head strong');
+    const next = page.getByRole('button', { name: 'Next card' });
     for (let i = 0; i < 4; i++) {
+        const before = await position.textContent();
+        await clickUntil(next, () => expect(position).not.toHaveText(before, { timeout: 1000 }));
         if ((await detail.textContent())?.includes(text)) {
             return;
         }
-
-        // The server turns the card: until the position changes, the old card is still there, and reading it again would
-        // click once too often and turn past the card looked for.
-        const before = await position.textContent();
-        await page.getByRole('button', { name: 'Next card' }).click();
-        await expect(position).not.toHaveText(before);
     }
 
     await expect(detail).toContainText(text);

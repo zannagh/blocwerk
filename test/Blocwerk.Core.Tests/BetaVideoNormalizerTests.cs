@@ -17,8 +17,8 @@ namespace Blocwerk.Core.Tests;
 public class BetaVideoNormalizerTests
 {
     private static readonly byte[] Clip = [0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70];
-    private static readonly byte[] Encoded = [0x01, 0x02, 0x03, 0x04, 0x05, 0x06];
-    private static readonly byte[] Poster = [0xFF, 0xD8, 0xFF, 0xE0, 0x10, 0x20];
+    private static readonly byte[] Encoded = FakeTranscoder.Encoded;
+    private static readonly byte[] Poster = BetaVideoPreview.Clean(CaptureScenario.TinyJpeg())!;
 
     [Fact]
     public async Task Normalize_TranscodesANonWebSafeClip_IntoAReadyMp4()
@@ -92,7 +92,7 @@ public class BetaVideoNormalizerTests
         var info = await h.BetaVideoService.AddVideoAsync(boulder.Id, Clip, "video/quicktime", null, "clip.mov");
         var oldStoragePath = await StoragePathAsync(h, info.Id);
 
-        var transcoder = new FakeTranscoder { ThrowOnEncode = true, Probe = new VideoProbeResult(5, "hevc", "aac", "yuv420p", true) };
+        var transcoder = new FakeTranscoder { ThrowOnEncode = true, ThrowOnCopy = true, Probe = new VideoProbeResult(5, "hevc", "aac", "yuv420p", true) };
         var outcome = await NewNormalizer(h, transcoder).ProcessAsync(info.Id, default);
 
         Assert.Equal(BetaVideoNormalizeOutcome.Failed, outcome);
@@ -266,7 +266,7 @@ public class BetaVideoNormalizerTests
         var boulder = await SeedBoulderAsync(h);
         var info = await h.BetaVideoService.AddVideoAsync(boulder.Id, Clip, "video/quicktime", null, "clip.mov");
 
-        var transcoder = new FakeTranscoder { ThrowOnEncode = true, Probe = new VideoProbeResult(5, "hevc", "aac", "yuv420p", true) };
+        var transcoder = new FakeTranscoder { ThrowOnEncode = true, ThrowOnCopy = true, Probe = new VideoProbeResult(5, "hevc", "aac", "yuv420p", true) };
         await NewNormalizer(h, transcoder).ProcessAsync(info.Id, default);
 
         // Failed reports its status (so the endpoint serves it as a fallback) and still resolves the
@@ -358,10 +358,60 @@ public class BetaVideoNormalizerTests
         Assert.NotNull(await h.BetaVideoService.GetHlsDirectoryAsync(info.Id));
     }
 
+    [Fact]
+    public async Task AClip_IsAnnouncedAsConverted_TheFirstTimeOnly()
+    {
+        using var h = new WallTestHarness();
+        var boulder = await SeedBoulderAsync(h);
+        var info = await h.BetaVideoService.AddVideoAsync(boulder.Id, Clip, "video/mp4", null, "a.mp4");
+        var push = NSubstitute.Substitute.For<IPushNotificationService>();
+        var transcoder = new FakeTranscoder { Probe = new VideoProbeResult(5, "h264", "aac", "yuv420p", true, 720) };
+        var normalizer = NewNormalizer(h, transcoder, push: push);
+
+        await normalizer.ProcessAsync(info.Id, default);
+        await normalizer.ProcessAsync(info.Id, default);
+
+        var call = Assert.Single(NSubstitute.SubstituteExtensions.ReceivedCalls(push));
+        Assert.Equal([boulder.Id, h.Owner.Id, true], call.GetArguments());
+    }
+
+    [Fact]
+    public async Task AClipDeletedDuringItsConversion_IsNotAnnounced()
+    {
+        using var h = new WallTestHarness();
+        var boulder = await SeedBoulderAsync(h);
+        var info = await h.BetaVideoService.AddVideoAsync(boulder.Id, Clip, "video/mp4", null, "a.mp4");
+        var push = NSubstitute.Substitute.For<IPushNotificationService>();
+        var transcoder = new FakeTranscoder { OnPoster = async () =>
+        {
+            await using var db = h.CreateContext();
+            Assert.Equal(1, await db.BetaVideos.Where(v => v.Id == info.Id).ExecuteDeleteAsync());
+        } };
+
+        await NewNormalizer(h, transcoder, push: push).ProcessAsync(info.Id, default);
+
+        Assert.Empty(NSubstitute.SubstituteExtensions.ReceivedCalls(push));
+    }
+
+    [Fact]
+    public async Task AClipThatCannotBeConverted_IsNotAnnounced_AlthoughItIsClean()
+    {
+        using var h = new WallTestHarness();
+        var boulder = await SeedBoulderAsync(h);
+        var info = await h.BetaVideoService.AddVideoAsync(boulder.Id, Clip, "video/mp4", null, "a.mp4");
+        var push = NSubstitute.Substitute.For<IPushNotificationService>();
+
+        await NewNormalizer(h, new FakeTranscoder { ThrowOnEncode = true }, push: push).ProcessAsync(info.Id, default);
+
+        var clip = await OldClips.RowAsync(h, info.Id);
+        Assert.Equal((BetaVideoEncodingStatus.Failed, true), (clip.EncodingStatus, clip.MetadataRemovedAt is not null));
+        Assert.Empty(NSubstitute.SubstituteExtensions.ReceivedCalls(push));
+    }
+
     private static BetaVideoNormalizer NewNormalizer(
-        WallTestHarness h, IVideoTranscoder transcoder, BlocwerkSettings? settings = null) =>
-        new(h.RootContextFactory, h.BetaStorage, transcoder, settings ?? new BlocwerkSettings(),
-            NullLogger<BetaVideoNormalizer>.Instance);
+        WallTestHarness h, IVideoTranscoder transcoder, BlocwerkSettings? settings = null, IPushNotificationService? push = null) =>
+        new(h.RootContextFactory, h.BetaStorage, transcoder, FakeTranscoder.Cleaner(h, transcoder), settings ?? new BlocwerkSettings(),
+            NullLogger<BetaVideoNormalizer>.Instance, push);
 
     private static async Task<Boulder> SeedBoulderAsync(WallTestHarness h)
     {
@@ -392,73 +442,5 @@ public class BetaVideoNormalizerTests
         await using var db = h.CreateContext();
         await db.Users.Where(u => u.Id == h.Owner.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.Role, IdentityRole.Admin));
-    }
-
-    private sealed class FakeTranscoder : IVideoTranscoder
-    {
-        public VideoProbeResult Probe { get; set; } = new(5, "hevc", "aac", "yuv420p", true);
-
-        public bool ThrowOnEncode { get; set; }
-
-        public bool ThrowOnHls { get; set; }
-
-        /// <summary>Poster bytes the fake returns; null models a failed (non-throwing) poster grab.</summary>
-        public byte[]? Poster { get; set; } = [0x0A, 0x0B, 0x0C];
-
-        public int RemuxCalls { get; private set; }
-
-        public int TranscodeCalls { get; private set; }
-
-        public int HlsCalls { get; private set; }
-
-        public int PosterCalls { get; private set; }
-
-        public Task<VideoProbeResult> ProbeAsync(string inputPath, CancellationToken cancellationToken) =>
-            Task.FromResult(Probe);
-
-        public async Task<VideoTranscodeResult> RemuxAsync(string inputPath, string outputPath, CancellationToken cancellationToken)
-        {
-            RemuxCalls++;
-            return await WriteAsync(outputPath, cancellationToken);
-        }
-
-        public async Task<VideoTranscodeResult> TranscodeAsync(string inputPath, string outputPath, CancellationToken cancellationToken)
-        {
-            TranscodeCalls++;
-            if (ThrowOnEncode)
-            {
-                throw new InvalidOperationException("ffmpeg failed (fake).");
-            }
-
-            return await WriteAsync(outputPath, cancellationToken);
-        }
-
-        public async Task TranscodeHlsAsync(string inputPath, string outputDirectory, VideoProbeResult probe, CancellationToken cancellationToken)
-        {
-            HlsCalls++;
-            if (ThrowOnHls)
-            {
-                throw new InvalidOperationException("ffmpeg HLS failed (fake).");
-            }
-
-            // Stand in for a real ladder: a master + one variant playlist + one segment so the commit and
-            // the serving path have real files to move and resolve.
-            Directory.CreateDirectory(outputDirectory);
-            await File.WriteAllTextAsync(Path.Combine(outputDirectory, "master.m3u8"), "#EXTM3U\nv0.m3u8\n", cancellationToken);
-            await File.WriteAllTextAsync(Path.Combine(outputDirectory, "v0.m3u8"), "#EXTM3U\nv0_000.ts\n", cancellationToken);
-            await File.WriteAllBytesAsync(Path.Combine(outputDirectory, "v0_000.ts"), Encoded, cancellationToken);
-        }
-
-        public Task<byte[]?> ExtractPosterAsync(string normalizedMp4Path, double durationSeconds, CancellationToken cancellationToken)
-        {
-            PosterCalls++;
-            return Task.FromResult(Poster);
-        }
-
-        private static async Task<VideoTranscodeResult> WriteAsync(string outputPath, CancellationToken ct)
-        {
-            await File.WriteAllBytesAsync(outputPath, Encoded, ct);
-            return new VideoTranscodeResult(Encoded.Length, "video/mp4");
-        }
     }
 }

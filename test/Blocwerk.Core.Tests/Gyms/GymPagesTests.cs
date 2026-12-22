@@ -197,7 +197,7 @@ public sealed class GymPagesTests
         await using (var db = h.CreateContext())
         {
             await db.Users.Where(u => u.Id == owner.Id || u.Id == admin.Id || u.Id == h.Owner.Id)
-                .ExecuteUpdateAsync(s => s.SetProperty(u => u.SharesInfoOnPublicWalls, shares));
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.SharesInfoOnPublicWalls, shares).SetProperty(u => u.SharesInfoInGyms, shares));
             await db.Users.Where(u => u.Id == h.Owner.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.DisplayName, "Wanda Wallowner"));
         }
 
