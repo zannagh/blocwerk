@@ -315,6 +315,8 @@ public static class KioskRestrictions
 
         // Choosing one's own home wall: a tablet's Home is always the wall it is registered to.
         "Blocwerk.Web.Components.Pages.ChooseHome",
+        // Adding a past session to the climber's own history: for their own device too, like the live one.
+        "Blocwerk.Web.Components.Pages.Sessions.PastSessionPage",
 
         // The static pages for a signed-out visitor of a public wall: a tablet reads its own wall through its own pages,
         // and is never sent to these (PublicWallRedirect leaves kiosk sessions alone).
