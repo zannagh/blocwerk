@@ -72,7 +72,7 @@ public sealed partial class WallCaptureService
 
     private async Task<Guid> EnsureVideoAllowedAsync(Guid captureId)
     {
-        var (db, userId, capture) = await OpenDraftAsync(captureId);
+        var (db, userId, _) = await OpenDraftAsync(captureId);
         await using (db)
         {
             if (!await IsMarkerlessAvailableAsync())

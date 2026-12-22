@@ -1641,6 +1641,19 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("GradeProposals");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.GuestContentStart", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CommentsFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GuestContentStarts");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.Gym", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3180,8 +3193,17 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("ProgressionWindowDays")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset?>("PublicWallNoticeFirstSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("PublicWallNoticeSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Role")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("SharedInfoBefore")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("SharesInfoOnPublicWalls")
                         .HasColumnType("boolean");
@@ -3232,6 +3254,7 @@ namespace Blocwerk.Core.Migrations
                             ProgressionGroupBy = 1,
                             ProgressionWindowDays = 60,
                             Role = 1,
+                            SharedInfoBefore = false,
                             SharesInfoOnPublicWalls = false,
                             TotpEnabled = false
                         });
@@ -3457,6 +3480,9 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("integer");
 
                     b.Property<bool>("UnderMaintenance")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("VisitorsSeeLeaderboard")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("VolumesHaveFlatSides")

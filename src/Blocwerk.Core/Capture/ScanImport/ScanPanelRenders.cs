@@ -4,6 +4,7 @@
 using System.Text.Json;
 using Blocwerk.Core.Geometry;
 using Blocwerk.Core.Geometry.Footprints;
+using Blocwerk.Core.Geometry.Surface;
 using Blocwerk.Core.Geometry.View3D;
 
 namespace Blocwerk.Core.Capture.ScanImport;
@@ -46,9 +47,58 @@ public static class ScanPanelRenders
         return panels.Count > 0 ? panels : null;
     }
 
-    /// <summary>The facet the pixel's ray meets first, inside its extent.</summary>
+    /// <summary>
+    /// The wall face a pixel shows. With the scan's <paramref name="surface"/> the point it shows is dropped straight onto the
+    /// nearest face, so a hold that stands out stays on its own face. Without it, or where the scan's surface is not
+    /// at a face: the face the pixel's ray meets first. Faces seen from behind never count.
+    /// </summary>
+    /// <param name="camera">The photo's camera.</param>
+    /// <param name="facets">The model's faces.</param>
+    /// <param name="px">Pixel x.</param>
+    /// <param name="py">Pixel y.</param>
+    /// <param name="surface">The scan's distances for the photo.</param>
+    /// <returns>The place on the face.</returns>
     public static ScanPlanePoint? Locate(
-        SolvedCamera camera, IReadOnlyList<(WallGeometryFacet Facet, FacetFrame? Frame)> facets, double px, double py)
+        SolvedCamera camera,
+        IReadOnlyList<(WallGeometryFacet Facet, FacetFrame? Frame)> facets,
+        double px,
+        double py,
+        ScanSurfaceDistances? surface = null)
+    {
+        var centre = camera.Centre;
+        var seen = facets.Where(f => Along(f.Frame!, centre, f.Frame!.Normal) > 0).ToList();
+        if (surface?.At(px / camera.Width, py / camera.Height) is { } distance)
+        {
+            var ray = camera.RayDirection(px, py);
+            double[] point = [centre[0] + (distance * ray[0]), centre[1] + (distance * ray[1]), centre[2] + (distance * ray[2])];
+            if (Dropped(point, seen) is { } dropped)
+            {
+                return dropped;
+            }
+        }
+
+        return FirstMet(camera, seen, px, py);
+    }
+
+    private static ScanPlanePoint? Dropped(double[] point, List<(WallGeometryFacet Facet, FacetFrame? Frame)> facets)
+    {
+        ScanPlanePoint? best = null;
+        var nearest = double.MaxValue;
+        foreach (var (facet, frame) in facets)
+        {
+            var height = Along(frame!, point, frame!.Normal);
+            var (a, b) = (Along(frame, point, frame.U), Along(frame, point, frame.V));
+            if (height is >= -SurfaceCaster.BehindMm and <= SurfaceCaster.InFrontMm && Math.Abs(height) < nearest
+                && Inside(facet.ExtentMm!.Value, a, b))
+            {
+                (best, nearest) = (new ScanPlanePoint(facet.Id, a, b), Math.Abs(height));
+            }
+        }
+
+        return best;
+    }
+
+    private static ScanPlanePoint? FirstMet(SolvedCamera camera, List<(WallGeometryFacet Facet, FacetFrame? Frame)> facets, double px, double py)
     {
         var c = camera.Centre;
         ScanPlanePoint? best = null;
@@ -76,6 +126,10 @@ public static class ScanPanelRenders
 
         return best;
     }
+
+    // How far the point is from the face's origin along one of its axes, mm.
+    private static double Along(FacetFrame frame, double[] point, double[] axis) =>
+        ((point[0] - frame.Origin[0]) * axis[0]) + ((point[1] - frame.Origin[1]) * axis[1]) + ((point[2] - frame.Origin[2]) * axis[2]);
 
     private static bool Inside(PlaneRectMm e, double a, double b) => a >= e.AMin && a <= e.AMax && b >= e.BMin && b <= e.BMax;
 

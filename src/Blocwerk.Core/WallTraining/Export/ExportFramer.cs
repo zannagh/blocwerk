@@ -18,7 +18,7 @@ public static class ExportFramer
 {
     private const int Samples = 8;
 
-    public static ExportFrame Frame(BundleDocument bundle, byte[] image)
+    public static ExportFrame Frame(BundleDocument bundle, byte[] image, TrainingLabels? proposal = null)
     {
         var (width, height) = (bundle.Image.Width, bundle.Image.Height);
         var ignored = bundle.Areas.Where(a => a.Kind == nameof(TrainingAreaKind.Ignore)).Select(a => a.Outline).ToList();
@@ -44,8 +44,14 @@ public static class ExportFramer
             }
         }
 
-        return new ExportFrame(Paint(image, width, height, kept, ignored, bundle.WholeImageChecked), width, height, labels, dropped, bundle.Holds.Count(h => !h.Checked));
+        return new ExportFrame(Paint(image, width, height, kept, ignored, bundle.WholeImageChecked), width, height, labels, dropped, bundle.Holds.Count(h => !h.Checked))
+        {
+            Proposed = [.. Proposed(proposal, new BundleGeometry(width, height)).Where(l => KeptShare(l.Outline, kept, ignored) >= 0.5)],
+        };
     }
+
+    private static IEnumerable<ExportLabel> Proposed(TrainingLabels? proposal, BundleGeometry geometry) =>
+        (proposal?.Holds ?? []).Select(h => new ExportLabel(h.VolumeHint ? ExportLabel.Volume : ExportLabel.Hold, geometry.Outline(h), geometry.Holes(h)));
 
     // The share of a label's box that is kept and not ignored, on a grid of sample points.
     private static double KeptShare(double[][] outline, List<double[][]> kept, List<double[][]> ignored)

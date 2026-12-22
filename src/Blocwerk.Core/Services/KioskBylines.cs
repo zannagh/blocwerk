@@ -6,6 +6,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Public;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -69,7 +70,8 @@ public static class KioskBylines
 
     /// <summary>
     /// The proposer of <paramref name="proposal"/> as the tablet may show them: named when they consented to the kiosk,
-    /// or when they are credited on the boulder (its setters and its creator are named on the same page anyway).
+    /// or when they are credited on the boulder (its setters and its creator are named on the same page anyway). A visitor
+    /// link on a public wall names nobody here: its page credits "a setter".
     /// </summary>
     public static async Task MaskProposerAsync(BlocwerkDbContext db, GradeProposal proposal, IKioskContext? kiosk)
     {
@@ -78,7 +80,7 @@ public static class KioskBylines
             .Select(b => new { b.WallId, b.CreatedByUserId, Setters = b.Setters.Select(s => s.UserId).ToList() })
             .FirstOrDefaultAsync();
         var proposer = proposal.ProposedByUserId;
-        var named = boulder is not null
+        var named = boulder is not null && !await PublicWallSetters.ApplyAsync(db, boulder.WallId, kiosk, shareLink: false)
             && (boulder.CreatedByUserId == proposer || boulder.Setters.Contains(proposer) || (await ConsentedAsync(db, boulder.WallId, kiosk)).Contains(proposer));
         proposal.ProposedBy = Mask(proposal.ProposedBy, named);
         proposal.ProposedByUserId = proposal.ProposedBy.Id == Guid.Empty ? Guid.Empty : proposer;

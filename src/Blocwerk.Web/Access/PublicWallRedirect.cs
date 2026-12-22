@@ -5,12 +5,14 @@ using System.Text.RegularExpressions;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Public;
 
 namespace Blocwerk.Web.Access;
 
 /// <summary>
 /// Keeps secondary pages of a public wall on the static fallback for signed-out visitors.
-/// The four read-only views decide their own grants on each load.
+/// The four read-only views decide their own grants on each load. A share link of a public wall leads whoever is no member
+/// to the same page without the link: the public page names only people who share their info.
 /// </summary>
 public sealed partial class PublicWallRedirect(RequestDelegate next)
 {
@@ -20,14 +22,23 @@ public sealed partial class PublicWallRedirect(RequestDelegate next)
     /// <param name="publicWalls">The instance switch.</param>
     /// <param name="publicReads">Public-only contexts, to ask whether the wall is public now.</param>
     /// <param name="publicSet">Which walls are public now, shared by every request (one query every few seconds).</param>
+    /// <param name="reader">Tells a member of the wall from everybody else.</param>
     /// <returns>A task that completes with the request.</returns>
     public async Task InvokeAsync(
-        HttpContext context, IKioskContext kiosk, PublicWallsSwitch publicWalls, PublicOnlyDbContextFactory publicReads, Endpoints.PublicWallSet publicSet)
+        HttpContext context, IKioskContext kiosk, PublicWallsSwitch publicWalls, PublicOnlyDbContextFactory publicReads, Endpoints.PublicWallSet publicSet,
+        PublicGuestReader reader)
     {
         // The gyms and one gym: somebody not signed in reads the static pages; adding a gym still asks them to sign in.
         if (publicWalls.Enabled && GymTarget(context) is { } gyms && await IsStrangerAsync(context, kiosk))
         {
             context.Response.Redirect(gyms);
+            return;
+        }
+
+        if (publicWalls.Enabled && SharedPage(context) is var (sharedWall, page)
+            && await publicSet.TakesShareLinksAsync(publicReads, sharedWall) && await IsNoMemberAsync(kiosk, reader, sharedWall))
+        {
+            context.Response.Redirect(page + context.Request.QueryString);
             return;
         }
 
@@ -57,7 +68,32 @@ public sealed partial class PublicWallRedirect(RequestDelegate next)
                 || (parts.Length == 4 && parts[2].Equals("boulders", StringComparison.OrdinalIgnoreCase) && Guid.TryParse(parts[3], out _)));
     }
 
-    // A GET of a wall's page or one of its pages, not a share link's (those have their own path and stay as they are).
+    // The page a share link shows, without the link. Built from the ids, so nothing of the request's path is sent back.
+    private static (Guid Wall, string Page)? SharedPage(HttpContext context)
+    {
+        var path = context.Request.Path.Value ?? string.Empty;
+        if (!(HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
+            || SharePage().Match(path) is not { Success: true } match || !Guid.TryParse(match.Groups["wall"].Value, out var wallId))
+        {
+            return null;
+        }
+
+        if (!match.Groups["boulder"].Success)
+        {
+            return (wallId, $"/walls/{wallId}{match.Groups["view"].Value.ToLowerInvariant()}");
+        }
+
+        return Guid.TryParse(match.Groups["boulder"].Value, out var boulderId) ? (wallId, $"/walls/{wallId}/boulders/{boulderId}") : null;
+    }
+
+    // A tablet stays on its own wall. A visit is to one wall: that wall's page takes it, another wall stays closed to it.
+    private static async Task<bool> IsNoMemberAsync(IKioskContext kiosk, PublicGuestReader reader, Guid wallId)
+    {
+        await kiosk.InitializeAsync();
+        return !kiosk.IsKiosk && (kiosk.VisitorExpiresAt is null || kiosk.VisitorWallId == wallId) && await reader.IsNoMemberAsync(wallId);
+    }
+
+    // A GET of a wall's page or one of its pages, not a share link's (SharedPage decides about those).
     private static Guid? Target(HttpContext context)
     {
         if (!HttpMethods.IsGet(context.Request.Method) || TryLiveWall(context.Request.Path, out _)
@@ -97,4 +133,9 @@ public sealed partial class PublicWallRedirect(RequestDelegate next)
         @"^/walls/(?<wall>[0-9a-fA-F-]{36})(/[^?]*)?$",
         RegexOptions.IgnoreCase)]
     private static partial Regex WallPage();
+
+    [GeneratedRegex(
+        @"^/walls/(?<wall>[0-9a-fA-F-]{36})(/boulders/(?<boulder>[0-9a-fA-F-]{36})/shared/[^/]+|/shared/[^/]+(?<view>/3d|/inventory)?)/?$",
+        RegexOptions.IgnoreCase)]
+    private static partial Regex SharePage();
 }

@@ -1,29 +1,29 @@
 @using Blocwerk.Core.Assets
 @using Blocwerk.Core.Public
 @using Blocwerk.Web.Components.Shared
-@* Comments, beta videos and activity of a boulder as a guest of a public wall gets them, one card per use. What members
-   who share their info left is shown as it is (the content given holds nothing else): no form, no reply, no menu, no
-   picture of a person and no time. Under it the same made-up rows on every boulder, whoever else wrote, filmed or
-   climbed here. *@
+@* Comments, beta videos and activity of a boulder as a guest of a public wall gets them, one card per use: no form, no
+   reply, no menu, no picture of a person and no time of day. Everybody appears as this visit shows them; the clips are
+   those of members who share their info. Rows carry no key, since an id would point at a person or a comment. *@
 @if (Section == GuestBoulderPart.Comments)
 {
     <div class="comments-section">
         <h2>Comments</h2>
+        @if (Content is { Comments.Count: 0 })
+        {
+            <p class="empty-msg">No comments to show yet.</p>
+        }
         @foreach (var comment in Content?.Comments ?? [])
         {
             <div class="comment-row">
                 <div class="comment-header">
                     <UserAvatar Name="@comment.Author.Name" CssClass="avatar-sm" />
                     <span class="comment-author">@comment.Author.Name</span>
+                    <span class="activity-time">@comment.On.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</span>
                 </div>
                 <p class="comment-text">@comment.Text</p>
             </div>
         }
-        <p class="hint">@PlaceholderRow.Note</p>
-        @for (var i = 0; i < Rows; i++)
-        {
-            <PlaceholderRow Bars="l,s" />
-        }
+        <p class="hint">@GuestNote.MadeUpNames</p>
     </div>
 }
 else if (Section == GuestBoulderPart.Videos)
@@ -39,11 +39,7 @@ else if (Section == GuestBoulderPart.Videos)
                     <figcaption>Beta by @video.Author.Name</figcaption>
                 </figure>
             }
-            <p class="hint">@PlaceholderRow.Note</p>
-            @for (var i = 0; i < Rows; i++)
-            {
-                <PlaceholderRow Avatar="false" Bars="m,s" />
-            }
+            <p class="hint">@GuestNote.Videos</p>
         </div>
     </details>
 }
@@ -51,27 +47,19 @@ else
 {
     <div class="activity-feed">
         <h2>Activity</h2>
+        @if (Content is { Activity.Count: 0 })
+        {
+            <p class="empty-msg">No activity yet.</p>
+        }
         @foreach (var item in Content?.Activity ?? [])
         {
-            <div class="activity-row">
-                <UserAvatar Name="@item.Name" CssClass="avatar-sm" />
-                <span class="activity-text">@item.Name @WallActivityText.Verb(item.Type)</span>
-                <span class="activity-time">@item.On.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</span>
-            </div>
-        }
-        <p class="hint">@PlaceholderRow.Note</p>
-        @for (var i = 0; i < Rows; i++)
-        {
-            <PlaceholderRow Bars="l,s" />
+            <GuestActivityRow Item="item" />
         }
     </div>
 }
 
 @code {
-    /// <summary>The made-up rows per card, the same number on every boulder.</summary>
-    public const int Rows = 3;
-
-    /// <summary>What members who share left on the boulder; null while it loads.</summary>
+    /// <summary>What went on at the boulder; null while it loads.</summary>
     [Parameter] public PublicGuestBoulder? Content { get; set; }
 
     /// <summary>Which card to draw.</summary>
