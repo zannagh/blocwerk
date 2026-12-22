@@ -1,0 +1,30 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+namespace Blocwerk.Web.Components.Shared;
+
+/// <summary>The companion app's grade votes, for the reference.</summary>
+internal static partial class ApiDocsData
+{
+    private const string GradeVoteAnswer =
+        "{\n  \"laps\": [ { \"lap\": 1, \"setGrade\": \"6B+\", \"disputed\": true,"
+        + "\n    \"votes\": [ { \"grade\": \"6C\", \"label\": \"6C\", \"count\": 2 } ],"
+        + "\n    \"mine\": { \"grade\": \"6C\", \"label\": \"6C\" }, \"below\": { \"grade\": \"6B\", \"label\": \"6B\" }, \"above\": { \"grade\": \"6C\", \"label\": \"6C\" },"
+        + "\n    \"canVote\": true, \"canDecide\": false } ]\n}";
+
+    private static ApiEndpointDoc[] DeviceGradeVoteEndpoints =>
+    [
+        new("GET", "/api/v1/walls/{wallId}/boulders/{boulderId}/grade-vote", "What climbers say about the grade, your own vote and what you may do.",
+            [WallParam, BoulderParam], null, GradeVoteAnswer, "Device key only; members of the wall. One block per graded number of laps. No names."),
+        new("PUT", "/api/v1/walls/{wallId}/boulders/{boulderId}/grade-vote", "Say what the boulder felt like.",
+            [WallParam, BoulderParam], "{\n  \"grade\": \"6C\",\n  \"setGradeSeen\": \"6B+\",\n  \"lap\": 1\n}", GradeVoteAnswer,
+            "Device key only; who has a log of that number of laps and did not set the boulder (403). Another set grade by now than setGradeSeen is a 409."),
+        new("DELETE", "/api/v1/walls/{wallId}/boulders/{boulderId}/grade-vote", "Take your vote back.",
+            [WallParam, BoulderParam, new("lap", "query", "The graded number of laps; 1 when left out.")], null, GradeVoteAnswer, "Device key only."),
+        new("POST", "/api/v1/walls/{wallId}/boulders/{boulderId}/grade-vote/decide", "Keep the set grade, or move it.",
+            [WallParam, BoulderParam],
+            "{\n  \"action\": \"move\",\n  \"grade\": \"6C\",\n  \"setGradeSeen\": \"6B+\",\n  \"votesSeen\": [ { \"grade\": \"6C\", \"count\": 2 } ],\n  \"lap\": 1\n}",
+            GradeVoteAnswer,
+            DecideNotes + " action is keep or move. If the grade or the votes changed since you read them, the answer is a 409."),
+    ];
+}

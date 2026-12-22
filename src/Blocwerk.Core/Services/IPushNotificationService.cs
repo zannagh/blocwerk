@@ -36,7 +36,7 @@ public interface IPushNotificationService
     Task NotifyAscentAsync(Guid boulderId, Guid actorId, bool isFlash);
 
     /// <summary>Notifies whoever decides on the boulder's grade that somebody proposes another one.</summary>
-    Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade);
+    Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade, int lap = 1);
 
     /// <summary>Notifies the boulder's setters + creator (except the actor) of a new beta video.</summary>
     Task NotifyBetaAsync(Guid boulderId, Guid actorId);

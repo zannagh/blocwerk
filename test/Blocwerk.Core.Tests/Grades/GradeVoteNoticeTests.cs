@@ -15,8 +15,9 @@ public sealed class GradeVoteNoticeTests
     public async Task TheNotice_NamesNobody_AndComesOncePerPersonAndDay_AndFeltRightIsSilent()
     {
         using var h = new WallTestHarness();
-        var s = await GradeVoteScenario.SeedAsync(h, "6A");
+        var s = await GradeVoteScenario.SeedAsync(h, "6A", ["6B"]);
         var (anna, ben) = (await s.ClimberAsync("anna"), await s.ClimberAsync("ben"));
+        var twice = await s.ClimberAsync("twice", laps: 2);
         await using (var db = h.CreateContext())
         {
             db.PushSubscriptions.Add(new PushSubscription { UserId = s.Setter.Id, Endpoint = "https://push.test/1", P256dh = "k", Auth = "a" });
@@ -33,9 +34,12 @@ public sealed class GradeVoteNoticeTests
         await s.As(anna, push).CastAsync(s.BoulderId, 1, "6B+", seen: null);
         await s.As(ben, push).CastAsync(s.BoulderId, 1, "6A+", seen: null);
 
+        await s.As(twice, push).CastAsync(s.BoulderId, 2, "6C", seen: null);
+
         var sent = await SentAsync(queue);
-        Assert.Equal(2, sent.Count);
+        Assert.Equal(3, sent.Count);
         Assert.Contains("Someone would grade Slab King 6B.", sent[0], StringComparison.Ordinal);
+        Assert.Contains("Someone would grade 2 laps of Slab King 6C.", sent[2], StringComparison.Ordinal);
         Assert.DoesNotContain(sent, json => json.Contains(anna.Name, StringComparison.Ordinal));
     }
 

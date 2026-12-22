@@ -97,7 +97,7 @@ public sealed partial class PushNotificationService
             "ascent");
     }
 
-    public Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade) =>
+    public Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade, int lap = 1) =>
         GuardAsync(nameof(NotifyGradeProposalAsync), async db =>
         {
             var boulder = await db.Boulders.Where(b => b.Id == boulderId).Select(b => new { b.Name, b.WallId }).FirstOrDefaultAsync();
@@ -114,7 +114,7 @@ public sealed partial class PushNotificationService
 
             var payload = new PushPayload(
                 Title: boulder.Name,
-                Body: $"Someone would grade {boulder.Name} {grade}.",
+                Body: lap == 1 ? $"Someone would grade {boulder.Name} {grade}." : $"Someone would grade {lap} laps of {boulder.Name} {grade}.",
                 Url: $"/walls/{boulder.WallId}/boulders/{boulderId}",
                 Tag: $"grade-{boulderId}");
 
