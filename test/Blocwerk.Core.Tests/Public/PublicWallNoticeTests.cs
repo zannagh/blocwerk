@@ -43,7 +43,7 @@ public sealed class PublicWallNoticeTests
         kiosk.IsKiosk.Returns(true);
 
         Assert.Null(await Service(w, stranger).CurrentAsync());
-        Assert.Null(await new PublicWallNoticeService(w.Harness.DbContextFactory, VisitorContentWorld.Nobody(), PublicWallsSwitch.On, Substitute.For<IKioskContext>()).CurrentAsync());
+        Assert.Null(await new PublicWallNoticeService(w.Harness.DbContextFactory, VisitorContentWorld.Nobody(), PublicWallsSwitch.On, Substitute.For<IKioskContext>(), Substitute.For<IApiKeySessionContext>()).CurrentAsync());
         Assert.Null(await Service(w, w.Hidden, kiosk: kiosk).CurrentAsync());
         Assert.Null(await Service(w, w.Hidden, PublicWallsSwitch.Off).CurrentAsync());
         await w.SetPublicAsync(false);

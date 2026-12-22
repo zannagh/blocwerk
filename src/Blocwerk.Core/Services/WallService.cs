@@ -192,7 +192,7 @@ public partial class WallService : IWallService
     // Last of all, and detached: the stand-ins are for showing and must never be saved.
     private async Task MaskSettersAsync(BlocwerkDbContext db, Wall wall, bool shareLink)
     {
-        if (await PublicWallSetters.ApplyAsync(db, wall.Id, _kioskContext, shareLink))
+        if (await PublicWallSetters.ApplyAsync(db, wall.Id, _kioskContext, shareLink, _currentUserService))
         {
             var boulders = wall.Boulders.ToList();
             db.ChangeTracker.AutoDetectChangesEnabled = false;
@@ -319,7 +319,7 @@ public partial class WallService : IWallService
                 return [];
             }
 
-            if (viewerId == Guid.Empty && await PublicWallSetters.ApplyAsync(db, wallId, _kioskContext, isShare))
+            if (viewerId == Guid.Empty && await PublicWallSetters.ApplyAsync(db, wallId, _kioskContext, isShare, _currentUserService))
             {
                 return (await PublicSetterCredits.LoadAsync(db, wallId, default)).Bylines.ToDictionary(b => b.Key, b => new List<string> { b.Value });
             }

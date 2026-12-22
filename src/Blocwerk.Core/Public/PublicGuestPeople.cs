@@ -89,6 +89,7 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
     {
         var named = cast.Named;
         var madeUp = cast.MadeUp;
+        var told = cast.Told;
         var today = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero);
         var reportedBoulders = GuestReports.Open(db, ReportTargetKind.Boulder);
         var reportedVideos = GuestReports.Open(db, ReportTargetKind.BetaVideo);
@@ -97,6 +98,9 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
             .Where(a => a.WallId == wallId && Shown.Contains(a.Type) && a.SubjectUserId == null && visible.Contains(a.BoulderId))
             .Where(a => boulderId == null || a.BoulderId == boulderId)
             .Where(a => named.Contains(a.UserId) || madeUp.Contains(a.UserId))
+
+            // Left out here already, or on a wall with much talk they would fill the candidates and nothing else would show.
+            .Where(a => a.Type != ActivityType.CommentAdded || named.Contains(a.UserId) || told.Contains(a.UserId))
 
             // The clips of whoever does not share stay with the members, and so does the fact that there are any.
             .Where(a => a.Type != ActivityType.BetaVideoUploaded || (named.Contains(a.UserId) && db.BetaVideos.Any(v =>
