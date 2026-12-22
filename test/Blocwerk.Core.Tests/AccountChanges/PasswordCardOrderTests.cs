@@ -84,6 +84,7 @@ public sealed class PasswordCardOrderTests : IDisposable
             await first;
         });
 
+        await passwords.ReceivedWithAnyArgs(1).SetPasswordAsync(default, default!, default!, default, default);
         Assert.Contains(SessionRenewal.Path, navigation.Uri, StringComparison.Ordinal);
         Assert.True(IsAnnounced());
     }
