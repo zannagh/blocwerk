@@ -81,6 +81,7 @@
                     <input type="hidden" name="pendingBoulderId" value="@PendingBoulderId" />
                     <input type="hidden" name="pendingType" value="@PendingType" />
                     <input type="hidden" name="pendingUserId" value="@PendingUserId" />
+                    <input type="hidden" name="pendingLaps" value="@PendingLaps" />
                 }
 
                 @* The real field. Off-screen rather than display:none so it still counts as a form
@@ -152,6 +153,7 @@
                     <input type="hidden" name="pendingBoulderId" value="@PendingBoulderId" />
                     <input type="hidden" name="pendingType" value="@PendingType" />
                     <input type="hidden" name="pendingUserId" value="@PendingUserId" />
+                    <input type="hidden" name="pendingLaps" value="@PendingLaps" />
                 }
                 <button type="submit" class="kiosk-row kiosk-row-primary">Start climbing</button>
             </form>
@@ -202,6 +204,7 @@
                                         <input type="hidden" name="pendingBoulderId" value="@PendingBoulderId" />
                                         <input type="hidden" name="pendingType" value="@PendingType" />
                                         <input type="hidden" name="pendingUserId" value="@PendingUserId" />
+                                        <input type="hidden" name="pendingLaps" value="@PendingLaps" />
                                     }
                                     <button type="submit" class="kiosk-row">
                                         <UserAvatar UserId="user.UserId" Name="@user.Name"
@@ -247,22 +250,15 @@
     [SupplyParameterFromQuery(Name = "pendingUserId")]
     public Guid? PendingUserId { get; set; }
 
+    /// <summary>The laps that go with a circuit's ascent, if any were picked.</summary>
+    [SupplyParameterFromQuery(Name = "pendingLaps")]
+    public int? PendingLaps { get; set; }
+
     private bool HasPendingAction => PendingBoulderId is not null && !string.IsNullOrWhiteSpace(PendingType);
 
     /// <summary>The pending query tail, shared by every link that has to keep the ascent alive.</summary>
-    private string PendingQuery
-    {
-        get
-        {
-            if (!HasPendingAction)
-            {
-                return string.Empty;
-            }
-
-            var query = $"pendingBoulderId={PendingBoulderId}&pendingType={Uri.EscapeDataString(PendingType!)}";
-            return PendingUserId is { } pendingUserId ? $"{query}&pendingUserId={pendingUserId}" : query;
-        }
-    }
+    private string PendingQuery =>
+        new KioskPendingAction(PendingBoulderId, PendingUserId, PendingType, PendingLaps).QueryTail().TrimStart('&');
 
     /// <summary>The plain user list, keeping any pending ascent alive across the "pick someone else" link.</summary>
     private string ListUrl => HasPendingAction ? $"/kiosk/users?{PendingQuery}" : "/kiosk/users";

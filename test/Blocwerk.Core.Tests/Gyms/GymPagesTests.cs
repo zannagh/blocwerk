@@ -47,7 +47,7 @@ public sealed class GymPagesTests
     }
 
     [Fact]
-    public async Task HomeWalls_KeepTheirRoute_TheMenuIsUnchanged_AndAGymListsItsWalls()
+    public async Task HomeWalls_KeepTheirRoute_BrowseLeadsToThem_AndAGymListsItsWalls()
     {
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 0);
@@ -55,10 +55,11 @@ public sealed class GymPagesTests
         Assert.Equal("/walls", Assert.IsType<Microsoft.AspNetCore.Components.RouteAttribute>(Assert.Single(page)).Template);
         Assert.Equal(("/walls", "/gyms"), (WallBrowse.HomeWallsHref, WallBrowse.GymsHref));
 
-        // The menu is as it was: its first entry still reads "Walls" and still leads to /walls.
-        var tab = File.ReadAllText(Path.Combine(FeedBulkSiteScanner.RepoRoot(), "src/Blocwerk.Web/Components/Layout/SessionTab.razor"));
-        Assert.Contains("<a href=\"/walls\" class=\"nav-item\">", tab, StringComparison.Ordinal);
-        Assert.Contains("<span>Walls</span>", tab, StringComparison.Ordinal);
+        // The menu's first entry reads "Browse" and leads to /walls, where the switch leads on to the gyms.
+        var menu = File.ReadAllText(Path.Combine(FeedBulkSiteScanner.RepoRoot(), "src/Blocwerk.Web/Components/Layout/MainLayout.razor"));
+        var entry = menu.IndexOf("<a href=\"/walls\" class=\"nav-item\">", StringComparison.Ordinal);
+        Assert.True(entry >= 0, "The menu has no entry for /walls.");
+        Assert.Contains("<span>Browse</span>", menu[entry..menu.IndexOf("</a>", entry, StringComparison.Ordinal)], StringComparison.Ordinal);
 
         // The owner's own wall is a home wall until it is put into a gym; then the gym page lists it.
         var (gymId, _) = await GymKit.GymAsync(h);

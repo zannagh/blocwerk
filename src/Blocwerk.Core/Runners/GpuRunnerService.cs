@@ -93,8 +93,9 @@ public sealed partial class GpuRunnerService(
         await using (db)
         {
             var served = await db.GpuRunnerWalls.Where(rw => rw.RunnerId == runner.Id).Select(rw => rw.WallId).ToListAsync();
+            var throughGym = Access.GymWallAccess.AdministeredWalls(db, userId);
             var walls = await db.Walls.IgnoreQueryFilters()
-                .Where(w => w.OwnerId == userId || w.Members.Any(m => m.UserId == userId && m.Role == WallRole.Admin))
+                .Where(w => w.OwnerId == userId || w.Members.Any(m => m.UserId == userId && m.Role == WallRole.Admin) || throughGym.Contains(w.Id))
                 .OrderBy(w => w.Name).Select(w => new { w.Id, w.Name }).ToListAsync();
             return walls.Select(w => new GpuRunnerWallChoice(w.Id, w.Name, served.Contains(w.Id))).ToList();
         }
