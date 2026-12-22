@@ -5,7 +5,7 @@
 {
     <p class="vote-said">
         <span>@(mine.Label == Block.SetLabel ? $"Your vote: {mine.Label}, felt right" : $"Your vote: {mine.Label}")@Laps</span>
-        <button type="button" class="vote-link" @onclick="() => _changing = true">Change</button>
+        <button type="button" class="vote-link" @onclick="StartChange">Change</button>
     </p>
 }
 else
@@ -23,7 +23,7 @@ else
             {
                 <button type="button" class="vote-choice" disabled="@Busy" @onclick="() => PickAsync(below.Grade)">@below.Label</button>
             }
-            <select class="vote-choice" aria-label="Another grade" disabled="@Busy" @onchange="e => PickAsync(e.Value as string)">
+            <select class="vote-choice" aria-label="Another grade" disabled="@Busy" @bind="_other">
                 <option value="">Other</option>
                 @foreach (var grade in GradeScale.Offered(UseFont, InBetween))
                 {
@@ -35,6 +35,11 @@ else
                 <button type="button" class="vote-choice" disabled="@Busy" @onclick="() => PickAsync(above.Grade)">@above.Label</button>
             }
         </div>
+        @* The list only chooses: the arrow keys pass every grade on the way, and a refused vote can be sent again. *@
+        @if (!string.IsNullOrEmpty(_other))
+        {
+            <button type="button" class="vote-choice vote-send" disabled="@Busy" @onclick="() => PickAsync(_other!)">Vote @_other</button>
+        }
         @if (Block.Mine is not null)
         {
             <div class="vote-foot">
@@ -62,16 +67,14 @@ else
     [Parameter] public EventCallback<string?> OnPick { get; set; }
 
     private bool _changing;
+    private string? _other;
 
     private string Laps => Block.Lap == 1 ? string.Empty : $" ({Block.Lap} laps)";
 
-    private async Task PickAsync(string? grade)
-    {
-        if (string.IsNullOrEmpty(grade))
-        {
-            return;
-        }
+    private void StartChange() => (_changing, _other) = (true, null);
 
+    private async Task PickAsync(string grade)
+    {
         _changing = false;
         await OnPick.InvokeAsync(grade);
     }

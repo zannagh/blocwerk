@@ -7,7 +7,7 @@ using Blocwerk.Web.State.Live;
 namespace Blocwerk.Web.Components.Pages.Walls;
 
 /// <summary>
-/// The boulder page's live counts (design §5.5). <c>boulder.stats</c> is coarse (ticks, ratings or grade proposals of the
+/// The boulder page's live counts (design §5.5). <c>boulder.stats</c> is coarse (ticks, ratings or grade votes of the
 /// boulder changed), and so are the viewer's own rows (<c>tick.mine</c>, <c>rating.mine</c>, <c>favorite.changed</c>, <c>project.changed</c>, from
 /// their other devices; never on a kiosk): each re-reads every count, computed at read time.
 /// </summary>

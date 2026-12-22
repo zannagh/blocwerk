@@ -1750,15 +1750,18 @@ else
         if (!string.IsNullOrEmpty(ShareToken))
         {
             _boulder = await BoulderService.GetBoulderByShareTokenAsync(BoulderId, ShareToken);
-            return;
+        }
+        else
+        {
+            _boulder = await Cache.GetBoulderAsync(BoulderId);
+            if (!_isAnonymous)
+            {
+                _summary = await AttemptService.GetBoulderSummaryForUserAsync(BoulderId);
+            }
         }
 
-        _boulder = await Cache.GetBoulderAsync(BoulderId);
-        if (!_isAnonymous)
-        {
-            _summary = await AttemptService.GetBoulderSummaryForUserAsync(BoulderId);
-            await (_gradeVotes?.ReloadAsync() ?? Task.CompletedTask);
-        }
+        // On a share link too: a member who logs there is asked there.
+        await (_gradeVotes?.ReloadAsync() ?? Task.CompletedTask);
     }
 
     // Logging an attempt, rating, favouriting and commenting are NOT handled here any more.
