@@ -26,6 +26,7 @@ public partial class CurrentUserService : ICurrentUserService
     private readonly IApiKeySessionContext? _apiKeySession;
     private readonly ActingUser? _actingUser;
     private readonly PublicOnlyDbContextFactory? _publicReads;
+    private readonly AccountReauthThrottle _throttle;
 
     // Scoped service = one instance per circuit / HTTP request. The signed-in identity is stable for
     // that lifetime (sign-in/out does a full reload that starts a fresh scope), so resolve the User
@@ -49,8 +50,10 @@ public partial class CurrentUserService : ICurrentUserService
         IKioskContext? kioskContext = null,
         IApiKeySessionContext? apiKeySession = null,
         ActingUser? actingUser = null,
-        PublicOnlyDbContextFactory? publicReads = null)
+        PublicOnlyDbContextFactory? publicReads = null,
+        AccountReauthThrottle? throttle = null)
     {
+        _throttle = throttle ?? new AccountReauthThrottle();
         _publicReads = publicReads;
         _actingUser = actingUser;
         _kioskContext = kioskContext;
@@ -243,20 +246,7 @@ public partial class CurrentUserService : ICurrentUserService
         InvalidateCache();
     }
 
-    public async Task SetPasswordAsync(string loginUsername, string password, string? currentPassword)
-    {
-        EnsureNotKiosk("Changing the password");
-
-        // Resolve the signed-in user first: this asserts an authenticated identity and gives the id
-        // the credential is attached to. There is no path here that creates a user.
-        var user = await GetCurrentUserAsync();
-
-        await _passwordLoginService.SetPasswordAsync(user.Id, loginUsername, password, currentPassword);
-
-        InvalidateCache();
-    }
-
-    public async Task<TotpEnrollment> BeginTotpEnrollmentAsync()
+    public async Task<TotpEnrollment> BeginTotpEnrollmentAsync(string? currentPassword)
     {
         EnsureNotKiosk("Enrolling a second factor");
 
@@ -269,21 +259,34 @@ public partial class CurrentUserService : ICurrentUserService
             throw new InvalidOperationException("Set a password before enabling two-factor authentication.");
         }
 
+        EnsureNotThrottled(user.Id, AccountProof.CurrentPassword);
+        if (!await _passwordLoginService.IsPasswordAsync(user.Id, currentPassword))
+        {
+            _throttle.RegisterFailure(user.Id, AccountProof.CurrentPassword);
+            throw new WrongCurrentPasswordException();
+        }
+
+        _throttle.Reset(user.Id, AccountProof.CurrentPassword);
+
         var secret = _totpService.GenerateSecret();
         var label = string.IsNullOrWhiteSpace(user.LoginUsername) ? user.Name : user.LoginUsername;
         var uri = _totpService.BuildOtpAuthUri(secret, label);
         var qr = _totpService.BuildQrPng(uri);
 
+        // Store the secret PROTECTED; TotpEnabled stays false, this enrolment is pending until a code is confirmed.
+        // Overwriting a previous pending secret is intentional (a restarted enrolment), overwriting one in use never
+        // happens: the write itself asks, so a page from before two-factor was switched on cannot switch it off.
+        var protectedSecret = _totpService.Protect(secret);
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
-        var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
-
-        // Store the secret PROTECTED and keep TotpEnabled false — this enrolment is pending until a code
-        // is confirmed. Overwriting any previous pending secret is intentional (a restarted enrolment).
-        dbUser.TotpSecretProtected = _totpService.Protect(secret);
-        dbUser.TotpEnabled = false;
-        await dbContext.SaveChangesAsync();
+        var stored = await dbContext.Users.Where(u => u.Id == user.Id && !u.TotpEnabled)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.TotpSecretProtected, protectedSecret));
 
         InvalidateCache();
+        if (stored == 0)
+        {
+            throw new TotpAlreadyOnException();
+        }
+
         return new TotpEnrollment(secret, uri, qr);
     }
 
@@ -296,7 +299,14 @@ public partial class CurrentUserService : ICurrentUserService
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
         var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
 
-        if (string.IsNullOrEmpty(dbUser.TotpSecretProtected))
+        if (dbUser.TotpEnabled)
+        {
+            InvalidateCache();
+            throw new TotpAlreadyOnException();
+        }
+
+        var pending = dbUser.TotpSecretProtected;
+        if (string.IsNullOrEmpty(pending))
         {
             return false;
         }
@@ -304,7 +314,7 @@ public partial class CurrentUserService : ICurrentUserService
         string secret;
         try
         {
-            secret = _totpService.Unprotect(dbUser.TotpSecretProtected);
+            secret = _totpService.Unprotect(pending);
         }
         catch (Exception)
         {
@@ -316,9 +326,18 @@ public partial class CurrentUserService : ICurrentUserService
             return false;
         }
 
-        dbUser.TotpEnabled = true;
+        // Only the secret whose code was just checked is switched on, not one that another page stored meanwhile.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync();
+        var switchedOn = await dbContext.Users.Where(u => u.Id == user.Id && !u.TotpEnabled && u.TotpSecretProtected == pending)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.TotpEnabled, true));
+        if (switchedOn == 0)
+        {
+            return false;
+        }
+
         await AppleLinkReset.StageAsync(dbContext, user.Id);
         await dbContext.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         InvalidateCache();
         return true;
@@ -350,11 +369,14 @@ public partial class CurrentUserService : ICurrentUserService
             return false;
         }
 
+        EnsureNotThrottled(user.Id, AccountProof.TotpOff);
         if (!_totpService.Verify(secret, code))
         {
+            _throttle.RegisterFailure(user.Id, AccountProof.TotpOff);
             return false;
         }
 
+        _throttle.Reset(user.Id, AccountProof.TotpOff);
         dbUser.TotpSecretProtected = null;
         dbUser.TotpEnabled = false;
         dbUser.TotpLastUsedStep = null;
@@ -390,6 +412,15 @@ public partial class CurrentUserService : ICurrentUserService
             .ToListAsync();
     }
 
+
+    // Signing in stays possible: this count is not the sign-in's lockout.
+    private void EnsureNotThrottled(Guid userId, AccountProof proof)
+    {
+        if (_throttle.IsBlocked(userId, proof))
+        {
+            throw new UserFacingException("Too many wrong attempts. Please wait 15 minutes and try again.");
+        }
+    }
 
     /// <summary>
     /// Refuses an account-security change while the session belongs to a kiosk tablet.

@@ -37,12 +37,15 @@ public static class WallReadGrants
     public static IQueryable<Boulder> OnSharedWall(this IQueryable<Boulder> boulders, string? shareToken) =>
         string.IsNullOrEmpty(shareToken) ? boulders.Where(_ => false) : boulders.Where(b => b.Wall.ShareToken == shareToken && !b.IsDraft);
 
-    /// <summary>The clips of published boulders of a wall whose share token is <paramref name="shareToken"/>.</summary>
+    /// <summary>
+    /// The clips of published boulders of a wall whose share token is <paramref name="shareToken"/>, as far as a stranger may
+    /// have them (<see cref="BetaVideoGrants.ForStrangers"/>).
+    /// </summary>
     /// <param name="videos">The clips to narrow.</param>
     /// <param name="shareToken">The token presented.</param>
     /// <returns>The matching clips.</returns>
     public static IQueryable<BetaVideo> OnSharedWall(this IQueryable<BetaVideo> videos, string? shareToken) =>
-        string.IsNullOrEmpty(shareToken) ? videos.Where(_ => false) : videos.Where(v => v.Boulder.Wall.ShareToken == shareToken && !v.Boulder.IsDraft);
+        string.IsNullOrEmpty(shareToken) ? videos.Where(_ => false) : videos.ForStrangers().Where(v => v.Boulder.Wall.ShareToken == shareToken && !v.Boulder.IsDraft);
 
     /// <summary>Whether <paramref name="shareToken"/> opens <paramref name="wallId"/> to read.</summary>
     /// <param name="walls">The walls to look in (a context's set, with whatever filter the caller wants).</param>

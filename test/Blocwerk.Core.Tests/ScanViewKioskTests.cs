@@ -75,6 +75,31 @@ public sealed class ScanViewKioskTests : IDisposable
         await AssertAllowedAsync();
     }
 
+    /// <summary>The close-ups were cut from the photo before its crop; the tablet gets those of the photo it shows, no others.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACroppedPhoto_ShowsTheTabletWholeTilesInsideTheCropOnly(bool picked)
+    {
+        await ScanViewSeed.SeedAsync(f);
+        await ShowOnKioskAsync(true);
+        byte[] crosses = [44, 44], outside = [45, 45];
+        await ScanViewSeed.CropAsync(f, crosses, outside);
+        PickNobody();
+        if (picked)
+        {
+            f.Caller = await ScanViewSeed.AddMemberAsync(f, WallRole.Member);
+        }
+
+        var document = Assert.IsType<ScanViewDocument>(await Service().GetAsync(f.Harness.WallId));
+
+        Assert.Equal(AssetRouteFixture.Hex(ScanViewSeed.TileBytes), Assert.Single(Assert.Single(document.Panels).Levels["2"]).Value);
+        Assert.Equal(StatusCodes.Status200OK, (await GetFileAsync(ScanViewSeed.TileBytes)).Response.StatusCode);
+        Assert.Equal(StatusCodes.Status200OK, (await GetFileAsync(ScanViewSeed.ChunkBytes)).Response.StatusCode);
+        Assert.Equal(StatusCodes.Status404NotFound, (await GetFileAsync(crosses)).Response.StatusCode);
+        Assert.Equal(StatusCodes.Status404NotFound, (await GetFileAsync(outside)).Response.StatusCode);
+    }
+
     [Fact]
     public async Task AGuestPickedAtTheKiosk_StillGetsNothing()
     {

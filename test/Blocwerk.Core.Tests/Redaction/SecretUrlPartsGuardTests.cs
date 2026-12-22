@@ -49,7 +49,7 @@ public sealed partial class SecretUrlPartsGuardTests
         "returnUrl", "redirect_uri",
 
         // What a page shows or says.
-        "apple", "at", "error", "kerror", "kiosk_pin_error", "link", "perror", "reopened", "reset", "tab", "terror", "update", "view",
+        "apple", "at", "error", "kerror", "kiosk_pin_error", "link", "perror", "reopened", "reset", "saved", "tab", "terror", "update", "view",
         "browse", "hold", "mine", "mode", "style", "pendingType", "keep", "correct", "prereleases", "device", "provider", "code_challenge_method",
 
         // Lists, files and their labels.

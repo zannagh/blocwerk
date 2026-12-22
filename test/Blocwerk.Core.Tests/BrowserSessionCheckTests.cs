@@ -147,6 +147,7 @@ public sealed class BrowserSessionCheckTests : IDisposable
             RequestAborted = new CancellationToken(canceled: true),
             RequestServices = new ServiceCollection()
                 .AddSingleton(check)
+                .AddSingleton(new SessionRenewal(Substitute.For<IAccountSessionStates>(), TimeProvider.System))
                 .AddSingleton(Substitute.For<IAuthenticationService>())
                 .BuildServiceProvider(),
         };

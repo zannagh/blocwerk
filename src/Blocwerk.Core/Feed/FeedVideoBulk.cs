@@ -57,6 +57,16 @@ internal static class FeedVideoBulk
             logger,
             ct);
 
+    /// <summary>Locks the clips until the transaction ends (<c>FOR UPDATE</c> on Postgres, in id order).</summary>
+    public static async Task LockAsync(BlocwerkDbContext db, IReadOnlyCollection<Guid> ids, CancellationToken ct)
+    {
+        if (db.Database.IsNpgsql())
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                "SELECT 1 FROM \"BetaVideos\" WHERE \"Id\" = ANY({0}) ORDER BY \"Id\" FOR UPDATE", [ids.ToArray()], ct);
+        }
+    }
+
     private static IQueryable<BetaVideo> Narrow(IQueryable<BetaVideo> target, List<FeedVideoFacts>? facts)
     {
         if (facts is null)
@@ -77,12 +87,7 @@ internal static class FeedVideoBulk
             return [];
         }
 
-        if (db.Database.IsNpgsql())
-        {
-            await db.Database.ExecuteSqlRawAsync(
-                "SELECT 1 FROM \"BetaVideos\" WHERE \"Id\" = ANY({0}) ORDER BY \"Id\" FOR UPDATE", [ids.ToArray()], none);
-        }
-
+        await LockAsync(db, ids, none);
         return await target.AsNoTracking()
             .Where(v => ids.Contains(v.Id))
             .Select(v => new FeedVideoFacts(v.Id, v.BoulderId, v.Boulder.WallId, v.Boulder.IsDraft, v.EncodingStatus, v.HasHls))

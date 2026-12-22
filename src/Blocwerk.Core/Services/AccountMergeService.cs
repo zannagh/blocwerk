@@ -74,6 +74,7 @@ public partial class AccountMergeService : IAccountMergeService
         await using var transaction = await db.Database.BeginTransactionAsync();
         await LockUsersAsync(db, sourceUserId, targetUserId);
         await EnsureNeitherIsSuspendedAsync(db, sourceUserId, targetUserId);
+        await EnsureSourceHasNothingToShowAsync(db, sourceUserId);
         var feedWalls = await FeedAccountRows.WallsAsync(db, sourceUserId, logger);
 
         await RepointSimpleForeignKeysAsync(db, sourceUserId, targetUserId);
