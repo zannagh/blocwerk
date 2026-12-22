@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -47,8 +48,9 @@ public sealed partial class GradeVoteService(
             return [];
         }
 
-        // A log needs a member row, and so does a vote.
-        var mayVote = await db.WallMembers.AnyAsync(m => m.WallId == boulder.WallId && m.UserId == user.Id && m.Role != WallRole.Guest, ct);
+        // Who can log can vote: a member, or one of the people who run the wall's gym, who need no member row.
+        var mayVote = await db.WallMembers.AnyAsync(m => m.WallId == boulder.WallId && m.UserId == user.Id && m.Role != WallRole.Guest, ct)
+            || await GymWallAccess.RoleAsync(db, boulder.WallId, user.Id, ct) is not null;
         return await BlocksAsync(db, boulder, user, mayVote, ct);
     }
 
