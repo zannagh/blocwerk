@@ -112,11 +112,13 @@ public sealed partial class PushNotificationService
             await SendToUsersAsync(admins, payload, NotificationType.WallModelReady);
         });
 
-    /// <summary>The wall's owner and admins. Internal so it is unit-testable.</summary>
+    /// <summary>The wall's owner and admins, also those who are through its gym. Internal so it is unit-testable.</summary>
     internal static Task<List<Guid>> WallAdminIdsAsync(Data.BlocwerkDbContext db, Guid wallId) =>
         db.WallMembers.IgnoreQueryFilters()
             .Where(m => m.WallId == wallId && m.Role == WallRole.Admin).Select(m => m.UserId)
             .Union(db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId).Select(w => w.OwnerId))
+            .Union(db.GymMembers.IgnoreQueryFilters()
+                .Where(m => m.Role == GymRole.Admin && db.Walls.Any(w => w.Id == wallId && w.GymId == m.GymId)).Select(m => m.UserId))
             .ToListAsync();
 
     public Task NotifyScanWaitingAsync(Guid wallId, Guid userId, bool runnerOnline, int minutes) =>

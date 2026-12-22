@@ -15,7 +15,10 @@ internal static class BoulderMemberGuard
     /// <summary>The refusal's message; the offline action endpoint reads it as a permanent refusal.</summary>
     public const string NotAMember = "Only wall members can do this";
 
-    /// <summary>Throws unless <paramref name="userId"/> is a member of the wall <paramref name="boulderId"/> is on.</summary>
+    /// <summary>
+    /// Throws unless <paramref name="userId"/> is a member of the wall <paramref name="boulderId"/> is on, or an admin or
+    /// moderator of that wall's gym (<see cref="Access.GymWallAccess"/>).
+    /// </summary>
     public static async Task EnsureMemberAsync(BlocwerkDbContext db, Guid boulderId, Guid userId)
     {
         var wallId = await db.Boulders
@@ -29,7 +32,8 @@ internal static class BoulderMemberGuard
         }
 
         var isMember = await db.WallMembers
-            .AnyAsync(m => m.WallId == wallId.Value && m.UserId == userId);
+            .AnyAsync(m => m.WallId == wallId.Value && m.UserId == userId)
+            || await Access.GymWallAccess.RoleAsync(db, wallId.Value, userId) is not null;
         await Access.GuestAccess.EnsureNotGuestAsync(db, wallId.Value, userId);
 
         if (!isMember)

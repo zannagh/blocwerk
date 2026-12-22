@@ -1,0 +1,140 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using System.Collections;
+using System.Reflection;
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Services;
+using Blocwerk.Core.Tests.Public;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+
+namespace Blocwerk.Core.Tests.Gyms;
+
+/// <summary>
+/// Renders a gym page as one signed-in person over the real gym services, and keeps the component instances: a test
+/// reads the markup, drives the page's handlers and searches what the components hold.
+/// </summary>
+internal sealed class GymPageKit : IComponentActivator
+{
+    private readonly List<IComponent> made = [];
+
+    private GymPageKit(string path)
+    {
+        Navigation = new SiteNavigation(path);
+    }
+
+    public string Html { get; private set; } = string.Empty;
+
+    public NavigationManager Navigation { get; }
+
+    /// <summary>Renders <typeparamref name="TPage"/> at <paramref name="path"/> as <paramref name="who"/>.</summary>
+    public static async Task<GymPageKit> RenderAsync<TPage>(
+        WallTestHarness h, User? who, string path, Dictionary<string, object?>? parameters = null, PublicWallsSwitch? publicWalls = null,
+        IGymAscentService? ascents = null, IGymService? gyms = null, IWallService? walls = null, IGymRequestService? requests = null, Func<GymPageKit, Task>? whileOpen = null)
+        where TPage : IComponent
+    {
+        var current = who is null ? VisitorContentWorld.Nobody() : Substitute.For<ICurrentUserService>();
+        if (who is not null)
+        {
+            current.GetCurrentUserAsync().Returns(who);
+        }
+
+        publicWalls ??= PublicWallsSwitch.On;
+        var kit = new GymPageKit(path);
+        var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
+            .AddSingleton(current).AddSingleton<IComponentActivator>(kit)
+            .AddSingleton(gyms ?? GymKit.ServiceAs(h, who, publicWalls)).AddSingleton<IGymInvitationService>(GymKit.ServiceAs(h, who, publicWalls)).AddSingleton(publicWalls)
+            .AddSingleton(requests ?? (who is null ? Substitute.For<IGymRequestService>() : GymKit.RequestsAs(h, who)))
+            .AddSingleton<IGymHandOverService>(_ => GymKit.HandOversAs(h, who!))
+            .AddSingleton(ascents ?? new GymAscentService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GymAscentService>.Instance))
+            .AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory).AddSingleton(walls ?? Substitute.For<IWallService>())
+            .AddSingleton(kit.Navigation).AddSupplyValueFromQueryProvider()
+            .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())
+            .BuildServiceProvider();
+        await using var renderer = new InteractiveHtmlRenderer(new GuestPageServices(given));
+        kit.Html = await renderer.RenderAsync<TPage>(parameters ?? []);
+        if (whileOpen is not null)
+        {
+            // On the renderer's own thread, as a tap arrives: only there may a component draw itself again.
+            await renderer.Dispatcher.InvokeAsync(() => whileOpen(kit));
+        }
+
+        return kit;
+    }
+
+    public IComponent CreateInstance(Type componentType)
+    {
+        var component = (IComponent)Activator.CreateInstance(componentType)!;
+        made.Add(component);
+        return component;
+    }
+
+    /// <summary>The rendered instance of <typeparamref name="T"/>.</summary>
+    public T The<T>() => made.OfType<T>().Single();
+
+    /// <summary>Every string, id and name the rendered components of this app hold in their fields and properties, two levels deep.</summary>
+    public string State()
+    {
+        var found = new List<string>();
+        foreach (var component in made.Where(c => c.GetType().Namespace?.StartsWith("Blocwerk", StringComparison.Ordinal) == true))
+        {
+            Collect(component, 0, found);
+        }
+
+        return string.Join('\n', found);
+    }
+
+    // The site at its root: where a page sends its reader is read from Uri.
+    private sealed class SiteNavigation : NavigationManager
+    {
+        public SiteNavigation(string path) => Initialize("http://localhost/", "http://localhost/" + path);
+
+        protected override void NavigateToCore(string uri, bool forceLoad) => Uri = ToAbsoluteUri(uri).ToString();
+    }
+
+    private static void Collect(object? value, int depth, List<string> found)
+    {
+        if (value is null or Delegate or IServiceProvider || depth > 3)
+        {
+            return;
+        }
+
+        if (value is string or Guid or Enum || value.GetType().IsPrimitive)
+        {
+            found.Add(value.ToString()!);
+            return;
+        }
+
+        if (value is IEnumerable many)
+        {
+            foreach (var item in many)
+            {
+                Collect(item, depth + 1, found);
+            }
+
+            return;
+        }
+
+        // Data only: a component, an entity or one of the gym read models. The services a page was given hold no page state.
+        var type = value.GetType();
+        var data = value is IComponent || type.Namespace == "Blocwerk.Core.Entities"
+            || (type.Namespace == "Blocwerk.Core.Gyms" && !type.Name.EndsWith("Service", StringComparison.Ordinal));
+        if (!data)
+        {
+            return;
+        }
+
+        foreach (var field in value.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+        {
+            Collect(field.GetValue(value), depth + 1, found);
+        }
+    }
+}

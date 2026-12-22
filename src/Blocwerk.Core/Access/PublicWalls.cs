@@ -161,6 +161,38 @@ public static class PublicWalls
     }
 
     /// <summary>
+    /// Takes a wall out of its gym in one statement: it becomes a private home wall, whatever its own flag said, and its
+    /// invite link is replaced, as the gym's people could hold it. Only for the wall's owner or an admin of that gym, checked in
+    /// the same statement. Must run inside the caller's transaction, which also holds the audit entry. A change appends
+    /// <c>wall.updated</c>, so everybody with the wall open, visitors and the gym's people, decides their access again.
+    /// It is also no longer the home wall of anybody but its owner and its members.
+    /// </summary>
+    /// <param name="db">A context with an open transaction.</param>
+    /// <param name="wall">The wall, as read before.</param>
+    /// <param name="userId">The caller.</param>
+    /// <param name="logger">Logs a failed feed append.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>True when this call took it out.</returns>
+    internal static async Task<bool> LeaveGymAsync(BlocwerkDbContext db, Wall wall, Guid userId, ILogger logger, CancellationToken ct)
+    {
+        var joinToken = Services.WallTokens.Create();
+        var left = await db.Walls.IgnoreQueryFilters()
+            .Where(w => w.Id == wall.Id && w.GymId != null && w.GymId == wall.GymId
+                && (w.OwnerId == userId
+                    || db.GymMembers.Any(m => m.GymId == w.GymId && m.UserId == userId && m.Role == GymRole.Admin)))
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(w => w.GymId, (Guid?)null).SetProperty(w => w.IsPublic, false).SetProperty(w => w.JoinToken, joinToken), ct) > 0;
+        if (left)
+        {
+            await VisitorHomes.ClearAsync(db, [wall.Id], logger, ct);
+            await FeedBulkWrite.AppendAsync(
+                db, "PublicWalls.LeaveGym", [FeedBulkRows.WallUpdated(wall.Id, wall.CurrentGeneration, FeedAudience.Wall, null)], logger);
+        }
+
+        return left;
+    }
+
+    /// <summary>
     /// Notes in the log of a gym's walls that they are public again, as the gym is shown again: what was written while it
     /// was hidden stays with the members, and they are told anew. A wall with its own flag was public all along. The entry
     /// has no person as its actor (the Ghost row). The caller saves.

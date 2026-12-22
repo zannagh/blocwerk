@@ -34,7 +34,7 @@
                     </form>
                 </Authorized>
                 <NotAuthorized>
-                    <a href="/account/login" class="header-link" data-enhance-nav="false">@(ShowGuestBar ? "Sign in" : "Login")</a>
+                    <a href="/account/login" class="header-link" data-enhance-nav="false">Sign in</a>
                 </NotAuthorized>
             </AuthorizeView>
         </div>
@@ -129,7 +129,7 @@
         @* Browse, Activity, Home (Session while one is live), Tools, Profile. Admin lives on the Profile page. *@
         <AuthorizeView>
             <Authorized>
-                <a href="/walls" class="nav-item">
+                <a href="/walls" class="nav-item" data-nav-also="/gyms">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
                         <rect x="3" y="3" width="7" height="7" />
                         <rect x="14" y="3" width="7" height="7" />

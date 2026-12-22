@@ -318,6 +318,16 @@ public static class KioskRestrictions
         // Adding a past session to the climber's own history: for their own device too, like the live one.
         "Blocwerk.Web.Components.Pages.Sessions.PastSessionPage",
 
+        // Gyms: a tablet belongs to one wall. Finding, adding and logging in a gym is done on a person's own device, and
+        // /gyms is under no allowed prefix either.
+        "Blocwerk.Web.Components.Pages.Gyms.GymList",
+        "Blocwerk.Web.Components.Pages.Gyms.GymCreate",
+        "Blocwerk.Web.Components.Pages.Gyms.GymSuggest",
+        "Blocwerk.Web.Components.Pages.Gyms.GymPage",
+        "Blocwerk.Web.Components.Pages.Gyms.GymSettings",
+        "Blocwerk.Web.Components.Pages.Gyms.GymInvitationPage",
+        "Blocwerk.Web.Components.Pages.Public.PublicGymsPage",
+
         // The static pages for a signed-out visitor of a public wall: a tablet reads its own wall through its own pages,
         // and is never sent to these (PublicWallRedirect leaves kiosk sessions alone).
         "Blocwerk.Web.Components.Pages.Public.PublicWallsPage",
@@ -338,6 +348,7 @@ public static class KioskRestrictions
         "Blocwerk.Web.Components.Pages.Administration.Dashboard",
         "Blocwerk.Web.Components.Pages.Administration.DbStats",
         "Blocwerk.Web.Components.Pages.Administration.DemoLookOverPage",
+        "Blocwerk.Web.Components.Pages.Administration.GymRequests",
         "Blocwerk.Web.Components.Pages.Administration.HoldProductsAdmin",
         "Blocwerk.Web.Components.Pages.Administration.Jobs",
         "Blocwerk.Web.Components.Pages.Administration.Reports",

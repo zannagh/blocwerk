@@ -63,6 +63,10 @@ public sealed class PublicPathFilterGuardTests
         // Not a read either: the owner's own change of the flag, by wall id and owner id, in the owner's transaction.
         "src/Blocwerk.Core/Access/PublicWalls.cs: var changed = await db.Walls.IgnoreQueryFilters()",
 
+        // Not a read either: a wall leaves its gym, by wall id, for its owner or an admin of that gym (who need not be a
+        // member, so the filter would hide the wall from them), in the caller's transaction. It only ever closes the wall.
+        "src/Blocwerk.Core/Access/PublicWalls.cs: var left = await db.Walls.IgnoreQueryFilters()",
+
         // The owner's own change of who sees the leaderboard, by wall id and owner id, in the owner's transaction.
         "src/Blocwerk.Core/Access/PublicWalls.cs: await db.Walls.IgnoreQueryFilters()",
 

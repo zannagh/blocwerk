@@ -29,13 +29,13 @@ public partial class BoulderService
                           ?? throw new InvalidOperationException("Boulder not found");
             if (!await CanManageBoulderAsync(db, boulder, user.Id))
             {
-                throw new InvalidOperationException("Only the creator, a setter, or a wall admin can sign off a boulder");
+                throw new UserFacingException("Only the creator, a setter, or a wall admin can sign off a boulder");
             }
 
             // A historic or archived boulder is signed off by revising it onto the current holds, never by a confirm.
             if (boulder.IsHistoric || boulder.IsArchived)
             {
-                throw new InvalidOperationException(ConfirmNotLiveMessage);
+                throw new UserFacingException(ConfirmNotLiveMessage);
             }
 
             if (!boulder.NeedsReview)

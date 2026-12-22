@@ -59,6 +59,9 @@ public partial class WallMarkerPlanner
     private WallCacheState Cache { get; set; } = default!;
 
     [Inject]
+    private WallStandings Standings { get; set; } = default!;
+
+    [Inject]
     private ICurrentUserService CurrentUser { get; set; } = default!;
 
     [Inject]
@@ -123,8 +126,7 @@ public partial class WallMarkerPlanner
 
         wallName = wall.Name;
         var user = await CurrentUser.GetCurrentUserAsync();
-        var isAdmin = wall.OwnerId == user.Id || wall.Members.Any(m => m.UserId == user.Id && m.Role == WallRole.Admin);
-        if (!isAdmin)
+        if (!(await Standings.OfAsync(wall, user.Id)).IsAdmin)
         {
             blockedMessage = "Only the wall's admins can plan its markers.";
             return;

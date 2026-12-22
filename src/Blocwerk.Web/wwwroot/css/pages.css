@@ -157,7 +157,7 @@ body:has(.oauth-container) { background: linear-gradient(135deg, #1a1a2e 0%, #16
 
 .join-section { display: flex; gap: 8px; margin-bottom: 20px; }
 .join-input {
-    flex: 1; padding: 10px 14px; border: 2px solid var(--border);
+    flex: 1; min-width: 0; padding: 10px 14px; border: 2px solid var(--border);
     border-radius: 8px; font-size: 0.9rem; outline: none;
     background: var(--input-bg); color: var(--text);
 }
@@ -169,6 +169,7 @@ body:has(.oauth-container) { background: linear-gradient(135deg, #1a1a2e 0%, #16
 .btn-join:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .wall-cards { display: flex; flex-direction: column; gap: 12px; }
+.gym-list > h2, .gym-similar h2 { margin: 20px 0 8px; font-size: 1.1rem; }
 
 .wall-card {
     display: flex; gap: 12px; padding: 12px; background: var(--bg-surface);
@@ -536,6 +537,15 @@ a.wall3d-link {
     font-size: 0.95rem; text-decoration: none;
 }
 .wall-actions > .btn-secondary svg { flex: 0 0 auto; color: var(--text-secondary); }
+/* A guest's first page of a public wall: which wall it is, the way to its boulders, the way in and what went on. One gap
+   between all of them. In the rail the way in comes before the activity, and the page scrolls instead of the rail, so the
+   sign-in button is never cut off. The row of buttons is empty for a guest unless the wall has a 3D view. */
+.guest-wall-name { margin: 0 0 8px; font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
+.wall-main:has(.guest-wall-name) .wall-side { gap: 12px; max-height: none; }
+.wall-main:has(.guest-wall-name) .wall-side > :is(.stats-bar, .wall-actions, .guest-all-boulders, .settings-panel, .guest-wall-banner) { margin: 0; }
+.wall-main:has(.guest-wall-name) .wall-actions:not(:has(*)) { display: none; }
+.wall-side > .guest-all-boulders { width: 100%; }
+.wall-side > .settings-panel { order: var(--guest-activity-order, 0); }
 .stat-label {
     font-size: 0.7rem;
     font-weight: 600;
@@ -1453,6 +1463,25 @@ a.wall3d-link {
 .create-wall { padding: 16px; max-width: var(--page-max, 500px); margin: 0 auto; }
 .create-wall h1 { font-size: 1.5rem; font-weight: 700; color: var(--text-heading); margin-bottom: 20px; }
 
+/* A gym's page and its settings: the headings and gaps of the Activity page. */
+.gym-page { padding: 16px; max-width: 640px; margin: 0 auto; }
+.gym-list.gym-one { max-width: 640px; }
+.gym-page .section { margin-bottom: 24px; }
+/* The line for "Logged ... Undo" is kept free below the grades, so half the gap is enough. */
+.gym-page .gym-log { margin-bottom: 12px; }
+.gym-page .section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin: 0 0 10px; }
+
+/* The gym forms: the hint apart from the first field, and one button below the other. */
+.create-wall.gym-form { max-width: 640px; }
+.gym-form > .form-hint { margin-bottom: 16px; }
+.gym-form .gym-similar { margin-bottom: 16px; }
+.gym-form > .btn-primary, .gym-form > .btn-secondary {
+    display: block; box-sizing: border-box; width: 100%; margin: 12px 0 0; border: none; text-align: center; text-decoration: none;
+}
+.gym-form > .btn-secondary { border: 1px solid var(--border); }
+.gym-form > ul { margin: 8px 0 16px; padding-left: 20px; }
+.gym-form > h2 { margin: 24px 0 8px; font-size: 1.1rem; }
+
 .hint { font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px; }
 
 .angle-slider { width: 100%; accent-color: var(--accent); }
@@ -2090,6 +2119,8 @@ img.avatar { object-fit: cover; }
 .public-wall-notice { margin: 12px; padding: 12px 16px; border: 1px solid var(--border-light); border-radius: var(--r-lg); background: var(--bg-surface); }
 .public-wall-notice h2 { margin: 0 0 4px; font-size: 1rem; }
 .public-wall-notice p { margin: 0 0 12px; line-height: 1.5; }
+.public-wall-notice p a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.public-wall-notice p a:hover { text-decoration: underline; }
 
 /* ========== Report queues (ReportQueue: wall settings and /administration/reports) ========== */
 
@@ -2230,6 +2261,7 @@ html.bw-fullscreen { --tier: desktop; }
             --wall-main-display: grid;
             --wall-main-align: start;
             --wall-side-display: flex;
+            --guest-activity-order: 1;
             --wall-side-max-h: calc(var(--bw-app-h, 100dvh) - var(--topbar-h) - var(--bottomnav-h) - 48px);
             --stats-wrap: wrap;
             --stat-basis: 130px;
