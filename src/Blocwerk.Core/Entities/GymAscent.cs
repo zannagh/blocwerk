@@ -8,7 +8,7 @@ using Blocwerk.Core.Enums;
 namespace Blocwerk.Core.Entities;
 
 /// <summary>
-/// A climb a person logged in a gym by its grade alone: no boulder, no wall. It is theirs: nobody else reads it, and it
+/// A climb a person logged by its grade alone, in a gym or in no gym: no boulder, no wall. It is theirs: nobody else reads it, and it
 /// feeds their own activities and rating beside their attempts and imported ascents.
 /// </summary>
 public class GymAscent
@@ -24,8 +24,14 @@ public class GymAscent
     [ForeignKey(nameof(UserId))]
     public User User { get; set; } = null!;
 
-    /// <summary>The gym it was logged in; null once that gym was deleted, the climb stays the person's.</summary>
+    /// <summary>
+    /// The gym it was logged in; null once that gym was deleted, the climb stays the person's, and null for one logged
+    /// without a gym (<see cref="WithoutGym"/>).
+    /// </summary>
     public Guid? GymId { get; set; }
+
+    /// <summary>Logged in no gym at all. Never set together with <see cref="GymId"/>; not set for a climb whose gym was deleted.</summary>
+    public bool WithoutGym { get; set; }
 
     [ForeignKey(nameof(GymId))]
     public Gym? Gym { get; set; }

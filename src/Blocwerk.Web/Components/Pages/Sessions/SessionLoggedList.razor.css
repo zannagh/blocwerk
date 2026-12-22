@@ -1,0 +1,6 @@
+.session-card {
+    background: var(--bg-surface); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+    box-shadow: 0 1px 4px var(--shadow-sm);
+}
+.session-card h2 { margin: 0 0 10px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); }
+.session-hint { margin: 0 0 10px; font-size: 0.9rem; color: var(--text-secondary); }

@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
@@ -24,6 +25,7 @@ public partial class SessionPage
     private Guid? endedActivityId;
     private bool loading = true;
     private bool ending;
+    private bool font = true;
     private string? error;
 
     [Inject]
@@ -34,6 +36,9 @@ public partial class SessionPage
 
     [Inject]
     private IGymAscentService GymAscents { get; set; } = null!;
+
+    [Inject]
+    private ICurrentUserService CurrentUser { get; set; } = null!;
 
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
@@ -56,6 +61,7 @@ public partial class SessionPage
     protected override async Task OnInitializedAsync()
     {
         SessionState.Changed += OnChanged;
+        font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
         await SessionState.RefreshAsync();
         await ShowAsync();
         loading = false;
@@ -88,13 +94,18 @@ public partial class SessionPage
         {
             logged = live.WallId is { } wallId
                 ? SessionLoggedBoulder.From(await Attempts.GetMyAttemptsAsync(wallId), live.StartedAt)
-                : SessionLoggedBoulder.FromGym((await GymAscents.ListMineAsync(live.GymId, 0, GymService.MaxPageSize)).Ascents, live.StartedAt);
+                : SessionLoggedBoulder.FromGym((await GradeClimbsAsync(live.GymId)).Ascents, live.StartedAt);
         }
         catch (Exception)
         {
             // The list keeps what it showed; the next change reads it again.
         }
     }
+
+    // In the session's gym; a session in no place shows the climbs logged without a gym.
+    private Task<GymAscentPage> GradeClimbsAsync(Guid? gymId) => gymId is null
+        ? GymAscents.ListWithoutGymAsync(0, GymService.MaxPageSize)
+        : GymAscents.ListMineAsync(gymId, 0, GymService.MaxPageSize);
 
     private async Task TickAsync(CancellationToken ct)
     {
@@ -130,6 +141,8 @@ public partial class SessionPage
             // The next round reads it again.
         }
     }
+
+    private void SetScale(bool preferFont) => font = preferFont;
 
     private async Task KeepAsync()
     {

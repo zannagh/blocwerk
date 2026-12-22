@@ -1272,6 +1272,11 @@ a.wall3d-link {
 .attempt-section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin-bottom: 10px; }
 
 .attempt-buttons { display: flex; gap: 10px; }
+.lap-picker { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-weight: 600; }
+.lap-picker select {
+    flex: 1; min-height: 44px; padding: 0 10px; font-size: 1rem; border: 1px solid var(--border);
+    border-radius: var(--r-sm); background: var(--input-bg); color: var(--text);
+}
 .attempt-btn {
     flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
     padding: 14px 8px; border: 2px solid var(--border); border-radius: 12px;

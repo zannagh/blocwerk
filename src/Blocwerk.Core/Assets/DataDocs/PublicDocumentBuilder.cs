@@ -120,7 +120,7 @@ internal static class PublicDocumentBuilder
             .Where(b => b.WallId == wallId && !b.IsDraft && !b.IsArchived)
             .Select(b => new PublicBoulderRow(
                 b.Id, b.Name, b.Grade, b.Generation, b.IsHistoric, b.CreatedAt, b.PublishedAt, b.NoMatch, b.KickboardFootholdsOn,
-                b.HandsFollowFeet, b.FootColorOnly, b.CustomRule, b.Styles, b.ParentBoulderId, b.HoldTypes))
+                b.HandsFollowFeet, b.FootColorOnly, b.CustomRule, b.Styles, b.ParentBoulderId, b.HoldTypes, b.LapGrades))
             .ToListAsync(ct);
         var ids = boulders.Select(b => b.Id).ToHashSet();
         var holds = (await db.BoulderHolds.AsNoTracking()
@@ -165,7 +165,8 @@ internal static class PublicDocumentBuilder
         styles.ToNames(b.Styles),
         b.ParentBoulderId is { } parent && visible.Contains(parent) ? parent : null,
         BoulderHoldTypes.FirstGrip(b.HoldTypes) is var grip && grip != BoulderHoldType.None ? BoulderHoldTypes.Label(grip) : null,
-        holdTypes.ToNames(b.HoldTypes) is { Count: > 0 } names ? names : null);
+        holdTypes.ToNames(b.HoldTypes) is { Count: > 0 } names ? names : null,
+        LapGrades: b.LapGrades);
 
     private static void EnsurePublicOnly(BlocwerkDbContext db)
     {
