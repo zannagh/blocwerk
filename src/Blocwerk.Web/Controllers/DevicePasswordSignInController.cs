@@ -120,7 +120,7 @@ public sealed class DevicePasswordSignInController : ControllerBase
             return (null, "totp_required");
         }
 
-        var (outcome, proven) = await credentials.CheckTotpAsync(user.Id, body.TotpCode.Trim());
+        var (outcome, proven) = await credentials.CheckTotpAsync(user.Id, body.TotpCode.Trim(), user.SessionsEndedAt);
         if (outcome == TotpCheckOutcome.Passed && proven is not null)
         {
             return (proven, null);

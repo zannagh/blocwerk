@@ -18,8 +18,9 @@ public interface IPasswordLoginService
     /// must match it (step-up re-auth); a first-time set (no existing password) ignores it. Throws
     /// <see cref="InvalidOperationException"/> on any validation failure (invalid username, taken
     /// username, short password, wrong current password, or unknown user) and changes nothing.
+    /// Ends every browser session of the user and returns the moment they ended.
     /// </summary>
-    Task SetPasswordAsync(Guid userId, string loginUsername, string password, string? currentPassword);
+    Task<DateTimeOffset> SetPasswordAsync(Guid userId, string loginUsername, string password, string? currentPassword);
 
     /// <summary>
     /// Finds the single user whose <see cref="User.LoginUsername"/> matches
@@ -62,6 +63,7 @@ public interface IPasswordLoginService
     /// password or a step-up — the caller must already have proven control of the account through a
     /// verified password-reset email code. Validates the new password (min 8 chars). Throws
     /// <see cref="InvalidOperationException"/> when the password is too short or the user is unknown.
+    /// Ends every browser session of the user.
     /// </summary>
     Task ResetPasswordAsync(Guid userId, string newPassword);
 }
