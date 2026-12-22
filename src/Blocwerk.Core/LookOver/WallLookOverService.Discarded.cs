@@ -32,11 +32,12 @@ public sealed partial class WallLookOverService
                 throw new UnauthorizedAccessException($"User {access.UserId} may not add holds on wall {wallId}.");
             }
 
-            // Only what the user was shown and confirmed, and of that only what is still open and the detector was sure of.
+            // Only what the user was shown and confirmed, and of that only what is still open, what the detector was sure of and what is on no marker.
             var asked = findingIds.Distinct().ToList();
             var open = (await db.WallLookOverFindings
                     .Where(f => f.WallId == wallId && f.Kind == LookOverFindingKind.DiscardedDetection && f.Status == LookOverFindingStatus.Open
-                        && asked.Contains(f.Id) && f.PanelId != null && f.Confidence >= LookOverRules.SureDetection)
+                        && asked.Contains(f.Id) && f.PanelId != null && f.Confidence >= LookOverRules.SureDetection
+                        && f.DiscardReason != LookOverRules.OnMarker)
                     .ToListAsync(ct))
                 .OrderByDescending(f => f.Confidence)
                 .ThenBy(f => f.Id)

@@ -12,6 +12,12 @@ public static class LookOverRules
     /// <summary>A discarded detection the detector was at least this sure of may be a missed hold.</summary>
     public const double SureDetection = 0.9;
 
+    /// <summary>
+    /// The reason of a detection on a printed marker. The detector is often sure of a marker, so its confidence says
+    /// nothing there: such a detection stays in the list of what was left out, and nobody is asked about it.
+    /// </summary>
+    public const string OnMarker = nameof(NewHoldDiscardReason.OnMarker);
+
     /// <summary>A discarded detection that live holds cover by less than this overlaps no hold (outlines that only touch do not count).</summary>
     public const double NoOverlapBelow = 0.05;
 
@@ -84,13 +90,15 @@ public static class LookOverRules
         kind is LookOverFindingKind.UnsureMatch or LookOverFindingKind.SameSpot or LookOverFindingKind.DiscardedDetection or LookOverFindingKind.UnsureLink;
 
     /// <summary>
-    /// A discarded detection that is likely a hold the update missed: the detector was sure of it and no live hold is
-    /// on its spot. Only these count as open findings and flag the wall.
+    /// A discarded detection that is likely a hold the update missed: the detector was sure of it, no live hold is on its
+    /// spot and it is not on a printed marker (<see cref="OnMarker"/>). Only these count as open findings and flag the wall.
     /// </summary>
     /// <param name="confidence">The detector's confidence.</param>
     /// <param name="overlap">How much of it live holds cover, 0..1.</param>
+    /// <param name="discardReason">Why the triage left it out (<see cref="NewHoldDiscardReason"/> by name).</param>
     /// <returns>True when it is.</returns>
-    public static bool LikelyMissed(double? confidence, double? overlap) => confidence >= SureDetection && overlap < NoOverlapBelow;
+    public static bool LikelyMissed(double? confidence, double? overlap, string? discardReason) =>
+        confidence >= SureDetection && overlap < NoOverlapBelow && discardReason != OnMarker;
 
     /// <summary>
     /// The hold a spot on a photo means: a hold the update found (not a kept copy) whose outline (or circle, without one)
