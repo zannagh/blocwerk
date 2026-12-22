@@ -424,12 +424,12 @@ else
                     <summary>Log at a specific time</summary>
                     <div class="backdate-body">
                         <label class="backdate-label" for="bw-backdate">When did you climb it?</label>
-                        <input id="bw-backdate" type="datetime-local" class="backdate-input" @bind="_backdateTime" />
+                        <input id="bw-backdate" type="datetime-local" class="backdate-input" disabled="@(!RendererInfo.IsInteractive)" @bind="_backdateTime" />
                         <LapPicker @key="_boulder.Id" @ref="_backdateLaps" Grade="@_boulder.Grade" LapGrades="_boulder.LapGrades" OnServer="true" />
-                        <div class="attempt-buttons">
-                            <button type="button" class="attempt-btn try" @onclick="() => LogBackdated(AttemptType.Attempt)">Attempt</button>
-                            <button type="button" class="attempt-btn send" @onclick="() => LogBackdated(AttemptType.Send)">Send</button>
-                            <button type="button" class="attempt-btn flash" @onclick="() => LogBackdated(AttemptType.Flash)">Flash</button>
+                        <div class="attempt-buttons" role="group" aria-label="@(RendererInfo.IsInteractive ? "Log at this time" : "Connecting…")">
+                            <button type="button" class="attempt-btn try" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => LogBackdated(AttemptType.Attempt)">Attempt</button>
+                            <button type="button" class="attempt-btn send" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => LogBackdated(AttemptType.Send)">Send</button>
+                            <button type="button" class="attempt-btn flash" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => LogBackdated(AttemptType.Flash)">Flash</button>
                         </div>
                     </div>
                 </details>

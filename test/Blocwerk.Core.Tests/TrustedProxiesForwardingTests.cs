@@ -31,7 +31,7 @@ public sealed class TrustedProxiesForwardingTests
 
         Assert.Equal(Stranger, http.Connection.RemoteIpAddress);
         Assert.Equal("203.0.113.9", FeedAddress.PartitionOf(http.Connection.RemoteIpAddress));
-        Assert.Equal("reg:203.0.113.9", KioskThrottleRegistry.RegistrationScopes(http.Connection.RemoteIpAddress?.ToString())[0].Key);
+        Assert.Equal("reg:203.0.113.9", KioskThrottleRegistry.RegistrationScopes(http.Connection.RemoteIpAddress)[0].Key);
     }
 
     [Fact]

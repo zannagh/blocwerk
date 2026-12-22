@@ -68,3 +68,13 @@ test('the grade vote on the boulder of a gym wakes with the page', async ({ page
     await expect(votes.locator('button:enabled, select:enabled').first()).toBeVisible();
     await expect(votes.locator('button:disabled, select:disabled')).toHaveCount(0);
 });
+
+test('logging at a specific time wakes with the page', async ({ page, world }) => {
+    await signIn(page, world.users.carol, '/walls');
+    await openFirstHtml(page, `/walls/${world.walls.alpha.id}/boulders/${world.walls.alpha.boulder}`);
+    const card = page.locator('.backdate-card');
+    await expect(card.locator('button:disabled, input:disabled')).toHaveCount(4);
+
+    await goLive(page);
+    await expect(card.locator('button:enabled, input:enabled')).toHaveCount(4);
+});

@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Net;
+using Blocwerk.Authentication.Endpoints;
 
 namespace Blocwerk.Web.State;
 
@@ -98,11 +100,11 @@ public sealed class KioskThrottleRegistry
     /// keys on nothing the client can influence — is the actual cap. Its budget is sized for the fact
     /// that registration is a rare, deliberate act by a wall admin standing at the tablet.
     /// </remarks>
-    public static IReadOnlyList<KioskThrottleScope> RegistrationScopes(string? clientAddress)
+    public static IReadOnlyList<KioskThrottleScope> RegistrationScopes(IPAddress? clientAddress)
     {
         return
         [
-            new KioskThrottleScope($"reg:{clientAddress ?? "unknown"}", MaxAttempts, Window, Lockout),
+            new KioskThrottleScope($"reg:{FeedAddress.PartitionOf(clientAddress)}", MaxAttempts, Window, Lockout),
             new KioskThrottleScope("reg:global", 20, TimeSpan.FromMinutes(10), Lockout),
         ];
     }

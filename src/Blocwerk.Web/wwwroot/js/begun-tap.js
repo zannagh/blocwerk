@@ -6,7 +6,10 @@
  *
  * One press sends at most once (`done`). It sends nothing if it was not a clean tap (scrolled, cancelled, a second finger,
  * the finger left the button), or if the page or the person has changed under it. As long as what was pressed is still
- * there, nothing here acts and the click arrives as always.
+ * there, nothing here acts and the click arrives as always, unless it lands on a button that came after the press.
+ *
+ * One press has one click. With that, or once it is cancelled, it is forgotten: a click that comes without a press (a
+ * screen reader, voice control) must get through.
  *
  * On window, so it runs before every other click listener. Loaded after offline-actions.js.
  */
@@ -15,11 +18,18 @@
 
     // The switch can also come between the release and the click, and a mouse then makes no click: look once more.
     const LOOK_AGAIN_MS = 150;
-    // How long after the release a click still belongs to the press; a mouse may never make one.
+    // How long after the release a click still belongs to the press; a mouse may never make one. Going live can block the
+    // page for longer than that, so what counts is when the finger did it (timeStamp). A browser may stamp the click only
+    // when the page gets to it: then the press lasts until the page has had that time, and GRACE_MS to hand the click on.
     const LATE_CLICK_MS = 1000;
+    const GRACE_MS = 100;
+    // A touch this soon after the page moved may only have stopped it, and the browser makes no click of that.
+    const STOPS_SCROLL_MS = 150;
     const PRESSABLE = 'button, a, summary, label, input, select, textarea, [role="button"]';
+    const ACTION = '[data-bw-action]';
 
     let press = null;
+    let scrolledAt = -STOPS_SCROLL_MS;
 
     const page = () => [location.pathname, document.body.dataset.bwUser, document.body.dataset.bwKiosk].join('|');
 
@@ -35,16 +45,18 @@
 
         // The button, not the icon in it, which may be redrawn without the button going away.
         const target = event.target instanceof Element ? event.target.closest(PRESSABLE) || event.target : null;
-        const isAction = target && target.matches('[data-bw-action]') && !target.hasAttribute('disabled') && event.button === 0;
+        const isAction = target && target.matches(ACTION) && !target.hasAttribute('disabled') && event.button === 0;
         press = target && {
             pointer: event.pointerId,
             target: target,
             area: target.getBoundingClientRect(),
+            actions: new Set(document.querySelectorAll(ACTION)),
             page: page(),
             send: isAction ? window.blocwerkOfflineActions.prepare(target) : null,
-            clean: true,
+            clean: event.pointerType !== 'touch' || event.timeStamp - scrolledAt >= STOPS_SCROLL_MS,
             done: false,
-            releasedAt: 0
+            releasedAt: null,
+            over: false
         };
     }
 
@@ -54,8 +66,14 @@
         }
     }
 
+    function cancel(event) {
+        if (press && event.pointerId === press.pointer) {
+            press = null;
+        }
+    }
+
     function move(event) {
-        if (press && !press.releasedAt && event.pointerId === press.pointer && !isOn(press.area, event)) {
+        if (press && press.releasedAt === null && event.pointerId === press.pointer && !isOn(press.area, event)) {
             press.clean = false;
         }
     }
@@ -76,33 +94,45 @@
             return;
         }
         move(event);
-        pressed.releasedAt = performance.now();
+        pressed.releasedAt = event.timeStamp;
         finish(pressed);
         setTimeout(() => finish(pressed), LOOK_AGAIN_MS);
+        setTimeout(() => setTimeout(() => { pressed.over = true; }, GRACE_MS), LATE_CLICK_MS);
+    }
+
+    function belongsTo(pressed, event) {
+        return pressed && pressed.releasedAt !== null
+            && (event.timeStamp - pressed.releasedAt <= LATE_CLICK_MS || !pressed.over);
+    }
+
+    function hitsNewAction(pressed, event) {
+        const action = event.target instanceof Element ? event.target.closest(ACTION) : null;
+        return action !== null && !pressed.actions.has(action);
     }
 
     function click(event) {
         // The keyboard's click has detail 0, a script's is not trusted: neither comes from a press.
-        if (!press || !event.isTrusted || event.detail === 0
-            || (press.releasedAt && performance.now() - press.releasedAt > LATE_CLICK_MS)) {
+        const pressed = press;
+        if (!event.isTrusted || event.detail === 0 || !belongsTo(pressed, event)) {
             return;
         }
-        if (press.target.isConnected) {
-            press.done = true;
+        press = null;
+        if (pressed.target.isConnected && !hitsNewAction(pressed, event)) {
+            pressed.done = true;
             return;
         }
         event.preventDefault();
         event.stopImmediatePropagation();
-        move(event);
-        finish(press);
+        finish(pressed);
     }
 
     window.addEventListener('pointerdown', begin, true);
     window.addEventListener('pointermove', move, true);
     window.addEventListener('pointerup', release, true);
-    window.addEventListener('pointercancel', spoil, true);
+    window.addEventListener('pointercancel', cancel, true);
     window.addEventListener('contextmenu', spoil, true);
     window.addEventListener('wheel', spoil, { capture: true, passive: true });
+    window.addEventListener('scroll', event => { scrolledAt = event.timeStamp; }, { capture: true, passive: true });
     window.addEventListener('keydown', () => { press = null; }, true);
     window.addEventListener('click', click, true);
 })();

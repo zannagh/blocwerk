@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using Blocwerk.Authentication;
 using Blocwerk.Authentication.Authorization;
@@ -482,14 +483,14 @@ public class KioskEscalationTests
         // and never trips the per-address counter. Each of these is a "different client".
         for (var i = 0; i < 20; i++)
         {
-            registry.RegisterFailure(KioskThrottleRegistry.RegistrationScopes($"10.0.0.{i}"), now);
+            registry.RegisterFailure(KioskThrottleRegistry.RegistrationScopes(IPAddress.Parse($"10.0.0.{i}")), now);
         }
 
         // The global scope keys on nothing the client can influence, so it catches it.
-        Assert.True(registry.IsLocked(KioskThrottleRegistry.RegistrationScopes("203.0.113.7"), now));
+        Assert.True(registry.IsLocked(KioskThrottleRegistry.RegistrationScopes(IPAddress.Parse("203.0.113.7")), now));
 
         // Per-address counters are still per address, so one bad client is not the reason.
-        Assert.False(registry.IsLocked(KioskThrottleRegistry.RegistrationScopes("203.0.113.7")[0], now));
+        Assert.False(registry.IsLocked(KioskThrottleRegistry.RegistrationScopes(IPAddress.Parse("203.0.113.7"))[0], now));
     }
 
     // ---------------------------------------------------------------------------------------
