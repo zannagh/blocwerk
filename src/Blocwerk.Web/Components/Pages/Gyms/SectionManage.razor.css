@@ -6,3 +6,4 @@
 .section-rename .btn-secondary { width: auto; margin: 0; padding: 10px 16px; }
 /* Yes and Cancel beside each other, equally wide. */
 .section-manage ::deep .confirm-action-buttons > button { flex: 1 1 0; width: auto; margin: 0; padding: 11px 14px; font-size: 0.95rem; }
+.manage-said { margin: 0 0 12px; color: var(--text-secondary); }

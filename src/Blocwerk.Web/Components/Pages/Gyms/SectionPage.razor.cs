@@ -47,6 +47,10 @@ public partial class SectionPage
     /// <summary>How many boulders, in words.</summary>
     internal static string Count(int boulders) => boulders switch { 0 => "No boulders", 1 => "1 boulder", _ => $"{boulders} boulders" };
 
+    /// <summary>What came of bringing several back at once, in words.</summary>
+    internal static string Said(SectionBringBack result) =>
+        $"{Count(result.BroughtBack)} brought back." + (result.Left > 0 ? $" {result.Left} did not fit: a section can have {SectionBoulderService.MaxStanding} boulders." : null);
+
     /// <summary>A day of a set, with its year only when that is another one.</summary>
     internal static string Day(DateOnly day) =>
         day.ToString(day.Year == DateTime.UtcNow.Year ? "d MMM" : "d MMM yyyy", CultureInfo.InvariantCulture);

@@ -65,7 +65,6 @@ public sealed partial class SectionBoulderService
                 ? archiver
                 : null;
 
-    // As many as the section has room for, in the order given.
     private async Task<int> BringBackInAsync(
         Guid gymId, Guid sectionId, IReadOnlyList<Guid> ids, Guid climber, DateTimeOffset since, Guid userId, CancellationToken ct)
     {
@@ -76,6 +75,28 @@ public sealed partial class SectionBoulderService
             throw new UnauthorizedAccessException(NotAllowed);
         }
 
+        return (await BringBackTogetherAsync(
+            db,
+            sectionId,
+            ids,
+            async () => [.. (await SectionArchiveLog.StillGoneAsync(db, gymId, climber, since, ct))[sectionId]],
+            count => new GymLogEntry
+            {
+                GymId = gymId, ActorId = userId, SubjectUserId = climber, Type = GymLogType.BouldersBroughtBack, Details = $"{count} in section {sectionId}",
+            },
+            ct)).BroughtBack;
+    }
+
+    // As many of the boulders as the section has room for, in the order stillGone gives them, with one entry in the gym's log.
+    // The context is opened for the section.
+    private static async Task<SectionBringBack> BringBackTogetherAsync(
+        BlocwerkDbContext db,
+        Guid sectionId,
+        IReadOnlyList<Guid> ids,
+        Func<Task<IReadOnlyList<Guid>>> stillGone,
+        Func<int, GymLogEntry> entry,
+        CancellationToken ct)
+    {
         // Locked in one order, then asked again: what was taken down or brought back in between is left as it is.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         foreach (var id in ids.Order())
@@ -83,12 +104,12 @@ public sealed partial class SectionBoulderService
             await GradeVoteQuery.LockBoulderAsync(db, id, ct);
         }
 
-        var still = (await SectionArchiveLog.StillGoneAsync(db, gymId, climber, since, ct))[sectionId].Where(ids.Contains).ToList();
+        var still = (await stillGone()).Where(ids.Contains).ToList();
         var room = MaxStanding - await db.Boulders.CountAsync(b => b.WallId == sectionId && !b.IsArchived, ct);
         var fitting = still.Take(Math.Max(room, 0)).ToList();
         if (fitting.Count == 0)
         {
-            return 0;
+            return new SectionBringBack(0, still.Count);
         }
 
         foreach (var boulder in await db.Boulders.Where(b => fitting.Contains(b.Id)).ToListAsync(ct))
@@ -96,12 +117,9 @@ public sealed partial class SectionBoulderService
             (boulder.IsArchived, boulder.ArchivedAt) = (false, null);
         }
 
-        db.GymLog.Add(new GymLogEntry
-        {
-            GymId = gymId, ActorId = userId, SubjectUserId = climber, Type = GymLogType.BouldersBroughtBack, Details = $"{fitting.Count} in section {sectionId}",
-        });
+        db.GymLog.Add(entry(fitting.Count));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return fitting.Count;
+        return new SectionBringBack(fitting.Count, still.Count - fitting.Count);
     }
 }

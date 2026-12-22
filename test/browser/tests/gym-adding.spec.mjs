@@ -44,6 +44,7 @@ for (const width of [390, 1280]) {
         await button('Add').click();
         await expect(page.getByRole('heading', { level: 1, name: slab })).toBeVisible();
         const section = new URL(page.url()).pathname;
+        await expect(page.getByRole('link', { name: 'Boulders that stood here before' })).toHaveCount(0);
         await shot('03-empty-section');
 
         // Many boulders in a row, one of them twice.
@@ -132,7 +133,7 @@ for (const width of [390, 1280]) {
         await expect(page.getByText('2 boulders brought back.')).toBeVisible();
         await shot('18-brought-back');
 
-        // Reset and closed.
+        // Reset, which was a mistake; reset again and closed.
         await page.goto(section);
         await expect(rows).toHaveCount(4);
         // What is unfolded before the page is live folds again when it is.
@@ -141,6 +142,17 @@ for (const width of [390, 1280]) {
         await shot('19-change-the-section');
         await clickUntil(button('This section was reset'), () => expect(button('All of them are gone')).toBeVisible(soon));
         await shot('20-reset');
+        await button('All of them are gone').click();
+        await expect(page.getByText('No boulders here right now.')).toBeVisible();
+        await button('Undo the last reset').click();
+        await expect(page.getByText('Bring back the 4 boulders that went with the last reset?')).toBeVisible();
+        await shot('20a-undo-the-reset');
+        await button('Bring back').click();
+        await expect(page.getByText('4 boulders brought back.')).toBeVisible();
+        await expect(rows).toHaveCount(4);
+        await expect(button('Undo the last reset')).toHaveCount(0);
+        await shot('20b-undone');
+        await button('This section was reset').click();
         await button('All of them are gone').click();
         await expect(page.getByText('No boulders here right now.')).toBeVisible();
         await button('Close this section').click();

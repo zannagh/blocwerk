@@ -31,6 +31,7 @@ internal static class GymLogText
             GymLogType.SectionArchived => $"{who} closed the section {entry.Details}.",
             GymLogType.SectionReopened => $"{who} opened the section {entry.Details} again.",
             GymLogType.SectionReset => $"{who} reset a section: {entry.Details}.",
+            GymLogType.SectionResetUndone => $"{who} undid the reset of a section: {entry.Details}.",
             GymLogType.ContentTakenDown => $"{who} took down what {whom} had added.",
             GymLogType.ClimbersMayAdd => $"{who} let climbers add boulders and mark them as gone.",
             GymLogType.ClimbersMayNotAdd => $"{who} no longer lets climbers add boulders or mark them as gone.",
