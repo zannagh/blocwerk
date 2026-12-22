@@ -7,6 +7,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Services.Projects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -26,6 +27,7 @@ internal sealed class ClimberKit
         Comments = new CommentService(contexts, current, log, NullLogger<CommentService>.Instance, sectionNames: names);
         Attempts = new AttemptService(contexts, current, NullLogger<AttemptService>.Instance);
         Feedback = new BoulderFeedbackService(contexts, current, NullLogger<BoulderFeedbackService>.Instance);
+        Projects = new BoulderProjectService(contexts, current, Substitute.For<IKioskContext>(), Feedback, NullLogger<BoulderProjectService>.Instance);
         Videos = new BetaVideoService(contexts, current, log, h.BetaStorage, NullLogger<BetaVideoService>.Instance, sectionNames: names);
     }
 
@@ -37,6 +39,8 @@ internal sealed class ClimberKit
 
     public BetaVideoService Videos { get; }
 
+    public BoulderProjectService Projects { get; }
+
     /// <summary>Every write a climber has there, by name.</summary>
     public Dictionary<string, Func<Task>> Writes(Guid boulderId) => new()
     {
@@ -44,6 +48,7 @@ internal sealed class ClimberKit
         ["log"] = () => Attempts.LogAttemptAsync(boulderId, AttemptType.Send),
         ["rating"] = () => Feedback.SetRatingAsync(boulderId, 4),
         ["favourite"] = () => Feedback.SetFavoriteAsync(boulderId, true),
+        ["project"] = () => Projects.SetProjectAsync(boulderId, true),
         ["video"] = () => AddVideoAsync(boulderId),
         ["video check"] = () => Videos.EnsureCanUploadAsync(boulderId),
     };

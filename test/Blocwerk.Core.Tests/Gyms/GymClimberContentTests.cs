@@ -172,5 +172,7 @@ public sealed class GymClimberContentTests
         await climber.Feedback.RemoveRatingAsync(boulderId);
         Assert.False(await climber.Feedback.SetFavoriteAsync(boulderId, false));
         Assert.False(await climber.Feedback.IsFavoritedAsync(boulderId));
+        Assert.False(await climber.Projects.SetProjectAsync(boulderId, false));
+        Assert.False(await climber.Projects.IsProjectAsync(boulderId));
     }
 }

@@ -22,7 +22,7 @@ public sealed partial class GradeVoteService
         await using var db = await OpenAsync(user, ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var boulder = await LockedAsync(db, boulderId, decision.Lap, ct);
-        await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct);
+        await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.TakePart, ct);
         var tally = Tally(boulder, decision.Lap, await GradeVoteQuery.CountedAsync(db, [boulderId], ct: ct));
         var moveTo = decision.MoveTo is null ? null : await ReadGradeAsync(db, boulder, decision.MoveTo, tally.SetGrade);
         var others = tally.Votes.Where(v => v.Disagrees && v.UserId != user.Id && (moveTo is null || v.Grade == moveTo));
