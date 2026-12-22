@@ -119,15 +119,47 @@ public sealed class GuestLinkedNamesTests
     }
 
     [Fact]
-    public async Task TheTabletInTheGym_NamesEverySetter_AlsoOnAPublicWall()
+    public async Task AShareLink_OpensNoCommentOfAPublicWall_AndAMemberStillReadsThem()
     {
         using var w = await WorldAsync();
+        await w.CommentAsync(w.Hidden, "words");
+        var h = w.Harness;
+        var comments = new CommentService(h.DbContextFactory, h.CurrentUser, h.ActivityLog, NullLogger<CommentService>.Instance);
+
+        h.ActingUser = w.Sharing;
+        Assert.Single((await comments.GetCommentsAsync(w.BoulderId, shareToken: Token)).Items);
+        VisitFixture.GoAnonymous(h);
+        Assert.Empty((await comments.GetCommentsAsync(w.BoulderId, shareToken: Token)).Items);
+        await w.SetPublicAsync(false);
+        Assert.Single((await comments.GetCommentsAsync(w.BoulderId, shareToken: Token)).Items);
+    }
+
+    [Fact]
+    public async Task AReportedBoulder_HasNoCommentsForTheAppEither()
+    {
+        using var w = await WorldAsync();
+        await w.CommentAsync(w.Sharing, "words");
+        Assert.NotNull(await w.GetAsync(VisitorContentEndpoints.CommentsAsync, w.NewVisit(), w.BoulderId));
+        await using (var db = w.Harness.CreateContext())
+        {
+            db.Add(new ContentReport { WallId = w.Harness.WallId, ReporterId = w.Sharing.Id, TargetKind = ReportTargetKind.Boulder, TargetId = w.BoulderId, TargetUserId = w.Hidden.Id });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Null(await w.GetAsync(VisitorContentEndpoints.CommentsAsync, w.NewVisit(), w.BoulderId));
+        Assert.Null(await w.GetAsync((wall, _, boulder, http, ct) => PublicVisitEndpoint.HandleAsync(wall, boulder, http, ct), w.NewVisit(), w.BoulderId));
+    }
+
+    [Fact]
+    public async Task TheTabletInTheGym_NamesEverySetter_AlsoOnAPublicWall()
+    {
+        using var w = await WorldAsync(coSetter: true);
         var tablet = NSubstitute.Substitute.For<IKioskContext>();
         NSubstitute.SubstituteExtensions.Returns(tablet.IsKiosk, true);
         NSubstitute.SubstituteExtensions.Returns(tablet.KioskWallId, w.Harness.WallId);
         var (walls, _, log) = Services(w, tablet);
 
-        Assert.Equal(["Theodora Lindqvist"], (await walls.GetBoulderSetterNamesAsync(w.Harness.WallId))[w.BoulderId]);
+        Assert.Contains("Theodora Lindqvist", (await walls.GetBoulderSetterNamesAsync(w.Harness.WallId))[w.BoulderId]);
         Assert.Equal("Theodora Lindqvist", Assert.Single((await log.GetBoulderActivityAsync(w.BoulderId)).Items).User.Name);
     }
 

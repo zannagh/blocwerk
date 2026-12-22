@@ -66,6 +66,11 @@ public sealed class PublicPathFilterGuardTests
         // The owner's own change of who sees the leaderboard, by wall id and owner id, in the owner's transaction.
         "src/Blocwerk.Core/Access/PublicWalls.cs: await db.Walls.IgnoreQueryFilters()",
 
+        // Whether a wall is public by its flag, also while it is updated: a yes or no, no row leaves. Asked for people who
+        // came by a link, a visitor link or the feed, on the request's own context, to show them less, never more.
+        "src/Blocwerk.Core/Access/PublicWalls.cs: db.Walls.IgnoreQueryFilters().MadePublic().AnyAsync(w => w.Id == wallId);",
+        "src/Blocwerk.Core/Access/PublicWalls.cs: db.Walls.IgnoreQueryFilters().SharedWith(shareToken).MadePublic().AnyAsync();",
+
         // AssetBlobLookups serves members, share links and kiosks on the request's own context, where the wall and its
         // resets are looked up by id past the membership filter (the access gate has decided already). The public path
         // never calls these four: its lookups and its bytes are PublicAssetLookups', on the public-only context.

@@ -18,7 +18,10 @@ public class PublicWallsPrivacyTextTests
         + "under the made-up name. "
         + "On: they see your name, your profile picture, the videos you uploaded, your comments, what you set and climbed "
         + "and, where the wall shows its leaderboard, your place on it. Members of your walls see you as before "
-        + "either way.";
+        + "either way. "
+        + "Before you switch it on: visitors then know which comments and climbs are yours. If you switch it off again, "
+        + "you do not get a made-up name back. Visitors then see none of your comments, nothing you did and no scores of "
+        + "yours, and \"a setter\" on your boulders.";
 
     [Fact]
     public void TheAccountPage_SaysTheAgreedText()
@@ -39,6 +42,9 @@ public class PublicWallsPrivacyTextTests
             ScanNotice,
             "a made-up name instead of yours",
             "none of your beta videos and not your profile picture",
+            "<strong>If you shared your info and stop</strong>", "you do not get a made-up name again",
+            "A share link to a public wall leads anyone who is not a member to the page described here",
+            "The tablet itself names the setters of all boulders",
             "the climbs you logged since this rule came",
             "the names of members who do not share their info, where we recognise them",
             "<strong>the text of your comments</strong>, under that name",
@@ -59,7 +65,7 @@ public class PublicWallsPrivacyTextTests
             "Deleting your account cannot take back that e-mail",
             "a placeholder comes in one of three widths",
             "The wall's name, description and photos are public",
-            "the boulders' names, their custom rules and the dates they were created and published",
+            "the boulders' names, their custom rules and the days they were created and published",
             "They also see how many days old your account is",
             "Their boulders stay on the wall, credited to \"a setter\"",
             "each time you open one while you are signed in, also a wall you are a member of",
