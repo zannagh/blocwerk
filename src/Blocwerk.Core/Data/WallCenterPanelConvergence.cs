@@ -123,7 +123,6 @@ public static class WallCenterPanelConvergence
                 }
             }
 
-            hasCenter = true;
             changed = true;
         }
 

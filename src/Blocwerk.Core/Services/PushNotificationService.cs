@@ -25,6 +25,7 @@ public sealed partial class PushNotificationService : IPushNotificationService
     private readonly ApnsSendQueue apnsQueue;
     private readonly ApnsOptions apns;
     private readonly ILogger<PushNotificationService> logger;
+    private readonly AscentNoticeMemory ascents = new(TimeProvider.System);
 
     public PushNotificationService(
         RootDbContextFactory dbContextFactory,
