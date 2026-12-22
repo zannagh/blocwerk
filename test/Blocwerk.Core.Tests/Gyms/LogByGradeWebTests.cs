@@ -70,7 +70,7 @@ public sealed class LogByGradeWebTests
         var html = await RenderAsync<SessionPage>(new ClimbingSession { StartedAt = DateTimeOffset.UtcNow.AddHours(-1) });
 
         Assert.Contains(">V8</button>", html);
-        Assert.Contains("<span class=\"summary-name\">V4-</span>", html);
+        Assert.Matches("<span class=\"summary-name\"[^>]*>V4-</span>", html);
         Assert.Contains(">End session</button>", html);
         Assert.DoesNotContain("project", html);
     }

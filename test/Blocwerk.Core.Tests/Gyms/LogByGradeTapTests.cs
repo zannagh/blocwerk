@@ -32,9 +32,9 @@ public sealed class LogByGradeTapTests
         Set(logger, "Ascents", ascents);
 
         var first = Call(logger, "LogAsync", new GradeTick("6B", AttemptType.Send));
-        await Call(logger, "LogAsync", new GradeTick("6B", AttemptType.Send));
+        var second = Call(logger, "LogAsync", new GradeTick("6B", AttemptType.Send));
         gate.SetResult(new GymAscent { Grade = "6B" });
-        await first;
+        await Task.WhenAll(first, second);
 
         Assert.Single(ascents.ReceivedCalls());
     }
@@ -72,6 +72,8 @@ public sealed class LogByGradeTapTests
     public async Task ALongerLength_MovesTheFilledInStart_ButNotAPickedOne()
     {
         var (page, _) = PastPage();
+        await Call(page, "FillStartAsync");
+        Assert.Equal("90 minutes ago", Get(page, "start"));
         await Call(page, "PickLength", 120);
         Assert.Equal("120 minutes ago", Get(page, "start"));
 
