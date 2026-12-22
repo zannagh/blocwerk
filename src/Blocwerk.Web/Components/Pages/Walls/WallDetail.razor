@@ -1564,6 +1564,7 @@ else
         }
         catch (Exception ex) when (ex is InvalidOperationException or KioskRestrictedException or UnauthorizedAccessException)
         {
+            Logger.LogDebug(ex, "Could not read whom the viewer of wall {WallId} blocked", WallId);
             _blockedIds = [];
         }
     }
@@ -1660,7 +1661,7 @@ else
         {
             _kioskDialogError = "Please sign in again to change your kiosk settings.";
         }
-        catch (InvalidOperationException ex)
+        catch (UserFacingException ex)
         {
             _kioskDialogError = ex.Message;
         }
@@ -1951,8 +1952,9 @@ else
             var panels = await WallPanelService.GetPanelsAsync(WallId);
             _livePanels = panels.Where(p => p.IsLive).ToList();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.Log(ex is UnauthorizedAccessException ? LogLevel.Debug : LogLevel.Warning, ex, "Could not read the panels of wall {WallId}", WallId);
             _livePanels = [];
         }
 
@@ -2291,7 +2293,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Publish failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Publish failed", WallId));
         }
     }
 
@@ -2305,7 +2307,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Archive failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Archive failed", WallId));
         }
     }
 
@@ -2319,7 +2321,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Restore failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Restore failed", WallId));
         }
     }
 
@@ -2464,7 +2466,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Update mode change failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Update mode change failed", WallId));
         }
     }
 
@@ -2490,7 +2492,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Making the hold actual failed", WallId));
         }
     }
 
@@ -2517,7 +2519,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Merge failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Merge failed", WallId));
         }
     }
 
@@ -2540,7 +2542,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Merge failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Merge failed", WallId));
         }
     }
 
@@ -2558,7 +2560,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Marking the hold failed", WallId));
         }
     }
 
@@ -2578,7 +2580,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"Restore failed: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, "Restore failed", WallId));
         }
     }
 
