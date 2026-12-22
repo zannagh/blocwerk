@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
@@ -48,6 +49,31 @@ public sealed class NewPasswordEndsSessionsTests : IDisposable
         Assert.Null((await db.ApiKeys.SingleAsync()).RevokedAt);
         Assert.Null((await db.Users.SingleAsync(u => u.Id == other.Id)).SessionsEndedAt);
         states.Received(1).Forget(h.Owner.Id);
+    }
+
+    /// <summary>Until it is stored, the old password still signs in: such a session must not be younger than the ending.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheSessionsEnd_AfterTheSlowHash_NotBeforeIt(bool reset)
+    {
+        await SeedAsync(withPassword: true);
+        var hashed = DateTimeOffset.MinValue;
+        var slow = Substitute.For<IPasswordService>();
+        slow.Verify(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
+        slow.Hash(New).Returns(_ =>
+        {
+            clock.Advance(TimeSpan.FromSeconds(1));
+            hashed = clock.GetUtcNow();
+            return "hash";
+        });
+        var service = new PasswordLoginService(h.DbContextFactory, slow, null, states, clock);
+
+        await (reset ? service.ResetPasswordAsync(h.Owner.Id, New) : service.SetPasswordAsync(h.Owner.Id, "climber", New, Old));
+
+        await using var db = h.CreateContext();
+        var ended = (await db.Users.SingleAsync(u => u.Id == h.Owner.Id)).SessionsEndedAt;
+        Assert.Equal(hashed.ToUnixTimeMilliseconds(), ended?.ToUnixTimeMilliseconds());
     }
 
     [Theory]

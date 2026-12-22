@@ -260,10 +260,12 @@ public partial class PasswordLoginService : IPasswordLoginService
     // Whoever is signed in elsewhere may be the reason for the new password, so it ends every browser session too.
     private async Task<DateTimeOffset> StorePasswordAsync(BlocwerkDbContext dbContext, User dbUser, string password)
     {
+        // Hashing is slow on purpose, and the old password still signs in meanwhile: the moment is taken after it, last.
+        dbUser.PasswordHash = passwordService.Hash(password);
+
         await using var transaction = await dbContext.Database.BeginTransactionAsync();
         await BrowserSessionEnding.EraseAsync(dbContext, dbUser);
         var ended = BrowserSessionEnding.Moment(clock);
-        dbUser.PasswordHash = passwordService.Hash(password);
         dbUser.SessionsEndedAt = ended;
         await dbContext.SaveChangesAsync();
         await transaction.CommitAsync();

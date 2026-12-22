@@ -28,11 +28,11 @@ test('the browser that sets a new password stays signed in, another one does not
     const elsewhere = await browser.newContext({ baseURL });
     try {
         const other = await elsewhere.newPage();
-        await signIn(other, world.users.alice, '/profile?tab=account');
+        await signIn(other, world.users.uma, '/profile?tab=account');
         const button = other.locator('#sign-out-everywhere').getByRole('button', { name: 'Sign out everywhere' });
         await expect(button).toBeVisible();
 
-        await signIn(page, world.users.alice, '/profile?tab=account');
+        await signIn(page, world.users.uma, '/profile?tab=account');
         await saveNewPassword(page);
 
         await expect(page.locator('#password-section')).toContainText('Password saved. Your other browsers are signed out.');

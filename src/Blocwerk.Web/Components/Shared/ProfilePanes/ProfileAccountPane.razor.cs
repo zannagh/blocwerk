@@ -92,6 +92,7 @@ public partial class ProfileAccountPane
         }
 
         savingPassword = true;
+        DateTimeOffset? stored = null;
         try
         {
             // Server-side validation (username format, case-insensitive uniqueness, and — when a password
@@ -99,9 +100,7 @@ public partial class ProfileAccountPane
             // as InvalidOperationException. currentPassword is ignored for a first-time set.
             var currentPassword = Target.HasPassword ? pwCurrent : null;
             OwnSignOut.Begin();
-            var ended = await CurrentUserService.SetPasswordAsync(pwUsername, pwPassword, currentPassword);
-            await StaySignedInAsync(ended);
-            return;
+            stored = await CurrentUserService.SetPasswordAsync(pwUsername, pwPassword, currentPassword);
         }
         catch (InvalidOperationException ex)
         {
@@ -110,6 +109,12 @@ public partial class ProfileAccountPane
         catch (Exception)
         {
             passwordError = "Couldn't save your password. Please try again.";
+        }
+
+        if (stored is { } moment)
+        {
+            await StaySignedInAsync(moment);
+            return;
         }
 
         OwnSignOut.GiveUp();
