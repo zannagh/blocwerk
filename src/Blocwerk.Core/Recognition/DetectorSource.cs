@@ -16,7 +16,8 @@ public static class DetectorSource
 
     private const string Text =
         "Hold detector climbingcrux.onnx from https://github.com/mkurc1/climbingcrux_model, "
-        + "Copyright (c) 2024 Micha\u0142 Kurcewicz, MIT License. Licence text and the model's own metadata: " + NoticesUrl;
+        + "Copyright (c) 2024 Micha\u0142 Kurcewicz; that repository is under the MIT License. The model file's own metadata names "
+        + "Ultralytics as the author and AGPL-3.0 as the licence. Details and licence text: " + NoticesUrl;
 
     /// <summary>The source of the model at this path, or null for a model the app does not know.</summary>
     public static string? Of(string modelPath) =>

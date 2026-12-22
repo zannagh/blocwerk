@@ -39,7 +39,8 @@ public sealed class DetectorSourceTests : IDisposable
         if (named)
         {
             Assert.Contains("https://github.com/mkurc1/climbingcrux_model", source.GetString(), StringComparison.Ordinal);
-            Assert.Contains("Copyright (c) 2024 Michał Kurcewicz, MIT License", source.GetString(), StringComparison.Ordinal);
+            Assert.Contains("Copyright (c) 2024 Michał Kurcewicz; that repository is under the MIT License", source.GetString(), StringComparison.Ordinal);
+            Assert.Contains("metadata names Ultralytics as the author and AGPL-3.0", source.GetString(), StringComparison.Ordinal);
             Assert.Contains(DetectorSource.NoticesUrl, source.GetString(), StringComparison.Ordinal);
         }
     }
