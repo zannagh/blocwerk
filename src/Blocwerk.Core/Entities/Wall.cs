@@ -122,10 +122,16 @@ public class Wall
 
     /// <summary>
     /// When true, the deployment's own 3D runner (<see cref="RunnerScope.Deployment"/>) never works for THIS wall: no
-    /// scan, no photo-real view, no other 3D job. <b>Default false</b>: the deployment runner serves every wall, after
+    /// scan, no photo-real view, no other 3D job, no recognition of its photos. <b>Default false</b>: the deployment runner serves every wall, after
     /// the wall's own and approved shared runners. Only a wall admin can change it.
     /// </summary>
     public bool DeploymentRunnerOptOut { get; set; }
+
+    /// <summary>
+    /// When the wall's admins were told that the deployment's own runner works on its photos, or null while it never took
+    /// such a job. Set once, by the recognition queue.
+    /// </summary>
+    public DateTimeOffset? DeploymentRunnerNoticeAt { get; set; }
 
     /// <summary>
     /// True for the instance's demo wall: an anonymised wall anyone may read through its share token, which

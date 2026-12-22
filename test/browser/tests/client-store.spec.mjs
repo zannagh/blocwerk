@@ -18,6 +18,9 @@ async function consented(page, baseURL) {
     await page.context().addCookies([{ name: 'cookie_consent', value: 'accepted', url: baseURL }]);
 }
 
+// The wall cards are drawn after the state says 'ready' and push the clear button down: a click aimed before that misses it.
+const cardsDrawn = page => expect(page.getByRole('link', { name: /Alpha/ })).toBeVisible();
+
 // Every row of the ledger's `mine` store for `partition`, read straight from IndexedDB.
 function mineRows(page, partition) {
     return page.evaluate(p => new Promise((resolve, reject) => {
@@ -57,6 +60,7 @@ test('offline, the client shows the device\'s walls, and its own Clear offline d
     await expect(page.getByRole('button', { name: 'Clear offline data' })).toHaveCount(0);
     await expectClient(page, '/walls');
     await storeState(page, 'ready');
+    await cardsDrawn(page);
     await page.getByRole('button', { name: 'Clear offline data' }).click();
     await storeState(page, 'empty');
     await expect(page.getByText('Nothing saved on this device')).toBeVisible();
@@ -79,6 +83,7 @@ async function aliceOffline(page, world, server) {
     await server.unreachable();
     await expectClient(page, '/walls');
     await storeState(page, 'ready');
+    await cardsDrawn(page);
     return { alice, button: page.getByRole('button', { name: 'Clear offline data' }), alert: page.getByRole('alert').filter({ hasText: /offline data|Clearing/ }) };
 }
 

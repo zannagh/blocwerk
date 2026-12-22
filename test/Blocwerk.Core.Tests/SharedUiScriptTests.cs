@@ -54,7 +54,7 @@ public sealed partial class SharedUiScriptTests
     {
         // The ledger's IndexedDB half before the ledger, the ledger before the wipe rules, the lock after them, and the
         // session (which calls the lock and the wipe) after both; asset-clear.js near the end, before asset-report.js.
-        string[] order = ["asset-ledger-idb.js", "asset-ledger.js", "asset-budget.js", "asset-wipe.js", "asset-lock.js", "asset-manifest.js",
+        string[] order = ["asset-ledger-idb.js", "asset-ledger.js", "asset-budget.js", "asset-retry.js", "asset-wipe.js", "asset-lock.js", "asset-manifest.js",
             "asset-data.js", "asset-mine.js", "asset-store.js", "asset-session.js", "asset-plan.js", "asset-fill.js", "asset-cache.js",
             "asset-notice.js", "asset-3d.js", "asset-clear.js", "asset-report.js"];
         var app = AppScriptLabels().Select(Path.GetFileName).Where(n => n!.StartsWith("asset-", StringComparison.Ordinal)).ToList();

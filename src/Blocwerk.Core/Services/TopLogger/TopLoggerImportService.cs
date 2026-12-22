@@ -82,49 +82,6 @@ public sealed partial class TopLoggerImportService : ITopLoggerImportService
     }
 
     /// <inheritdoc />
-    public async Task DisconnectAsync(
-        Guid userId, bool deleteImportedAscents, CancellationToken cancellationToken = default)
-    {
-        await using BlocwerkDbContext db = await dbContextFactory.CreateDbContextAsync(cancellationToken)
-            .ConfigureAwait(false);
-        db.CurrentUserId = userId;
-
-        if (deleteImportedAscents)
-        {
-            IQueryable<ExternalAscent> imported = db.ExternalAscents
-                .Where(a => a.UserId == userId && a.Source == ExternalSource.TopLogger);
-            await FeedBulkWrite.RunAsync(
-                    db,
-                    "toplogger-disconnect",
-                    () => imported.ExecuteDeleteAsync(cancellationToken),
-                    deleted => deleted > 0 ? [FeedBulkRows.TicksResync(userId)] : [],
-                    logger,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            // Everything imported goes, so what was deleted one by one is forgotten too.
-            await db.DeletedExternalAscents
-                .Where(a => a.UserId == userId && a.Source == ExternalSource.TopLogger)
-                .ExecuteDeleteAsync(cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        await db.TopLoggerConnections
-            .Where(c => c.UserId == userId)
-            .ExecuteDeleteAsync(cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    /// <inheritdoc />
-    public async Task<bool> HasConnectionAsync(Guid userId, CancellationToken cancellationToken = default)
-    {
-        await using BlocwerkDbContext db = await dbContextFactory.CreateDbContextAsync(cancellationToken)
-            .ConfigureAwait(false);
-        return await db.TopLoggerConnections.AnyAsync(c => c.UserId == userId, cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    /// <inheritdoc />
     public async Task<TopLoggerStatus> GetStatusAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         // A stored connection from before the import was switched off must not start a sync or ask for new tokens.
