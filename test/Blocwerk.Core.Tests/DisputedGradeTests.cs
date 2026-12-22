@@ -13,7 +13,7 @@ public sealed class DisputedGradeTests
     [InlineData("6B", "6B+ 6B+ 6B", 6415)]
     [InlineData("6A", "7A", 6165)] // counts as 6B
     [InlineData("6A", "9A 9A 9A 9A 9A 9A 9A 9A 9A 9A", 6300)] // together no further than 6B either
-    [InlineData("6A", "4", 5750)] // counts as 5
+    [InlineData("6A", "4", 5500)] // counts as 5
     [InlineData("2", "2+", 2250)] // the ends of the ladder
     [InlineData("3", "2", 2500)]
     [InlineData("2+", "2", 2250)]
