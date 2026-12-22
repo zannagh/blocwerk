@@ -37,7 +37,8 @@ public partial class AccountDeletionService
     /// they keep pointing at the tombstone and render as
     /// <see cref="PlaceholderIdentity.DisplayName"/>.
     /// </summary>
-    private static async Task ErasePersonalRowsAsync(
+    /// <returns>The files of their clips, to delete after the commit.</returns>
+    private static async Task<IReadOnlyList<BetaVideoFiles>> ErasePersonalRowsAsync(
         BlocwerkDbContext db,
         Guid userId,
         AccountRefreshTokenOwnership tokenOwnership,
@@ -78,7 +79,7 @@ public partial class AccountDeletionService
 
         // Beta clips SHOW the person climbing, which makes them personal data however useful they
         // are to the wall. The files themselves are unlinked by the caller after the commit.
-        await db.BetaVideos.Where(x => x.UploadedByUserId == userId).ExecuteDeleteAsync(ct);
+        var clips = await BetaVideoDeletion.DeleteRowsAsync(db, db.BetaVideos.Where(x => x.UploadedByUserId == userId), announce: false, logger, ct);
 
         // Training photos are theirs alone; the caller unlinks the files after the commit.
         await EraseWallTrainingAsync(db, userId, ct);
@@ -97,6 +98,7 @@ public partial class AccountDeletionService
 
         // Reports stay as their walls' moderation history; the notes and snapshots about the person go.
         await ContentReportErasure.EraseAsync(db, userId, ct);
+        return clips;
     }
 
     /// <summary>

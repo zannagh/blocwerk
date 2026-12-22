@@ -9,15 +9,18 @@ using Blocwerk.Core.Services;
 namespace Blocwerk.Browser.Seed;
 
 /// <summary>
-/// People who sign in with a password (sign-in-ways.spec.mjs) and own nothing: <c>way-0</c> to <c>way-7</c>, one for each
+/// People who sign in with a password (sign-in-ways, second-factor) and own nothing: <c>way-0</c> to <c>way-11</c>, one for each
 /// test, browser and retry, because every run changes how its person signs in. Each has a code to reset the password, as
 /// if it had come by mail. <c>mail-0</c> to <c>mail-3</c> came with a provider: a confirmed address and such a code, but
 /// neither a username nor a password.
 /// </summary>
 internal static class SeedSignIn
 {
-    private const int People = 8;
+    private const int People = 12;
     private const int MailPeople = 4;
+
+    /// <summary>What new-password.spec.mjs changes a password from and to, so that a retry finds the same.</summary>
+    public const string PasswordToChange = "a-password-for-the-test";
 
     public static void Add(BlocwerkDbContext db)
     {

@@ -52,6 +52,50 @@ public sealed class SessionRenewalTests : IAsyncLifetime
         Assert.Equal(me, await here.WhoAmIAsync());
     }
 
+    // A page is never alone: a photo, a file or a second tab asks with the old cookie after the sessions ended and before
+    // the new cookie is there.
+    [Fact]
+    public async Task AnotherRequestInBetween_IsRefused_AndDoesNotCostTheSession()
+    {
+        var old = here.Cookie(SessionCookie);
+        var renew = await EndOthersAsync();
+
+        var between = await here.GetAsync(OAuthFlowTestHost.HasSessionPath);
+        host.Clock.Advance(TimeSpan.FromMilliseconds(5));
+
+        Assert.Equal("no", await between.Content.ReadAsStringAsync());
+        Assert.Equal(old, here.Cookie(SessionCookie));
+        Assert.False(here.HasCookieStartingWith(SignOutReason.MarkerCookie));
+        Assert.Equal("/profile?tab=account&saved=password", await LeadsToAsync(here, renew));
+        Assert.Equal(me, await here.WhoAmIAsync());
+    }
+
+    [Fact]
+    public async Task AnAnswerThatComesAfterTheNewCookie_DoesNotDeleteIt()
+    {
+        var old = here.Cookie(SessionCookie);
+        Assert.Equal("/profile?tab=account&saved=password", await LeadsToAsync(here, await EndOthersAsync()));
+
+        using var late = new HttpRequestMessage(HttpMethod.Get, OAuthFlowTestHost.HasSessionPath);
+        late.Headers.Add("Cookie", $"{SessionCookie}={old}");
+        using var stranger = host.NewBrowser();
+        var answer = await stranger.SendAsync(late);
+
+        Assert.Equal("no", await answer.Content.ReadAsStringAsync());
+        Assert.False(answer.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task TheOtherBrowsersCookie_IsDeletedAtOnce()
+    {
+        await EndOthersAsync();
+
+        Assert.Equal("no", await (await there.GetAsync(OAuthFlowTestHost.HasSessionPath)).Content.ReadAsStringAsync());
+
+        Assert.False(there.HasCookieStartingWith(SessionCookie));
+        Assert.True(there.HasCookieStartingWith(SignOutReason.MarkerCookie));
+    }
+
     [Theory]
     [InlineData("another browser of the same person")]
     [InlineData("a browser that is not signed in")]
@@ -88,6 +132,8 @@ public sealed class SessionRenewalTests : IAsyncLifetime
 
         await browser.GetAsync(renew);
 
+        Assert.Equal("anonymous", await browser.WhoAmIAsync());
+        host.Clock.Advance(SessionRenewal.Ttl);
         Assert.Equal("anonymous", await browser.WhoAmIAsync());
         Assert.False(browser.HasCookieStartingWith(SessionCookie));
     }
