@@ -213,6 +213,10 @@ public sealed class PublicOnlySetsTests
         db.Users.Add(h.Owner);
         var gym = new Gym { Name = "Blockhaus", Address = "Musterstr. 1, Freiburg", OwnerId = h.Owner.Id };
         var section = new Wall { Name = "Cave", OwnerId = h.Owner.Id, GymId = gym.Id, Kind = WallKind.Section };
+
+        // Out of update mode, which the database refuses otherwise: so it is its kind that keeps it from visitors here.
+        await db.Database.OpenConnectionAsync();
+        await db.Database.ExecuteSqlRawAsync("PRAGMA ignore_check_constraints = ON");
         db.AddRange(gym, section, new WallPanel { WallId = section.Id }, new WallSegment { WallId = section.Id, Name = "Left" });
         var holds = new[] { 0.1, 0.2 }.Select(x => new Hold { WallId = section.Id, X = x, Y = x, Radius = 0.02 }).ToArray();
         db.AddRange(holds);

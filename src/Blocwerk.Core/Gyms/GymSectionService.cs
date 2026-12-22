@@ -67,7 +67,9 @@ public sealed class GymSectionService(
         // One after the other with a hand-over, so the owner read here is still the gym's owner when this is saved.
         await GymRoleLock.TakeAsync(db, [gymId], ct);
         var owner = await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => (Guid?)g.OwnerId).FirstOrDefaultAsync(ct);
-        var section = new Wall { Name = clean, Kind = WallKind.Section, GymId = gymId, OwnerId = owner ?? Guid.Empty };
+
+        // In update mode for good, for a version from before sections (BlocwerkDbContext.SectionInUpdateModeConstraint).
+        var section = new Wall { Name = clean, Kind = WallKind.Section, GymId = gymId, OwnerId = owner ?? Guid.Empty, UnderMaintenance = true };
         if (owner is null || !await GymClimberAccess.OpenNewAsync(db, section, user.Id, ct))
         {
             throw new UnauthorizedAccessException(NotAllowed);
