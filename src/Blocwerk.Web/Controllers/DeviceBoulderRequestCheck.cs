@@ -89,7 +89,7 @@ internal static class DeviceBoulderRequestCheck
             return $"A boulder name can be at most {MaxNameLength} characters long.";
         }
 
-        if (!string.IsNullOrWhiteSpace(grade) && GradeScale.IsFont(grade.Trim()) is null)
+        if (!string.IsNullOrWhiteSpace(grade) && (GradeScale.IsFont(grade.Trim()) is null || InBetweenGrades.Is(grade.Trim())))
         {
             return $"Unknown grade '{grade}'.";
         }

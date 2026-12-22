@@ -38,17 +38,18 @@ public static class GradeScale
 
     public static string? ToFont(string vGrade)
     {
-        return Grades.FirstOrDefault(g => g.V == vGrade).Font;
+        return Grades.FirstOrDefault(g => g.V == vGrade).Font ?? InBetweenGrades.ToFont(vGrade);
     }
 
     public static string? ToV(string fontGrade)
     {
-        return Grades.FirstOrDefault(g => g.Font == fontGrade).V;
+        return Grades.FirstOrDefault(g => g.Font == fontGrade).V ?? InBetweenGrades.ToV(fontGrade);
     }
 
     /// <summary>
     /// Which scale a stored grade is written in: true for Fontainebleau, false for the V-Scale, null when it is
-    /// empty or in neither (the two scales share no grade string).
+    /// empty or in neither (the two scales share no grade string). An in-between grade (<see cref="InBetweenGrades"/>)
+    /// belongs to its neighbours' scale.
     /// </summary>
     public static bool? IsFont(string? grade)
     {
@@ -57,12 +58,77 @@ public static class GradeScale
             return null;
         }
 
+        if (InBetweenGrades.Is(grade))
+        {
+            return !grade.StartsWith('V');
+        }
+
         if (FontGrades.Contains(grade))
         {
             return true;
         }
 
         return VGrades.Contains(grade) ? false : null;
+    }
+
+    /// <summary>
+    /// The next easier grade that reads differently to the viewer: on 6A a Font reader steps to 5+, a V reader to 5, because
+    /// 5+ and 6A are both V2.
+    /// </summary>
+    /// <param name="grade">The grade, in either scale.</param>
+    /// <param name="useFont">Whether the viewer reads the Font scale.</param>
+    /// <param name="inBetween">Whether the wall allows in-between grades, which makes the step a half one.</param>
+    /// <returns>The Font grade below, or null at the end of the scale (3) and for an unknown grade.</returns>
+    public static string? Below(string? grade, bool useFont, bool inBetween) => Step(grade, useFont, inBetween, -1);
+
+    /// <summary>The next harder grade that reads differently to the viewer, as <see cref="Below"/>.</summary>
+    /// <param name="grade">The grade, in either scale.</param>
+    /// <param name="useFont">Whether the viewer reads the Font scale.</param>
+    /// <param name="inBetween">Whether the wall allows in-between grades, which makes the step a half one.</param>
+    /// <returns>The Font grade above, or null at the end of the scale (8C) and for an unknown grade.</returns>
+    public static string? Above(string? grade, bool useFont, bool inBetween) => Step(grade, useFont, inBetween, 1);
+
+    /// <summary>
+    /// The grade a picked label means. "V2" is both 5+ and 6A, so a label that reads the same as <paramref name="near"/> is
+    /// that grade.
+    /// </summary>
+    /// <param name="label">The label, in either scale.</param>
+    /// <param name="near">The grade the pick started from, usually the boulder's.</param>
+    /// <returns><paramref name="near"/>, else the Font grade, or null for an unknown label.</returns>
+    public static string? FromLabel(string? label, string? near)
+    {
+        if (IsFont(label) is not { } font)
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrEmpty(near) && Display(near, font) == label)
+        {
+            return near;
+        }
+
+        return font ? label : ToFont(label!);
+    }
+
+    private static string? Step(string? grade, bool useFont, bool inBetween, int by)
+    {
+        if (IsFont(grade) is not { } font)
+        {
+            return null;
+        }
+
+        // A half step kept on a wall that no longer allows them still has its whole neighbours around it.
+        var from = font ? grade! : ToFont(grade!)!;
+        var ladder = InBetweenGrades.FontLadder.Where(g => inBetween || g == from || !InBetweenGrades.Is(g)).ToList();
+        for (var i = ladder.IndexOf(from) + by; i >= 0 && i < ladder.Count; i += by)
+        {
+            if (Display(ladder[i], useFont) != Display(from, useFont))
+            {
+                return ladder[i];
+            }
+        }
+
+        return null;
     }
 
     public static string Display(string grade, bool useFont)
