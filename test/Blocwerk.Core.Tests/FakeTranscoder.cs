@@ -30,6 +30,9 @@ internal sealed class FakeTranscoder : IVideoTranscoder
     /// <summary>What copying throws instead, when something else than the clip is at fault.</summary>
     public Exception? CopyError { get; set; }
 
+    /// <summary>What decoding a picture throws.</summary>
+    public Exception? FrameError { get; set; }
+
     /// <summary>A container the clip's codecs do not fit in.</summary>
     public string? RefusedContainer { get; set; }
 
@@ -73,7 +76,7 @@ internal sealed class FakeTranscoder : IVideoTranscoder
 
         if (ThrowOnCopy || Path.GetExtension(outputPath) == RefusedContainer)
         {
-            throw new InvalidOperationException("ffmpeg failed (fake).");
+            throw new VideoRefusedException("ffmpeg failed (fake).");
         }
 
         copies.Add(outputPath);
@@ -120,6 +123,17 @@ internal sealed class FakeTranscoder : IVideoTranscoder
         PosterCalls++;
         await (OnPoster?.Invoke() ?? Task.CompletedTask);
         return Poster;
+    }
+
+    public async Task<byte[]> DecodeFrameAsync(string normalizedMp4Path, double durationSeconds, CancellationToken cancellationToken)
+    {
+        var picture = await ExtractPosterAsync(normalizedMp4Path, durationSeconds, cancellationToken);
+        if (FrameError is not null)
+        {
+            throw FrameError;
+        }
+
+        return picture ?? throw new VideoRefusedException("No picture (fake).");
     }
 
     private static async Task<VideoTranscodeResult> WriteAsync(string outputPath, CancellationToken ct)

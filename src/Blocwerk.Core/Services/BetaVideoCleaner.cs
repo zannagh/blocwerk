@@ -128,7 +128,7 @@ public sealed class BetaVideoCleaner(
                 await transcoder.CopyWithoutMetadataAsync(source, path, ct);
                 return path;
             }
-            catch (InvalidOperationException) when (i < containers.Length - 1)
+            catch (VideoRefusedException) when (i < containers.Length - 1)
             {
                 Discard(path);
             }
@@ -146,19 +146,17 @@ public sealed class BetaVideoCleaner(
         var probe = await transcoder.ProbeAsync(copy, ct);
         if (probe.VideoCodec is null || probe.DurationSeconds < source.DurationSeconds - ShorterBySeconds)
         {
-            throw new InvalidOperationException("The copy without metadata is not complete.");
+            throw new VideoRefusedException("The copy without metadata is not complete.");
         }
 
-        var picture = await transcoder.ExtractPosterAsync(copy, probe.DurationSeconds, ct);
-        ct.ThrowIfCancellationRequested();
-        return picture ?? throw new InvalidOperationException("The copy without metadata does not play.");
+        return await transcoder.DecodeFrameAsync(copy, probe.DurationSeconds, ct);
     }
 
-    // Only what ffmpeg says about the file itself takes the clip from the members, never the state of the server.
+    // Only ffmpeg's own no to this file takes the clip from the members. Everything else (the database, a volume that is
+    // not there, a full disk, the time limit) is the server's trouble, and the next start tries again.
     private async Task<BetaVideoCleanOutcome> GiveUpAsync(Guid videoId, Exception reason)
     {
-        if (reason is not InvalidOperationException or VideoToolMissingException
-            || reason.Message.Contains("No space left", StringComparison.OrdinalIgnoreCase))
+        if (reason is not VideoRefusedException)
         {
             logger.LogWarning(reason, "Beta clip {VideoId} could not be cleaned now; it stays as it was.", videoId);
             return BetaVideoCleanOutcome.Postponed;

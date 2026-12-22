@@ -89,17 +89,31 @@ public sealed class BetaVideoCleanerTests
         var clip = await OldClips.AddAsync(h);
         Exception[] troubles =
         [
-            new VideoToolMissingException("ffmpeg", new IOException()),
-            new InvalidOperationException("'ffmpeg' failed (1): av_interleaved_write_frame(): No space left on device"),
+            new InvalidOperationException("Could not start 'ffmpeg'.", new IOException()),
+            new InvalidOperationException("An exception has been raised that is likely due to a transient failure."),
             new IOException("disk"),
         ];
 
         foreach (var trouble in troubles)
         {
-            var cleaner = FakeTranscoder.Cleaner(h, new FakeTranscoder { CopyError = trouble });
-            Assert.Equal(BetaVideoCleanOutcome.Postponed, await cleaner.CleanAsync(clip, default));
-            Assert.True((await OldClips.RowAsync(h, clip)).MembersKeepUncleaned);
+            foreach (var transcoder in new[] { new FakeTranscoder { CopyError = trouble }, new FakeTranscoder { FrameError = trouble } })
+            {
+                Assert.Equal(BetaVideoCleanOutcome.Postponed, await FakeTranscoder.Cleaner(h, transcoder).CleanAsync(clip, default));
+                Assert.True((await OldClips.RowAsync(h, clip)).MembersKeepUncleaned);
+            }
         }
+    }
+
+    [Fact]
+    public async Task AStoreThatIsNotThere_TakesNoClipFromTheMembers()
+    {
+        using var h = new WallTestHarness();
+        var clip = await OldClips.AddAsync(h);
+        File.Delete(h.BetaStorage.ResolvePhysicalPath((await OldClips.RowAsync(h, clip)).StoragePath!)!);
+
+        Assert.Equal(BetaVideoCleanOutcome.Postponed, await FakeTranscoder.Cleaner(h, new FakeTranscoder()).CleanAsync(clip, default));
+
+        Assert.True((await OldClips.RowAsync(h, clip)).MembersKeepUncleaned);
     }
 
     [Fact]

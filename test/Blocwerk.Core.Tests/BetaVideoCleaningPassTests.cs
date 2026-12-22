@@ -52,7 +52,7 @@ public sealed class BetaVideoCleaningPassTests
         Assert.True(await worker.CleanNextAsync(default));
         transcoder.ThrowOnCopy = true;
         Assert.True(await worker.CleanNextAsync(default));
-        transcoder.CopyError = new VideoToolMissingException("ffmpeg", new IOException());
+        transcoder.CopyError = new InvalidOperationException("Could not start 'ffmpeg'.");
         Assert.True(await worker.CleanNextAsync(default));
         Assert.False(await worker.CleanNextAsync(default));
         Assert.False(await worker.CleanNextAsync(default));

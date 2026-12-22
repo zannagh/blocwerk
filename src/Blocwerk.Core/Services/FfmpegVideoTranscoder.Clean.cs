@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 
 namespace Blocwerk.Core.Services;
 
@@ -41,8 +42,17 @@ public partial class FfmpegVideoTranscoder
         foreach (var piece in pieces)
         {
             var args = string.Join(' ', "-v", "error", "-print_format", "json", "-show_programs", Quote(piece));
-            if (!HasOnlyOwnTags(await RunAsync(settings.BetaVideo.FfprobePath, args, cancellationToken)))
+            try
             {
+                if (!HasOnlyOwnTags(await RunAsync(settings.BetaVideo.FfprobePath, args, cancellationToken)))
+                {
+                    return false;
+                }
+            }
+            catch (VideoRefusedException ex)
+            {
+                // Damaged: nobody can say it is clean, and it is no loss. The clip's file is another matter.
+                logger.LogWarning(ex, "A piece of a beta clip's ladder cannot be read; the ladder goes.");
                 return false;
             }
         }
