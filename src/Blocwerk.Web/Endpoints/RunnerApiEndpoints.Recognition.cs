@@ -77,6 +77,11 @@ public static partial class RunnerApiEndpoints
             return Results.NotFound();
         }
 
+        if (DetectorSource.Of(path) is not null)
+        {
+            http.Response.Headers.Link = DetectorSource.LicenceLink;
+        }
+
         logger.LogInformation("Runner {RunnerId} ({Name}) downloads model {Sha256}", runner.Id, runner.Name, sha256);
         return Results.File(path, "application/octet-stream", $"{sha256}.onnx", enableRangeProcessing: true);
     }

@@ -3,6 +3,7 @@
 
 using System.Buffers.Binary;
 using Blocwerk.Authentication.Services;
+using Blocwerk.Core.Services;
 using SkiaSharp;
 
 namespace Blocwerk.Core.Tests;
@@ -35,7 +36,7 @@ public sealed class AvatarUploadGuardTests
         var bomb = WithDeclaredSize(Png(8, 8), 10_000, 10_000);
         Assert.Equal((10_000, 10_000), AvatarImageEncoder.Measure(bomb));
 
-        var refused = Assert.Throws<InvalidOperationException>(() => AvatarImageEncoder.Scale(bomb));
+        var refused = Assert.Throws<UserFacingException>(() => AvatarImageEncoder.Scale(bomb));
 
         Assert.Contains("megapixels", refused.Message);
     }

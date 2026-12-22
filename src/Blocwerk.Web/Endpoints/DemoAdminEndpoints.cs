@@ -3,6 +3,7 @@
 
 using Blocwerk.Authentication.Authorization;
 using Blocwerk.Core.Demo;
+using Blocwerk.Core.Services;
 using Blocwerk.Web.Controllers;
 using Microsoft.AspNetCore.Mvc;
 
@@ -81,7 +82,7 @@ public static class DemoAdminEndpoints
         {
             return Results.Forbid();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        catch (UserFacingException ex)
         {
             return Results.BadRequest(new ApiErrorResponse(ex.Message));
         }
