@@ -29,7 +29,13 @@ internal static class HeifIndex
         var idat = HeifExifLocator.FindBox(file, children, meta.End, "idat");
 
         var places = Places(file, iloc, idat);
-        var items = Types(file, iinf).Select(t => new HeifItem(t.Type, t.ContentType, places.GetValueOrDefault(t.Id))).ToList();
+        var types = Types(file, iinf);
+        if (places.Keys.Except(types.Select(t => t.Id)).Any())
+        {
+            throw Broken("iinf"); // Bytes in use, and the list does not say by what.
+        }
+
+        var items = types.Select(t => new HeifItem(t.Type, t.ContentType, places.GetValueOrDefault(t.Id))).ToList();
         List<ByteRange> structure = [new(0, ftyp.End), new(meta.Payload - 8, idat?.Payload ?? meta.End)];
         if (idat is { } data)
         {
@@ -112,7 +118,7 @@ internal static class HeifIndex
                 r.Skip(version == 0 ? 0 : sizes & 0xF);
                 var offset = checked(baseOffset + r.Read(sizes >> 12));
                 var length = r.Read((sizes >> 8) & 0xF);
-                ranges.Add(elsewhere ? null : Range(file, method, idat, offset, length));
+                ranges.Add(elsewhere || method > 1 ? null : Range(file, method, idat, offset, length) ?? throw Broken("iloc"));
             }
 
             if (!places.TryAdd(id, ranges.Contains(null) ? null : ranges.ConvertAll(x => x!.Value)))
