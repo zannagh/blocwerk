@@ -134,6 +134,23 @@ public sealed class GymSectionReportTests
     }
 
     [Theory]
+    [InlineData(ClipStates.FailedButClean)]
+    [InlineData(ClipStates.OldReady)]
+    [InlineData(ClipStates.RefusedReady)]
+    [InlineData(ClipStates.RefusedFailed)]
+    public async Task AClipItsUploaderHasAlone_CannotBeReported(string state)
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var author = await GymSectionNamesTests.PersonAsync(h, "Clara Stein", shares: true);
+        var clip = await new ClimberKit(h, author).AddVideoAsync(w.BoulderId);
+        await ClipStates.PutAsync(h, clip.Id, state);
+
+        await RefusedAsync(h, await GymKit.AccountAsync(h, "reporter"), ReportTargetKind.BetaVideo, clip.Id);
+        await RefusedAsync(h, w.Moderator, ReportTargetKind.BetaVideo, clip.Id);
+    }
+
+    [Theory]
     [InlineData(ReportTargetKind.Comment)]
     [InlineData(ReportTargetKind.BetaVideo)]
     [InlineData(ReportTargetKind.Boulder)]

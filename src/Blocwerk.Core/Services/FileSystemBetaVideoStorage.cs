@@ -25,6 +25,20 @@ public class FileSystemBetaVideoStorage : IBetaVideoStorage
 
     public int SweepTemp(DateTimeOffset olderThan) => TempFolderSweep.Sweep(tempRoot, olderThan);
 
+    public (IReadOnlyList<string> Files, IReadOnlyList<Guid> Ladders) StoredBefore(DateTimeOffset olderThan)
+    {
+        var folder = new DirectoryInfo(root);
+        var files = folder.EnumerateFiles()
+            .Where(f => f.LastWriteTimeUtc < olderThan.UtcDateTime && Guid.TryParseExact(Path.GetFileNameWithoutExtension(f.Name), "N", out _))
+            .Select(f => f.Name)
+            .ToList();
+        var ladders = folder.EnumerateDirectories()
+            .Where(d => d.LastWriteTimeUtc < olderThan.UtcDateTime && Guid.TryParseExact(d.Name, "N", out _))
+            .Select(d => Guid.ParseExact(d.Name, "N"))
+            .ToList();
+        return (files, ladders);
+    }
+
     public string Commit(string tempPath, string extension)
     {
         var name = $"{Guid.NewGuid():N}{Normalize(extension)}";

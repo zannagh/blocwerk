@@ -1411,7 +1411,11 @@ a.wall3d-link {
     cursor: pointer; padding: 0 6px;
 }
 .beta-player {
-    width: 100%; max-height: 78vh; border-radius: var(--r-md); background: #000; display: block;
+    width: 100%; max-height: 78vh; border-radius: var(--r-md); background: #000; color: #fff; display: block;
+}
+/* White on black in both themes: it lies on the dimmed page, whose own text would show through. */
+.beta-player-note {
+    margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: #000; color: #fff; font-size: 0.9rem;
 }
 
 .activity-feed { margin-bottom: 20px; }
@@ -2102,6 +2106,7 @@ img.avatar { object-fit: cover; }
 .legal-page p { color: var(--text); font-size: 0.95rem; line-height: 1.6; margin-bottom: 12px; }
 .legal-page ul { padding-left: 20px; margin-bottom: 12px; }
 .legal-page li { color: var(--text); font-size: 0.95rem; line-height: 1.6; margin-bottom: 4px; }
+.legal-page code { overflow-wrap: anywhere; }
 .legal-page blockquote { border-left: 3px solid var(--secondary); padding: 4px 12px; margin: 0 0 16px; }
 .legal-links { font-size: 0.85rem; }
 .signup-terms { margin: 12px 0; }

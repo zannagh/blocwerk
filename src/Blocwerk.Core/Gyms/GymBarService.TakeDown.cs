@@ -5,7 +5,6 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
-using Blocwerk.Core.Feed;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -84,23 +83,21 @@ public sealed partial class GymBarService
     // In bulk, as the clip's own delete does. The lock on sections does not see that, but the section was opened for managing.
     private async Task<int> DeleteVideosAsync(BlocwerkDbContext db, IQueryable<BetaVideo> clips, Func<int, GymLogEntry> entry, CancellationToken ct)
     {
-        var files = await clips.Select(v => new { v.Id, v.StoragePath }).ToListAsync(ct);
-        if (files.Count == 0)
+        IReadOnlyList<BetaVideoFiles> files;
+        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
         {
-            return 0;
+            files = await BetaVideoDeletion.DeleteRowsAsync(db, clips, announce: true, logger, ct);
+            if (files.Count == 0)
+            {
+                return 0;
+            }
+
+            db.GymLog.Add(entry(files.Count));
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
         }
 
-        await FeedVideoBulk.DeleteAsync(db, clips, logger, ct);
-        foreach (var file in files)
-        {
-            videoStorage.Delete(file.StoragePath);
-            videoStorage.DeleteHlsDirectory(file.Id);
-        }
-
-        // Last: an entry that cannot be saved must not leave files behind that no clip points to.
-        db.GymLog.Add(entry(files.Count));
-        await db.SaveChangesAsync(ct);
-
+        BetaVideoDeletion.DeleteFiles(videoStorage, files, logger);
         return files.Count;
     }
 }

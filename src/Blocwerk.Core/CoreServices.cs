@@ -198,6 +198,7 @@ public static class CoreServices
         // unit of work; the hosted service is the single, low-priority consumer that drains Pending
         // clips one at a time. All singletons, so the worker takes RootDbContextFactory (no session).
         builder.Services.AddSingleton<BetaVideoNormalizationSignal>();
+        builder.Services.AddSingleton<BetaVideoCleaner>();
         builder.Services.AddSingleton<BetaVideoNormalizer>();
         builder.Services.AddHostedService<BetaVideoNormalizationService>();
         builder.Services.AddSingleton<IWallImageStorage, FileSystemWallImageStorage>();

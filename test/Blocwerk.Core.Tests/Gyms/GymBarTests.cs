@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
+using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
@@ -235,11 +236,11 @@ public sealed class GymBarTests
         Assert.Empty(await after.GymBars.ToListAsync());
     }
 
-    internal static GymBarService BarsAs(WallTestHarness h, User who, IKioskContext? kiosk = null)
+    internal static GymBarService BarsAs(WallTestHarness h, User who, IKioskContext? kiosk = null, IBetaVideoStorage? storage = null, IDbContextFactory<BlocwerkDbContext>? contexts = null)
     {
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
-        return new GymBarService(h.DbContextFactory, current, h.BetaStorage, NullLogger<GymBarService>.Instance, kiosk);
+        return new GymBarService(contexts ?? h.DbContextFactory, current, storage ?? h.BetaStorage, NullLogger<GymBarService>.Instance, kiosk);
     }
 
     /// <summary>The gym's owner bars the person, by the first comment they find of them.</summary>

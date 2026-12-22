@@ -75,7 +75,7 @@ public partial class BetaVideoService
         }
 
         // Asked for every piece of a clip: about this one uploader, and without a name.
-        return await Gyms.SectionNames.ShowsClipsOfAsync(db, found.UploadedByUserId, reader) ? clip.Where(Gyms.SectionNames.WatchedBy(reader)) : clip.Where(v => false);
+        return await Gyms.SectionNames.ShowsClipsOfAsync(db, found.UploadedByUserId, reader) ? clip.InSectionFor(reader) : clip.Where(v => false);
     }
 
     /// <summary>
