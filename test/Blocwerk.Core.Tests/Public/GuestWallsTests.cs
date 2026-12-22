@@ -124,6 +124,14 @@ public sealed class GuestWallsTests
     public void OnlyToolsAndGuidesAddTheBarInMainLayout(string path, bool expected) =>
         Assert.Equal(expected, GuestTabBar.IsToolsPage(path));
 
+    [Theory]
+    [InlineData("https://blocwerk.test/public/walls/abc/boulders/def?view=3d", "/account/login?returnUrl=%2Fpublic%2Fwalls%2Fabc%2Fboulders%2Fdef%3Fview%3D3d")]
+    [InlineData("https://blocwerk.test/tools", "/account/login?returnUrl=%2Ftools")]
+    [InlineData("https://blocwerk.test/", "/account/login")]
+    [InlineData("not a uri", "/account/login")]
+    public void ProfileInTheGuestBarComesBackToThePageTheGuestLeft(string uri, string expected) =>
+        Assert.Equal(expected, GuestTabBar.ProfileHref(uri));
+
     [Fact]
     public void TheGuestBarIsNotForSignedInPeopleKiosksOrVisitLinkSessions()
     {

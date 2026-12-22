@@ -7,7 +7,7 @@
 
 <div class="create-wall gym-form">
     <h1>Add a gym</h1>
-    <p class="form-hint">A gym is public: everybody signed in finds it by its name and address. You become its maintainer.</p>
+    <p class="form-hint">A gym is public: everybody finds it by its name and address. You become its maintainer.</p>
 
     <div class="form-group">
         <label for="gym-name">Name</label>
@@ -33,27 +33,7 @@
     }
     else
     {
-        <section class="gym-similar" aria-label="Similar gyms">
-            @if (Similar.Count == 0)
-            {
-                <p class="form-hint">No gym with a similar name in @Town yet.</p>
-            }
-            else
-            {
-                <h2>Is it one of these?</h2>
-                <div class="wall-cards">
-                    @foreach (var gym in Similar)
-                    {
-                        <a href="/gyms/@gym.Id" class="wall-card gym-card">
-                            <div class="wall-card-info">
-                                <h3>@gym.Name</h3>
-                                <span class="member-count">@gym.Address</span>
-                            </div>
-                        </a>
-                    }
-                </div>
-            }
-        </section>
+        <SimilarGyms Gyms="Similar" Town="@Town" />
         <button type="button" class="btn-primary" disabled="@(!Complete || busy)" @onclick="CreateAsync">
             @(Similar.Count == 0 ? "Add the gym" : "None of these: add the gym")
         </button>

@@ -4,6 +4,7 @@
 
 using System.Buffers.Binary;
 using Blocwerk.Core.Capture;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Core.Tests;
 
@@ -89,7 +90,7 @@ public class WebpMetadataStripperTests
 
         Assert.IsType<InvalidDataException>(error);
         Assert.Same(ExifCameraInfo.Empty, await HostileImages.Bounded(() => ExifCameraReader.Read(webp)));
-        Assert.Throws<InvalidOperationException>(() => StoredPhotoSanitizer.Sanitize(webp));
+        Assert.Throws<UserFacingException>(() => StoredPhotoSanitizer.Sanitize(webp));
     }
 
     [Fact]

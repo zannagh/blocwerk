@@ -26,7 +26,7 @@ public sealed partial class WallScanProcessService
         if (photos.FirstOrDefault(p => !live.Contains((p.Col, p.Row))) is { } stray)
         {
             throw new ScanUploadException(
-                ScanUploadException.BadRequest, $"Panel ({stray.Col}, {stray.Row}) of {stray.File} is not one of the wall's panels; choose an existing panel.");
+                ScanUploadException.BadRequest, $"Panel ({stray.Col}, {stray.Row}) of {stray.Uploaded} is not one of the wall's panels; choose an existing panel.");
         }
 
         var chosen = photos.Select(p => (p.Col, p.Row)).ToHashSet();

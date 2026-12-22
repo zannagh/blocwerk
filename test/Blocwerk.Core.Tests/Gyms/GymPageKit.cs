@@ -38,7 +38,7 @@ internal sealed class GymPageKit : IComponentActivator
     /// <summary>Renders <typeparamref name="TPage"/> at <paramref name="path"/> as <paramref name="who"/>.</summary>
     public static async Task<GymPageKit> RenderAsync<TPage>(
         WallTestHarness h, User? who, string path, Dictionary<string, object?>? parameters = null, PublicWallsSwitch? publicWalls = null,
-        IGymAscentService? ascents = null, IWallService? walls = null, IGymService? gyms = null)
+        IGymAscentService? ascents = null, IGymService? gyms = null, IWallService? walls = null, IGymRequestService? requests = null, Func<GymPageKit, Task>? whileOpen = null)
         where TPage : IComponent
     {
         var current = who is null ? VisitorContentWorld.Nobody() : Substitute.For<ICurrentUserService>();
@@ -51,7 +51,8 @@ internal sealed class GymPageKit : IComponentActivator
         var kit = new GymPageKit(path);
         var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
             .AddSingleton(current).AddSingleton<IComponentActivator>(kit)
-            .AddSingleton(gyms ?? GymKit.ServiceAs(h, who, publicWalls)).AddSingleton(publicWalls)
+            .AddSingleton(gyms ?? GymKit.ServiceAs(h, who, publicWalls)).AddSingleton<IGymInvitationService>(GymKit.ServiceAs(h, who, publicWalls)).AddSingleton(publicWalls)
+            .AddSingleton(requests ?? (who is null ? Substitute.For<IGymRequestService>() : GymKit.RequestsAs(h, who)))
             .AddSingleton(ascents ?? new GymAscentService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GymAscentService>.Instance))
             .AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory).AddSingleton(walls ?? Substitute.For<IWallService>())
             .AddSingleton(kit.Navigation).AddSupplyValueFromQueryProvider()
@@ -59,6 +60,12 @@ internal sealed class GymPageKit : IComponentActivator
             .BuildServiceProvider();
         await using var renderer = new InteractiveHtmlRenderer(new GuestPageServices(given));
         kit.Html = await renderer.RenderAsync<TPage>(parameters ?? []);
+        if (whileOpen is not null)
+        {
+            // On the renderer's own thread, as a tap arrives: only there may a component draw itself again.
+            await renderer.Dispatcher.InvokeAsync(() => whileOpen(kit));
+        }
+
         return kit;
     }
 

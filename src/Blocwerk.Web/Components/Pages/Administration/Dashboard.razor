@@ -4,6 +4,7 @@
 @attribute [Authorize(Policy = BlocwerkPolicies.AppAdmin)]
 @inject IAdminDashboardService AdminDashboard
 @inject IContentReportService ContentReports
+@inject Blocwerk.Core.Gyms.IGymRequestService GymRequests
 
 <PageTitle>Administration - Blocwerk</PageTitle>
 
@@ -84,6 +85,18 @@
     </div>
 
     <div class="settings-panel">
+        <h2>Gym requests</h2>
+        <p class="apikey-blurb">
+            Gyms people asked for. A gym only exists once you approve it.
+            @if (_gymRequests is > 0)
+            {
+                <strong>@_gymRequests waiting</strong>
+            }
+        </p>
+        <a href="/administration/gym-requests" class="apikey-btn">Open gym requests</a>
+    </div>
+
+    <div class="settings-panel">
         <h2>Wall Training</h2>
         <p class="apikey-blurb">Who may upload photos to train the hold detector.</p>
         <a href="/administration/wall-training" class="apikey-btn">Open Wall Training</a>
@@ -129,11 +142,13 @@
 @code {
     private AdminOverview? _overview;
     private int? _openReports;
+    private int? _gymRequests;
 
     protected override async Task OnInitializedAsync()
     {
         _overview = await AdminDashboard.GetOverviewAsync();
         _openReports = await ContentReports.CountOpenAsync(null);
+        _gymRequests = await GymRequests.CountWaitingAsync();
     }
 
     private static string FormatLastActivity(DateTimeOffset? at)

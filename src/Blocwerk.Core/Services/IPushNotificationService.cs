@@ -29,8 +29,15 @@ public interface IPushNotificationService
     /// <summary>Notifies the boulder's setters + creator (except the actor) of a new comment.</summary>
     Task NotifyCommentAsync(Guid boulderId, Guid actorId);
 
-    /// <summary>Notifies the boulder's setters + creator (except the actor) of a send/flash.</summary>
-    Task NotifyAscentAsync(Guid boulderId, Guid actorId, bool isFlash);
+    /// <summary>
+    /// Notifies the boulder's setters + creator (except the actor) of a person's first send/flash. The same person and
+    /// boulder again within a day is not announced, so deleting and logging it again says nothing.
+    /// <paramref name="laps"/>: the laps of a circuit, when stated.
+    /// </summary>
+    Task NotifyAscentAsync(Guid boulderId, Guid actorId, bool isFlash, int? laps = null);
+
+    /// <summary>Notifies whoever decides on the boulder's grade that somebody proposes another one.</summary>
+    Task NotifyGradeProposalAsync(Guid boulderId, Guid actorId, string grade);
 
     /// <summary>Notifies the boulder's setters + creator (except the actor) of a new beta video.</summary>
     Task NotifyBetaAsync(Guid boulderId, Guid actorId);
@@ -41,6 +48,15 @@ public interface IPushNotificationService
     /// <see cref="NotificationType.AccessRequested"/>.
     /// </summary>
     Task NotifyAccessRequestedAsync(Guid wallId, string wallName, int waiting, IReadOnlyCollection<Guid> wallAdminIds) => Task.CompletedTask;
+
+    /// <summary>Tells the app admins that somebody asked for a gym, without a name. Opt-out <see cref="NotificationType.GymRequests"/>.</summary>
+    Task NotifyGymRequestedAsync(IReadOnlyCollection<Guid> appAdminIds) => Task.CompletedTask;
+
+    /// <summary>
+    /// Tells the person who asked for a gym about the answer: <paramref name="gymId"/> is the new gym, or null when it was
+    /// declined. Opt-out <see cref="NotificationType.GymRequests"/>.
+    /// </summary>
+    Task NotifyGymRequestAnsweredAsync(Guid userId, Guid? gymId) => Task.CompletedTask;
 
     /// <summary>Notifies the wall's members (except the actor) that someone joined.</summary>
     Task NotifyMemberJoinedAsync(Guid wallId, Guid actorId);

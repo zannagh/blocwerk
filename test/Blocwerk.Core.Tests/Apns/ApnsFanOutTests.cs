@@ -187,6 +187,23 @@ public sealed class ApnsFanOutTests
         Assert.Equal([tokens[0]], (await DrainAsync(queue)).Select(j => j.Token));
     }
 
+    [Theory]
+    [InlineData(null, " sent Crimpy.")]
+    [InlineData(2, " sent Crimpy, 2 laps.")]
+    public async Task ASendOnACircuit_TellsTheSetterItsLaps_WhenStated(int? laps, string expected)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var climber = await h.AddMemberAsync("climber@test", WallRole.Member);
+        await GiveTokensAsync(h, h.Owner);
+        var boulderId = await SeedBoulderAsync(h);
+        var queue = new ApnsSendQueue();
+
+        await Service(h, queue).NotifyAscentAsync(boulderId, climber.Id, isFlash: false, laps);
+
+        Assert.Contains(expected, Assert.Single(await DrainAsync(queue)).PayloadJson, StringComparison.Ordinal);
+    }
+
     internal static PushNotificationService Service(WallTestHarness h, ApnsSendQueue queue, ApnsOptions? options = null) =>
         new(h.RootContextFactory, new PushSendQueue(), new VapidOptions(), queue, options ?? ApnsTestData.ConfiguredOptions(), NullLogger<PushNotificationService>.Instance);
 

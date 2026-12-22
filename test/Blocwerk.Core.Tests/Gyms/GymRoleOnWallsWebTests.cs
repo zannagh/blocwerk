@@ -105,27 +105,26 @@ public sealed class GymRoleOnWallsWebTests
         foreach (var maintainer in new[] { admin, moderator, owner })
         {
             h.ActingUser = maintainer;
-            Assert.False(await reader.IsGuestAsync(h.WallId, null));
+            Assert.False(await reader.IsGuestAsync(h.WallId));
         }
 
         foreach (var outsider in new[] { stranger, otherOwner })
         {
             h.ActingUser = outsider;
-            Assert.True(await reader.IsGuestAsync(h.WallId, null));
-            Assert.False(await reader.IsGuestAsync(h.WallId, "share"));
+            Assert.True(await reader.IsGuestAsync(h.WallId));
         }
 
-        Assert.True(await Reader(h, VisitorContentWorld.Nobody()).IsGuestAsync(h.WallId, null));
+        Assert.True(await Reader(h, VisitorContentWorld.Nobody()).IsGuestAsync(h.WallId));
 
         // A hidden gym opens nothing: nobody is a guest of its wall, and only its maintainers read it at all.
         await GymKit.HideAsync(h, gymId);
         foreach (var anybody in new[] { admin, moderator, stranger })
         {
             h.ActingUser = anybody;
-            Assert.False(await reader.IsGuestAsync(h.WallId, null));
+            Assert.False(await reader.IsGuestAsync(h.WallId));
         }
 
-        Assert.False(await Reader(h, VisitorContentWorld.Nobody()).IsGuestAsync(h.WallId, null));
+        Assert.False(await Reader(h, VisitorContentWorld.Nobody()).IsGuestAsync(h.WallId));
         await using var asStranger = h.CreateContext();
         asStranger.CurrentUserId = stranger.Id;
         Assert.False(await asStranger.Walls.AnyAsync(x => x.Id == h.WallId));

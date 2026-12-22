@@ -24,6 +24,7 @@ public sealed class PublicWallSet(TimeSpan refresh, ILogger<PublicWallSet>? logg
 
     private readonly SemaphoreSlim refreshing = new(1, 1);
     private IReadOnlySet<Guid> ids = new HashSet<Guid>();
+    private IReadOnlySet<Guid> demos = new HashSet<Guid>();
     private long? refreshedAt;
     private volatile bool hasListedWalls;
 
@@ -43,6 +44,13 @@ public sealed class PublicWallSet(TimeSpan refresh, ILogger<PublicWallSet>? logg
         return refreshedAt is null ? null : ids.Contains(wallId);
     }
 
+    /// <summary>True when <paramref name="wallId"/> is public now and not the demo, whose share link stays as it is.</summary>
+    /// <param name="publicReads">Makes the public-only context the set is read on.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <returns>Whether its share link leads to the public page; false while that is not known.</returns>
+    public async Task<bool> TakesShareLinksAsync(PublicOnlyDbContextFactory publicReads, Guid wallId) =>
+        await ContainsAsync(publicReads, wallId) is true && !demos.Contains(wallId);
+
     internal async Task RefreshAsync(PublicOnlyDbContextFactory publicReads)
     {
         // The refresh is shared, so it runs on a token of its own: a caller that gives up (an aborted request) does not
@@ -58,6 +66,7 @@ public sealed class PublicWallSet(TimeSpan refresh, ILogger<PublicWallSet>? logg
                     await using var db = publicReads.CreateDbContext();
                     var current = await db.Walls.OnlyPublic().AsNoTracking()
                         .Select(w => new { w.Id, w.IsDemo }).ToListAsync(timeout.Token);
+                    demos = current.Where(w => w.IsDemo).Select(w => w.Id).ToHashSet();
                     ids = current.Select(w => w.Id).ToHashSet();
                     hasListedWalls = current.Any(w => !w.IsDemo);
                     refreshedAt = Environment.TickCount64;

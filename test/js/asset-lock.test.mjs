@@ -208,6 +208,29 @@ test('a stale tab (the ledger names another label already) only stops on a 401',
     assert.equal(device.page.cache.state().active, 'none');
 });
 
+test('a late 401 in a tab that started before the same user signed in again in another tab only stops that tab', async () => {
+    const device = await signedIn();
+    // The other tab: the session expired, then the same user signed in again there.
+    await anonPage(device);
+    await new Promise(r => setTimeout(r, 5));
+    const back = memberPage({ user: 'alice', ledger: device.ledger, caches: device.caches, storage: device.storage, banner: device.banner, routes: mineRoutes });
+    await back.boot();
+    assert.equal((await meta(device)).activePartition, USER_A);
+    assert.equal(device.banner.hidden, true);
+
+    // The first tab's answer from before the sign-in arrives only now.
+    device.page.win.routes[`/api/walls/${W1}/manifest`] = refusal(401, 'expired');
+    await device.page.cache.manifestChanged(W1);
+    await device.page.settle();
+
+    const stored = await meta(device);
+    assert.deepEqual([stored.activePartition, stored.locked ?? null], [USER_A, null], 'no lock while signed in');
+    assert.ok(await holds(device, USER_A), 'nothing wiped');
+    assert.equal(device.banner.hidden, true, 'no banner');
+    assert.equal(marker(device), undefined, 'the worker keeps serving the label');
+    assert.equal(device.page.cache.state().active, 'none', 'the old tab stops');
+});
+
 test('kiosk and anonymous partitions never lock: an expired anon page after a kiosk wipes it, a 401 there wipes it', async () => {
     const caches = fakeCaches();
     const tablet = loadPage({ label: KIOSK, caches, path: `/walls/${W1}`, summary: { wallsWith3d: 0, walls: [W1] },
