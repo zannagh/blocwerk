@@ -56,7 +56,9 @@ public sealed class UserBlockService(
             db.UserBlocks.Add(block);
             await db.SaveChangesAsync(ct);
             logger.LogInformation("{UserId} blocked {BlockedId}", user.Id, userId);
-            await reports.FileBlockAsync(userId, wallId, ct);
+
+            // The block is stored, and blocking again files nothing: the report must not go with the caller's connection.
+            await reports.FileBlockAsync(userId, wallId, CancellationToken.None);
         }
 
         var blocked = await db.Users.IgnoreQueryFilters().AsNoTracking().FirstAsync(u => u.Id == userId, ct);
