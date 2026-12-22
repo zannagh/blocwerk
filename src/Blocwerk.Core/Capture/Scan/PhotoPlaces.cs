@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using System.Buffers.Binary;
+using System.Text;
 
 namespace Blocwerk.Core.Capture.Scan;
 
@@ -62,6 +63,11 @@ internal static class PhotoPlaces
                 throw new InvalidDataException("The HEIC file's metadata does not lie where its index says.");
             }
 
+            if (item.IsXmp && !IsWholeXmp(file, extents))
+            {
+                throw new InvalidDataException("The HEIC file's XMP does not start or end where its index says.");
+            }
+
             if (item.IsXmp)
             {
                 writes.AddRange(extents.Select(e => new PhotoWrite(e, (byte)' '))); // Spaces are an empty packet for every reader.
@@ -73,6 +79,21 @@ internal static class PhotoPlaces
         }
 
         return writes;
+    }
+
+    /// <summary>
+    /// Whether an XMP item holds text from its first tag to its last, and nothing else but padding (or was blanked before).
+    /// When the index places the picture wrongly too, the overlap with it does not show; this does.
+    /// </summary>
+    private static bool IsWholeXmp(byte[] file, IReadOnlyList<ByteRange> extents)
+    {
+        var text = extents.SelectMany(e => file[e.Start..e.End]).ToArray().AsSpan().Trim(" \t\r\n\0"u8);
+        if (text.StartsWith(Encoding.UTF8.Preamble))
+        {
+            text = text[Encoding.UTF8.Preamble.Length..];
+        }
+
+        return text.IsEmpty || (text[0] == (byte)'<' && text[^1] == (byte)'>');
     }
 
     /// <summary>An EXIF item's first 4 bytes say how far behind them the TIFF header is.</summary>

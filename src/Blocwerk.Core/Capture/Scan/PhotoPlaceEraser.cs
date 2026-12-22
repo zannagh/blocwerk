@@ -59,7 +59,8 @@ public static class PhotoPlaceEraser
     /// is left anywhere. One that the file's structure does not name is not erased, it makes the photo unreadable.
     /// </summary>
     private static bool NamesAPlace(byte[] file) =>
-        file.AsSpan().IndexOf("22-rdf-syntax-ns#"u8) >= 0 || file.AsSpan().IndexOf("<x:xmpmeta"u8) >= 0
+        file.AsSpan().IndexOf("22-rdf-syntax-ns#"u8) >= 0 || file.AsSpan().IndexOf(":xmpmeta"u8) >= 0
+        || file.AsSpan().IndexOf("</rdf:RDF>"u8) >= 0
         || ExifNamesAPlace(file, "II*\0"u8) || ExifNamesAPlace(file, "MM\0*"u8);
 
     private static bool ExifNamesAPlace(byte[] file, ReadOnlySpan<byte> header)

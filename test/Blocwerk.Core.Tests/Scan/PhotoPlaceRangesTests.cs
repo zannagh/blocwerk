@@ -32,7 +32,7 @@ public class PhotoPlaceRangesTests
     }
 
     [Theory]
-    [InlineData("<x:xmpmeta> cut")]
+    [InlineData("\uFEFF<x:xmpmeta>48</x:xmpmeta>\n  \0")]
     [InlineData("<r:RDF xmlns:r='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>48</r:RDF>")]
     [InlineData("<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>48,8.5N</rdf:RDF>")]
     public void AnXmpItem_GoesWhole_WhateverIsInIt(string packet)
@@ -83,6 +83,11 @@ public class PhotoPlaceRangesTests
             { "HEIC: an EXIF item that runs into the picture", HeicFile.Build(HeicFile.Exif(tooLong, tooLong: 100)) },
             { "HEIC: an XMP item that runs into the picture", HeicFile.Build((HeicFile.Xmp, Text(Packet), 50)) },
             { "HEIC: an XMP item that runs into the EXIF", HeicFile.Build((HeicFile.Xmp, Text(Packet), 20), HeicFile.Exif(GpsTiff.Build(48))) },
+            { "HEIC: an XMP item that starts in the picture's box", ChangeIndex(HeicFile.Build((HeicFile.Xmp, Text(Packet), 0)), Text(Packet), 3, -8) },
+            { "HEIC: an XMP item that ends too early", HeicFile.Build((HeicFile.Xmp, Text(Packet), -20)) },
+            { "HEIC: XMP without its end", HeicFile.Build((HeicFile.Xmp, Text("<x:xmpmeta> cut"), 0)) },
+            { "HEIC: too long XMP, and a picture that runs out of the file", ChangeIndex(HeicFile.Build((HeicFile.Xmp, Text(Packet), 50)), HeicFile.Picture, 6, 0x10) },
+            { "HEIC: too long XMP, and a picture missing in the item list", OneItemLess(HeicFile.Build((HeicFile.Xmp, Text(Packet), 50))) },
             { "HEIC: XMP the index does not name, twice", HeicFile.Build([.. Text("<x:xmpmeta> cut"), .. HeicFile.Picture, .. Text(Packet)]) },
             { "HEIC: EXIF the index does not name", HeicFile.Build([.. "Exif\0\0"u8, .. GpsTiff.Build(48), .. HeicFile.Picture]) },
             { "HEIC: a damaged EXIF header", HeicFile.Build(HeicFile.Exif([.. "IX*\0"u8, .. GpsTiff.Build(48).AsSpan(4)])) },
@@ -105,6 +110,22 @@ public class PhotoPlaceRangesTests
         Assert.True(photo.AsSpan().EndsWith(JpegPicture));
     }
 
+    /// <summary>Changes one byte of an item's entry in the index: a 4-byte place, then a 4-byte length.</summary>
+    private static byte[] ChangeIndex(byte[] photo, byte[] item, int at, int by)
+    {
+        var start = photo.AsSpan().LastIndexOf(item);
+        var entry = photo.AsSpan().IndexOf(new byte[] { 0, 0, (byte)(start >> 8), (byte)start });
+        photo[entry + at] = (byte)(photo[entry + at] + by);
+        return photo;
+    }
+
+    /// <summary>The item list names one item fewer: the last one, the picture.</summary>
+    private static byte[] OneItemLess(byte[] photo)
+    {
+        photo[photo.AsSpan().IndexOf("iinf"u8) + 9]--;
+        return photo;
+    }
+
     private static byte[] Jpeg(params byte[][] tiffs)
     {
         List<byte> photo = [0xFF, 0xD8];
@@ -117,7 +138,7 @@ public class PhotoPlaceRangesTests
         return [.. photo, .. JpegPicture];
     }
 
-    private static byte[] Text(string text) => System.Text.Encoding.ASCII.GetBytes(text);
+    private static byte[] Text(string text) => System.Text.Encoding.UTF8.GetBytes(text);
 
     private static bool Has(byte[] file, byte[] what) => file.AsSpan().IndexOf(what) >= 0;
 }
