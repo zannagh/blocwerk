@@ -18,6 +18,7 @@ public sealed class ScanViewerVersionTests
     private static readonly byte[] PhotoB = [7, 8, 9];
 
     [SkippableTheory]
+    [Trait("Db", "Postgres")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task UndoingALaterScan_ShowsTheEarlierPhotosAndMeshAgain(bool postgres)

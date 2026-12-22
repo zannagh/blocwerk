@@ -110,8 +110,11 @@ public static class AuthenticationServices
         app.Services.AddSingleton<IAccountReauthTicketStore, AccountReauthTicketStore>();
         app.Services.AddSingleton<AccountReauthThrottle>();
         app.Services.AddScoped<IAccountReauthService, AccountReauthService>();
+        app.Services.AddScoped<RecoveryEmailService>();
+        app.Services.AddScoped<OwnPasswordService>();
         app.Services.AddSingleton<IAuthorizationHandler, WallGalleryImageHandler>();
         app.Services.AddSingleton<BrowserSessionCheck>();
+        app.Services.AddSingleton<SessionRenewal>();
 
         // App-wide admin gate. Scoped, not singleton, because it resolves the current user through the
         // scoped ICurrentUserService — the Admin role is not a claim, so it must be read per request.
@@ -126,6 +129,7 @@ public static class AuthenticationServices
         // the pipeline shape does not depend on configuration; the route itself is only mapped when
         // Blocwerk:Auth:ApiKeyLogin:Enabled is set (see ApiKeyLoginEndpoints).
         app.Services.AddApiKeyLogin();
+        app.Services.AddWebPasswordSignInLimit();
 
         var policyScheme = "BlocwerkPolicy";
 
@@ -220,7 +224,7 @@ public static class AuthenticationServices
     public static WebApplication ConfigureAuthenticationMiddlewares(this WebApplication app)
     {
         // Before authentication, so a throttled sign-in attempt costs no database lookup. Only endpoints
-        // that opt in with RequireRateLimiting are limited; there is no global limiter.
+        // that opt in with RequireRateLimiting or [EnableRateLimiting] are limited; there is no global limiter.
         app.UseRateLimiter();
         app.UseAuthentication();
 

@@ -63,8 +63,8 @@
                 {
                     case ProfileTab.Account:
                         @* Account security lives on your OWN device, never on a wall tablet. These writes
-                           are refused at the service (CurrentUserService.EnsureNotKiosk) and, for the
-                           e-mail, inline at the write; hiding the widgets is defence in depth, not the
+                           are refused at the services (CurrentUserService.EnsureNotKiosk,
+                           RecoveryEmailService); hiding the widgets is defence in depth, not the
                            gate. *@
                         @if (KioskContext.IsKiosk)
                         {
@@ -79,7 +79,7 @@
                         {
                             <ProfileAccountPane Target="_target" OnSelfChanged="ReloadSelfAsync"
                                                 LinkedProviders="_linkedProviders" AllProviders="_allProviders"
-                                                LinkMessage="_linkMessage" />
+                                                LinkMessage="@_linkMessage" PasswordSaved="@(Saved == "password")" />
                         }
 
                         break;

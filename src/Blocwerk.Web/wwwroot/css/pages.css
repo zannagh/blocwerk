@@ -40,17 +40,23 @@
     max-width: 420px;
     width: 100%;
     margin: 60px auto;
+    /* While the cookie bar shows, room for it under the card, so its last links can be scrolled free. */
+    margin-bottom: max(60px, calc(var(--bw-banner-h, 0px) + 16px + env(safe-area-inset-bottom, 0px)));
 }
 
 .oauth-container .header { text-align: center; margin-bottom: 32px; }
 .oauth-container .header h1 { color: var(--text-heading); font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+/* As on .public-main: FocusOnNavigate focuses the h1 for screen readers, a heading takes no input, so no ring. */
+.oauth-container h1:focus, .oauth-container h1:focus-visible { outline: none; }
 .oauth-container .header p { color: var(--text-secondary); font-size: 1rem; }
+.oauth-container a:not(.provider-button, .btn) { color: var(--accent); }
+.oauth-container a:not(.provider-button, .btn):hover { color: var(--accent-hover); }
 .oauth-container .providers { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 
 .oauth-error {
     background: var(--danger-bg, rgba(198, 40, 40, 0.12));
-    color: var(--danger, #c62828);
-    border: 1px solid var(--danger, #c62828);
+    color: var(--danger-text);
+    border: 1px solid var(--danger-text);
     border-radius: 10px;
     padding: 12px 14px;
     margin-bottom: 20px;
@@ -135,10 +141,13 @@ a.provider-button.password-submit { justify-content: center; text-decoration: no
     display: flex; align-items: center; gap: 8px; margin: 12px 0 4px;
     font-size: 0.85rem; color: var(--text-secondary); cursor: pointer;
 }
-.password-remember input { width: auto; margin: 0; flex: none; }
+.password-remember input { width: auto; margin: 0; flex: none; accent-color: var(--secondary); }
 
-/* OAuth page needs dark background even in light mode */
-body:has(.oauth-container) { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); }
+/* OAuth page needs dark background even in light mode. flow-root keeps the card's top margin inside the body: collapsed
+   through it, the margin moved the whole background down and left a strip of the page colour above. html has the
+   gradient's first colour for the area iOS shows when the page is pulled down. */
+html:has(.oauth-container) { background: #1a1a2e; }
+body:has(.oauth-container) { display: flow-root; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); }
 
 /* ========== Wall List ========== */
 
@@ -488,6 +497,10 @@ body:has(.oauth-container) { background: linear-gradient(135deg, #1a1a2e 0%, #16
     border-radius: 12px; border: 2px dashed var(--border);
 }
 .upload-prompt p { color: var(--text-secondary); margin-bottom: 12px; }
+.upload-prompt.wall-without-photo { padding: 64px 20px; }
+.upload-prompt.wall-without-photo p { margin: 0; }
+/* The pencil lies over the top right corner of this box. */
+.wall-without-photo-name { margin: 0 0 10px; padding-right: 54px; font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
 
 /* --stats-wrap/--stat-basis are the tier switch: on the phone the bar is one nowrap row of
    flex:1 0-basis cards (unchanged); in the narrow desktop rail the cards keep a 130px basis and
@@ -1046,6 +1059,12 @@ a.wall3d-link {
 }
 .role-toggle.admin { background: var(--info-bg); color: var(--info-text); border-color: var(--info-text); }
 .role-toggle.member { color: var(--text-secondary); }
+/* The role of somebody, on the wall's member list and in the gym's settings. */
+.role-select {
+    min-height: 40px; padding: 6px 10px;
+    background: var(--bg-surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    font: inherit; font-size: 0.95rem;
+}
 
 /* Wall member leaderboard (WallLeaderboardCard) */
 .leaderboard-table {
@@ -1396,7 +1415,11 @@ a.wall3d-link {
     cursor: pointer; padding: 0 6px;
 }
 .beta-player {
-    width: 100%; max-height: 78vh; border-radius: var(--r-md); background: #000; display: block;
+    width: 100%; max-height: 78vh; border-radius: var(--r-md); background: #000; color: #fff; display: block;
+}
+/* White on black in both themes: it lies on the dimmed page, whose own text would show through. */
+.beta-player-note {
+    margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: #000; color: #fff; font-size: 0.9rem;
 }
 
 .activity-feed { margin-bottom: 20px; }
@@ -2087,6 +2110,7 @@ img.avatar { object-fit: cover; }
 .legal-page p { color: var(--text); font-size: 0.95rem; line-height: 1.6; margin-bottom: 12px; }
 .legal-page ul { padding-left: 20px; margin-bottom: 12px; }
 .legal-page li { color: var(--text); font-size: 0.95rem; line-height: 1.6; margin-bottom: 4px; }
+.legal-page code { overflow-wrap: anywhere; }
 .legal-page blockquote { border-left: 3px solid var(--secondary); padding: 4px 12px; margin: 0 0 16px; }
 .legal-links { font-size: 0.85rem; }
 .signup-terms { margin: 12px 0; }
@@ -3628,6 +3652,7 @@ a.wall-update-link, a.wall-inventory-link {
 /* API keys link styled to match the app's secondary buttons instead of a bare underlined link.
    Wraps as a row so the moved-off-the-tab-bar entries (Tools, Administration) sit side by side. */
 .profile-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.profile-links-even > * { flex: 1 1 220px; }
 .profile-links a.btn-secondary {
     display: inline-block; width: auto; margin-bottom: 0;
     padding: 10px 16px; font-size: 0.95rem; text-decoration: none;
@@ -3869,6 +3894,11 @@ a.wall-update-link, a.wall-inventory-link {
     font-size: 0.9rem;
     line-height: 1.5;
 }
+
+.delete-account-page .delete-account-warning + .delete-account-list { margin-top: 10px; }
+
+/* A link that looks like a button: a block of its own, or it covers the text above it. */
+.delete-account-page a.btn-secondary { display: block; box-sizing: border-box; margin-top: 12px; text-align: center; text-decoration: none; }
 
 .delete-account-page .field-label { display: block; margin-bottom: 6px; font-size: 0.9rem; }
 

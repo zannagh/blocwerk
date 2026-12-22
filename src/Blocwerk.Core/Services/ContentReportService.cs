@@ -47,6 +47,7 @@ public sealed partial class ContentReportService(
         db.CurrentUserId = user.Id;
 
         var target = await ContentReportTargets.FindAsync(db, request, ct)
+                     ?? await ContentReportTargets.FindInSectionAsync(db, request, ct)
                      ?? throw new InvalidOperationException("Content not found");
         if (target.UserId == user.Id)
         {
@@ -58,7 +59,12 @@ public sealed partial class ContentReportService(
             return existing;
         }
 
-        var wallAdmins = target.WallId is { } wallId ? await PushNotificationService.WallAdminIdsAsync(db, wallId) : [];
+        var wallAdmins = target switch
+        {
+            { WallId: { } section, InSection: true } => await SectionStaffIdsAsync(db, section, ct),
+            { WallId: { } wall } => await PushNotificationService.WallAdminIdsAsync(db, wall),
+            _ => [],
+        };
         var report = new ContentReport
         {
             ReporterId = user.Id,
@@ -78,7 +84,7 @@ public sealed partial class ContentReportService(
         await db.SaveChangesAsync(CancellationToken.None);
         logger.LogInformation("Report {ReportId} filed on {Kind} {TargetId} of wall {WallId} or gym {GymId}", report.Id, report.TargetKind, report.TargetId, report.WallId, report.GymId);
 
-        await NotifyAsync(db, report, report.AppAdminsOnly ? [] : wallAdmins, user);
+        await NotifyAsync(db, report, report.AppAdminsOnly ? [] : wallAdmins, user, target.InSection);
         return report;
     }
 
@@ -87,6 +93,13 @@ public sealed partial class ContentReportService(
         db.Users.IgnoreQueryFilters()
             .Where(u => u.Role == IdentityRole.Admin && u.DeletedAt == null && u.SuspendedAt == null)
             .Select(u => u.Id)
+            .ToListAsync(ct);
+
+    // The gym's admins and moderators, who can both take content down there.
+    private static Task<List<Guid>> SectionStaffIdsAsync(BlocwerkDbContext db, Guid sectionId, CancellationToken ct) =>
+        db.GymMembers.IgnoreQueryFilters()
+            .Where(m => db.Walls.Any(w => w.Id == sectionId && w.GymId == m.GymId) && m.User.DeletedAt == null && m.User.SuspendedAt == null)
+            .Select(m => m.UserId)
             .ToListAsync(ct);
 
     /// <summary>The reporter's open report on the same thing, or null; throws past the daily limit.</summary>
@@ -123,7 +136,7 @@ public sealed partial class ContentReportService(
 
     // Takes no cancellation: the report is stored, and sending it again tells nobody (it is open already). So the admins
     // hear of it also when the reporter's connection breaks off here.
-    private async Task NotifyAsync(BlocwerkDbContext db, ContentReport report, List<Guid> wallAdmins, User reporter)
+    private async Task NotifyAsync(BlocwerkDbContext db, ContentReport report, List<Guid> wallAdmins, User reporter, bool inSection = false)
     {
         var appAdmins = await AppAdminIdsAsync(db, CancellationToken.None);
         var toWall = wallAdmins.Where(id => id != reporter.Id && id != report.TargetUserId).ToList();
@@ -138,7 +151,7 @@ public sealed partial class ContentReportService(
             var place = report.GymId is { } gymId
                 ? await db.Gyms.IgnoreQueryFilters().Where(g => g.Id == gymId).Select(g => g.Name).FirstOrDefaultAsync()
                 : await db.Walls.IgnoreQueryFilters().Where(w => w.Id == report.WallId).Select(w => w.Name).FirstOrDefaultAsync();
-            await ContentReportMail.SendAsync(mail, report, place ?? string.Empty, reporter.Name, logger);
+            await ContentReportMail.SendAsync(mail, report, place ?? string.Empty, reporter.Name, inSection, logger);
         }
     }
 }

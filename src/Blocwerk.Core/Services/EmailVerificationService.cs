@@ -141,9 +141,8 @@ public class EmailVerificationService : IEmailVerificationService
         {
             // Timing equalization: a wrong guess against a LIVE code runs PBKDF2, so the no-live-entry path
             // must spend comparable CPU or an attacker could time the response to learn whether a live code
-            // exists for this (email, purpose). Hash against a fixed dummy hash and discard the result.
-            dummyCodeHash ??= passwordService.Hash("000000");
-            passwordService.Verify(dummyCodeHash, code);
+            // exists for this (email, purpose).
+            SpendAHash(code);
             return new VerifyResult(EmailVerificationStatus.Invalid);
         }
 
@@ -151,7 +150,8 @@ public class EmailVerificationService : IEmailVerificationService
         {
             entry.ConsumedUtc = now;
             await dbContext.SaveChangesAsync(ct);
-            return new VerifyResult(EmailVerificationStatus.Expired);
+            SpendAHash(code);
+            return new VerifyResult(DeadCode(purpose, EmailVerificationStatus.Expired));
         }
 
         entry.AttemptCount++;
@@ -159,7 +159,8 @@ public class EmailVerificationService : IEmailVerificationService
         {
             entry.ConsumedUtc = now;
             await dbContext.SaveChangesAsync(ct);
-            return new VerifyResult(EmailVerificationStatus.TooManyAttempts);
+            SpendAHash(code);
+            return new VerifyResult(DeadCode(purpose, EmailVerificationStatus.TooManyAttempts));
         }
 
         if (!passwordService.Verify(entry.CodeHash, code))
@@ -176,6 +177,18 @@ public class EmailVerificationService : IEmailVerificationService
         return new VerifyResult(EmailVerificationStatus.Success, entry.UserId);
     }
 
+    // A reset code exists only for an address that has an account, so a code that ran out answers like a wrong one:
+    // anything else tells a stranger which addresses have one. The other codes go to whoever typed the address.
+    private static EmailVerificationStatus DeadCode(EmailVerificationPurpose purpose, EmailVerificationStatus status) =>
+        purpose == EmailVerificationPurpose.PasswordReset ? EmailVerificationStatus.Invalid : status;
+
+    // The same time as checking a code, against a fixed hash.
+    private void SpendAHash(string code)
+    {
+        dummyCodeHash ??= passwordService.Hash("000000");
+        passwordService.Verify(dummyCodeHash, code);
+    }
+
     private async Task SendCodeEmailAsync(
         EmailVerificationPurpose purpose,
         string email,
@@ -184,7 +197,7 @@ public class EmailVerificationService : IEmailVerificationService
     {
         var action = purpose switch
         {
-            EmailVerificationPurpose.PasswordReset => "reset your password",
+            EmailVerificationPurpose.PasswordReset => "set your password",
             EmailVerificationPurpose.Signup => "finish signing up",
             _ => "verify your email address",
         };

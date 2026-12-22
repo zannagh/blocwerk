@@ -3,6 +3,7 @@
 
 using System.Linq.Expressions;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Data;
@@ -37,27 +38,27 @@ public partial class BlocwerkDbContext
     // A wall in update mode is closed to a public reader, as it is to its members: every set says so with the flag.
     private void ConfigurePublicOnlySets(ModelBuilder modelBuilder)
     {
-        OpenToPublic<WallPanel>(modelBuilder, p => !PublicOnly || Walls.Any(w => (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == p.WallId));
-        OpenToPublic<WallSegment>(modelBuilder, s => !PublicOnly || Walls.Any(w => (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == s.WallId));
-        OpenToPublic<Hold>(modelBuilder, h => !PublicOnly || Walls.Any(w => (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == h.WallId));
-        OpenToPublic<HoldLink>(modelBuilder, l => !PublicOnly || Walls.Any(w => (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == l.WallId));
-        OpenToPublic<WallStyle>(modelBuilder, s => !PublicOnly || Walls.Any(w => (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == s.WallId));
-        OpenToPublic<WallHoldType>(modelBuilder, t => !PublicOnly || Walls.Any(w => (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == t.WallId));
+        OpenToPublic<WallPanel>(modelBuilder, p => !PublicOnly || Walls.Any(w => (w.Kind == WallKind.Board || w.Id == OpenSectionId) && (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == p.WallId));
+        OpenToPublic<WallSegment>(modelBuilder, s => !PublicOnly || Walls.Any(w => (w.Kind == WallKind.Board || w.Id == OpenSectionId) && (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == s.WallId));
+        OpenToPublic<Hold>(modelBuilder, h => !PublicOnly || Walls.Any(w => (w.Kind == WallKind.Board || w.Id == OpenSectionId) && (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == h.WallId));
+        OpenToPublic<HoldLink>(modelBuilder, l => !PublicOnly || Walls.Any(w => (w.Kind == WallKind.Board || w.Id == OpenSectionId) && (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == l.WallId));
+        OpenToPublic<WallStyle>(modelBuilder, s => !PublicOnly || Walls.Any(w => (w.Kind == WallKind.Board || w.Id == OpenSectionId) && (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == s.WallId));
+        OpenToPublic<WallHoldType>(modelBuilder, t => !PublicOnly || Walls.Any(w => (w.Kind == WallKind.Board || w.Id == OpenSectionId) && (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == t.WallId));
 
         // A visitor sees published, unarchived boulders only, and the holds of those.
         OpenToPublic<Boulder>(modelBuilder, b => !PublicOnly
-            || (!b.IsDraft && !b.IsArchived && Walls.Any(w => (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == b.WallId)));
+            || (!b.IsDraft && !b.IsArchived && Walls.Any(w => (w.Kind == WallKind.Board || w.Id == OpenSectionId) && (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == b.WallId)));
         OpenToPublic<BoulderHold>(modelBuilder, h => !PublicOnly
             || Boulders.Any(b => b.Id == h.BoulderId && !b.IsDraft && !b.IsArchived
-                && Walls.Any(w => (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == b.WallId)));
+                && Walls.Any(w => (w.Kind == WallKind.Board || w.Id == OpenSectionId) && (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == b.WallId)));
 
         // The active 3D model and its files only.
         OpenToPublic<WallGeometryModel>(modelBuilder, m => !PublicOnly
-            || (m.IsActive && Walls.Any(w => (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == m.WallId)));
+            || (m.IsActive && Walls.Any(w => (w.Kind == WallKind.Board || w.Id == OpenSectionId) && (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == m.WallId)));
         OpenToPublic<WallGeometryTexture>(modelBuilder, t => !PublicOnly
-            || WallGeometryModels.Any(m => m.Id == t.GeometryModelId && m.IsActive && Walls.Any(w => (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == m.WallId)));
+            || WallGeometryModels.Any(m => m.Id == t.GeometryModelId && m.IsActive && Walls.Any(w => (w.Kind == WallKind.Board || w.Id == OpenSectionId) && (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == m.WallId)));
         OpenToPublic<WallGeometrySplat>(modelBuilder, s => !PublicOnly
-            || WallGeometryModels.Any(m => m.Id == s.GeometryModelId && m.IsActive && Walls.Any(w => (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == m.WallId)));
+            || WallGeometryModels.Any(m => m.Id == s.GeometryModelId && m.IsActive && Walls.Any(w => (w.Kind == WallKind.Board || w.Id == OpenSectionId) && (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance && w.Id == m.WallId)));
 
         // A gym's walls are public through it, so the wall filters read it: never a hidden one.
         OpenToPublic<Gym>(modelBuilder, g => !PublicOnly || !g.IsHidden);

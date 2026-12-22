@@ -6,16 +6,18 @@ import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 async function vote(page, grade) {
     const ask = page.locator('.vote-ask');
     const change = page.locator('.vote-said').getByRole('button', { name: 'Change' });
-    await expect(ask.or(change)).toBeVisible();
-    if (await change.isVisible()) {
-        await clickUntil(change, () => expect(ask).toBeVisible({ timeout: 1000 }));
-    }
 
     // The list only chooses. A button sends the vote, so the arrow keys vote for nothing on their way.
+    // All of it is tried again: the card is gone for a moment while the live page takes over from the first HTML.
     const send = ask.locator('.vote-send');
     await expect(async () => {
-        await ask.locator('select').selectOption('');
-        await ask.locator('select').selectOption(grade);
+        await expect(ask.or(change)).toBeVisible({ timeout: 1000 });
+        if (await change.isVisible()) {
+            await change.click({ timeout: 1000 });
+        }
+
+        await ask.locator('select').selectOption('', { timeout: 1000 });
+        await ask.locator('select').selectOption(grade, { timeout: 1000 });
         await expect(send).toHaveText(`Vote ${grade}`, { timeout: 1000 });
     }).toPass();
     await expect(page.locator('.vote-said')).toHaveCount(0);

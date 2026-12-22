@@ -21,24 +21,30 @@ public partial class PasswordLoginService : IPasswordLoginService
     private readonly IDbContextFactory<BlocwerkDbContext> dbContextFactory;
     private readonly IPasswordService passwordService;
     private readonly IKioskContext? kioskContext;
+    private readonly IAccountSessionStates? sessionStates;
+    private readonly TimeProvider clock;
 
     /// <summary>Creates the service.</summary>
     /// <remarks>
     /// <c>kioskContext</c> is optional: hosts with no HTTP layer never register one, which simply
     /// means "never a kiosk". See <see cref="KioskGuard"/> for why the stamped database context is
-    /// read as a second source.
+    /// read as a second source. <c>sessionStates</c> likewise: a host without browser sessions remembers none.
     /// </remarks>
     public PasswordLoginService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         IPasswordService passwordService,
-        IKioskContext? kioskContext = null)
+        IKioskContext? kioskContext = null,
+        IAccountSessionStates? sessionStates = null,
+        TimeProvider? clock = null)
     {
         this.dbContextFactory = dbContextFactory;
         this.passwordService = passwordService;
         this.kioskContext = kioskContext;
+        this.sessionStates = sessionStates;
+        this.clock = clock ?? TimeProvider.System;
     }
 
-    public async Task SetPasswordAsync(Guid userId, string loginUsername, string password, string? currentPassword)
+    public async Task<DateTimeOffset> SetPasswordAsync(Guid userId, string loginUsername, string password, string? currentPassword, bool addressProven = false)
     {
         var username = (loginUsername ?? string.Empty).Trim();
         if (!IsValidUsername(username))
@@ -58,14 +64,14 @@ public partial class PasswordLoginService : IPasswordLoginService
                      ?? throw new InvalidOperationException("User not found.");
 
         // Step-up re-auth: changing an EXISTING password requires proving the current one, so a hijacked
-        // session (or a walked-away device) can't silently take over the password credential. A first-time
-        // set (no existing password, OAuth-authenticated) needs no current password.
-        if (dbUser.HasPassword)
+        // session (or a walked-away device) can't silently take over the password credential. A first one
+        // needs a code sent to the confirmed address, if there is one (OwnerProofRule).
+        switch (OwnerProofRule.For(dbUser))
         {
-            if (string.IsNullOrEmpty(currentPassword) || !passwordService.Verify(dbUser.PasswordHash!, currentPassword))
-            {
-                throw new InvalidOperationException("Your current password is incorrect.");
-            }
+            case OwnerProof.Password when !Matches(dbUser, currentPassword):
+                throw new WrongCurrentPasswordException();
+            case OwnerProof.MailedCode when !addressProven:
+                throw new UserFacingException("Your first password needs a code sent to your confirmed address. Please reload the page and try again.");
         }
 
         var normalized = username.ToLowerInvariant();
@@ -88,8 +94,14 @@ public partial class PasswordLoginService : IPasswordLoginService
         }
 
         dbUser.LoginUsername = username;
-        dbUser.PasswordHash = passwordService.Hash(password);
-        await dbContext.SaveChangesAsync();
+        return await StorePasswordAsync(dbContext, dbUser, password);
+    }
+
+    public async Task<bool> IsPasswordAsync(Guid userId, string? password)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync();
+        var user = await dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null);
+        return user is not null && Matches(user, password);
     }
 
     public async Task<User?> FindByLoginUsernameAsync(string loginUsername)
@@ -238,7 +250,7 @@ public partial class PasswordLoginService : IPasswordLoginService
         await using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
         // This is the SECOND way to write a password hash, and it does not go through
-        // CurrentUserService.SetPasswordAsync — so the EnsureNotKiosk there never covered it. A
+        // OwnPasswordService.SetAsync — so the EnsureNotKiosk there never covered it. A
         // password set from a public tablet outlives the session by definition, which is the whole
         // reason account-security changes are refused on a kiosk in the first place.
         KioskGuard.EnsureNotKiosk(kioskContext, dbContext, "Resetting a password");
@@ -248,10 +260,30 @@ public partial class PasswordLoginService : IPasswordLoginService
 
         // No step-up here: the verified reset code is itself the proof of control. Only the password hash
         // changes — the lockout counters are left to the login lockout service, unchanged.
-        dbUser.PasswordHash = passwordService.Hash(newPassword);
         await AppleLinkReset.StageAsync(dbContext, userId);
-        await dbContext.SaveChangesAsync();
+        await StorePasswordAsync(dbContext, dbUser, newPassword);
     }
+
+    // Whoever is signed in elsewhere may be the reason for the new password, so it ends every browser session too.
+    private async Task<DateTimeOffset> StorePasswordAsync(BlocwerkDbContext dbContext, User dbUser, string password)
+    {
+        // Hashing is slow on purpose, and the old password still signs in meanwhile: the moment is taken after it, last.
+        dbUser.PasswordHash = passwordService.Hash(password);
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync();
+        await BrowserSessionEnding.EraseAsync(dbContext, dbUser);
+        await OpenResetCodes.UseUpAsync(dbContext, dbUser.Id, clock.GetUtcNow());
+        var ended = BrowserSessionEnding.Moment(clock);
+        dbUser.SessionsEndedAt = ended;
+        await dbContext.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        sessionStates?.Forget(dbUser.Id);
+        return ended;
+    }
+
+    private bool Matches(User user, string? password) =>
+        user.HasPassword && !string.IsNullOrEmpty(password) && passwordService.Verify(user.PasswordHash!, password);
 
     private static bool IsValidUsername(string username)
     {

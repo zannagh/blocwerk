@@ -35,21 +35,27 @@ public sealed class BetaVideoNormalizer
     private readonly RootDbContextFactory dbContextFactory;
     private readonly IBetaVideoStorage storage;
     private readonly IVideoTranscoder transcoder;
+    private readonly BetaVideoCleaner cleaner;
     private readonly BlocwerkSettings settings;
     private readonly ILogger<BetaVideoNormalizer> logger;
+    private readonly IPushNotificationService? pushNotifications;
 
     public BetaVideoNormalizer(
         RootDbContextFactory dbContextFactory,
         IBetaVideoStorage storage,
         IVideoTranscoder transcoder,
+        BetaVideoCleaner cleaner,
         BlocwerkSettings settings,
-        ILogger<BetaVideoNormalizer> logger)
+        ILogger<BetaVideoNormalizer> logger,
+        IPushNotificationService? pushNotifications = null)
     {
         this.dbContextFactory = dbContextFactory;
         this.storage = storage;
         this.transcoder = transcoder;
+        this.cleaner = cleaner;
         this.settings = settings;
         this.logger = logger;
+        this.pushNotifications = pushNotifications;
     }
 
     /// <summary>Processes one clip end to end. Returns the outcome; never throws for a bad clip.</summary>
@@ -70,7 +76,7 @@ public sealed class BetaVideoNormalizer
 
             await SetStatusAsync(videoId, BetaVideoEncodingStatus.Processing, cancellationToken);
 
-            var source = await ResolveSourceAsync(videoId, meta, cancellationToken);
+            var source = await BetaVideoSource.ResolveAsync(dbContextFactory, storage, videoId, meta.Stored, cancellationToken);
             legacyTemp = source.LegacyTemp;
 
             var probe = await transcoder.ProbeAsync(source.Path, cancellationToken);
@@ -98,16 +104,25 @@ public sealed class BetaVideoNormalizer
             var storedName = storage.Commit(outPath, ".mp4");
             outPath = null; // ownership moved into the store
 
-            await MarkReadyAsync(videoId, storedName, result, hasHls, poster, cancellationToken);
+            if (!await MarkReadyAsync(videoId, storedName, result, hasHls, poster, cancellationToken))
+            {
+                return BetaVideoNormalizeOutcome.Skipped;
+            }
 
             // The row now points at the fresh file, so the previous disk rendition (if any) is safe to
             // drop. Legacy clips had their bytes in the row, cleared by MarkReadyAsync.
-            if (!string.IsNullOrEmpty(meta.StoragePath) && meta.StoragePath != storedName)
+            if (!string.IsNullOrEmpty(meta.Stored.StoragePath) && meta.Stored.StoragePath != storedName)
             {
-                storage.Delete(meta.StoragePath);
+                storage.Delete(meta.Stored.StoragePath);
             }
 
             logger.LogInformation("Beta clip {VideoId} normalized ({Bytes} bytes)", videoId, result.SizeBytes);
+            if (meta.IsNew && pushNotifications is not null)
+            {
+                // Guarded inside: a push that fails does not fail the clip.
+                await pushNotifications.NotifyBetaAsync(meta.BoulderId, meta.UploaderId, converted: true);
+            }
+
             return BetaVideoNormalizeOutcome.Ready;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -118,8 +133,12 @@ public sealed class BetaVideoNormalizer
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Beta clip {VideoId} could not be normalized; leaving the original in place.", videoId);
+            logger.LogWarning(ex, "Beta clip {VideoId} could not be normalized; keeping it as uploaded, without its metadata.", videoId);
+
+            // Before the state: a clip is never Failed with a file that was not even tried to be cleaned.
+            await cleaner.CleanAsync(videoId, cancellationToken);
             await MarkFailedAsync(videoId, ex.Message, cancellationToken);
+            await BetaVideoLeftovers.DropUnnamedAsync(dbContextFactory, storage, videoId, storedName: null, logger);
             return BetaVideoNormalizeOutcome.Failed;
         }
         finally
@@ -170,46 +189,18 @@ public sealed class BetaVideoNormalizer
         }
     }
 
-    private async Task<BetaVideoMeta?> LoadMetaAsync(Guid videoId, CancellationToken ct)
+    private async Task<BetaVideoToConvert?> LoadMetaAsync(Guid videoId, CancellationToken ct)
     {
         await using var db = dbContextFactory.CreateUnfilteredDbContext();
         return await db.BetaVideos
             .AsNoTracking()
             .Where(v => v.Id == videoId)
-            .Select(v => new BetaVideoMeta(v.StoragePath, v.FileName, v.Data != null))
+            .Select(v => new BetaVideoToConvert(
+                new BetaVideoStored(v.StoragePath, v.FileName, v.Data != null, v.MetadataRemovedAt != null),
+                v.BoulderId,
+                v.UploadedByUserId,
+                v.LastEncodedUtc == null))
             .FirstOrDefaultAsync(ct);
-    }
-
-    /// <summary>Resolves the bytes to encode: the stored file, or a temp file written from legacy bytea.</summary>
-    private async Task<BetaVideoSource> ResolveSourceAsync(Guid videoId, BetaVideoMeta meta, CancellationToken ct)
-    {
-        if (!string.IsNullOrEmpty(meta.StoragePath))
-        {
-            var path = storage.ResolvePhysicalPath(meta.StoragePath);
-            if (path is null || !File.Exists(path))
-            {
-                throw new InvalidOperationException("The stored clip file is missing.");
-            }
-
-            return new BetaVideoSource(path, null);
-        }
-
-        if (!meta.HasData)
-        {
-            throw new InvalidOperationException("The clip has neither a stored file nor legacy bytes.");
-        }
-
-        await using var db = dbContextFactory.CreateUnfilteredDbContext();
-        var bytes = await db.BetaVideos.AsNoTracking().Where(v => v.Id == videoId).Select(v => v.Data).FirstOrDefaultAsync(ct);
-        if (bytes is not { Length: > 0 })
-        {
-            throw new InvalidOperationException("The legacy clip bytes could not be read.");
-        }
-
-        var extension = Path.GetExtension(meta.FileName ?? string.Empty);
-        var temp = storage.CreateTempPath(string.IsNullOrEmpty(extension) ? ".bin" : extension);
-        await File.WriteAllBytesAsync(temp, bytes, ct);
-        return new BetaVideoSource(temp, temp);
     }
 
     private async Task SetStatusAsync(Guid videoId, BetaVideoEncodingStatus status, CancellationToken ct)
@@ -220,20 +211,38 @@ public sealed class BetaVideoNormalizer
             db, "video-status", target, (IQueryable<BetaVideo> locked) => locked.ExecuteUpdateAsync(s => s.SetProperty(v => v.EncodingStatus, status), ct), status, null, logger, ct);
     }
 
-    private async Task MarkReadyAsync(
+    /// <summary>Points the row at the new file. False when the clip was deleted meanwhile; its new files are then gone too.</summary>
+    private async Task<bool> MarkReadyAsync(
         Guid videoId, string storedName, VideoTranscodeResult result, bool hasHls, byte[]? poster, CancellationToken ct)
     {
-        await using var db = dbContextFactory.CreateUnfilteredDbContext();
-        var target = db.BetaVideos.Where(v => v.Id == videoId);
-        await FeedVideoBulk.StatusAsync(
-            db, "video-ready", target, (IQueryable<BetaVideo> locked) => WriteReadyAsync(locked, storedName, result, hasHls, poster, ct), BetaVideoEncodingStatus.Ready, hasHls, logger, ct);
+        var written = 0;
+        try
+        {
+            await using var db = dbContextFactory.CreateUnfilteredDbContext();
+            var target = db.BetaVideos.Where(v => v.Id == videoId);
+
+            // Our own preview replaces the device's on every conversion. Without one the clip keeps what it had, cleaned.
+            poster = poster is { Length: > 0 }
+                ? poster
+                : BetaVideoPreview.Clean(await target.Select(v => v.Thumbnail).FirstOrDefaultAsync(ct));
+            written = await FeedVideoBulk.StatusAsync(
+                db, "video-ready", target, (IQueryable<BetaVideo> locked) => WriteReadyAsync(locked, storedName, result, hasHls, poster, ct), BetaVideoEncodingStatus.Ready, hasHls, logger, ct);
+            return written > 0;
+        }
+        finally
+        {
+            // Also when the write threw: it may have been saved all the same.
+            if (written == 0)
+            {
+                await BetaVideoLeftovers.DropUnnamedAsync(dbContextFactory, storage, videoId, storedName, logger);
+            }
+        }
     }
 
-    // The file, the state and (when one was made) the poster move in one transaction with their video.status row.
-    private static async Task<int> WriteReadyAsync(
-        IQueryable<BetaVideo> target, string storedName, VideoTranscodeResult result, bool hasHls, byte[]? poster, CancellationToken ct)
-    {
-        var written = await target
+    // The file, the state, the poster and the mark that both are clean move in one write.
+    private static Task<int> WriteReadyAsync(
+        IQueryable<BetaVideo> target, string storedName, VideoTranscodeResult result, bool hasHls, byte[]? poster, CancellationToken ct) =>
+        target
             .ExecuteUpdateAsync(s => s
                 .SetProperty(v => v.StoragePath, storedName)
                 .SetProperty(v => v.ContentType, result.ContentType)
@@ -242,18 +251,10 @@ public sealed class BetaVideoNormalizer
                 .SetProperty(v => v.HasHls, hasHls)
                 .SetProperty(v => v.EncodingStatus, BetaVideoEncodingStatus.Ready)
                 .SetProperty(v => v.LastEncodedUtc, DateTimeOffset.UtcNow)
+                .SetProperty(v => v.MetadataRemovedAt, DateTimeOffset.UtcNow)
+                .SetProperty(v => v.Thumbnail, poster)
+                .SetProperty(v => v.ThumbnailSha256, poster == null ? null : ContentHash.Of(poster))
                 .SetProperty(v => v.EncodingError, (string?)null), ct);
-
-        // Server-side poster is the source of truth: overwrite on every re-encode when we produced one.
-        // A null poster (generation failed) must NOT wipe a thumbnail the clip already had, so it is a
-        // separate, conditional write rather than part of the update above.
-        if (poster is { Length: > 0 })
-        {
-            await target.ExecuteUpdateAsync(s => s.SetProperty(v => v.Thumbnail, poster).SetProperty(v => v.ThumbnailSha256, ContentHash.Of(poster)), ct);
-        }
-
-        return written;
-    }
 
     private async Task MarkFailedAsync(Guid videoId, string error, CancellationToken ct)
     {
@@ -322,8 +323,4 @@ public sealed class BetaVideoNormalizer
 
     private static string Truncate(string value) =>
         value.Length <= MaxErrorLength ? value : value[..MaxErrorLength];
-
-    private sealed record BetaVideoMeta(string? StoragePath, string? FileName, bool HasData);
-
-    private sealed record BetaVideoSource(string Path, string? LegacyTemp);
 }

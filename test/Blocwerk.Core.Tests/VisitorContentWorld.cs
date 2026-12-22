@@ -98,7 +98,7 @@ internal sealed class VisitorContentWorld : IDisposable
         var video = new BetaVideo
         {
             BoulderId = boulderId ?? BoulderId, UploadedByUserId = uploader.Id, ContentType = "video/mp4", Data = [1, 2, 3, 4],
-            Thumbnail = [9, 9, 9], EncodingStatus = status,
+            Thumbnail = [9, 9, 9], EncodingStatus = status, MetadataRemovedAt = DateTimeOffset.UtcNow,
         };
         db.BetaVideos.Add(video);
         await db.SaveChangesAsync();

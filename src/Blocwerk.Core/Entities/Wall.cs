@@ -155,7 +155,14 @@ public class Wall
     public Guid? DemoSourceWallId { get; set; }
 
     /// <summary>
-    /// The gym this wall is a spray wall of; null on a home wall. The gym's admins and moderators hold the same role on
+    /// Whether this is a wall or a section of a gym, which only shares the table with them. <b>Default a wall.</b> A
+    /// section always has a gym, its owner is the gym's owner, and <see cref="IsActive"/> says whether it is archived.
+    /// Set once, by <c>GymSectionService</c>.
+    /// </summary>
+    public WallKind Kind { get; set; }
+
+    /// <summary>
+    /// The gym this wall is a spray wall of, or a section of (<see cref="Kind"/>); null on a home wall. The gym's admins and moderators hold the same role on
     /// the wall (<c>GymWallAccess</c>), and the wall is public whatever <see cref="IsPublic"/> says (<c>PublicWalls</c>).
     /// </summary>
     public Guid? GymId { get; set; }

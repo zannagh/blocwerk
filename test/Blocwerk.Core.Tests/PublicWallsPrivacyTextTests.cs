@@ -1,5 +1,8 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Blocwerk.Core.Gyms;
+using Blocwerk.Web.Components.Pages.Walls;
+using Blocwerk.Web.Components.Shared;
 
 namespace Blocwerk.Core.Tests;
 
@@ -16,7 +19,8 @@ public class PublicWallsPrivacyTextTests
         + "recognise them. Your picture and your videos are not shown, and in the iPhone and iPad app not the text of "
         + "your comments either. Where a wall shows its leaderboard, your scores on it stay visible "
         + "under the made-up name. "
-        + "On: they see your name, your profile picture, the videos you uploaded, your comments, what you set and climbed "
+        + "On: they see your name, your profile picture, the videos you uploaded, your comments (also old ones, and those "
+        + "you wrote before the wall was public), what you set and climbed "
         + "and, where the wall shows its leaderboard, your place on it. Members of your walls see you as before "
         + "either way. "
         + "Before you switch it on: visitors then know which comments and climbs are yours. If you switch it off again, "
@@ -29,6 +33,46 @@ public class PublicWallsPrivacyTextTests
         var page = Normalised(Read("Shared", "ProfilePanes", "ProfilePublicSharing.razor"));
 
         Assert.Contains(Explanation, page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheSetting_AndThePrivacyPage_SayWhatItMeansInAGymsSections()
+    {
+        const string setting = "Allow sharing my info in gyms";
+        var account = Normalised(Read("Shared", "ProfilePanes", "ProfileGymSharing.razor"));
+        var privacy = Normalised(Read("Pages", "Privacy.razor"));
+
+        Assert.Contains($"{setting} </label>", account, StringComparison.Ordinal);
+        Assert.Contains(
+            "The sections of a gym are open to everybody who is signed in. The setting for public walls does not count there. "
+            + "@GymSharingText.Off "
+            + "On: they see your name with your comments and videos, also with old ones: videos you uploaded before are then "
+            + "shown too. Your profile picture is not shown there either way. The gym's admins and moderators see the same as everybody else. "
+            + "Before you switch it on: others then know which comments are yours, and can watch your videos. "
+            + "If you switch it off again, you do not get a made-up name back. They then see none of your comments and videos there.",
+            account,
+            StringComparison.Ordinal);
+
+        Assert.Contains($"<strong>{setting}</strong>", privacy, StringComparison.Ordinal);
+        foreach (var claim in new[]
+        {
+            "that is everybody who is signed in, not only people you share a wall with",
+            "(the default), @GymSharingText.NeverShared",
+            "others see none of your comments and videos there",
+            "The gym's admins and moderators see the same names as everybody else",
+            "Only the administrators of this Blocwerk server can look up whose account a comment comes from",
+            "It is off until you turn it on, also if you share your info on public walls",
+            "says \"Someone\" in place of your name unless you share your info in gyms",
+        })
+        {
+            Assert.Contains(claim, privacy, StringComparison.Ordinal);
+        }
+
+        // The rule and what is said of it are one switch.
+        Assert.False(SectionNames.ShowsClipsOfWhoDoesNotShare);
+        Assert.Equal("Off: they read your comments there under a made-up name, and your videos are not shown.", GymSharingText.Off);
+        Assert.Contains("It is another one on every boulder and on every visit", GymSharingText.NeverShared, StringComparison.Ordinal);
+        Assert.EndsWith("The beta videos you uploaded there are shown to you alone;", GymSharingText.NeverShared, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -46,6 +90,7 @@ public class PublicWallsPrivacyTextTests
             "A share link to a public wall leads anyone who is not a member to the page described here",
             "The tablet itself names the setters of all boulders",
             "the climbs you logged since this rule came",
+            "the videos you uploaded, your comments (also old ones, and those you wrote before the wall was public)",
             "the names of members who do not share their info, where we recognise them",
             "<strong>the text of your comments</strong>, under that name",
             "Only comments you write after you have closed our notice about it are shown. On the website, that notice tells you when a wall of yours is public",
@@ -80,11 +125,26 @@ public class PublicWallsPrivacyTextTests
     }
 
     [Fact]
-    public void TheMakePublicChecklist_ExplainsWhatTheScanCanShow()
+    public void TheMakePublicChecklist_NamesCommentsClimbsAndTheScan_AndTheMadeUpNames()
     {
-        var page = Normalised(Read("Pages", "Walls", "PublicWallCard.razor"));
+        Assert.EndsWith(
+            "published boulders without an account, and also the comments and what people set and climbed. " + ScanNotice,
+            PublicWallPoints.VisitorsSee,
+            StringComparison.Ordinal);
+        Assert.Contains("everyone else appears under a made-up name, with the text of their comments", PublicWallPoints.MembersKnow, StringComparison.Ordinal);
+    }
 
-        Assert.Contains("published boulders without an account, and also the comments and what people set and climbed. " + ScanNotice, page, StringComparison.Ordinal);
+    [Theory]
+    [InlineData("PublicWallCard.razor")]
+    [InlineData("WallCreate.razor")]
+    public void BothWaysToAPublicWall_TakeTheSharedPoints_AndHaveNoTextOfTheirOwnForThem(string file)
+    {
+        var page = Normalised(Read("Pages", "Walls", file));
+
+        Assert.Contains("@PublicWallPoints.VisitorsSee", page, StringComparison.Ordinal);
+        Assert.Contains("@PublicWallPoints.MembersKnow", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("published boulders", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("account allows it", page, StringComparison.Ordinal);
     }
 
     private static string Normalised(string text) => Regex.Replace(text, @"\s+", " ");
