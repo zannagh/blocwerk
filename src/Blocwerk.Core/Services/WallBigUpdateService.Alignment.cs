@@ -90,7 +90,7 @@ public partial class WallBigUpdateService
     {
         if (recordedUnaligned)
         {
-            throw new InvalidOperationException("An earlier run of this update could not line these photos up.");
+            throw new UserFacingException("An earlier run of this update could not line these photos up.");
         }
 
         // The carryover pass: an old hold may only be paired with a detection that is unambiguously its own. The overlap pass

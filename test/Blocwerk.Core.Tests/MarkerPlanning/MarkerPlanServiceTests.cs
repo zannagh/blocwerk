@@ -112,7 +112,7 @@ public class MarkerPlanServiceTests
 
         h.ActingUser = stranger;
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Service(h).GetPlanAsync(h.WallId));
+        await Assert.ThrowsAsync<UserFacingException>(() => Service(h).GetPlanAsync(h.WallId));
     }
 
     [Fact]

@@ -3,6 +3,7 @@
 @using Blocwerk.Core.WallTraining
 @using Blocwerk.Core.WallTraining.Export
 @inject ITrainingExportService Export
+@inject ILogger<WallTrainingExportPanel> Logger
 
 <div class="settings-panel export-panel">
     <h2>Download for training</h2>
@@ -51,9 +52,9 @@
             last = recent.FirstOrDefault();
             since = last?.Until.UtcDateTime;
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or TrainingRefusedException)
+        catch (Exception ex)
         {
-            message = ex.Message;
+            message = ActionErrorText.Sentence(ex, Logger, "The earlier exports could not be loaded. Reload the page and try again.");
         }
     }
 }

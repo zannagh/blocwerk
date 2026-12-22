@@ -93,11 +93,11 @@ public partial class PanelCropTool
         {
             await action();
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             confirm = null;
             confirmUndo = false;
-            error = ex.Message;
+            error = ActionErrorText.Sentence(ex, Logger, "The photo could not be cropped. Try again.");
         }
         finally
         {

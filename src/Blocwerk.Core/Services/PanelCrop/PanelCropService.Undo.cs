@@ -46,7 +46,7 @@ public sealed partial class PanelCropService
             var target = await LoadTargetAsync(db, wallId, panelId, ct);
             if (target.Crop is null)
             {
-                throw new InvalidOperationException("This panel photo is not cropped.");
+                throw new UserFacingException("This panel photo is not cropped.");
             }
 
             chain = await CropChainAsync(db, wallId, panelId, ct);

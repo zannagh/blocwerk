@@ -96,13 +96,13 @@ public partial class WallBigUpdateService : IWallBigUpdateService
         await WallAdminGuard.EnsureWallAdminAsync(db, wallId, user.Id, CancellationToken.None);
 
         var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
-            ?? throw new InvalidOperationException("Wall not found");
+            ?? throw new UserFacingException("Wall not found");
 
         var stagedGen = wall.CurrentGeneration + 1;
         var centerPanel = await db.WallPanels.FirstOrDefaultAsync(p =>
             p.WallId == wallId && p.Col == 0 && p.Row == 0
             && p.Generation == stagedGen && p.StagedPhoto != null)
-            ?? throw new InvalidOperationException("No in-flight big update to resume.");
+            ?? throw new UserFacingException("No in-flight big update to resume.");
 
         var session = await BuildSessionAsync(db, wall, centerPanel.Id, stagedGen, use3DEvidence);
         session = await WithScanObjectionsAsync(db, wall, session);
@@ -175,7 +175,7 @@ public partial class WallBigUpdateService : IWallBigUpdateService
             .Where(p => p.Id == centerPanelId)
             .Select(p => p.StagedPhoto)
             .FirstAsync()
-            ?? throw new InvalidOperationException("Centre panel has no staged photo.");
+            ?? throw new UserFacingException("Centre panel has no staged photo.");
 
         var (oldMatcher, oldIndex) = BuildMatcherHolds(centreOldHolds);
         var (centerMatcher, centerIndex) = BuildMatcherHolds(centerHolds);

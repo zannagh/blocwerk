@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.PanelCrop;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -20,7 +21,7 @@ public class PanelCropRevisionTests
         await f.Service.CropAsync(f.Harness.WallId, f.PanelId, Rect, confirmRemovals: true, expectedPhotoRevision: 0);
         var cropped = await f.LoadPanelAsync();
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(
+        var refused = await Assert.ThrowsAsync<UserFacingException>(
             () => f.Service.CropAsync(f.Harness.WallId, f.PanelId, Rect, confirmRemovals: true, expectedPhotoRevision: 0));
 
         Assert.Equal(IPanelCropService.StaleRevision, refused.Message);

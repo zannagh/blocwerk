@@ -24,6 +24,9 @@ public partial class HoldProductPicker
     [Inject]
     private IHoldProductService Products { get; set; } = default!;
 
+    [Inject]
+    private ILogger<HoldProductPicker> Logger { get; set; } = default!;
+
     /// <summary>The wall whose hold is edited: creating a product needs its hold editor's rights.</summary>
     [Parameter, EditorRequired]
     public Guid WallId { get; set; }
@@ -121,9 +124,11 @@ public partial class HoldProductPicker
             (current, canEdit) = (chosen, editable);
             await OnChanged.InvokeAsync(chosen.Id);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            session.Error = ex is UnauthorizedAccessException ? "You can't add products on this wall." : ex.Message;
+            session.Error = ex is UnauthorizedAccessException
+                ? "You can't add products on this wall."
+                : ActionErrorText.Sentence(ex, Logger, "The product could not be added. Try again.");
         }
         finally
         {

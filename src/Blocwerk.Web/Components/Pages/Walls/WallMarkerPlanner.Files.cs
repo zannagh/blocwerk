@@ -5,6 +5,7 @@
 using System.Text;
 using Blocwerk.Core.MarkerPlanning;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Components.Shared;
 using Blocwerk.Web.Components.Shared.MarkerPlanner;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
@@ -172,11 +173,9 @@ public partial class WallMarkerPlanner
         {
             await action();
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException or ArgumentException
-                                       or KioskRestrictedException or IOException or JSException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Logger.LogWarning(ex, "Marker planner action failed for wall {WallId}", WallId);
-            failure = ex.Message;
+            failure = ActionErrorText.Sentence(ex, Logger, "That did not work. Try again.");
         }
         finally
         {

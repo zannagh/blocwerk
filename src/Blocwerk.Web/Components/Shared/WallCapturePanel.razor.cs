@@ -127,15 +127,16 @@ public partial class WallCapturePanel
             await stream.CopyToAsync(buffer);
             await Captures.AddPhotoAsync(draft!.CaptureId, file.Name, buffer.ToArray(), CancellationToken.None);
         }
-        catch (InvalidOperationException ex)
-        {
-            errors.Add(ex.Message);
-        }
         catch (InvalidDataException ex)
         {
-            // A corrupt image fails in the metadata stripper; one bad file must not end the upload.
+            // A corrupt image fails in the metadata stripper.
             Logger.LogWarning(ex, "Capture photo {FileName} could not be read", file.Name);
             errors.Add($"{file.Name}: this photo couldn't be read.");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // One bad file must not end the upload.
+            errors.Add(ActionErrorText.Sentence(ex, Logger, $"{file.Name}: this photo couldn't be added. Try again."));
         }
     }
 
@@ -193,10 +194,9 @@ public partial class WallCapturePanel
         {
             await action();
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException or KioskRestrictedException or IOException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Logger.LogWarning(ex, "Capture action failed for wall {WallId}", WallId);
-            errors.Add(ex.Message);
+            errors.Add(ActionErrorText.Sentence(ex, Logger, "That did not work. Try again."));
         }
         finally
         {

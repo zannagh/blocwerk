@@ -1,9 +1,13 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Runtime.CompilerServices;
 using Blocwerk.Core.Demo;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Services.HoldProducts;
+using Blocwerk.Core.WallTraining;
+using Blocwerk.Core.WallTraining.Bundles;
+using Blocwerk.Core.WallTraining.Export;
 using Blocwerk.Web.Components.Pages.Administration;
 using Blocwerk.Web.Components.Shared;
 using NSubstitute;
@@ -54,5 +58,32 @@ public class AdminPageErrorTextTests
         Assert.Equal(
             shown ?? "That did not work. Reload the page and try again.",
             await PageActions.ShownAfterAsync(new HoldProductsAdmin(), "RunAsync", [products, Substitute.For<IHoldProductService>()], change));
+    }
+
+    [Theory]
+    [MemberData(nameof(Failures))]
+    public async Task TheWallTrainingPanels_SayWhatFailed(Exception error, string? shown)
+    {
+        const string Again = "That did not work. Reload the page and try again.";
+        var refusing = Substitute.For<ITrainingAccessService>();
+        refusing.SetEnabledAsync(default, default).ThrowsAsyncForAnyArgs(error);
+        refusing.ListUsersAsync(default).ReturnsForAnyArgs(Array.Empty<TrainingUserRow>());
+        var unread = Substitute.For<ITrainingAccessService>();
+        unread.ListUsersAsync(default).ThrowsAsyncForAnyArgs(error);
+        var review = Substitute.For<ITrainingReviewService>();
+        review.CountsAsync().ThrowsAsyncForAnyArgs(error);
+        review.ApproveAsync(default).ThrowsAsyncForAnyArgs(error);
+        var export = Substitute.For<ITrainingExportService>();
+        export.RecentAsync().ThrowsAsyncForAnyArgs(error);
+        var item = (TrainingReviewItem)RuntimeHelpers.GetUninitializedObject(typeof(TrainingReviewItem));
+
+        async Task SaysAsync(object panel, string method, object service, string otherwise, params object[] arguments) =>
+            Assert.Equal(shown ?? otherwise, await PageActions.ShownAfterAsync(panel, method, [service], arguments));
+
+        await SaysAsync(new WallTrainingUsersPanel(), "SetAsync", refusing, Again, new TrainingUserRow(Guid.NewGuid(), "A", false, false, 0));
+        await SaysAsync(new WallTrainingUsersPanel(), "LoadAsync", unread, "The list could not be loaded. Reload the page and try again.");
+        await SaysAsync(new WallTrainingReviewPanel(), "LoadAsync", review, "The photos could not be loaded. Reload the page and try again.");
+        await SaysAsync(new WallTrainingReviewPanel(), "DecideAsync", review, Again, item, true);
+        await SaysAsync(new WallTrainingExportPanel(), "OnInitializedAsync", export, "The earlier exports could not be loaded. Reload the page and try again.");
     }
 }
