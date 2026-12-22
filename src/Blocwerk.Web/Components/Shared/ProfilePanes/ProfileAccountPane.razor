@@ -75,7 +75,14 @@
         @if (Target.HasPassword)
         {
             <p class="member-since">
-                A password is set for username <strong>@Target.LoginUsername</strong>.
+                @if (string.IsNullOrEmpty(Target.LoginUsername))
+                {
+                    <text>A password is set. You sign in with it and your confirmed e-mail address.</text>
+                }
+                else
+                {
+                    <text>A password is set for username <strong>@Target.LoginUsername</strong>.</text>
+                }
                 You can sign in without a provider. Enter a new username and password below to change it.
             </p>
         }
@@ -138,7 +145,7 @@
             {
                 <p class="member-since">
                     Two-factor authentication is <strong>on</strong>. It is required <strong>only when
-                    you sign in with your username &amp; password</strong> — signing in through a linked
+                    you sign in with your password</strong> — signing in through a linked
                     OAuth provider is not affected. Enter a current code to turn it off.
                 </p>
                 <div class="field-group">

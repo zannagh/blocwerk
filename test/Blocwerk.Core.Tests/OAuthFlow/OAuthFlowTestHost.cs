@@ -3,6 +3,7 @@
 
 using Blocwerk.Authentication.Apple;
 using Blocwerk.Authentication.Controllers;
+using Blocwerk.Authentication.Endpoints;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Authentication.OAuth;
 using Blocwerk.Authentication.Providers;
@@ -72,6 +73,9 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
 
     public IAccountMergeService Merges { get; } = Substitute.For<IAccountMergeService>();
 
+    /// <summary>Knows no account; a password sign-in that gets as far as the check asks it for the name.</summary>
+    public IPasswordLoginService PasswordLogins { get; } = Substitute.For<IPasswordLoginService>();
+
     /// <summary>The only way the app could make an HTTP call of its own; nothing in the sign-in path should.</summary>
     public IHttpClientFactory OutboundHttp { get; } = Substitute.For<IHttpClientFactory>();
 
@@ -134,7 +138,8 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
         services.AddSingleton<ISecurityTokenHandler>(Providers);
         services.AddSingleton(Merges);
         services.AddSingleton(kiosk);
-        services.AddSingleton(Substitute.For<IPasswordLoginService>());
+        services.AddSingleton(PasswordLogins);
+        services.AddWebPasswordSignInLimit();
         services.AddSingleton(Substitute.For<IPasswordService>());
         services.AddSingleton(Substitute.For<ILoginLockoutService>());
         services.AddSingleton(Substitute.For<ITotpService>());
@@ -191,6 +196,7 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
 
         var web = builder.Build();
         web.UseForwardedHeaders();
+        web.UseRateLimiter();
         web.UseAuthentication();
         web.UseAuthorization();
         web.UseAntiforgery();
