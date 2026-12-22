@@ -59,13 +59,10 @@ internal static class ExifPlaces
                 continue;
             }
 
-            if (value is not { Length: > 0 } behind)
+            goes.Add(value ?? default);
+            if (value is not { Length: > 0 })
             {
                 inEntries.Add(new(entry + 8, entry + 12));
-            }
-            else
-            {
-                goes.Add(behind);
             }
 
             if (value is null && tag != TagMakerNote)
