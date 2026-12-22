@@ -64,6 +64,14 @@ public sealed partial class LookOverListing
         return chips;
     }
 
+    /// <summary>
+    /// Whether the chip row is worth showing: with more than one group, and always when there are duplicates, because "all"
+    /// leaves them out and their chip is the only way to them.
+    /// </summary>
+    /// <param name="chips">The chips (<see cref="Chips"/>).</param>
+    /// <returns>True to show them.</returns>
+    public static bool ShowsChips(IReadOnlyList<LookOverChip> chips) => chips.Count > 2 || chips.Any(c => c.Filter.DuplicatesOnly);
+
     /// <summary>The open discarded detections a hold on the wall covers: what "not a hold for all" is about.</summary>
     /// <returns>Their ids.</returns>
     public IReadOnlyList<Guid> DuplicateIds() =>

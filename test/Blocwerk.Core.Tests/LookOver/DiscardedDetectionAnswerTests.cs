@@ -19,6 +19,22 @@ namespace Blocwerk.Core.Tests.LookOver;
 public class DiscardedDetectionAnswerTests
 {
     [Fact]
+    public async Task OnlyADuplicateLeftOut_IsCounted_AndItsChipIsShown()
+    {
+        using var s = await DiscardedScenario.ApplyAsync((HoldColorScenario.BlueSpot, 0.99, KnownHoldIn3D));
+        var service = s.LookOver();
+        var listing = new LookOverListing();
+        listing.Take(await service.ListAsync(s.WallId));
+
+        // The update page's link says 1; "all" asks about none, so the page must show the way to the duplicates.
+        Assert.Equal(1, (await service.GetStateAsync(s.WallId))!.LeftOutDetections);
+        var chips = listing.Chips(null);
+        Assert.Equal([0, 1], chips.Select(c => c.Open));
+        Assert.True(LookOverListing.ShowsChips(chips));
+        Assert.False(LookOverListing.ShowsChips([chips[0], new LookOverChip(new LookOverFilter(Kind: LookOverFindingKind.UnsureMatch), "Unsure matches", 1)]));
+    }
+
+    [Fact]
     public async Task TheCards_ComeLikelyMissedFirst_AndDuplicatesAreBehindTheirOwnChip()
     {
         using var s = await DiscardedScenario.ApplyAsync(

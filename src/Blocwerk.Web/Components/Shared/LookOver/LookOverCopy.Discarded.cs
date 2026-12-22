@@ -68,7 +68,7 @@ internal static partial class LookOverCopy
     };
 
     /// <summary>The update page's line about detections that were left out while no look-over is waiting.</summary>
-    public static string LeftOutLine(int count) => $"{PlainCopy.Plural(count, "detection")} of the last update {(count == 1 ? "was" : "were")} left out.";
+    public static string LeftOutLine(int count) => $"{PlainCopy.Plural(count, "detection")} {(count == 1 ? "was" : "were")} left out by wall updates.";
 
     /// <summary>The link behind <see cref="LeftOutLine"/>.</summary>
     public const string LeftOutLink = "See what was left out";
