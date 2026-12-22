@@ -824,7 +824,7 @@ else
                             Show holds the last update did not find (@KeptHoldCount)
                         </label>
                     }
-                    @if (IsPublicGuest) { <button type="button" class="btn-primary guest-all-boulders" @onclick="GoToBouldersFromOverviewAsync">All boulders</button> }
+                    @if (IsPublicGuest) { <button type="button" class="btn-primary guest-all-boulders" @onclick="GoToAllBouldersAsync">All boulders</button> }
                     @if (IsPublicGuest) { <GuestWallActivity /> }
                     @if (IsPublicGuest) { <GuestWallBanner WallId="WallId" SignedIn="PublicReader.SignedIn" /> }
 
