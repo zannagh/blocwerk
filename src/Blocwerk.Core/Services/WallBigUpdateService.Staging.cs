@@ -35,9 +35,10 @@ public partial class WallBigUpdateService
         await WallAdminGuard.EnsureWallAdminAsync(db, wallId, user.Id, CancellationToken.None);
 
         var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
-            ?? throw new InvalidOperationException("Wall not found");
+            ?? throw new UserFacingException("Wall not found");
 
-        ValidateStagedPhotos(wall, photos);
+        ValidateStagedPhotos(photos);
+        await EnsureOldHoldsHaveAPhotoAsync(db, wall);
         if (fullRevision)
         {
             await EnsureFullRevisionCoversWallAsync(db, wall, photos);
@@ -196,10 +197,9 @@ public partial class WallBigUpdateService
 
     /// <summary>
     /// Rejects an upload that cannot be staged, BEFORE anything is written or journalled: an empty set,
-    /// two photos on the same grid position, a grid that is not closed toward the centre (see below), or
-    /// a wall with no live photo to carry holds over from.
+    /// two photos on the same grid position, or a grid that is not closed toward the centre (see below).
     /// </summary>
-    private static void ValidateStagedPhotos(Wall wall, IReadOnlyList<BigUpdatePhoto> photos)
+    private static void ValidateStagedPhotos(IReadOnlyList<BigUpdatePhoto> photos)
     {
         if (photos.Count == 0)
         {
@@ -233,11 +233,6 @@ public partial class WallBigUpdateService
                     $"Center-first update: panel ({col},{row}) can only be updated together with its more-central "
                     + $"neighbour ({toward.Col},{toward.Row}). Re-photograph outward from the centre.");
             }
-        }
-
-        if (wall.Photo is null)
-        {
-            throw new UserFacingException("Wall has no live photo to carry holds over from.");
         }
     }
 
@@ -288,13 +283,13 @@ public partial class WallBigUpdateService
         await WallAdminGuard.EnsureWallAdminAsync(db, wallId, user.Id, CancellationToken.None);
 
         var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
-            ?? throw new InvalidOperationException("Wall not found");
+            ?? throw new UserFacingException("Wall not found");
 
         var stagedGen = wall.CurrentGeneration + 1;
         var centerPanel = await db.WallPanels.FirstOrDefaultAsync(p =>
             p.WallId == wallId && p.Col == 0 && p.Row == 0
             && p.Generation == stagedGen && p.StagedPhoto != null)
-            ?? throw new InvalidOperationException("No in-flight big update to resume.");
+            ?? throw new UserFacingException("No in-flight big update to resume.");
 
         return await BuildStagedSessionAsync(db, wallId, centerPanel.Id, stagedGen);
     }

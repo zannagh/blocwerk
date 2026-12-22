@@ -34,7 +34,7 @@ public sealed partial class MarkerPlanService(
         // The Wall query filter is the visibility gate: a wall the user cannot see is "not found".
         if (!await db.Walls.AnyAsync(w => w.Id == wallId))
         {
-            throw new InvalidOperationException("Wall not found");
+            throw new UserFacingException("Wall not found");
         }
 
         var json = await db.WallMarkerPlans

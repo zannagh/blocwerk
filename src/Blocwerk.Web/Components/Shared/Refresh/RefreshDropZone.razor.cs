@@ -43,6 +43,9 @@ public partial class RefreshDropZone : IDisposable
     [Inject]
     private WallCapturePipelineOptions PipelineOptions { get; set; } = default!;
 
+    [Inject]
+    private ILogger<RefreshDropZone> Logger { get; set; } = default!;
+
     /// <summary>"12 photos, 2 videos (310 MB)": the count, and the size where it is known (videos; the upload that just ran).</summary>
     private string Counts
     {
@@ -124,7 +127,7 @@ public partial class RefreshDropZone : IDisposable
         }
         catch (JSException ex)
         {
-            problems.Add(new RefreshFile(null, null, false, $"The upload stopped: {ex.Message}"));
+            problems.Add(new RefreshFile(null, null, false, ActionErrorText.Sentence(ex, Logger, "The upload stopped. Try again.")));
         }
         finally
         {

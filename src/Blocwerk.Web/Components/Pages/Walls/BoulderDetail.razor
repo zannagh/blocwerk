@@ -38,7 +38,7 @@
 {
     <p>This boulder isn't public.</p>
 }
-else if (_boulder == null)
+else if (_boulder == null || _firstLoad is { IsCompleted: false })
 {
     <p class="loading">Loading...</p>
 }
@@ -413,7 +413,7 @@ else
 
         @if (!_isAnonymous && !_boulder.IsDraft)
         {
-            <GradeVotes @ref="_gradeVotes" BoulderId="_boulder.Id" InBetween="_boulder.Wall?.AllowInBetweenGrades == true" OnDecided="ShowDecidedGrade" />
+            <GradeVotes @ref="_gradeVotes" BoulderId="_boulder.Id" First="_firstVotes" InBetween="_boulder.Wall?.AllowInBetweenGrades == true" OnDecided="ShowDecidedGrade" />
         }
 
         @if (!ReadOnlyViewer)
@@ -706,7 +706,7 @@ else
             _selfRef = DotNetObjectReference.Create(this);
             try
             {
-                await JS.InvokeVoidAsync("blocwerkOfflineActions.registerRefresh", _selfRef);
+                await JS.InvokeVoidAsync("blocwerkOfflineActions.registerRefresh", _selfRef, System.Diagnostics.Stopwatch.GetElapsedTime(_startedAt).TotalMilliseconds);
             }
             catch (Exception)
             {
@@ -754,6 +754,7 @@ else
 
     public async ValueTask DisposeAsync()
     {
+        _ = Turn.LeaveAsync();
         Cache.Changed -= OnCacheChanged;
         _statsFeed?.Dispose();
         if (_selfRef != null)
@@ -1159,19 +1160,22 @@ else
     // enhanced navigation, actually reloads instead of showing the first boulder. See WallDetail.
     protected override void OnInitialized()
     {
-        Cache.Changed += OnCacheChanged;
+        if (_firstLoad is null)
+        {
+            Cache.Changed += OnCacheChanged;
+        }
     }
 
     // Reloads whenever the route names a different boulder (or wall, or share token). On a retained
     // component the parameters change without OnInitialized re-running, so without this the page would
     // keep showing the boulder it first loaded — the "wrong boulder after sort/click" bug.
-    protected override async Task OnParametersSetAsync()
-    {
-        if (_loadedWallId == WallId && _loadedBoulderId == BoulderId && _loadedShareToken == ShareToken)
-        {
-            return;
-        }
+    protected override Task OnParametersSetAsync() =>
+        _loadedWallId == WallId && _loadedBoulderId == BoulderId && _loadedShareToken == ShareToken
+            ? _firstLoad ?? Task.CompletedTask
+            : LoadNextRouteAsync();
 
+    private async Task LoadRouteAsync()
+    {
         _loadedWallId = WallId;
         _loadedBoulderId = BoulderId;
         _loadedShareToken = ShareToken;
@@ -1207,9 +1211,13 @@ else
         }
 
         OpenStatsFeed();
-        StateHasChanged();
+        if (!_holdsFirstDrawing)
+        {
+            StateHasChanged();
+        }
 
         await LoadForCurrentRouteAsync();
+        await ReadFirstVotesAsync();
         ReleaseStats();
     }
 
@@ -1382,7 +1390,10 @@ else
                     await LoadPanelData();
                 }
 
-                StateHasChanged();
+                if (!_holdsFirstDrawing)
+                {
+                    StateHasChanged();
+                }
             }
             catch (Exception)
             {

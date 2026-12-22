@@ -4,6 +4,7 @@
 using Blocwerk.Core.Capture.Corrections;
 using Blocwerk.Core.Geometry.View3D;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
 
 namespace Blocwerk.Web.Components.Pages.Walls;
@@ -79,9 +80,9 @@ public partial class Wall3D
             await ReloadAsync();
             correctionMessage = $"{result.Summary}. Saved as a new model version; the previous one stays in the wall's model history.";
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException or KioskRestrictedException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            correctionMessage = ex.Message;
+            correctionMessage = ActionErrorText.Sentence(ex, Logger, "That did not work. Try again.", WallId);
         }
         finally
         {

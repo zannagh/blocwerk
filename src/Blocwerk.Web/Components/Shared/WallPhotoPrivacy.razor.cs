@@ -113,10 +113,9 @@ public partial class WallPhotoPrivacy
         {
             await action();
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException or KioskRestrictedException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Logger.LogWarning(ex, "Photo metadata action failed for wall {WallId}", WallId);
-            failure = ex.Message;
+            failure = ActionErrorText.Sentence(ex, Logger, "That did not work. Try again.", WallId);
         }
         finally
         {

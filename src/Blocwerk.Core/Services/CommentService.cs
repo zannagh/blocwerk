@@ -95,6 +95,7 @@ public class CommentService : ICommentService
             // After the membership lookup, so a non-member still gets the not-found, never a hint the boulder exists.
             TermsGuard.EnsureAccepted(user, _kioskContext);
 
+            await using var held = await SectionLimits.HoldAsync(db, user.Id);
             if (clientRequestId.HasValue)
             {
                 // The caller's own earlier post of this request only: the id is unique per user, not across users.
@@ -122,13 +123,23 @@ public class CommentService : ICommentService
             };
 
             db.BoulderComments.Add(comment);
-            await db.SaveChangesAsync();
+            if (held is null)
+            {
+                await db.SaveChangesAsync();
+            }
+            else
+            {
+                await SectionLimits.SaveAsync(db, held, boulder, user.Id, ActivityType.CommentAdded);
+            }
 
             BlocwerkMetrics.RecordCommentAdded(boulder.WallId);
 
             _logger.LogInformation("Comment {CommentId} added on boulder {BoulderId} by {UserId}", comment.Id, boulderId, user.Id);
 
-            await _activityLogService.LogAsync(boulder.WallId, boulderId, ActivityType.CommentAdded);
+            if (held is null)
+            {
+                await _activityLogService.LogAsync(boulder.WallId, boulderId, ActivityType.CommentAdded);
+            }
 
             // After the commit: tell the boulder's setters + creator. Guarded internally, so it can
             // never break or block adding the comment.

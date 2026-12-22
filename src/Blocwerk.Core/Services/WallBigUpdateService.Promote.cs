@@ -61,7 +61,7 @@ public partial class WallBigUpdateService
         using var feedScope = FeedScope.Begin(wallId, ChangeJournal.WallUpdateBatchLabel);
 
         var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
-            ?? throw new InvalidOperationException("Wall not found");
+            ?? throw new UserFacingException("Wall not found");
 
         var undoRecord = await WallUpdateRecorder.BeginAsync(db, wall, user.Id);
         var oldGen = wall.CurrentGeneration;
@@ -71,7 +71,7 @@ public partial class WallBigUpdateService
         var centerPanel = await db.WallPanels.FirstOrDefaultAsync(p =>
             p.WallId == wallId && p.Col == 0 && p.Row == 0
             && p.Generation == stagedGen && p.StagedPhoto != null)
-            ?? throw new InvalidOperationException("No in-flight big update to promote.");
+            ?? throw new UserFacingException("No in-flight big update to promote.");
 
         // Subset promote: only the re-photographed panels advance. Scope the carryover to old holds that
         // live on an updated panel — the holds on panels not re-shot are left entirely alone (they stay
@@ -350,7 +350,7 @@ public partial class WallBigUpdateService
         await WallUpdateSessions.EnsureCurrentAsync(db, wallId, expectedSessionId);
 
         var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
-            ?? throw new InvalidOperationException("Wall not found");
+            ?? throw new UserFacingException("Wall not found");
 
         // Record the staged-row DELETEs into (and then seal) the same open wall-update batch the run
         // opened, so a discarded staging is a closed, net-zero unit — its staging INSERTs and these

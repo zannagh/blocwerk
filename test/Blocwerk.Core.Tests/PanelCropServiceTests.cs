@@ -256,7 +256,7 @@ public class PanelCropServiceTests
             await db.SaveChangesAsync();
         }
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<UserFacingException>(
             () => f.Service.CropAsync(f.Harness.WallId, f.PanelId, KeepsAll, confirmRemovals: true));
     }
 }

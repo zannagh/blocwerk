@@ -43,7 +43,7 @@ public sealed partial class WallRefreshProcessor
         catch (Exception ex) when (ex is InvalidDataException or IOException)
         {
             logger.LogWarning(ex, "Wall refresh {RefreshId}: joining the videos failed", refresh.Id);
-            joined = new VideoJoinResult(paths[0], false, $"Joining the videos failed ({ex.Message}); only the first one is used.");
+            joined = new VideoJoinResult(paths[0], false, "Joining the videos failed; only the first one is used.");
         }
 
         try
@@ -64,7 +64,8 @@ public sealed partial class WallRefreshProcessor
         }
         catch (Exception ex) when (ex is UserFacingException or IOException)
         {
-            return $"The video was not used: {ex.Message}";
+            logger.LogWarning(ex, "Wall refresh {RefreshId}: the video could not be used", refresh.Id);
+            return $"The video was not used: {WrittenForPeople.Reason(ex)}";
         }
         finally
         {

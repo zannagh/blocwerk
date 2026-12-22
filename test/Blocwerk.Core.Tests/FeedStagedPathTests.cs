@@ -72,7 +72,7 @@ public sealed class FeedStagedPathTests
         await harness.SeedWallAsync(holdCount: 0);
         var live = await SeedPanelAsync(harness, new WallPanel { WallId = harness.WallId, Photo = [1, 2, 3], PhotoContentType = "image/jpeg" });
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Panels(harness).DiscardPanelAsync(harness.WallId, live));
+        await Assert.ThrowsAsync<UserFacingException>(() => Panels(harness).DiscardPanelAsync(harness.WallId, live));
 
         await using var db = harness.CreateContext();
         Assert.True(await db.WallPanels.AnyAsync(p => p.Id == live));

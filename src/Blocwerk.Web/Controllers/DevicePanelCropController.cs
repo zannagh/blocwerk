@@ -131,7 +131,7 @@ public sealed class DevicePanelCropController(
         {
             return Ok(await call());
         }
-        catch (ArgumentException)
+        catch (PanelCropRectException)
         {
             return BadRequest(new ApiErrorResponse(BadRectangle));
         }
