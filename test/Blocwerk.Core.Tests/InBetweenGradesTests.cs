@@ -106,9 +106,52 @@ public sealed class InBetweenGradesTests
             var member = new BoulderFamilyMember(id, null, "Between", grade, false, false);
             var row = BoulderFamilies.Rows([member])[id];
 
-            Assert.Equal(found, BoulderFamilies.MatchesGradeRange(row, Score(min), Score(max)));
+            Assert.Equal(found, BoulderFamilies.MatchesGradeRange(row, BoulderFamilies.LowestOf(min), BoulderFamilies.HighestOf(max)));
         }
     }
 
-    private static int? Score(string? grade) => grade is null ? null : GradeScoring.GetScore(grade, false);
+    [Theory]
+    [InlineData("6B+/6C", "6B+")]
+    [InlineData("V4+/5", "V4+")]
+    [InlineData("V2/3", "V2")]
+    [InlineData("6C", "6C")]
+    [InlineData("Project", "Project")]
+    [InlineData(null, null)]
+    public void Lowered_IsTheEasierNeighbour_InTheSameScale(string? grade, string? lowered) =>
+        Assert.Equal(lowered, InBetweenGrades.Lowered(grade));
+
+    /// <summary>What a picker offers: the half steps only where the wall allows them, every grade once, easiest first.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Offered_HasTheHalfStepsOnlyWhenAllowed(bool font)
+    {
+        var whole = GradeScale.Offered(font, false);
+        var all = GradeScale.Offered(font, true);
+
+        Assert.DoesNotContain(whole, InBetweenGrades.Is);
+        Assert.Equal(whole, all.Where(g => !InBetweenGrades.Is(g)));
+        Assert.Contains(font ? "6B+/6C" : "V4+/5", all);
+        Assert.Equal(all.Distinct(), all);
+        Assert.Equal(all.OrderBy(g => GradeScoring.GetScore(g, false)), all);
+    }
+
+    /// <summary>V2 is 5+ and 6A: a filter up to V2 finds both and what lies above them up to V3, one from V2 starts at 5+.</summary>
+    [Theory]
+    [InlineData("6A", null, "V2", true)]
+    [InlineData("6A/6A+", null, "V2", true)]
+    [InlineData("V2/3", null, "V2", true)]
+    [InlineData("6A+", null, "V2", false)]
+    [InlineData("6A", null, "5+", false)]
+    [InlineData("5+", "V2", null, true)]
+    [InlineData("5/5+", "V2", null, true)]
+    [InlineData("5", "V2", null, false)]
+    [InlineData("V4+/5", "V5", "V5", true)]
+    public void AFilterInVGrades_FindsWhatTheReaderSeesInIt(string grade, string? min, string? max, bool found)
+    {
+        var id = Guid.NewGuid();
+        var row = BoulderFamilies.Rows([new BoulderFamilyMember(id, null, "Boulder", grade, false, false)])[id];
+
+        Assert.Equal(found, BoulderFamilies.MatchesGradeRange(row, BoulderFamilies.LowestOf(min), BoulderFamilies.HighestOf(max)));
+    }
 }
