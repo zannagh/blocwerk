@@ -54,6 +54,17 @@ public class BoulderFamiliesTests
     }
 
     [Fact]
+    public void SeveralCircuitVariants_AreCounted_AndNamedInFullBeside()
+    {
+        var parent = Member("Arete", "6A", null) with { Id = Parent };
+        var variants = new[] { "Round", "Long way round" }.Select(n => Member(n, "6B", Parent) with { LapGrades = ["6C"] });
+        var row = Assert.Single(BoulderFamilies.Rows([parent, .. variants])).Value;
+
+        Assert.Equal("2 circuit variants", row.Circuit);
+        Assert.Equal(["Round", "Long way round"], row.CircuitVariants);
+    }
+
+    [Fact]
     public void ACircuitAmongTheVariants_IsNamed_AndAnEasierLapNeverLowersTheSorting()
     {
         var parent = Member("Parent", "6A", null, Parent);
