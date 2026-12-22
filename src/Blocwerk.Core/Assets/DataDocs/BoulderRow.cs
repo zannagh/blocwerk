@@ -28,7 +28,8 @@ internal sealed record BoulderRow(
     BoulderStyle Styles,
     Guid? ParentBoulderId,
     BoulderHoldType HoldTypes,
-    DateTimeOffset? ArchivedAt)
+    DateTimeOffset? ArchivedAt,
+    List<string>? LapGrades)
 {
     /// <summary>The creator as <c>BoulderSetterNames.Describe</c> reads one: id and names only.</summary>
     public User Creator() => new()

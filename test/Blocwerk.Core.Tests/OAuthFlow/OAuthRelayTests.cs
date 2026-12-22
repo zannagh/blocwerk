@@ -166,7 +166,7 @@ public sealed class OAuthRelayTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ABrowserRoundTripsCode_IsNotRedeemableAtTheTokenEndpoint()
+    public async Task TheUnusedTokenEndpoint_IsGone()
     {
         var (_, code) = await OtherStartsAndStopsAsync("github", "other-github");
 
@@ -177,10 +177,10 @@ public sealed class OAuthRelayTests : IAsyncLifetime
             ["client_id"] = "x",
             ["client_secret"] = "x",
             ["redirect_uri"] = "x",
-            ["code_verifier"] = string.Empty,
+            ["code_verifier"] = "x",
         });
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Empty(host.Providers.SecretsSentTo);
     }
 

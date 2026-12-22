@@ -12,7 +12,8 @@ namespace Blocwerk.Web.State;
 /// <param name="BoulderId">The boulder the ascent was tapped on.</param>
 /// <param name="UserId">The member the tapper picked, and the only one it may be logged for.</param>
 /// <param name="Type">The raw attempt type text; parsed and length-capped, never trusted.</param>
-public sealed record KioskPendingAction(Guid? BoulderId, Guid? UserId, string? Type)
+/// <param name="Laps">The finished laps of a circuit, if any were picked; the range is checked when it is logged.</param>
+public sealed record KioskPendingAction(Guid? BoulderId, Guid? UserId, string? Type, int? Laps = null)
 {
     /// <summary>
     /// The longest attempt type text accepted. Every real member of the enum is far shorter; the
@@ -56,6 +57,11 @@ public sealed record KioskPendingAction(Guid? BoulderId, Guid? UserId, string? T
         if (UserId is { } userId)
         {
             tail += $"&pendingUserId={userId}";
+        }
+
+        if (Laps is { } laps)
+        {
+            tail += $"&pendingLaps={laps}";
         }
 
         return tail;

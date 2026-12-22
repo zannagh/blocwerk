@@ -1,0 +1,137 @@
+name: Browser Tests
+
+# Apart from main.yml, so that marking a PR ready starts these alone and not the build and the other tests again. A draft
+# starts none of them: they take the most runners of a PR and block nothing.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'deploy/chart/**'
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+# Only PR runs share a group, so a new push to a PR cancels its older run. So does merging or closing it: that run skips
+# its jobs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # Real-browser tests of the service worker and the page-side asset cache (test/browser). They run in Playwright's own
+  # image, whose browsers and their system packages are baked in: `playwright install --with-deps` pulled those from apt,
+  # and stalled or failing mirrors kept the tests from running. The image tag must match @playwright/test in
+  # test/browser/package.json, or the preinstalled browsers do not fit.
+  browser-tests:
+    name: Browser Tests (non-blocking, ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
+    if: github.event_name != 'pull_request' || (github.event.action != 'closed' && !github.event.pull_request.draft)
+    # Each engine is split by test file (Playwright --shard); every job starts its own app, Postgres and seeded world.
+    # A PR runs everything in Chromium, and in WebKit the specs where Safari really differs, chosen by file name: the
+    # service worker, the offline client and its stores, the kiosk, logging laps, and signing in and out. Any other run takes both
+    # engines in full.
+    strategy:
+      fail-fast: false
+      matrix:
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request' && '[
+            {"project": "chromium", "shard": 1, "shards": 2},
+            {"project": "chromium", "shard": 2, "shards": 2},
+            {"project": "webkit", "shard": 1, "shards": 1, "specs": "tests/(sw-|client-|kiosk-|laps|offline-|page-fill|mine-store|ledger-upgrade|cache-js-move|settings-card|update-ready|clear-site-data|logout|apple-link|device-link)"}
+          ]' || '[
+            {"project": "chromium", "shard": 1, "shards": 2},
+            {"project": "chromium", "shard": 2, "shards": 2},
+            {"project": "webkit", "shard": 1, "shards": 3},
+            {"project": "webkit", "shard": 2, "shards": 3},
+            {"project": "webkit", "shard": 3, "shards": 3}
+          ]') }}
+    runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').browser-tests || 'ubuntu-latest' }}
+    # On a PR it reports and never blocks. A nightly run that fails is red, or nobody would see it.
+    continue-on-error: ${{ github.event_name == 'pull_request' }}
+    # A hang must never stall the run.
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      # The GitHub Packages feed (nuget.config), as in the build job.
+      packages: read
+    env:
+      NuGetPackageSourceCredentials_zannagh: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
+      # Read by MSBuild as a property: the analyzers run in the main workflow's build job.
+      RunAnalyzers: 'false'
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+    services:
+      # A container job reaches its services by name on the job's network, not on a localhost port.
+      postgres:
+        # Docker Hub's official image, copied by ci-images.yml: public registries limit anonymous pulls from shared runners.
+        image: ghcr.io/zannagh/blocwerk-ci-postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
+        credentials:
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          POSTGRES_PASSWORD: blocwerk
+          POSTGRES_DB: bw_browser_ci
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: "global.json"
+
+      # build/Versioning.targets restores and runs GitVersion from the repo's tool manifest. The container's root user
+      # does not own the checkout (the runner's user does; checkout marks it safe only in a temporary HOME), so git
+      # refuses the repository as dubious ownership.
+      - name: Prepare the container for the build's GitVersion
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # GitVersion as .config/dotnet-tools.json pins it, restored once before the first build (build/Versioning.targets
+      # runs it; it restores it itself only where this step is missing, as on a developer's machine).
+      - name: Restore the pinned .NET tools
+        run: dotnet tool restore
+
+      # Only the harness's npm packages: the image's Node runs it, and its browsers sit in PLAYWRIGHT_BROWSERS_PATH.
+      - name: Install the harness
+        working-directory: test/browser
+        timeout-minutes: 5
+        run: npm ci
+
+      # One engine's shard per job, plus CI's retries.
+      - name: Browser tests
+        working-directory: test/browser
+        timeout-minutes: 30
+        env:
+          CI: "true"
+          BW_BROWSER_PG: postgres://postgres:blocwerk@postgres:5432/bw_browser_ci
+          BW_BROWSER_PG_SERVICE: postgres
+          SPECS: ${{ matrix.specs }}
+        run: npm test -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }} ${SPECS:+"$SPECS"}
+
+      # Retries hide a flaky test from the result (playwright.config.mjs: one retry in CI); name each one here instead.
+      # Per shard: each shard's report holds its own files, and every annotation names the engine.
+      - name: Annotate flaky tests
+        if: always()
+        working-directory: test/browser
+        run: node harness/flaky-report.mjs playwright-report/results.json
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-tests-report-${{ matrix.project }}-${{ matrix.shard }}-of-${{ matrix.shards }}
+          path: |
+            test/browser/playwright-report
+            test/browser/test-results
+            test/browser/.out/app.log
+          retention-days: 7

@@ -54,7 +54,7 @@ public sealed class WallBoulderAttemptsController : ControllerBase
             var me = await currentUser.GetCurrentUserAsync();
             var rows = await attempts.GetAttemptsForBoulderAsync(boulderId);
             return Ok(rows
-                .Select(a => new BoulderAscentResponse(a.Id, a.UserId, a.User.Name, a.Type.ToString(), a.Timestamp, a.UserId == me.Id))
+                .Select(a => new BoulderAscentResponse(a.Id, a.UserId, a.User.Name, a.Type.ToString(), a.Timestamp, a.UserId == me.Id, a.Laps))
                 .ToList());
         }
         catch (UnauthorizedAccessException)

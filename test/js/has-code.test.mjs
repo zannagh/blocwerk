@@ -38,7 +38,34 @@ function repoChanging(t, files) {
     return dir;
 }
 
-const says = (script, dir) => execFileSync(path.join(build, script), ['HEAD'], { cwd: dir, encoding: 'utf8' }).trim();
+const says = (script, dir, ...args) => execFileSync(path.join(build, script), ['HEAD', ...args], { cwd: dir, encoding: 'utf8' }).trim();
+
+// The commit build/last-green-push.sh prints when `gh` answers `answer`.
+function lastGreen(t, dir, answer, exit = 0) {
+    const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-gh-'));
+    t.after(() => fs.rmSync(bin, { recursive: true, force: true }));
+    fs.writeFileSync(path.join(bin, 'gh'), `#!/bin/sh\necho '${answer}'\nexit ${exit}\n`, { mode: 0o755 });
+    const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_REPOSITORY: 'o/r' };
+    return execFileSync(path.join(build, 'last-green-push.sh'), ['main.yml'], { cwd: dir, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+}
+
+test('a push of docs right after code whose run it cancelled still builds that code', t => {
+    const dir = repoChanging(t, ['src/Blocwerk.Web/Program.cs']);
+    const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@test', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8' }).trim();
+    const green = git('rev-parse', 'HEAD~1');
+    fs.writeFileSync(path.join(dir, 'README.md'), 'docs\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'docs');
+
+    assert.equal(says('push-has-code.sh', dir), 'false');
+    assert.equal(says('push-has-code.sh', dir, lastGreen(t, dir, green)), 'true');
+    // The code's own run was green: nothing is left to build.
+    assert.equal(says('push-has-code.sh', dir, lastGreen(t, dir, git('rev-parse', 'HEAD~1'))), 'false');
+    // Unknown, not on this branch, or GitHub does not answer: build rather than miss something.
+    for (const [answer, exit] of [['', 0], ['f'.repeat(40), 0], ['not a commit', 0], ['', 1]]) {
+        assert.equal(says('push-has-code.sh', dir, lastGreen(t, dir, answer, exit)), 'true');
+    }
+});
 
 for (const [files, pr, push] of CASES) {
     test(`a change of ${files.join(' and ')}: pull request ${pr}, push ${push}`, t => {

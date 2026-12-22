@@ -18,6 +18,10 @@ public interface IAttemptService
     /// already stored instead of logging the attempt twice. Pass <paramref name="timestamp"/>
     /// to backdate the attempt to a chosen time instead of "now", and <paramref name="startsSession"/> false when that
     /// time is not a real instant (the backdate form's local wall-clock time), so it says nothing about climbing now.
+    /// <paramref name="timeIsWallClock"/> stores that fact (<see cref="Attempt.TimeIsWallClock"/>), so the climb's day is
+    /// shown as picked.
+    /// <paramref name="laps"/> is the number of finished laps of a send or flash on a circuit; it is left out of any
+    /// other entry, so one queued before the setter took the lap grades away is still logged.
     /// </summary>
     Task<Attempt> LogAttemptAsync(
         Guid boulderId,
@@ -25,7 +29,9 @@ public interface IAttemptService
         string? notes = null,
         Guid? clientRequestId = null,
         DateTimeOffset? timestamp = null,
-        bool startsSession = true);
+        bool startsSession = true,
+        bool timeIsWallClock = false,
+        int? laps = null);
 
     Task<List<Attempt>> GetAttemptsForBoulderAsync(Guid boulderId);
 
@@ -82,9 +88,16 @@ public class AttemptService : IAttemptService
         string? notes = null,
         Guid? clientRequestId = null,
         DateTimeOffset? timestamp = null,
-        bool startsSession = true)
+        bool startsSession = true,
+        bool timeIsWallClock = false,
+        int? laps = null)
     {
         ClientRequestIds.EnsureValid(clientRequestId);
+        if (laps is < 1 or > LapGrades.MaxLoggedLaps)
+        {
+            throw new ArgumentOutOfRangeException(nameof(laps), $"laps must be between 1 and {LapGrades.MaxLoggedLaps}.");
+        }
+
         using var op = BlocwerkMetrics.TimeOperation("Attempt.Log");
         try
         {
@@ -129,18 +142,24 @@ public class AttemptService : IAttemptService
 
             // Debounce accidental double-logs: the same user logging the same action (Type) on the
             // same boulder within a 60s window is treated as a duplicate and silently ignored. Keyed
-            // on user+boulder+type, so an Attempt followed by a Send is NOT debounced against each
-            // other. The window is measured in REAL time: it anchors on the caller-supplied
+            // on user+boulder+type+laps, so a corrected number of laps is an entry of its own, and an
+            // Attempt followed by a Send is NOT debounced against each other. The window is measured in REAL time: it anchors on the caller-supplied
             // timestamp (the moment of the tap, threaded through even from the offline queue) and
             // only falls back to "now" when none is given. That is what lets an offline batch of
             // same-type attempts logged minutes apart all persist on reconnect — each carries its
             // own real tap time, so only taps genuinely within 60s of each other collapse.
-            var effectiveTimestamp = timestamp ?? DateTimeOffset.UtcNow;
+            var pickedTime = timestamp.HasValue && timeIsWallClock;
+            var effectiveTimestamp = timestamp is not { } when
+                ? DateTimeOffset.UtcNow
+                : pickedTime ? new DateTimeOffset(when.DateTime, TimeSpan.Zero) : when.ToUniversalTime();
+            var countedLaps = boulder.LapGrades is { Count: > 0 } && type >= AttemptType.Send ? laps : null;
+            var lapsOrOne = countedLaps ?? 1;
             var duplicate = await db.Attempts
                 .FirstOrDefaultAsync(a =>
                     a.UserId == user.Id
                     && a.BoulderId == boulderId
                     && a.Type == type
+                    && (a.Laps ?? 1) == lapsOrOne
                     && a.Timestamp >= effectiveTimestamp.AddSeconds(-60)
                     && a.Timestamp <= effectiveTimestamp.AddSeconds(60));
 
@@ -154,14 +173,12 @@ public class AttemptService : IAttemptService
                 BoulderId = boulderId,
                 UserId = user.Id,
                 Type = type,
+                Laps = countedLaps,
                 Notes = notes,
                 ClientRequestId = clientRequestId,
+                Timestamp = effectiveTimestamp,
+                TimeIsWallClock = pickedTime,
             };
-
-            if (timestamp.HasValue)
-            {
-                attempt.Timestamp = timestamp.Value;
-            }
 
             // Group the attempt into a training activity (created/extended in this same context, so
             // it commits atomically with the attempt). The boulder's wall becomes the activity's wall.

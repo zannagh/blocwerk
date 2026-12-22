@@ -327,9 +327,15 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("ClientRequestId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("Laps")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
+
+                    b.Property<bool?>("TimeIsWallClock")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset>("Timestamp")
                         .HasColumnType("timestamp with time zone");
@@ -472,6 +478,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<bool>("KickboardFootholdsOn")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("LapGrades")
+                        .HasColumnType("text");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -821,6 +830,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid?>("ActivityId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AddedAfterwards")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("AutoClosed")
                         .HasColumnType("boolean");
 
@@ -867,7 +879,7 @@ namespace Blocwerk.Core.Migrations
 
                     b.ToTable("ClimbingSessions", t =>
                         {
-                            t.HasCheckConstraint("CK_ClimbingSessions_WallOrGym", "(\"WallId\" IS NULL) <> (\"GymId\" IS NULL)");
+                            t.HasCheckConstraint("CK_ClimbingSessions_WallOrGym", "NOT (\"WallId\" IS NOT NULL AND \"GymId\" IS NOT NULL)");
                         });
                 });
 
@@ -1706,6 +1718,9 @@ namespace Blocwerk.Core.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("WithoutGym")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ActivityId");
@@ -1718,7 +1733,10 @@ namespace Blocwerk.Core.Migrations
 
                     b.HasIndex("UserId", "LoggedAt");
 
-                    b.ToTable("GymAscents");
+                    b.ToTable("GymAscents", t =>
+                        {
+                            t.HasCheckConstraint("CK_GymAscents_WithoutGym", "NOT (\"WithoutGym\" AND \"GymId\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.GymGradePoint", b =>
@@ -4375,15 +4393,15 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("Generation")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("PendingDetectionRevision")
+                        .HasColumnType("integer");
+
                     b.Property<byte[]>("Photo")
                         .HasColumnType("bytea");
 
                     b.Property<string>("PhotoContentType")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
-
-                    b.Property<int?>("PendingDetectionRevision")
-                        .HasColumnType("integer");
 
                     b.Property<int>("PhotoRevision")
                         .HasColumnType("integer");
