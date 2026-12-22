@@ -7,10 +7,14 @@ const PASSWORD = 'a-password-for-the-test';
 // Repeated until the page has left: what is typed before the page is interactive is lost.
 async function saveNewPassword(page) {
     const saved = () => new URL(page.url()).searchParams.get('saved') === 'password';
-    await page.locator('#password-section > summary').click();
+    const section = page.locator('#password-section');
     await expect(async () => {
         if (saved()) {
             return;
+        }
+        // Opened again when the page goes live: that closes a section opened before.
+        if (!await section.evaluate(details => details.open)) {
+            await section.locator('> summary').click({ timeout: 1000 });
         }
         const current = page.locator('#login-current-password');
         if (await current.count()) {

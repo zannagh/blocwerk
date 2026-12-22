@@ -27,8 +27,13 @@ const signedIn = page => expect(page.locator('#sign-out-everywhere')).toBeVisibl
 async function switchCodeOn(page) {
     const card = page.locator('details', { hasText: 'Two-factor authentication' });
     const secret = card.locator('code');
-    await card.locator('summary').click();
-    await clickUntil(card.getByRole('button', { name: 'Enable 2FA' }), () => expect(secret).toBeVisible({ timeout: 2000 }));
+    // Opened again when the page goes live: that closes a section opened before.
+    await expect(async () => {
+        if (!await card.evaluate(section => section.open)) {
+            await card.locator('summary').click({ timeout: 2000 });
+        }
+        await clickUntil(card.getByRole('button', { name: 'Enable 2FA' }), () => expect(secret).toBeVisible({ timeout: 2000 }), { timeout: 5000 });
+    }).toPass({ timeout: 30000 });
     const text = await secret.textContent();
     await page.locator('#totp-confirm').fill(totpCode(text));
     await card.getByRole('button', { name: 'Confirm & enable' }).click();
