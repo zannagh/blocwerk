@@ -145,9 +145,13 @@
                         <source src="@VideoUrl(_playing)" />
                     }
                 </video>
-                @if (_playing.EncodingStatus == BetaVideoEncodingStatus.Failed)
+                @if (_playing.OnlyForUploader)
                 {
-                    <p class="beta-player-note">Couldn't optimize this clip — playing the original.</p>
+                    <p class="beta-player-note">Only you can see this clip: the file may still say where it was filmed, and that could not be removed. Uploading it again may help.</p>
+                }
+                else if (_playing.EncodingStatus == BetaVideoEncodingStatus.Failed)
+                {
+                    <p class="beta-player-note">Couldn't optimize this clip — playing it as it was uploaded.</p>
                 }
             }
             else

@@ -52,7 +52,7 @@ internal sealed class ClimberKit
     };
 
     public Task<BetaVideoInfo> AddVideoAsync(Guid boulderId) =>
-        Videos.AddVideoFromFileAsync(boulderId, $"{Guid.NewGuid():N}.mp4", 10, "video/mp4", [1, 2], "a.mp4");
+        Videos.AddVideoFromFileAsync(boulderId, $"{Guid.NewGuid():N}.mp4", 10, "video/mp4", CaptureScenario.TinyJpeg(), "a.mp4");
 
     /// <summary>How much of everything stands on the boulder.</summary>
     public static async Task<(int Comments, int Logs, int Ratings, int Videos)> CountAsync(WallTestHarness h, Guid boulderId)
