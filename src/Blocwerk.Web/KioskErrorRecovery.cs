@@ -77,7 +77,8 @@ public static class KioskErrorRecovery
         }
 
         var dest = request.Headers["Sec-Fetch-Dest"].ToString();
-        if (!string.IsNullOrEmpty(dest))
+        // "empty" is a script's fetch, but also a page load that the service worker passed on: Accept tells them apart.
+        if (!string.IsNullOrEmpty(dest) && !string.Equals(dest, "empty", StringComparison.OrdinalIgnoreCase))
         {
             return string.Equals(dest, "document", StringComparison.OrdinalIgnoreCase);
         }

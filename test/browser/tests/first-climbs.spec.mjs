@@ -15,7 +15,11 @@ test('the first climbs are logged from the empty start page and show in the acti
     await button(page, 'End session').click();
     await expect(page).toHaveURL(/\/activity$/);
 
-    await expect(page.locator('.prog-lone').first()).toBeVisible();
+    const dot = page.locator('.prog-chart-lone > span').first();
+    await expect(dot).toBeVisible();
+    // The newest week is at the right edge: the whole dot is inside the card, and not inside the drawing that would cut it.
+    expect(await dot.evaluate(e => e.closest('svg') === null
+        && e.getBoundingClientRect().right <= e.closest('.prog-chart-body').getBoundingClientRect().right)).toBe(true);
     await expect(page.getByText('No sends in this window yet.')).toHaveCount(0);
 
     const [squares, months] = await page.evaluate(() => [

@@ -38,17 +38,18 @@
                     <path d="@d" fill="none" stroke="@Stroke" stroke-width="2.5"
                           vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round" />
                 }
-                @foreach (var d in LonePoints())
-                {
-                    @* No line leads to it, so it is drawn as a dot: a line without a length has round ends. *@
-                    <path class="prog-lone" d="@d" fill="none" stroke="@Stroke" stroke-width="9"
-                          vector-effect="non-scaling-stroke" stroke-linecap="round" />
-                }
                 @if (TrendPath() is { } trend)
                 {
                     <path class="prog-trend" d="@trend" fill="none" stroke="@Stroke" vector-effect="non-scaling-stroke" />
                 }
             </svg>
+            @* Outside the drawing, which cuts off at its edge: somebody's first week is always the last one. *@
+            <div class="prog-chart-lone">
+                @foreach (var (x, y) in LonePoints())
+                {
+                    <span style="left:@Pct(x);top:@Pct(y);background:@Stroke;"></span>
+                }
+            </div>
             <div class="prog-chart-guide"></div>
             <div class="prog-chart-dot" style="background:@Stroke;"></div>
             <div class="prog-chart-tip"></div>
@@ -169,15 +170,16 @@
         }
     }
 
-    // Values with no neighbour on either side, such as the first week somebody climbs in.
-    private IEnumerable<string> LonePoints()
+    // Values with no neighbour on either side, such as the first week somebody climbs in: no line leads to them, so each
+    // is a dot, unless the axis is zoomed past it.
+    private IEnumerable<(double X, double Y)> LonePoints()
     {
         for (var i = 0; i < Points.Count; i++)
         {
             var hasNeighbour = (i > 0 && Points[i - 1].Value.HasValue) || (i < Points.Count - 1 && Points[i + 1].Value.HasValue);
-            if (Points[i].Value is { } v && !hasNeighbour)
+            if (Points[i].Value is { } v && !hasNeighbour && v >= _min && v <= _max)
             {
-                yield return SmoothPath([(XFrac(i) * MaxX, YFrac(v) * 100)]);
+                yield return (XFrac(i), YFrac(v));
             }
         }
     }

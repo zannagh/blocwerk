@@ -26,6 +26,20 @@ public class NotFoundPageTests
         Assert.Equal(status, http.Response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("text/html,application/xhtml+xml,*/*;q=0.8", true)]
+    [InlineData("text/html; blazor-enhanced-nav=on", false)]
+    [InlineData("*/*", false)]
+    public async Task APageLoadedThroughTheServiceWorker_GetsTheNotice_AScriptDoesNot(string accept, bool shown)
+    {
+        var http = Request("GET", "/nothing-here", "empty", 404);
+        http.Request.Headers.Accept = accept;
+
+        await NotFoundPage.WriteAsync(http);
+
+        Assert.Equal(shown, http.Response.Body.Length > 0);
+    }
+
     [Fact]
     public async Task AnAnswerThatIsThereAlready_IsLeftAlone()
     {
