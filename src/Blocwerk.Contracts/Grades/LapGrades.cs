@@ -30,6 +30,15 @@ public static class LapGrades
             ? lapGrades[Math.Min(laps.Value - 2, lapGrades.Count - 1)]
             : grade;
 
+    /// <summary>How many numbers of laps have a grade: 1 for a boulder that is no circuit.</summary>
+    /// <param name="lapGrades">The grades of two and more laps, or null.</param>
+    public static int GradedLaps(IReadOnlyList<string>? lapGrades) => 1 + (lapGrades?.Count ?? 0);
+
+    /// <summary>The graded number of laps that <paramref name="laps"/> finished laps count as, as <see cref="GradeFor"/> does.</summary>
+    /// <param name="lapGrades">The grades of two and more laps, or null.</param>
+    /// <param name="laps">The finished laps, or null when not stated.</param>
+    public static int LapFor(IReadOnlyList<string>? lapGrades, int? laps) => Math.Clamp(laps ?? 1, 1, GradedLaps(lapGrades));
+
     /// <summary>Lap grades as they are stored: in the scale's own spelling ("6a" is "6A"), and none at all as null.</summary>
     /// <param name="lapGrades">The grades of two and more laps, as somebody sent them.</param>
     /// <returns>The grades to store.</returns>

@@ -196,6 +196,7 @@ public partial class BlocwerkDbContext : DbContext
         ConfigureBoulderComment(modelBuilder);
         ConfigureBetaVideo(modelBuilder);
         ConfigureGradeProposal(modelBuilder);
+        ConfigureGradeVote(modelBuilder);
         ConfigureBoulderRating(modelBuilder);
         ConfigureBoulderFavorite(modelBuilder);
         ConfigureBoulderProject(modelBuilder);
