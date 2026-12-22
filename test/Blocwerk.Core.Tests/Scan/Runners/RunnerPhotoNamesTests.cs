@@ -116,7 +116,7 @@ public class RunnerPhotoNamesTests
     {
         var (runner, _) = await f.AddRunnerAsync("pc", walls: h.WallId);
         await ScanJobSeed.CanProcessScansAsync(h, runner);
-        var bytes = ExifJpeg.Build([1, 2, 3, 4]);
+        var bytes = ExifJpeg.Build([0xFF, 0xD8, 0xFF, 0xDA, 0x00, 0x02, 0x11, 0x22, 0x33, 0xFF, 0xD9]);
         var job = await ScanJobSeed.AddAsync(f, h.WallId, photo: (Uploaded, bytes));
         new ScanJobFiles(f.Files).Keep(ScanJobDocument.Create(job.Id, job.CaptureId, h.WallId, [photo], h.Owner.Id, DateTimeOffset.UtcNow));
         Assert.NotNull(await f.Queue.ClaimAsync(runner, TimeSpan.Zero, null, None));
