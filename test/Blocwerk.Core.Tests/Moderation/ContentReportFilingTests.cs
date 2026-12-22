@@ -37,6 +37,25 @@ public sealed class ContentReportFilingTests
         await mail.Received(1).SendAsync(BlocwerkContact.Email, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
+    /// <summary>The report is stored by then, and sending it again would tell nobody.</summary>
+    [Fact]
+    public async Task TheAdminsAreTold_AlsoWhenTheReportersConnectionBreaksOffAfterTheReportIsStored()
+    {
+        using var h = new WallTestHarness();
+        var s = await ModerationScenario.SeedAsync(h);
+        using var connection = new CancellationTokenSource();
+        var push = Substitute.For<IPushNotificationService>();
+        push.WhenForAnyArgs(p => p.NotifyContentReportedAsync(default, default!, default!)).Do(_ => connection.Cancel());
+        var mail = Substitute.For<IEmailSender>();
+        mail.IsConfigured.Returns(true);
+        h.ActingUser = s.WallAdmin;
+
+        await ModerationScenario.Reports(h, push, mail).FileAsync(ModerationScenario.About(s.CommentId), connection.Token);
+
+        await mail.Received(1).SendAsync(
+            BlocwerkContact.Email, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Is<CancellationToken>(ct => !ct.IsCancellationRequested));
+    }
+
     [Fact]
     public async Task AReportAboutAWallAdmin_GoesToTheAppAdminsOnly()
     {

@@ -51,7 +51,7 @@ public partial class KioskService : IKioskService
         var hasPin = !string.IsNullOrWhiteSpace(pin);
         if (hasPin && !PinShape().IsMatch(pin!.Trim()))
         {
-            throw new InvalidOperationException("A kiosk PIN must be 4 to 8 digits.");
+            throw new UserFacingException("A kiosk PIN must be 4 to 8 digits.");
         }
 
         await using var db = await dbContextFactory.CreateDbContextAsync();

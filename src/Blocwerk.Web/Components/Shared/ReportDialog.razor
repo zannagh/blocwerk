@@ -24,7 +24,7 @@
                 }
             </fieldset>
             <label class="field-label" for="report-note">Note (optional)</label>
-            <textarea id="report-note" class="text-input" rows="3" maxlength="500" @bind="note" @bind:event="oninput"
+            <textarea id="report-note" class="form-input" rows="3" maxlength="500" @bind="note" @bind:event="oninput"
                       disabled="@busy"></textarea>
             @if (error != null)
             {

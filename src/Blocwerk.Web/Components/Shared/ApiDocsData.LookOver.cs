@@ -11,7 +11,7 @@ internal static partial class ApiDocsData
 
     private const string LookOverStateJson =
         "{\n  \"pending\": true,\n  \"pendingSince\": \"2026-10-12T08:15:00+00:00\",\n  \"generation\": 7,\n  \"openFindings\": 118,\n  "
-        + "\"totalFindings\": 131,\n  \"completedAt\": null,\n  \"completedBy\": null,\n  \"canLookOver\": true,\n  \"bouldersMarked\": 26,\n  \"moreBoulders\": 9,\n  \"missingHolds\": 61\n}";
+        + "\"totalFindings\": 131,\n  \"completedAt\": null,\n  \"completedBy\": null,\n  \"canLookOver\": true,\n  \"bouldersMarked\": 26,\n  \"moreBoulders\": 9,\n  \"missingHolds\": 61,\n  \"leftOutDetections\": 136\n}";
 
     private const string LookOverFindingsJson =
         "{\n  \"state\": { … },\n  \"findings\": [ { \"id\": \"<guid>\", \"kind\": 5, \"status\": 0, \"answer\": null, \"generation\": 7,\n    "
@@ -26,7 +26,7 @@ internal static partial class ApiDocsData
         + "7 old and new hold on the same spot, 8 a discarded detection, 9 two holds a full revision linked across two photos without "
         + "being sure, 10 a carried hold later measured as moved, 11 a hold a scan update did not link. status: 0 open, 1 answered, 2 superseded by a later update, 3 closed in the hold editor. "
         + "answers: 0 fine as it is, 1 different hold, 2 remove the hold, 3 boulders use the new hold, 7 two holds (the link is taken apart). holdKept: the update could not find "
-        + "the hold and nobody has confirmed it (it is not drawn on the wall and cannot be added to a boulder); missingHolds counts those. "
+        + "the hold and nobody has confirmed it (it is not drawn on the wall and cannot be added to a boulder); missingHolds counts those. leftOutDetections: the detections the updates left out and nobody answered, also those nobody is asked about. "
         + "403 when the key's owner may not look over the wall.";
 
     private static ApiEndpointDoc[] LookOverEndpoints() =>

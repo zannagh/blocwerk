@@ -187,7 +187,12 @@ public static class NewHoldTriage
     {
         swappedWith = null;
         fitsWith = null;
-        if (input.MarkerQuads.Any(q => InsideGrown(q, c.X, c.Y)) || geometry.OnOldMarker(c) || geometry.OnModelMarker(c))
+        if (input.MarkerQuads.Any(q => InsideGrown(q, c.X, c.Y)))
+        {
+            return NewHoldDiscardReason.OnMarkerInNewPhoto;
+        }
+
+        if (geometry.OnOldMarker(c) || geometry.OnModelMarker(c))
         {
             return NewHoldDiscardReason.OnMarker;
         }
