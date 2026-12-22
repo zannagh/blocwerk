@@ -194,7 +194,7 @@ public partial class AccountController
                 existing.UserId,
                 currentUser.Id,
                 provider);
-            return Redirect("/profile?link=merged");
+            return await AfterMergeAsync();
         }
 
         // No UserIdentity row yet. A pre-UserIdentities (legacy) account may still OWN this provider
@@ -217,7 +217,7 @@ public partial class AccountController
             // The merge already moved the legacy account onto the survivor, so recording the identity is
             // the tail of a "merged" outcome regardless of whether a concurrent request beat us to the row.
             await UserIdentityLinker.EnsureLinkedAsync(db, currentUser.Id, provider, providerUserId);
-            return Redirect("/profile?link=merged");
+            return await AfterMergeAsync();
         }
 
         // Either the provider subject is truly new, or the legacy owner IS the current user (back-fill
@@ -232,6 +232,18 @@ public partial class AccountController
             IdentityLinkResult.AlreadyLinkedToUser => Redirect("/profile?link=already"),
             _ => Redirect("/profile?link=linked"),
         };
+    }
+
+    /// <summary>
+    /// Back to the profile, or to the signed-out page when the account that was joined had been signed out everywhere
+    /// after this session began: the surviving account takes that over, and this session is over with it.
+    /// </summary>
+    private async Task<IActionResult> AfterMergeAsync()
+    {
+        var check = HttpContext.RequestServices.GetService<BrowserSessionCheck>();
+        return check is null || await check.JudgeAsync(User, HttpContext.RequestAborted) == BrowserSessionVerdict.Live
+            ? Redirect("/profile?link=merged")
+            : Redirect(_logoutTicket.LogoutPathFor(User));
     }
 
     /// <summary>

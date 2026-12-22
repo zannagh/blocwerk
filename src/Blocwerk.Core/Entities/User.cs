@@ -114,6 +114,12 @@ public class User : IEquatable<User>
     public DateTimeOffset? SuspendedAt { get; set; }
 
     /// <summary>
+    /// When the person last signed out everywhere, or null. A browser session that began at or before this moment, or that
+    /// does not say when it began, is over. Linked apps and API keys are not browser sessions and are not touched.
+    /// </summary>
+    public DateTimeOffset? SessionsEndedAt { get; set; }
+
+    /// <summary>
     /// When this account agreed to the community rules (<c>/terms</c>): ticked at sign-up, or the one-time notice an
     /// older account sees. Null until then; nothing is refused while it is null.
     /// </summary>

@@ -18,13 +18,16 @@ public partial class AccountMergeService : IAccountMergeService
 {
     private readonly IDbContextFactory<BlocwerkDbContext> dbContextFactory;
     private readonly ILogger<AccountMergeService> logger;
+    private readonly IAccountSessionStates? sessions;
 
     public AccountMergeService(
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
-        ILogger<AccountMergeService> logger)
+        ILogger<AccountMergeService> logger,
+        IAccountSessionStates? sessions = null)
     {
         this.dbContextFactory = dbContextFactory;
         this.logger = logger;
+        this.sessions = sessions;
     }
 
     public async Task MergeUsersAsync(Guid sourceUserId, Guid targetUserId)
@@ -106,17 +109,33 @@ public partial class AccountMergeService : IAccountMergeService
             await db.SaveChangesAsync();
         }
 
+        await KeepLaterSessionEndAsync(db, sourceUserId, targetUserId);
         db.Users.Remove(source);
         await db.SaveChangesAsync();
         await FeedAccountRows.MergeAsync(db, sourceUserId, targetUserId, feedWalls, logger);
 
         await transaction.CommitAsync();
+        sessions?.Forget(sourceUserId);
+        sessions?.Forget(targetUserId);
 
         logger.LogInformation(
             "Merged user {SourceUserId} into {TargetUserId} (final role {Role}).",
             sourceUserId,
             targetUserId,
             target.Role);
+    }
+
+    /// <summary>
+    /// Signed out everywhere on either account holds for the surviving one: the later moment wins, or a session of the
+    /// account that is joined would come back to life. Read after the rows are locked, not from the loaded entities.
+    /// </summary>
+    private static async Task KeepLaterSessionEndAsync(BlocwerkDbContext db, Guid sourceUserId, Guid targetUserId)
+    {
+        var ended = await db.Users.Where(u => u.Id == sourceUserId || u.Id == targetUserId).Select(u => u.SessionsEndedAt).ToListAsync();
+        if (ended.Max() is { } later)
+        {
+            await db.Users.Where(u => u.Id == targetUserId).ExecuteUpdateAsync(s => s.SetProperty(u => u.SessionsEndedAt, later));
+        }
     }
 
     /// <summary>

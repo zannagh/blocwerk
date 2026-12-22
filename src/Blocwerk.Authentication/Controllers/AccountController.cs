@@ -18,7 +18,7 @@ public partial class AccountController : Controller
 {
     // Records the provider a returning visitor asked us to remember, so /account/login can re-auth
     // silently instead of showing the selection page again.
-    private const string RememberedMethodCookie = "bw_login_method";
+    private const string RememberedMethodCookie = Services.BrowserSessionValidator.RememberedMethodCookie;
 
     private readonly BlocwerkSettings _configuration;
     private readonly RedirectUriProvider _redirectUriProvider;
@@ -101,8 +101,10 @@ public partial class AccountController : Controller
         }
 
         // Silent re-auth: if the visitor previously chose "remember my sign-in method" and that
-        // provider is still enabled, challenge it straight away and skip the selection page.
-        if (Request.Cookies.TryGetValue(RememberedMethodCookie, out var remembered)
+        // provider is still enabled, challenge it straight away and skip the selection page. Not in the request
+        // whose session was just refused: the provider would sign the browser in again without a click.
+        if (!Services.SignOutReason.WasRefused(HttpContext)
+            && Request.Cookies.TryGetValue(RememberedMethodCookie, out var remembered)
             && !string.IsNullOrEmpty(remembered)
             && GetProviderAuthConfig(remembered) is not null)
         {
