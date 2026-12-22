@@ -11,8 +11,9 @@ namespace Blocwerk.Authentication.Endpoints;
 
 /// <summary>
 /// The per-address limit of the web's password form (<c>/account/password</c>). A climbing hall is one address, so it
-/// leaves room for a whole group signing in at once; it stops a script that goes through many names. A refused attempt
-/// never reaches the password check, so it counts against no account: the lockout stays the cap per account.
+/// leaves room for a whole group signing in at once; it stops a script that goes through many names. An IPv6 caller
+/// counts per /64 (<see cref="FeedAddress"/>). A refused attempt never reaches the password check, so it counts against
+/// no account: the lockout stays the cap per account.
 /// </summary>
 public static class WebPasswordSignInRateLimit
 {
@@ -33,7 +34,7 @@ public static class WebPasswordSignInRateLimit
         services.AddRateLimitPolicy(
             Policy,
             http => RateLimitPartition.GetFixedWindowLimiter(
-                http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                FeedAddress.PartitionOf(http.Connection.RemoteIpAddress),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = AttemptsPerWindow,

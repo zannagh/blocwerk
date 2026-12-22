@@ -46,6 +46,18 @@ public sealed class WebPasswordSignInLimitTests : IAsyncLifetime
         Assert.Equal("/oauth-select?perror=1", await SignInAsync("anna", "10.0.0.10"));
     }
 
+    [Fact]
+    public async Task AnIpv6Caller_IsOneAddress_WhateverItTakesOfItsSlash64()
+    {
+        for (var i = 1; i <= WebPasswordSignInRateLimit.AttemptsPerWindow; i++)
+        {
+            Assert.Equal("/oauth-select?perror=1", await SignInAsync("anna", $"2001:db8:1:2::{i:x}"));
+        }
+
+        Assert.Equal("/oauth-select?perror=limit", await SignInAsync("anna", "2001:db8:1:2:aaaa:bbbb:cccc:dddd"));
+        Assert.Equal("/oauth-select?perror=1", await SignInAsync("anna", "2001:db8:1:3::1"));
+    }
+
     [Theory]
     [InlineData("/walls/1?tab=a&b=c", true, "/oauth-select?perror=limit&returnUrl=%2Fwalls%2F1%3Ftab%3Da%26b%3Dc")]
     [InlineData("/walls", false, "/oauth-select?perror=limit&keep=0&returnUrl=%2Fwalls")]

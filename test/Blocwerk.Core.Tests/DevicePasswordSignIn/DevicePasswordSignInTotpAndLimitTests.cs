@@ -97,6 +97,22 @@ public sealed class DevicePasswordSignInTotpAndLimitTests
     }
 
     [Fact]
+    public async Task Attempts_FromOneIpv6Slash64_ShareTheLimit()
+    {
+        await using var host = await DevicePasswordSignInTestHost.StartAsync();
+        for (var i = 1; i <= DevicePasswordSignInRateLimit.AttemptsPerWindow; i++)
+        {
+            await host.SignInAsync($"user{i}", "wrong-password", address: $"2001:db8:1:2::{i:x}");
+        }
+
+        var limited = await host.SignInAsync("someone", "wrong-password", address: "2001:db8:1:2:aaaa:bbbb:cccc:dddd");
+        var elsewhere = await host.SignInAsync("someone", "wrong-password", address: "2001:db8:1:3::1");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, elsewhere.StatusCode);
+    }
+
+    [Fact]
     public async Task Attempts_AreLimitedPerLogin_FromAnyAddress_WhetherItExistsOrNot()
     {
         await using var host = await DevicePasswordSignInTestHost.StartAsync();

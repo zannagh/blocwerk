@@ -3,10 +3,10 @@
 
 using System.Net;
 using System.Threading.RateLimiting;
+using Blocwerk.Authentication.Endpoints;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
-using Blocwerk.Web.Endpoints.Feed;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Web.Endpoints;
