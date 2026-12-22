@@ -1385,8 +1385,12 @@ a.wall3d-link {
 
 /* The "more" menu over a clip: on the dark ground the delete cross has, and no wider than the clip, or the strip cuts it off. */
 .beta-more { position: absolute; top: 6px; right: 6px; }
+.beta-more-left { right: auto; left: 6px; }
+.beta-more-left .content-menu > .content-menu-items { right: auto; left: 0; }
 .beta-more .content-menu > .content-menu-button { background: rgba(0, 0, 0, 0.55); color: #fff; }
-.beta-more .content-menu > .content-menu-items { min-width: 0; width: max-content; max-width: 96px; overflow-wrap: anywhere; }
+.beta-more .content-menu > .content-menu-items { min-width: 0; width: max-content; max-width: 96px; }
+.beta-more .content-menu .content-menu-item { padding: 6px 10px; min-height: 44px; font-size: 0.85rem; line-height: 1.25; }
+.beta-more .content-menu-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .beta-add .beta-add-mark {
     display: grid; place-items: center; width: 108px; height: 144px;

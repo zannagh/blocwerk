@@ -124,5 +124,7 @@ internal static class GymAccountChanges
                 db.GymMembers.Add(new GymMember { GymId = gym.Id, UserId = targetUserId, Role = GymRole.Admin });
             }
         }
+
+        GymBarAccounts.LiftWhereRoles(db, targetUserId);
     }
 }

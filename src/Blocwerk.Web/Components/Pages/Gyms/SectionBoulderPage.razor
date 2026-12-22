@@ -32,7 +32,7 @@
             }
             @if (!detail.AddedByReader && !boulder.IsTakenDown)
             {
-                <ContentMenu Kind="ReportTargetKind.Boulder" TargetId="BoulderId" OnReported="LeaveReported" />
+                <ContentMenu Kind="ReportTargetKind.Boulder" TargetId="BoulderId" OnReported="LeaveReported" BarGymId="BarGymId" InSection="true" />
             }
         </header>
         <p class="boulder-facts">@Facts</p>
@@ -86,15 +86,15 @@
             <p class="boulder-note" role="alert">@error</p>
         }
         <SectionBoulderLogs @ref="logs" BoulderId="BoulderId" OnDeleted="LogDeletedAsync" />
-        @if (detail.MayTakePart)
+        @if (detail.MayTakePart && !boulder.IsTakenDown)
         {
             <SectionNamingHint Naming="detail.ReaderNaming" />
         }
 
         @* No WallId: a section has no live feed, so both read again after an action and not while the page is open. *@
-        <BoulderComments @ref="comments" BoulderId="BoulderId" CurrentUserId="readerId" CanModerate="detail.MayModerate"
+        <BoulderComments @ref="comments" BoulderId="BoulderId" CurrentUserId="readerId" CanModerate="detail.MayModerate" BarGymId="BarGymId"
                          InSection="true" MayWrite="detail.MayTakePart" />
-        <BoulderBetaVideos @ref="clips" BoulderId="BoulderId" CurrentUserId="readerId" CanModerate="detail.MayModerate"
+        <BoulderBetaVideos @ref="clips" BoulderId="BoulderId" CurrentUserId="readerId" CanModerate="detail.MayModerate" BarGymId="BarGymId"
                            InSection="true" MayWrite="detail.MayTakePart" />
     }
 </div>

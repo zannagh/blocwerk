@@ -115,6 +115,7 @@ public sealed partial class GymService
 
         db.Entry(invitation).State = EntityState.Detached;
         Grant(db, invitation.Gym, user.Id, invitation.Role);
+        await GymBarAccounts.LiftForRoleAsync(db, invitation.Gym.Id, user.Id, user.Id, ct);
         Log(db, invitation.Gym, invitation.InvitedById, GymLogType.MemberSet, user.Id, $"{invitation.Role} by invitation");
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);

@@ -1,0 +1,6 @@
+.gym-person { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.gym-person-name { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.gym-person-since { display: block; color: var(--text-secondary); font-size: 0.9rem; }
+.gym-person ::deep .btn-secondary, .gym-person ::deep .btn-danger, .gym-person ::deep .btn-primary { width: auto; margin: 0; padding: 8px 14px; }
+.gym-person ::deep .confirm-action { flex-basis: 100%; }
+.session-hint { margin: 0 0 10px; font-size: 0.9rem; color: var(--text-secondary); }

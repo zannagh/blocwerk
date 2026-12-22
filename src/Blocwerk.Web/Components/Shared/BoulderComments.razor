@@ -37,10 +37,10 @@
                     {
                         <button class="delete-btn" @onclick="() => DeleteAsync(comment.Id)" title="Delete comment" aria-label="Delete comment">&times;</button>
                     }
-                    else if (CanReport(comment))
+                    @if (CanReport(comment) && (BarGymId is not null || !CanDelete(comment.OwnerId)))
                     {
                         <ContentMenu Kind="ReportTargetKind.Comment" TargetId="comment.Id" WallId="WallId"
-                                     AuthorId="@(InSection ? null : comment.OwnerId)" AuthorName="@comment.Author.Name"
+                                     AuthorId="@(InSection ? null : comment.OwnerId)" AuthorName="@comment.Author.Name" BarGymId="BarGymId" InSection="InSection"
                                      OnReported="() => HideReported(comment.Id)" OnBlocked="LoadAsync" />
                     }
                 </div>
@@ -84,6 +84,9 @@
 
     /// <summary>In a gym's section, where another person's comment comes without their account: it can be reported, and nobody blocked by it.</summary>
     [Parameter] public bool InSection { get; set; }
+
+    /// <summary>The gym, for its admin: they can bar whoever wrote a comment, beside deleting it.</summary>
+    [Parameter] public Guid? BarGymId { get; set; }
 
     /// <summary>Set on a share-link route. Share routes are not live, as everywhere else on the boulder page.</summary>
     [Parameter] public string? ShareToken { get; set; }

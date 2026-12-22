@@ -15,7 +15,8 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="MayBringBack">Whether the reader may bring it back from the archive.</param>
 /// <param name="MayTakePart">Whether the reader may log, rate and write there now.</param>
 /// <param name="MayModerate">Whether the reader may delete anybody's comments and clips there.</param>
+/// <param name="MayBar">Whether the reader is an admin of the gym, who may bar people from it.</param>
 /// <param name="ReaderNaming">How others see the reader there.</param>
 public sealed record SectionBoulderDetail(
     SectionBoulderView Boulder, Guid GymId, Guid SectionId, string SectionName, bool SectionIsArchived, string? AddedBy, bool AddedByReader, bool MayEdit,
-    bool MayBringBack, bool MayTakePart, bool MayModerate, SectionNaming ReaderNaming);
+    bool MayBringBack, bool MayTakePart, bool MayModerate, bool MayBar, SectionNaming ReaderNaming);

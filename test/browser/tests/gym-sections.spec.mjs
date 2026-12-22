@@ -77,6 +77,7 @@ for (const width of WIDTHS) {
         await expect(others.getByRole('button', { name: /^Block/ })).toHaveCount(0);
         await clickUntil(others.getByRole('button', { name: 'Report' }), () => expect(dialog).toBeVisible({ timeout: 1000 }));
         await expect(dialog.getByText('Why are you reporting it?')).toBeVisible();
+        await expect(dialog.getByText("The gym's team reads your note as you write it, but not who sent it.")).toBeVisible();
         if (process.env.BW_PICTURES) {
             await page.screenshot({ path: path.join(process.env.BW_PICTURES, `report-${width}-light.png`) });
         }
@@ -99,6 +100,34 @@ for (const width of WIDTHS) {
         expect(wide, 'the page does not scroll sideways').toBeLessThanOrEqual(0);
     });
 
+    test(`who runs the gym finds the reports, and is asked before anything happens at ${width}`, async ({ page, world }) => {
+        await page.setViewportSize({ width, height: 844 });
+        const { gym } = world;
+        await signIn(page, world.users.hugo, `/gyms/${gym.id}`);
+        await page.getByRole('link', { name: 'Reports (2)' }).click();
+        await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();
+        const row = page.locator('.report-row', { hasText: 'Harder than it looks!' });
+        await expect(row).toHaveCount(1);
+        await expect(page.getByText('Remy')).toHaveCount(0);
+
+        // Asked and called off each time: the runs after find the same world.
+        const dialog = page.getByRole('dialog');
+        await clickUntil(row.getByRole('button', { name: 'Bar from this gym' }), () => expect(dialog).toBeVisible({ timeout: 1000 }));
+        await expect(dialog.getByText('Bar whoever wrote this comment?')).toBeVisible();
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+        await expect(dialog).toHaveCount(0);
+        await row.getByRole('button', { name: 'Delete comment' }).click();
+        await expect(row.getByText("It can't be brought back.")).toBeVisible();
+        await row.getByRole('button', { name: 'Cancel' }).click();
+        await expect(row.getByRole('button', { name: 'Keep it' })).toBeVisible();
+
+        await page.goto(`/gyms/${gym.id}/settings`);
+        const barred = page.locator('section', { has: page.getByRole('heading', { name: 'Barred from this gym' }) });
+        await expect(barred.getByRole('button', { name: 'Lift the bar' })).toHaveCount(1);
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(wide, 'the page does not scroll sideways').toBeLessThanOrEqual(0);
+    });
+
     for (const colorScheme of ['light', 'dark']) {
         test(`pictures of the gym at ${width}, ${colorScheme}`, async ({ page, world }) => {
             test.skip(!process.env.BW_PICTURES, 'BW_PICTURES names no folder');
@@ -106,12 +135,12 @@ for (const width of WIDTHS) {
             await page.emulateMedia({ colorScheme });
             const { gym } = world;
             const pages = { gym: '', section: `/sections/${gym.sections.Slab}`, stripped: `/sections/${gym.sections['Vertical left of the entrance']}`, boulder: `/boulders/${gym.boulders.climbed}`, fresh: `/boulders/${gym.boulders.fresh}`, marks: `/sections/${gym.sections.Cave}`, archived: `/boulders/${gym.boulders.archived}`, closed: `/boulders/${gym.boulders.closed}` };
-            const others = [['barred', world.users.remy, gym.boulders.climbed], ['taken-down', world.users.hugo, gym.boulders.takenDown], ['team', world.users.hugo, gym.boulders.climbed]];
+            const others = [['barred', world.users.remy, gym.boulders.climbed], ['taken-down', world.users.hugo, gym.boulders.takenDown], ['team', world.users.hugo, gym.boulders.climbed], ['reports', world.users.hugo, null, '/reports'], ['settings', world.users.hugo, null, '/settings'], ['gym-team', world.users.hugo, null, '']];
             await signIn(page, world.users.finn, `/gyms/${gym.id}`);
             const cookies = page.getByRole('button', { name: 'OK', exact: true });
             await expect(cookies).toBeVisible();
             await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
-            const shots = [...Object.entries(pages).map(([name, address]) => [name, null, address]), ...others.map(([name, user, id]) => [name, user, `/boulders/${id}`])];
+            const shots = [...Object.entries(pages).map(([name, address]) => [name, null, address]), ...others.map(([name, user, id, at]) => [name, user, at ?? `/boulders/${id}`])];
             for (const [name, user, address] of shots) {
                 if (user) {
                     await signIn(page, user, `/gyms/${gym.id}${address}`);

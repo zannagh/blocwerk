@@ -26,6 +26,16 @@ public interface IGymBarService
     Task BarAsync(Guid gymId, ReportTargetKind kind, Guid targetId, CancellationToken ct = default);
 
     /// <summary>
+    /// Bars whoever a report in the gym's queue is about, as <see cref="BarAsync"/> does. The report keeps whose it was, so this
+    /// also works once the comment or clip is deleted.
+    /// </summary>
+    /// <param name="gymId">The gym.</param>
+    /// <param name="reportId">The report, open or closed.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>A task that completes when they are barred.</returns>
+    Task BarByReportAsync(Guid gymId, Guid reportId, CancellationToken ct = default);
+
+    /// <summary>
     /// Takes down everything somebody barred added to the gym's sections: comments, ratings, grade votes and beta videos are deleted, the
     /// boulders they added are archived, as others logged there. Their own logs stay theirs. Can be repeated.
     /// </summary>
