@@ -50,7 +50,7 @@ public partial class WallBigUpdateService
         var movePlan = await PlanHoldMovesAsync(db, confirmation);
         if (confirmation.ExpectedMovesVersion is { } confirmedMoves && confirmedMoves != movePlan.Version)
         {
-            throw new InvalidOperationException("The moved holds changed since they were confirmed. Check the summary again.");
+            throw new UserFacingException("The moved holds changed since they were confirmed. Check the summary again.");
         }
 
         // Resume the SAME open wall-update batch the staging run (StageAsync) opened, so the staged-hold INSERTs
