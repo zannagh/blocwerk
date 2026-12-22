@@ -62,7 +62,7 @@ public static class WallGeometrySplatEndpoints
 
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var splat = await WallGeometrySplats.FindAsync(db, wallId, modelId, ct);
-        if (splat is null)
+        if (splat is null || !await GeometryModelAccess.AllowsAsync(db, wallId, modelId, token, currentUserService, ct))
         {
             return Results.NotFound();
         }

@@ -34,19 +34,7 @@ public sealed class PublicScanGrantTests : IDisposable
     {
         await OpenAsync();
         byte[] crosses = [44, 44], outside = [45, 45];
-        await ChangeAsync(f, async db =>
-        {
-            var panel = await db.WallPanels.SingleAsync(p => p.Id == f.Seeded.PanelId);
-            db.WallPanelCrops.Add(new WallPanelCrop
-            {
-                WallPanelId = panel.Id, OriginalPhoto = panel.Photo!, OriginalPhotoContentType = panel.PhotoContentType,
-                Left = 0.25, Top = 0, Width = 0.55, Height = 1,
-            });
-            panel.Photo = [12, 45];
-            var zoomId = await db.WallScanZooms.Select(z => z.Id).SingleAsync();
-            db.WallScanFiles.Add(await TileAsync(zoomId, crosses, col: 0));
-            db.WallScanFiles.Add(await TileAsync(zoomId, outside, col: 3));
-        });
+        await CropAsync(f, crosses, outside);
 
         var scans = new ScanViewService(f.Harness.DbContextFactory, f.CurrentUser, f.Kiosk, f.KioskKeys, Reads);
         var document = Assert.IsType<ScanViewDocument>(await scans.GetPublicAsync(WallId));
@@ -99,7 +87,7 @@ public sealed class PublicScanGrantTests : IDisposable
             var panel = await db.WallPanels.SingleAsync(p => p.WallId == otherId);
             var zoom = new WallScanZoom { PanelId = panel.Id, PhotoSha256 = panel.PhotoSha256!, Width = 1, Height = 1, TileSize = 1 };
             db.WallScanZooms.Add(zoom);
-            db.WallScanFiles.Add(await TileAsync(zoom.Id, TileBytes, col: 0));
+            db.WallScanFiles.Add(await TileAsync(f, zoom.Id, TileBytes, col: 0));
         });
         var sha = AssetRouteFixture.Hex(TileBytes);
         static void Range(HttpContext http) => http.Request.Headers.Range = "bytes=0-0";
@@ -136,12 +124,6 @@ public sealed class PublicScanGrantTests : IDisposable
     {
         (await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == wallId)).IsPublic = isPublic;
     });
-
-    private async Task<WallScanFile> TileAsync(Guid zoomId, byte[] bytes, int col) => new()
-    {
-        Kind = WallScanFileKind.Tile, ZoomId = zoomId, Level = 2, Col = col, ContentType = "image/webp",
-        StoredPath = await f.CaptureFiles.SaveAsync(bytes, ".bin", default), SizeBytes = bytes.Length, Sha256 = ContentHash.Of(bytes),
-    };
 
     private Task<DefaultHttpContext> GetAsync(byte[] bytes, string method = "GET", Action<HttpContext>? configure = null) =>
         f.GetAsync(WallId, AssetRouteFixture.Hex(bytes), method: method, configure: configure);
