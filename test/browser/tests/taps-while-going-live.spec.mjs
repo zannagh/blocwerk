@@ -1,6 +1,7 @@
 // A page first arrives as finished HTML, then the live page takes its place. A tap that is under way in that moment must do
 // what the pressed button said, once, or nothing at all; what the browser clicks afterwards depends on the browser.
-import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { openFirstHtml, goLive, sent } from '../harness/going-live.mjs';
 
 test.use({ hasTouch: true });
 
@@ -9,46 +10,10 @@ const SEND = '.attempt-section .attempt-btn.send';
 const POST = '.comment-submit';
 const boulderOf = wall => `/walls/${wall.id}/boulders/${wall.boulder}`;
 
-// Holds the live page back until goLive(), and notes every action that is stored to be sent.
-async function openFirstHtml(page, user, url) {
+async function openBoulder(page, user, url) {
     await signIn(page, user, '/walls');
-    await page.addInitScript(() => {
-        // Added again for every page a test opens.
-        if (window.__open) {
-            return;
-        }
-        const real = window.fetch;
-        const gate = new Promise(open => { window.__open = open; });
-        window.fetch = async function (...args) {
-            if (String(args[0]?.url ?? args[0]).includes('_blazor/negotiate')) {
-                window.__held = true;
-                await gate;
-            }
-            return real.apply(this, args);
-        };
-    });
-    await page.goto(url);
-    await page.waitForFunction(() => window.__held === true);
-    await page.addStyleTag({ content: '.bw-consent { display: none !important; }' });
-    await page.evaluate(() => {
-        const queue = window.blocwerkOfflineQueue;
-        const enqueue = queue.enqueue;
-        window.__sent = [];
-        queue.enqueue = function (kind, payload) {
-            window.__sent.push({ kind, ...payload });
-            return enqueue.apply(this, arguments);
-        };
-        window.__first = document.querySelector('.content button');
-        window.__clicked = [];
-        document.addEventListener('click', event => window.__clicked.push(event.target.tagName), true);
-    });
+    await openFirstHtml(page, url);
 }
-
-const sent = page => page.evaluate(() => window.__sent);
-const goLive = async page => {
-    await page.evaluate(() => window.__open());
-    await page.waitForFunction(() => !window.__first.isConnected && document.querySelector('.content button') !== null);
-};
 
 // From the switch on, this element of the live page lies under the finger.
 const putUnderFinger = (page, selector, at) => page.evaluate(([css, x, y]) => {
@@ -108,7 +73,7 @@ test('each button pressed while the page goes live does what it said, once', asy
     };
     for (const how of waysFor(browserName)) {
         for (const [button, said] of Object.entries(buttons)) {
-            await openFirstHtml(page, world.users.carol, boulderOf(world.walls.alpha));
+            await openBoulder(page, world.users.carol, boulderOf(world.walls.alpha));
             await tapAcross(page, how, button);
             const actions = await sent(page);
             expect(actions, `${how} ${button}`).toHaveLength(1);
@@ -120,18 +85,18 @@ test('each button pressed while the page goes live does what it said, once', asy
 test('what lies under the finger afterwards is not tapped', async ({ page, world, browserName }) => {
     test.setTimeout(120000);
     for (const how of waysFor(browserName)) {
-        await openFirstHtml(page, world.users.carol, boulderOf(world.walls.alpha));
+        await openBoulder(page, world.users.carol, boulderOf(world.walls.alpha));
         await tapAcross(page, how, ATTEMPT, SEND);
         expect((await sent(page)).map(a => a.type), how).toEqual(['Attempt']);
 
-        await openFirstHtml(page, world.users.carol, boulderOf(world.walls.alpha));
+        await openBoulder(page, world.users.carol, boulderOf(world.walls.alpha));
         const text = `Across ${how} ${Date.now()}`;
         await page.locator('.comment-input').fill(text);
         await tapAcross(page, how, POST, ATTEMPT);
         expect((await sent(page)).map(a => [a.kind, a.text]), how).toEqual([['comment', text]]);
 
         // A press that did not begin on a button.
-        await openFirstHtml(page, world.users.carol, boulderOf(world.walls.alpha));
+        await openBoulder(page, world.users.carol, boulderOf(world.walls.alpha));
         await tapAcross(page, how, '.comments-section h2, .comments-section h3', ATTEMPT);
         expect(await sent(page), how).toEqual([]);
         expect(await page.evaluate(() => window.__clicked), how).toEqual([]);
@@ -149,14 +114,14 @@ test('a press that was no clean tap sends nothing', async ({ page, world, browse
     }
     spoilt.push(['mouse', 'another person', () => page.evaluate(() => { document.body.dataset.bwUser = 'somebody-else'; })]);
     for (const [how, what, between] of spoilt) {
-        await openFirstHtml(page, world.users.carol, boulderOf(world.walls.alpha));
+        await openBoulder(page, world.users.carol, boulderOf(world.walls.alpha));
         await tapAcross(page, how, ATTEMPT, ATTEMPT, between);
         expect(await sent(page), `${how}: ${what}`).toEqual([]);
     }
 });
 
 test('the page goes live between the release and the click', async ({ page, world }) => {
-    await openFirstHtml(page, world.users.carol, boulderOf(world.walls.alpha));
+    await openBoulder(page, world.users.carol, boulderOf(world.walls.alpha));
     const at = await middleOf(page, ATTEMPT);
     await page.evaluate(() => window.addEventListener('pointerup', () => document.querySelector('.boulder-detail').remove()));
     await page.mouse.move(at.x, at.y);
@@ -167,7 +132,7 @@ test('the page goes live between the release and the click', async ({ page, worl
 });
 
 test('after such a tap the next click works at once', async ({ page, world }) => {
-    await openFirstHtml(page, world.users.carol, boulderOf(world.walls.alpha));
+    await openBoulder(page, world.users.carol, boulderOf(world.walls.alpha));
     const at = await middleOf(page, ATTEMPT);
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
@@ -178,7 +143,7 @@ test('after such a tap the next click works at once', async ({ page, world }) =>
 });
 
 test('a comment posted while the page goes live is there once, and its box is empty', async ({ page, world }) => {
-    await openFirstHtml(page, world.users.carol, boulderOf(world.walls.alpha));
+    await openBoulder(page, world.users.carol, boulderOf(world.walls.alpha));
     const text = `Once ${Date.now()}`;
     await page.locator('.comment-input').fill(text);
     await tapAcross(page, 'mouse', POST);
@@ -192,12 +157,12 @@ test('a comment posted while the page goes live is there once, and its box is em
 });
 
 test('a typed comment and its cursor are still there once the page is live', async ({ page, world }) => {
-    await openFirstHtml(page, world.users.carol, boulderOf(world.walls.alpha));
+    await openBoulder(page, world.users.carol, boulderOf(world.walls.alpha));
     const box = page.locator('.comment-input');
     await box.click();
     await goLive(page);
     await expect(box).toBeFocused();
-    await openFirstHtml(page, world.users.carol, boulderOf(world.walls.alpha));
+    await openBoulder(page, world.users.carol, boulderOf(world.walls.alpha));
     await box.pressSequentially('Heel hook');
     await goLive(page);
     await expect(box).toHaveValue('Heel hook');
@@ -206,21 +171,21 @@ test('a typed comment and its cursor are still there once the page is live', asy
 
 test('the picked laps stay, and are what is logged', async ({ page, world }) => {
     const laps = page.locator('select[id^="bw-laps-"]');
-    await openFirstHtml(page, world.users.pam, boulderOf(world.walls.busy));
+    await openBoulder(page, world.users.pam, boulderOf(world.walls.busy));
     await laps.selectOption('3');
     await goLive(page);
     await expect(laps).toHaveValue('3');
     await page.locator(SEND).click();
     await expect.poll(() => sent(page)).toMatchObject([{ type: 'Send', laps: 3 }]);
 
-    await openFirstHtml(page, world.users.pam, boulderOf(world.walls.busy));
+    await openBoulder(page, world.users.pam, boulderOf(world.walls.busy));
     await laps.selectOption('2');
     await tapAcross(page, 'mouse', SEND);
     expect(await sent(page)).toMatchObject([{ type: 'Send', laps: 2 }]);
 });
 
 test('without a connection the buttons of the first HTML keep what is tapped', async ({ page, context, world }) => {
-    await openFirstHtml(page, world.users.carol, boulderOf(world.walls.alpha));
+    await openBoulder(page, world.users.carol, boulderOf(world.walls.alpha));
     await context.setOffline(true);
     await page.locator(ATTEMPT).click();
     await expect(page.locator(`${ATTEMPT} .bw-queued-pip`)).toBeVisible();
@@ -228,39 +193,11 @@ test('without a connection the buttons of the first HTML keep what is tapped', a
     await context.setOffline(false);
 });
 
-async function startByGrade(page, user) {
-    await signIn(page, user, '/activity');
-    const item = text => page.locator('.training-dropdown .dropdown-item', { hasText: text });
-    await clickUntil(page.locator('.btn-add-training'), () => expect(item('Log by grade')).toBeVisible({ timeout: 1000 }));
-    if (!await item('End session').isVisible()) {
-        await item('Log by grade').click();
-        await page.getByRole('button', { name: 'Climbing now', exact: true }).click();
-        await expect(page).toHaveURL(/\/session$/);
+test('the page of a boulder in a gym finishes such a tap too', async ({ page, world }) => {
+    const boulder = world.gym.boulders.fresh;
+    for (const [button, said] of [[ATTEMPT, { kind: 'attempt', type: 'Attempt' }], ['[data-bw-stars="4"]', { kind: 'rating', stars: 4 }]]) {
+        await openBoulder(page, world.users.finn, `/gyms/${world.gym.id}/boulders/${boulder}`);
+        await tapAcross(page, 'mouse', button);
+        expect(await sent(page), button).toMatchObject([{ ...said, boulderId: boulder }]);
     }
-}
-
-for (const place of ['session', 'gym']) {
-    test(`the grade pad says it is not ready, and nothing moves when it is (${place})`, async ({ page, world }) => {
-        test.setTimeout(60000);
-        await startByGrade(page, world.users.hugo);
-        await openFirstHtml(page, world.users.hugo, place === 'gym' ? `/gyms/${world.gym.id}` : '/session');
-        const pad = page.locator('.grade-pad');
-        // A gym with sections keeps the pad folded away.
-        const unfold = () => page.evaluate(() => document.querySelector('.gym-log-more')?.setAttribute('open', ''));
-        await unfold();
-        await expect(pad).toContainText('Connecting…');
-        await expect(pad.locator('button:enabled')).toHaveCount(0);
-        const before = await pad.boundingBox();
-        // The live page does not come: the page itself says so, and offers another try.
-        await expect(page.locator('#bw-start-failed')).toBeVisible({ timeout: 20000 });
-
-        await goLive(page);
-        await expect(pad).toContainText('Which grade did you climb?');
-        await expect(pad.locator('button:disabled')).toHaveCount(0);
-        await unfold();
-        const after = await pad.boundingBox();
-        expect([after.width, after.height]).toEqual([before.width, before.height]);
-        await pad.locator('.grade-pad-grade').first().click();
-        await expect(pad).toContainText('How did it go?');
-    });
-}
+});

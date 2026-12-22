@@ -15,22 +15,22 @@
 
 <div class="attempt-section">
     <LapPicker @key="BoulderId" @ref="_laps" Grade="@Grade" LapGrades="LapGrades" OnServer="true" />
-    <div class="attempt-buttons">
-        <button type="button" class="attempt-btn try" @onclick="() => Open(AttemptType.Attempt)">
+    <div class="attempt-buttons" role="group" aria-label="@(Off ? "Connecting…" : "Log this boulder")">
+        <button type="button" class="attempt-btn try" disabled="@Off" @onclick="() => Open(AttemptType.Attempt)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
                 <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
                 <path d="M8 12h8" />
             </svg>
             <span>Attempt</span>
         </button>
-        <button type="button" class="attempt-btn send" @onclick="() => Open(AttemptType.Send)">
+        <button type="button" class="attempt-btn send" disabled="@Off" @onclick="() => Open(AttemptType.Send)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                 <polyline points="22 4 12 14.01 9 11.01" />
             </svg>
             <span>Send</span>
         </button>
-        <button type="button" class="attempt-btn flash" @onclick="() => Open(AttemptType.Flash)">
+        <button type="button" class="attempt-btn flash" disabled="@Off" @onclick="() => Open(AttemptType.Flash)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
             </svg>
@@ -91,6 +91,10 @@
     [Parameter] public IReadOnlyList<string>? LapGrades { get; set; }
 
     private LapPicker? _laps;
+
+    // In the finished HTML a tap would reach nobody. If the live page never comes, the page itself says so
+    // (circuit-watchdog.js).
+    private bool Off => !RendererInfo.IsInteractive;
 
     private IReadOnlyList<KioskUserInfo> _users = [];
     private AttemptType? _pending;
