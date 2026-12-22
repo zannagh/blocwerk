@@ -71,7 +71,7 @@ public sealed class MeSessionsController : ControllerBase
         }
         catch (ArgumentOutOfRangeException ex)
         {
-            // A clientRequestId already used for a session on another wall.
+            // A clientRequestId already used for another session.
             return BadRequest(new ApiErrorResponse(ex.Message));
         }
         catch (InvalidOperationException ex)

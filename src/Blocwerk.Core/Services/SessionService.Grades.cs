@@ -23,11 +23,14 @@ public partial class SessionService
     /// <summary>The refusal of a past session that ends later than <see cref="PastEndSlack"/> from now.</summary>
     public const string PastEndMessage = "A past session must not end in the future.";
 
-    /// <summary>The refusal of a replay key the caller already used for a session of another kind or in another place.</summary>
-    public const string ReusedPastRequestIdMessage = "This clientRequestId was already used for another session.";
+    /// <summary>The refusal of a past session that starts before <see cref="EarliestPast"/>.</summary>
+    public const string PastStartMessage = "A past session must not start before the year 2000.";
 
     /// <summary>How far ahead of the server's clock a past session may end: a phone's clock is never exact.</summary>
     public static readonly TimeSpan PastEndSlack = TimeSpan.FromMinutes(5);
+
+    /// <summary>The earliest start of a past session: an older one is a typo, and the climber's activity years would run from it.</summary>
+    public static readonly DateTimeOffset EarliestPast = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     public async Task<ClimbingSession> StartGradeSessionAsync(Guid? clientRequestId = null)
     {
@@ -73,7 +76,13 @@ public partial class SessionService
 
             // The instant itself, whatever offset it was sent with.
             var from = start.ToUniversalTime();
-            if (from.AddMinutes(minutes) > now + PastEndSlack)
+            if (from < EarliestPast)
+            {
+                throw new UserFacingException(PastStartMessage);
+            }
+
+            // The start first: near the end of the calendar the minutes cannot be added.
+            if (from > now || from.AddMinutes(minutes) > now + PastEndSlack)
             {
                 throw new UserFacingException(PastEndMessage);
             }
@@ -140,7 +149,7 @@ public partial class SessionService
         // The key of a live start, or of a past session somewhere else, is a client bug, not a replay.
         return replayed.AddedAfterwards && replayed.GymId == gymId
             ? replayed
-            : throw new ArgumentOutOfRangeException(nameof(clientRequestId), ReusedPastRequestIdMessage);
+            : throw new ArgumentOutOfRangeException(nameof(clientRequestId), ReusedRequestIdMessage);
     }
 
     // Signed out, suspended or deleted: refused before anything is read.

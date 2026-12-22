@@ -77,6 +77,37 @@ public sealed class PastSessionTests
         Assert.Equal((DateTimeOffset?)now.AddMinutes(4), justOver.EndedAt);
     }
 
+    [Theory]
+    [InlineData("9999-12-31T23:55:00Z", SessionService.PastEndMessage)]
+    [InlineData("0202-03-10T15:00:00Z", SessionService.PastStartMessage)]
+    [InlineData("1999-12-31T23:59:59Z", SessionService.PastStartMessage)]
+    public async Task AStartAtEitherEndOfTheCalendar_IsABadRequest_AndStoresNothing(string start, string message)
+    {
+        using var w = await SessionHistoryWorld.CreateAsync();
+        var api = new MeGradeSessionsController(w.Sessions, w.Progression);
+
+        Refused(await api.AddPast(new PastSessionRequest { StartedAt = start, Minutes = 90 }), 400, message);
+
+        Assert.Empty(await w.ActivitiesAsync());
+        Assert.Equal(SessionService.EarliestPast, (await w.Sessions.AddPastSessionAsync(null, SessionService.EarliestPast, 90)).StartedAt);
+    }
+
+    [Fact]
+    public async Task TheKeyOfAPastSession_StartsNoLiveOne_InNoPlaceNorInAGym()
+    {
+        using var w = await SessionHistoryWorld.CreateAsync();
+        var (gymId, _) = await GymKit.GymAsync(w.Harness);
+        var (key, gymKey) = (Guid.NewGuid(), Guid.NewGuid());
+        await w.Sessions.AddPastSessionAsync(null, Start, 90, key);
+        await w.Sessions.AddPastSessionAsync(gymId, Start.AddDays(-1), 90, gymKey);
+
+        var free = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => w.Sessions.StartGradeSessionAsync(key));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => w.Sessions.StartGymSessionAsync(gymId, gymKey));
+
+        Assert.StartsWith(SessionService.ReusedRequestIdMessage, free.Message);
+        Assert.Null(await w.Sessions.GetActiveSessionAsync());
+    }
+
     [Fact]
     public async Task TheRoute_TakesAStartWithItsOffsetOnly_AndStoresTheInstant()
     {
@@ -124,7 +155,7 @@ public sealed class PastSessionTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => w.Sessions.AddPastSessionAsync(gymId, Start.AddDays(-2), 60, Guid.NewGuid()));
         var reused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => w.Sessions.AddPastSessionAsync(gymId, Start, 90, key));
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => w.Sessions.AddPastSessionAsync(null, Start, 90, liveKey));
-        Assert.StartsWith(SessionService.ReusedPastRequestIdMessage, reused.Message);
+        Assert.StartsWith(SessionService.ReusedRequestIdMessage, reused.Message);
         Assert.Null((await w.SessionAsync(live.Id)).EndedAt);
         await using var db = w.Harness.CreateContext();
         Assert.Equal(3, await db.ClimbingSessions.CountAsync());

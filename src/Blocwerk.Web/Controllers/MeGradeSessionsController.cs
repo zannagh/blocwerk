@@ -30,7 +30,7 @@ public sealed class MeGradeSessionsController(ISessionService sessions, IProgres
     [HttpPost("grades")]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> StartByGrade([FromBody] DeviceGymSessionRequest? body) =>
-        GymAnswers.RunAsync(async () => Ok((await sessions.StartGradeSessionAsync(body?.ClientRequestId)).ToPlacedResponse()));
+        GymAnswers.RunOwnAsync(async () => Ok((await sessions.StartGradeSessionAsync(body?.ClientRequestId)).ToPlacedResponse()));
 
     /// <summary>Adds a session that is over, in a gym or in none; the same <c>clientRequestId</c> again answers the session it made.</summary>
     [HttpPost("past")]
@@ -47,7 +47,7 @@ public sealed class MeGradeSessionsController(ISessionService sessions, IProgres
             return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, PastSessionRequest.MinutesMessage));
         }
 
-        return GymAnswers.RunAsync(async () =>
+        return GymAnswers.RunOwnAsync(async () =>
         {
             var session = await sessions.AddPastSessionAsync(body.GymId, start, minutes, body.ClientRequestId);
             var activity = session.ActivityId is { } activityId ? await progression.GetActivityAsync(activityId) : null;
@@ -59,7 +59,7 @@ public sealed class MeGradeSessionsController(ISessionService sessions, IProgres
     [HttpGet("/api/v1/sessions/active")]
     [DeviceKeySyncRateLimit]
     public Task<IActionResult> Active() =>
-        GymAnswers.RunAsync(async () => await sessions.GetActiveSessionAsync() is { } session
+        GymAnswers.RunOwnAsync(async () => await sessions.GetActiveSessionAsync() is { } session
             ? Ok(session.ToPlacedResponse())
             : DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, "No session is currently open."));
 }
