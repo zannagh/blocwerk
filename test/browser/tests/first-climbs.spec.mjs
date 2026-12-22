@@ -1,6 +1,6 @@
 // Somebody's first climbs, without a wall and on a wide screen: the empty start page leads to logging by grade, the
 // first week is a point in the chart, the year's months stand under their squares, and the entry shows a grade once.
-import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { test, expect, signIn, clickUntil, controlled } from '../harness/fixtures.mjs';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
@@ -35,8 +35,11 @@ test('the first climbs are logged from the empty start page and show in the acti
 
 test('an address that does not exist says so, and its status stays 404', async ({ page, world }) => {
     await signIn(page, world.users.dina, '/walls');
+    // From the second visit on the service worker asks for the page itself, with other headers than the browser's.
+    await controlled(page);
     const answer = await page.goto('/nothing-here');
     expect(answer.status()).toBe(404);
+    expect(answer.fromServiceWorker()).toBe(true);
     await expect(page.getByRole('heading')).toHaveText('Page not found');
     await page.getByRole('link', { name: 'Back to Blocwerk' }).click();
     await expect(page).not.toHaveURL(/nothing-here/);
