@@ -44,7 +44,11 @@
 
 .oauth-container .header { text-align: center; margin-bottom: 32px; }
 .oauth-container .header h1 { color: var(--text-heading); font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+/* As on .public-main: FocusOnNavigate focuses the h1 for screen readers, a heading takes no input, so no ring. */
+.oauth-container h1:focus, .oauth-container h1:focus-visible { outline: none; }
 .oauth-container .header p { color: var(--text-secondary); font-size: 1rem; }
+.oauth-container a:not(.provider-button, .btn) { color: var(--accent); }
+.oauth-container a:not(.provider-button, .btn):hover { color: var(--accent-hover); }
 .oauth-container .providers { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 
 .oauth-error {
@@ -135,10 +139,13 @@ a.provider-button.password-submit { justify-content: center; text-decoration: no
     display: flex; align-items: center; gap: 8px; margin: 12px 0 4px;
     font-size: 0.85rem; color: var(--text-secondary); cursor: pointer;
 }
-.password-remember input { width: auto; margin: 0; flex: none; }
+.password-remember input { width: auto; margin: 0; flex: none; accent-color: var(--secondary); }
 
-/* OAuth page needs dark background even in light mode */
-body:has(.oauth-container) { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); }
+/* OAuth page needs dark background even in light mode. flow-root keeps the card's top margin inside the body: collapsed
+   through it, the margin moved the whole background down and left a strip of the page colour above. html has the
+   gradient's first colour for the area iOS shows when the page is pulled down. */
+html:has(.oauth-container) { background: #1a1a2e; }
+body:has(.oauth-container) { display: flow-root; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); }
 
 /* ========== Wall List ========== */
 
