@@ -1,4 +1,4 @@
-/* The notice above a new wall while its holds are being found. */
+/* The line above a wall while something is being done to it: its holds are found, its 3D scan is processed. */
 .photo-status {
     display: flex;
     flex-wrap: wrap;
@@ -26,6 +26,12 @@
 .photo-status-text {
     flex: 1 1 12rem;
     min-width: 0;
+}
+
+/* As wide as its words: across the whole line on a desktop it looks like a bar. */
+.photo-status ::deep .btn {
+    width: auto;
+    margin: 0;
 }
 
 @keyframes photo-status-spin { to { transform: rotate(360deg); } }

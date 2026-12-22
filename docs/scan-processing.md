@@ -336,7 +336,8 @@ Browser session or a personal key with write access.
 
 Retry (`process` on a failed scan) imports the kept result again without a new run when the import failed for a reason
 outside the result (another update was open, the admin's rights) and the wall's model and the chosen photos are still the
-job's; otherwise it queues a new job.
+job's; otherwise it queues a new job. An imported scan is processed again the same way when the update made from it failed
+or was discarded (also by itself, after a day in which nobody checked it): nothing of it is on the wall then.
 
 A Retry and a result uploaded by hand act as the admin who presses Retry or uploads: the import runs as that person and
 the job's `requestedBy` becomes them (so a job whose starter lost their rights is not a dead end). An import that stops for

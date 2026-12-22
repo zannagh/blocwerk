@@ -3,6 +3,7 @@
 
 using System.Text.Json.Nodes;
 using Blocwerk.Core.Capture.ScanImport.Viewer;
+using Blocwerk.Core.Services;
 
 namespace Blocwerk.Core.Tests.ScanImport.Viewer;
 
@@ -130,7 +131,7 @@ public sealed class ScanViewerFolderTests : IDisposable
     {
         var root = Break(broken);
 
-        var refusal = Assert.Throws<InvalidOperationException>(() => ScanViewerFolder.Load(root));
+        var refusal = Assert.Throws<UserFacingException>(() => ScanViewerFolder.Load(root));
 
         Assert.StartsWith("The scan's viewer folder is not usable", refusal.Message);
     }

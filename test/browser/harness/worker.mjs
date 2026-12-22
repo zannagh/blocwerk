@@ -14,6 +14,50 @@ function workerReady(page, ms) {
     ]), ms);
 }
 
+// What a page of WebKit's reports when the networking process has crashed.
+const CRASH_SIGN = /internal error|Indexed Database|database connection is closing|service worker registration failed/i;
+
+// Per page: whether its console showed such a sign, and the last reload by its guard that was reported.
+const seen = new WeakMap();
+
+/** Notes the signs of a crash of WebKit in the page's console, for `guardDecided`. */
+export function watchForCrash(page) {
+    const notes = { crashed: false, reload: null };
+    seen.set(page, notes);
+    page.on('console', message => { notes.crashed ||= CRASH_SIGN.test(message.text()); });
+}
+
+/**
+ * Waits until the page's own guard (sw-guard.js) has decided about its worker, and for the reload that may follow. A page
+ * can keep its controller although the worker behind it is gone; the guard notices after about 8 s and reloads, which
+ * would destroy whatever the test does by then. The log says whether WebKit showed a sign of a crash: a reload without one
+ * may be the app's fault, and flaky-report.mjs warns of it.
+ */
+async function guardDecided(page) {
+    const reloaded = page.waitForEvent('load', { timeout: 30000 }).catch(() => null);
+    // The reload can come before the answer: then the question is lost with the page.
+    const decision = await page.evaluate(() => window.bwSwGuard?.first).catch(e => {
+        if (/context was destroyed|navigation/i.test(e.message)) {
+            return 'reloading';
+        }
+        throw e;
+    });
+    if (decision === 'reloading') {
+        await reloaded;
+    } else if (decision === 'lost') {
+        // It reloads a tab once in five minutes only.
+        console.log(`[worker lost] the page's guard may not reload again, reloading here: ${page.url()}`);
+        await page.reload();
+    }
+    // The guard's own note of its last reload, so one that came earlier is reported too.
+    const reload = await page.evaluate(() => sessionStorage.getItem('bw-sw-guard-reload'));
+    const notes = seen.get(page);
+    if (reload && notes && reload !== notes.reload) {
+        notes.reload = reload;
+        console.log(`[guard reload] ${notes.crashed ? 'after a crash of WebKit' : 'no crash sign'}: ${page.url()}`);
+    }
+}
+
 /** What the page knows of its registration, to tell a lost worker from a slow install. */
 function registrationState(page) {
     return page.evaluate(() => Promise.race([
@@ -35,7 +79,8 @@ function registrationState(page) {
  * once; the log says so (flaky-report.mjs counts it), and a page that has no worker after that fails its test.
  *
  * That cannot tell the crash from a fault of the app on a first visit. So Chromium, which has no such crash, never
- * reloads, and `reloadIfLost: false` keeps WebKit from it too, for the test that proves the first install.
+ * reloads, and `reloadIfLost: false` keeps WebKit from it too, for the test that proves the first install. Where a
+ * reload is allowed, the page's own guard is awaited as well (`guardDecided`).
  */
 export async function controlled(page, { reloadIfLost = test.info().project.name === 'webkit', readyMs } = {}) {
     const ready = await workerReady(page, readyMs ?? (reloadIfLost ? LOST_AFTER_MS : FAILS_AFTER_MS));
@@ -52,6 +97,10 @@ export async function controlled(page, { reloadIfLost = test.info().project.name
     } catch (e) {
         await page.reload();
         await expect.poll(isControlled, { timeout: 10000 }).toBe(true);
+    }
+    if (reloadIfLost) {
+        await guardDecided(page);
+        await expect.poll(isControlled, { message: 'the page is controlled after its guard decided', timeout: 10000 }).toBe(true);
     }
 }
 
