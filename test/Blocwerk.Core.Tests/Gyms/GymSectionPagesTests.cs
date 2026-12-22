@@ -43,6 +43,26 @@ public sealed class GymSectionPagesTests
     }
 
     [Fact]
+    public async Task ABoulderWithoutADay_IsNoLatestSet_NeitherOnTheCardNorInTheList()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var climber = await GymKit.AccountAsync(h, "climber");
+
+        // The one there was added today, without a day.
+        var undated = (await SectionBoulderServiceTests.BouldersAs(h, climber).SectionsAsync(w.GymId)).Single();
+        await AddAsync(h, w, new SectionBoulderInput("7A", "blue", "With a day", Today.AddDays(-5)));
+        var card = (await SectionBoulderServiceTests.BouldersAs(h, climber).SectionsAsync(w.GymId)).Single();
+        var gym = (await RenderGymAsync(h, climber, w.GymId)).Html;
+        var list = (await RenderSectionAsync(h, climber, w.GymId, w.SectionId)).Html;
+
+        Assert.Equal((1, null), (undated.Boulders, undated.LastSet));
+        Assert.Equal((2, Today.AddDays(-5)), (card.Boulders, card.LastSet!.Value));
+        Assert.Matches($"<span class=\"visually-hidden\"[^>]*>{string.Join(", ", card.Colors.Select(SectionColors.Name))}</span>", gym);
+        Assert.InRange(list.IndexOf("With a day", StringComparison.Ordinal), 0, list.IndexOf("No date", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task ABoulderTakenDown_IsCountedForWhoSeesItInTheList()
     {
         using var h = new WallTestHarness();

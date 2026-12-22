@@ -7,4 +7,5 @@ namespace Blocwerk.Browser.Seed;
 /// <param name="Id">The gym.</param>
 /// <param name="Name">Its name.</param>
 /// <param name="Sections">Its sections by name.</param>
-internal sealed record SeededGym(Guid Id, string Name, Dictionary<string, Guid> Sections);
+/// <param name="Boulders">Two boulders: "climbed", which has logs, stars and grade votes, and "fresh", which has nothing.</param>
+internal sealed record SeededGym(Guid Id, string Name, Dictionary<string, Guid> Sections, Dictionary<string, Guid> Boulders);

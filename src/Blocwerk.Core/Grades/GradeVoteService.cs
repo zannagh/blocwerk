@@ -123,7 +123,7 @@ public sealed partial class GradeVoteService(
         {
             await BoulderMemberGuard.EnsureMemberAsync(db, boulderId, userId);
         }
-        catch (InvalidOperationException ex) when (ex.Message == BoulderMemberGuard.NotAMember)
+        catch (InvalidOperationException ex) when (ex.Message is BoulderMemberGuard.NotAMember or GymClimberAccess.NotNow)
         {
             throw new UserFacingException(ex.Message, ex);
         }

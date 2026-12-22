@@ -12,6 +12,7 @@
  *   on `asset-cached` / `asset-refused` from the worker: the ledger records the asset / the fill learns of a refusal.
  *   a fill that stopped resumes: on visibilitychange (hidden), on `online` (a network failure), on a timer (another
  *          tab held the lock, or the worker was too slow to confirm).
+ *   storage that failed is tried again, and the start with it (asset-retry.js).
  *
  * WALL DATA IS ALWAYS CACHED for the viewer's walls (no setting turns it off). 3D is cached only when the viewer opted
  * in (bwPrefs.getCache3d(), default off), and background-filled only on an unmetered desktop. A kiosk tablet (`k-`)
@@ -237,26 +238,38 @@ window.bwAssetCache = (function (win) {
         scheduleFill();
     }
 
-    async function start() {
+    // `again`: storage that failed works again (asset-retry.js), so everything a start decides is decided on it.
+    async function start(again) {
         const ledger = await win.bwAssetLedger.open();
         state.env = { caches: win.caches, ledger: win.bwAssetSession.guard(ledger), origin: win.location.origin, fetch: (u, i) => win.fetch(u, i), now, partition: () => state.active,
             signedOut: response => win.bwAssetLock.refused(state, response) }; // a 401/410 of the manifest, docs or marks
-        if (win.navigator.serviceWorker && win.navigator.serviceWorker.addEventListener) {
+        if (!again && win.navigator.serviceWorker && win.navigator.serviceWorker.addEventListener) {
             win.navigator.serviceWorker.addEventListener('message', onWorkerMessage);
         }
         state.probe = Store().probeWorker(win);
-        state.active = await win.bwAssetSession.begin(win, ledger);
+        state.active = await win.bwAssetSession.begin(win, ledger, again);
+        state.identity = win.bwAssetSession.own();
         state.beganAt = now(); // after begin's own stamp: only a later page of the label is newer (asset-lock.js refused())
         if (caching() && win.caches) {
             await startCaching();
         }
     }
 
+    function restart() {
+        state.started = start(true).catch(() => undefined).then(() => {
+            state.summaryLoaded = Promise.resolve(state.summary);
+            win.dispatchEvent(new win.CustomEvent('bw:asset-cache-restarted')); // client-precache.js skipped the first start
+        });
+        return state.started;
+    }
+
     function boot() {
         if (!state.started) {
             state.started = start().catch(() => undefined).then(() => summaryResolve(state.summary));
             Wipe().installLogout(win, () => win.bwAssetLedger.open());
-            const recheck = () => { state.started.then(onLocation).catch(() => undefined); };
+            const retry = win.bwAssetRetry.create(win, state, restart);
+            const recheck = () => { state.started.then(onLocation).catch(() => undefined).then(retry); };
+            state.started.then(retry);
             win.addEventListener('popstate', recheck);
             if (win.Blazor && win.Blazor.addEventListener) {
                 win.Blazor.addEventListener('enhancedload', recheck);

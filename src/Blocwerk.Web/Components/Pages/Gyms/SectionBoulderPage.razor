@@ -1,0 +1,79 @@
+@page "/gyms/{GymId:guid}/boulders/{BoulderId:guid}"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using System.Globalization
+@using Blocwerk.Core.Gyms
+@using Blocwerk.Web.Components.Pages.Walls
+
+<PageTitle>@(detail?.Boulder.Name ?? "Boulder") - Blocwerk</PageTitle>
+
+<div class="gym-page">
+    @if (loading)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (detail is null)
+    {
+        @* One that does not exist, one of another gym, a hidden gym's and one that was taken down answer alike. *@
+        <a href="@WallBrowse.GymsHref" class="back-link">&larr; Gyms</a>
+        <h1 class="page-title">Boulder</h1>
+        <p class="empty-msg">Boulder not found.</p>
+    }
+    else
+    {
+        var boulder = detail.Boulder;
+        <a href="@SectionHref" class="back-link">&larr; @(boulder.IsArchived ? $"Archive of {detail.SectionName}" : detail.SectionName)</a>
+        <header class="boulder-head">
+            <HoldColorDot Color="@boulder.HoldColor" Class="hold-dot-large" />
+            <h1 class="page-title">@boulder.Name</h1>
+            @if (boulder.Grade is { Length: > 0 } grade)
+            {
+                <span class="boulder-grade">@GradeScale.Display(grade, preferFont)</span>
+            }
+        </header>
+        <p class="boulder-facts">@Facts</p>
+        @if (Note is { } note)
+        {
+            <p class="boulder-note" role="status">@note</p>
+        }
+
+        @if (detail.MayTakePart)
+        {
+            @* The buttons and the stars are written by offline-actions.js, which calls OnOfflineQueueFlushed afterwards. *@
+            <BoulderAttemptBar BoulderId="BoulderId" Grade="@boulder.Grade" />
+        }
+        <GradeVotes @ref="votes" BoulderId="BoulderId" OnDecided="ReloadAsync" />
+        <div class="rating-section">
+            <div class="rating-summary">
+                @if (rating.Count > 0)
+                {
+                    <StarRating Value="@(rating.Average ?? 0)" ReadOnly="true" />
+                    <span class="rating-avg">@rating.Average?.ToString("0.0", CultureInfo.InvariantCulture)</span>
+                    <span class="rating-count">(@rating.Count rating@(rating.Count != 1 ? "s" : ""))</span>
+                }
+                else
+                {
+                    <span class="rating-empty">No ratings yet</span>
+                }
+            </div>
+            @if (detail.MayTakePart)
+            {
+                <div class="rating-mine">
+                    <span class="rating-mine-label">Your rating</span>
+                    <StarRating Value="@(rating.MyRating ?? 0)" ActionBoulderId="BoulderId" ContainerId="bw-my-rating" />
+                    @if (rating.MyRating is not null)
+                    {
+                        <button type="button" class="rating-clear" title="Clear your rating" aria-label="Clear your rating" @onclick="ClearRatingAsync">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+        @if (error is not null)
+        {
+            <p class="boulder-note" role="alert">@error</p>
+        }
+        <SectionBoulderLogs @ref="logs" BoulderId="BoulderId" OnDeleted="LogDeletedAsync" />
+    }
+</div>

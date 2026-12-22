@@ -1,9 +1,13 @@
 // The sections of a gym, as a climber finds them: from the gym's page to a section, its boulders by the day they were set,
-// and the filter. BW_PICTURES names a folder that gets a picture of each page, light and dark.
+// the filter, and a boulder they log and rate. BW_PICTURES names a folder that gets a picture of each page, light and dark.
 import path from 'node:path';
 import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
 
 const WIDTHS = [390, 1280];
+
+// The page as the server draws it now. In the browser it is drawn twice, and for a moment between the two nothing is on it,
+// which a count of zero would take for "deleted".
+const onServer = async (page) => (await page.request.get(page.url())).text();
 
 for (const width of WIDTHS) {
     test(`a climber goes from the gym to a section and filters it at ${width}`, async ({ page, world }) => {
@@ -28,6 +32,28 @@ for (const width of WIDTHS) {
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(wide, 'the page does not scroll sideways').toBeLessThanOrEqual(0);
 
+        await rows.first().click();
+        await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
+        const badge = page.locator('.result-badge');
+        await expect(badge).toHaveCount(0);
+        await page.getByRole('button', { name: 'Send', exact: true }).click();
+        await expect(badge).toHaveCount(1);
+        await page.getByRole('button', { name: 'Rate 4 stars' }).click();
+        await expect(page.getByText(/\(1 rating\)/)).toBeVisible();
+        await page.getByRole('link', { name: /Slab$/ }).click();
+        await expect(page.getByRole('img', { name: 'Sent' })).toHaveCount(1);
+
+        // Taken back, also for the next run in this world: the same log twice within a minute counts as one.
+        await page.locator('.section-boulder', { has: page.getByRole('img', { name: 'Sent' }) }).click();
+        const remove = page.getByRole('button', { name: 'Delete this send' });
+        await expect(remove).toBeVisible();
+        expect(await onServer(page)).toContain('Delete this send');
+        await clickUntil(remove, () => expect.poll(() => onServer(page), { timeout: 2000 }).not.toContain('Delete this send'));
+        await expect(badge).toHaveCount(0);
+        await page.getByRole('link', { name: /Slab$/ }).click();
+        await expect(rows).toHaveCount(11);
+        await expect(page.getByRole('img', { name: 'Sent' })).toHaveCount(0);
+
         await page.getByRole('link', { name: 'Boulders that stood here before' }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'Archive of Slab' })).toBeVisible();
         await expect(rows).toHaveCount(4);
@@ -39,7 +65,7 @@ for (const width of WIDTHS) {
             await page.setViewportSize({ width, height: 844 });
             await page.emulateMedia({ colorScheme });
             const { gym } = world;
-            const pages = { gym: '', section: `/sections/${gym.sections.Slab}`, stripped: `/sections/${gym.sections['Vertical left of the entrance']}` };
+            const pages = { gym: '', section: `/sections/${gym.sections.Slab}`, stripped: `/sections/${gym.sections['Vertical left of the entrance']}`, boulder: `/boulders/${gym.boulders.climbed}`, fresh: `/boulders/${gym.boulders.fresh}` };
             await signIn(page, world.users.finn, `/gyms/${gym.id}`);
             const cookies = page.getByRole('button', { name: 'OK', exact: true });
             await expect(cookies).toBeVisible();

@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Access;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,18 +35,24 @@ public sealed partial class SectionBoulderService
             .ToListAsync(ct);
         var ids = sections.Select(s => s.Id).ToArray();
 
-        // Counts and days only, nobody's name: the same boulders as ReadAsync lists for this reader.
-        var boulders = (await db.Boulders.IgnoreQueryFilters().AsNoTracking()
-            .Where(b => ids.Contains(b.WallId) && !b.IsArchived && !b.IsDraft && (b.TakenDown == null || runs || b.CreatedByUserId == reader))
-            .Select(b => new { b.WallId, b.SetOn, b.CreatedAt, b.HoldColor })
+        // Counts and days only, nobody's name.
+        var boulders = (await Listed(db.Boulders.IgnoreQueryFilters().AsNoTracking(), runs, reader)
+            .Where(b => ids.Contains(b.WallId) && !b.IsArchived)
+            .Select(b => new { b.WallId, b.SetOn, b.HoldColor })
             .ToListAsync(ct)).ToLookup(b => b.WallId);
         return sections.ConvertAll(s => new GymSectionCard(
             s.Id,
             s.Name,
             boulders[s.Id].Count(),
-            boulders[s.Id].Select(b => (DateOnly?)SetDay(b.SetOn, b.CreatedAt)).Max(),
+            boulders[s.Id].Max(b => b.SetOn),
             SectionColors.Keys.Where(key => boulders[s.Id].Any(b => b.HoldColor == key)).ToList()));
     }
+
+    // What a gym's cards count and a section's list shows. No drafts: a section's boulders are added live, and one that got there
+    // otherwise is for its author alone. One that was taken down is for the same people as by its id
+    // (GymClimberAccess.OpenForBoulderAsync).
+    private static IQueryable<Boulder> Listed(IQueryable<Boulder> boulders, bool runsGym, Guid readerId) =>
+        boulders.Where(b => !b.IsDraft && (b.TakenDown == null || runsGym || b.CreatedByUserId == readerId));
 
     // Null for nobody signed in and for a suspended account.
     private async Task<Guid?> ReaderAsync()
@@ -59,6 +66,4 @@ public sealed partial class SectionBoulderService
             return null;
         }
     }
-
-    private static DateOnly SetDay(DateOnly? setOn, DateTimeOffset createdAt) => setOn ?? DateOnly.FromDateTime(createdAt.UtcDateTime);
 }

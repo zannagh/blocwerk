@@ -17,6 +17,12 @@ namespace Blocwerk.Core.Access;
 public static partial class GymClimberAccess
 {
     /// <summary>
+    /// The refusal to somebody who may read a section's boulder but not take part there: barred from the gym, or the section
+    /// is closed. A section has no members to speak of. The endpoints know it by this text and answer 403.
+    /// </summary>
+    public const string NotNow = "You can't log, rate or vote here right now.";
+
+    /// <summary>
     /// Opens <paramref name="sectionId"/> on <paramref name="db"/> when the person may have <paramref name="access"/>
     /// there. In an archived section nobody takes part, but its people still read and manage it.
     /// </summary>

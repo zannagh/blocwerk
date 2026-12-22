@@ -61,10 +61,11 @@ public sealed class SectionWriteInterceptor : SaveChangesInterceptor
             throw new UnauthorizedAccessException(Refusal);
         }
 
-        // A report is about a section and no content of it: whoever reads there may file one, also while barred.
+        // A report is about a section and no content of it: whoever reads there may file one, also while barred. The feed's own
+        // row is written along with whatever else is saved here, and decides nothing.
         // Walls that are tracked are known already; for the rest one question answers a whole save.
         var known = db.ChangeTracker.Entries<Wall>().Where(e => e.Entity.Kind == WallKind.Board).Select(e => e.Entity.Id).ToHashSet();
-        var content = changed.Where(e => e.Entity is not (Wall or ContentReport) && !IsOwnRemoval(db, e)).ToList();
+        var content = changed.Where(e => e.Entity is not (Wall or ContentReport or WallChange) && !IsOwnRemoval(db, e)).ToList();
         var walls = content.SelectMany(e => ValuesOf(e, WallReferences.WallId)).Where(id => !known.Contains(id)).Distinct().ToList();
         var boulders = content.Where(e => e.Metadata.FindProperty(WallReferences.WallId) is null)
             .SelectMany(e => ValuesOf(e, "BoulderId")).Distinct().ToList();
