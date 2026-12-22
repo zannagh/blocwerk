@@ -1,19 +1,13 @@
 // Home sits in the middle of the bar for everybody. The page behind it saves the wall that is picked, and the tab leads
 // there at once, without a reload.
-import { test, expect, signIn, clickUntil } from '../harness/fixtures.mjs';
+import { test, expect, withoutSession, clickUntil } from '../harness/fixtures.mjs';
 
 test.use({ phone: 'iPhone 13 Mini' });
 
 const tabs = page => page.locator('.bw-tabbar .nav-item');
 
 test('the bar keeps its order, and a picked wall becomes Home', async ({ page, world }) => {
-    await signIn(page, world.users.pia, '/session');
-    const end = page.locator('.session-end');
-    await expect(end.or(page.getByText('No session is running.'))).toBeVisible();
-    if (await end.isVisible()) {
-        await end.click();
-        await expect(page).toHaveURL(/\/activity$/);
-    }
+    await withoutSession(page, world.users.pia);
 
     await expect(tabs(page)).toHaveText(['Browse', 'Activity', 'Home', 'Tools', 'Profile']);
 

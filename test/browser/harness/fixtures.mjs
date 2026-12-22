@@ -169,6 +169,26 @@ export async function signIn(page, user, returnUrl = '/') {
 }
 
 /**
+ * Ends the session `user` has running, if any: climbs logged by another spec start one. A session with climbs asks how it
+ * was before it leaves the page.
+ */
+export async function withoutSession(page, user) {
+    await signIn(page, user, '/session');
+    const end = page.locator('.session-end');
+    await expect(end.or(page.getByText('No session is running.'))).toBeVisible();
+    if (await end.isVisible()) {
+        await end.click();
+        const skip = page.getByRole('button', { name: /^(Skip|Done)$/ });
+        await expect(async () => {
+            if (await skip.isVisible()) {
+                await skip.click({ timeout: 1000 });
+            }
+            await expect(page).toHaveURL(/\/activity$/, { timeout: 1000 });
+        }).toPass({ timeout: 15000 });
+    }
+}
+
+/**
  * Clicks `target` until `done` holds. A click on a prerendered page before its circuit is interactive does nothing, and
  * Blazor has no public signal for "this page is interactive now" (its first render batch), so the click is repeated
  * until its effect shows. `done` is an async check that throws while the effect is missing (an `expect` with a short
