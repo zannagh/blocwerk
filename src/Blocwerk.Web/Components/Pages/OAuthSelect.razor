@@ -32,7 +32,11 @@
         </div>
     }
 
-    @if (PasswordError is not null)
+    @if (PasswordError == "code")
+    {
+        <div class="oauth-error" role="alert">Your sign-in was not finished. Please enter your username and password again. If you have just changed your password, use the new one.</div>
+    }
+    else if (PasswordError is not null)
     {
         <div class="oauth-error" role="alert">Invalid username or password.</div>
     }

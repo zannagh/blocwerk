@@ -112,6 +112,7 @@ public static class AuthenticationServices
         app.Services.AddScoped<IAccountReauthService, AccountReauthService>();
         app.Services.AddSingleton<IAuthorizationHandler, WallGalleryImageHandler>();
         app.Services.AddSingleton<BrowserSessionCheck>();
+        app.Services.AddSingleton<SessionRenewal>();
 
         // App-wide admin gate. Scoped, not singleton, because it resolves the current user through the
         // scoped ICurrentUserService — the Admin role is not a claim, so it must be read per request.

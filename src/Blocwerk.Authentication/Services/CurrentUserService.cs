@@ -243,7 +243,7 @@ public partial class CurrentUserService : ICurrentUserService
         InvalidateCache();
     }
 
-    public async Task SetPasswordAsync(string loginUsername, string password, string? currentPassword)
+    public async Task<DateTimeOffset> SetPasswordAsync(string loginUsername, string password, string? currentPassword)
     {
         EnsureNotKiosk("Changing the password");
 
@@ -251,9 +251,10 @@ public partial class CurrentUserService : ICurrentUserService
         // the credential is attached to. There is no path here that creates a user.
         var user = await GetCurrentUserAsync();
 
-        await _passwordLoginService.SetPasswordAsync(user.Id, loginUsername, password, currentPassword);
+        var ended = await _passwordLoginService.SetPasswordAsync(user.Id, loginUsername, password, currentPassword);
 
         InvalidateCache();
+        return ended;
     }
 
     public async Task<TotpEnrollment> BeginTotpEnrollmentAsync()

@@ -42,7 +42,7 @@ public partial class AccountController
         // wrong codes.
         if (check.Outcome == PasswordCheckOutcome.TotpRequired)
         {
-            IssueTotpPendingCookie(user.Id, returnUrl, keepSignedIn);
+            IssueTotpPendingCookie(new TotpPending(user.Id, user.SessionsEndedAt, returnUrl, keepSignedIn));
             return Redirect("/account/totp");
         }
 

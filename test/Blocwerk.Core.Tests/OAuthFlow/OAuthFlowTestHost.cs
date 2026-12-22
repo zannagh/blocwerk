@@ -44,6 +44,9 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
     /// <summary>Ends every browser session of the caller, as the button on the profile does.</summary>
     public const string EndEverywherePath = "/test/end-everywhere";
 
+    /// <summary>As <see cref="EndEverywherePath"/>, and answers with the path that keeps the caller's own browser signed in.</summary>
+    public const string EndOthersPath = "/test/end-others";
+
     /// <summary>Whether the request is signed in, without ever loading the account.</summary>
     public const string HasSessionPath = "/test/has-session";
 
@@ -155,6 +158,7 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
         services.AddSingleton<RootDbContextFactory>(new TestRootDbContextFactory(Db.ConnectionString));
         services.AddSingleton<IAccountSessionStates, AccountSessionStates>();
         services.AddSingleton<BrowserSessionCheck>();
+        services.AddSingleton<SessionRenewal>();
         services.AddSingleton(Substitute.For<IApiKeySessionContext>());
         services.AddScoped<ISignOutEverywhereService, SignOutEverywhereService>();
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
@@ -195,6 +199,13 @@ internal sealed class OAuthFlowTestHost : IAsyncDisposable
             $"token={antiforgery.GetAndStoreTokens(http).RequestToken}");
         web.MapGet(LogoutTicketPath, (LogoutTicket tickets, HttpContext http) => tickets.LogoutPathFor(http.User));
         web.MapGet(EndEverywherePath, (ISignOutEverywhereService sessions, HttpContext http) => sessions.EndAllAsync(http.RequestAborted));
+        web.MapGet(EndOthersPath, async (
+            ISignOutEverywhereService sessions, ICurrentUserService users, IAccountSessionStates states, SessionRenewal renewal, HttpContext http) =>
+        {
+            var me = (await users.GetCurrentUserAsync()).Id;
+            await sessions.EndAllAsync(http.RequestAborted);
+            return renewal.PathFor(http.User, me, (await states.OfAsync(me))!.SessionsEndedAt!.Value);
+        });
         web.MapGet(HasSessionPath, (HttpContext http) => http.User.Identity?.IsAuthenticated == true ? "yes" : "no");
         web.MapGet(WhoAmIPath, async (ICurrentUserService users) =>
         {
