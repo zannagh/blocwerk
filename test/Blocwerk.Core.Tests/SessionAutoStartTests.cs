@@ -64,6 +64,24 @@ public sealed class SessionAutoStartTests
     }
 
     [Fact]
+    public async Task ASessionAddedAfterwards_LeavesTheDaysKeyAsItWas_SoTwoDevicesStillMeet()
+    {
+        using var w = await SessionHistoryWorld.CreateAsync();
+        await LogAsync(w, AttemptType.Send);
+        var before = Assert.Single(await AllAsync(w)).ClientRequestId;
+        await using (var db = w.Harness.CreateContext())
+        {
+            db.ClimbingSessions.RemoveRange(db.ClimbingSessions);
+            await db.SaveChangesAsync();
+        }
+
+        await w.Sessions.AddPastSessionAsync(null, w.Clock.GetUtcNow().AddHours(-6), 60);
+        await LogAsync(w, AttemptType.Flash);
+
+        Assert.Equal(before, (await AllAsync(w)).Single(s => !s.AddedAfterwards).ClientRequestId);
+    }
+
+    [Fact]
     public async Task AForgottenSession_IsClosed_AndReplaced()
     {
         using var w = await SessionHistoryWorld.CreateAsync();

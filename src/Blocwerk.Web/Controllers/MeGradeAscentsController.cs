@@ -26,7 +26,7 @@ public sealed class MeGradeAscentsController(IGymAscentService ascents) : Contro
     [HttpGet]
     [DeviceKeySyncRateLimit]
     public Task<IActionResult> List([FromQuery] int page = 0, [FromQuery] int limit = 20, CancellationToken ct = default) =>
-        GymAnswers.RunAsync(async () =>
+        GymAnswers.RunOwnAsync(async () =>
         {
             var result = await ascents.ListWithoutGymAsync(page, limit, ct);
             return Ok(new { ascents = result.Ascents.Select(DeviceGymAscent.From), nextPage = result.NextPage });
@@ -42,7 +42,7 @@ public sealed class MeGradeAscentsController(IGymAscentService ascents) : Contro
             return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, GymAnswers.TypeMessage));
         }
 
-        return GymAnswers.RunAsync(async () =>
+        return GymAnswers.RunOwnAsync(async () =>
             Ok(DeviceGymAscent.From(await ascents.LogAsync(null, body!.Grade, type, body.LoggedAt, body.ClientRequestId, body.SessionId, ct))));
     }
 
@@ -50,7 +50,7 @@ public sealed class MeGradeAscentsController(IGymAscentService ascents) : Contro
     [HttpDelete("{ascentId:guid}")]
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Delete(Guid ascentId, CancellationToken ct) =>
-        GymAnswers.RunAsync(async () => await ascents.DeleteWithoutGymAsync(ascentId, ct)
+        GymAnswers.RunOwnAsync(async () => await ascents.DeleteWithoutGymAsync(ascentId, ct)
             ? NoContent()
             : DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, "Climb not found."));
 }

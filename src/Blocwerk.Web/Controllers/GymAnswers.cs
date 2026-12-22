@@ -19,14 +19,20 @@ internal static class GymAnswers
     /// <summary>The message of a 403 for a caller who does not maintain the gym.</summary>
     public const string MaintainersOnly = "Only the gym's admins can do this.";
 
+    /// <summary>The message of a 403 on the caller's own routes, which have no gym: a suspended or deleted account.</summary>
+    public const string AccountRefused = "This account can't do this.";
+
     /// <summary>The message of a 400 for a climb's type that is none of the three.</summary>
     public const string TypeMessage = "type must be Attempt, Send or Flash.";
 
     /// <summary>Reads a climb's type by its name, never by its number.</summary>
     public static bool IsType(string? text, out AttemptType type) => Enum.TryParse(text, ignoreCase: true, out type) && !int.TryParse(text, out _);
 
+    /// <summary>As <see cref="RunAsync"/>, for the caller's own routes that have no gym.</summary>
+    public static Task<IActionResult> RunOwnAsync(Func<Task<IActionResult>> action) => RunAsync(action, AccountRefused);
+
     /// <summary>Runs <paramref name="action"/>, turning a known refusal into its answer.</summary>
-    public static async Task<IActionResult> RunAsync(Func<Task<IActionResult>> action)
+    public static async Task<IActionResult> RunAsync(Func<Task<IActionResult>> action, string refusal = MaintainersOnly)
     {
         try
         {
@@ -38,7 +44,7 @@ internal static class GymAnswers
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
         {
-            return DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex is KioskRestrictedException ? ex.Message : MaintainersOnly);
+            return DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex is KioskRestrictedException ? ex.Message : refusal);
         }
         catch (Exception ex) when (ex is UserFacingException or ArgumentOutOfRangeException { ParamName: "clientRequestId" })
         {

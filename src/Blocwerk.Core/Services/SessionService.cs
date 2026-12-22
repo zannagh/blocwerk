@@ -65,8 +65,8 @@ public interface ISessionService
 
 public partial class SessionService : ISessionService
 {
-    /// <summary>The refusal of a <c>clientRequestId</c> the caller already used to start a session on another wall.</summary>
-    public const string ReusedRequestIdMessage = "This clientRequestId was already used to start a session on another wall.";
+    /// <summary>The refusal of a <c>clientRequestId</c> the caller already used for another session: in another place, or one added afterwards.</summary>
+    public const string ReusedRequestIdMessage = "This clientRequestId was already used for another session.";
 
     private readonly IDbContextFactory<BlocwerkDbContext> _dbContextFactory;
     private readonly ICurrentUserService _currentUserService;
@@ -208,6 +208,12 @@ public partial class SessionService : ISessionService
             || await db.ClimbingSessions.FirstOrDefaultAsync(c => c.UserId == userId && c.ClientRequestId == requestId) is not { } replayed)
         {
             return null;
+        }
+
+        // The key of a session added afterwards started nothing: a client bug, not a replay.
+        if (replayed.AddedAfterwards)
+        {
+            throw new ArgumentOutOfRangeException(nameof(clientRequestId), ReusedRequestIdMessage);
         }
 
         await SessionDetails.PlaceAsync(db, replayed);

@@ -68,10 +68,10 @@ public sealed class SessionAutoStart(
         var dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
         var forgotten = open.Select(s => s.Id).ToList();
         var today = await db.ClimbingSessions
-            .Where(s => s.UserId == userId && s.StartedAt >= dayStart)
-            .Select(s => new { s.Id, s.AutoClosed, s.AddedAfterwards })
+            .Where(s => s.UserId == userId && s.StartedAt >= dayStart && !s.AddedAfterwards)
+            .Select(s => new { s.Id, s.AutoClosed })
             .ToListAsync();
-        var start = !today.Any(s => !s.AutoClosed && !s.AddedAfterwards && !forgotten.Contains(s.Id));
+        var start = !today.Any(s => !s.AutoClosed && !forgotten.Contains(s.Id));
         if (start)
         {
             db.ClimbingSessions.Add(new ClimbingSession
