@@ -25,14 +25,14 @@
         {
             if (mark.Id != ChosenId && mark.Pull is not null)
             {
-                <HoldPullArrow @key="mark.Id" X="mark.X" Y="mark.Y" Radius="mark.Radius" Pull="mark.Pull" Thin="true" data-pull-for="@mark.Id" />
+                <HoldPullArrow @key="mark.Id" X="mark.X" Y="mark.Y" Radius="mark.Radius" Pull="mark.Pull" data-pull-for="@mark.Id" />
             }
         }
     </g>
 
     @if (Marks.FirstOrDefault(m => m.Id == ChosenId) is { Pull: not null } chosen)
     {
-        <HoldPullArrow X="chosen.X" Y="chosen.Y" Radius="chosen.Radius" Pull="chosen.Pull" Thin="true" data-pull-chosen="@chosen.Id" />
+        <HoldPullArrow X="chosen.X" Y="chosen.Y" Radius="chosen.Radius" Pull="chosen.Pull" data-pull-chosen="@chosen.Id" />
     }
 
     @if (Dots)
@@ -53,7 +53,7 @@
         </g>
     }
 
-    <g class="hold-pull thin" data-pull-layer pointer-events="none"></g>
+    <g class="hold-pull" data-pull-layer pointer-events="none"></g>
 </g>
 
 @code {
