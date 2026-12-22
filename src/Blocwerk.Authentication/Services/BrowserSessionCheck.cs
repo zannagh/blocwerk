@@ -26,22 +26,19 @@ public sealed class BrowserSessionCheck(
     // Whose account a session without an account id is. Only found ones: a first sign-in has no account yet.
     private readonly ConcurrentDictionary<string, (Guid UserId, DateTimeOffset Until)> owners = new();
 
-    /// <summary>The verdict on <paramref name="principal"/>. When the database does not answer, the session stays.</summary>
+    /// <summary>
+    /// The verdict on <paramref name="principal"/>. When the database does not answer, the session stays. It takes no
+    /// cancellation: a request whose browser hung up still runs on, so an unfinished check would let an ended session act.
+    /// </summary>
     /// <param name="principal">A signed-in browser session.</param>
-    /// <param name="ct">Cancellation.</param>
     /// <returns>The verdict.</returns>
-    public async Task<BrowserSessionVerdict> JudgeAsync(ClaimsPrincipal principal, CancellationToken ct = default)
+    public async Task<BrowserSessionVerdict> JudgeAsync(ClaimsPrincipal principal)
     {
         try
         {
             return ReadOnlyCaller.ClaimedUserId(principal) is { } claimed
-                ? Judge(principal, await states.OfAsync(claimed, ct))
-                : await JudgeWithoutAccountIdAsync(principal, ct);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            // The browser gave up on the request; nobody reads the answer.
-            return BrowserSessionVerdict.Live;
+                ? Judge(principal, await states.OfAsync(claimed))
+                : await JudgeWithoutAccountIdAsync(principal);
         }
         catch (Exception ex)
         {
@@ -64,18 +61,18 @@ public sealed class BrowserSessionCheck(
 
     // A provider's session, or an old one. No account found is not a refusal: a person's first sign-in has its cookie
     // before the account is created, on the next request, by CurrentUserService. It also refuses who has none.
-    private async Task<BrowserSessionVerdict> JudgeWithoutAccountIdAsync(ClaimsPrincipal principal, CancellationToken ct)
+    private async Task<BrowserSessionVerdict> JudgeWithoutAccountIdAsync(ClaimsPrincipal principal)
     {
         var key = ReadOnlyCaller.IdentityKey(principal);
         if (owners.TryGetValue(key, out var kept) && kept.Until > clock.GetUtcNow()
-            && await states.OfAsync(kept.UserId, ct) is { } known)
+            && await states.OfAsync(kept.UserId) is { } known)
         {
             return Judge(principal, known);
         }
 
         // Nothing kept, or the kept account was merged into another one: look who it is now.
         await using var db = contexts.CreateDbContext();
-        if (await ReadOnlyCaller.UserIdAsync(principal, db, ct) is not { } userId)
+        if (await ReadOnlyCaller.UserIdAsync(principal, db, CancellationToken.None) is not { } userId)
         {
             return BrowserSessionVerdict.Live;
         }
@@ -86,6 +83,6 @@ public sealed class BrowserSessionCheck(
         }
 
         owners[key] = (userId, clock.GetUtcNow() + AccountSessionStates.Kept);
-        return Judge(principal, await states.OfAsync(userId, ct));
+        return Judge(principal, await states.OfAsync(userId));
     }
 }

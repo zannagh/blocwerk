@@ -31,6 +31,7 @@ public sealed class BrowserSessionCircuitHandler(
     internal const string EndedPath = "/account/logout?ended=true";
 
     private bool over;
+    private bool left;
 
     /// <inheritdoc />
     public override Func<CircuitInboundActivityContext, Task> CreateInboundActivityHandler(Func<CircuitInboundActivityContext, Task> next) =>
@@ -48,6 +49,7 @@ public sealed class BrowserSessionCircuitHandler(
     {
         if (over)
         {
+            Leave();
             return true;
         }
 
@@ -66,16 +68,26 @@ public sealed class BrowserSessionCircuitHandler(
         over = true;
         currentUser.InvalidateCache();
         logger.LogInformation("An open page is signed out: {Verdict}", verdict);
+        Leave();
+        return true;
+    }
+
+    // The click is dropped either way; if leaving failed, the next one tries again.
+    private void Leave()
+    {
+        if (left)
+        {
+            return;
+        }
+
         try
         {
             navigation.NavigateTo(EndedPath, forceLoad: true);
+            left = true;
         }
         catch (Exception ex)
         {
-            // The click is dropped either way.
             logger.LogWarning(ex, "Could not lead an ended page to the signed-out page");
         }
-
-        return true;
     }
 }

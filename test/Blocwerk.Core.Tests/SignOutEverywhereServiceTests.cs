@@ -9,11 +9,14 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.Gyms;
 using Blocwerk.Core.Tests.OAuthFlow;
-using Blocwerk.Core.Tests.OfflineClientViews;
+using Blocwerk.Web.Endpoints.Feed;
 using Blocwerk.Web.State;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -113,7 +116,7 @@ public sealed class SignOutEverywhereServiceTests : IDisposable
 
         var pageState = Substitute.For<AuthenticationStateProvider>();
         pageState.GetAuthenticationStateAsync().Returns(new AuthenticationState(session));
-        var navigation = new TestNavigation("profile");
+        var navigation = new RootNavigation();
         var check = new BrowserSessionCheck(new AccountSessionStates(h.RootContextFactory, clock), h.RootContextFactory, clock, NullLogger<BrowserSessionCheck>.Instance);
         var page = new BrowserSessionCircuitHandler(
             pageState, check, h.CurrentUser, navigation, NullLogger<BrowserSessionCircuitHandler>.Instance);
@@ -128,7 +131,35 @@ public sealed class SignOutEverywhereServiceTests : IDisposable
         await click(null!);
 
         Assert.Equal(what == "live" ? 2 : 0, clicks);
-        Assert.Equal(what != "live", navigation.Uri.EndsWith(BrowserSessionCircuitHandler.EndedPath, StringComparison.Ordinal));
+        Assert.Equal(what != "live", navigation.WentTo.SequenceEqual([BrowserSessionCircuitHandler.EndedPath]));
+    }
+
+    /// <summary>An open stream read its cookie when it began, so the session is asked again with each access check.</summary>
+    [Fact]
+    public async Task AnOpenStream_IsOver_OnceItsSessionIs()
+    {
+        await using var f = new FeedRouteFixture();
+        await f.Harness.SeedWallAsync();
+        var states = new AccountSessionStates(f.Harness.RootContextFactory, clock);
+        var services = new ServiceCollection();
+        f.AddServices(services);
+        services.AddSingleton(new BrowserSessionCheck(states, f.Harness.RootContextFactory, clock, NullLogger<BrowserSessionCheck>.Instance));
+        var owner = f.Harness.Owner.Id;
+        var http = new DefaultHttpContext
+        {
+            RequestServices = services.BuildServiceProvider(),
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("uid", owner.ToString())], CookieAuthenticationDefaults.AuthenticationScheme)),
+        };
+        f.Caller = f.Harness.Owner;
+
+        Assert.NotNull(await FeedRequestAccess.AgainForWallAsync(http, f.WallId, null, CancellationToken.None));
+        await using (var db = f.Harness.CreateContext())
+        {
+            await db.Users.Where(u => u.Id == owner).ExecuteUpdateAsync(s => s.SetProperty(u => u.SessionsEndedAt, clock.GetUtcNow()));
+        }
+
+        states.Forget(owner);
+        Assert.Null(await FeedRequestAccess.AgainForWallAsync(http, f.WallId, null, CancellationToken.None));
     }
 
     private static PushSubscription Push(User user) => new() { UserId = user.Id, Endpoint = $"https://push.test/{user.Id}", P256dh = "p", Auth = "a" };
@@ -141,4 +172,13 @@ public sealed class SignOutEverywhereServiceTests : IDisposable
         key ?? Substitute.For<IApiKeySessionContext>(),
         clock,
         NullLogger<SignOutEverywhereService>.Instance);
+
+    private sealed class RootNavigation : NavigationManager
+    {
+        public RootNavigation() => Initialize("http://localhost/", "http://localhost/profile");
+
+        public List<string> WentTo { get; } = [];
+
+        protected override void NavigateToCore(string uri, NavigationOptions options) => WentTo.Add(uri);
+    }
 }

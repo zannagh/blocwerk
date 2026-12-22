@@ -9,8 +9,11 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.OAuthFlow;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -129,6 +132,31 @@ public sealed class BrowserSessionCheckTests : IDisposable
         Assert.Equal(BrowserSessionVerdict.Live, await check.JudgeAsync(session));
         clock.Advance(AccountSessionStates.Kept + TimeSpan.FromSeconds(1));
         Assert.Equal(BrowserSessionVerdict.Ended, await check.JudgeAsync(session));
+    }
+
+    /// <summary>The request runs on after its browser hung up, so hanging up at once must not save an ended session.</summary>
+    [Fact]
+    public async Task ARequestBrokenOffAtOnce_IsStillRefused_WhenItsSessionWasEnded()
+    {
+        await h.SeedWallAsync();
+        await EndAsync(h.Owner.Id, clock.GetUtcNow());
+        var options = new CookieAuthenticationOptions();
+        BrowserSessionValidator.Configure(options);
+        var http = new DefaultHttpContext
+        {
+            RequestAborted = new CancellationToken(canceled: true),
+            RequestServices = new ServiceCollection()
+                .AddSingleton(check)
+                .AddSingleton(Substitute.For<IAuthenticationService>())
+                .BuildServiceProvider(),
+        };
+        var scheme = new AuthenticationScheme(CookieAuthenticationDefaults.AuthenticationScheme, null, typeof(CookieAuthenticationHandler));
+        var ticket = new AuthenticationTicket(Session(h.Owner.Id, clock.GetUtcNow().AddMinutes(-5)), scheme.Name);
+        var context = new CookieValidatePrincipalContext(http, scheme, options, ticket);
+
+        await options.Events.OnValidatePrincipal(context);
+
+        Assert.Null(context.Principal);
     }
 
     /// <summary>The tablet rewrites its cookie every few minutes; the session is as old as before.</summary>

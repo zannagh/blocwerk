@@ -148,6 +148,7 @@ public sealed class SignOutEverywhereTests : IAsyncLifetime
             await using var db = host.Db.CreateDbContext();
             var ended = host.Clock.GetUtcNow().AddSeconds(endedLater ? 1 : -60);
             await db.Users.Where(u => u.Id == me).ExecuteUpdateAsync(s => s.SetProperty(u => u.SessionsEndedAt, ended));
+            host.SessionStates.Forget(me);
         });
         var state = await here.BeginLinkAsync("google");
         var code = host.Providers.Issue("google", "second");

@@ -265,7 +265,7 @@ public partial class AccountController
     private async Task<IActionResult> AfterMergeAsync()
     {
         var check = HttpContext.RequestServices.GetService<BrowserSessionCheck>();
-        return check is null || await check.JudgeAsync(User, HttpContext.RequestAborted) == BrowserSessionVerdict.Live
+        return check is null || await check.JudgeAsync(User) == BrowserSessionVerdict.Live
             ? Redirect("/profile?link=merged")
             : Redirect(_logoutTicket.LogoutPathFor(User));
     }

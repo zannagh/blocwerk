@@ -40,7 +40,7 @@ public static class BrowserSessionValidator
         }
 
         var check = context.HttpContext.RequestServices.GetRequiredService<BrowserSessionCheck>();
-        var verdict = await check.JudgeAsync(principal, context.HttpContext.RequestAborted);
+        var verdict = await check.JudgeAsync(principal);
         if (verdict == BrowserSessionVerdict.Live)
         {
             return;
