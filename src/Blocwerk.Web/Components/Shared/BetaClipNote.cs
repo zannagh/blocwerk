@@ -16,6 +16,8 @@ internal static class BetaClipNote
     {
         { OnlyForUploader: true } =>
             "Only you can see this clip: the file may still say where it was filmed, and that could not be removed. Uploading it again may help.",
+        { UnconvertedForUploader: true } =>
+            "Only you can see this clip: it could not be converted, so it may not play for others. Please upload it again.",
         { EncodingStatus: BetaVideoEncodingStatus.Failed } => "Couldn't optimize this clip — playing it as it was uploaded.",
         _ => null,
     };

@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Public;
 using Blocwerk.Core.Services;
@@ -41,7 +42,11 @@ public sealed class SectionCast(GuestCast cast, Guid readerId)
     /// preview goes to the people of a wall, and a section has none, so the page asks by the clip's id.</returns>
     public BetaVideoInfo Show(BetaVideoInfo clip)
     {
-        var shown = clip with { ThumbnailSha = null };
+        var shown = clip with
+        {
+            ThumbnailSha = null,
+            UnconvertedForUploader = clip.EncodingStatus == BetaVideoEncodingStatus.Failed && !clip.OnlyForUploader,
+        };
         return clip.UploadedByUserId == readerId || GhostUser.Is(clip.UploadedByUserId)
             ? shown
             : shown with { UploadedByUserId = Guid.Empty, UploaderName = Of(clip.UploadedByUserId).Name };
