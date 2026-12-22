@@ -111,6 +111,19 @@ public sealed class PublicPageLookTests
         Assert.DoesNotContain("()", all, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task ACircuitsTags_ShowItsRangeOfGrades()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var view = (await Pages(w).BoulderAsync(w.Harness.WallId, w.BoulderId, null))!;
+        var circuit = view.Boulder with { Name = "Round the wall", Grade = "5", LapGrades = ["6A", "6B"] };
+
+        var tags = PublicPageMeta.ForBoulder(view.Wall, circuit, null).ToDictionary(t => t.Key, t => t.Value);
+
+        Assert.StartsWith("Round the wall (5–6B) on ", tags["og:title"], StringComparison.Ordinal);
+        Assert.StartsWith("Round the wall, a 5–6B circuit on ", tags["og:description"], StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -119,7 +132,7 @@ public sealed class PublicPageLookTests
         var http = new DefaultHttpContext { User = new ClaimsPrincipal(signedIn ? new ClaimsIdentity("test") : new ClaimsIdentity()) };
         http.Request.Path = "/public/walls/abc";
 
-        var html = await RenderAsync<PublicLayout>(http, new());
+        var html = await RenderAsync<PublicLayout>(http, new(), new ServiceCollection().AddSingleton<NavigationManager>(new OnAPublicWall()));
 
         foreach (var link in new[] { "href=\"/terms\"", "href=\"/privacy\"", "href=\"/support\"", "class=\"app-title\"" })
         {
@@ -129,7 +142,7 @@ public sealed class PublicPageLookTests
         Assert.Equal(signedIn ? 0 : 3, html.Split("class=\"nav-item\"").Length - 1);
         foreach (var marker in new[]
         {
-            "href=\"/public/walls\"", "href=\"/tools\"", "href=\"/account/login\" data-enhance-nav=\"false\"",
+            "href=\"/public/walls\"", "href=\"/tools\"", "href=\"/account/login?returnUrl=%2Fpublic%2Fwalls%2Fabc\" data-enhance-nav=\"false\"",
             ">Walls<", ">Tools<", ">Profile<", "tabbar-toggle", "tabbar-restore",
         })
         {
@@ -160,6 +173,11 @@ public sealed class PublicPageLookTests
         PublicResponse.Apply(ok, found: true);
         found.Start();
         Assert.Equal(StatusCodes.Status200OK, ok.Response.StatusCode);
+    }
+
+    private sealed class OnAPublicWall : NavigationManager
+    {
+        public OnAPublicWall() => Initialize("http://localhost/", "http://localhost/public/walls/abc");
     }
 
     internal static async Task<string> RenderAsync<T>(HttpContext? http, Dictionary<string, object?> parameters, IServiceCollection? services = null)

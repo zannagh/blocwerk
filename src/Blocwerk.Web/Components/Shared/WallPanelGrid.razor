@@ -179,7 +179,7 @@ else
         }
         catch (Exception ex)
         {
-            _error = $"Could not stage panel: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Could not stage panel", WallId);
         }
         finally
         {
@@ -205,7 +205,7 @@ else
         }
         catch (Exception ex)
         {
-            _error = $"Could not resume panel: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Could not resume panel", WallId);
         }
         finally
         {
@@ -222,7 +222,7 @@ else
         }
         catch (Exception ex)
         {
-            _error = $"Could not discard panel: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Could not discard panel", WallId);
         }
         finally
         {
@@ -246,7 +246,7 @@ else
         }
         catch (Exception ex)
         {
-            _error = $"Could not add panel: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Could not add panel", WallId, ActionErrorText.TryAgain);
         }
     }
 
@@ -263,7 +263,7 @@ else
         }
         catch (Exception ex)
         {
-            _error = $"Could not discard panel: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Could not discard panel", WallId);
         }
         finally
         {

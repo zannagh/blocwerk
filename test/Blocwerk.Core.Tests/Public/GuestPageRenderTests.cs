@@ -47,7 +47,8 @@ public sealed class GuestPageRenderTests
 
         Assert.Contains("All boulders", wall.Html, StringComparison.Ordinal);
         Assert.Contains($"by {w.Sharing.DisplayName}", named.Html, StringComparison.Ordinal);
-        Assert.Contains("by a setter", other.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("by a setter", other.Html, StringComparison.Ordinal);
+        Assert.Contains(GuestNamePool.Last, n => other.Html.Contains(n, StringComparison.Ordinal));
 
         // The wall page's way in is its banner (GuestWallDemoTests); the "Viewing as guest" notice stays on the boulder page.
         Assert.DoesNotContain("Viewing as guest", wall.Html, StringComparison.Ordinal);

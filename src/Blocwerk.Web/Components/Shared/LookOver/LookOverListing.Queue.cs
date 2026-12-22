@@ -64,6 +64,23 @@ public sealed partial class LookOverListing
         return chips;
     }
 
+    /// <summary>
+    /// Whether the chip row is worth showing: with more than one group, and always when there are duplicates, because "all"
+    /// leaves them out and their chip is the only way to them.
+    /// </summary>
+    /// <param name="chips">The chips (<see cref="Chips"/>).</param>
+    /// <returns>True to show them.</returns>
+    public static bool ShowsChips(IReadOnlyList<LookOverChip> chips) => chips.Count > 2 || chips.Any(c => c.Filter.DuplicatesOnly);
+
+    /// <summary>
+    /// The filter the page opens with when no look-over is waiting: everything, or the duplicates when nothing else is open.
+    /// "All" leaves them out, so it would say that nothing is open.
+    /// </summary>
+    /// <param name="boulderId">Only findings on a hold of this boulder.</param>
+    /// <returns>The filter.</returns>
+    public LookOverFilter FirstFilter(Guid? boulderId) =>
+        Queue(LookOverFilter.All, boulderId).Count == 0 && Queue(LookOverFilter.Duplicates, boulderId).Count > 0 ? LookOverFilter.Duplicates : LookOverFilter.All;
+
     /// <summary>The open discarded detections a hold on the wall covers: what "not a hold for all" is about.</summary>
     /// <returns>Their ids.</returns>
     public IReadOnlyList<Guid> DuplicateIds() =>
@@ -73,6 +90,11 @@ public sealed partial class LookOverListing
     /// <returns>Their ids.</returns>
     public IReadOnlyList<Guid> LikelyMissedIds() =>
         Findings.Where(f => f is { Status: LookOverFindingStatus.Open, Discarded: true, CountsAsOpen: true }).Select(f => f.Id).ToList();
+
+    /// <summary>The open discarded detections "add all" would take if the new photo did not show a printed marker there.</summary>
+    /// <returns>How many.</returns>
+    public int SureOnMarker() => Findings.Count(f => f is { Status: LookOverFindingStatus.Open, Discarded: true, DiscardReason: LookOverRules.OnMarker }
+        && f.Confidence >= LookOverRules.SureDetection && f.Overlap < LookOverRules.NoOverlapBelow);
 
     private static bool InGroup(LookOverFindingView finding, LookOverFilter filter)
     {

@@ -1641,6 +1641,65 @@ namespace Blocwerk.Core.Migrations
                     b.ToTable("GradeProposals");
                 });
 
+            modelBuilder.Entity("Blocwerk.Core.Entities.GradeVote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Against")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("BoulderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("FromProposal")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Grade")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("Lap")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Settled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("BoulderId", "UserId", "Lap")
+                        .IsUnique();
+
+                    b.ToTable("GradeVotes");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GuestContentStart", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CommentsFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GuestContentStarts");
+                });
+
             modelBuilder.Entity("Blocwerk.Core.Entities.Gym", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3180,11 +3239,20 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("ProgressionWindowDays")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset?>("PublicWallNoticeFirstSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("PublicWallNoticeSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Role")
                         .HasColumnType("integer");
 
                     b.Property<DateTimeOffset?>("SessionsEndedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("SharedInfoBefore")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("SharesInfoOnPublicWalls")
                         .HasColumnType("boolean");
@@ -3235,6 +3303,7 @@ namespace Blocwerk.Core.Migrations
                             ProgressionGroupBy = 1,
                             ProgressionWindowDays = 60,
                             Role = 1,
+                            SharedInfoBefore = false,
                             SharesInfoOnPublicWalls = false,
                             TotpEnabled = false
                         });
@@ -3460,6 +3529,9 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("integer");
 
                     b.Property<bool>("UnderMaintenance")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("VisitorsSeeLeaderboard")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("VolumesHaveFlatSides")
@@ -6043,6 +6115,25 @@ namespace Blocwerk.Core.Migrations
                     b.Navigation("Boulder");
 
                     b.Navigation("ProposedBy");
+                });
+
+            modelBuilder.Entity("Blocwerk.Core.Entities.GradeVote", b =>
+                {
+                    b.HasOne("Blocwerk.Core.Entities.Boulder", "Boulder")
+                        .WithMany()
+                        .HasForeignKey("BoulderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blocwerk.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Boulder");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Blocwerk.Core.Entities.Gym", b =>

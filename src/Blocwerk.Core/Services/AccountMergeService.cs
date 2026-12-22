@@ -82,6 +82,7 @@ public partial class AccountMergeService : IAccountMergeService
         await MoveWallTrainingAsync(db, sourceUserId, targetUserId);
         await DedupWallMembersAsync(db, sourceUserId, targetUserId);
         await DedupBoulderRatingsAsync(db, sourceUserId, targetUserId);
+        await MoveGradeVotesAsync(db, sourceUserId, targetUserId);
         await DedupBoulderFavoritesAsync(db, sourceUserId, targetUserId);
         await DedupBoulderProjectsAsync(db, sourceUserId, targetUserId);
         await MergeBlocksAsync(db, sourceUserId, targetUserId);
@@ -115,6 +116,19 @@ public partial class AccountMergeService : IAccountMergeService
             await db.SaveChangesAsync();
         }
 
+        // The source's comments and climbs were readable under its real name once; they are the target's now.
+        if (source.SharedInfoBefore && !target.SharedInfoBefore)
+        {
+            target.SharedInfoBefore = true;
+            await db.SaveChangesAsync();
+        }
+
+        // Neither account's comments become readable by the join: the later first look counts, and none if one never had it.
+        // The notice comes again for whatever either of them was not told.
+        target.PublicWallNoticeFirstSeenAt = Both(source.PublicWallNoticeFirstSeenAt, target.PublicWallNoticeFirstSeenAt, later: true);
+        target.PublicWallNoticeSeenAt = Both(source.PublicWallNoticeSeenAt, target.PublicWallNoticeSeenAt, later: false);
+        await db.SaveChangesAsync();
+
         await KeepLaterSessionEndAsync(db, sourceUserId, targetUserId);
         db.Users.Remove(source);
         await db.SaveChangesAsync();
@@ -130,6 +144,9 @@ public partial class AccountMergeService : IAccountMergeService
             targetUserId,
             target.Role);
     }
+
+    private static DateTimeOffset? Both(DateTimeOffset? one, DateTimeOffset? other, bool later) =>
+        one is null || other is null ? null : (one > other) == later ? one : other;
 
     /// <summary>
     /// Signed out everywhere on either account holds for the surviving one: the later moment wins, or a session of the

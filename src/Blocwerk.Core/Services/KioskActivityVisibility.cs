@@ -11,7 +11,8 @@ namespace Blocwerk.Core.Services;
 /// published and not archived (the tablet never learns of a draft, and lists no archived boulder). The wall-wide entries
 /// (holds, photos, membership) stay with the members, as the wall-wide activity card does. The boulder log read
 /// (<see cref="ActivityLogService"/>) checks the boulder itself; the live feed's kiosk delivery (<c>FeedKioskActivity</c>)
-/// applies this rule per entry, so the tablet's list and its live updates never disagree.
+/// applies this rule per entry, so the tablet's list and its live updates never disagree. Both also leave out what an
+/// admin removed (<see cref="ModerationLog.NotForOutsiders"/>).
 /// </summary>
 public static class KioskActivityVisibility
 {

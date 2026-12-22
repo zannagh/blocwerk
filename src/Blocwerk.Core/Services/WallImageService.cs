@@ -114,7 +114,13 @@ public class WallImageService : IWallImageService
                 .Select(w => new { w.Photo, w.PhotoContentType })
                 .FirstOrDefaultAsync(ct);
 
-            return wall is null ? null : new WallImageContent(wall.Photo!, wall.PhotoContentType ?? "image/jpeg");
+            if (wall is null)
+            {
+                return null;
+            }
+
+            var current = await CurrentWallPhoto.ReadAsync(db, wallId, ct) ?? new WallPhoto(wall.Photo!, wall.PhotoContentType);
+            return new WallImageContent(current.Photo, current.ContentType ?? "image/jpeg");
         }
 
         if (source == WallGallerySource.ResetPhoto)
@@ -158,7 +164,7 @@ public class WallImageService : IWallImageService
 
             return wall is null
                 ? null
-                : new WallPhotoTag(
+                : await CurrentWallPhoto.TagAsync(db, wallId, ct) ?? new WallPhotoTag(
                     wall.Length, wall.PhotoContentType, wall.CurrentGeneration, IsArchived: false, ContentHash.ToHex(wall.PhotoSha256));
         }
 
@@ -245,8 +251,9 @@ public class WallImageService : IWallImageService
     private static async Task<List<WallGalleryItem>> LoadWallPhotoAsync(
         BlocwerkDbContext db,
         Guid wallId,
-        CancellationToken ct) =>
-        await db.Walls
+        CancellationToken ct)
+    {
+        var items = await db.Walls
             .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(w => w.Id == wallId && w.Photo != null)
@@ -260,6 +267,10 @@ public class WallImageService : IWallImageService
                 w.LastResetAt ?? w.CreatedAt,
                 ContentHash.ToHex(w.PhotoSha256)))
             .ToListAsync(ct);
+        return items.Count > 0 && await CurrentWallPhoto.TagAsync(db, wallId, ct) is { } current
+            ? items.ConvertAll(i => i with { ContentType = current.ContentType ?? "image/jpeg", SizeBytes = current.Length, Sha = current.Sha })
+            : items;
+    }
 
     private static async Task<List<WallGalleryItem>> LoadResetPhotosAsync(
         BlocwerkDbContext db,

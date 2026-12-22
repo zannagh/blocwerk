@@ -9,7 +9,7 @@ namespace Blocwerk.Core.Migrations;
 
 /// <summary>When a person last ended all their browser sessions. Null for everybody: nobody is signed out by the update.</summary>
 [DbContext(typeof(BlocwerkDbContext))]
-[Migration("20261222140000_AddUserSessionsEndedAt")]
+[Migration("20261222180000_AddUserSessionsEndedAt")]
 public sealed class AddUserSessionsEndedAt : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder) =>

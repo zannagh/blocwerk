@@ -30,20 +30,18 @@ public sealed class PublicGuestReaderTests
         foreach (var user in new[] { h.Owner, w.Sharing, await h.AddMemberAsync("mod@test", WallRole.Moderator), await h.AddMemberAsync("guest@test", WallRole.Guest) })
         {
             h.ActingUser = user;
-            Assert.False(await reader.IsGuestAsync(h.WallId, null));
+            Assert.False(await reader.IsGuestAsync(h.WallId));
         }
 
         h.ActingUser = await w.VisitorBlockingAsync(w.Hidden);
-        Assert.True(await reader.IsGuestAsync(h.WallId, null));
-        Assert.False(await reader.IsGuestAsync(h.WallId, "share"));
-        Assert.True(await Reader(w).IsGuestAsync(h.WallId, null));
-        Assert.False(await Reader(w).IsGuestAsync(h.WallId, "share"));
+        Assert.True(await reader.IsGuestAsync(h.WallId));
+        Assert.True(await Reader(w).IsGuestAsync(h.WallId));
         kiosk.IsKiosk.Returns(true);
-        Assert.False(await reader.IsGuestAsync(h.WallId, null));
+        Assert.False(await reader.IsGuestAsync(h.WallId));
         kiosk.IsKiosk.Returns(false);
         kiosk.VisitorExpiresAt.Returns(DateTimeOffset.UtcNow.AddMinutes(2));
-        Assert.False(await reader.IsGuestAsync(h.WallId, null));
-        Assert.False(await Reader(w, enabled: false).IsGuestAsync(h.WallId, null));
+        Assert.False(await reader.IsGuestAsync(h.WallId));
+        Assert.False(await Reader(w, enabled: false).IsGuestAsync(h.WallId));
         Assert.Null(await Reader(w, enabled: false).ReadAsync(h.WallId));
     }
 
@@ -118,7 +116,7 @@ public sealed class PublicGuestReaderTests
         await using var db = w.Harness.CreateContext();
         await db.Walls.ExecuteUpdateAsync(s => s.SetProperty(x => x.UnderMaintenance, maintenance).SetProperty(x => x.IsPublic, maintenance));
         Assert.False(await reader.StillPublicAsync(id));
-        Assert.False(await reader.IsGuestAsync(id, null));
+        Assert.False(await reader.IsGuestAsync(id));
         Assert.Null(await reader.ReadAsync(id, w.BoulderId));
         Assert.Null(await reader.StampAsync(id));
         Assert.Null(await reader.InventoryAsync(id));
@@ -150,7 +148,7 @@ public sealed class PublicGuestReaderTests
         }
 
         var reader = Reader(w, h.CurrentUser);
-        Assert.True(await reader.IsGuestAsync(h.WallId, null));
+        Assert.True(await reader.IsGuestAsync(h.WallId));
         Assert.Equal(signedIn, reader.SignedIn);
         Assert.NotNull(await reader.ReadAsync(h.WallId, w.BoulderId));
         var projects = new BoulderProjectService(h.DbContextFactory, h.CurrentUser, Substitute.For<IKioskContext>(), h.FeedbackService, NullLogger<BoulderProjectService>.Instance);

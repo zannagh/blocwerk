@@ -86,6 +86,7 @@ internal static class FeedBulkSites
         Resync(Erase, typeof(WallMember), 1, "memberships deleted; " + ErasedWalls + "; their devices reload and lose the wall"),
         Resync(Erase, typeof(ExternalAscent), 1, "imported ascents deleted; the erasure scrubs every row addressed to the user"),
         Resync(Erase, typeof(BoulderFavorite), 1, "user-private (favorite.changed is User); the erasure scrubs every row addressed to the user"),
+        Resync(Erase, typeof(GradeVote), 1, "the erased person's votes; " + ErasedWalls),
         Resync(Erase, typeof(BoulderProject), 1, "user-private (project.changed is User); the erasure scrubs every row addressed to the user"),
         Excluded(Erase, typeof(Activity), 1, "user-private training activity (FeedCoverage: excluded)"),
         Excluded(Erase, typeof(ClimbingSession), 1, "user-private check-ins (FeedCoverage: excluded)"),
@@ -116,8 +117,8 @@ internal static class FeedBulkSites
         Rows(
             Core + "Access/PublicWalls.cs",
             typeof(Wall),
-            2,
-            "the owner's public flag: wall.updated in the change's transaction, so a visitor's stream decides again; and the flag cleared "
+            3,
+            "the owner's public flag: wall.updated in the change's transaction, so a visitor's stream decides again; whether visitors see the leaderboard: no row, an open page notices by its stamp; and the flag cleared "
             + "as a wall changes hands in the erasure's ownership transfer: " + ErasedWalls),
         Resync(Merge, typeof(Attempt), 1, MergedWalls),
         Resync(Merge, typeof(ActivityLogEntry), 2, MergedWalls),
@@ -145,6 +146,7 @@ internal static class FeedBulkSites
         Excluded("Services/ApiKeyService.Validation.cs", typeof(ApiKey), 1, "LastUsedAt stamp on validation"),
         Excluded("Services/SignOutEverywhereService.cs", typeof(User), 1, "User.SessionsEndedAt only: when the owner ended their browser sessions, not among UserProfileFeedMapper's columns and not a feed event"),
         Excluded("Services/TermsService.cs", typeof(User), 1, "User.TermsAcceptedAt only: the owner's agreement to the community rules, not among UserProfileFeedMapper's columns and not a feed event"),
+        Excluded("Public/PublicWallNoticeService.cs", typeof(User), 2, "the two moments of the notice about public walls: the person's own, not among UserProfileFeedMapper's columns and not a feed event"),
     ];
 
     // Health times and ratings are read by their owner only (the wall leaderboard leaves Health times out), and no feed row carries them.
@@ -184,7 +186,7 @@ internal static class FeedBulkSites
         Excluded("Runners/GpuJobQueue.Scan.cs", typeof(GpuJob), 1, GpuQueue),
         Excluded("Capture/Scan/Processing/ScanResultImporter.Failure.cs", typeof(GpuJob), 1, GpuQueue),
         Excluded("Runners/GpuJobQueue.Preview.cs", typeof(GpuJob), 2, GpuQueue),
-        Excluded("Runners/GpuJobQueue.PreviewInstall.cs", typeof(GpuJob), 2, GpuQueue),
+        Excluded("Runners/GpuJobQueue.PreviewInstall.cs", typeof(GpuJob), 3, GpuQueue),
         Excluded("Runners/GpuJobQueue.Reattach.cs", typeof(GpuJob), 1, GpuQueue),
         Excluded("Runners/GpuJobQueue.Release.cs", typeof(GpuJob), 1, GpuQueue),
         Excluded("Runners/GpuJobQueue.Report.cs", typeof(GpuJob), 1, GpuQueue),

@@ -3,8 +3,10 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Moderation;
+using Blocwerk.Core.Public;
 using Blocwerk.Core.Telemetry;
 using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
@@ -214,6 +216,12 @@ public partial interface IBoulderService
     /// is left, and never on their own proposal.
     /// </summary>
     Task<bool> CanDecideGradeAsync(Guid boulderId);
+
+    /// <summary>
+    /// Whether the caller may give another grade: somebody who logged the boulder, as a vote, or a setter who did not create
+    /// it, whose grade applies at once.
+    /// </summary>
+    Task<bool> CanProposeGradeAsync(Guid boulderId);
 }
 
 public record BoulderHoldInput(Guid HoldId, HoldType Type = HoldType.Normal, HoldUsage Usage = HoldUsage.HandAndFoot);
@@ -532,7 +540,7 @@ public partial class BoulderService : IBoulderService
                 _logger.LogWarning(
                     "Publish denied: user {UserId} is neither creator {OwnerUserId}, a setter, nor an admin of boulder {BoulderId}",
                     user.Id, boulder.CreatedByUserId, boulderId);
-                throw new InvalidOperationException("Only the creator, a setter, or a wall admin can publish a boulder");
+                throw new UserFacingException("Only the creator, a setter, or a wall admin can publish a boulder");
             }
 
             if (!boulder.IsDraft)
@@ -543,7 +551,7 @@ public partial class BoulderService : IBoulderService
             if (boulder.BoulderHolds.Count == 0)
             {
                 _logger.LogWarning("Publish rejected: boulder {BoulderId} has no holds", boulderId);
-                throw new InvalidOperationException("Select at least one hold before publishing");
+                throw new UserFacingException("Select at least one hold before publishing");
             }
 
             // Checked without the stored-holds exception: a draft goes live only on the wall as it is now.
@@ -680,6 +688,16 @@ public partial class BoulderService : IBoulderService
         }
     }
 
+    // Whoever came by a link reads "a setter" on a public wall for everybody who does not share, and no climb of anybody.
+    private async Task MaskSettersAsync(BlocwerkDbContext db, Boulder? boulder, bool shareLink)
+    {
+        if (boulder is not null && await PublicWallSetters.ApplyAsync(db, boulder.WallId, _kioskContext, shareLink, _currentUserService))
+        {
+            await PublicWallSetters.MaskAsync(db, boulder.WallId, [boulder]);
+            boulder.Attempts = [];
+        }
+    }
+
     public async Task<Boulder?> GetBoulderAsync(Guid boulderId)
     {
         using var op = BlocwerkMetrics.TimeOperation("Boulder.Get");
@@ -715,6 +733,11 @@ public partial class BoulderService : IBoulderService
                 // resolves to that member and keeps them.
                 .Where(b => db.Walls.Any(w => w.Id == b.WallId) && (viewerId != Guid.Empty || !b.IsDraft))
                 .FirstOrDefaultAsync(b => b.Id == boulderId);
+
+            if (viewerId == Guid.Empty)
+            {
+                await MaskSettersAsync(db, boulder, shareLink: false);
+            }
 
             await AttachWallWithoutPhotosAsync(db, boulder);
             return boulder;
@@ -769,6 +792,7 @@ public partial class BoulderService : IBoulderService
                 .OnSharedWall(shareToken)
                 .FirstOrDefaultAsync();
 
+            await MaskSettersAsync(db, boulder, shareLink: true);
             await AttachWallWithoutPhotosAsync(db, boulder);
             return boulder;
         }
@@ -1137,6 +1161,7 @@ public partial class BoulderService : IBoulderService
             }
 
             // "" clears the grade, as "" clears the foot colour; null leaves it alone.
+            var (gradeBefore, lapGradesBefore) = (boulder.Grade, boulder.LapGrades);
             if (grade != null)
             {
                 boulder.Grade = NormalizeGrade(grade);
@@ -1152,6 +1177,8 @@ public partial class BoulderService : IBoulderService
                 // No grade, no circuit: also for an older app that clears the grade and knows nothing of lap grades.
                 boulder.LapGrades = null;
             }
+
+            await GradeVoteQuery.SettleChangedAsync(db, boulder, gradeBefore, lapGradesBefore);
 
             if (kickboardFootholdsOn.HasValue)
             {
@@ -1344,192 +1371,6 @@ public partial class BoulderService : IBoulderService
         }
     }
 
-    public async Task<GradeProposal> ProposeGradeAsync(Guid boulderId, string proposedGrade)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Boulder.ProposeGrade");
-        try
-        {
-            var user = await _currentUserService.GetCurrentUserAsync();
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = user.Id;
-            await BoulderMemberGuard.EnsureMemberAsync(db, boulderId, user.Id);
-
-            var boulder = await db.Boulders.FirstOrDefaultAsync(b => b.Id == boulderId);
-            if (boulder == null)
-            {
-                _logger.LogWarning("Propose grade failed: boulder {BoulderId} not found for user {UserId}", boulderId, user.Id);
-                throw new InvalidOperationException("Boulder not found");
-            }
-
-            if (boulder.CreatedByUserId == user.Id)
-            {
-                _logger.LogWarning(
-                    "Propose grade denied: user {UserId} is the creator of boulder {BoulderId}",
-                    user.Id, boulderId);
-                throw new InvalidOperationException("Cannot propose a grade for your own boulder");
-            }
-
-            await SettleInBetweenAsync(db, boulder.WallId, boulderId, (proposedGrade, null), filledInEarlier: false);
-            if ((await GradeDeciders.SettersAsync(db, boulderId)).Contains(user.Id))
-            {
-                return await ChangeGradeAsSetterAsync(db, boulder, proposedGrade, user);
-            }
-
-            var existing = await FindOpenProposalAsync(db, boulderId);
-
-            if (existing != null)
-            {
-                EnsureMayReplace(db, existing, user);
-                var before = (existing.ProposedByUserId, existing.ProposedGrade);
-                existing.ProposedGrade = proposedGrade;
-                existing.ProposedByUserId = user.Id;
-                existing.CreatedAt = DateTimeOffset.UtcNow;
-                await db.SaveChangesAsync();
-                _logger.LogInformation(
-                    "Grade proposal {ProposalId} updated for boulder {BoulderId} by {UserId}",
-                    existing.Id, boulderId, user.Id);
-                existing.ProposedBy = user;
-                await AnnounceProposalAsync(existing, before);
-                return existing;
-            }
-
-            var proposal = new GradeProposal
-            {
-                BoulderId = boulderId,
-                ProposedByUserId = user.Id,
-                ProposedGrade = proposedGrade,
-            };
-
-            db.GradeProposals.Add(proposal);
-            try
-            {
-                await db.SaveChangesAsync();
-            }
-            catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex))
-            {
-                // Another first proposal won the race (one open proposal per boulder): update that one instead.
-                return await UpdateOpenProposalAsync(boulderId, proposedGrade, user);
-            }
-
-            _logger.LogInformation(
-                "Grade proposal {ProposalId} created for boulder {BoulderId} by {UserId}",
-                proposal.Id, boulderId, user.Id);
-
-            proposal.ProposedBy = user;
-            await AnnounceProposalAsync(proposal, null);
-            return proposal;
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
-    public async Task<GradeProposal?> GetActiveProposalAsync(Guid boulderId)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Boulder.GetActiveProposal");
-        try
-        {
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = Guid.Empty;
-
-            var proposal = await db.GradeProposals
-                .AsNoTracking()
-                .Include(gp => gp.ProposedBy)
-                .FirstOrDefaultAsync(gp => gp.BoulderId == boulderId && !gp.IsResolved);
-
-            // "Proposed by …" on the resting kiosk names only whom the tablet may name (KioskBylines).
-            if (proposal is not null && await KioskBylines.IsRestingKioskAsync(_currentUserService, _kioskContext))
-            {
-                await KioskBylines.MaskProposerAsync(db, proposal, _kioskContext);
-            }
-
-            return proposal;
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
-    public async Task AcceptGradeProposalAsync(Guid proposalId, string? expectedGrade = null)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Boulder.AcceptGradeProposal");
-        try
-        {
-            var user = await _currentUserService.GetCurrentUserAsync();
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = user.Id;
-
-            var proposal = await db.GradeProposals
-                .Include(gp => gp.Boulder)
-                .ThenInclude(b => b.Setters)
-                .FirstOrDefaultAsync(gp => gp.Id == proposalId && !gp.IsResolved);
-            if (proposal == null)
-            {
-                _logger.LogWarning("Accept grade failed: proposal {ProposalId} not found for user {UserId}", proposalId, user.Id);
-                throw new InvalidOperationException("Proposal not found");
-            }
-
-            await EnsureMayDecideAsync(db, proposal, user);
-
-            if (expectedGrade is not null && !string.Equals(proposal.ProposedGrade, expectedGrade, StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException(ProposalChangedMessage);
-            }
-
-            // Proposed before the wall went back to whole grades: refused, the setter can still reject it or set a grade.
-            await SettleInBetweenAsync(db, proposal.Boulder.WallId, proposal.BoulderId, (proposal.ProposedGrade, null), filledInEarlier: false);
-            proposal.Boulder.Grade = proposal.ProposedGrade;
-            proposal.IsResolved = true;
-            await db.SaveChangesAsync();
-            _logger.LogInformation(
-                "Grade proposal {ProposalId} accepted for boulder {BoulderId} by {UserId}",
-                proposalId, proposal.BoulderId, user.Id);
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
-    public async Task RejectGradeProposalAsync(Guid proposalId)
-    {
-        using var op = BlocwerkMetrics.TimeOperation("Boulder.RejectGradeProposal");
-        try
-        {
-            var user = await _currentUserService.GetCurrentUserAsync();
-            await using var db = await _dbContextFactory.CreateDbContextAsync();
-            db.CurrentUserId = user.Id;
-
-            var proposal = await db.GradeProposals
-                .Include(gp => gp.Boulder)
-                .ThenInclude(b => b.Setters)
-                .FirstOrDefaultAsync(gp => gp.Id == proposalId && !gp.IsResolved);
-            if (proposal == null)
-            {
-                _logger.LogWarning("Reject grade failed: proposal {ProposalId} not found for user {UserId}", proposalId, user.Id);
-                throw new InvalidOperationException("Proposal not found");
-            }
-
-            await EnsureMayDecideAsync(db, proposal, user);
-
-            proposal.IsResolved = true;
-            await db.SaveChangesAsync();
-            _logger.LogInformation(
-                "Grade proposal {ProposalId} rejected for boulder {BoulderId} by {UserId}",
-                proposalId, proposal.BoulderId, user.Id);
-        }
-        catch (Exception ex)
-        {
-            op.Fail(ex);
-            throw;
-        }
-    }
-
     /// <summary>
     /// While hands follow feet the boulder has no dedicated footholds, so a
     /// <see cref="HoldUsage.FootOnly"/> mark is contradictory. It is coerced rather than
@@ -1713,12 +1554,12 @@ public partial class BoulderService : IBoulderService
 
         if (!await CanManageBoulderAsync(db, boulder, user.Id))
         {
-            throw new InvalidOperationException("Only the creator, a setter, or a wall admin can archive a boulder");
+            throw new UserFacingException("Only the creator, a setter, or a wall admin can archive a boulder");
         }
 
         if (archived && !boulder.IsHistoric)
         {
-            throw new InvalidOperationException("Only historic boulders can be archived");
+            throw new UserFacingException("Only historic boulders can be archived");
         }
 
         boulder.IsArchived = archived;

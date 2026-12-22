@@ -13,7 +13,9 @@ namespace Blocwerk.Core.Public;
 /// public-only context has none); the caller has checked on a public-only context that the boulder is one a visitor may
 /// see. The rows are read without a viewer, so the skeletons are the same for everyone who looks: a signed-in visitor's
 /// own blocks withhold only whole comments and clips of people who share their info, never a skeleton (a missing
-/// skeleton would tell the blocker which pseudonym is the person they blocked).
+/// skeleton would tell the blocker which pseudonym is the person they blocked). Whole comments are cleaned of the names
+/// of everybody who does not share (<see cref="GuestTextCleaner"/>), as on the interactive page: read side by side, the
+/// one would otherwise tell who a made-up name of the other is. Reported content waits for the decision.
 /// </summary>
 /// <remarks>
 /// Known and accepted: comments stay in the order they were written and their number is visible, skeletons included, so
@@ -29,21 +31,24 @@ public static class PublicVisitContent
 
     /// <summary>The boulder's comments for a visit, oldest first. A comment whose author is no person of the wall is left out.</summary>
     /// <param name="db">An ordinary context; the read carries no viewer.</param>
+    /// <param name="wallId">The boulder's wall.</param>
     /// <param name="boulderId">A boulder the visitor may see.</param>
     /// <param name="identities">The visit's identities (<see cref="VisitorIdentities.Assign"/>).</param>
     /// <param name="viewerId">The signed-in visitor, whose blocks withhold whole comments, or null.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>Whole comments of people who share their info, skeletons of everyone else's.</returns>
     public static async Task<IReadOnlyList<PublicComment>> CommentsAsync(
-        BlocwerkDbContext db, Guid boulderId, IReadOnlyDictionary<Guid, VisitorIdentity> identities, Guid? viewerId, CancellationToken ct)
+        BlocwerkDbContext db, Guid wallId, Guid boulderId, IReadOnlyDictionary<Guid, VisitorIdentity> identities, Guid? viewerId, CancellationToken ct)
     {
         db.CurrentUserId = Guid.Empty;
         var blocked = await BlockedByAsync(db, viewerId, ct);
+        var reported = GuestReports.Open(db, ReportTargetKind.Comment);
         var rows = await db.BoulderComments.AsNoTracking()
-            .Where(c => c.BoulderId == boulderId)
+            .Where(c => c.BoulderId == boulderId && !reported.Contains(c.Id))
             .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
             .Select(c => new { c.Id, c.UserId, c.Text, c.CreatedAt })
             .ToListAsync(ct);
+        var cast = GuestCast.OnlyNamed(await GuestPeopleQueries.LoadAsync(db, wallId, null, ct));
         return rows.Where(c => identities.ContainsKey(c.UserId))
             .Select(c => (Row: c, Author: identities[c.UserId]))
 
@@ -51,7 +56,7 @@ public static class PublicVisitContent
             .Where(x => x.Author.Hidden || !blocked.Contains(x.Row.UserId))
             .Select(x => x.Author.Hidden
                 ? new PublicComment(x.Author, null, null, null, SkeletonOf(x.Row.Text))
-                : new PublicComment(x.Author, x.Row.Id, x.Row.Text, x.Row.CreatedAt, null))
+                : new PublicComment(x.Author, x.Row.Id, cast.Clean(x.Row.Text, new GuestIdentity(x.Author.Name, MadeUp: false)), x.Row.CreatedAt, null))
             .ToList();
     }
 
@@ -67,8 +72,9 @@ public static class PublicVisitContent
     {
         db.CurrentUserId = Guid.Empty;
         var blocked = await BlockedByAsync(db, viewerId, ct);
+        var reported = GuestReports.Open(db, ReportTargetKind.BetaVideo);
         var rows = await db.BetaVideos.AsNoTracking()
-            .Where(v => v.BoulderId == boulderId && v.EncodingStatus == BetaVideoEncodingStatus.Ready)
+            .Where(v => v.BoulderId == boulderId && !reported.Contains(v.Id) && v.EncodingStatus == BetaVideoEncodingStatus.Ready)
             .OrderByDescending(v => v.CreatedAt).ThenBy(v => v.Id)
             .Select(v => new { v.Id, v.UploadedByUserId, HasThumbnail = v.Thumbnail != null })
             .ToListAsync(ct);

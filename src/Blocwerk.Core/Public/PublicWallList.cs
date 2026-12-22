@@ -38,13 +38,14 @@ public sealed class PublicWallList(PublicOnlyDbContextFactory publicReads)
 
         // One more than the page, to know whether another follows; it is read through the same filter as the rest.
         // Never the demo wall (it is read through its share link, and is not made public; this holds if one is flagged
-        // anyway). The cover's sha only while the photo is there, as the asset route serves it only then.
+        // anyway). The cover is the live centre photo, the one the asset route serves.
         var rows = await db.Walls.OnlyPublic().Where(w => !w.IsDemo).AsNoTracking()
             .OrderBy(w => w.Name).ThenBy(w => w.Id)
             .Skip(page * limit).Take(limit + 1)
-            .Select(w => new { w.Id, w.Name, PhotoSha256 = w.Photo != null ? w.PhotoSha256 : null })
+            .Select(w => new { w.Id, w.Name })
             .ToListAsync(ct);
-        var walls = rows.Take(limit).Select(w => new PublicWallListItem(w.Id, w.Name, ContentHash.ToHex(w.PhotoSha256))).ToList();
+        var covers = await CoverPhotoShas.ReadAsync(db, db.Walls, [.. rows.Take(limit).Select(w => w.Id)], ct);
+        var walls = rows.Take(limit).Select(w => new PublicWallListItem(w.Id, w.Name, covers.GetValueOrDefault(w.Id))).ToList();
         return new PublicWallListPage(walls, rows.Count > limit && page < MaxPage ? page + 1 : null);
     }
 }

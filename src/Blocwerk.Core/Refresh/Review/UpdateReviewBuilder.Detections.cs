@@ -67,7 +67,7 @@ internal static partial class UpdateReviewBuilder
         var row = AnswerAbout(facts, hold.Id);
         var answer = !IsOut(facts, hold) ? ReviewAnswer.AddAsHold : row?.Answer is ReviewAnswer.LeaveOut or ReviewAnswer.NotAHold ? ReviewAnswer.LeaveOut : (ReviewAnswer?)null;
         var overlap = DiscardedDetections.Overlap(Area(facts, hold), live);
-        var likely = LookOverRules.LikelyMissed(hold.Confidence, Math.Round(overlap, 3));
+        var likely = LookOverRules.LikelyMissed(hold.Confidence, Math.Round(overlap, 3), hold.DiscardReason);
         return Detection(facts, hold, ReviewGroup.LeftOut, "d", answer, row?.ByUserId, likely);
     }
 
