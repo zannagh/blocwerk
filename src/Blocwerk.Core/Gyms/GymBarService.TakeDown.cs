@@ -58,12 +58,7 @@ public sealed partial class GymBarService
         var boulders = await db.Boulders.IgnoreQueryFilters().Where(b => b.CreatedByUserId == userId && b.WallId == sectionId && !b.IsArchived).ToListAsync(ct);
         var votes = await db.GradeVotes.IgnoreQueryFilters().Where(v => v.UserId == userId && v.Boulder.WallId == sectionId).ToListAsync(ct);
         var clips = db.BetaVideos.IgnoreQueryFilters().Where(v => v.UploadedByUserId == userId && v.Boulder.WallId == sectionId);
-        var gone = comments.Count + ratings.Count + boulders.Count + votes.Count + await clips.CountAsync(ct);
-        if (gone == 0)
-        {
-            return 0;
-        }
-
+        var gone = comments.Count + ratings.Count + boulders.Count + votes.Count;
         db.BoulderComments.RemoveRange(comments);
         db.GradeVotes.RemoveRange(votes);
         db.BoulderRatings.RemoveRange(ratings);
@@ -73,30 +68,38 @@ public sealed partial class GymBarService
             boulder.ArchivedAt = DateTimeOffset.UtcNow;
         }
 
-        // One entry a section, saved with what goes: a take-down that stops halfway is in the gym's log as far as it came.
-        db.GymLog.Add(new GymLogEntry
+        // Entries per section, each only for what is gone: a take-down that stops halfway is in the gym's log as far as it came.
+        if (gone > 0)
         {
-            GymId = gymId, ActorId = admin, SubjectUserId = userId, Type = GymLogType.ContentTakenDown, Details = $"{gone} in section {sectionId}",
-        });
-        await db.SaveChangesAsync(ct);
-        await DeleteVideosAsync(db, clips, ct);
-        return gone;
+            db.GymLog.Add(Entry($"{gone} in section {sectionId}"));
+            await db.SaveChangesAsync(ct);
+        }
+
+        var videos = await DeleteVideosAsync(db, clips, count => Entry($"{count} videos in section {sectionId}"), ct);
+        return gone + videos;
+
+        GymLogEntry Entry(string details) =>
+            new() { GymId = gymId, ActorId = admin, SubjectUserId = userId, Type = GymLogType.ContentTakenDown, Details = details };
     }
 
     // In bulk, as the clip's own delete does. The lock on sections does not see that, but the section was opened for managing.
-    private async Task DeleteVideosAsync(BlocwerkDbContext db, IQueryable<BetaVideo> clips, CancellationToken ct)
+    private async Task<int> DeleteVideosAsync(BlocwerkDbContext db, IQueryable<BetaVideo> clips, Func<int, GymLogEntry> entry, CancellationToken ct)
     {
         var files = await clips.Select(v => new { v.Id, v.StoragePath }).ToListAsync(ct);
         if (files.Count == 0)
         {
-            return;
+            return 0;
         }
 
         await FeedVideoBulk.DeleteAsync(db, clips, logger, ct);
+        db.GymLog.Add(entry(files.Count));
+        await db.SaveChangesAsync(ct);
         foreach (var file in files)
         {
             videoStorage.Delete(file.StoragePath);
             videoStorage.DeleteHlsDirectory(file.Id);
         }
+
+        return files.Count;
     }
 }

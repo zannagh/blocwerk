@@ -8,6 +8,8 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Controllers;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -75,6 +77,28 @@ public sealed class GymSectionRulesTests
         {
             Assert.True(await Record.ExceptionAsync(write) is TermsNotAcceptedException, $"{name} did not ask for the rules");
         }
+    }
+
+    [Fact]
+    public async Task LoggingThroughTheApi_WithoutTheRules_AnswersWithTheirCode()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var controller = new MeAttemptsController(new ClimberKit(h, await WithoutRulesAsync(h)).Attempts);
+
+        var answer = Assert.IsType<ObjectResult>(await controller.Log(new LogAttemptApiRequest { BoulderId = w.BoulderId, Type = AttemptType.Send }));
+
+        Assert.Equal((403, TermsNotAcceptedException.Code), (answer.StatusCode, Assert.IsType<OfflineActionError>(answer.Value).Code));
+    }
+
+    [Fact]
+    public async Task DecidingOnAGrade_WithoutTheRules_AsksForThem()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var climber = await WithoutRulesAsync(h);
+
+        await Assert.ThrowsAsync<TermsNotAcceptedException>(() => VotesAs(h.DbContextFactory, climber).DecideAsync(w.BoulderId, new GradeDecision("6B")));
     }
 
     [Theory]

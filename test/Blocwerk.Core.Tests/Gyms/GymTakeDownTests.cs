@@ -53,7 +53,7 @@ public sealed class GymTakeDownTests
         Assert.Equal([own], await after.Boulders.IgnoreQueryFilters().Where(b => b.IsArchived).Select(b => b.Id).ToListAsync());
         Assert.Empty(await after.GradeVotes.IgnoreQueryFilters().ToListAsync());
         Assert.Equal(
-            new[] { $"4 in section {w.SectionId}", $"4 in section {slab.Id}" }.Order(),
+            new[] { w.SectionId, slab.Id }.SelectMany(id => new[] { $"3 in section {id}", $"1 videos in section {id}" }).Order(),
             (await after.GymLog.Where(e => e.Type == GymLogType.ContentTakenDown).Select(e => e.Details).ToListAsync()).Order());
     }
 
