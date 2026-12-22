@@ -211,11 +211,10 @@ public partial class BetaVideoService : IBetaVideoService
                 video.CreatedAt,
                 video.ContentType,
                 video.SizeBytes,
-                thumbnail is { Length: > 0 },
+                thumbnail is { Length: > 0 } && MemberOf(db) is not null,
                 video.HasHls,
                 video.EncodingStatus,
-                boulder.WallId,
-                ContentHash.ToHex(video.ThumbnailSha256));
+                boulder.WallId);
         }
         catch (Exception ex)
         {
@@ -407,11 +406,10 @@ public partial class BetaVideoService : IBetaVideoService
             await using var db = await dbContextFactory.CreateDbContextAsync();
             db.CurrentUserId = user.Id;
 
-            // Grab just the stored file name (not the blob) before deleting the row, so the file
-            // on disk can be removed too. The uploader may always; anyone else as a moderator (ModerationRights).
+            // The uploader may always; anyone else as a moderator (ModerationRights).
             var clip = await db.BetaVideos.IgnoreQueryFilters()
                 .Where(v => v.Id == videoId)
-                .Select(v => new { v.StoragePath, v.UploadedByUserId, v.BoulderId, v.Boulder.WallId })
+                .Select(v => new { v.UploadedByUserId, v.BoulderId, v.Boulder.WallId })
                 .FirstOrDefaultAsync();
             var allowed = clip is not null
                 && (clip.UploadedByUserId == user.Id
@@ -423,21 +421,22 @@ public partial class BetaVideoService : IBetaVideoService
                 await Access.GuestAccess.EnsureNotGuestAsync(db, clip!.WallId, user.Id);
             }
 
-            // ExecuteDelete rather than load-then-Remove: loading the entity would pull the whole
-            // clip into memory just to throw it away. It bypasses the feed interceptor, so the
-            // video.deleted row is appended in the same transaction.
-            var deleted = await FeedVideoBulk.DeleteAsync(
-                db, db.BetaVideos.IgnoreQueryFilters().Where(v => allowed && v.Id == videoId), logger, CancellationToken.None);
+            IReadOnlyList<BetaVideoFiles> deleted;
+            await using (var transaction = await db.Database.BeginTransactionAsync())
+            {
+                deleted = await BetaVideoDeletion.DeleteRowsAsync(
+                    db, db.BetaVideos.IgnoreQueryFilters().Where(v => allowed && v.Id == videoId), announce: true, logger, CancellationToken.None);
+                await transaction.CommitAsync();
+            }
 
-            if (deleted == 0)
+            if (deleted.Count == 0)
             {
                 logger.LogWarning("Cannot delete beta video {VideoId}: not found for {UserId}", videoId, user.Id);
                 throw new InvalidOperationException("Beta video not found");
             }
 
-            storage.Delete(clip!.StoragePath);
-            storage.DeleteHlsDirectory(videoId);
-            logger.LogInformation("Beta video {VideoId} by {AuthorId} deleted by {UserId}", videoId, clip.UploadedByUserId, user.Id);
+            BetaVideoDeletion.DeleteFiles(storage, deleted, logger);
+            logger.LogInformation("Beta video {VideoId} by {AuthorId} deleted by {UserId}", videoId, clip!.UploadedByUserId, user.Id);
             if (ModerationRights.IsModeration(clip.UploadedByUserId, user.Id))
             {
                 db.ActivityLog.Add(ModerationLog.Entry(clip.WallId, clip.BoulderId, user.Id, ActivityType.BetaVideoRemoved));
@@ -541,7 +540,9 @@ public partial class BetaVideoService : IBetaVideoService
                 v.HasHls,
                 v.EncodingStatus,
                 v.Boulder.WallId,
-                ContentHash.ToHex(v.ThumbnailSha256),
+
+                // By its hash a preview goes to everybody on the wall alike, so an uploader alone gets no hash and asks by id.
+                ContentHash.ToHex(v.MetadataRemovedAt != null || (memberId != null && v.MembersKeepUncleaned) ? v.ThumbnailSha256 : null),
                 v.MetadataRemovedAt == null && !v.MembersKeepUncleaned && v.EncodingStatus >= BetaVideoEncodingStatus.Ready))
             .ToListAsync();
 

@@ -83,7 +83,7 @@ internal static class FeedBulkSites
     [
         Resync(Erase, typeof(ActivityLogEntry), 1, "user-typed log details blanked; " + ErasedWalls),
         Resync(Erase, typeof(Attempt), 1, "tick notes blanked; " + ErasedWalls),
-        Resync(Erase, typeof(BetaVideo), 1, "the user's clips deleted; " + ErasedWalls),
+        Resync(Core + "Services/BetaVideoDeletion.cs", typeof(BetaVideo), 1, "the erased person's clips deleted; " + ErasedWalls),
         Resync(Erase, typeof(WallMember), 1, "memberships deleted; " + ErasedWalls + "; their devices reload and lose the wall"),
         Resync(Erase, typeof(ExternalAscent), 1, "imported ascents deleted; the erasure scrubs every row addressed to the user"),
         Resync(Erase, typeof(BoulderFavorite), 1, "user-private (favorite.changed is User); the erasure scrubs every row addressed to the user"),

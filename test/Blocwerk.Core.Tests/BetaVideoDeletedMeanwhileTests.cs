@@ -19,7 +19,7 @@ public sealed class BetaVideoDeletedMeanwhileTests
         var outcome = await OldClips.Normalizer(h, transcoder).ProcessAsync(clip, default);
 
         Assert.Equal((BetaVideoNormalizeOutcome.Skipped, 1), (outcome, transcoder.HlsCalls));
-        AssertStoreIsEmpty(h);
+        BetaVideoDeletionTests.AssertStoreIsEmpty(h);
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public sealed class BetaVideoDeletedMeanwhileTests
 
         await OldClips.Normalizer(h, transcoder).ProcessAsync(clip, default);
 
-        AssertStoreIsEmpty(h);
+        BetaVideoDeletionTests.AssertStoreIsEmpty(h);
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class BetaVideoDeletedMeanwhileTests
 
         Assert.Equal(BetaVideoCleanOutcome.NotNeeded, await FakeTranscoder.Cleaner(h, transcoder).CleanAsync(clip, default));
 
-        AssertStoreIsEmpty(h);
+        BetaVideoDeletionTests.AssertStoreIsEmpty(h);
     }
 
     [Fact]
@@ -64,12 +64,5 @@ public sealed class BetaVideoDeletedMeanwhileTests
             h.RootContextFactory, h.BetaStorage, clip, name, NullLogger.Instance));
 
         OldClips.AssertOnlyStored(h, name);
-    }
-
-    private static void AssertStoreIsEmpty(WallTestHarness h)
-    {
-        var root = Path.GetDirectoryName(h.BetaStorage.GetHlsDirectory(Guid.NewGuid()))!;
-        Assert.Empty(Directory.GetFiles(root, "*", SearchOption.AllDirectories));
-        Assert.Equal(["tmp"], Directory.GetDirectories(root).Select(Path.GetFileName));
     }
 }
