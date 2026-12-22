@@ -123,16 +123,21 @@ public sealed class PersonDaySessionTests
         Assert.Equal((DateOnly.FromDateTime(day), listed.Date, false, null), (page!.Date, page.Date, page.HasStartTime, page.PickedStart));
     }
 
-    [Fact]
-    public async Task ThePageOfAnOldTap_KeepsItsTime()
+    [Theory]
+    [InlineData(Denver, 2, -1)]
+    [InlineData("Pacific/Auckland", 20, 1)]
+    [InlineData(Berlin, 12, 0)]
+    public async Task AnOldTap_KeepsItsTime_AndHasTheDayOfItsPlace_InListPageAndStatistics(string zone, int utcHour, int dayOff)
     {
-        using var w = await WorldAsync(Denver);
+        using var w = await WorldAsync(zone);
         var day = DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(-3);
-        await StoreAsync(w, new DateTimeOffset(day, TimeSpan.Zero).AddHours(18).AddMilliseconds(17), imported: false, wallClock: null);
+        await StoreAsync(w, new DateTimeOffset(day, TimeSpan.Zero).AddHours(utcHour).AddMilliseconds(17), imported: false, wallClock: null);
 
         var listed = Assert.Single(await w.Progression.GetActivitiesAsync());
         var page = await w.Progression.GetActivityAsync(listed.Id);
-        Assert.Equal((listed.Date, true), (page!.Date, page.HasStartTime));
+        var expected = DateOnly.FromDateTime(day.AddDays(dayOff));
+        Assert.Equal((expected, expected, true), (listed.Date, page!.Date, page.HasStartTime));
+        Assert.Single((await w.Progression.GetDaySummaryAsync(expected)).Boulders);
     }
 
     [Fact]
