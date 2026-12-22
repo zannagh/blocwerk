@@ -7,8 +7,8 @@ namespace Blocwerk.Web.Components.Shared;
 internal static partial class ApiDocsData
 {
     private const string GradeVoteAnswer =
-        "{\n  \"laps\": [ { \"lap\": 1, \"setGrade\": \"6B+\", \"disputed\": true,"
-        + "\n    \"votes\": [ { \"grade\": \"6C\", \"label\": \"6C\", \"count\": 2 } ],"
+        "{\n  \"laps\": [ { \"lap\": 1, \"setGrade\": \"6B+\", \"setLabel\": \"6B+\", \"disputed\": true,"
+        + "\n    \"votes\": [ { \"grade\": \"6C\", \"label\": \"6C\", \"count\": 2 } ], \"leading\": { \"grade\": \"6C\", \"label\": \"6C\" },"
         + "\n    \"mine\": { \"grade\": \"6C\", \"label\": \"6C\" }, \"below\": { \"grade\": \"6B\", \"label\": \"6B\" }, \"above\": { \"grade\": \"6C\", \"label\": \"6C\" },"
         + "\n    \"canVote\": true, \"canDecide\": false } ]\n}";
 

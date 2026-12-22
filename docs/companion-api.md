@@ -558,7 +558,7 @@ What a boulder felt like to the people who climbed it, and the setters' decision
 | `DELETE …/grade-vote?lap=1` | none | everybody, for their own vote |
 | `POST …/grade-vote/decide` | `{ action: "keep" \| "move", grade?, setGradeSeen, votesSeen: [{ grade, count }], lap? }` | the setters; a wall admin only when none is left, and only when somebody else disagrees |
 
-All answer `{ laps: [{ lap, setGrade, disputed, votes: [{ grade, label, count }], mine, below, above, canVote, canDecide }] }`: one block, or one per graded number of laps on a circuit. `mine`, `below` and `above` are `{ grade, label }` or null; `grade` is Font, `label` is in the person's scale. `setGrade` is as stored.
+All answer `{ laps: [{ lap, setGrade, setLabel, disputed, votes: [{ grade, label, count }], leading, mine, below, above, canVote, canDecide }] }`: one block, or one per graded number of laps on a circuit. `leading`, `mine`, `below` and `above` are `{ grade, label }` or null; `grade` is Font, `label` is in the person's scale. `setGrade` is as stored, `setLabel` the same in the person's scale. `leading` is the other grade most people gave, until the setters decide; also on a boulder without a grade.
 
 - **What was seen.** `setGradeSeen` is the block's `setGrade` as shown (null for none), `votesSeen` its `votes`. If either changed, the answer is a 409 and nothing is stored: read again.
 - **"V2" is both 5+ and 6A.** A grade sent as a V label that reads like the set grade is a vote for the set grade. `below` and `above` skip grades that read the same.

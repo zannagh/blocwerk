@@ -14,6 +14,9 @@ namespace Blocwerk.Core.Grades;
 /// </summary>
 public sealed class GradeDisputes
 {
+    /// <summary>No disputes: every climb counts its set grade.</summary>
+    public static readonly GradeDisputes None = new([]);
+
     private readonly Dictionary<(Guid BoulderId, int Lap), List<string>> votes;
 
     private GradeDisputes(Dictionary<(Guid BoulderId, int Lap), List<string>> votes)

@@ -4,6 +4,7 @@
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Grades;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Grades;
@@ -72,5 +73,21 @@ public sealed class GradeVotePointsTests
         var disputes = await GradeDisputes.LoadAsync(db, attempts);
 
         Assert.Equal(6165, disputes.Points(attempts[0].Boulder, Helpers.BestAttempt.Of(attempts)));
+    }
+
+    [Fact]
+    public async Task TheVisitorsBoard_KeepsTheSetGradesPoints_SoAVoteOfTodayMovesNothing()
+    {
+        using var h = new WallTestHarness();
+        var s = await GradeVoteScenario.SeedAsync(h, "6A");
+        var climber = await s.ClimberAsync("climber");
+        await using var db = h.CreateContext();
+        (await db.Attempts.SingleAsync()).Timestamp = DateTimeOffset.UtcNow.AddDays(-2);
+        await db.SaveChangesAsync();
+
+        await s.VoteAsync(climber, "6B");
+
+        var row = Assert.Single(await ProgressionService.VisitorBoardAsync(db, h.WallId, [climber.Id], default));
+        Assert.Equal((6000, 6165), (row.Score, (await s.PointsAsync(climber)).Score));
     }
 }
