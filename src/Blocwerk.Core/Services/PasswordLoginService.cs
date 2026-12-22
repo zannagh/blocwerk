@@ -265,6 +265,7 @@ public partial class PasswordLoginService : IPasswordLoginService
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync();
         await BrowserSessionEnding.EraseAsync(dbContext, dbUser);
+        await OpenResetCodes.UseUpAsync(dbContext, dbUser.Id, clock.GetUtcNow());
         var ended = BrowserSessionEnding.Moment(clock);
         dbUser.SessionsEndedAt = ended;
         await dbContext.SaveChangesAsync();
