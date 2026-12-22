@@ -101,6 +101,7 @@ public partial class WallLookOver
         }
 
         await RunAsync(ReloadAsync);
+        Pick(state is { Pending: true } ? LookOverFilter.All : listing.FirstFilter(FilterBoulder));
         loading = false;
     }
 

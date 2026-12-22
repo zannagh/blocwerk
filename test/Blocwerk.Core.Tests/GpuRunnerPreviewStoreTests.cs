@@ -30,6 +30,41 @@ public class GpuRunnerPreviewStoreTests
     }
 
     [Fact]
+    public async Task APreviewWhoseRowCannotBeStored_IsNotMarkedInstalled_AndInstallsOnceTheStoreWorksAgain()
+    {
+        using var h = new WallTestHarness();
+        using var f = await RunnerCaptureFlow.StartAsync(h);
+        await InstallFirstViewAsync(f);
+        var first = (await f.Runners.FindAsync(f.Job.Id, CancellationToken.None))!;
+        await using (var db = h.CreateContext())
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                "CREATE TRIGGER refuse_view BEFORE INSERT ON WallGeometrySplats BEGIN SELECT RAISE(ABORT, 'refused'); END");
+        }
+
+        Assert.Equal(RunnerJobOutcome.Ok, await f.PreviewAsync(10000));
+        await Assert.ThrowsAnyAsync<DbUpdateException>(f.InstallPreviewAsync);
+
+        // The model still shows the preview of step 7000, and the job says so; the one of step 10000 waits again.
+        var refused = (await f.Runners.FindAsync(f.Job.Id, CancellationToken.None))!;
+        Assert.Equal((7000, first.InstalledPreviewPath), (refused.PreviewInstalledStep, refused.InstalledPreviewPath));
+        Assert.Equal(10000, refused.PreviewStep);
+        Assert.NotNull(refused.PreviewPath);
+        Assert.True(File.Exists(f.Scenario.Files.ResolvePhysicalPath(first.InstalledPreviewPath!)), "the installed preview's file is kept");
+        Assert.Contains(f.Job.Id, await f.Runners.PendingPreviewsAsync(CancellationToken.None));
+
+        await using (var db = h.CreateContext())
+        {
+            await db.Database.ExecuteSqlRawAsync("DROP TRIGGER refuse_view");
+        }
+
+        await f.InstallPreviewAsync();
+        var installed = (await f.Runners.FindAsync(f.Job.Id, CancellationToken.None))!;
+        Assert.Equal((10000, refused.PreviewPath, (string?)null), (installed.PreviewInstalledStep, installed.InstalledPreviewPath, installed.PreviewPath));
+        Assert.False(File.Exists(f.Scenario.Files.ResolvePhysicalPath(first.InstalledPreviewPath!)), "the older preview's file goes once the newer is the view");
+    }
+
+    [Fact]
     public async Task APreviewWhoseCommitFails_KeepsTheViewFilesItSaved()
     {
         using var h = new WallTestHarness();

@@ -320,7 +320,7 @@
         {
             // Same stance as the activity feed: a section that cannot load must not take the
             // ascent buttons above it down with it.
-            _error = $"Beta videos could not be loaded: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Beta videos could not be loaded", WallId);
             _videos ??= [];
         }
     }
@@ -367,7 +367,7 @@
         }
         catch (Exception ex)
         {
-            _error = $"Upload failed: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Upload failed", WallId);
         }
         finally
         {
@@ -522,7 +522,7 @@
         }
         catch (Exception ex)
         {
-            _error = $"That beta video could not be deleted: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "That beta video could not be deleted", WallId);
         }
     }
 

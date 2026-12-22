@@ -1,4 +1,5 @@
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Services;
@@ -50,7 +51,7 @@ public sealed partial class PushNotificationService
             var wallName = await WallNameAsync(db, wallId);
             var boulder = await db.Boulders
                 .Where(b => b.Id == boulderId)
-                .Select(b => new { b.Name, b.Grade })
+                .Select(b => new { b.Name, b.Grade, b.LapGrades })
                 .FirstOrDefaultAsync();
             if (boulder is null)
             {
@@ -63,7 +64,7 @@ public sealed partial class PushNotificationService
                 return;
             }
 
-            var name = string.IsNullOrWhiteSpace(boulder.Grade) ? boulder.Name : $"{boulder.Name} ({boulder.Grade})";
+            var name = string.IsNullOrWhiteSpace(boulder.Grade) ? boulder.Name : $"{boulder.Name} ({LapGrades.Label(boulder.Grade, boulder.LapGrades)})";
             var payload = new PushPayload(
                 Title: $"New boulder on {wallName}",
                 Body: name,
@@ -81,7 +82,7 @@ public sealed partial class PushNotificationService
             (actor, boulder) => $"{actor} commented on {boulder}.",
             "comment");
 
-    public Task NotifyAscentAsync(Guid boulderId, Guid actorId, bool isFlash)
+    public Task NotifyAscentAsync(Guid boulderId, Guid actorId, bool isFlash, int? laps = null)
     {
         if (!ascents.TryClaim(boulderId, actorId))
         {
@@ -89,11 +90,12 @@ public sealed partial class PushNotificationService
         }
 
         var verb = isFlash ? "flashed" : "sent";
+        var count = laps is { } finished ? $", {LapGrades.Count(finished)}" : string.Empty;
         return NotifyBoulderTargetedAsync(
             boulderId,
             actorId,
             NotificationType.SendOnYourBoulder,
-            (actor, boulder) => $"{actor} {verb} {boulder}.",
+            (actor, boulder) => $"{actor} {verb} {boulder}{count}.",
             "ascent");
     }
 

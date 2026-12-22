@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,8 @@ namespace Blocwerk.Core.Assets.Resolution;
 /// <summary>
 /// The photos the public audience may fetch from a public wall. Scan files have their own lookup in PublicScanFiles. The
 /// lookups run on a public-only context and lift none of its filters, so the wall must be public; the panel photos are
-/// narrowed to the live ones the wall document names. Reset photos, gallery images, 3D files and video
+/// narrowed to the live ones the wall document names, and the wall row's own photo is found only while no live centre
+/// panel stands for the wall (<see cref="CoverPhotoShas"/>). Reset photos, gallery images, 3D files and video
 /// posters are never found (<see cref="PublicAssetKinds"/>), whatever sha is asked for.
 /// </summary>
 internal static class PublicAssetLookups
@@ -42,16 +44,19 @@ internal static class PublicAssetLookups
         {
             AssetKind.Panel => await db.WallPanels.AsNoTracking()
                 .Where(p => p.Id == id && p.PhotoSha256 == sha).Select(p => p.Photo).FirstOrDefaultAsync(ct),
-            AssetKind.WallPhoto => await db.Walls.AsNoTracking()
+            AssetKind.WallPhoto => await WithoutCentrePhoto(db)
                 .Where(w => w.Id == id && w.PhotoSha256 == sha).Select(w => w.Photo).FirstOrDefaultAsync(ct),
             _ => null,
         };
     }
 
+    private static IQueryable<Wall> WithoutCentrePhoto(BlocwerkDbContext db) => db.Walls.AsNoTracking()
+        .Where(w => !db.WallPanels.Any(p => p.WallId == w.Id && p.Col == 0 && p.Row == 0 && p.Photo != null));
+
     // On the context's own wall filter: no filter is lifted on the public path.
     private static async Task<ResolvedAsset?> WallPhotoAsync(BlocwerkDbContext db, Guid wallId, byte[] hash, CancellationToken ct)
     {
-        var row = await db.Walls.AsNoTracking()
+        var row = await WithoutCentrePhoto(db)
             .Where(w => w.Id == wallId && w.Photo != null && w.PhotoSha256 == hash)
             .Select(w => new { w.Id, w.PhotoContentType, Length = w.Photo!.Length })
             .FirstOrDefaultAsync(ct);

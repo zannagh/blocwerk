@@ -107,7 +107,7 @@ public class NewHoldTriageKeepsNewHoldsTests
 
         var result = NewHoldTriage.Classify(input, AlwaysThere);
 
-        Assert.Equal(NewHoldDiscardReason.OnMarker, result[onMarker.Id]);
+        Assert.Equal(NewHoldDiscardReason.OnMarkerInNewPhoto, result[onMarker.Id]);
         Assert.Equal(NewHoldDiscardReason.OutsideOldPhoto, result[outside.Id]);
     }
 

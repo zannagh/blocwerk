@@ -106,6 +106,17 @@ public sealed class WebPasswordLockoutTests
     }
 
     [Fact]
+    public async Task ASecondFactorOverItsTimeLimitUnticksTheBox()
+    {
+        using var h = new WallTestHarness();
+
+        // No pending cookie: the browser dropped it when the challenge's time ran out.
+        var result = await Controller(h).TotpVerify("123456");
+
+        Assert.Equal("/oauth-select?perror=1&keep=0", Assert.IsType<RedirectResult>(result).Url);
+    }
+
+    [Fact]
     public async Task TwoFactorOn_TheRightPasswordKeepsTheFailureCount()
     {
         using var h = new WallTestHarness();

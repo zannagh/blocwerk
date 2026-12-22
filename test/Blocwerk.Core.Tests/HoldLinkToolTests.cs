@@ -55,7 +55,7 @@ public class HoldLinkToolTests
         var (holdA, _, _) = await SeedTwoPanelsWithHoldsAsync(h);
         var service = NewService(h);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<UserFacingException>(
             () => service.CreateHoldLinkAsync(h.WallId, holdA, holdA));
     }
 
@@ -68,7 +68,7 @@ public class HoldLinkToolTests
         var service = NewService(h);
 
         // holdA and sameAsA both sit on the first panel — not a cross-panel seam link.
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<UserFacingException>(
             () => service.CreateHoldLinkAsync(h.WallId, holdA, sameAsA));
     }
 
