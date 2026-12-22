@@ -53,7 +53,8 @@ RUN set -eu; \
     fi; \
     echo "guard: libOpenCvSharpExtern.so matches $TARGETARCH"
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS runtime
+# What the app needs from the system, without the app: video-tests.yml builds this stage alone and tests with its ffmpeg.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS runtime-base
 WORKDIR /app
 
 # ffmpeg is used to scale oversized beta clips down toward the target size (see IVideoTranscoder).
@@ -75,6 +76,7 @@ RUN apt-get update \
        libharfbuzz0b libpango-1.0-0 libpangocairo-1.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
+FROM runtime-base AS runtime
 COPY --from=build /app .
 
 ENV ASPNETCORE_URLS=http://+:5050

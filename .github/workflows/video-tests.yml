@@ -1,0 +1,69 @@
+name: Video tests
+
+# The tests that need a real ffmpeg, run with the ffmpeg the app ships: in the first stage of its own image. Everywhere else
+# they skip themselves, main.yml's test jobs included, as their runners have no ffmpeg. Here a skipped one is a failure
+# (build/run-video-tests.sh). Only when the video code, its tests, the image or this job change.
+on:
+  push:
+    branches:
+      - main
+    paths: &paths
+      - 'src/**/*Video*'
+      - 'src/**/*Ffmpeg*'
+      - 'src/**/*Hls*'
+      - 'src/**/HdrToneMapFilter.cs'
+      - 'src/**/CaptureToolProcess.cs'
+      - 'test/Blocwerk.Core.Tests/**/*Video*'
+      - 'test/Blocwerk.Core.Tests/**/*Ffmpeg*'
+      - 'test/Blocwerk.Core.Tests/**/*Hls*'
+      - 'test/Blocwerk.Core.Tests/**/HdrToneMapFilterTests.cs'
+      - 'docker/Dockerfile'
+      - 'build/run-video-tests.sh'
+      - '.github/workflows/video-tests.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+# Only PR runs share a group, so a new push to a PR cancels its older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  test:
+    name: Tests with the app's ffmpeg
+    runs-on: ${{ (contains(fromJSON('["push","schedule","workflow_dispatch","merge_group"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON(vars.RUNS_ON || '{}').video-tests || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    # The GitHub Packages feed (nuget.config), as in main.yml's build job.
+    env:
+      NuGetPackageSourceCredentials_zannagh: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }}
+      # Read by MSBuild as a property: the analyzers run in main.yml's build job, once per PR.
+      RunAnalyzers: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The build runs GitVersion once per checkout, which needs the full history.
+          fetch-depth: 0
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: "global.json"
+
+      # GitVersion as .config/dotnet-tools.json pins it (see main.yml).
+      - name: Restore the pinned .NET tools
+        run: dotnet tool restore
+
+      # The stage with the image's packages, ffmpeg among them. It needs neither the app nor the package feed.
+      - name: Build the app's base image
+        run: docker build -f docker/Dockerfile --target runtime-base -t blocwerk-runtime-base .
+
+      - name: Build the tests
+        run: dotnet build test/Blocwerk.Core.Tests -c Release
+
+      - name: Test with the app's ffmpeg, none skipped
+        run: build/run-video-tests.sh blocwerk-runtime-base "$(dirname "$(readlink -f "$(command -v dotnet)")")"
