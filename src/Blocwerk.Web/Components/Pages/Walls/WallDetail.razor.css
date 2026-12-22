@@ -17,3 +17,6 @@ button.stat {
 }
 .danger-zone h3 { margin: 0; font-size: 1rem; color: var(--danger-text); }
 .danger-zone .hint { margin: 0; }
+
+.wall-unavailable { display: grid; gap: 12px; max-width: 640px; margin: 0 auto; padding: 16px; }
+.wall-unavailable .btn-secondary { padding: 12px; text-align: center; text-decoration: none; }

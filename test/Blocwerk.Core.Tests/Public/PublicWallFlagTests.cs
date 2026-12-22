@@ -50,8 +50,8 @@ public sealed class PublicWallFlagTests
         await Service(h).MakePublicAsync(h.WallId, Confirmed);
         await using var db = h.CreateContext();
 
-        Assert.True(await PublicWalls.ClearOnHandoverAsync(db, h.WallId, default));
-        Assert.False(await PublicWalls.ClearOnHandoverAsync(db, h.WallId, default));
+        Assert.True(await PublicWalls.ClearOnHandoverAsync(db, h.WallId, NullLogger.Instance, default));
+        Assert.False(await PublicWalls.ClearOnHandoverAsync(db, h.WallId, NullLogger.Instance, default));
 
         Assert.False(await FlagAsync(h));
         Assert.Equal(

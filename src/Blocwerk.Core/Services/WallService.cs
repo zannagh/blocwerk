@@ -1027,8 +1027,9 @@ public partial class WallService : IWallService
             // Member gate with an owner fallback: any WallMember may share the link, but so may the
             // wall owner even on a legacy wall where they have no explicit member row (mirrors the
             // owner-aware admin check in GenerateShareTokenAsync — an owner is never denied their own
-            // wall's existing link).
-            var isMember = await db.WallMembers.AnyAsync(m => m.WallId == wallId && m.UserId == user.Id);
+            // wall's existing link). A maintainer of the wall's gym runs the wall without a member row.
+            var isMember = await db.WallMembers.AnyAsync(m => m.WallId == wallId && m.UserId == user.Id)
+                || await Access.GymWallAccess.RoleAsync(db, wallId, user.Id) is not null;
             if (!isMember && wall.OwnerId != user.Id)
             {
                 throw new UnauthorizedAccessException($"User {user.Id} is not a member of wall {wallId}.");
@@ -2084,7 +2085,8 @@ public partial class WallService : IWallService
             }
 
             var wallsOfA = db.WallMembers.Where(m => m.UserId == userA).Select(m => m.WallId);
-            return await db.WallMembers.AnyAsync(m => m.UserId == userB && wallsOfA.Contains(m.WallId));
+            return await db.WallMembers.AnyAsync(m => m.UserId == userB && wallsOfA.Contains(m.WallId))
+                || await GymWallAccess.ShareAWallAsync(db, userA, userB);
         }
         catch (Exception ex)
         {

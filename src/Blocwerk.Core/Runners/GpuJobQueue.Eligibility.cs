@@ -34,13 +34,14 @@ public sealed partial class GpuJobQueue
 
     /// <summary>
     /// The runner-to-wall assignments that count: the runner is active and its owner still administers the wall
-    /// (owner or admin member). A runner kept on a wall its owner lost admin rights to never sees that wall's photos.
+    /// (owner, admin member or admin of the wall's gym). A runner kept on a wall its owner lost admin rights to never sees that wall's photos.
     /// </summary>
     internal IQueryable<GpuRunnerWall> Assignments(BlocwerkDbContext db)
     {
         var active = ActiveRunners(db);
         return db.GpuRunnerWalls.Where(rw => active.Any(r => r.Id == rw.RunnerId)
-            && (db.Walls.IgnoreQueryFilters().Any(w => w.Id == rw.WallId && w.OwnerId == rw.Runner.OwnerUserId)
+            && (db.Walls.IgnoreQueryFilters().Any(w => w.Id == rw.WallId && (w.OwnerId == rw.Runner.OwnerUserId
+                    || db.GymMembers.IgnoreQueryFilters().Any(g => g.GymId == w.GymId && g.UserId == rw.Runner.OwnerUserId && g.Role == GymRole.Admin)))
                 || db.WallMembers.Any(m => m.WallId == rw.WallId && m.UserId == rw.Runner.OwnerUserId && m.Role == WallRole.Admin)));
     }
 
@@ -52,7 +53,8 @@ public sealed partial class GpuJobQueue
     {
         var active = ActiveRunners(db);
         return db.GpuRunnerApprovals.Where(a => a.Runner.SharedWithOtherWalls && active.Any(r => r.Id == a.RunnerId)
-            && (db.Walls.IgnoreQueryFilters().Any(w => w.Id == a.WallId && w.OwnerId == a.ApprovedByUserId)
+            && (db.Walls.IgnoreQueryFilters().Any(w => w.Id == a.WallId && (w.OwnerId == a.ApprovedByUserId
+                    || db.GymMembers.IgnoreQueryFilters().Any(g => g.GymId == w.GymId && g.UserId == a.ApprovedByUserId && g.Role == GymRole.Admin)))
                 || db.WallMembers.Any(m => m.WallId == a.WallId && m.UserId == a.ApprovedByUserId && m.Role == WallRole.Admin)));
     }
 

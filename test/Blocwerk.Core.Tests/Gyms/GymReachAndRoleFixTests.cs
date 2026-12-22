@@ -111,9 +111,10 @@ public sealed class GymReachAndRoleFixTests
         var buttons = (await GymPageKit.RenderAsync<GymGradeButtons>(h, sam, $"gyms/{gymId}", new() { [nameof(GymGradeButtons.GymId)] = gymId }, ascents: ascents))
             .The<GymGradeButtons>();
 
+        // A second tap that did not return at once would wait for the first save, which only ends below.
         var first = buttons.LogAsync("6B");
-        await buttons.LogAsync("6B");
-        await buttons.LogAsync("6C");
+        await buttons.LogAsync("6B").WaitAsync(TimeSpan.FromSeconds(10));
+        await buttons.LogAsync("6C").WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Single(keys);
 
         // The save fails: the same grade tapped again is the same climb, another grade a new one.

@@ -16,8 +16,12 @@
             {
                 <option value="@wall.Id">@wall.Name</option>
             }
+            @if (Viewer.HomeWallId is { } home && MyWalls.All(w => w.Id != home))
+            {
+                <option value="@home">A public wall</option>
+            }
         </select>
-        <p class="member-since">Adds a Home shortcut to the bottom bar that jumps to this wall.</p>
+        <p class="member-since">Home in the bottom bar opens this wall. <a href="/home/choose">Pick a public wall</a></p>
         @if (homeWallError != null)
         {
             <p class="field-error">@homeWallError</p>
