@@ -35,8 +35,7 @@ public partial class WallDetail
     // writes. Null until the first read has finished (nothing is written before it).
     private WallListFilter? savedFilter;
 
-    // The cookie read of a wall that is being loaded, until its filters are on; Restored: the page keeps its own.
-    private (Task<string?> Cookie, bool Restored)? pendingFilters;
+    private readonly ListFilterReads filterReads = new();
 
     private bool PersistsListFilters => !IsPublicGuest && string.IsNullOrEmpty(ShareToken) && !KioskContext.IsKiosk;
 
@@ -67,28 +66,28 @@ public partial class WallDetail
     private async Task LoadWallAndListFiltersAsync(bool restored)
     {
         savedFilter = null;
-        pendingFilters = PersistsListFilters ? (ReadFilterCookieAsync(), restored) : null;
+        var read = PersistsListFilters ? new ListFilterRead(WallId, restored, ReadFilterCookieAsync()) : null;
+        filterReads.Begin(read);
         await LoadCurrentWall();
-        pendingFilters = null;
+        filterReads.End(read);
     }
 
-    // Nothing to do on a reload of the wall on screen: only a wall being opened has a pending read.
-    private async Task ApplyStoredListFilterAsync()
+    // Nothing to put on for a reload of the wall on screen: only a wall being opened has a read. False when the page has
+    // gone on to another wall meanwhile, whose boulders this load must not replace.
+    private async Task<bool> ApplyStoredListFilterAsync(Guid wallId)
     {
-        if (pendingFilters is not { } pending || _currentUserId == Guid.Empty)
+        if (_currentUserId != Guid.Empty && await filterReads.TakeAsync(wallId) is { } read)
         {
-            return;
+            if (!read.Restored)
+            {
+                var filter = BoulderListFilterCookie.Read(await read.Cookie, _currentUserId, wallId) ?? DefaultListFilter;
+                ApplyListFilter(filter with { SearchText = _searchText });
+            }
+
+            savedFilter = BoulderListFilterCookie.Normalize(CurrentListFilter());
         }
 
-        pendingFilters = null;
-        var stored = await pending.Cookie;
-        if (!pending.Restored)
-        {
-            var filter = BoulderListFilterCookie.Read(stored, _currentUserId, WallId) ?? DefaultListFilter;
-            ApplyListFilter(filter with { SearchText = _searchText });
-        }
-
-        savedFilter = BoulderListFilterCookie.Normalize(CurrentListFilter());
+        return _loadedWallId == wallId;
     }
 
     // A cookie that cannot be read (a failed round trip; prefs.js already turns a malformed value into "unset") counts
