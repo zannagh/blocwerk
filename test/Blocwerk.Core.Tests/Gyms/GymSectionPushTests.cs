@@ -31,6 +31,10 @@ public sealed class GymSectionPushTests
         Assert.Contains($"{expected} commented", sent[0], StringComparison.Ordinal);
         Assert.Contains("Someone voted", sent[^1], StringComparison.Ordinal);
 
+        // Each opens the boulder: in a section on the gym's page, since the section is no wall one could open.
+        var page = section ? $"/gyms/{w.GymId}/boulders/" : "/walls/";
+        Assert.All(sent, p => Assert.Contains($"\"url\":\"{page}", p, StringComparison.Ordinal));
+
         // No push about a clip the section does not show.
         Assert.Equal(clip ? 3 : 2, sent.Count);
         Assert.Equal(clip, sent.Any(p => p.Contains($"{expected} added a beta video", StringComparison.Ordinal)));
