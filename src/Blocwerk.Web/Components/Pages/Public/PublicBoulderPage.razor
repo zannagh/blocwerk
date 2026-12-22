@@ -23,7 +23,7 @@
     {
         <PublicHead Canonical="@($"/walls/{WallId}/boulders/{BoulderId}")" Tags="@PublicPageMeta.ForBoulder(view.Wall, view.Boulder, PublicPageMeta.Origin(Http))" />
         <a class="public-back" href="@($"/public/walls/{WallId}")">&larr; @view.Wall.Name</a>
-        <h1 tabindex="-1">@view.Boulder.Name @if (!string.IsNullOrWhiteSpace(view.Boulder.Grade)) { <span class="public-boulder-grade">@view.Boulder.Grade</span> }</h1>
+        <h1 tabindex="-1">@view.Boulder.Name @if (!string.IsNullOrWhiteSpace(view.Boulder.Grade)) { <span class="public-boulder-grade">@Blocwerk.Core.Helpers.LapGrades.Label(view.Boulder.Grade, view.Boulder.LapGrades)</span> }</h1>
         <p class="public-boulder-setter">Set by @view.Boulder.SetBy</p>
         <Blocwerk.Shared.Ui.Styles.LapGradeTable Grade="@view.Boulder.Grade" LapGrades="view.Boulder.LapGrades" />
         @if (!string.IsNullOrWhiteSpace(view.Boulder.CustomRule))

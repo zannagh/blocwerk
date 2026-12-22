@@ -17,6 +17,9 @@ public sealed partial class GymBarService
     /// <summary>The refusal without a bar: the person could still add more.</summary>
     public const string BarFirstMessage = "This bar is not there any more.";
 
+    /// <summary>The refusal for somebody who helps run the gym now.</summary>
+    public const string HasRoleMessage = "They help run this gym now, so what they added stays.";
+
     /// <inheritdoc />
     public async Task<int> TakeDownAsync(Guid gymId, Guid barId, CancellationToken ct = default)
     {
@@ -25,6 +28,11 @@ public sealed partial class GymBarService
         if (await db.GymBars.IgnoreQueryFilters().Where(b => b.GymId == gymId && b.Id == barId).Select(b => (Guid?)b.UserId).FirstOrDefaultAsync(ct) is not { } userId)
         {
             throw new UserFacingException(BarFirstMessage);
+        }
+
+        if (await db.GymMembers.IgnoreQueryFilters().AnyAsync(m => m.GymId == gymId && m.UserId == userId, ct))
+        {
+            throw new UserFacingException(HasRoleMessage);
         }
 
         // One section after the other, each on its own context: a context opens one section.

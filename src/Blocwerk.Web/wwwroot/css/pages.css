@@ -1176,6 +1176,7 @@ a.wall3d-link {
 .grade-badge {
     padding: 4px 12px; background: var(--accent); color: var(--on-accent);
     border-radius: 6px; font-weight: 700; font-size: 0.95rem;
+    white-space: nowrap; flex: none; /* a range ("5–6B") stays on one line; the name beside it is cut instead */
 }
 .meta { color: var(--text-secondary); font-size: 0.85rem; margin-top: 2px; }
 
@@ -1385,8 +1386,12 @@ a.wall3d-link {
 
 /* The "more" menu over a clip: on the dark ground the delete cross has, and no wider than the clip, or the strip cuts it off. */
 .beta-more { position: absolute; top: 6px; right: 6px; }
+.beta-more-left { right: auto; left: 6px; }
+.beta-more-left .content-menu > .content-menu-items { right: auto; left: 0; }
 .beta-more .content-menu > .content-menu-button { background: rgba(0, 0, 0, 0.55); color: #fff; }
-.beta-more .content-menu > .content-menu-items { min-width: 0; width: max-content; max-width: 96px; overflow-wrap: anywhere; }
+.beta-more .content-menu > .content-menu-items { min-width: 0; width: max-content; max-width: 96px; }
+.beta-more .content-menu .content-menu-item { padding: 6px 10px; min-height: 44px; font-size: 0.85rem; line-height: 1.25; }
+.beta-more .content-menu-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .beta-add .beta-add-mark {
     display: grid; place-items: center; width: 108px; height: 144px;
@@ -2186,7 +2191,7 @@ img.avatar { object-fit: cover; }
 .public-boulder-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .public-boulder-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--r-lg); box-shadow: 0 1px 2px var(--shadow-sm); text-decoration: none; color: var(--text); }
 .public-boulder-row:hover { border-color: var(--accent); }
-.public-boulder-grade { flex: none; padding: 4px 10px; background: var(--accent); color: var(--on-accent); border-radius: 6px; font-weight: 700; font-size: 0.9rem; }
+.public-boulder-grade { flex: none; white-space: nowrap; padding: 4px 10px; background: var(--accent); color: var(--on-accent); border-radius: 6px; font-weight: 700; font-size: 0.9rem; }
 .public-boulder-row .public-boulder-grade { min-width: 3.2em; text-align: center; box-sizing: border-box; }
 .public-boulder-page > .public-boulder-setter { margin: 0 0 12px; }
 h1 .public-boulder-grade { vertical-align: middle; margin-left: 6px; font-size: 1rem; }

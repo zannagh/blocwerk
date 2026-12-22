@@ -32,6 +32,33 @@ public sealed class WallAccessRequestUnblockTests
     }
 
     [Fact]
+    public async Task AnAccountBlockedTwice_IsOneLine_AndOneUnblockFreesIt_OnThisWallOnly()
+    {
+        using var h = await WallAsync();
+        var other = await PublicWallAsync(h);
+        var sam = await BlockedAsync(h, "sam");
+        var kim = await BlockedAsync(h, "kim");
+        await using (var db = h.CreateContext())
+        {
+            // As when an account with an open request takes over a blocked one, and that request is then blocked too.
+            db.WallAccessRequests.AddRange(new[] { h.WallId, other }.Select(wall => new WallAccessRequest
+            {
+                WallId = wall, UserId = sam.Id, Status = AccessRequestStatus.Blocked, CreatedAt = Start.AddDays(-9), DecidedAt = Start.AddDays(-8),
+            }));
+            await db.SaveChangesAsync();
+        }
+
+        var items = await ServiceAs(h, h.Owner).BlockedAsync(h.WallId);
+        Assert.Equal(2, items.Count);
+        var samsRows = (await RowsAsync(h)).Where(r => r.UserId == sam.Id && r.WallId == h.WallId).Select(r => r.Id).ToList();
+        await ServiceAs(h, h.Owner).UnblockAsync(h.WallId, items.Single(i => samsRows.Contains(i.Id)).Id);
+
+        Assert.Equal(AccessRequestPhase.CanRequest, (await ServiceAs(h, sam).MyStateAsync(h.WallId)).Phase);
+        var left = (await RowsAsync(h)).Where(r => r.Status == AccessRequestStatus.Blocked).Select(r => (r.UserId, r.WallId));
+        Assert.Equal(new[] { (kim.Id, h.WallId), (sam.Id, other) }.ToHashSet(), left.ToHashSet());
+    }
+
+    [Fact]
     public async Task OnlyTheWallsAdmins_SeeAndUnblock()
     {
         using var h = await WallAsync();
@@ -105,6 +132,25 @@ public sealed class WallAccessRequestUnblockTests
         var fresh = new AccessRequestQueue(ServiceAs(h, h.Owner));
         await fresh.LoadAsync(h.WallId);
         Assert.False(fresh.Visible);
+    }
+
+    [Fact]
+    public async Task ARequestThisAdminReported_StaysOffTheirList_WhenAnotherIsBlocked()
+    {
+        using var h = await WallAsync();
+        var (sam, kim) = (await StrangerAsync(h, "sam"), await StrangerAsync(h, "kim"));
+        await ServiceAs(h, sam).RequestAsync(h.WallId, null, null);
+        await ServiceAs(h, kim).RequestAsync(h.WallId, null, null);
+        var reported = await PendingIdAsync(h, sam.Id);
+        var queue = new AccessRequestQueue(ServiceAs(h, h.Owner));
+        await queue.LoadAsync(h.WallId);
+
+        queue.Hide(reported);
+        await queue.DecideAsync(h.WallId, Assert.Single(queue.Pending), AccessRequestAction.DeclineAndBlock);
+
+        Assert.Empty(queue.Pending);
+        Assert.Single(queue.Blocked);
+        Assert.Equal(reported, await PendingIdAsync(h, sam.Id));
     }
 
     private static async Task<WallTestHarness> WallAsync()

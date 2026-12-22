@@ -78,7 +78,8 @@ public sealed class GymReportService(
     public Task RemoveAsync(Guid gymId, Guid reportId, CancellationToken ct = default) =>
         HandleAsync(gymId, reportId, ReportStatus.Removed, ct);
 
-    private static IQueryable<ContentReport> Visible(BlocwerkDbContext db, Guid gymId, Guid viewerId) =>
+    /// <summary>The reports a gym's queue holds for one of its people: not those about themselves, nor those for the app admins alone.</summary>
+    internal static IQueryable<ContentReport> Visible(BlocwerkDbContext db, Guid gymId, Guid viewerId) =>
         db.ContentReports.Where(r => !r.AppAdminsOnly && (r.TargetUserId == null || r.TargetUserId != viewerId)
             && db.Walls.IgnoreQueryFilters().Any(w => w.Id == r.WallId && w.GymId == gymId && w.Kind == WallKind.Section));
 

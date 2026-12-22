@@ -142,16 +142,21 @@
         {
             <div class="error-msg" role="alert">@_error</div>
         }
+        var missing = BoulderCreateMissing.Text(_name, _selectedHolds.Count);
         <div class="submit-row">
-            <button class="btn-secondary" @onclick="SaveDraft" @attributes="SubmitAttributes(isDraft: true)"
+            <button class="btn-secondary" @onclick="SaveDraft" @attributes="SubmitAttributes(isDraft: true)" aria-describedby="@(missing is null ? null : "boulder-missing")"
                     disabled="@(string.IsNullOrWhiteSpace(_name) || _isSubmitting)">
                 @(_isSubmitting ? "Saving..." : "Save as Draft")
             </button>
-            <button class="btn-submit" @onclick="Publish" @attributes="SubmitAttributes(isDraft: false)"
+            <button class="btn-submit" @onclick="Publish" @attributes="SubmitAttributes(isDraft: false)" aria-describedby="@(missing is null ? null : "boulder-missing")"
                     disabled="@(string.IsNullOrWhiteSpace(_name) || _selectedHolds.Count == 0 || _isSubmitting)">
                 @(_isSubmitting ? "Publishing..." : $"Publish ({_selectedHolds.Count} holds)")
             </button>
         </div>
+        @if (missing is not null)
+        {
+            <p class="hint" id="boulder-missing">@missing</p>
+        }
         @if (_isAnonymous)
         {
             <p class="hint">Nobody is signed in, so this boulder has to be saved while the tablet is online.</p>

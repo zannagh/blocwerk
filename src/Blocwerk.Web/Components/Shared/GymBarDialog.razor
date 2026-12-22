@@ -1,0 +1,31 @@
+@using Blocwerk.Core.Gyms
+
+@* An admin of a gym bars whoever wrote, uploaded or added something, without learning who it is. The dialog
+   does not tell either whether they were barred before; the list in the settings shows how many are. *@
+
+<Modal Title="Bar from this gym" OnClose="OnClose">
+    @if (!done)
+    {
+        <p>Bar whoever @Did? They can still read, but no longer log, rate, vote or write in this gym's sections. What they added stays.</p>
+        @if (error is not null)
+        {
+            <p class="field-error" role="alert">@error</p>
+        }
+        <div class="field-actions">
+            <button type="button" class="btn-danger" disabled="@busy" @onclick="BarAsync">Bar</button>
+            <button type="button" class="btn-secondary" disabled="@busy" @onclick="OnClose">Cancel</button>
+        </div>
+    }
+    <div role="status" aria-live="polite">
+        @if (done)
+        {
+            <p>They are barred. In the gym's settings you can take down what they added, or let them take part again.</p>
+        }
+    </div>
+    @if (done)
+    {
+        <div class="field-actions">
+            <button type="button" class="btn-primary" @onclick="OnClose">Done</button>
+        </div>
+    }
+</Modal>

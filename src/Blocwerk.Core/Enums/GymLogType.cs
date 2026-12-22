@@ -50,4 +50,16 @@ public enum GymLogType
 
     /// <summary>A section was reset: all its boulders went to the archive. The details keep how many and its name.</summary>
     SectionReset = 14,
+
+    /// <summary>An admin let climbers add boulders and mark any as gone.</summary>
+    ClimbersMayAdd = 15,
+
+    /// <summary>An admin left adding and archiving boulders to the gym's people again.</summary>
+    ClimbersMayNotAdd = 16,
+
+    /// <summary>Somebody marked one boulder as gone; the details keep its id. The time is the boulder's own <c>ArchivedAt</c>.</summary>
+    BoulderArchived = 17,
+
+    /// <summary>What the subject had marked as gone was brought back together; the details keep how many and the section's id.</summary>
+    BouldersBroughtBack = 18,
 }

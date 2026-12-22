@@ -25,7 +25,7 @@ public sealed partial class GymBarService(
     public const string NotAllowed = "Only the gym's admins can do this.";
 
     /// <summary>The answer for something that is not in the gym's sections.</summary>
-    public const string NotFoundMessage = "Content not found";
+    public const string NotFoundMessage = "It is no longer there, so nobody can be barred for it.";
 
     /// <summary>The refusal to bar somebody with a role in the gym, or a deleted account. It does not say which: only a few people help run a gym.</summary>
     public const string NotPossibleMessage = "Whoever this is by can't be barred.";
@@ -52,8 +52,24 @@ public sealed partial class GymBarService(
     {
         var (db, admin) = await OpenAsync(gymId, ct);
         await using var held = db;
-        var userId = await AuthorAsync(db, gymId, kind, targetId, ct) ?? throw new InvalidOperationException(NotFoundMessage);
-        if (GhostUser.Is(userId) || await db.GymMembers.IgnoreQueryFilters().AnyAsync(m => m.GymId == gymId && m.UserId == userId, ct))
+        await BarAsync(db, gymId, admin, await AuthorAsync(db, gymId, kind, targetId, ct), kind, ct);
+    }
+
+    /// <inheritdoc />
+    public async Task BarByReportAsync(Guid gymId, Guid reportId, CancellationToken ct = default)
+    {
+        var (db, admin) = await OpenAsync(gymId, ct);
+        await using var held = db;
+        var about = await GymReportService.Visible(db, gymId, admin).Where(r => r.Id == reportId)
+            .Select(r => new { r.TargetUserId, r.TargetKind }).FirstOrDefaultAsync(ct);
+        await BarAsync(db, gymId, admin, about?.TargetUserId, about?.TargetKind ?? default, ct);
+    }
+
+    private async Task BarAsync(BlocwerkDbContext db, Guid gymId, Guid admin, Guid? author, ReportTargetKind kind, CancellationToken ct)
+    {
+        var userId = author ?? throw new UserFacingException(NotFoundMessage);
+        if (GhostUser.Is(userId) || !await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == userId && u.DeletedAt == null, ct)
+            || await db.GymMembers.IgnoreQueryFilters().AnyAsync(m => m.GymId == gymId && m.UserId == userId, ct))
         {
             throw new UserFacingException(NotPossibleMessage);
         }

@@ -62,6 +62,8 @@ internal sealed class GymPageKit : IComponentActivator
             .AddSingleton<IBoulderFeedbackService>(new BoulderFeedbackService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<BoulderFeedbackService>.Instance))
             .AddSingleton<IGradeVoteService>(new GradeVoteService(h.DbContextFactory, current, Microsoft.Extensions.Logging.Abstractions.NullLogger<GradeVoteService>.Instance))
             .AddSingleton<RootDbContextFactory>(h.RootContextFactory)
+            .AddSingleton(who is null ? Substitute.For<IGymReportService>() : GymSectionReportTests.ReportsAs(h, who))
+            .AddSingleton(who is null ? Substitute.For<IGymBarService>() : GymBarTests.BarsAs(h, who))
             .AddSingleton(climber?.Comments as ICommentService ?? Substitute.For<ICommentService>())
             .AddSingleton(climber?.Videos as IBetaVideoService ?? Substitute.For<IBetaVideoService>())
             .AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory).AddSingleton(walls ?? Substitute.For<IWallService>())

@@ -11,11 +11,17 @@ namespace Blocwerk.Core.Gyms;
 /// <param name="SectionIsArchived">Whether the section is closed: read, and nothing more.</param>
 /// <param name="AddedBy">Who added it: only somebody who shares their info in gyms, else null. No made-up name, since the boulder's own name may tell whose it is.</param>
 /// <param name="AddedByReader">Whether the reader added it.</param>
-/// <param name="MayEdit">Whether the reader may change and archive it.</param>
+/// <param name="MayEdit">Whether the reader may change it.</param>
+/// <param name="MayArchive">Whether the reader may mark it as gone: also somebody else's, where the gym lets climbers.</param>
 /// <param name="MayBringBack">Whether the reader may bring it back from the archive.</param>
+/// <param name="GoneBySamePerson">
+/// For the people who run the gym, when somebody who doesn't marked it as gone: how many are gone because of that person since 7 days
+/// before it, this one included. Else 0. It does not say who.
+/// </param>
 /// <param name="MayTakePart">Whether the reader may log, rate and write there now.</param>
 /// <param name="MayModerate">Whether the reader may delete anybody's comments and clips there.</param>
+/// <param name="MayBar">Whether the reader is an admin of the gym, who may bar people from it.</param>
 /// <param name="ReaderNaming">How others see the reader there.</param>
 public sealed record SectionBoulderDetail(
     SectionBoulderView Boulder, Guid GymId, Guid SectionId, string SectionName, bool SectionIsArchived, string? AddedBy, bool AddedByReader, bool MayEdit,
-    bool MayBringBack, bool MayTakePart, bool MayModerate, SectionNaming ReaderNaming);
+    bool MayArchive, bool MayBringBack, int GoneBySamePerson, bool MayTakePart, bool MayModerate, bool MayBar, SectionNaming ReaderNaming);

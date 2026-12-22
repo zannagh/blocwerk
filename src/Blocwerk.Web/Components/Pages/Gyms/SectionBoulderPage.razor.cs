@@ -58,6 +58,8 @@ public partial class SectionBoulderPage : IAsyncDisposable
     /// <summary>Gets what the page shows, or null.</summary>
     internal SectionBoulderDetail? Shown => detail;
 
+    private Guid? BarGymId => detail!.MayBar ? GymId : null;
+
     private string SectionHref => SectionPage.Href(GymId, detail!.SectionId) + (detail.Boulder.IsArchived ? "?archive=true" : null);
 
     // What it looks like, since when it stands there, and who added it, where they are named in gyms.

@@ -25,7 +25,7 @@ public sealed partial class SectionBoulderService
         await GradeVoteQuery.LockBoulderAsync(db, boulderId, ct);
         var boulder = await db.Boulders.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.Id == boulderId && b.Wall.Kind == WallKind.Section, ct);
         var runs = boulder is not null
-            && await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.TakePart, ct)
+            && await GymClimberAccess.OpenToChangeAsync(db, boulderId, user.Id, ct)
             && await db.Walls.Where(w => w.Id == boulder.WallId).Select(w => w.GymId).SingleAsync(ct) is { } gymId
             && await GymClimberAccess.RunsGymAsync(db, gymId, user.Id, ct);
         var appAdmin = await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct);

@@ -44,6 +44,20 @@ public sealed class SectionBoulderTakeDownTests
             Assert.Equal("Rude name", (await As(h, who).GetAsync(boulder))!.Boulder.Name);
         }
 
+        // The gym's people change it or bring it back; they add nothing to it either.
+        var stored = await ClimberKit.CountAsync(h, boulder);
+        foreach (var (name, write) in new ClimberKit(h, w.Moderator).Writes(boulder))
+        {
+            Assert.True(await Record.ExceptionAsync(write) is InvalidOperationException, $"{name} by the team");
+        }
+
+        Assert.Equal(stored, await ClimberKit.CountAsync(h, boulder));
+
+        var team = (await As(h, w.Moderator).GetAsync(boulder))!;
+        Assert.Equal((true, !byAppAdmin, false), (team.MayEdit, team.MayBringBack, team.MayTakePart));
+        await As(h, w.Moderator).EditAsync(boulder, new SectionBoulderInput(null, "blue", "Renamed"));
+        await As(h, w.Moderator).EditAsync(boulder, new SectionBoulderInput(null, "blue", "Rude name"));
+
         var own = (await As(h, author).GetAsync(boulder))!;
         Assert.Equal((false, false, false), (own.MayEdit, own.MayBringBack, own.MayTakePart));
         await RefusedAsync(() => As(h, author).EditAsync(boulder, new SectionBoulderInput(null, "blue")));

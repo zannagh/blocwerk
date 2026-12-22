@@ -1,0 +1,28 @@
+@if (bars.Count > 0 || done is not null || error is not null)
+{
+    <section class="section" aria-labelledby="gym-barred">
+        <h2 id="gym-barred">Barred from this gym</h2>
+        <p class="session-hint">They can read the sections, but not log, rate, vote or write there. You see the names of people who show theirs in gyms.</p>
+        @if (error is not null)
+        {
+            <p class="form-error" role="alert">@error</p>
+        }
+        @if (done is not null)
+        {
+            <p class="session-hint" role="status">@done</p>
+        }
+        @foreach (var bar in bars)
+        {
+            <div class="gym-person" @key="bar.Id">
+                <span class="gym-person-name">
+                    @(bar.Name ?? "Somebody who doesn't show their name")
+                    <span class="gym-person-since">since <LocalTime Value="@bar.Since" Format="LocalTimeFormat.Date" />@Because(bar.FromKind)</span>
+                </span>
+                <ConfirmAction Label="Take down what they added" ConfirmLabel="Take it down" Disabled="busy" OnConfirm="() => TakeDownAsync(bar)"
+                               Question="@TakeDownQuestion" />
+                <ConfirmAction Label="Lift the bar" ConfirmLabel="Lift the bar" ConfirmClass="btn-primary" Neutral="true" Disabled="busy"
+                               OnConfirm="() => LiftAsync(bar)" Question="Let them take part again? What was taken down stays away." />
+            </div>
+        }
+    </section>
+}

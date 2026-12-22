@@ -58,7 +58,7 @@ public interface IWallAccessRequestService
 
     /// <summary>
     /// Takes a block back, so the account may ask again at once. Wall admins and the owner only. A request that is not blocked
-    /// (any more) is left as it is.
+    /// (any more) is left as it is. An account blocked more than once on the wall is freed of every block there.
     /// </summary>
     /// <param name="wallId">The wall.</param>
     /// <param name="requestId">The blocked request.</param>

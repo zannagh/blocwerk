@@ -20,7 +20,7 @@ public static partial class GymClimberAccess
     /// The refusal to somebody who may read a section's boulder but not take part there: barred from the gym, or the section
     /// is closed. A section has no members to speak of. The endpoints know it by this text and answer 403.
     /// </summary>
-    public const string NotNow = "You can't log, rate or vote here right now.";
+    public const string NotNow = "You can't add anything here right now.";
 
     /// <summary>
     /// Opens <paramref name="sectionId"/> on <paramref name="db"/> when the person may have <paramref name="access"/>
@@ -59,7 +59,7 @@ public static partial class GymClimberAccess
     public static async Task<bool> MayReadAsync(BlocwerkDbContext db, Guid gymId, Guid userId, CancellationToken ct = default) =>
         await RunsGymAsync(db, gymId, userId, ct) || await IsOpenToClimberAsync(db, gymId, userId, SectionAccess.Read, ct);
 
-    /// <summary>Whether the person may add boulders to the gym's sections: its own people, and every climber who may take part where the gym allows it.</summary>
+    /// <summary>Whether the person may add boulders to the gym's sections and mark any there as gone: its own people, and every climber who may take part where the gym allows it.</summary>
     /// <param name="db">Any context; a kiosk's or a visitor's is refused.</param>
     /// <param name="gymId">The gym.</param>
     /// <param name="userId">The person.</param>

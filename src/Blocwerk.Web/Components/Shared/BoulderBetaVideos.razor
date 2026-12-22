@@ -88,11 +88,11 @@
                                        border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff;
                                        font-size: 1rem; line-height: 1; cursor: pointer;">&times;</button>
                     }
-                    else if (CanReport(video))
+                    @if (CanReport(video) && (BarGymId is not null || !CanDelete(video.UploadedByUserId)))
                     {
-                        <div class="beta-more">
+                        <div class="beta-more @(CanDelete(video.UploadedByUserId) ? "beta-more-left" : null)">
                             <ContentMenu Kind="ReportTargetKind.BetaVideo" TargetId="video.Id" WallId="WallId"
-                                         AuthorId="@(InSection ? null : video.UploadedByUserId)" AuthorName="@video.UploaderName"
+                                         AuthorId="@(InSection ? null : video.UploadedByUserId)" AuthorName="@video.UploaderName" BarGymId="BarGymId" InSection="InSection"
                                          OnReported="() => HideReported(video.Id)" OnBlocked="LoadAsync" />
                         </div>
                     }
@@ -168,6 +168,9 @@
     [Parameter] public Guid BoulderId { get; set; }
 
     [Parameter] public Guid CurrentUserId { get; set; }
+
+    /// <summary>The gym, for its admin: they can bar whoever uploaded a clip, beside deleting it.</summary>
+    [Parameter] public Guid? BarGymId { get; set; }
 
     [Parameter] public bool IsAnonymous { get; set; }
 

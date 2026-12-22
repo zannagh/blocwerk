@@ -39,6 +39,10 @@
                 <div class="gym-actions">
                     <span class="gym-role">You are its @(gym.IsOwner ? "maintainer" : role.ToString().ToLowerInvariant())</span>
                     <a href="/gyms/@GymId/settings" class="gym-action">Settings</a>
+                    @if (sections.Count > 0 || openReports > 0)
+                    {
+                        <a href="@GymReports.Href(gym.Id)" class="gym-action">Reports@(openReports > 0 ? $" ({openReports})" : null)</a>
+                    }
                     @if (!gym.IsHidden && PublicWalls.Enabled)
                     {
                         <a href="/gyms/@gym.Id/walls/create" class="gym-action">Add a wall</a>

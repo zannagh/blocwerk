@@ -52,7 +52,7 @@ internal static class SectionBoulders
     }
 
     /// <summary>
-    /// Whether somebody may change or archive the boulder. Whoever added it only while it stands and the gym lets them add
+    /// Whether somebody may change the boulder. Whoever added it only while it stands and the gym lets them add
     /// boulders, and never once it was taken down, not even with a role in the gym.
     /// </summary>
     /// <param name="boulder">The boulder.</param>

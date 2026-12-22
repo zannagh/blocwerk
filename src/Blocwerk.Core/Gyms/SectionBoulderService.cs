@@ -56,7 +56,7 @@ public sealed partial class SectionBoulderService(
         var by = own ? null : await GuestPeopleQueries.LoadOneAsync(db, boulder.CreatedByUserId, user.Id, ct);
         var mayAdd = await GymClimberAccess.MayAddBouldersAsync(db, gymId, user.Id, ct);
         var appAdmin = await AppAdminGuard.IsAppAdminAsync(db, user.Id, ct);
-        var takesPart = (boulder.TakenDown is null || runs) && await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct);
+        var mayChange = (boulder.TakenDown is null || runs) && await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct);
         return new SectionBoulderDetail(
             View(boulder),
             gymId,
@@ -65,10 +65,13 @@ public sealed partial class SectionBoulderService(
             !section.IsActive,
             by is { Showing: GuestShowing.AsThemselves } ? by.Name : null,
             own,
-            takesPart && SectionBoulders.MayChange(boulder, own, runs, mayAdd),
-            takesPart && boulder.IsArchived && SectionBoulders.MayBringBack(boulder, own, runs, appAdmin),
-            takesPart,
+            mayChange && SectionBoulders.MayChange(boulder, own, runs, mayAdd),
+            mayChange && mayAdd && !boulder.IsArchived,
+            mayChange && boulder.IsArchived && SectionBoulders.MayBringBack(boulder, own, runs, appAdmin),
+            mayChange && runs ? await GoneBySamePersonAsync(db, boulder, gymId, ct) : 0,
+            mayChange && boulder.TakenDown is null,
             runs || appAdmin,
+            runs && await db.GymMembers.IgnoreQueryFilters().AnyAsync(m => m.GymId == gymId && m.UserId == user.Id && m.Role == GymRole.Admin, ct),
             await GymSharingConsent.NamingAsync(db, user.Id, ct));
     }
 

@@ -71,7 +71,7 @@ else
                 <h1 title="@_boulder.Name">@_boulder.Name</h1>
                 @if (!string.IsNullOrEmpty(_boulder.Grade))
                 {
-                    <span class="grade-badge">@_boulder.Grade</span>
+                    <span class="grade-badge">@Blocwerk.Core.Helpers.LapGrades.Label(_boulder.Grade, _boulder.LapGrades)</span>
                 }
                 @if (!_isAnonymous)
                 {

@@ -81,7 +81,7 @@ public sealed partial class SectionBoulderService
     /// <inheritdoc />
     public async Task<SectionBoulderView> EditAsync(Guid boulderId, SectionBoulderInput input, CancellationToken ct = default)
     {
-        var (db, boulder, runs) = await ChangeAsync(boulderId, ct);
+        var (db, boulder, _, runs) = await ChangeAsync(boulderId, SectionBoulders.MayChange, ct);
         await using var held = db;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         Fill(boulder, input);
@@ -101,16 +101,33 @@ public sealed partial class SectionBoulderService
     /// <inheritdoc />
     public async Task ArchiveAsync(Guid boulderId, CancellationToken ct = default)
     {
-        var (db, boulder, _) = await ChangeAsync(boulderId, ct);
+        // Who may add there may say that any boulder is gone.
+        var (db, boulder, gymId, runs) = await ChangeAsync(boulderId, (_, _, _, mayAdd) => mayAdd, ct);
         await using var held = db;
+
+        // Locked: of two people who say so at once, one is recorded, and a take-down is never recorded as this.
+        // The climber's own row comes first: the daily limit holds for several boulders at once too.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (!runs)
+        {
+            await SectionLimits.LockPersonAsync(db, db.CurrentUserId, ct);
+        }
+
+        await GradeVoteQuery.LockBoulderAsync(db, boulderId, ct);
+        await db.Entry(boulder).ReloadAsync(ct);
         if (boulder.IsArchived)
         {
             return;
         }
 
-        boulder.IsArchived = true;
-        boulder.ArchivedAt = DateTimeOffset.UtcNow;
+        if (!runs)
+        {
+            await SectionLimits.EnsureRoomToArchiveAsync(db, db.CurrentUserId, ct);
+        }
+
+        SectionArchiveLog.Archive(db, boulder, gymId, db.CurrentUserId);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 
     /// <inheritdoc />
@@ -191,22 +208,24 @@ public sealed partial class SectionBoulderService
         }
     }
 
-    // The boulder, tracked, on a context opened for it: for the people who run the gym, and for whoever added it while they may add there.
-    private async Task<(BlocwerkDbContext Db, Boulder Boulder, bool RunsGym)> ChangeAsync(Guid boulderId, CancellationToken ct)
+    // The boulder, tracked, on a context opened for it, for whom the rule lets: it is asked with the boulder, whether it is their
+    // own, whether they run the gym and whether they may add there.
+    private async Task<(BlocwerkDbContext Db, Boulder Boulder, Guid GymId, bool RunsGym)> ChangeAsync(
+        Guid boulderId, Func<Boulder, bool, bool, bool, bool> may, CancellationToken ct)
     {
         var (db, user) = await OpenAsync(ct);
         try
         {
-            if (await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.TakePart, ct))
+            if (await GymClimberAccess.OpenToChangeAsync(db, boulderId, user.Id, ct))
             {
                 var boulder = await db.Boulders.SingleAsync(b => b.Id == boulderId, ct);
-                var gymId = await db.Walls.Where(w => w.Id == boulder.WallId).Select(w => w.GymId).SingleAsync(ct);
-                var runs = await GymClimberAccess.RunsGymAsync(db, gymId!.Value, user.Id, ct);
-                var mayAdd = await GymClimberAccess.MayAddBouldersAsync(db, gymId.Value, user.Id, ct);
-                if (SectionBoulders.MayChange(boulder, boulder.CreatedByUserId == user.Id, runs, mayAdd))
+                var gymId = await db.Walls.Where(w => w.Id == boulder.WallId).Select(w => w.GymId!.Value).SingleAsync(ct);
+                var runs = await GymClimberAccess.RunsGymAsync(db, gymId, user.Id, ct);
+                var mayAdd = await GymClimberAccess.MayAddBouldersAsync(db, gymId, user.Id, ct);
+                if (may(boulder, boulder.CreatedByUserId == user.Id, runs, mayAdd))
                 {
                     TermsGuard.EnsureAccepted(user, kiosk);
-                    return (db, boulder, runs);
+                    return (db, boulder, gymId, runs);
                 }
             }
 

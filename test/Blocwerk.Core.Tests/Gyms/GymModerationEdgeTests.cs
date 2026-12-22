@@ -79,7 +79,7 @@ public sealed class GymModerationEdgeTests
             comment = written.Id;
         }
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(
+        var refused = await Assert.ThrowsAsync<UserFacingException>(
             () => GymBarTests.BarsAs(h, w.Owner).BarAsync(w.GymId, ReportTargetKind.Comment, comment));
 
         Assert.Equal(GymBarService.NotFoundMessage, refused.Message);

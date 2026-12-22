@@ -26,6 +26,7 @@ public partial class GymPage
 
     // The card photos' hashes as the asset reader gives them to this reader; a wall without one keeps the plain photo url.
     private IReadOnlyDictionary<Guid, string> photos = new Dictionary<Guid, string>();
+    private int openReports;
     private bool preferFont = true;
     private bool loading = true;
 
@@ -43,6 +44,9 @@ public partial class GymPage
     private ISectionBoulderService Boulders { get; set; } = null!;
 
     [Inject]
+    private IGymReportService Reports { get; set; } = null!;
+
+    [Inject]
     private ICurrentUserService CurrentUser { get; set; } = null!;
 
     [Inject]
@@ -53,13 +57,14 @@ public partial class GymPage
 
     protected override async Task OnParametersSetAsync()
     {
-        (gym, walls, sections, loading) = (null, [], [], true);
+        (gym, walls, sections, openReports, loading) = (null, [], [], 0, true);
         try
         {
             gym = await Gyms.GetAsync(GymId);
             if (gym is not null)
             {
                 sections = await Boulders.SectionsAsync(GymId);
+                openReports = gym.MyRole is null ? 0 : (await Reports.ListAsync(GymId, openOnly: true)).Count;
                 walls = await Gyms.WallsAsync(GymId);
                 photos = await AssetHashes.WallPhotosAsync(walls.Select(w => w.Id).ToList()) ?? photos;
                 preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;

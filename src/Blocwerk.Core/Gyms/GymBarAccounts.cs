@@ -3,6 +3,8 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Gyms;
@@ -21,6 +23,39 @@ internal static class GymBarAccounts
                 db.GymBars.Remove(bar);
             }
         }
+    }
+
+    /// <summary>Whoever gets a role in a gym is trusted again: a bar against them there ends, and the gym's log has it. The caller saves.</summary>
+    /// <param name="db">The caller's context.</param>
+    /// <param name="gymId">The gym.</param>
+    /// <param name="userId">Who gets the role.</param>
+    /// <param name="actorId">Who gave it, or accepted it.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>A task that completes when the change is tracked.</returns>
+    public static async Task LiftForRoleAsync(BlocwerkDbContext db, Guid gymId, Guid userId, Guid actorId, CancellationToken ct)
+    {
+        if (await db.GymBars.IgnoreQueryFilters().FirstOrDefaultAsync(b => b.GymId == gymId && b.UserId == userId, ct) is { } bar)
+        {
+            Lift(db, bar, actorId);
+        }
+    }
+
+    /// <summary>After a merge: the account's bars end in the gyms where it has a role now. Reads what the merge tracks.</summary>
+    /// <param name="db">The merge's context.</param>
+    /// <param name="userId">The account that stays.</param>
+    public static void LiftWhereRoles(BlocwerkDbContext db, Guid userId)
+    {
+        var gyms = db.GymMembers.Local.Where(m => m.UserId == userId && db.Entry(m).State != EntityState.Deleted).Select(m => m.GymId).ToHashSet();
+        foreach (var bar in db.GymBars.Local.Where(b => b.UserId == userId && gyms.Contains(b.GymId) && db.Entry(b).State != EntityState.Deleted).ToList())
+        {
+            Lift(db, bar, GhostUser.Id);
+        }
+    }
+
+    private static void Lift(BlocwerkDbContext db, GymBar bar, Guid actorId)
+    {
+        db.GymBars.Remove(bar);
+        db.GymLog.Add(new GymLogEntry { GymId = bar.GymId, ActorId = actorId, SubjectUserId = bar.UserId, Type = GymLogType.BarLifted, Details = "got a role" });
     }
 
     /// <summary>The stricter one wins: whoever is barred with one of the two accounts is barred afterwards.</summary>
