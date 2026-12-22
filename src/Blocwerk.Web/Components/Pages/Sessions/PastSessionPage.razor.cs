@@ -15,11 +15,13 @@ public partial class PastSessionPage
 {
     private static readonly (string Text, int Minutes)[] Lengths = [("1 h", 60), ("1.5 h", 90), ("2 h", 120), ("3 h", 180)];
 
-    // One key per form: a second tap on a slow connection answers the session the first one added.
-    private readonly Guid requestId = Guid.NewGuid();
     private readonly List<GymAscent> climbs = [];
     private ClimbingSession? session;
     private string? start;
+    private bool startPicked;
+
+    // The same times sent again keep their key, so a retry answers the session the first try added; other times are another session.
+    private (string? Start, int Minutes, Guid Key)? sent;
     private int minutes = 90;
     private bool custom;
     private bool adding;
@@ -44,30 +46,60 @@ public partial class PastSessionPage
     {
         if (firstRender)
         {
-            try
-            {
-                start ??= await Js.InvokeAsync<string>("bwTime.localInput", minutes);
-                StateHasChanged();
-            }
-            catch (JSException)
-            {
-                // The field stays empty and is filled in by hand.
-            }
+            await FillStartAsync();
+            StateHasChanged();
         }
+    }
+
+    // Until somebody picks a start, the session ended just now, whatever its length.
+    private async Task FillStartAsync()
+    {
+        if (startPicked || minutes is < 1 or > SessionService.LongestPastMinutes)
+        {
+            return;
+        }
+
+        try
+        {
+            start = await Js.InvokeAsync<string>("bwTime.localInput", minutes);
+        }
+        catch (JSException)
+        {
+            // The field stays as it is and is filled in by hand.
+        }
+    }
+
+    private void PickStart(ChangeEventArgs e)
+    {
+        start = e.Value?.ToString();
+        startPicked = true;
     }
 
     private bool IsPicked(int length) => !custom && minutes == length;
 
-    private void PickLength(int length)
+    private Task PickLength(int length)
     {
         custom = false;
         minutes = length;
+        return FillStartAsync();
+    }
+
+    private Guid KeyOfThisTry()
+    {
+        var key = sent is { } last && last.Start == start && last.Minutes == minutes ? last.Key : Guid.NewGuid();
+        sent = (start, minutes, key);
+        return key;
     }
 
     private void SetScale(bool preferFont) => font = preferFont;
 
     private async Task AddAsync()
     {
+        if (adding || session is not null)
+        {
+            return;
+        }
+
         adding = true;
         error = null;
         try
@@ -80,7 +112,7 @@ public partial class PastSessionPage
                 return;
             }
 
-            session = await Sessions.AddPastSessionAsync(null, from, minutes, requestId);
+            session = await Sessions.AddPastSessionAsync(null, from, minutes, KeyOfThisTry());
         }
         catch (UserFacingException ex)
         {

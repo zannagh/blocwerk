@@ -37,6 +37,11 @@
 
     private async Task StartAsync()
     {
+        if (starting)
+        {
+            return;
+        }
+
         starting = true;
         error = null;
         try
@@ -47,9 +52,8 @@
         catch (Exception)
         {
             error = "The session was not started. Please try again.";
-        }
-        finally
-        {
+
+            // Only here: after a start the page is on its way, and another tap would end the new session.
             starting = false;
         }
     }

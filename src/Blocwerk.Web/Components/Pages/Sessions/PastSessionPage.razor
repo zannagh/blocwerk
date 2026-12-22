@@ -10,7 +10,7 @@
     {
         <section class="session-card">
             <label class="past-label" for="bw-past-start">When did you start?</label>
-            <input id="bw-past-start" type="datetime-local" class="past-input" value="@start" @onchange="e => start = e.Value?.ToString()" />
+            <input id="bw-past-start" type="datetime-local" class="past-input" value="@start" @onchange="PickStart" />
 
             <span class="past-label" id="bw-past-length">How long?</span>
             <div class="past-lengths" role="group" aria-labelledby="bw-past-length">
@@ -24,7 +24,7 @@
             @if (custom)
             {
                 <label class="past-label" for="bw-past-minutes">Minutes</label>
-                <input id="bw-past-minutes" type="number" inputmode="numeric" min="10" max="@SessionService.LongestPastMinutes" class="past-input" @bind="minutes" />
+                <input id="bw-past-minutes" type="number" inputmode="numeric" min="10" max="@SessionService.LongestPastMinutes" class="past-input" @bind="minutes" @bind:after="FillStartAsync" />
             }
         </section>
         <button type="button" class="session-end" disabled="@adding" @onclick="AddAsync">Next: add climbs</button>

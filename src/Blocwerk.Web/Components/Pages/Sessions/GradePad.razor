@@ -3,8 +3,8 @@
     <div class="grade-pad-head">
         <span class="grade-pad-title">@(picked is null ? "Which grade did you climb?" : "How did it go?")</span>
         <div class="grade-pad-scale" role="group" aria-label="Grade scale">
-            <button type="button" class="@(PreferFont ? "active" : null)" aria-pressed="@(PreferFont ? "true" : "false")" @onclick="() => PickScaleAsync(true)">Font</button>
-            <button type="button" class="@(PreferFont ? null : "active")" aria-pressed="@(PreferFont ? "false" : "true")" @onclick="() => PickScaleAsync(false)">V</button>
+            <button type="button" class="@(PreferFont ? "active" : null)" aria-pressed="@(PreferFont ? "true" : "false")" disabled="@Busy" @onclick="() => PickScaleAsync(true)">Font</button>
+            <button type="button" class="@(PreferFont ? null : "active")" aria-pressed="@(PreferFont ? "false" : "true")" disabled="@Busy" @onclick="() => PickScaleAsync(false)">V</button>
         </div>
     </div>
     <div class="grade-pad-grid">
@@ -51,6 +51,12 @@
 
     private async Task LogAsync(string grade, AttemptType type)
     {
+        // The second tap of a double tap, on buttons the first one already took away.
+        if (Busy || picked != grade)
+        {
+            return;
+        }
+
         picked = null;
         await OnLog.InvokeAsync(new GradeTick(grade, type));
     }
