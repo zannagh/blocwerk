@@ -69,13 +69,9 @@ public partial class ProfileAccountPane
             totpError = ex.Message;
             await OnSelfChanged.InvokeAsync();
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex)
         {
-            totpError = ex.Message;
-        }
-        catch (Exception)
-        {
-            totpError = "Couldn't start two-factor setup. Please try again.";
+            totpError = ActionErrorText.Sentence(ex, Logger, "Couldn't start two-factor setup. Please try again.");
         }
         finally
         {
@@ -110,13 +106,9 @@ public partial class ProfileAccountPane
             totpError = ex.Message;
             await OnSelfChanged.InvokeAsync();
         }
-        catch (ApiKeySessionRestrictedException ex)
+        catch (Exception ex)
         {
-            totpError = ex.Message;
-        }
-        catch (Exception)
-        {
-            totpError = "Couldn't verify that code. Please try again.";
+            totpError = ActionErrorText.Sentence(ex, Logger, "Couldn't verify that code. Please try again.");
         }
         finally
         {
@@ -151,13 +143,9 @@ public partial class ProfileAccountPane
                 totpError = "That code didn't match. Check your app's time and try again.";
             }
         }
-        catch (UserFacingException ex)
+        catch (Exception ex)
         {
-            totpError = ex.Message;
-        }
-        catch (Exception)
-        {
-            totpError = "Couldn't disable two-factor. Please try again.";
+            totpError = ActionErrorText.Sentence(ex, Logger, "Couldn't disable two-factor. Please try again.");
         }
         finally
         {

@@ -2,6 +2,7 @@
    the display-name editor. Extracted from Profile.razor unchanged in behaviour. *@
 @inject ICurrentUserService CurrentUserService
 @inject IUserBlockService Blocks
+@inject ILogger<ProfileIdentityCard> Logger
 
 <div class="profile-card">
     @if (IsSelf)
@@ -150,13 +151,9 @@
         {
             nameError = DisplayNameRules.InvisibleCharacterMessage;
         }
-        catch (UserFacingException ex)
+        catch (Exception ex)
         {
-            nameError = ex.Message;
-        }
-        catch (Exception)
-        {
-            nameError = "Couldn't update your display name. Please try again.";
+            nameError = ActionErrorText.Sentence(ex, Logger, "Couldn't update your display name. Please try again.");
         }
         finally
         {
@@ -185,13 +182,9 @@
             CurrentUserService.InvalidateCache();
             await OnSelfChanged.InvokeAsync();
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex)
         {
-            avatarError = ex.Message;
-        }
-        catch (Exception)
-        {
-            avatarError = "Couldn't update your photo. Please try again.";
+            avatarError = ActionErrorText.Sentence(ex, Logger, "Couldn't update your photo. Please try again.");
         }
         finally
         {
@@ -209,9 +202,9 @@
             CurrentUserService.InvalidateCache();
             await OnSelfChanged.InvokeAsync();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            avatarError = "Couldn't remove your photo. Please try again.";
+            avatarError = ActionErrorText.Sentence(ex, Logger, "Couldn't remove your photo. Please try again.");
         }
         finally
         {

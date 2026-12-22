@@ -5,6 +5,7 @@ using Blocwerk.Core.Assets;
 using Blocwerk.Core.Demo;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.Demo;
@@ -81,7 +82,7 @@ public sealed class DemoLookOverPhotoTests
         var item = (await demos.LookOverAsync(made.WallId, CancellationToken.None)).Items.Single(i => i.Kind == DemoLookOverKind.PanelPhoto);
 
         Assert.Null(item.EarlierSha);
-        await Assert.ThrowsAsync<ArgumentException>(() => demos.SaveLookOverAsync(
+        await Assert.ThrowsAsync<UserFacingException>(() => demos.SaveLookOverAsync(
             made.WallId, [new DemoLookOverEdit(DemoLookOverKind.PanelPhoto, item.Original, null, DemoPhotoChoice.EarlierPhoto)], CancellationToken.None));
     }
 

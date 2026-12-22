@@ -38,7 +38,7 @@ internal sealed class DemoAdminService(RootDbContextFactory contexts, ICurrentUs
         await using var db = contexts.CreateDbContext();
         var wall = await Walls(db).Where(w => w.Id == wallId)
                        .Select(w => new { w.IsDemo, w.ShareToken, w.DemoSourceWallId }).FirstOrDefaultAsync(ct)
-                   ?? throw new InvalidOperationException("The wall does not exist.");
+                   ?? throw new UserFacingException("The wall does not exist.");
         if (wall.IsDemo)
         {
             var source = await Walls(db).Where(w => w.Id == wall.DemoSourceWallId).Select(w => w.Name).FirstOrDefaultAsync(ct);
@@ -61,7 +61,7 @@ internal sealed class DemoAdminService(RootDbContextFactory contexts, ICurrentUs
         }
         catch (DbUpdateException ex) when (DatabaseErrors.IsUniqueViolation(ex) && IsSecondDemo(ex))
         {
-            throw new InvalidOperationException("This wall has a demo already: refresh it instead.", ex);
+            throw new UserFacingException("This wall has a demo already: refresh it instead.", ex);
         }
     }
 
@@ -151,9 +151,9 @@ internal sealed class DemoAdminService(RootDbContextFactory contexts, ICurrentUs
     private static async Task<(Wall Demo, Wall Source)> DemoAndSourceAsync(BlocwerkDbContext db, Guid demoWallId, CancellationToken ct)
     {
         var demo = await Walls(db).FirstOrDefaultAsync(w => w.Id == demoWallId && w.IsDemo, ct)
-                   ?? throw new InvalidOperationException("The demo wall does not exist.");
+                   ?? throw new UserFacingException("The demo wall does not exist.");
         var source = await Walls(db).FirstOrDefaultAsync(w => w.Id == demo.DemoSourceWallId, ct)
-                     ?? throw new InvalidOperationException("The demo's source wall is gone.");
+                     ?? throw new UserFacingException("The demo's source wall is gone.");
         return (demo, source);
     }
 

@@ -1,4 +1,5 @@
 @inject IUserBlockService Blocks
+@inject ILogger<ProfileBlockedPeople> Logger
 
 @* Profile, Blocked people: whoever the signed-in person blocked, each with Unblock. *@
 
@@ -43,10 +44,10 @@
         {
             people = [.. await Blocks.ListAsync()];
         }
-        catch (Exception ex) when (ex is InvalidOperationException or KioskRestrictedException)
+        catch (Exception ex)
         {
             people = [];
-            error = ex.Message;
+            error = ReportErrorText.Of(ex, Logger);
         }
     }
 
@@ -59,9 +60,9 @@
             await Blocks.UnblockAsync(person.UserId);
             people?.Remove(person);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or KioskRestrictedException)
+        catch (Exception ex)
         {
-            error = ex.Message;
+            error = ReportErrorText.Of(ex, Logger);
         }
         finally
         {
