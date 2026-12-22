@@ -11,6 +11,7 @@ using Blocwerk.Core.Services.Inventory;
 using Blocwerk.Core.Tests.Public;
 using Blocwerk.Web.Components.Pages.Gyms;
 using Blocwerk.Web.Components.Pages.Sessions;
+using Blocwerk.Web.Components.Shared;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 
