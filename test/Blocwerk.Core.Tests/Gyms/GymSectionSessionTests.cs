@@ -56,7 +56,7 @@ public sealed class GymSectionSessionTests
         await db.SaveChangesAsync();
         var quiet = await SessionClosing.ClosesAtAsync(db, new ClimbingSession { UserId = w.Owner.Id, GymId = w.GymId, StartedAt = session.StartedAt }, now);
 
-        Assert.Equal(TimeSpan.FromHours(1), (await SessionClosing.ClosesAtAsync(db, session, now)) - quiet, TimeSpan.FromSeconds(1));
+        Assert.Equal(quiet.AddHours(1), await SessionClosing.ClosesAtAsync(db, session, now), TimeSpan.FromSeconds(1));
     }
 
     private static Task LoggedAsync(WallTestHarness h, SectionWorld w, Guid sectionId) =>
