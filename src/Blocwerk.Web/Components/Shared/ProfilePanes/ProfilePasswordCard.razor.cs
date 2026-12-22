@@ -48,13 +48,9 @@ public partial class ProfilePasswordCard
                 _ => "We couldn't send the code. Please try again.",
             };
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex)
         {
-            error = ex.Message;
-        }
-        catch (Exception)
-        {
-            error = "We couldn't send the code. Please try again.";
+            error = ActionErrorText.Sentence(ex, Logger, "We couldn't send the code. Please try again.");
         }
 
         busy = false;
@@ -83,17 +79,13 @@ public partial class ProfilePasswordCard
         var announcement = SessionRenewal.Announce(session);
         try
         {
-            // The service checks the username and who the person is; its refusals surface here as InvalidOperationException.
+            // The service checks the username and who the person is; its refusals surface here as UserFacingException.
             OwnSignOut.Begin();
             stored = await OwnPassword.SetAsync(username, password, current, NeedsCode ? mailCode : totpCode);
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex)
         {
-            error = ex.Message;
-        }
-        catch (Exception)
-        {
-            error = "Couldn't save your password. Please try again.";
+            error = ActionErrorText.Sentence(ex, Logger, "Couldn't save your password. Please try again.");
         }
 
         if (stored is { } moment)

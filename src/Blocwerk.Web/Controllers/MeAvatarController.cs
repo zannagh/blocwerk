@@ -5,6 +5,7 @@ using Blocwerk.Authentication.Authorization;
 using Blocwerk.Authentication.Handlers;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.AppleSignIn;
+using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -65,7 +66,7 @@ public sealed class MeAvatarController : ControllerBase
             currentUser.InvalidateCache();
             return Ok(await ProfileAsync());
         }
-        catch (InvalidOperationException ex)
+        catch (UserFacingException ex)
         {
             // Too large, not JPEG/PNG/WebP, or not readable: the service's own messages.
             return BadRequest(new ApiErrorResponse(ex.Message));

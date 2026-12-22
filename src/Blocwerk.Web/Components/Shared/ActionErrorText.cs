@@ -18,6 +18,9 @@ internal static class ActionErrorText
     /// <summary>For a page that still holds what the person did and would lose it on a reload.</summary>
     public const string TryAgain = "Try again.";
 
+    /// <summary>For a refusal by the access rules: their own text can carry ids.</summary>
+    public const string NotAllowed = "You are not allowed to do this, or you are signed out.";
+
     private const string Reload = "Reload the page and try again.";
 
     /// <summary>
@@ -37,6 +40,21 @@ internal static class ActionErrorText
             : $"{failed}. {advice}";
     }
 
+    /// <summary>
+    /// The same for a page with a sentence of its own for the unexpected: a refusal alone, or
+    /// <paramref name="otherwise"/> (<see cref="NotAllowed"/> for a missing right) after the error was logged.
+    /// </summary>
+    public static string Sentence(Exception ex, ILogger logger, string otherwise)
+    {
+        if (IsForThePerson(ex))
+        {
+            return ex.Message;
+        }
+
+        logger.LogWarning(ex, "An action failed; the page says {Otherwise}", otherwise);
+        return ex is UnauthorizedAccessException ? NotAllowed : otherwise;
+    }
+
     /// <summary>The types whose message is always a sentence for the person; most derive from no common type.</summary>
     private static bool IsForThePerson(Exception ex) => ex
         is UserFacingException
@@ -44,5 +62,6 @@ internal static class ActionErrorText
         or GuestReadOnlyException
         or AnonymousWriteException
         or KioskSettingRefusedException
-        or ImageRecognitionUnavailableException;
+        or ImageRecognitionUnavailableException
+        or ContentReportLimitException;
 }

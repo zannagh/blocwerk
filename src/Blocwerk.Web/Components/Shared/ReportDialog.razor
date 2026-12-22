@@ -1,5 +1,6 @@
 @inject IContentReportService Reports
 @inject IUserBlockService Blocks
+@inject ILogger<ReportDialog> Logger
 
 @*
     The report dialog: a reason (not "Blocked", which nobody picks), an optional note, and once the report is in, an
@@ -142,13 +143,9 @@
         {
             await act();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or ContentReportLimitException or KioskRestrictedException)
+        catch (Exception ex)
         {
-            error = ex.Message is "Content not found" or "User not found" ? "That is no longer there." : ex.Message;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            error = "That did not work. Try again.";
+            error = ReportErrorText.Of(ex, Logger);
         }
         finally
         {
