@@ -48,6 +48,17 @@ public class BoulderReviseRestoreTests
         Assert.Contains("new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes)", save, StringComparison.Ordinal);
     }
 
+    /// <summary>From one boulder's edit form to another's the page stays: the lap grades follow the new grade's own scale.</summary>
+    [Fact]
+    public void AnotherBoulder_StartsWithoutTheScaleOfTheOneBefore()
+    {
+        var page = Source("BoulderRevise.razor");
+        Assert.Contains("UseFont=\"_gradeInFont\"", page, StringComparison.Ordinal);
+        var reset = page[page.IndexOf("private void ResetRouteState", StringComparison.Ordinal)..];
+        reset = reset[..reset.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        Assert.Contains("_gradeInFont = null;", reset, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void AKeptSnapshot_ReadsBackItsHoldTypes()
     {
