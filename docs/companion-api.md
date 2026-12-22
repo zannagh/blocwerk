@@ -52,7 +52,9 @@ The app writes the owner's marks on a boulder with the offline web client's bodi
 | `DELETE /api/v1/me/projects/{boulderId}` | none | `result: { project: false }` |
 | `POST /api/v1/me/comments` | `{ boulderId, text, clientRequestId? }` | `result: { commentId }`; the same `clientRequestId` returns the stored comment |
 | `DELETE /api/v1/me/comments/{commentId}` | none | `result: { commentId }`; the caller's own comments only |
-| `POST /api/v1/me/attempts`, `DELETE /api/v1/me/attempts/{id}` | unchanged (any personal key) | ticks and attempts, with `clientRequestId` and `timestamp` |
+| `POST /api/v1/me/attempts`, `DELETE /api/v1/me/attempts/{id}` | unchanged (any personal key) | ticks and attempts, with `clientRequestId`, `timestamp`, and optional `timeIsWallClock` for a picked date |
+
+When logging a picked date, send `timeIsWallClock: true` and the selected local clock time as `timestamp` in ISO 8601 form. The offset is ignored, so `2026-12-02T00:15:00Z` and `2026-12-02T00:15:00+01:00` both mean December 2 at 00:15. Omit the flag for taps, including offline replays, and send the real instant.
 
 A refusal is `{ message, permanent }`. `permanent: true` means a retry can never succeed, so a queue drops the entry: 400 for a bad body (no boulder id, stars outside 1-5, empty text or more than 1024 characters), 404 for an unknown boulder, a boulder on a wall the owner is not a member of (the same answer, so it does not tell the boulder exists), or a comment that is not the owner's or is already gone, 403 for a draft (attempts). A `clientRequestId` is a replay key for its own sender only: another user's write with the same id is their own new write. The empty id is a 400, and so is a comment id reused on another boulder. `permanent: false` (401, 500) means keep it queued and retry.
 
@@ -470,7 +472,7 @@ The web wall page's read-only cards, from the page's own services. **Device key 
 | Route | Answer |
 | --- | --- |
 | `GET /api/v1/walls/{w}/activity?page=0&pageSize=20` | `{ items: [{ id, type, userId, userName, avatarUrl, boulderId, details, timestamp, subjectUserId, subjectUserName }], totalCount, page, pageSize }`, newest first |
-| `GET /api/v1/walls/{w}/boulders/{b}/activity?page=0&pageSize=5` | the same, for one boulder (404 for a boulder of another wall). Nullable `attemptId` identifies the reader’s own linked `AttemptLogged` rows only. Older unmatched rows and all other rows have null. |
+| `GET /api/v1/walls/{w}/boulders/{b}/activity?page=0&pageSize=5` | the same, for one boulder (404 for a boulder of another wall). Nullable `attemptId` identifies the reader’s own linked `AttemptLogged` rows only. Older unmatched rows and all other rows have null. For members an `AttemptLogged` row can carry the climb's own day: `climbedOn` (`yyyy-MM-dd`, a picked or legacy day, displayed as written) or `climbedAt` (the moment of a tap, displayed in the reader's time zone); never both. Both are null when the row's own `timestamp` already gives the day. |
 | `GET /api/v1/walls/{w}/leaderboard` | `[{ userId, name, avatarUrl, hardestSendGrade, hardestSendScore, score, volumeMinutes }]` |
 | `GET /api/v1/walls/{w}/temperature?range=24h` | `{ latestCelsius, latestAt, range, from, to, bucketSeconds, buckets: [{ bucketStart, averageCelsius, minCelsius, maxCelsius, sampleCount }] }` |
 | `GET /api/v1/walls/{w}/look-over` | `{ pending, pendingSince, generation, openFindings, totalFindings, completedAt, completedBy, canLookOver, bouldersMarked, moreBoulders, missingHolds }` |
@@ -641,14 +643,14 @@ The rule exists so that a leaked key can never become a permanent takeover: a ne
 
 ## Gyms
 
-A gym is a public place that contains walls: its spray walls are ordinary walls with a gym. Anybody signed in adds a gym and becomes its owner; the owner names admins and moderators. Climbers do not join a gym. **Device key only**, `no-store`; reads count in the key's sync bucket, writes in its write bucket. A refusal is `{ message }`: 400 for a bad body, 403 without the role (also a suspended account), 404 for a gym that does not exist or is hidden.
+A gym is a public place that contains walls: its spray walls are ordinary walls with a gym. An app admin adds a gym and becomes its owner; the owner names admins and moderators. Climbers do not join a gym. **Device key only**, `no-store`; reads count in the key's sync bucket, writes in its write bucket. A refusal is `{ message }`: 400 for a bad body, 403 without the role (also a suspended account), 404 for a gym that does not exist or is hidden.
 
 | Route | Who | Body | Answer |
 | --- | --- | --- | --- |
 | `GET /api/v1/gyms?page=&limit=` | any signed-in account | none | `{ gyms: [gym], nextPage }`, by name; `limit` 1 to 50 (default 20), `page` 0 to 19; `nextPage` is null on the last page. Hidden gyms are never listed. |
 | `GET /api/v1/gyms/search?name=&town=` | any signed-in account | none | `[gym]`, at most 50: the duplicate check before adding one. `name` (two characters or more) is looked for in the name, `town` (optional) in the address; case is ignored. |
 | `GET /api/v1/gyms/{g}` | any signed-in account | none | `gym`: `{ id, name, kind: "Gym"\|"Crag", address, latitude, longitude, externalGymId, isHidden, isOwner, myRole: "Admin"\|"Moderator"\|null, syncedFromTopLogger }`. A hidden gym is read by its maintainers and app admins only. |
-| `POST /api/v1/gyms` | any signed-in account | `{ name, address, latitude?, longitude?, kind?, externalGymId? }` | 201 `gym`. `name` at most 256 characters, `address` at most 512; coordinates only together; `kind` is `Gym` (a crag is refused for now); the word filter applies. At most 3 new gyms a day per account. 403 `terms_not_accepted` before the agreement to the community rules. |
+| `POST /api/v1/gyms` | app admins | `{ name, address, latitude?, longitude?, kind?, externalGymId? }` | 201 `gym`. `name` at most 256 characters, `address` at most 512; coordinates only together; `kind` is `Gym` (a crag is refused for now); the word filter applies. At most 3 new gyms a day per account. 403 `terms_not_accepted` before the agreement to the community rules. |
 | `PUT /api/v1/gyms/{g}` | the gym's admins | as `POST`, the whole gym | `gym` |
 | `GET /api/v1/gyms/{g}/members` | the gym's admins and moderators | none | `[{ userId, name, role, isOwner }]` |
 | `PUT /api/v1/gyms/{g}/members/{userId}` | the gym's admins | `{ role: "Admin"\|"Moderator" }` | 204. The owner's role cannot be changed (400). |
