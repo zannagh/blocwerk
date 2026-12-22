@@ -106,9 +106,26 @@ public sealed class InBetweenGradesTests
             var member = new BoulderFamilyMember(id, null, "Between", grade, false, false);
             var row = BoulderFamilies.Rows([member])[id];
 
-            Assert.Equal(found, BoulderFamilies.MatchesGradeRange(row, Score(min), Score(max)));
+            Assert.Equal(found, BoulderFamilies.MatchesGradeRange(row, BoulderFamilies.LowestOf(min), BoulderFamilies.HighestOf(max)));
         }
     }
 
-    private static int? Score(string? grade) => grade is null ? null : GradeScoring.GetScore(grade, false);
+    /// <summary>V2 is 5+ and 6A: a filter up to V2 finds both and what lies above them up to V3, one from V2 starts at 5+.</summary>
+    [Theory]
+    [InlineData("6A", null, "V2", true)]
+    [InlineData("6A/6A+", null, "V2", true)]
+    [InlineData("V2/3", null, "V2", true)]
+    [InlineData("6A+", null, "V2", false)]
+    [InlineData("6A", null, "5+", false)]
+    [InlineData("5+", "V2", null, true)]
+    [InlineData("5/5+", "V2", null, true)]
+    [InlineData("5", "V2", null, false)]
+    [InlineData("V4+/5", "V5", "V5", true)]
+    public void AFilterInVGrades_FindsWhatTheReaderSeesInIt(string grade, string? min, string? max, bool found)
+    {
+        var id = Guid.NewGuid();
+        var row = BoulderFamilies.Rows([new BoulderFamilyMember(id, null, "Boulder", grade, false, false)])[id];
+
+        Assert.Equal(found, BoulderFamilies.MatchesGradeRange(row, BoulderFamilies.LowestOf(min), BoulderFamilies.HighestOf(max)));
+    }
 }

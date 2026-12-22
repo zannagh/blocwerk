@@ -1447,25 +1447,14 @@ else
             src = src.Where(i => _currentUserId != Guid.Empty && AnyMember(i, m => m.Boulder.CreatedByUserId == _currentUserId));
         }
 
-        var minScore = ScoreOf(_gradeMin);
-        var maxScore = ScoreOf(_gradeMax);
+        var minScore = BoulderFamilies.LowestOf(_gradeMin);
+        var maxScore = BoulderFamilies.HighestOf(_gradeMax);
         if (minScore.HasValue || maxScore.HasValue)
         {
             src = src.Where(i => BoulderFamilies.MatchesGradeRange(FamilyOf(i), minScore, maxScore));
         }
 
         return src;
-    }
-
-    private static int? ScoreOf(string? grade)
-    {
-        if (string.IsNullOrEmpty(grade))
-        {
-            return null;
-        }
-
-        var score = GradeScoring.GetScore(grade, false);
-        return score == 0 ? null : score;
     }
 
     private IEnumerable<BoulderListItem> ApplySort(IEnumerable<BoulderListItem> src) => _sort switch

@@ -48,6 +48,11 @@ public static class GradeScale
         return Grades.FirstOrDefault(g => g.V == vGrade).Font ?? InBetweenGrades.ToFont(vGrade);
     }
 
+    /// <summary>The hardest Font grade a label stands for, for the upper end of a range: "V2" is 5+ and 6A, so 6A.</summary>
+    /// <param name="grade">The grade, in either scale.</param>
+    /// <returns>The Font grade; a grade that is in no scale comes back unchanged.</returns>
+    public static string HardestFont(string grade) => Grades.LastOrDefault(g => g.V == grade).Font ?? ToFont(grade) ?? grade;
+
     public static string? ToV(string fontGrade)
     {
         return Grades.FirstOrDefault(g => g.Font == fontGrade).V ?? InBetweenGrades.ToV(fontGrade);

@@ -117,7 +117,8 @@
         }
 
         font = toFont;
-        return Set(Filter with { GradeMin = Convert(Filter.GradeMin), GradeMax = Convert(Filter.GradeMax) });
+        var hardest = toFont && !string.IsNullOrEmpty(Filter.GradeMax) ? GradeScale.HardestFont(Filter.GradeMax) : Convert(Filter.GradeMax);
+        return Set(Filter with { GradeMin = Convert(Filter.GradeMin), GradeMax = hardest });
 
         string? Convert(string? grade) => string.IsNullOrEmpty(grade)
             ? grade
