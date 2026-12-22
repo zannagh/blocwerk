@@ -7,9 +7,17 @@ const personOf = info => `way-${8 + (info.project.name === 'webkit' ? 2 : 0) + M
 
 const card = page => page.locator('details', { has: page.locator('summary', { hasText: 'Two-factor authentication' }) });
 
+// Opened again when the page goes live: that closes a section opened before.
+async function open(page) {
+    if (!await card(page).evaluate(section => section.open)) {
+        await card(page).locator('summary').click({ timeout: 2000 });
+    }
+}
+
 // Typed again with each click: what is typed before the page is interactive is lost, and a try empties the field.
 async function enable(page, done) {
     await expect(async () => {
+        await open(page);
         await page.locator('#totp-password').fill('the-first-password', { timeout: 1000 });
         await card(page).getByRole('button', { name: 'Enable 2FA' }).click({ timeout: 1000 });
         await done();
@@ -27,10 +35,11 @@ test('a page from before two-factor was on says so, shows it, and changes nothin
     await enter('the-first-password');
     const old = await context.newPage();
     await old.goto('/profile?tab=account');
-    await card(old).locator('summary').click();
-    await expect(card(old).getByRole('button', { name: 'Enable 2FA' })).toBeVisible();
+    await expect(async () => {
+        await open(old);
+        await expect(card(old).getByRole('button', { name: 'Enable 2FA' })).toBeVisible({ timeout: 1000 });
+    }).toPass();
 
-    await card(page).locator('summary').click();
     const secret = card(page).locator('code');
     await enable(page, () => expect(secret).toBeVisible({ timeout: 2000 }));
     const text = await secret.textContent();

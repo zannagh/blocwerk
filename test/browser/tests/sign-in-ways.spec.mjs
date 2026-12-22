@@ -30,9 +30,12 @@ const signedIn = page => expect(page.locator('#sign-out-everywhere')).toBeVisibl
 async function switchCodeOn(page) {
     const card = page.locator('details', { hasText: 'Two-factor authentication' });
     const secret = card.locator('code');
-    await card.locator('summary').click();
-    // The password is typed again with each click: a try empties the field.
+    // Opened again when the page goes live: that closes a section opened before. The password is typed again with each
+    // click: a try empties the field.
     await expect(async () => {
+        if (!await card.evaluate(section => section.open)) {
+            await card.locator('summary').click({ timeout: 2000 });
+        }
         await page.locator('#totp-password').fill(FIRST, { timeout: 1000 });
         await card.getByRole('button', { name: 'Enable 2FA' }).click({ timeout: 1000 });
         await expect(secret).toBeVisible({ timeout: 2000 });
