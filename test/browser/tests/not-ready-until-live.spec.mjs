@@ -132,3 +132,51 @@ test("what a gym's team changes on its pages wakes with them", async ({ page, wo
         await expect(parts.and(page.locator(':enabled'))).toHaveCount(count === 4 ? 3 : count);
     }
 });
+
+// Where each control stands on the page, by its place in the order; folded ones have no box.
+const places = page => page.locator('.until-live').evaluateAll(groups => groups.flatMap(group =>
+    Array.from(group.querySelectorAll('button, input, select, textarea')).filter(e => e.getClientRects().length > 0).map(e => {
+        const box = e.getBoundingClientRect();
+        return [e.id || e.textContent.trim(), Math.round(box.left), Math.round(box.top + window.scrollY), Math.round(box.width), Math.round(box.height)].join(' ');
+    })));
+
+test('what is typed, picked or ended only on the live page is off before it, and nothing moves', async ({ page, world }) => {
+    test.setTimeout(120000);
+    await startByGrade(page, world.users.hugo);
+    const urls = ['/session', '/session/past', '/gyms/suggest', `/gyms/${world.gym.id}/settings`, '/walls/create', '/profile', '/training/pullups', '/training/hangboard'];
+    for (const url of urls) {
+        await openFirstHtml(page, url);
+        const controls = page.locator('.until-live').locator('button, input, select, textarea');
+        await expect(controls.first(), url).toBeDisabled();
+        await expect(page.locator('.until-live').first(), url).toHaveAccessibleName('Connecting…');
+        const enabled = page.locator('.until-live').locator('button:enabled, input:enabled, select:enabled, textarea:enabled');
+        await expect(enabled, url).toHaveCount(0);
+        const before = await places(page);
+
+        await goLive(page);
+        await expect(enabled.filter({ visible: true }).first(), url).toBeVisible();
+        await expect.poll(() => places(page), url).toEqual(before);
+    }
+});
+
+// The socket is there some milliseconds before the live page is: a tap in between reached nobody.
+test('End session between the connection and the live page is off, and one tap ends it once it is on', async ({ page, world }) => {
+    await startByGrade(page, world.users.hugo);
+    await page.addInitScript(() => {
+        window.__early = [];
+        document.addEventListener('DOMContentLoaded', () => window.blocwerkConnection.subscribe(status => {
+            const end = document.querySelector('.session-end');
+            if (status === 'connected' && end) {
+                window.__early.push(end.matches(':disabled'));
+                end.click();
+            }
+        }));
+    });
+    await openFirstHtml(page, '/session');
+    await goLive(page);
+    const end = page.locator('.session-end');
+    await expect(end).toBeEnabled();
+    expect(await page.evaluate(() => window.__early[0])).toBe(true);
+    await end.click();
+    await expect(end).toHaveCount(0);
+});

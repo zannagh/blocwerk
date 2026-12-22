@@ -4,8 +4,10 @@
 @* "Today's project" of the live session on this wall. Not the personal project mark, which stays until it is taken off. *@
 @if (SessionState.Current is { } session && session.WallId == WallId)
 {
-    <button type="button" class="session-project-btn @(IsProject ? "on" : "")" aria-pressed="@(IsProject ? "true" : "false")"
-            disabled="@busy" @onclick="ToggleAsync">@(IsProject ? "Today's project ✓" : "Today's project")</button>
+    <UntilLive>
+        <button type="button" class="session-project-btn @(IsProject ? "on" : "")" aria-pressed="@(IsProject ? "true" : "false")"
+                disabled="@busy" @onclick="ToggleAsync">@(IsProject ? "Today's project ✓" : "Today's project")</button>
+    </UntilLive>
     @if (error is not null)
     {
         <p class="session-project-error" role="alert">@error</p>

@@ -8,26 +8,28 @@
     <h1 class="page-title">Past session</h1>
     @if (session is null)
     {
-        <section class="session-card">
-            <label class="past-label" for="bw-past-start">When did you start?</label>
-            <input id="bw-past-start" type="datetime-local" class="past-input" value="@start" @onchange="PickStart" />
+        <UntilLive>
+            <section class="session-card">
+                <label class="past-label" for="bw-past-start">When did you start?</label>
+                <input id="bw-past-start" type="datetime-local" class="past-input" value="@start" @onchange="PickStart" />
 
-            <span class="past-label" id="bw-past-length">How long?</span>
-            <div class="past-lengths" role="group" aria-labelledby="bw-past-length">
-                @foreach (var (text, length) in Lengths)
+                <span class="past-label" id="bw-past-length">How long?</span>
+                <div class="past-lengths" role="group" aria-labelledby="bw-past-length">
+                    @foreach (var (text, length) in Lengths)
+                    {
+                        <button type="button" class="past-length @(IsPicked(length) ? "picked" : null)" aria-pressed="@(IsPicked(length) ? "true" : "false")"
+                                @onclick="() => PickLength(length)">@text</button>
+                    }
+                    <button type="button" class="past-length @(custom ? "picked" : null)" aria-pressed="@(custom ? "true" : "false")" @onclick="() => custom = true">Other</button>
+                </div>
+                @if (custom)
                 {
-                    <button type="button" class="past-length @(IsPicked(length) ? "picked" : null)" aria-pressed="@(IsPicked(length) ? "true" : "false")"
-                            @onclick="() => PickLength(length)">@text</button>
+                    <label class="past-label" for="bw-past-minutes">Minutes</label>
+                    <input id="bw-past-minutes" type="number" inputmode="numeric" min="10" max="@SessionService.LongestPastMinutes" class="past-input" @bind="minutes" @bind:after="FillStartAsync" />
                 }
-                <button type="button" class="past-length @(custom ? "picked" : null)" aria-pressed="@(custom ? "true" : "false")" @onclick="() => custom = true">Other</button>
-            </div>
-            @if (custom)
-            {
-                <label class="past-label" for="bw-past-minutes">Minutes</label>
-                <input id="bw-past-minutes" type="number" inputmode="numeric" min="10" max="@SessionService.LongestPastMinutes" class="past-input" @bind="minutes" @bind:after="FillStartAsync" />
-            }
-        </section>
-        <button type="button" class="session-end" disabled="@adding" @onclick="AddAsync">Next: add climbs</button>
+            </section>
+            <button type="button" class="session-end" disabled="@adding" @onclick="AddAsync">Next: add climbs</button>
+        </UntilLive>
         <a href="/activity" class="session-all-walls">Cancel</a>
     }
     else
