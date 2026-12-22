@@ -78,7 +78,7 @@ public sealed class BoulderLapsApiTests
         var logged = Value<AttemptResponse>(await mine.Log(new LogAttemptApiRequest { BoulderId = circuit, Type = AttemptType.Send, Laps = 2 }));
         var own = Assert.Single(Value<List<AttemptResponse>>(await mine.GetMine(h.WallId)));
         var history = Assert.Single(Value<List<BoulderAscentResponse>>(
-            await new WallBoulderAttemptsController(h.BoulderService, h.AttemptService, h.CurrentUser).GetAttempts(h.WallId, circuit)));
+            await new WallBoulderAttemptsController(h.BoulderService, h.AttemptService, h.CurrentUser, h.DbContextFactory).GetAttempts(h.WallId, circuit)));
 
         Assert.Equal((2, 2, 2), (logged.Laps, own.Laps, history.Laps));
     }

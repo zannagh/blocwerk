@@ -246,7 +246,7 @@ public class GhostSystemUserTests
         var stranger = await h.AddMemberAsync("stranger@test", WallRole.Member);
 
         h.ActingUser = stranger;
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<UserFacingException>(
             () => h.BoulderService.ArchiveBoulderAsync(boulderId));
 
         await using var db = h.CreateContext();

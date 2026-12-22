@@ -26,8 +26,8 @@ public static class WallActivityText
         ActivityType.MemberJoined or ActivityType.MemberRoleChanged
             or ActivityType.MemberRemoved or ActivityType.MemberLeft => "Member",
         ActivityType.AttemptLogged => "Attempt",
-        ActivityType.CommentAdded => "Comment",
-        ActivityType.BetaVideoUploaded => "Video",
+        ActivityType.CommentAdded or ActivityType.CommentRemoved => "Comment",
+        ActivityType.BetaVideoUploaded or ActivityType.BetaVideoRemoved => "Video",
         _ => "Other",
     };
 
@@ -74,7 +74,9 @@ public static class WallActivityText
         ActivityType.WallMadePrivate => "made the wall private",
         ActivityType.AttemptLogged => "logged an attempt",
         ActivityType.CommentAdded => "commented on a boulder",
+        ActivityType.CommentRemoved => "removed a comment",
         ActivityType.BetaVideoUploaded => "added a beta video",
+        ActivityType.BetaVideoRemoved => "removed a beta video",
         _ => "did something",
     };
 }

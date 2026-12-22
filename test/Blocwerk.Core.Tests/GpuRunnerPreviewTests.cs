@@ -40,7 +40,7 @@ public class GpuRunnerPreviewTests
         var second = await SplatAsync(h);
         Assert.NotEqual(first!.Id, second!.Id);
         Assert.Equal(20000, (await JobAsync(h)).PreviewInstalledStep);
-        Assert.False(await f.Runners.TryMarkPreviewInstalledAsync(f.Job.Id, 7000, "any", CancellationToken.None));
+        Assert.Null(await f.Runners.ClaimPreviewInstallAsync(f.Job.Id, 7000, "any", CancellationToken.None));
 
         // The chain ran once, when the capture completed (no view yet); previews never run it.
         await f.PhotoRealStep.Received(1).RunAsync(Arg.Any<CaptureFollowUpContext>(), Arg.Any<CancellationToken>());
@@ -57,7 +57,7 @@ public class GpuRunnerPreviewTests
         Assert.Equal(RunnerJobOutcome.Ok, await f.ResultAsync());
         await f.InstallPreviewAsync();
         Assert.Null(await SplatAsync(h));
-        Assert.False(await f.Runners.TryMarkPreviewInstalledAsync(f.Job.Id, 7000, "any", CancellationToken.None));
+        Assert.Null(await f.Runners.ClaimPreviewInstallAsync(f.Job.Id, 7000, "any", CancellationToken.None));
 
         await f.ProcessAsync();
 
