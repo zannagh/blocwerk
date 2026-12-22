@@ -98,7 +98,7 @@ else
             @* ContentKey: a panel switch under the open takeover must re-fit the stage — the world
                is sized from the image's natural dimensions, read once per photo. *@
             <StageOverlay OnClose="() => _stageOpen = false" Label="Wall panel in full screen"
-                          ContentKey="@_panel.Id.ToString()" Chrome="@(BoulderFocus ? FocusChrome : null)">
+                          ContentKey="@_panel.Id.ToString()" LensOverlay="LensOverlay" Chrome="@(BoulderFocus ? FocusChrome : null)">
                 @PhotoLayers
             </StageOverlay>
         }
@@ -137,9 +137,8 @@ else
 
     /// <summary>
     /// The panel photo and its hold overlay, as one fragment, so the inline viewport and the
-    /// full-screen takeover draw exactly the same thing from one piece of markup. Only the inline
-    /// wrapper is a `.photo-editor` carrying data-lens-overlay — the takeover must not arm the
-    /// magnifier, which reads the image rect directly and cannot survive a rotated stage.
+    /// full-screen takeover draw exactly the same thing from one piece of markup. Each
+    /// wrapper says itself whether the magnifier shows the marked holds (data-lens-overlay).
     /// </summary>
     private RenderFragment PhotoLayers => @<text>
                     @* Null-checked HERE rather than relying on the enclosing `else` branch: this
