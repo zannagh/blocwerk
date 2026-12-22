@@ -40,7 +40,7 @@ test('leaving a page whose file inputs render after the DOM swap keeps the circu
     test.skip(browserName !== 'chromium', 'the frame timing is engine-independent; one engine is enough');
     const circuit = await controllableCircuit(page);
     await signIn(page, world.users.alice, '/walls');
-    await expect(page.getByRole('heading', { name: 'My Walls' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Home walls' })).toBeVisible();
     await page.waitForTimeout(1500);
 
     // The profile renders its avatar <InputFile> once its data has loaded; that batch is held.
@@ -51,7 +51,7 @@ test('leaving a page whose file inputs render after the DOM swap keeps the circu
 
     circuit.holdRootUpdates();
     await page.evaluate(() => window.Blazor.navigateTo('/walls'));
-    await expect(page.getByRole('heading', { name: 'My Walls' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Home walls' })).toBeVisible();
     await expect(page.locator('#avatar-file')).toHaveCount(0);
 
     circuit.releaseDown();
@@ -72,7 +72,7 @@ test('leaving a page whose file inputs render after the DOM swap keeps the circu
 test('after the circuit has failed, the next link is a full page load with a new circuit', async ({ page, world, browserName }) => {
     test.skip(browserName !== 'chromium', 'exercises circuit-failed.js, which has no engine-specific path');
     await signIn(page, world.users.alice, '/walls');
-    await expect(page.getByRole('heading', { name: 'My Walls' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Home walls' })).toBeVisible();
     await page.waitForTimeout(1500);
 
     // What Blazor does on the server's JS.Error: show the banner; the connection stays 'connected' in our books.
