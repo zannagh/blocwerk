@@ -59,7 +59,7 @@ public sealed partial class GradeVoteService(
     {
         var user = await currentUser.GetCurrentUserAsync();
         await using var db = await OpenAsync(user, ct);
-        await BoulderMemberGuard.EnsureMemberAsync(db, boulderId, user.Id);
+        await EnsureMemberAsync(db, boulderId, user.Id);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var boulder = await LockedAsync(db, boulderId, lap, ct);
         var setGrade = LapGrades.GradeFor(boulder.Grade, boulder.LapGrades, lap);
@@ -109,6 +109,20 @@ public sealed partial class GradeVoteService(
         }
 
         await transaction.CommitAsync(ct);
+    }
+
+    // Somebody taken off the wall while the page was open reads why. The guard itself keeps its plain type: the offline
+    // queue's endpoints answer any UserFacingException with 400, and this refusal with 403 or 404.
+    private static async Task EnsureMemberAsync(BlocwerkDbContext db, Guid boulderId, Guid userId)
+    {
+        try
+        {
+            await BoulderMemberGuard.EnsureMemberAsync(db, boulderId, userId);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == BoulderMemberGuard.NotAMember)
+        {
+            throw new UserFacingException(ex.Message, ex);
+        }
     }
 
     private static async Task EnsureMayVoteAsync(BlocwerkDbContext db, Boulder boulder, int lap, Guid userId, CancellationToken ct)
