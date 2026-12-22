@@ -49,7 +49,7 @@ public class BigUpdateHeicStagingTests
         await h.SeedWallAsync(holdCount: 1);
         WallUpdateSessionFixture.NoDetections(h);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<UserFacingException>(() =>
             Service(h, null).StageAsync(h.WallId, [new BigUpdatePhoto(Heic, "image/heic", 0, 0)]));
 
         await using var db = h.CreateContext();

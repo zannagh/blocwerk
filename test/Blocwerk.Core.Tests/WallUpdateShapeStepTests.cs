@@ -171,7 +171,7 @@ public class WallUpdateShapeStepTests
 
         var interrupted = await f.Service.GetStatusAsync(h.WallId);
         Assert.True(interrupted.Interrupted);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => f.PromoteAsync(ids));
+        await Assert.ThrowsAsync<UserFacingException>(() => f.PromoteAsync(ids));
 
         var status = await f.RecogniseAsync();
 
