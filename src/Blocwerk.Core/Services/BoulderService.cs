@@ -532,7 +532,7 @@ public partial class BoulderService : IBoulderService
                 _logger.LogWarning(
                     "Publish denied: user {UserId} is neither creator {OwnerUserId}, a setter, nor an admin of boulder {BoulderId}",
                     user.Id, boulder.CreatedByUserId, boulderId);
-                throw new InvalidOperationException("Only the creator, a setter, or a wall admin can publish a boulder");
+                throw new UserFacingException("Only the creator, a setter, or a wall admin can publish a boulder");
             }
 
             if (!boulder.IsDraft)
@@ -543,7 +543,7 @@ public partial class BoulderService : IBoulderService
             if (boulder.BoulderHolds.Count == 0)
             {
                 _logger.LogWarning("Publish rejected: boulder {BoulderId} has no holds", boulderId);
-                throw new InvalidOperationException("Select at least one hold before publishing");
+                throw new UserFacingException("Select at least one hold before publishing");
             }
 
             // Checked without the stored-holds exception: a draft goes live only on the wall as it is now.
@@ -1713,12 +1713,12 @@ public partial class BoulderService : IBoulderService
 
         if (!await CanManageBoulderAsync(db, boulder, user.Id))
         {
-            throw new InvalidOperationException("Only the creator, a setter, or a wall admin can archive a boulder");
+            throw new UserFacingException("Only the creator, a setter, or a wall admin can archive a boulder");
         }
 
         if (archived && !boulder.IsHistoric)
         {
-            throw new InvalidOperationException("Only historic boulders can be archived");
+            throw new UserFacingException("Only historic boulders can be archived");
         }
 
         boulder.IsArchived = archived;

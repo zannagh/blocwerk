@@ -37,8 +37,12 @@ internal sealed class ScanJobFileTables
     /// <summary>The scan's files by name; empty when it has no stored manifest.</summary>
     /// <param name="scanId">The scan.</param>
     /// <param name="loadManifestJson">Reads the stored manifest, when the list is not kept.</param>
+    /// <param name="storedHashes">The SHA-256 of files that are no longer as the manifest lists them, by name; throws when the files must not be sent.</param>
     /// <returns>The files.</returns>
-    public async Task<IReadOnlyDictionary<string, ScanFileEntry>> GetAsync(Guid scanId, Func<Task<string?>> loadManifestJson)
+    public async Task<IReadOnlyDictionary<string, ScanFileEntry>> GetAsync(
+        Guid scanId,
+        Func<Task<string?>> loadManifestJson,
+        Func<IReadOnlyCollection<ScanFileEntry>, Task<IReadOnlyDictionary<string, string>>>? storedHashes = null)
     {
         lock (sync)
         {
@@ -57,6 +61,14 @@ internal sealed class ScanJobFileTables
 
         var lists = JsonSerializer.Deserialize<ScanManifestFiles>(json, CapturePackageFiles.Json);
         var files = (lists?.Files ?? []).Concat(lists?.RawFiles ?? []).ToDictionary(f => f.Name!, StringComparer.Ordinal);
+        if (storedHashes is not null)
+        {
+            foreach (var (name, sha) in await storedHashes(files.Values))
+            {
+                files[name] = files[name] with { Sha256 = sha };
+            }
+        }
+
         lock (sync)
         {
             if (!tables.ContainsKey(scanId))
