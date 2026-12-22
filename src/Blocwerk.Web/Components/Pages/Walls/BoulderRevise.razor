@@ -201,6 +201,10 @@
         @* Kept in the browser when the page is hidden, so a deploy while it sleeps cannot lose it (deploy-drafts.js). *@
         <div hidden aria-hidden="true" data-bw-keep-key="@KeepKey" data-bw-keep-payload="@KeepPayload"></div>
 
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <div class="error-msg" role="alert">@_error</div>
+        }
         <button class="btn-submit" @onclick="OnSaveClicked"
                 data-bw-boulder-action="revise" data-bw-boulder-form="#bw-boulder-form"
                 data-bw-boulder-nav="@DetailUrl" data-bw-mode="offline-only"
@@ -208,11 +212,6 @@
                 disabled="@(string.IsNullOrWhiteSpace(_name) || _selectedHolds.Count == 0 || _isSubmitting)">
             @SaveLabel()
         </button>
-
-        @if (!string.IsNullOrEmpty(_error))
-        {
-            <div class="error-msg">@_error</div>
-        }
     }
 </div>
 
