@@ -46,6 +46,7 @@ public partial class BoulderService
     {
         if (await FindOpenProposalAsync(db, boulder.Id) is { } open)
         {
+            EnsureMayReplace(db, open, user);
             open.IsResolved = true;
         }
 
