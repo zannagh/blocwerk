@@ -58,6 +58,10 @@
         }
         else
         {
+            @if (_signedIn && !KioskContext.IsKiosk)
+            {
+                <PublicWallNoticeCard @rendermode="InteractiveServer" />
+            }
             @Body
         }
     </main>

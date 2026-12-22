@@ -41,7 +41,7 @@ public static class WallPanelPhotoEndpoints
             CancellationToken ct) =>
                 ServeAsync(
                     wallId, panelId, token, w, user, http, currentUserService, dbContextFactory, kioskContext,
-                    variants, ImageIdentity.LiveSlot,
+                    variants, ImageIdentity.LiveSlot, membersOnly: false,
                     () => panelService.GetPanelPhotoTagAsync(wallId, panelId),
                     () => panelService.GetPanelPhotoAsync(wallId, panelId),
                     // A panel with no committed blob of its own — a staged next-generation row, or a
@@ -70,7 +70,9 @@ public static class WallPanelPhotoEndpoints
             CancellationToken ct) =>
                 ServeAsync(
                     wallId, panelId, token, w, user, http, currentUserService, dbContextFactory, kioskContext,
-                    variants, ImageIdentity.StagedSlot,
+                    // Not live yet: the wall's members only, never a share link, a visitor or a tablet with nobody picked.
+                    // An admin picked on the tablet may update its wall there and needs it.
+                    variants, ImageIdentity.StagedSlot, membersOnly: true,
                     () => panelService.GetPanelStagedPhotoTagAsync(wallId, panelId),
                     () => panelService.GetPanelStagedPhotoAsync(wallId, panelId),
                     // A staged photo that is genuinely absent must 404 — no Wall.Photo fallback here.
@@ -93,6 +95,7 @@ public static class WallPanelPhotoEndpoints
         IKioskContext kioskContext,
         IImageVariantCache variants,
         string slot,
+        bool membersOnly,
         Func<Task<WallPhotoTag?>> loadTag,
         Func<Task<WallPhoto?>> load,
         Func<Task<IResult>>? notFoundFallback,
@@ -103,7 +106,7 @@ public static class WallPanelPhotoEndpoints
             return Results.NotFound();
         }
 
-        if (!await HasWallAccessAsync(wallId, token, currentUserService, dbContextFactory, kioskContext, ct))
+        if (!await HasWallAccessAsync(wallId, token, membersOnly, currentUserService, dbContextFactory, kioskContext, ct))
         {
             return Results.NotFound();
         }
@@ -143,12 +146,13 @@ public static class WallPanelPhotoEndpoints
     private static async Task<bool> HasWallAccessAsync(
         Guid wallId,
         string? token,
+        bool membersOnly,
         ICurrentUserService currentUserService,
         IDbContextFactory<BlocwerkDbContext> dbContextFactory,
         IKioskContext kioskContext,
         CancellationToken ct)
     {
-        if (!string.IsNullOrEmpty(token))
+        if (!membersOnly && !string.IsNullOrEmpty(token))
         {
             await using var anonymousDb = await dbContextFactory.CreateDbContextAsync(ct);
             anonymousDb.CurrentUserId = Guid.Empty;
@@ -171,7 +175,7 @@ public static class WallPanelPhotoEndpoints
             // (multi-image) wall is drawn entirely out of these panel bytes, so refusing them leaves
             // the tablet showing an empty frame. Any other wall is still refused, and a 404 says
             // less than a challenge would.
-            return KioskViewing.AllowsAnonymousViewOf(kioskContext, wallId);
+            return !membersOnly && KioskViewing.AllowsAnonymousViewOf(kioskContext, wallId);
         }
 
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);

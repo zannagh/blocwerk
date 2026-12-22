@@ -246,6 +246,7 @@ window.bwAssetCache = (function (win) {
         }
         state.probe = Store().probeWorker(win);
         state.active = await win.bwAssetSession.begin(win, ledger);
+        state.beganAt = now(); // after begin's own stamp: only a later page of the label is newer (asset-lock.js refused())
         if (caching() && win.caches) {
             await startCaching();
         }

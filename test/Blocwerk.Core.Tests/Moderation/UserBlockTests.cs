@@ -5,6 +5,7 @@ using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -150,9 +151,40 @@ public sealed class UserBlockTests
         Assert.Equal(3, (await ModerationScenario.Reports(h).ListAsync(null, openOnly: true)).Count);
     }
 
+    /// <summary>The block is stored by then, and blocking again files nothing, so the admins would never hear of it.</summary>
+    [Fact]
+    public async Task ABlock_IsReported_AlsoWhenTheConnectionBreaksOffRightAfterItIsStored()
+    {
+        using var h = new WallTestHarness();
+        var s = await ModerationScenario.SeedAsync(h);
+        using var connection = new CancellationTokenSource();
+        var push = Substitute.For<IPushNotificationService>();
+        var blocks = new UserBlockService(
+            new SessionUserContextFactory(h), h.CurrentUser, ModerationScenario.Reports(h, push), new HangsUpWhenLogged(connection));
+
+        h.ActingUser = h.Owner;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => blocks.BlockAsync(s.Member.Id, connection.Token));
+
+        await push.ReceivedWithAnyArgs(1).NotifyContentReportedAsync(default, default!, default!);
+        h.ActingUser = s.AppAdmin;
+        Assert.Single(await ModerationScenario.Reports(h).ListAsync(null, openOnly: true));
+    }
+
     private static UserBlockService Blocks(WallTestHarness h, IPushNotificationService? push = null) =>
         new(new SessionUserContextFactory(h), h.CurrentUser, ModerationScenario.Reports(h, push), NullLogger<UserBlockService>.Instance);
 
     private static CommentService SessionComments(WallTestHarness h) =>
         new(new SessionUserContextFactory(h), h.CurrentUser, h.ActivityLog, NullLogger<CommentService>.Instance);
+
+    // The service logs the block right after it stored it: that is the moment the connection goes.
+    private sealed class HangsUpWhenLogged(CancellationTokenSource connection) : ILogger<UserBlockService>
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            connection.Cancel();
+    }
 }

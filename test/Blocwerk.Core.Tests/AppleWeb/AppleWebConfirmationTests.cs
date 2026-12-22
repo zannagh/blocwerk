@@ -192,7 +192,7 @@ public sealed class AppleWebConfirmationTests : IDisposable
         var (relayed, _) = await bed.AppleCallbackAsync("001.origin", relayed: true);
         var (foreign, _) = await bed.AppleCallbackAsync("001.origin", tokenNonce: AppleWebSignIn.NewRawNonce());
 
-        Assert.Equal("/account/login?error=auth_failed", Assert.IsType<RedirectResult>(relayed).Url);
+        Assert.Equal("/account/login?error=auth_failed&keep=0", Assert.IsType<RedirectResult>(relayed).Url);
         Assert.Equal("/account/login?error=auth_failed&keep=0", Assert.IsType<RedirectResult>(foreign).Url);
         await AssertNoSignInAsync();
 
