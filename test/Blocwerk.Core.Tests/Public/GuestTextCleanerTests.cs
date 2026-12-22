@@ -40,23 +40,11 @@ public sealed class GuestTextCleanerTests
     public void APartOfAName_IsSomeone(string text, string expected) => Assert.Equal(expected, Clean(text, sharer: true));
 
     [Theory]
-    [InlineData("thanks @anna.climbs.", "thanks {0}.")]
-    [InlineData("thanks @AnnaBerg!", "thanks {0}!")]
-    public void AHandleBehindAnAt_IsTheVisitsNameOfThatPerson(string text, string expected)
-    {
-        var (cast, names) = Cast();
-
-        Assert.Equal(string.Format(System.Globalization.CultureInfo.InvariantCulture, expected, names[Anna.Id]), cast.Clean(text, new GuestIdentity("X", false)));
-    }
-
-    /// <summary>A made-up name in the place of an ordinary word would tell the reader what the real name is.</summary>
-    [Fact]
-    public void AOneWordName_BecomesTheMadeUpNameOnlyAsAHandle()
-    {
-        var (cast, names) = Cast();
-
-        Assert.Equal($"{GuestTextCleaner.Someone} effort by {names[Max.Id]}", cast.Clean("Max effort by @max", new GuestIdentity("X", false)));
-    }
+    [InlineData("thanks @anna.climbs.", "thanks someone.")]
+    [InlineData("thanks @AnnaBerg!", "thanks someone!")]
+    [InlineData("Max effort by @max", "someone effort by someone")]
+    public void AHandleBehindAnAt_IsSomeoneToo_NeverTheMadeUpName(string text, string expected) =>
+        Assert.Equal(expected, Clean(text, sharer: true));
 
     [Theory]
     [InlineData("see https://example.org/a?b=c now", "see [removed] now")]
@@ -131,14 +119,8 @@ public sealed class GuestTextCleanerTests
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), $"{watch.Elapsed}");
     }
 
-    private static string Clean(string text, bool sharer) => Cast().Cast.Clean(text, new GuestIdentity("X", MadeUp: !sharer));
-
-    private static (GuestCast Cast, Dictionary<Guid, string> Names) Cast()
-    {
-        var people = new[] { Anna, Juergen, Max, Gone, Clara };
-        var cast = new GuestVisit().Meet(people);
-        return (cast, people.Where(p => cast.Of(p.Id) is not null).ToDictionary(p => p.Id, p => cast.Of(p.Id)!.Name));
-    }
+    private static string Clean(string text, bool sharer) =>
+        new GuestVisit().Meet([Anna, Juergen, Max, Gone, Clara]).Clean(text, new GuestIdentity("X", MadeUp: !sharer));
 
     private static GuestPerson Person(string name, GuestShowing showing, params string[] aliases) => new(Guid.NewGuid(), name, aliases, showing);
 }

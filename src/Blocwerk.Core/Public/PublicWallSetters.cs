@@ -22,9 +22,13 @@ public static class PublicWallSetters
     /// <param name="wallId">The wall.</param>
     /// <param name="kiosk">Tells a visitor from the tablet.</param>
     /// <param name="shareLink">Whether a share link opened the read.</param>
+    /// <param name="viewer">Who came by the share link: a member reads there what they read on the wall's own page.</param>
     /// <returns>True when only people who share may be named.</returns>
-    public static async Task<bool> ApplyAsync(BlocwerkDbContext db, Guid wallId, IKioskContext? kiosk, bool shareLink) =>
-        (shareLink || KioskViewing.IsVisitor(kiosk)) && await PublicWalls.IsFlaggedAsync(db, wallId);
+    public static async Task<bool> ApplyAsync(
+        BlocwerkDbContext db, Guid wallId, IKioskContext? kiosk, bool shareLink, ICurrentUserService? viewer = null) =>
+        (shareLink || KioskViewing.IsVisitor(kiosk))
+        && await PublicWalls.IsFlaggedAsync(db, wallId)
+        && !(shareLink && viewer is not null && await IsMemberAsync(db, wallId, viewer));
 
     /// <summary>Replaces the setters of <paramref name="boulders"/> who may not be named. The rows are for showing only.</summary>
     /// <param name="db">An ordinary context.</param>
@@ -58,6 +62,25 @@ public static class PublicWallSetters
     /// <param name="named">Who shares their info.</param>
     /// <returns>The person or a stand-in.</returns>
     public static User Shown(User user, Guid userId, IReadOnlySet<Guid> named) => named.Contains(userId) ? user : Nobody();
+
+    // The wall filter decides who is a member; the read goes on with the context as it was.
+    private static async Task<bool> IsMemberAsync(BlocwerkDbContext db, Guid wallId, ICurrentUserService viewer)
+    {
+        var before = db.CurrentUserId;
+        try
+        {
+            db.CurrentUserId = (await viewer.GetCurrentUserAsync()).Id;
+            return db.CurrentUserId != Guid.Empty && await db.Walls.AnyAsync(w => w.Id == wallId);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+        finally
+        {
+            db.CurrentUserId = before;
+        }
+    }
 
     private static User Nobody() => new() { Id = Guid.Empty, Identifier = string.Empty, DisplayName = DocumentAudiences.PublicByline };
 }

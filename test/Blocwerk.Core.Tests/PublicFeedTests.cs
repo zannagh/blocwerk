@@ -106,6 +106,9 @@ public sealed class PublicFeedTests
         Assert.Null(only.Actor);
         Assert.Null(only.Data);
         Assert.Null(only.Hydrated);
+
+        // The day, not when somebody was at the wall.
+        Assert.Equal(new DateTimeOffset(changed.CreatedAt.UtcDateTime.Date.AddHours(12), TimeSpan.Zero), only.At);
         Assert.DoesNotContain(owner.Id.ToString(), text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(owner.DisplayName, text, StringComparison.Ordinal);
         Assert.DoesNotContain(f.OtherWallId.ToString(), text, StringComparison.OrdinalIgnoreCase);

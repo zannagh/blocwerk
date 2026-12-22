@@ -358,7 +358,7 @@ public partial class WallBigUpdateService
         // holds in the journal. Null in unit tests; the delete behaviour below is unchanged either way.
         using (FeedAudienceScope.Begin(FeedAudience.Setters))
         using (FeedScope.Begin(wallId, ChangeJournal.WallUpdateBatchLabel))
-        using (var journalBatch = changeJournal?.BeginWallUpdateBatch(wallId))
+        using (changeJournal?.BeginWallUpdateBatch(wallId))
         {
             await DiscardStagedAsync(db, wallId, wall.CurrentGeneration + 1);
             await WallUpdateSessions.CloseOpenAsync(db, wallId, WallUpdateSessionStatus.Discarded, user.Id);

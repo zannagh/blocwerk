@@ -17,6 +17,7 @@ namespace Blocwerk.Core.Access;
 /// </remarks>
 public static class TermsGuard
 {
+    /// <summary>Refuses a person who has not agreed to the terms; a kiosk is let through.</summary>
     /// <exception cref="TermsNotAcceptedException"><paramref name="user"/> has not agreed.</exception>
     public static void EnsureAccepted(User user, IKioskContext? kioskContext)
     {

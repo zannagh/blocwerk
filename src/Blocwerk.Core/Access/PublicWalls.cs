@@ -35,7 +35,9 @@ public static class PublicWalls
 
     /// <summary>
     /// Whether a link to the wall opens no more than its public page: it is public by its flag or its gym, also while it is
-    /// being updated. Never the demo wall, whose climbers are made up and whose link the app reads.
+    /// being updated. Never the demo wall, whose climbers are made up and whose link the app reads. By the stored value on
+    /// purpose, also while public walls are switched off for the whole server: whoever read the public page before still
+    /// remembers its made-up names, and a link that names people then would explain them.
     /// </summary>
     /// <param name="db">Any context.</param>
     /// <param name="wallId">The wall.</param>
