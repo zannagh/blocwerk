@@ -28,7 +28,9 @@ public sealed class GymSectionNamesTests
             Assert.Equal((Guid.Empty, Guid.Empty), (comment.UserId, comment.User.Id));
             Assert.False(comment.User.HasAvatar);
             Assert.Equal(string.Empty, comment.User.Identifier);
-            Assert.DoesNotContain("Anna", comment.User.Name + comment.Text, StringComparison.OrdinalIgnoreCase);
+
+            // As a word: a made-up name may be Sanna.
+            Assert.DoesNotMatch(@"(?i)\b(Anna|Berg)\b", $"{comment.User.Name} {comment.Text}");
             Assert.Equal(comment.User.Name, Assert.Single((await who.Comments.GetCommentsAsync(w.BoulderId)).Items).User.Name);
         }
 
