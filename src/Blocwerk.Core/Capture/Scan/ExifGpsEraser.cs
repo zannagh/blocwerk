@@ -5,14 +5,21 @@ using System.Buffers.Binary;
 
 namespace Blocwerk.Core.Capture.Scan;
 
-/// <summary>Erases the GPS block of every EXIF (TIFF) block in a file, in place; the other EXIF tags stay.</summary>
+/// <summary>
+/// Erases the GPS block of every EXIF (TIFF) block in a file, and the names of people a camera or a program wrote there
+/// (artist, copyright, author, camera owner), in place; the other EXIF tags stay.
+/// </summary>
 internal static class ExifGpsEraser
 {
     private const ushort TagGpsIfd = 0x8825;
+    private const ushort TagExifIfd = 0x8769;
     private const int EntryBytes = 12;
 
     /// <summary>The most entries a block may list; more means the bytes are not one.</summary>
     private const int MaxEntries = 512;
+
+    /// <summary>Artist, Copyright, XPAuthor (Windows) and CameraOwnerName.</summary>
+    private static readonly ushort[] NameTags = [0x013B, 0x8298, 0x9C9D, 0xA430];
 
     /// <summary>
     /// Goes through every TIFF header in the file, wherever it is: a photo can carry more pictures, each with its own block.
@@ -26,7 +33,7 @@ internal static class ExifGpsEraser
         return little > big ? little : big;
     }
 
-    /// <summary>Whether <paramref name="tiff"/>, the photo's own EXIF block, can be read and has no GPS entries.</summary>
+    /// <summary>Whether <paramref name="tiff"/>, the photo's own EXIF block, can be read and has no GPS entries and no names.</summary>
     public static bool IsClean(ReadOnlySpan<byte> tiff)
     {
         var little = tiff.StartsWith("II*\0"u8);
@@ -36,7 +43,8 @@ internal static class ExifGpsEraser
         }
 
         return Entries(tiff, U32(tiff, 4, little), little) is { } ifd0
-               && (GpsPointer(tiff, ifd0, little) is not { } gps || Entries(tiff, gps, little) is { Count: 0 });
+               && (Pointer(tiff, ifd0, TagGpsIfd, little) is not { } gps || Entries(tiff, gps, little) is { Count: 0 })
+               && !HasNames(tiff, ifd0, little);
     }
 
     private static PhotoPlaceResult Erase(byte[] file, ReadOnlySpan<byte> header, bool little)
@@ -58,12 +66,96 @@ internal static class ExifGpsEraser
             return marked ? PhotoPlaceResult.Unreadable : PhotoPlaceResult.Clean;
         }
 
-        if (GpsPointer(tiff, ifd0, little) is not { } pointer)
+        // The place first: a broken name entry that points into the block must not hide it.
+        var place = Pointer(tiff, ifd0, TagGpsIfd, little) is not { } pointer ? PhotoPlaceResult.Clean
+            : Entries(tiff, pointer, little) is { } gps ? EraseBlock(tiff, gps, little)
+            : PhotoPlaceResult.Unreadable;
+        var names = EraseNames(tiff, ifd0, little);
+        return place > names ? place : names;
+    }
+
+    /// <summary>Clears the names' values; the entries stay, as empty texts.</summary>
+    private static PhotoPlaceResult EraseNames(Span<byte> tiff, (int First, int Count) ifd0, bool little)
+    {
+        if (NameValues(tiff, ifd0, little) is not { } values)
         {
-            return PhotoPlaceResult.Clean;
+            return PhotoPlaceResult.Unreadable;
         }
 
-        return Entries(tiff, pointer, little) is { } gps ? EraseBlock(tiff, gps, little) : PhotoPlaceResult.Unreadable;
+        var result = PhotoPlaceResult.Clean;
+        foreach (var (start, length) in values)
+        {
+            if (start + length > tiff.Length)
+            {
+                return PhotoPlaceResult.Unreadable;
+            }
+
+            var value = tiff.Slice((int)start, (int)length);
+            if (value.ContainsAnyExcept((byte)0))
+            {
+                value.Clear();
+                result = PhotoPlaceResult.Erased;
+            }
+        }
+
+        return result;
+    }
+
+    private static bool HasNames(ReadOnlySpan<byte> tiff, (int First, int Count) ifd0, bool little)
+    {
+        if (NameValues(tiff, ifd0, little) is not { } values)
+        {
+            return true;
+        }
+
+        foreach (var (start, length) in values)
+        {
+            if (start + length <= tiff.Length && tiff.Slice((int)start, (int)length).ContainsAnyExcept((byte)0))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Where the names stand: in the first block, in the camera's own (EXIF) and in the thumbnail's. Null when the camera's
+    /// block cannot be read. A thumbnail's block that is none is left alone: some cameras write anything there.
+    /// </summary>
+    private static List<(long Start, long Length)>? NameValues(ReadOnlySpan<byte> tiff, (int First, int Count) ifd0, bool little)
+    {
+        List<(int First, int Count)> blocks = [ifd0];
+        if (Pointer(tiff, ifd0, TagExifIfd, little) is { } pointer)
+        {
+            if (Entries(tiff, pointer, little) is not { } exif)
+            {
+                return null;
+            }
+
+            blocks.Add(exif);
+        }
+
+        if (Entries(tiff, U32(tiff, ifd0.First + (ifd0.Count * EntryBytes), little), little) is { } thumbnail)
+        {
+            blocks.Add(thumbnail);
+        }
+
+        List<(long Start, long Length)> values = [];
+        foreach (var block in blocks)
+        {
+            for (var i = 0; i < block.Count; i++)
+            {
+                var entry = block.First + (i * EntryBytes);
+                if (NameTags.Contains(U16(tiff, entry, little)))
+                {
+                    var bytes = U32(tiff, entry + 4, little) * TypeBytes(U16(tiff, entry + 2, little));
+                    values.Add(bytes > 4 ? (U32(tiff, entry + 8, little), bytes) : (entry + 8, 4));
+                }
+            }
+        }
+
+        return values;
     }
 
     /// <summary>Clears the block's values, wherever they are, then the block: it stays, with no entries.</summary>
@@ -89,12 +181,12 @@ internal static class ExifGpsEraser
         return !fits ? PhotoPlaceResult.Unreadable : block.Count > 0 ? PhotoPlaceResult.Erased : PhotoPlaceResult.Clean;
     }
 
-    private static long? GpsPointer(ReadOnlySpan<byte> tiff, (int First, int Count) ifd0, bool little)
+    private static long? Pointer(ReadOnlySpan<byte> tiff, (int First, int Count) ifd0, ushort tag, bool little)
     {
         for (var i = 0; i < ifd0.Count; i++)
         {
             var entry = ifd0.First + (i * EntryBytes);
-            if (U16(tiff, entry, little) == TagGpsIfd)
+            if (U16(tiff, entry, little) == tag)
             {
                 return U32(tiff, entry + 8, little);
             }
