@@ -8,6 +8,7 @@ test('three laps picked and sent during an outage are stored as three laps', asy
     await expect.poll(() => page.evaluate(() => window.blocwerkConnection.circuitOpened() && window.blocwerkConnection.status() === 'connected'),
         { timeout: 30000 }).toBe(true);
     await page.waitForLoadState('networkidle');
+    await expect(page.locator('.title-row .grade-badge'), 'the range, as in the lists').toHaveText('5–6B');
     const laps = page.locator(`#bw-laps-${wall.boulder}`);
     await expect(laps.locator('option:checked')).toHaveText('1 lap · 5');
 

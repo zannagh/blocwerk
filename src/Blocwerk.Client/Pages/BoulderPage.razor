@@ -36,7 +36,7 @@ else
                         <h1 title="@boulder.Name">@boulder.Name</h1>
                         @if (!string.IsNullOrEmpty(boulder.Grade))
                         {
-                            <span class="grade-badge">@boulder.Grade</span>
+                            <span class="grade-badge">@Blocwerk.Core.Helpers.LapGrades.Label(boulder.Grade, boulder.LapGrades)</span>
                         }
                         <BoulderStatusIcon BoulderId="boulder.Id" Mine="Wall.Mine" />
                         @if (boulder.Draft == true)
