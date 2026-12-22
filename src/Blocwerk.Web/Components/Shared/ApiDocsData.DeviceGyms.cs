@@ -12,7 +12,7 @@ internal static partial class ApiDocsData
 
     private const string GymNotes = "Device key only. " + GymRules;
 
-    private const string LoggingNotes = "A device key, or a personal key you allowed to log climbs in gyms. " + GymRules;
+    private const string LoggingNotes = "A device key, or a personal key you allowed to log climbs. " + GymRules;
 
     private const string GymJson =
         "{\n  \"id\": \"<guid>\", \"name\": \"Blockhaus\", \"kind\": \"Gym\", \"address\": \"Musterstr. 1, Freiburg\",\n"

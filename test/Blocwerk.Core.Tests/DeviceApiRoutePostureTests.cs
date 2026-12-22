@@ -115,11 +115,7 @@ public sealed class DeviceApiRoutePostureTests
         ("POST", "api/v1/gyms/{gymId:guid}/sessions/{sessionId:guid}/finish"),
         ("POST", "api/v1/gyms/{gymId:guid}/sessions/{sessionId:guid}/keep"),
         ("GET", "api/v1/gyms/sessions/active"),
-        ("GET", "api/v1/me/grade-ascents"),
-        ("POST", "api/v1/me/grade-ascents"),
-        ("DELETE", "api/v1/me/grade-ascents/{ascentId:guid}"),
         ("POST", "api/v1/me/sessions/grades"),
-        ("POST", "api/v1/me/sessions/past"),
         ("GET", "api/v1/sessions/active"),
         ("POST", "api/v1/walls/{wallId:guid}/kiosk/pairings"),
         ("PUT", "api/v1/walls/{wallId:guid}/photo"),
@@ -209,6 +205,10 @@ public sealed class DeviceApiRoutePostureTests
         ("DELETE", "api/v1/gyms/{gymId:guid}/ascents/{ascentId:guid}"),
         ("GET", "api/v1/me/gym-ascents"),
         ("DELETE", "api/v1/me/gym-ascents/{ascentId:guid}"),
+        ("GET", "api/v1/me/grade-ascents"),
+        ("POST", "api/v1/me/grade-ascents"),
+        ("DELETE", "api/v1/me/grade-ascents/{ascentId:guid}"),
+        ("POST", "api/v1/me/sessions/past"),
     ];
 
     public static TheoryData<string, string, bool> Routes()
