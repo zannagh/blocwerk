@@ -85,7 +85,8 @@ public sealed class DeviceBouldersController : ControllerBase
             request.CustomRule,
             (BoulderStyle)request.Styles,
             request.VariantOfBoulderId,
-            keepOnOldWall: true));
+            keepOnOldWall: true,
+            lapGrades: request.LapGrades));
     }
 
     /// <summary>
@@ -137,7 +138,8 @@ public sealed class DeviceBouldersController : ControllerBase
             request.Styles is { } styles
                 ? BoulderStyles.KeepUnknown((BoulderStyle)styles, (BoulderStyle?)request.KnownStyles, current.Styles)
                 : null,
-            BoulderHoldTypeChange.FromNames(request.HoldTypes, holdTypes, (BoulderHoldType?)request.KnownHoldTypes)));
+            BoulderHoldTypeChange.FromNames(request.HoldTypes, holdTypes, (BoulderHoldType?)request.KnownHoldTypes),
+            request.LapGrades));
     }
 
     // The holds to save: the ones sent, else none for a live boulder (a metadata-only save keeps them and its review

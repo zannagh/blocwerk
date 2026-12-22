@@ -50,7 +50,8 @@ public partial interface IBoulderService
         string? customRule = null,
         BoulderStyle styles = BoulderStyle.None,
         Guid? variantOfBoulderId = null,
-        bool keepOnOldWall = false);
+        bool keepOnOldWall = false,
+        IReadOnlyList<string?>? lapGrades = null);
 
     /// <summary>
     /// Whether THIS session — a registered kiosk tablet with nobody signed in — satisfies every
@@ -148,6 +149,10 @@ public partial interface IBoulderService
     /// When <paramref name="setterUserIds"/> is non-null it REPLACES the boulder's setter set
     /// (each id validated as a wall member; non-members skipped). Null leaves the setters untouched.
     /// </para>
+    /// <para>
+    /// <paramref name="lapGrades"/> are a circuit's grades for two and more laps: null leaves them untouched, an empty
+    /// list makes the boulder no circuit.
+    /// </para>
     /// </summary>
     Task<Boulder> ReviseBoulderAsync(
         Guid boulderId,
@@ -161,7 +166,8 @@ public partial interface IBoulderService
         IReadOnlyList<Guid>? setterUserIds = null,
         string? customRule = null,
         BoulderStyle? styles = null,
-        BoulderHoldTypeChange? holdType = null);
+        BoulderHoldTypeChange? holdType = null,
+        IReadOnlyList<string?>? lapGrades = null);
 
     /// <summary>
     /// Permanently removes a boulder. Only its creator, one of its setters, or an admin of its
@@ -300,7 +306,8 @@ public partial class BoulderService : IBoulderService
         string? customRule = null,
         BoulderStyle styles = BoulderStyle.None,
         Guid? variantOfBoulderId = null,
-        bool keepOnOldWall = false)
+        bool keepOnOldWall = false,
+        IReadOnlyList<string?>? lapGrades = null)
     {
         using var op = BlocwerkMetrics.TimeOperation("Boulder.Create", wallId);
         try
@@ -381,12 +388,14 @@ public partial class BoulderService : IBoulderService
             }
 
             ProhibitedWordList.EnsureAllowed(name);
+            EnsureLapGrades(grade, lapGrades);
             var boulder = new Boulder
             {
                 Id = id ?? Guid.NewGuid(),
                 WallId = wallId,
                 Name = name.Trim(),
                 Grade = grade,
+                LapGrades = LapGrades.Normalize(lapGrades),
                 CreatedByUserId = creatorId,
                 Generation = wallGeneration.Value,
                 KickboardFootholdsOn = kickboardFootholdsOn,
@@ -1005,7 +1014,8 @@ public partial class BoulderService : IBoulderService
         IReadOnlyList<Guid>? setterUserIds = null,
         string? customRule = null,
         BoulderStyle? styles = null,
-        BoulderHoldTypeChange? holdType = null)
+        BoulderHoldTypeChange? holdType = null,
+        IReadOnlyList<string?>? lapGrades = null)
     {
         using var op = BlocwerkMetrics.TimeOperation("Boulder.Revise");
         try
@@ -1047,7 +1057,7 @@ public partial class BoulderService : IBoulderService
                 // here after the first apply flipped IsHistoric off; if the requested state already
                 // matches what is stored, this is that replay: return the boulder unchanged so the
                 // queue records a success.
-                if (RevisionIsNoOp(boulder, updatedHolds, name, grade, kickboardFootholdsOn, handsFollowFeet, footColorOnly, noMatch, setterUserIds, customRule, styles, holdType))
+                if (RevisionIsNoOp(boulder, updatedHolds, name, grade, kickboardFootholdsOn, handsFollowFeet, footColorOnly, noMatch, setterUserIds, customRule, styles, holdType, lapGrades))
                 {
                     // ...except that reviewing a boulder and concluding nothing needs to change IS
                     // the point of the review: the setter opened it, checked it against the new
@@ -1114,6 +1124,13 @@ public partial class BoulderService : IBoulderService
             if (grade != null)
             {
                 boulder.Grade = NormalizeGrade(grade);
+            }
+
+            // Checked only when sent: an older app that clears the grade knows nothing of the lap grades it leaves behind.
+            if (lapGrades != null)
+            {
+                EnsureLapGrades(boulder.Grade, lapGrades);
+                boulder.LapGrades = LapGrades.Normalize(lapGrades);
             }
 
             if (kickboardFootholdsOn.HasValue)
@@ -1547,6 +1564,14 @@ public partial class BoulderService : IBoulderService
     /// <summary>
     /// An empty foot color means "no foot color rule"; anything else is stored as given.
     /// </summary>
+    private static void EnsureLapGrades(string? grade, IReadOnlyList<string?>? lapGrades)
+    {
+        if (LapGrades.Error(grade, lapGrades) is { } error)
+        {
+            throw new UserFacingException(error);
+        }
+    }
+
     private static string? NormalizeGrade(string? grade) => string.IsNullOrWhiteSpace(grade) ? null : grade.Trim();
 
     private static string? NormalizeFootColor(string? footColorOnly) =>
@@ -1569,7 +1594,8 @@ public partial class BoulderService : IBoulderService
         IReadOnlyList<Guid>? setterUserIds,
         string? customRule,
         BoulderStyle? styles = null,
-        BoulderHoldTypeChange? holdType = null)
+        BoulderHoldTypeChange? holdType = null,
+        IReadOnlyList<string?>? lapGrades = null)
     {
         var effectiveHandsFollowFeet = handsFollowFeet ?? boulder.HandsFollowFeet;
         if (updatedHolds is not null)
@@ -1593,6 +1619,11 @@ public partial class BoulderService : IBoulderService
         }
 
         if (grade != null && boulder.Grade != NormalizeGrade(grade))
+        {
+            return false;
+        }
+
+        if (lapGrades != null && !(boulder.LapGrades ?? []).SequenceEqual(LapGrades.Normalize(lapGrades) ?? []))
         {
             return false;
         }

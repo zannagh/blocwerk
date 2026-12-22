@@ -92,7 +92,8 @@ public sealed class OfflineBouldersController : ControllerBase
                 request.CustomRule,
                 (BoulderStyle)request.Styles,
                 request.VariantOfBoulderId,
-                keepOnOldWall: true);
+                keepOnOldWall: true,
+                lapGrades: request.LapGrades);
 
             return Canonical(boulder);
         });
@@ -126,7 +127,8 @@ public sealed class OfflineBouldersController : ControllerBase
                 request.Setters,
                 request.CustomRule,
                 StylesToStore(request, current),
-                await HoldTypesToStoreAsync(request, current));
+                await HoldTypesToStoreAsync(request, current),
+                request.LapGrades);
 
             return Canonical(boulder);
         });

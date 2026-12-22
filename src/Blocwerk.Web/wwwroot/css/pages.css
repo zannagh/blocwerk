@@ -1272,6 +1272,9 @@ a.wall3d-link {
 .attempt-section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin-bottom: 10px; }
 
 .attempt-buttons { display: flex; gap: 10px; }
+.lap-grades-editor { margin-top: 10px; }
+.lap-grades-switch { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.lap-grades-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .lap-picker { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-weight: 600; }
 .lap-picker select {
     flex: 1; min-height: 44px; padding: 0 10px; font-size: 1rem; border: 1px solid var(--border);

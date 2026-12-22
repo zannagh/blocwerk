@@ -68,6 +68,7 @@
             <div class="form-group">
                 <label>Proposed Grade</label>
                 <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" />
+                <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" />
             </div>
         </div>
 
@@ -250,6 +251,7 @@
     // The names already taken on this wall, kept so the shuffle button can keep suggesting unique ones.
     private List<string> _existingNames = [];
     private string? _grade;
+    private List<string> _lapGrades = [];
     private bool _allKickboardOn = true;
     // The new experience always runs "hands follow feet": hand holds implicitly serve as feet and a
     // dedicated foothold is the explicit "Foot" choice in the radial menu. Never toggled there; only a variant
@@ -281,6 +283,7 @@
         wallId = WallId,
         name = _name,
         grade = _grade,
+        lapGrades = _lapGrades,
         kickboardFootholdsOn = _allKickboardOn,
         handsFollowFeet = EffectiveHandsFollowFeet,
         footColorOnly = _footColorOnly,
@@ -544,7 +547,7 @@
             var boulder = await BoulderService.CreateBoulderAsync(
                 WallId, _name, _grade, _selectedHolds, isDraft,
                 _allKickboardOn, EffectiveHandsFollowFeet, _footColorOnly, _clientId, _noMatch,
-                _selectedSetters.ToList(), _customRule, _styles, _variantOriginId);
+                _selectedSetters.ToList(), _customRule, _styles, _variantOriginId, lapGrades: _lapGrades);
             Navigation.NavigateTo($"/walls/{WallId}/boulders/{boulder.Id}");
         }
         catch (Exception ex)

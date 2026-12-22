@@ -94,6 +94,7 @@
             <div class="form-group">
                 <label>Grade</label>
                 <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" />
+                <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" />
             </div>
         </div>
 
@@ -247,6 +248,7 @@
     private readonly HashSet<Guid> _selectedSetters = [];
     private string _name = string.Empty;
     private string? _grade;
+    private List<string> _lapGrades = [];
     private bool _allKickboardOn = true;
     private bool _handsFollowFeet = true;
     private string? _footColorOnly;
@@ -327,6 +329,8 @@
         name = _name,
         // "" clears the grade server-side; a missing value would leave it as stored.
         grade = _grade ?? string.Empty,
+        // An empty list makes the boulder no circuit; a missing value would leave the lap grades as stored.
+        lapGrades = _lapGrades,
         kickboardFootholdsOn = _allKickboardOn,
         handsFollowFeet = EffectiveHandsFollowFeet,
         // "" clears the foot colour server-side; the revise endpoint maps a missing value the same way.
@@ -449,6 +453,7 @@
         _isDraft = _boulder.IsDraft;
         _name = _boulder.Name;
         _grade = _boulder.Grade;
+        _lapGrades = [.. _boulder.LapGrades ?? []];
         _allKickboardOn = _boulder.KickboardFootholdsOn;
         _handsFollowFeet = _boulder.HandsFollowFeet;
         _footColorOnly = _boulder.FootColorOnly;
@@ -614,7 +619,8 @@
                 _selectedSetters.ToList(),
                 _customRule ?? string.Empty,
                 _styles,
-                new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes));
+                new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes),
+                _lapGrades);
 
             // Opened as a review and saved without touching the holds: the holds stay as stored (one may map to no
             // current hold), and the review is signed off on its own.

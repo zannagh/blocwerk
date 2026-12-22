@@ -30,6 +30,36 @@ public static class LapGrades
             ? lapGrades[Math.Min(laps.Value - 2, lapGrades.Count - 1)]
             : grade;
 
+    /// <summary>Lap grades as they are stored: in the scale's own spelling ("6a" is "6A"), and none at all as null.</summary>
+    /// <param name="lapGrades">The grades of two and more laps, as somebody sent them.</param>
+    /// <returns>The grades to store.</returns>
+    public static List<string>? Normalize(IReadOnlyList<string?>? lapGrades) =>
+        lapGrades is { Count: > 0 } ? lapGrades.Select(g => GradeScale.Spelling(g) ?? g?.Trim() ?? string.Empty).ToList() : null;
+
+    /// <summary>Why these lap grades cannot be stored, in words for the setter; null when they can.</summary>
+    /// <param name="grade">The grade the boulder will have: one lap.</param>
+    /// <param name="lapGrades">The grades of two and more laps; null or empty makes the boulder no circuit.</param>
+    /// <returns>The reason, or null.</returns>
+    public static string? Error(string? grade, IReadOnlyList<string?>? lapGrades)
+    {
+        if (lapGrades is not { Count: > 0 })
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(grade))
+        {
+            return "Set a grade for one lap first.";
+        }
+
+        if (lapGrades.Count >= MaxGradedLaps)
+        {
+            return $"A circuit can have grades for at most {MaxGradedLaps} laps.";
+        }
+
+        return lapGrades.Where(g => GradeScale.Spelling(g) is null).Select(g => $"Unknown grade '{g}'.").FirstOrDefault();
+    }
+
     /// <summary>What a short label shows of a boulder's grade: a circuit's range ("5–6B"), else the grade itself.</summary>
     /// <param name="grade">The boulder's grade: one lap.</param>
     /// <param name="lapGrades">The grades of two and more laps; null or empty for a boulder that is no circuit.</param>

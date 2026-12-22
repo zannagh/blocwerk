@@ -83,7 +83,7 @@ public partial class BoulderRevise
             await BoulderService.ReviseBoulderAsync(
                 BoulderId, ReplaceHolds ? _selectedHolds : null, _name, _grade ?? string.Empty, _allKickboardOn, EffectiveHandsFollowFeet,
                 _footColorOnly ?? string.Empty, _noMatch, _selectedSetters.ToList(), _customRule ?? string.Empty, _styles,
-                new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes));
+                new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes), _lapGrades);
 
             // Saved. Everything below needs the browser, is bounded, and cannot undo the save.
             await DeployDraftInterop.TellSavedAsync(JS, KeepKey, $"Your draft “{_name}” was saved before an update.", DetailUrl);
@@ -125,6 +125,7 @@ public partial class BoulderRevise
         var displayIds = _displayHolds.Select(h => h.Id).ToHashSet();
         _name = string.IsNullOrWhiteSpace(snapshot.Name) ? _name : snapshot.Name;
         _grade = snapshot.Grade;
+        _lapGrades = snapshot.LapGrades ?? _lapGrades;
         _allKickboardOn = snapshot.KickboardFootholdsOn;
         _handsFollowFeet = snapshot.HandsFollowFeet;
         _footColorOnly = string.IsNullOrEmpty(snapshot.FootColorOnly) ? null : snapshot.FootColorOnly;

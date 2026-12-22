@@ -42,6 +42,7 @@ public partial class BoulderCreate
         _variantOriginName = origin.Name;
         _name = BoulderVariantNames.Suggest(origin.Name, _existingNames);
         _grade = origin.Grade;
+        _lapGrades = [.. origin.LapGrades ?? []];
         _preferFont = GradeScale.IsFont(origin.Grade) ?? _preferFont;
         _allKickboardOn = origin.KickboardFootholdsOn;
         _handsFollowFeet = origin.HandsFollowFeet;

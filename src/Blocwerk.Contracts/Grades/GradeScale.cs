@@ -46,6 +46,13 @@ public static class GradeScale
         return Grades.FirstOrDefault(g => g.Font == fontGrade).V;
     }
 
+    /// <summary>The scale's own spelling of a grade typed in any case ("6a+" is "6A+"), or null when neither scale has it.</summary>
+    public static string? Spelling(string? grade)
+    {
+        var typed = grade?.Trim();
+        return FontGrades.Concat(VGrades).FirstOrDefault(g => string.Equals(g, typed, StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>
     /// Which scale a stored grade is written in: true for Fontainebleau, false for the V-Scale, null when it is
     /// empty or in neither (the two scales share no grade string).

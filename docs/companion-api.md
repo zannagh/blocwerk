@@ -299,6 +299,7 @@ Members only. The body is the offline client's create:
 ```
 
 - With `variantOfBoulderId` it makes a variant. An origin that is gone, a draft, or on a wall you are not a member of gives the same answer: the boulder is created without the link. An origin on another wall you can see is a 400.
+- `lapGrades` makes the boulder a circuit: `[ "6A", "6B" ]` are the grades of two and three laps, `grade` is the one of one lap and must be set. At most 19 grades, of either scale; anything else is a permanent refusal with a message for the setter.
 - `id` is optional and client-minted, as in the offline queue. Your own boulder's id on another wall is a permanent 409 (`This boulder id is already used on another wall.`), not a replay.
 
 ### Revise: `PUT /api/v1/walls/{w}/boulders/{b}`
@@ -321,6 +322,7 @@ The creator, a setter of the boulder, or a wall admin. The body has its own shap
   | `customRule` | unchanged | `""` |
   | `grade`, `footColorOnly` | unchanged | `""` |
   | `holdTypes` | unchanged | `[]` |
+  | `lapGrades` | unchanged | `[]` (no circuit any more; logged laps stay and count at `grade`) |
   | `styles` | unchanged | `0` (but see below) |
   | `name`, `kickboardFootholdsOn`, `handsFollowFeet`, `noMatch` | unchanged | (a value only) |
 - **Newer styles are kept.** `knownStyles` is every style flag your client can show and switch off. A stored style outside it survives the save, so a client that does not know a newer style cannot drop it. Left out, it means the first nine styles (flags 1 to 256). A client that offers Fingery (512) sends `"knownStyles": 1023`. Style names a client does not know (in the boulders document) can be ignored.
