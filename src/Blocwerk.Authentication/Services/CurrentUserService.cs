@@ -275,16 +275,20 @@ public partial class CurrentUserService : ICurrentUserService
         var uri = _totpService.BuildOtpAuthUri(secret, label);
         var qr = _totpService.BuildQrPng(uri);
 
+        // Store the secret PROTECTED; TotpEnabled stays false, this enrolment is pending until a code is confirmed.
+        // Overwriting a previous pending secret is intentional (a restarted enrolment), overwriting one in use never
+        // happens: the write itself asks, so a page from before two-factor was switched on cannot switch it off.
+        var protectedSecret = _totpService.Protect(secret);
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
-        var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
-
-        // Store the secret PROTECTED and keep TotpEnabled false — this enrolment is pending until a code
-        // is confirmed. Overwriting any previous pending secret is intentional (a restarted enrolment).
-        dbUser.TotpSecretProtected = _totpService.Protect(secret);
-        dbUser.TotpEnabled = false;
-        await dbContext.SaveChangesAsync();
+        var stored = await dbContext.Users.Where(u => u.Id == user.Id && !u.TotpEnabled)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.TotpSecretProtected, protectedSecret));
 
         InvalidateCache();
+        if (stored == 0)
+        {
+            throw new TotpAlreadyOnException();
+        }
+
         return new TotpEnrollment(secret, uri, qr);
     }
 
@@ -297,7 +301,14 @@ public partial class CurrentUserService : ICurrentUserService
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
         var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
 
-        if (string.IsNullOrEmpty(dbUser.TotpSecretProtected))
+        if (dbUser.TotpEnabled)
+        {
+            InvalidateCache();
+            throw new TotpAlreadyOnException();
+        }
+
+        var pending = dbUser.TotpSecretProtected;
+        if (string.IsNullOrEmpty(pending))
         {
             return false;
         }
@@ -305,7 +316,7 @@ public partial class CurrentUserService : ICurrentUserService
         string secret;
         try
         {
-            secret = _totpService.Unprotect(dbUser.TotpSecretProtected);
+            secret = _totpService.Unprotect(pending);
         }
         catch (Exception)
         {
@@ -317,9 +328,18 @@ public partial class CurrentUserService : ICurrentUserService
             return false;
         }
 
-        dbUser.TotpEnabled = true;
+        // Only the secret whose code was just checked is switched on, not one that another page stored meanwhile.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync();
+        var switchedOn = await dbContext.Users.Where(u => u.Id == user.Id && !u.TotpEnabled && u.TotpSecretProtected == pending)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.TotpEnabled, true));
+        if (switchedOn == 0)
+        {
+            return false;
+        }
+
         await AppleLinkReset.StageAsync(dbContext, user.Id);
         await dbContext.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         InvalidateCache();
         return true;

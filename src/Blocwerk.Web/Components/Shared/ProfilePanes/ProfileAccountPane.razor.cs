@@ -137,6 +137,14 @@ public partial class ProfileAccountPane
             totpEnrollment = await CurrentUserService.BeginTotpEnrollmentAsync();
             totpCode = string.Empty;
         }
+        catch (TotpAlreadyOnException ex)
+        {
+            // Switched on in another tab meanwhile: this page shows it as it is now.
+            totpEnrollment = null;
+            totpCode = string.Empty;
+            totpError = ex.Message;
+            await OnSelfChanged.InvokeAsync();
+        }
         catch (InvalidOperationException ex)
         {
             totpError = ex.Message;
@@ -169,6 +177,14 @@ public partial class ProfileAccountPane
             {
                 totpError = "That code didn't match. Check your app's time and try again.";
             }
+        }
+        catch (TotpAlreadyOnException ex)
+        {
+            // Switched on in another tab meanwhile: this page shows it as it is now.
+            totpEnrollment = null;
+            totpCode = string.Empty;
+            totpError = ex.Message;
+            await OnSelfChanged.InvokeAsync();
         }
         catch (ApiKeySessionRestrictedException ex)
         {
