@@ -12,7 +12,7 @@ namespace Blocwerk.Core.Migrations;
 /// down leaves them so.
 /// </summary>
 [DbContext(typeof(BlocwerkDbContext))]
-[Migration("20261223040000_KeepSectionsInUpdateMode")]
+[Migration("20261223050000_KeepSectionsInUpdateMode")]
 public sealed class KeepSectionsInUpdateMode : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
