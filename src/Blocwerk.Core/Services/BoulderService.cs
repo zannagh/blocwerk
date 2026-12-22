@@ -6,6 +6,7 @@ using Blocwerk.Core.Enums;
 using Blocwerk.Core.Grades;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Moderation;
+using Blocwerk.Core.Public;
 using Blocwerk.Core.Telemetry;
 using Blocwerk.Core.WallUndo;
 using Microsoft.EntityFrameworkCore;
@@ -681,6 +682,16 @@ public partial class BoulderService : IBoulderService
         }
     }
 
+    // Whoever came by a link reads "a setter" on a public wall for everybody who does not share, and no climb of anybody.
+    private async Task MaskSettersAsync(BlocwerkDbContext db, Boulder? boulder, bool shareLink)
+    {
+        if (boulder is not null && await PublicWallSetters.ApplyAsync(db, boulder.WallId, _kioskContext, shareLink, _currentUserService))
+        {
+            await PublicWallSetters.MaskAsync(db, boulder.WallId, [boulder]);
+            boulder.Attempts = [];
+        }
+    }
+
     public async Task<Boulder?> GetBoulderAsync(Guid boulderId)
     {
         using var op = BlocwerkMetrics.TimeOperation("Boulder.Get");
@@ -716,6 +727,11 @@ public partial class BoulderService : IBoulderService
                 // resolves to that member and keeps them.
                 .Where(b => db.Walls.Any(w => w.Id == b.WallId) && (viewerId != Guid.Empty || !b.IsDraft))
                 .FirstOrDefaultAsync(b => b.Id == boulderId);
+
+            if (viewerId == Guid.Empty)
+            {
+                await MaskSettersAsync(db, boulder, shareLink: false);
+            }
 
             await AttachWallWithoutPhotosAsync(db, boulder);
             return boulder;
@@ -770,6 +786,7 @@ public partial class BoulderService : IBoulderService
                 .OnSharedWall(shareToken)
                 .FirstOrDefaultAsync();
 
+            await MaskSettersAsync(db, boulder, shareLink: true);
             await AttachWallWithoutPhotosAsync(db, boulder);
             return boulder;
         }

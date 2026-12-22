@@ -72,7 +72,7 @@ public sealed class PublicScanTests : IDisposable
     {
         await OpenAsync(signedIn);
         var reader = new PublicGuestReader(Reads, f.Harness.RootContextFactory, f.CurrentUser, f.Kiosk);
-        Assert.True(await reader.IsGuestAsync(WallId, null));
+        Assert.True(await reader.IsGuestAsync(WallId));
         await using var db = f.Harness.CreateContext();
         var id = await db.Boulders.Where(b => b.WallId == WallId && !b.IsDraft).Select(b => b.Id).FirstAsync();
         var page = Assert.IsType<PublicGuestPage>(await reader.ReadAsync(WallId, boulder ? id : null));
