@@ -47,9 +47,12 @@ public sealed class GuestThreeWaysTests
         Assert.DoesNotContain(madeUp.Name, guest.Comments[0].Text, StringComparison.Ordinal);
     }
 
-    /// <summary>A handle becomes the made-up name on the guest page only: the other two have other names or none.</summary>
+    /// <summary>
+    /// The tablet and a visitor link show the comment as written, so the made-up name in the place of a handle would tell
+    /// whose it is.
+    /// </summary>
     [Fact]
-    public async Task AHandle_ReadAllThreeWays_HasTheRealNameInNone()
+    public async Task AHandle_ReadAllThreeWays_IsSomeoneInEach()
     {
         using var w = await WorldAsync();
         await w.CommentAsync(w.Sharing, "ask @tlq77");
@@ -61,8 +64,8 @@ public sealed class GuestThreeWaysTests
 
         Assert.Equal("ask someone", page.Comments[0].Text);
         Assert.Equal("ask someone", JsonDocument.Parse(route).RootElement[0].GetProperty("text").GetString());
-        Assert.DoesNotContain("tlq77", guest.Comments[0].Text, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains(guest.Comments[1].Author.Name, guest.Comments[0].Text, StringComparison.Ordinal);
+        Assert.Equal("ask someone", guest.Comments[0].Text);
+        Assert.True(guest.Comments[1].Author.MadeUp);
     }
 
     /// <summary>A picture beside a grey block would lead from the static page to the text and the made-up name.</summary>

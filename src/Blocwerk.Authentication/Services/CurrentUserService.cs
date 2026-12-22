@@ -119,8 +119,8 @@ public partial class CurrentUserService : ICurrentUserService
 
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
         var dbUser = await dbContext.Users.FirstAsync(u => u.Id == user.Id);
+        dbUser.SharedInfoBefore |= shares || dbUser.SharesInfoOnPublicWalls;
         dbUser.SharesInfoOnPublicWalls = shares;
-        dbUser.SharedInfoBefore |= shares;
         await dbContext.SaveChangesAsync();
 
         InvalidateCache();

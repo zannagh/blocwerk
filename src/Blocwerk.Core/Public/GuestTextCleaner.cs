@@ -8,10 +8,10 @@ namespace Blocwerk.Core.Public;
 
 /// <summary>
 /// Takes people out of a comment before a guest reads it: whoever is not shown as themselves becomes "someone", by their
-/// whole name, by a part of it ("Anna", "Annas") and by every other name of theirs. Many names are ordinary words too
-/// ("send it", "top rope"), and a made-up name in the place of one would give the real one away, so the made-up name
-/// stands only for a handle behind an "@". A name that is an ordinary word is replaced too often, on purpose. The name
-/// somebody is shown by stays, unless somebody else has the same.
+/// whole name, by a part of it ("Anna", "Annas"), by every other name of theirs and by a handle behind an "@". Never the
+/// made-up name: the same comment can be read as it was written on the tablet in the gym, by a visitor link or by whoever
+/// remembers it, and side by side the two would tell whose made-up name it is. A name that is an ordinary word
+/// ("send it") is replaced too often, on purpose. The name somebody is shown by stays, unless somebody else has the same.
 /// </summary>
 public sealed class GuestTextCleaner
 {
@@ -46,8 +46,8 @@ public sealed class GuestTextCleaner
         "climb", "climbs", "climber", "climbers", "climbing", "boulder", "boulders", "bouldering", "bouldert", "kletterer", "klettern", "wall", "gym",
     ];
 
-    // By spelling, words run together. What stands for a handle behind an "@"; null keeps it: it is somebody's shown name.
-    private readonly Dictionary<string, string?> handles = new(StringComparer.Ordinal);
+    // By spelling, words run together. Whether a handle behind an "@" may stay: it is somebody's shown name.
+    private readonly Dictionary<string, bool> handles = new(StringComparer.Ordinal);
 
     // Whole names, and single parts of them: whether the word may stay, as the name somebody is shown by.
     private readonly Dictionary<string, bool> whole = new(StringComparer.Ordinal);
@@ -62,12 +62,12 @@ public sealed class GuestTextCleaner
         {
             var identity = shown.GetValueOrDefault(person.Id);
             var asThemselves = identity is { MadeUp: false };
-            var own = asThemselves ? Learn(identity!.Name, null, []) : [];
+            var own = asThemselves ? Learn(identity!.Name, stays: true, []) : [];
 
             // Somebody who shares chose the name they are shown by; their other names stay with the members.
             foreach (var name in asThemselves ? person.Aliases : person.Aliases.Prepend(person.Name))
             {
-                Learn(name, identity is { MadeUp: true } ? identity.Name : Someone, own);
+                Learn(name, stays: false, own);
             }
         }
     }
@@ -105,10 +105,7 @@ public sealed class GuestTextCleaner
         return Clean(text, removeLinks: false) != text;
     }
 
-    // Two people, one name: nobody's.
-    private static void Add(Dictionary<string, string?> to, string key, string? value) =>
-        to[key] = !to.TryGetValue(key, out var there) || there == value ? value : Someone;
-
+    // Two people, one name: it stays only when both may be shown by it.
     private static void Add(Dictionary<string, bool> to, string key, bool stays) => to[key] = stays && to.GetValueOrDefault(key, true);
 
     // A word as it stands, without the digits of a handle ("anna92") and without a genitive ("Annas"). One letter alone is
@@ -142,7 +139,7 @@ public sealed class GuestTextCleaner
     private static bool IsTelling(string key) => key.Length > 1 && !key.All(char.IsDigit) && !Common.Contains(key);
 
     // Learns a name, but none of the spellings in "except", and returns the spellings it learned.
-    private HashSet<string> Learn(string name, string? handle, HashSet<string> except)
+    private HashSet<string> Learn(string name, bool stays, HashSet<string> except)
     {
         var learned = new HashSet<string>(StringComparer.Ordinal);
         var words = NameFolding.Words(NameFolding.Visible(name)).Select(w => NameFolding.Keys(w.Text)).ToList();
@@ -155,17 +152,17 @@ public sealed class GuestTextCleaner
         foreach (var key in new[] { string.Concat(words.Select(keys => keys[0])), string.Concat(words.Select(keys => keys[^1])) }.Distinct().Where(k => !except.Contains(k)))
         {
             learned.Add(key);
-            Add(handles, key, handle);
+            Add(handles, key, stays);
             if (words.Count > 1 || IsTelling(key))
             {
-                Add(whole, key, handle is null);
+                Add(whole, key, stays);
             }
         }
 
         foreach (var key in words.SelectMany(keys => keys).SelectMany(k => new[] { k, k.TrimEnd(Digits) }).Distinct().Where(k => IsTelling(k) && !except.Contains(k)))
         {
             learned.Add(key);
-            Add(parts, key, handle is null);
+            Add(parts, key, stays);
         }
 
         return learned;
@@ -204,7 +201,7 @@ public sealed class GuestTextCleaner
             var name = handle.Value.TrimEnd('.', '-');
             var words = NameFolding.Words(name).Select(w => NameFolding.Keys(w.Text)).ToList();
             var key = words.Count == 0 ? null : Joined(words).FirstOrDefault(handles.ContainsKey);
-            result.Append(key is null ? Someone : handles[key] ?? name);
+            result.Append(key is not null && handles[key] ? name : Someone);
             at = handle.Index + name.Length;
         }
 

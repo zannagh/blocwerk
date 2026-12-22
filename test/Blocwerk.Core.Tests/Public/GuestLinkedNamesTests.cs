@@ -134,6 +134,40 @@ public sealed class GuestLinkedNamesTests
         Assert.Single((await comments.GetCommentsAsync(w.BoulderId, shareToken: Token)).Items);
     }
 
+    /// <summary>The page behind a share link shows the proposal too, and it opens while the wall is being updated.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhoProposedAGrade_IsForMembersOnly_OnAPublicWall(bool isPublic)
+    {
+        using var w = await WorldAsync();
+        await w.SetPublicAsync(isPublic);
+        var h = w.Harness;
+        await using (var db = h.CreateContext())
+        {
+            db.Add(new GradeProposal { BoulderId = w.BoulderId, ProposedByUserId = w.Hidden.Id, ProposedGrade = "7A" });
+            await db.SaveChangesAsync();
+        }
+
+        var boulders = new BoulderService(h.DbContextFactory, h.CurrentUser, h.ActivityLog, NullLogger<BoulderService>.Instance);
+        var stranger = await w.VisitorBlockingAsync(w.Sharing);
+
+        h.ActingUser = w.Sharing;
+        Assert.Equal("Theodora Lindqvist", (await boulders.GetActiveProposalAsync(w.BoulderId))!.ProposedBy.Name);
+        h.ActingUser = stranger;
+        await AssertOutsiderAsync();
+        VisitFixture.GoAnonymous(h);
+        await AssertOutsiderAsync();
+
+        async Task AssertOutsiderAsync()
+        {
+            var read = (await boulders.GetActiveProposalAsync(w.BoulderId))!;
+            Assert.Equal("7A", read.ProposedGrade);
+            Assert.Equal(isPublic, read.ProposedBy.Name != "Theodora Lindqvist");
+            Assert.Equal(isPublic, read.ProposedByUserId != w.Hidden.Id);
+        }
+    }
+
     /// <summary>A member who opens the link is still known as the boulder's setter there.</summary>
     [Fact]
     public async Task AMemberOnAShareLink_ReadsTheSetters_AsOnTheWallsOwnPage()

@@ -685,6 +685,17 @@ public partial class BoulderService : IBoulderService
         }
     }
 
+    // On a public wall only a member reads who proposed a grade: a share link shows the proposal too.
+    private async Task MaskProposerForOutsidersAsync(BlocwerkDbContext db, GradeProposal proposal)
+    {
+        var wallId = await db.Boulders.Where(b => b.Id == proposal.BoulderId).Select(b => b.WallId).FirstOrDefaultAsync();
+        if (await PublicWallSetters.ApplyAsync(db, wallId, _kioskContext, shareLink: true, _currentUserService))
+        {
+            proposal.ProposedBy = KioskBylines.Mask(proposal.ProposedBy, named: false);
+            proposal.ProposedByUserId = Guid.Empty;
+        }
+    }
+
     public async Task<Boulder?> GetBoulderAsync(Guid boulderId)
     {
         using var op = BlocwerkMetrics.TimeOperation("Boulder.Get");
@@ -1446,6 +1457,10 @@ public partial class BoulderService : IBoulderService
             if (proposal is not null && await KioskBylines.IsRestingKioskAsync(_currentUserService, _kioskContext))
             {
                 await KioskBylines.MaskProposerAsync(db, proposal, _kioskContext);
+            }
+            else if (proposal is not null)
+            {
+                await MaskProposerForOutsidersAsync(db, proposal);
             }
 
             return proposal;
