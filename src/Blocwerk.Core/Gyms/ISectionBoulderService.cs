@@ -5,7 +5,7 @@ namespace Blocwerk.Core.Gyms;
 
 /// <summary>
 /// The boulders of a gym's sections. Everybody signed in reads them; the gym's admins and moderators add and change them, and
-/// a climber their own where the gym lets climbers add. Never from a kiosk tablet.
+/// where the gym lets climbers add, a climber changes their own and marks any as gone. Never from a kiosk tablet.
 /// </summary>
 public interface ISectionBoulderService
 {
@@ -50,7 +50,8 @@ public interface ISectionBoulderService
     /// <returns>The boulder.</returns>
     Task<SectionBoulderView> EditAsync(Guid boulderId, SectionBoulderInput input, CancellationToken ct = default);
 
-    /// <summary>Archives a boulder that stands there no more. Logs, comments and clips stay, and everybody still reads it.</summary>
+    /// <summary>Archives a boulder that stands there no more: the people who run the gym, and every climber where the gym lets climbers
+    /// add, up to a number a day. Logs, votes, comments and clips stay, and everybody still reads it. The gym's log records who.</summary>
     /// <param name="boulderId">The boulder.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>A task that completes when it is saved.</returns>
@@ -64,6 +65,15 @@ public interface ISectionBoulderService
     /// <param name="ct">Cancellation.</param>
     /// <returns>A task that completes when it stands there again.</returns>
     Task BringBackAsync(Guid boulderId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Brings back what is gone in the gym because the person who marked this boulder as gone said so, from 7 days before it on.
+    /// For the people who run the gym, about somebody who doesn't. Nothing that was taken down, went with a reset, or is in a closed section.
+    /// </summary>
+    /// <param name="boulderId">One of the boulders.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>How many came back, and how many did not fit.</returns>
+    Task<SectionBringBack> BringBackAllAsync(Guid boulderId, CancellationToken ct = default);
 
     /// <summary>The section was set anew: archives every boulder there. For the people who run the gym; the gym's log records it.</summary>
     /// <param name="sectionId">The section.</param>
