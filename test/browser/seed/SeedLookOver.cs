@@ -16,6 +16,8 @@ internal static class SeedLookOver
 {
     public static void Add(BlocwerkDbContext db, Wall wall, WallPanel panel, Guid ownerId)
     {
+        // As on the Busy wall: holds ahead of the wall's version are not current.
+        wall.CurrentGeneration = panel.Generation;
         wall.LookOverPendingSince = DateTimeOffset.UtcNow.AddHours(-1);
         var holds = Enumerable.Range(0, 6).Select(i => new Hold
         {
