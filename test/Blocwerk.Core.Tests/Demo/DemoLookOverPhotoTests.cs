@@ -85,6 +85,32 @@ public sealed class DemoLookOverPhotoTests
             made.WallId, [new DemoLookOverEdit(DemoLookOverKind.PanelPhoto, item.Original, null, DemoPhotoChoice.EarlierPhoto)], CancellationToken.None));
     }
 
+    [Fact]
+    public async Task TheDemosOwnPhoto_IsItsCentrePanels_OrNone_AndTheTexturesNeedNoOtherAnswer()
+    {
+        using var h = new WallTestHarness();
+        var (_, demos) = await DemoAdminScenario.SeedAsync(h);
+        await SeedModelAsync(h);
+        await using (var db = h.CreateContext())
+        {
+            (await db.Walls.SingleAsync(w => w.Id == h.WallId)).Photo = CaptureScenario.TinyJpeg(5);
+            await db.SaveChangesAsync();
+        }
+
+        var made = await demos.CreateAsync(h.WallId, CancellationToken.None);
+        var photo = Assert.Single(
+            (await demos.LookOverAsync(made.WallId, CancellationToken.None)).Items, i => DemoLookOverRules.IsPhoto(i.Kind));
+        Assert.Equal(DemoLookOverKind.PanelPhoto, photo.Kind);
+
+        await demos.SaveLookOverAsync(made.WallId, [new DemoLookOverEdit(photo.Kind, photo.Original, null, DemoPhotoChoice.Keep)], CancellationToken.None);
+        Assert.NotNull(await DemoPanelShaAsync(h, made.WallId));
+        Assert.Equal(await DemoPanelShaAsync(h, made.WallId), await DemoCoverShaAsync(h, made.WallId));
+        Assert.Equal((1, 1, true), await DerivedAsync(h, made.WallId));
+
+        await demos.SaveLookOverAsync(made.WallId, [new DemoLookOverEdit(photo.Kind, photo.Original, null, DemoPhotoChoice.LeaveOut)], CancellationToken.None);
+        Assert.Null(await DemoCoverShaAsync(h, made.WallId));
+    }
+
     private static async Task SeedModelAsync(WallTestHarness h)
     {
         await using var db = h.CreateContext();
@@ -110,6 +136,12 @@ public sealed class DemoLookOverPhotoTests
     {
         await using var db = h.CreateContext();
         return (await db.WallPanels.SingleAsync(p => p.WallId == demoId)).PhotoSha256;
+    }
+
+    private static async Task<byte[]?> DemoCoverShaAsync(WallTestHarness h, Guid demoId)
+    {
+        await using var db = h.CreateContext();
+        return (await db.Walls.IgnoreQueryFilters().SingleAsync(w => w.Id == demoId)).PhotoSha256;
     }
 
     private static async Task AddPanelAsync(WallTestHarness h, byte[] photo, int generation)

@@ -29,16 +29,25 @@ internal static class DemoWallContent
         var people = new DemoPseudonyms(await RealNamesAsync(db, source.Id, ct), db.IsListedAsHidden);
         var dates = await DemoDates.ForSourceAsync(db, source.Id, ct);
         var live = await DemoHoldCopy.AddAsync(db, source, wall.Id, dates, lookOver, ct);
+        TakeCover(db, wall);
         var boulders = await DemoBoulderCopy.AddAsync(db, source.Id, wall.Id, live.Holds, people, dates, lookOver, ct);
         await DemoStatsCopy.AddAsync(db, boulders, people, dates, ct);
 
         // Textures, splats and scan imagery are made from all the photos together and not tracked per photo, so a photo
-        // the admin left out or replaced takes all of them out: the 3D view shows untextured geometry only.
-        var untextured = live.PhotoWithheld || lookOver.Photo(DemoLookOverKind.WallPhoto, source.PhotoSha256) != DemoPhotoChoice.Keep;
+        // the admin left out or replaced takes all of them out: the 3D view shows untextured geometry only. So does a wall
+        // without a live panel photo, where the admin was asked about none.
+        var untextured = live.PhotoWithheld || live.Panels.Count == 0;
         var model = await DemoModelCopy.AddAsync(db, source.Id, wall.Id, untextured, ct);
         await DemoScanViewCopy.AddAsync(db, source.Id, live.Panels, model, untextured, ct);
         db.Users.AddRange(people.Created);
         return new DemoCopyResult(wall.Id, wall.ShareToken, live.Holds.Count, boulders.Count, people.Created.Count);
+    }
+
+    /// <summary>The demo's own photo is the one its centre panel shows, or none.</summary>
+    private static void TakeCover(BlocwerkDbContext db, Wall wall)
+    {
+        var centre = db.WallPanels.Local.FirstOrDefault(p => p.WallId == wall.Id && p.Col == 0 && p.Row == 0);
+        (wall.Photo, wall.PhotoContentType) = (centre?.Photo, centre?.PhotoContentType);
     }
 
     /// <summary>The names of everybody on the source wall: members, setters, climbers and raters, as shown and as signed up.</summary>
