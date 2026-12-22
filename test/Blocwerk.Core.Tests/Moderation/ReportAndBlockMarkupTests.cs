@@ -77,6 +77,27 @@ public sealed class ReportAndBlockMarkupTests
         Assert.All(used, name => Assert.Contains($"{name}:", theme, StringComparison.Ordinal));
     }
 
+    /// <summary>On a gallery picture both stand inside the lightbox, whose text is white in either theme: they must not inherit it.</summary>
+    [Theory]
+    [InlineData("Components/Shared/ContentMenu.razor.css", ".content-menu-items")]
+    [InlineData("wwwroot/css/pages.css", ".bw-modal")]
+    public void TheMenuAndTheDialog_SetTheirOwnTextColour_BesideTheirBackground(string file, string selector)
+    {
+        var css = File.ReadAllText(Path.Combine(FeedBulkSiteScanner.RepoRoot(), "src", "Blocwerk.Web", file));
+        var rules = Regex.Matches(css, $@"(?m)^{Regex.Escape(selector)} \{{([^}}]*)\}}").Select(m => m.Groups[1].Value);
+
+        var painted = Assert.Single(rules, r => r.Contains("background: var(--bg-surface)", StringComparison.Ordinal));
+        Assert.Matches(@"(^|[\s;])color: var\(--text\);", painted);
+    }
+
+    [Fact]
+    public void TheMenuOfAGalleryPicture_OpensUpwards_FromTheLastLineOfTheScreen()
+    {
+        var css = File.ReadAllText(Path.Combine(FeedBulkSiteScanner.RepoRoot(), "src", "Blocwerk.Web", "wwwroot", "css", "pages.css"));
+
+        Assert.Matches(@"\.wall-lightbox-foot \.content-menu-items \{[^}]*bottom: 100%;", css);
+    }
+
     [Fact]
     public async Task TheMenu_OffersNoReportOnAPersonWithoutASharedWall()
     {

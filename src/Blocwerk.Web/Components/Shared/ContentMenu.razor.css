@@ -7,7 +7,7 @@
 .content-menu-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .content-menu-items {
     position: absolute; right: 0; z-index: 20; min-width: 160px; display: flex; flex-direction: column;
-    background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 4px;
+    background: var(--bg-surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 }
 .content-menu-item {
