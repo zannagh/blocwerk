@@ -25,7 +25,8 @@ internal static class WallLessEntities
         typeof(GymGradePoint), typeof(UserGradeMapping), typeof(TopLoggerConnection), typeof(DeletedExternalAscent),
 
         // The app's own bookkeeping: replay receipts, the feed's epoch, the change journal, and the detection cache of a
-        // hold search (keyed by a stored file, and only an editor can start one).
+        // hold search (keyed by a stored file, and only an editor can start one). The journal's three are in
+        // GuestWriteExemptions too, on purpose: either list alone lets them pass.
         typeof(DeviceWriteReceipt), typeof(FeedEpoch), typeof(ChangeJournalBatch), typeof(ChangeJournalEntry),
         typeof(JournalBlob), typeof(CaptureDetectionRecord),
 
