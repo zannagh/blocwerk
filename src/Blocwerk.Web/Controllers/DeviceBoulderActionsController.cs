@@ -111,7 +111,7 @@ public sealed class DeviceBoulderActionsController : ControllerBase
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Propose(Guid wallId, Guid boulderId, [FromBody] DeviceBoulderActionRequests request, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(request.Grade) || GradeScale.IsFont(request.Grade.Trim()) is null || InBetweenGrades.Is(request.Grade.Trim()))
+        if (string.IsNullOrWhiteSpace(request.Grade) || !GradeScale.IsWhole(request.Grade.Trim()))
         {
             return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, "grade must be a Font or V grade."));
         }

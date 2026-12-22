@@ -72,6 +72,14 @@ public static class GradeScale
     }
 
     /// <summary>
+    /// Whether a grade is a whole grade of either scale: what may be stored where in-between grades are not allowed.
+    /// <see cref="IsFont"/> only says how to read a grade, and knows the in-between ones too.
+    /// </summary>
+    /// <param name="grade">The grade.</param>
+    /// <returns>True for a grade of <see cref="Grades"/>.</returns>
+    public static bool IsWhole(string? grade) => IsFont(grade) is not null && !InBetweenGrades.Is(grade);
+
+    /// <summary>
     /// The next easier grade that reads differently to the viewer: on 6A a Font reader steps to 5+, a V reader to 5, because
     /// 5+ and 6A are both V2.
     /// </summary>
