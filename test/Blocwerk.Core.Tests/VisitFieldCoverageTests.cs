@@ -56,13 +56,15 @@ public sealed class VisitFieldCoverageTests
             ["PublicGuestActivity.On"] = "the day (UTC) of that entry of someone who shares; no time of day, never of a tick",
             ["PublicGuestPage.Stamp"] = "a hash of the bylines and the sharing members' names, for the watching page to compare",
             ["PublicGuestActivity.Name"] = "the name by consent",
+            ["GuestIdentity.Name"] = "the name by consent, else this visit's made-up one",
+            ["GuestIdentity.MadeUp"] = "flag: which of the two it is",
 
             // One boulder for a guest: what members who share left there, in the records above; nobody else is read.
             ["PublicGuestBoulder.Comments"] = "whole comments of sharing members: name and text, no id, no time, never a skeleton",
             ["PublicGuestBoulder.Videos"] = "ready clips of sharing members",
             ["PublicGuestBoulder.Activity"] = "their entries on this boulder, as PublicGuestPeople.Activity",
         };
-        var types = new[] { typeof(VisitorIdentity), typeof(PublicComment), typeof(PublicVideo), typeof(PublicLeaderboardEntry), typeof(PublicGuestPage), typeof(PublicGuestPeople), typeof(PublicGuestActivity), typeof(PublicGuestBoulder) };
+        var types = new[] { typeof(VisitorIdentity), typeof(PublicComment), typeof(PublicVideo), typeof(PublicLeaderboardEntry), typeof(PublicGuestPage), typeof(PublicGuestPeople), typeof(PublicGuestActivity), typeof(PublicGuestBoulder), typeof(GuestIdentity) };
 
         // Every record of the namespace is either one a visit is sent (above) or one that stays on the server: a new
         // record fails here until it is put on one side.
@@ -72,6 +74,9 @@ public sealed class VisitFieldCoverageTests
         [
             nameof(VisitorPerson), nameof(PublicSetterCredits), nameof(PublicWallChecklist), nameof(PublicWallState),
             nameof(PublicWallListItem), nameof(PublicWallListPage),
+
+            // Who somebody really is: read on the server, never handed to a component.
+            nameof(GuestPerson),
 
             // The static pages' views: rendered as HTML on the server from the records above, never sent as data.
             nameof(PublicWallView), nameof(PublicBoulderView),
