@@ -1,5 +1,9 @@
-.gym-page { padding: 16px; max-width: var(--page-max, 600px); margin: 0 auto; }
-.gym-head { margin-bottom: 12px; }
-.gym-address { color: var(--text-secondary); margin: 4px 0; }
+.gym-head { margin: 8px 0 20px; }
+.gym-address { color: var(--text-secondary); margin: 4px 0 0; }
+.gym-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
 .gym-role { font-size: 0.85rem; color: var(--text-secondary); }
+.gym-action {
+    padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-surface); color: var(--text-heading);
+    font-size: 0.9rem; font-weight: 600; text-decoration: none;
+}
 .gym-note { padding: 8px 10px; border-radius: 6px; background: var(--warning-bg); margin: 8px 0; font-size: 0.9rem; }

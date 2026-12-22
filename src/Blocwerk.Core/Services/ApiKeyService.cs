@@ -70,6 +70,7 @@ public partial class ApiKeyService : IApiKeyService
         string name,
         DateTimeOffset? expiresAt,
         bool allowWrite = false,
+        bool allowLogging = false,
         CancellationToken ct = default)
     {
         EnsureSelf(userId, actingUserId, "mint");
@@ -77,9 +78,9 @@ public partial class ApiKeyService : IApiKeyService
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         db.CurrentUserId = Guid.Empty;
 
-        var key = await PersistAsync(db, ApiKeyScope.User, userId, null, name, expiresAt, ct, allowWrite);
+        var key = await PersistAsync(db, ApiKeyScope.User, userId, null, name, expiresAt, ct, allowWrite, allowLogging: allowLogging);
         logger.LogInformation(
-            "API key {ApiKeyId} issued for user {UserId} (write: {AllowWrite})", key.Key.Id, userId, allowWrite);
+            "API key {ApiKeyId} issued for user {UserId} (write: {AllowWrite}, log: {AllowLogging})", key.Key.Id, userId, allowWrite, allowLogging);
         return key;
     }
 
@@ -258,7 +259,8 @@ public partial class ApiKeyService : IApiKeyService
         DateTimeOffset? expiresAt,
         CancellationToken ct,
         bool allowWrite = false,
-        bool isDevice = false)
+        bool isDevice = false,
+        bool allowLogging = false)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -278,6 +280,8 @@ public partial class ApiKeyService : IApiKeyService
 
             // Only a personal or wall key can carry it; kiosk and installation keys have a surface fixed by scope.
             AllowWrite = allowWrite && scope is (ApiKeyScope.User or ApiKeyScope.Wall),
+
+            AllowLogging = allowLogging && scope == ApiKeyScope.User,
 
             // Only a personal key can belong to a linked device.
             IsDevice = isDevice && scope == ApiKeyScope.User,

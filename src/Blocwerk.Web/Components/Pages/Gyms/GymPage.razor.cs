@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Components;
 namespace Blocwerk.Web.Components.Pages.Gyms;
 
 /// <summary>
-/// One gym: its name and address, the grade buttons, and its walls. Everything is read through <see cref="IGymService"/>
+/// One gym: its name and address, logging by grade, its walls, and the reader's climbs there. Everything is read through <see cref="IGymService"/>
 /// as the signed-in reader, so a hidden gym is a missing one to anybody but its maintainers and app admins, and the
 /// walls are the ones this reader may open.
 /// </summary>
@@ -27,6 +27,9 @@ public partial class GymPage
     private IReadOnlyDictionary<Guid, string> photos = new Dictionary<Guid, string>();
     private bool preferFont = true;
     private bool loading = true;
+
+    // Counts the changes to the reader's climbs made on this page: the list below reads itself again.
+    private int climbsVersion;
 
     /// <summary>Gets or sets the gym of the route.</summary>
     [Parameter]
@@ -65,4 +68,8 @@ public partial class GymPage
 
         loading = false;
     }
+
+    private void ClimbsChanged() => climbsVersion++;
+
+    private void SetScale(bool font) => preferFont = font;
 }

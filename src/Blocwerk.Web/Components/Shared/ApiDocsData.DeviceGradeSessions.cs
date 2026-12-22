@@ -6,8 +6,12 @@ namespace Blocwerk.Web.Components.Shared;
 /// <summary>Logging by grade without a gym, a session in no place and a session added afterwards, for the device key reference.</summary>
 internal static partial class ApiDocsData
 {
-    private const string GradeNotes =
-        "Device key only. Reads take the key's sync limit, writes its write limit. A refusal is { message }: 400 for a bad body, "
+    private const string GradeNotes = "Device key only. " + GradeRules;
+
+    private const string GradeLoggingNotes = "A device key, or a personal key you allowed to log climbs. " + GradeRules;
+
+    private const string GradeRules =
+        "Reads take the key's sync limit, writes its write limit. A refusal is { message }: 400 for a bad body, "
         + "403 for a suspended account, 404 for what is not there or not yours.";
 
     private const string GradeAscentJson =
@@ -24,17 +28,17 @@ internal static partial class ApiDocsData
             [new("page", "query", "Zero-based page, 0 to 19."), new("limit", "query", "Climbs a page, 1 to 50 (default 20).")],
             null,
             "{\n  \"ascents\": [ " + "{ … }" + " ],\n  \"nextPage\": null\n}",
-            GradeNotes + " Never the climbs of a gym that was deleted since: those are at /api/v1/me/gym-ascents, with withoutGym false."),
+            GradeLoggingNotes + " Never the climbs of a gym that was deleted since: those are at /api/v1/me/gym-ascents, with withoutGym false."),
         new("POST", "/api/v1/me/grade-ascents", "Log a climb by its grade, in no gym.", [],
             "{\n  \"grade\": \"6B\",\n  \"type\": \"Send\",\n  \"clientRequestId\": \"<guid>\"\n}",
             GradeAscentJson,
-            GradeNotes + " As POST /api/v1/gyms/{gymId}/ascents, without the gym. Both take an optional sessionId: one of your ended "
+            GradeLoggingNotes + " As POST /api/v1/gyms/{gymId}/ascents, without the gym. Both take an optional sessionId: one of your ended "
             + "sessions in the same place (a session added afterwards). The climb is then logged at that session's start, or at a "
             + "loggedAt inside the session (400 outside it), and belongs to its activity; 404 for a session that is not yours, is "
             + "still live or is somewhere else. A clientRequestId used for a climb in a gym is a 400."),
         new("DELETE", "/api/v1/me/grade-ascents/{ascentId}", "Delete one of your climbs logged without a gym.",
             [new("ascentId", "path", "The climb.")], null, null,
-            GradeNotes + " 204. 404 for a climb that is not yours or was logged in a gym."),
+            GradeLoggingNotes + " 204. 404 for a climb that is not yours or was logged in a gym."),
         new("POST", "/api/v1/me/sessions/grades", "Start a session in no place (no wall, no gym), ending any session that was still open.", [],
             "{\n  \"clientRequestId\": \"<guid>\"\n}",
             PlacedSessionJson,
@@ -44,7 +48,7 @@ internal static partial class ApiDocsData
         new("POST", "/api/v1/me/sessions/past", "Add a session that is over, in a gym or in none.", [],
             "{\n  \"gymId\": null,\n  \"startedAt\": \"2026-12-14T18:00:00+01:00\",\n  \"minutes\": 90,\n  \"clientRequestId\": \"<guid>\"\n}",
             "{\n  \"session\": { … },\n  \"activity\": { … }\n}",
-            GradeNotes + " startedAt needs its offset (Z or +01:00; 400 without one); minutes is 10 to 720; the end is at most five minutes "
+            GradeLoggingNotes + " startedAt needs its offset (Z or +01:00; 400 without one); minutes is 10 to 720; the end is at most five minutes "
             + "ahead of the server. The session is stored ended and enters the history as one you ended: its activity takes its start "
             + "and end. A live session stays open. Log its climbs with sessionId. The same clientRequestId again answers the session "
             + "already added; one used for another session is a 400. 404 for a gym that does not exist or is hidden."),

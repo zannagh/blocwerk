@@ -80,13 +80,13 @@ public partial class BoulderRevise
         try
         {
             _isSubmitting = true;
-            await BoulderService.ReviseBoulderAsync(
+            var saved = await BoulderService.ReviseBoulderAsync(
                 BoulderId, ReplaceHolds ? _selectedHolds : null, _name, _grade ?? string.Empty, _allKickboardOn, EffectiveHandsFollowFeet,
                 _footColorOnly ?? string.Empty, _noMatch, _selectedSetters.ToList(), _customRule ?? string.Empty, _styles,
-                new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes));
+                new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes), SavedLapGrades, filledInEarlier: true);
 
             // Saved. Everything below needs the browser, is bounded, and cannot undo the save.
-            await DeployDraftInterop.TellSavedAsync(JS, KeepKey, $"Your draft “{_name}” was saved before an update.", DetailUrl);
+            await DeployDraftInterop.TellSavedAsync(JS, KeepKey, $"Your draft “{_name}” was saved before an update. {Blocwerk.Core.Services.BoulderService.LoweredNote(saved, _grade, SavedLapGrades)}".TrimEnd(), DetailUrl);
             try
             {
                 Navigation.NavigateTo(DetailUrl);
@@ -125,6 +125,7 @@ public partial class BoulderRevise
         var displayIds = _displayHolds.Select(h => h.Id).ToHashSet();
         _name = string.IsNullOrWhiteSpace(snapshot.Name) ? _name : snapshot.Name;
         _grade = snapshot.Grade;
+        _lapGrades = snapshot.LapGrades ?? _lapGrades;
         _allKickboardOn = snapshot.KickboardFootholdsOn;
         _handsFollowFeet = snapshot.HandsFollowFeet;
         _footColorOnly = string.IsNullOrEmpty(snapshot.FootColorOnly) ? null : snapshot.FootColorOnly;

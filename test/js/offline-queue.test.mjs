@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const source = readFileSync(new URL('../../src/Blocwerk.Web/wwwroot/js/offline-queue.js', import.meta.url), 'utf8');
 
 /** Loads the queue against an in-memory store and a transport whose first reads can be held open. */
-function load() {
+function load(answer = { ok: true }) {
     const rows = new Map();
     let nextId = 1;
     const sent = [];
@@ -28,13 +28,15 @@ function load() {
     };
     const transport = {
         supports: () => true,
-        send: entry => { sent.push(entry.payload.text); return Promise.resolve({ ok: true }); },
+        send: entry => { sent.push(entry.payload.text); return Promise.resolve(answer); },
         classify: () => 'sent',
         readError: () => Promise.resolve(''),
         backoffFor: () => 1000,
         checkSession: () => Promise.resolve(true),
     };
-    const window = { blocwerkOfflineDb: db, blocwerkOfflineTransport: transport, addEventListener: () => {} };
+    const kept = [];
+    const rejected = { add: (entry, message, saved) => kept.push({ message, saved }), current: () => kept };
+    const window = { blocwerkOfflineRejected: rejected, blocwerkOfflineDb: db, blocwerkOfflineTransport: transport, addEventListener: () => {} };
     const document = { body: { dataset: { bwUser: 'u1' } }, addEventListener: () => {}, dispatchEvent: () => {}, visibilityState: 'visible' };
     vm.runInNewContext(source, {
         window, document, navigator: { onLine: true }, crypto: { randomUUID: () => `id-${nextId}` },
@@ -49,8 +51,22 @@ function load() {
         return () => waiting.forEach(answer => answer());
     }
 
-    return { queue: window.blocwerkOfflineQueue, sent, rows, holdNextRead };
+    return { queue: window.blocwerkOfflineQueue, sent, rows, kept, holdNextRead };
 }
+
+test('a note on a saved entry is kept, and an answer whose body never comes still clears the entry', async () => {
+    const noted = load({ ok: true, json: () => Promise.resolve({ result: { notice: 'saved as 6B+' } }) });
+    const stuck = load({ ok: true, json: () => new Promise(() => undefined) });
+    for (const { queue } of [noted, stuck]) {
+        await queue.enqueue('boulder', { text: 'b' });
+        await queue.flush();
+    }
+    await settle();
+
+    assert.deepEqual([noted.rows.size, stuck.rows.size], [0, 0]);
+    assert.deepEqual(noted.kept, [{ message: 'saved as 6B+', saved: true }]);
+    assert.deepEqual(stuck.kept, []);
+});
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 20));
 
