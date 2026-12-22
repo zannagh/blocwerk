@@ -138,7 +138,7 @@ public partial class CarryoverReview
         }
         catch (Exception ex)
         {
-            _saveError = ActionErrorText.Describe(ex, Logger, "Could not un-review that hold yet", WallId);
+            _saveError = ActionErrorText.Describe(ex, Logger, "Could not un-review that hold yet", WallId, ActionErrorText.TryAgain);
             return;
         }
 

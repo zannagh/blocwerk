@@ -115,7 +115,7 @@ public partial class ShapeReviewStep
         }
         catch (Exception ex)
         {
-            _error = ActionErrorText.Describe(ex, Logger, "Could not save that verdict", WallId);
+            _error = ActionErrorText.Describe(ex, Logger, "Could not save that verdict", WallId, ActionErrorText.TryAgain);
         }
     }
 
@@ -129,7 +129,7 @@ public partial class ShapeReviewStep
         }
         catch (Exception ex)
         {
-            _error = ActionErrorText.Describe(ex, Logger, "Could not accept the shapes", WallId);
+            _error = ActionErrorText.Describe(ex, Logger, "Could not accept the shapes", WallId, ActionErrorText.TryAgain);
         }
         finally
         {
