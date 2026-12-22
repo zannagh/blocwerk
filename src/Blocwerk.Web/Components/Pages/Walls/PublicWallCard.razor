@@ -24,8 +24,8 @@
                 and published boulders. Visitors can also see the wall's 3D scan if one is available.
             </p>
             <label class="checkbox-label">
-                <input type="checkbox" checked="@shown.LeaderboardShown" disabled="@busy" @onchange="ShowLeaderboardAsync" />
-                Visitors can see the leaderboard, with everybody's hardest send and score. Members who don't share their info
+                <input type="checkbox" @key="attempt" checked="@shown.LeaderboardShown" disabled="@busy" @onchange="ShowLeaderboardAsync" />
+                Visitors can see the leaderboard, with members' hardest send and score. Members who don't share their info
                 appear on it under a made-up name.
             </label>
             <button class="btn btn-secondary" disabled="@busy" @onclick="MakePrivateAsync">Make this wall private</button>
@@ -80,6 +80,9 @@
     private bool photosLookedOver;
     private bool settersAgreed;
     private bool busy;
+
+    // A new box after each change: after a refusal the browser's tick would stay, as the value is the same as before.
+    private int attempt;
     private string? message;
 
     private PublicWallChecklist Checklist => new(visitorsSee, photosLookedOver, settersAgreed);
@@ -146,6 +149,7 @@
         {
             // Show the state that holds, whether the change went through or not.
             state = await PublicWall.StateAsync(WallId);
+            attempt++;
             busy = false;
         }
     }

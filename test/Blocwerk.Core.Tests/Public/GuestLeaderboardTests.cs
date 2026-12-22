@@ -62,6 +62,7 @@ public sealed class GuestLeaderboardTests
         await GradeAsync(w);
         await SwitchAsync(w, true);
         await GuestKit.ClimbAsync(w, w.Hidden, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+        await GuestKit.ClimbAsync(w, w.Hidden, Yesterday, DateTimeOffset.UtcNow);
 
         var today = await GuestKit.Reader(w).ReadAsync(w.Harness.WallId);
         await GuestKit.ClimbAsync(w, w.Hidden, Yesterday, Yesterday);

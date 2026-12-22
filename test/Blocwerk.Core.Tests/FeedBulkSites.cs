@@ -116,8 +116,8 @@ internal static class FeedBulkSites
         Rows(
             Core + "Access/PublicWalls.cs",
             typeof(Wall),
-            2,
-            "the owner's public flag: wall.updated in the change's transaction, so a visitor's stream decides again; and the flag cleared "
+            3,
+            "the owner's public flag and whether visitors see the leaderboard: wall.updated in the change's transaction, so a visitor's stream decides again; and the flag cleared "
             + "as a wall changes hands in the erasure's ownership transfer: " + ErasedWalls),
         Resync(Merge, typeof(Attempt), 1, MergedWalls),
         Resync(Merge, typeof(ActivityLogEntry), 2, MergedWalls),

@@ -248,12 +248,19 @@ public sealed class PublicWallNoticeTests
             Web.Components.Shared.PublicWallNoticeCard.Text(first with { CommentsSince = new DateTimeOffset(2027, 1, 3, 9, 0, 0, TimeSpan.Zero) }),
             StringComparison.Ordinal);
         Assert.Contains(
-            "visitors see none of your comments",
+            "visitors see none of your comments, nothing you did, no scores of yours",
             Web.Components.Shared.PublicWallNoticeCard.Text(first with { LeftOut = true }),
             StringComparison.Ordinal);
         var sharer = Web.Components.Shared.PublicWallNoticeCard.Text(first with { Shares = true });
         Assert.Contains("your name, your comments, your videos", sharer, StringComparison.Ordinal);
         Assert.DoesNotContain("from now on", sharer, StringComparison.Ordinal);
+
+        // Said up front: nobody is told again when the owner switches the leaderboard on later.
+        Assert.Contains("The owner can also show them the wall's leaderboard, with your name, hardest send and score.", sharer, StringComparison.Ordinal);
+        Assert.Contains(
+            "The owner can also show them the wall's leaderboard, with your hardest send and score under a made-up name.",
+            Web.Components.Shared.PublicWallNoticeCard.Text(first),
+            StringComparison.Ordinal);
     }
 
     [Fact]
