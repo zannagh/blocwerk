@@ -14,7 +14,7 @@ public class ScanJobPhotosTests
     [Fact]
     public void WithoutAChoice_TheManifestsPlacedPhotosAreTaken()
     {
-        Assert.Equal([new ScanJobPhoto(ScanPhotoPackage.Placed, "p01", 1, -2)], ScanJobPhotos.Choose(Manifest, null));
+        Assert.Equal([new ScanJobPhoto(ScanPhotoPackage.Placed, "p01", 1, -2, ScanPhotoPackage.Placed)], ScanJobPhotos.Choose(Manifest, null));
         Assert.Equal(
             [new ScanPanelPhoto(ScanPhotoPackage.Placed, 1, -2), new ScanPanelPhoto(ScanPhotoPackage.Unplaced, null, null)],
             ScanJobPhotos.Offered(Manifest));
@@ -25,7 +25,7 @@ public class ScanJobPhotosTests
     {
         var chosen = ScanJobPhotos.Choose(Manifest, [new ScanPanelPhoto("PHOTOS/P02.JPG", 0, 0), new ScanPanelPhoto(ScanPhotoPackage.Placed, 2, 0)]);
 
-        Assert.Equal([new ScanJobPhoto(ScanPhotoPackage.Unplaced, "p02", 0, 0), new ScanJobPhoto(ScanPhotoPackage.Placed, "p01", 2, 0)], chosen);
+        Assert.Equal([new ScanJobPhoto(ScanPhotoPackage.Unplaced, "p02", 0, 0, ScanPhotoPackage.Unplaced), new ScanJobPhoto(ScanPhotoPackage.Placed, "p01", 2, 0, ScanPhotoPackage.Placed)], chosen);
     }
 
     [Theory]
@@ -41,6 +41,33 @@ public class ScanJobPhotosTests
 
         Assert.Equal(ScanUploadException.BadRequest, refused.StatusCode);
         Assert.StartsWith(message, refused.Message);
+    }
+
+    [Fact]
+    public void Photos_AreNumberedInThePackagesOrder_WhateverTheyWereCalled()
+    {
+        var manifest = new ScanManifest
+        {
+            Files = [new("video/seg0-000.mov", 1, "ab"), new("photos/Annas_room.HEIC", 1, "ab"), new("photos/IMG_7.JPG", 1, "ab"), new("photos/IMG_7.heic", 1, "ab")],
+        };
+
+        var chosen = ScanJobPhotos.Choose(manifest, [new("photos/IMG_7.heic", 0, 0), new("photos/annas_room.heic", 1, 0), new("photos/IMG_7.JPG", 2, 0)]);
+
+        Assert.Equal(
+            [
+                new ScanJobPhoto("photos/p03.heic", "p03", 0, 0, "photos/IMG_7.heic"), new ScanJobPhoto("photos/p01.heic", "p01", 1, 0, "photos/Annas_room.HEIC"),
+                new ScanJobPhoto("photos/p02.jpg", "p02", 2, 0, "photos/IMG_7.JPG"),
+            ],
+            chosen);
+    }
+
+    [Fact]
+    public void APhotoChosenTwice_IsRefused()
+    {
+        var refused = Assert.Throws<ScanUploadException>(
+            () => ScanJobPhotos.Choose(Manifest, [new(ScanPhotoPackage.Placed, 0, 0), new(ScanPhotoPackage.Placed, 1, 0)]));
+
+        Assert.Equal("A photo is chosen twice; choose it once.", refused.Message);
     }
 
     [Fact]
