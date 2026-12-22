@@ -125,10 +125,8 @@ public sealed class GuestPageRenderTests
         ? new() { [nameof(WallDetail.WallId)] = w.Harness.WallId }
         : new() { [nameof(BoulderDetail.WallId)] = w.Harness.WallId, [nameof(BoulderDetail.BoulderId)] = boulder };
 
-    internal static async Task<(string Html, string[] Called)> RenderAsync<TPage>(
-        VisitorContentWorld w, ICurrentUserService user, Dictionary<string, object?> parameters, bool interactive = true, IGuestReadBudget? budget = null,
-        string query = "")
-        where TPage : IComponent
+    /// <summary>The real services of a rendered wall page; <see cref="GuestPageServices"/> stands in for the others.</summary>
+    internal static IServiceCollection Given(VisitorContentWorld w, ICurrentUserService user, IGuestReadBudget? budget = null, string query = "")
     {
         var h = w.Harness;
         if (budget is null)
@@ -137,14 +135,20 @@ public sealed class GuestPageRenderTests
             budget.TryTake().Returns(true);
         }
 
-        var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
+        return new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
             .AddSingleton(user).AddSingleton(budget)
             .AddSingleton(new PublicOnlyDbContextFactory(h.RootContextFactory, PublicWallsSwitch.On))
             .AddSingleton(h.RootContextFactory).AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory)
             .AddSingleton<NavigationManager>(new OfflineClientViews.TestNavigation($"walls/{h.WallId}{query}")).AddSupplyValueFromQueryProvider()
-            .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext())
-            .BuildServiceProvider();
-        var services = new GuestPageServices(given);
+            .AddCascadingValue(_ => (HttpContext)new DefaultHttpContext());
+    }
+
+    internal static async Task<(string Html, string[] Called)> RenderAsync<TPage>(
+        VisitorContentWorld w, ICurrentUserService user, Dictionary<string, object?> parameters, bool interactive = true, IGuestReadBudget? budget = null,
+        string query = "")
+        where TPage : IComponent
+    {
+        var services = new GuestPageServices(Given(w, user, budget, query).BuildServiceProvider());
         await using var renderer = new InteractiveHtmlRenderer(services, interactive);
         var html = await renderer.RenderAsync<TPage>(parameters);
         return (html, services.Called.ToArray());

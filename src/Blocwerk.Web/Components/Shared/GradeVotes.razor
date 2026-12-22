@@ -53,6 +53,9 @@
     /// <summary>The boulder.</summary>
     [Parameter, EditorRequired] public Guid BoulderId { get; set; }
 
+    /// <summary>The votes the page has read already, or null to read them here.</summary>
+    [Parameter] public GradeVotesRead? First { get; set; }
+
     /// <summary>Whether the wall allows grades like "6B+/6C".</summary>
     [Parameter] public bool InBetween { get; set; }
 
@@ -81,7 +84,7 @@
         if (_loaded != BoulderId)
         {
             (_loaded, _blocks, _refusal) = (BoulderId, [], null);
-            await ReadAsync();
+            await ReadAsync(First?.BoulderId == BoulderId ? First.Blocks : null);
         }
     }
 
@@ -141,12 +144,12 @@
         await ReadAsync();
     }
 
-    private async Task ReadAsync()
+    private async Task ReadAsync(IReadOnlyList<GradeVoteBlock>? read = null)
     {
         var boulderId = BoulderId;
         try
         {
-            var blocks = await Votes.GetAsync(boulderId);
+            var blocks = read ?? await Votes.GetAsync(boulderId);
             var useFont = blocks.Count == 0 || (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
             if (boulderId == BoulderId)
             {
