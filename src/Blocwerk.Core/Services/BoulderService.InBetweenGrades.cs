@@ -35,6 +35,13 @@ public partial class BoulderService
         return lowered ? $"“{saved.Name}” was saved as {LapGrades.Label(saved.Grade, saved.LapGrades)}: this wall uses whole grades only now." : null;
     }
 
+    /// <summary>Refuses an in-between grade that the boulder does not have and its wall does not allow.</summary>
+    /// <param name="db">The context.</param>
+    /// <param name="boulder">The boulder the grade is for.</param>
+    /// <param name="grade">The grade.</param>
+    internal static Task EnsureGradeAllowedAsync(BlocwerkDbContext db, Boulder boulder, string grade) =>
+        SettleInBetweenAsync(db, boulder.WallId, boulder.Id, (grade, null), filledInEarlier: false);
+
     /// <summary>The grades to store: as sent, or lowered to the easier neighbour for a form filled in earlier.</summary>
     /// <param name="db">The context.</param>
     /// <param name="wallId">The boulder's wall.</param>
