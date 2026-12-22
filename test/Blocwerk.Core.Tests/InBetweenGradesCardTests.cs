@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Blocwerk.Core.Tests;
@@ -69,10 +70,15 @@ public sealed class InBetweenGradesCardTests
         var h = f.Harness;
         var budget = Substitute.For<IGuestReadBudget>();
         budget.TryTake().Returns(true);
+        var activity = Substitute.For<IActivityLogService>();
+        activity.GetWallActivityAsync(default, default).ReturnsForAnyArgs(([], 0));
         var given = new ServiceCollection().AddLogging().AddHttpContextAccessor().AddSingleton(TimeProvider.System)
             .AddSingleton<ICurrentUserService>(h.CurrentUser).AddSingleton(budget).AddSingleton(f.Cache)
             .AddSingleton<IWallService>(h.WallService).AddSingleton<IBoulderService>(h.BoulderService)
             .AddSingleton(sessions ?? Substitute.For<IWallUpdateSessionService>())
+            .AddSingleton(h.FeedbackService).AddSingleton(h.KioskService).AddSingleton(h.WallHoldTypes).AddSingleton(activity)
+            .AddSingleton<IWallStyleService>(new WallStyleService(
+                h.DbContextFactory, h.CurrentUser, Substitute.For<IKioskContext>(), NullLogger<WallStyleService>.Instance))
             .AddSingleton(new PublicOnlyDbContextFactory(h.RootContextFactory, PublicWallsSwitch.On))
             .AddSingleton(h.RootContextFactory).AddSingleton<IDbContextFactory<BlocwerkDbContext>>(h.DbContextFactory)
             .AddSingleton<NavigationManager>(new OfflineClientViews.TestNavigation($"walls/{h.WallId}{query}")).AddSupplyValueFromQueryProvider()
