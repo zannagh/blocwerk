@@ -59,19 +59,66 @@ for (const width of WIDTHS) {
         await expect(rows).toHaveCount(4);
     });
 
+    test(`a climber reports a comment and writes one at ${width}`, async ({ page, world }) => {
+        await page.setViewportSize({ width, height: 844 });
+        const { gym } = world;
+        const talk = page.locator('.comments-section');
+        // An address of a wall that names a section leads to the same page.
+        await signIn(page, world.users.finn, `/walls/${gym.sections.Cave}/boulders/${gym.boulders.climbed}`);
+        await expect(page).toHaveURL(new RegExp(`/gyms/${gym.id}/boulders/${gym.boulders.climbed}$`));
+        await expect(talk.getByText('Hugo', { exact: true })).toBeVisible();
+        await expect(page.getByText('Remy')).toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'Show your name instead' })).toBeVisible();
+
+        // Opened and closed again: a report would hide the comment from this climber for the runs after.
+        const others = talk.locator('.comment-row', { hasText: 'Harder than it looks!' });
+        const dialog = page.getByRole('dialog');
+        await clickUntil(others.locator('summary'), () => expect(others.getByRole('button', { name: 'Report' })).toBeVisible({ timeout: 1000 }));
+        await expect(others.getByRole('button', { name: /^Block/ })).toHaveCount(0);
+        await clickUntil(others.getByRole('button', { name: 'Report' }), () => expect(dialog).toBeVisible({ timeout: 1000 }));
+        await expect(dialog.getByText('Why are you reporting it?')).toBeVisible();
+        if (process.env.BW_PICTURES) {
+            await page.screenshot({ path: path.join(process.env.BW_PICTURES, `report-${width}-light.png`) });
+        }
+
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+        await expect(dialog).toHaveCount(0);
+
+        // Only now, on the live page: what is typed into the server's first drawing goes with it.
+        const text = `Good one ${width} ${Date.now()}`;
+        await talk.getByPlaceholder('Write a comment...').fill(text);
+        await talk.getByRole('button', { name: 'Post' }).click();
+        const mine = talk.locator('.comment-row', { hasText: text });
+        await expect(mine).toHaveCount(1);
+        const remove = mine.getByRole('button', { name: 'Delete comment' });
+        expect(await onServer(page)).toContain(text);
+        await clickUntil(remove, () => expect.poll(() => onServer(page), { timeout: 2000 }).not.toContain(text));
+        await expect(mine).toHaveCount(0);
+
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(wide, 'the page does not scroll sideways').toBeLessThanOrEqual(0);
+    });
+
     for (const colorScheme of ['light', 'dark']) {
         test(`pictures of the gym at ${width}, ${colorScheme}`, async ({ page, world }) => {
             test.skip(!process.env.BW_PICTURES, 'BW_PICTURES names no folder');
             await page.setViewportSize({ width, height: 844 });
             await page.emulateMedia({ colorScheme });
             const { gym } = world;
-            const pages = { gym: '', section: `/sections/${gym.sections.Slab}`, stripped: `/sections/${gym.sections['Vertical left of the entrance']}`, boulder: `/boulders/${gym.boulders.climbed}`, fresh: `/boulders/${gym.boulders.fresh}` };
+            const pages = { gym: '', section: `/sections/${gym.sections.Slab}`, stripped: `/sections/${gym.sections['Vertical left of the entrance']}`, boulder: `/boulders/${gym.boulders.climbed}`, fresh: `/boulders/${gym.boulders.fresh}`, marks: `/sections/${gym.sections.Cave}`, archived: `/boulders/${gym.boulders.archived}`, closed: `/boulders/${gym.boulders.closed}` };
+            const others = [['barred', world.users.remy, gym.boulders.climbed], ['taken-down', world.users.hugo, gym.boulders.takenDown], ['team', world.users.hugo, gym.boulders.climbed]];
             await signIn(page, world.users.finn, `/gyms/${gym.id}`);
             const cookies = page.getByRole('button', { name: 'OK', exact: true });
             await expect(cookies).toBeVisible();
             await clickUntil(cookies, () => expect(cookies).toHaveCount(0, { timeout: 1000 }));
-            for (const [name, address] of Object.entries(pages)) {
-                await page.goto(`/gyms/${gym.id}${address}`);
+            const shots = [...Object.entries(pages).map(([name, address]) => [name, null, address]), ...others.map(([name, user, id]) => [name, user, `/boulders/${id}`])];
+            for (const [name, user, address] of shots) {
+                if (user) {
+                    await signIn(page, user, `/gyms/${gym.id}${address}`);
+                } else {
+                    await page.goto(`/gyms/${gym.id}${address}`);
+                }
+
                 // The page is drawn twice, by the server and once more when it is live; the picture is of the second.
                 await page.waitForTimeout(2000);
                 await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

@@ -18,7 +18,7 @@
 
 <div class="comments-section">
     <h2>Comments</h2>
-    @if (!IsAnonymous && !ReadOnly)
+    @if (!IsAnonymous && !ReadOnly && MayWrite)
     {
         <BoulderCommentForm BoulderId="BoulderId" />
     }
@@ -40,7 +40,7 @@
                     else if (CanReport(comment))
                     {
                         <ContentMenu Kind="ReportTargetKind.Comment" TargetId="comment.Id" WallId="WallId"
-                                     AuthorId="comment.OwnerId" AuthorName="@comment.Author.Name"
+                                     AuthorId="@(InSection ? null : comment.OwnerId)" AuthorName="@comment.Author.Name"
                                      OnReported="() => HideReported(comment.Id)" OnBlocked="LoadAsync" />
                     }
                 </div>
@@ -78,6 +78,12 @@
 
     /// <summary>A wall admin or an administrator of the installation: may delete anyone's comment here.</summary>
     [Parameter] public bool CanModerate { get; set; }
+
+    /// <summary>Whether comments are taken now. Without it one's own can still be deleted and others' reported.</summary>
+    [Parameter] public bool MayWrite { get; set; } = true;
+
+    /// <summary>In a gym's section, where another person's comment comes without their account: it can be reported, and nobody blocked by it.</summary>
+    [Parameter] public bool InSection { get; set; }
 
     /// <summary>Set on a share-link route. Share routes are not live, as everywhere else on the boulder page.</summary>
     [Parameter] public string? ShareToken { get; set; }
@@ -170,7 +176,7 @@
     // Another member's comment, for a signed-in member (not a guest, share link or kiosk tablet).
     private bool CanReport(CommentRow comment) =>
         !ReadOnly && !IsAnonymous && CurrentUserId != Guid.Empty && string.IsNullOrEmpty(ShareToken)
-        && comment.OwnerId is { } owner && owner != CurrentUserId && owner != Guid.Empty;
+        && comment.OwnerId is { } owner && owner != CurrentUserId && (InSection || owner != Guid.Empty);
 
     // The reporter stops seeing it at once; the report is with the admins.
     private void HideReported(Guid commentId)

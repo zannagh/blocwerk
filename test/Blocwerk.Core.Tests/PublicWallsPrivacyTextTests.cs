@@ -56,17 +56,18 @@ public class PublicWallsPrivacyTextTests
         Assert.Contains($"<strong>{setting}</strong>", privacy, StringComparison.Ordinal);
         foreach (var claim in new[]
         {
-            "that is everybody who is signed in, not only people you share a wall with",
-            "(the default), @GymSharingText.NeverShared",
-            "others see none of your comments and videos there",
-            "The gym's admins and moderators see the same names as everybody else",
-            "Only the administrators of this Blocwerk server can look up whose account a comment comes from",
             "It is off until you turn it on, also if you share your info on public walls",
-            "says \"Someone\" in place of your name unless you share your info in gyms",
+            "We store what you chose, and whether it was ever on. It is for gyms with boulders of their own, which no gym here has yet. "
+            + "Once one has, your name stands with your comments and videos there if you switched it on.",
         })
         {
             Assert.Contains(claim, privacy, StringComparison.Ordinal);
         }
+
+        // Nobody can add a section or bar somebody yet: the page describes them once somebody can.
+        Assert.DoesNotContain("sections", privacy, StringComparison.Ordinal);
+        Assert.DoesNotContain(" bar ", privacy, StringComparison.Ordinal);
+        Assert.DoesNotContain("barred", privacy, StringComparison.Ordinal);
 
         // The rule and what is said of it are one switch.
         Assert.False(SectionNames.ShowsClipsOfWhoDoesNotShare);
