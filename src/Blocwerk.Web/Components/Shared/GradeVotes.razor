@@ -27,19 +27,19 @@
                     @if (block.CanDecide)
                     {
                         <div class="dispute-actions">
-                            <button type="button" class="proposal-btn accept" disabled="@_busy" @onclick="() => DecideAsync(block, leading.Grade)">@MoveText(block, leading)</button>
-                            <button type="button" class="proposal-btn reject" disabled="@_busy" @onclick="() => DecideAsync(block, null)">@(block.SetLabel is { } set ? $"Keep {set}" : "Leave it without")</button>
+                            <button type="button" class="proposal-btn accept" disabled="@Off" @onclick="() => DecideAsync(block, leading.Grade)">@MoveText(block, leading)</button>
+                            <button type="button" class="proposal-btn reject" disabled="@Off" @onclick="() => DecideAsync(block, null)">@(block.SetLabel is { } set ? $"Keep {set}" : "Leave it without")</button>
                         </div>
                     }
                 </section>
             }
             @if (block.CanVote)
             {
-                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" UseFont="_useFont" InBetween="InBetween" Busy="_busy" OnPick="grade => VoteAsync(block, grade)" />
+                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" UseFont="_useFont" InBetween="InBetween" Busy="Off" OnPick="grade => VoteAsync(block, grade)" />
             }
             else if (TakesBack(block))
             {
-                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" Busy="_busy" OnlyTakesBack="true" OnPick="_ => VoteAsync(block, null)" />
+                <GradeVoteAsk @key="@((BoulderId, block.Lap))" Block="block" Busy="Off" OnlyTakesBack="true" OnPick="_ => VoteAsync(block, null)" />
             }
         }
         @if (_refusal is not null)
@@ -72,6 +72,9 @@
     private bool _useFont = true;
     private bool _busy;
     private string? _refusal;
+
+    // Votes need the live page: in the finished HTML a tap would reach nobody.
+    private bool Off => _busy || !RendererInfo.IsInteractive;
 
     protected override async Task OnParametersSetAsync()
     {

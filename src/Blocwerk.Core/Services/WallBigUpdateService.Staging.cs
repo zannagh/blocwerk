@@ -37,7 +37,8 @@ public partial class WallBigUpdateService
         var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
             ?? throw new UserFacingException("Wall not found");
 
-        ValidateStagedPhotos(wall, photos);
+        ValidateStagedPhotos(photos);
+        await EnsureOldHoldsHaveAPhotoAsync(db, wall);
         if (fullRevision)
         {
             await EnsureFullRevisionCoversWallAsync(db, wall, photos);
@@ -196,10 +197,9 @@ public partial class WallBigUpdateService
 
     /// <summary>
     /// Rejects an upload that cannot be staged, BEFORE anything is written or journalled: an empty set,
-    /// two photos on the same grid position, a grid that is not closed toward the centre (see below), or
-    /// a wall with no live photo to carry holds over from.
+    /// two photos on the same grid position, or a grid that is not closed toward the centre (see below).
     /// </summary>
-    private static void ValidateStagedPhotos(Wall wall, IReadOnlyList<BigUpdatePhoto> photos)
+    private static void ValidateStagedPhotos(IReadOnlyList<BigUpdatePhoto> photos)
     {
         if (photos.Count == 0)
         {
@@ -233,11 +233,6 @@ public partial class WallBigUpdateService
                     $"Center-first update: panel ({col},{row}) can only be updated together with its more-central "
                     + $"neighbour ({toward.Col},{toward.Row}). Re-photograph outward from the centre.");
             }
-        }
-
-        if (wall.Photo is null)
-        {
-            throw new UserFacingException("Wall has no live photo to carry holds over from.");
         }
     }
 
