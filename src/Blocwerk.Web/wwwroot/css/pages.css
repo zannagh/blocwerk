@@ -1442,8 +1442,8 @@ a.wall3d-link {
 /* A gym's page and its settings: the headings and gaps of the Activity page. */
 .gym-page { padding: 16px; max-width: 640px; margin: 0 auto; }
 .gym-page .section { margin-bottom: 24px; }
-/* The line for "Logged ... Undo" is kept free below the grades, so the gap is there already. */
-.gym-page .gym-log { margin-bottom: 0; }
+/* The line for "Logged ... Undo" is kept free below the grades, so half the gap is enough. */
+.gym-page .gym-log { margin-bottom: 12px; }
 .gym-page .section h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-heading); margin: 0 0 10px; }
 
 /* The gym forms: the hint apart from the first field, and one button below the other. */
