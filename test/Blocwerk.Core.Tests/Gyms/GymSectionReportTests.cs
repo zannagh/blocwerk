@@ -76,6 +76,7 @@ public sealed class GymSectionReportTests
     public async Task ABoulderByWhoRunsTheGym_IsArchivedByAnAppAdmin_AndOneOnAWallStays()
     {
         using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
         var w = await SectionKit.WorldAsync(h);
         var (reporter, appAdmin) = (await GymKit.AccountAsync(h, "reporter"), await GymKit.AccountAsync(h, "app-admin", appAdmin: true));
         Guid onWall;
