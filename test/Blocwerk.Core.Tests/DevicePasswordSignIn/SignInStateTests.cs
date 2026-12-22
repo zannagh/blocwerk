@@ -103,6 +103,21 @@ public sealed class SignInStateTests : IDisposable
         Assert.Equal(PasswordCheckOutcome.Failed, (await Check(slow).CheckPasswordAsync("anna", Password)).Outcome);
     }
 
+    [Fact]
+    public async Task TwoFactorSwitchedOnWhileThePasswordWasChecked_AsksForTheCode()
+    {
+        var (user, _) = await AddUserAsync(withTotp: false);
+        var slow = Substitute.For<IPasswordService>();
+        slow.Verify(Arg.Any<string>(), Password).Returns(_ =>
+        {
+            using var db = h.CreateContext();
+            db.Users.Where(u => u.Id == user.Id).ExecuteUpdate(s => s.SetProperty(u => u.TotpEnabled, true));
+            return true;
+        });
+
+        Assert.Equal(PasswordCheckOutcome.TotpRequired, (await Check(slow).CheckPasswordAsync("anna", Password)).Outcome);
+    }
+
     /// <summary>The app sends the password and the code together, so only the moment between the two checks is left.</summary>
     [Fact]
     public async Task ARightCode_IsRefusedAndNotUsedUp_WhenTheSessionsEndedAfterThePassword()
@@ -115,6 +130,22 @@ public sealed class SignInStateTests : IDisposable
         Assert.Equal((TotpCheckOutcome.Refused, null), (outcome, proven));
         await using var db = h.CreateContext();
         Assert.Null((await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id)).TotpLastUsedStep);
+    }
+
+    /// <summary>A sign-in begun on the version before this one, whose cookie has no moment, starts again.</summary>
+    [Fact]
+    public async Task ACookieOfTheVersionBefore_LeadsBackToTheSignInPage()
+    {
+        var (user, secret) = await AddUserAsync(withTotp: true);
+        var old = $"{user.Id:N}||{DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeSeconds()}|0|1";
+        var controller = Controller();
+        controller.Request.Headers.Cookie = PendingCookie + protection.CreateProtector("Blocwerk.TotpPending.v1").Protect(old);
+
+        var result = await controller.TotpVerify(DevicePasswordSignInTestHost.CodeFor(secret));
+
+        Assert.Equal("/oauth-select?perror=code&keep=0", Assert.IsType<RedirectResult>(result).Url);
+        await using var db = h.CreateContext();
+        Assert.Equal(0, (await db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id)).FailedAuthCount);
     }
 
     [Fact]

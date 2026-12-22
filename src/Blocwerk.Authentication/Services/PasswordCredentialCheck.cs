@@ -91,13 +91,13 @@ public sealed class PasswordCredentialCheck
             return new PasswordCheckResult(PasswordCheckOutcome.Failed);
         }
 
-        if (user.TotpEnabled)
+        if (now.TotpEnabled)
         {
-            return new PasswordCheckResult(PasswordCheckOutcome.TotpRequired, user);
+            return new PasswordCheckResult(PasswordCheckOutcome.TotpRequired, now);
         }
 
-        await lockout.ResetAsync(user.Id);
-        return new PasswordCheckResult(PasswordCheckOutcome.Passed, user);
+        await lockout.ResetAsync(now.Id);
+        return new PasswordCheckResult(PasswordCheckOutcome.Passed, now);
     }
 
     /// <summary>

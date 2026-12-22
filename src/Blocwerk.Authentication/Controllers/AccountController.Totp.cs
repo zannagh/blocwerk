@@ -107,11 +107,11 @@ public partial class AccountController
         }
     }
 
-    // Generic challenge failure: back to the sign-in page with the same non-specific error the password
-    // path uses, so a caller can never tell a bad code from a lost/expired session.
+    // Generic challenge failure: back to the sign-in page, which says to start again. One answer for every cause, so
+    // a caller can never tell a bad code from a lost/expired session.
     private IActionResult TotpFailure(string? returnUrl, bool keepSignedIn)
     {
-        var target = keepSignedIn ? "/oauth-select?perror=1" : "/oauth-select?perror=1&keep=0";
+        var target = keepSignedIn ? "/oauth-select?perror=code" : "/oauth-select?perror=code&keep=0";
         if (!string.IsNullOrEmpty(returnUrl))
         {
             target += $"&returnUrl={Uri.EscapeDataString(returnUrl)}";
