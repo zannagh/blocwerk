@@ -8,6 +8,7 @@ using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Services;
 using Blocwerk.Core.Tests.Public;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http;
