@@ -6,7 +6,7 @@ using Blocwerk.Core.Gyms;
 namespace Blocwerk.Web.Components.Shared;
 
 /// <summary>
-/// What the account page says, and the privacy page will say once sections can be added, about somebody who never shared their
+/// What the account page and the privacy page say about somebody who never shared their
 /// info, in a gym's sections. The words follow <see cref="SectionNames.ShowsClipsOfWhoDoesNotShare"/>, so they cannot promise
 /// another rule than the one that holds.
 /// </summary>

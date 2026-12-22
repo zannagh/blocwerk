@@ -61,6 +61,13 @@ public sealed partial class SectionBoulderService
             throw new UnauthorizedAccessException(NotAllowed);
         }
 
+        // The climber's own row is held first: the daily limit holds for several boulders at once too.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        if (!await GymClimberAccess.RunsGymAsync(db, gym, user.Id, ct))
+        {
+            await SectionLimits.LockPersonAsync(db, user.Id, ct);
+        }
+
         await SectionLimits.EnsureRoomAsync(db, user.Id, ActivityType.BoulderCreated, ct);
         await EnsureNotFullAsync(db, sectionId, ct);
         var boulder = new Boulder { WallId = sectionId, Name = string.Empty, CreatedByUserId = user.Id, PublishedAt = DateTimeOffset.UtcNow };
@@ -74,6 +81,7 @@ public sealed partial class SectionBoulderService
             WallId = sectionId, BoulderId = boulder.Id, UserId = user.Id, Type = ActivityType.BoulderCreated, Details = boulder.Name,
         });
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         logger.LogInformation("Boulder {BoulderId} added to section {SectionId} by {UserId}", boulder.Id, sectionId, user.Id);
         return View(boulder);
     }
@@ -127,7 +135,15 @@ public sealed partial class SectionBoulderService
 
         SectionArchiveLog.Archive(db, boulder, gymId, db.CurrentUserId);
         await db.SaveChangesAsync(ct);
+
+        // Counted while the climber's row is held: of several at once exactly one reaches the number and tells the team.
+        var many = !runs && await SectionArchiveLog.CountTodayAsync(db, gymId, db.CurrentUserId, ct) == SectionLimits.ArchivedNotice;
         await transaction.CommitAsync(ct);
+        if (many && push is not null)
+        {
+            // Takes no cancellation: the boulder is archived, and the next one tells nobody.
+            await push.NotifyManyArchivedAsync(gymId, boulderId, SectionLimits.ArchivedNotice, await TeamAsync(db, gymId));
+        }
     }
 
     /// <inheritdoc />
@@ -199,6 +215,11 @@ public sealed partial class SectionBoulderService
     // A label that reads as the stored grade is that grade: "V2" is both 5+ and 6A.
     private static string Font(string? grade, string? stored = null) =>
         GradeScale.FromLabel(grade, stored) is { } font && (font == stored || GradeScale.IsWhole(font)) ? font : throw new UserFacingException(GradeMessage);
+
+    private static Task<List<Guid>> TeamAsync(BlocwerkDbContext db, Guid gymId) =>
+        db.GymMembers.IgnoreQueryFilters()
+            .Where(m => m.GymId == gymId && m.User.DeletedAt == null && m.User.SuspendedAt == null)
+            .Select(m => m.UserId).ToListAsync();
 
     private static async Task EnsureNotFullAsync(BlocwerkDbContext db, Guid sectionId, CancellationToken ct)
     {
