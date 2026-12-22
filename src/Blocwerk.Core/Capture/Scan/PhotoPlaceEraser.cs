@@ -6,14 +6,18 @@ namespace Blocwerk.Core.Capture.Scan;
 /// <summary>
 /// Erases where a scan's photo (HEIC or JPEG) was taken, in place: the file keeps its size, its picture and the camera's EXIF
 /// (the pipeline needs the lens). <see cref="StoredPhotoSanitizer"/> cannot do this: it knows no HEIC, drops the lens and
-/// changes the size, which a scan's manifest fixes. Erased are the GPS block of every EXIF block in the file, all XMP, and in
-/// a JPEG every segment the picture does not need and everything behind the picture (a motion photo's video, a gain map).
-/// What cannot be read to the end is <see cref="PhotoPlaceResult.Unreadable"/>, never "nothing to erase".
+/// changes the size, which a scan's manifest fixes. Erased are the GPS block of the EXIF, all XMP, and in a JPEG every segment
+/// the picture does not need and everything behind the picture (a motion photo's video, a gain map).
+/// <para>
+/// The result replaces the stored photo, so a wrong length in a damaged file must never reach the picture: everything is looked
+/// up first (<see cref="PhotoPlaces"/>) and tried on a copy. What does not fit is <see cref="PhotoPlaceResult.Unreadable"/>,
+/// never "nothing to erase", and then the bytes stay exactly as they were.
+/// </para>
 /// </summary>
 public static class PhotoPlaceEraser
 {
     /// <summary>Erases the place from <paramref name="file"/>; a second run changes nothing.</summary>
-    /// <param name="file">The photo's bytes, changed in place.</param>
+    /// <param name="file">The photo's bytes, changed in place, and only when the result is <see cref="PhotoPlaceResult.Erased"/>.</param>
     /// <returns>What became of it.</returns>
     public static PhotoPlaceResult Erase(byte[] file)
     {
@@ -25,13 +29,24 @@ public static class PhotoPlaceEraser
 
         try
         {
-            var erased = kind == CapturePhotoKind.Jpeg && EraseJpeg(file);
-            var gps = ExifGpsEraser.Erase(file);
-            erased |= EraseBetween(file, "<x:xmpmeta"u8, "</x:xmpmeta>"u8);
-            erased |= EraseBetween(file, "<rdf:RDF"u8, "</rdf:RDF>"u8);
-            return gps == PhotoPlaceResult.Unreadable || !IsClean(file) ? PhotoPlaceResult.Unreadable
-                : erased ? PhotoPlaceResult.Erased
-                : gps;
+            var clean = file.ToArray();
+            foreach (var write in kind == CapturePhotoKind.Jpeg ? PhotoPlaces.InJpeg(file) : PhotoPlaces.InHeic(file))
+            {
+                clean.AsSpan(write.Range.Start, write.Range.Length).Fill(write.Fill);
+            }
+
+            if (NamesAPlace(clean))
+            {
+                return PhotoPlaceResult.Unreadable;
+            }
+
+            if (clean.AsSpan().SequenceEqual(file))
+            {
+                return PhotoPlaceResult.Clean;
+            }
+
+            clean.CopyTo(file, 0);
+            return PhotoPlaceResult.Erased;
         }
         catch (Exception ex) when (ex is InvalidDataException or ArgumentException or OverflowException or IndexOutOfRangeException)
         {
@@ -40,78 +55,30 @@ public static class PhotoPlaceEraser
     }
 
     /// <summary>
-    /// Looks at the result once more, the way a reader does: the photo's own EXIF block, found through the file's index, has no
-    /// GPS entries, and nothing of an XMP packet is left (one without its end, or with names of its own).
+    /// Looks at the whole result once more, not only where metadata belongs: no XMP packet and no EXIF block with GPS entries
+    /// is left anywhere. One that the file's structure does not name is not erased, it makes the photo unreadable.
     /// </summary>
-    private static bool IsClean(byte[] file)
-    {
-        var tiff = ExifCameraReader.FindTiff(file);
-        var exif = tiff.IsEmpty ? file.AsSpan().IndexOf("Exif\0\0"u8) < 0 : ExifGpsEraser.IsClean(tiff);
-        return exif && file.AsSpan().IndexOf("22-rdf-syntax-ns#"u8) < 0 && file.AsSpan().IndexOf("<x:xmpmeta"u8) < 0;
-    }
+    private static bool NamesAPlace(byte[] file) =>
+        file.AsSpan().IndexOf("22-rdf-syntax-ns#"u8) >= 0 || file.AsSpan().IndexOf(":xmpmeta"u8) >= 0
+        || file.AsSpan().IndexOf("</rdf:RDF>"u8) >= 0
+        || ExifNamesAPlace(file, "II*\0"u8) || ExifNamesAPlace(file, "MM\0*"u8);
 
-    /// <summary>The packet becomes spaces, which is an empty one for every reader.</summary>
-    private static bool EraseBetween(byte[] file, ReadOnlySpan<byte> start, ReadOnlySpan<byte> end)
+    private static bool ExifNamesAPlace(byte[] file, ReadOnlySpan<byte> header)
     {
-        var erased = false;
-        for (var from = 0; file.AsSpan(from).IndexOf(start) is var first and >= 0;)
+        for (var at = Next(file, header, 0); at >= 0; at = Next(file, header, at + 1))
         {
-            var length = file.AsSpan(from + first).IndexOf(end);
-            if (length < 0)
+            if (ExifPlaces.NamesAPlace(file.AsSpan(at), marked: file.AsSpan(0, at).EndsWith("Exif\0\0"u8)))
             {
-                break; // IsClean finds what is left.
-            }
-
-            file.AsSpan(from + first, length + end.Length).Fill((byte)' ');
-            from += first + length + end.Length;
-            erased = true;
-        }
-
-        return erased;
-    }
-
-    /// <summary>
-    /// Clears a JPEG's segments that only describe the picture (XMP, IPTC, comments, and what else a program put there), and
-    /// everything behind its end. Kept are the picture's own, the colour profile, and EXIF.
-    /// </summary>
-    private static bool EraseJpeg(byte[] file)
-    {
-        var pieces = JpegStructure.Parse(file);
-        var erased = false;
-        foreach (var piece in pieces.Where(p => p.Marker is (>= 0xE0 and <= 0xEF) or 0xFE && p.Length > 4))
-        {
-            var payload = file.AsSpan(piece.Start + 4, piece.Length - 4);
-            if (!IsNeeded(piece.Marker, payload))
-            {
-                erased |= Clear(payload);
+                return true;
             }
         }
 
-        var end = pieces.Count > 0 ? pieces[^1].Start + pieces[^1].Length : 2;
-        while (file[end] == 0xFF)
-        {
-            end++;
-        }
-
-        return erased | Clear(file.AsSpan(end + 1)); // `end` is the end marker's second byte.
+        return false;
     }
 
-    private static bool IsNeeded(byte marker, ReadOnlySpan<byte> payload) => marker switch
+    private static int Next(byte[] file, ReadOnlySpan<byte> what, int from)
     {
-        0xE0 or 0xEE => true, // JFIF, and Adobe's colour transform
-        0xE1 => payload.StartsWith("Exif\0\0"u8),
-        0xE2 => payload.StartsWith("ICC_PROFILE\0"u8),
-        _ => false,
-    };
-
-    private static bool Clear(Span<byte> bytes)
-    {
-        if (!bytes.ContainsAnyExcept((byte)0))
-        {
-            return false;
-        }
-
-        bytes.Clear();
-        return true;
+        var at = file.AsSpan(from).IndexOf(what);
+        return at < 0 ? -1 : from + at;
     }
 }

@@ -141,7 +141,7 @@ public sealed class PublicGuestReader(
         var rowData = await db.Walls.AsNoTracking().Where(w => w.Id == wallId).Select(w => new
         {
             w.Id, w.Name, w.Description, w.Angle, w.CurrentGeneration, w.BorderPoints,
-            PhotoContentType = w.Photo != null ? w.PhotoContentType ?? "image/jpeg" : null, w.PhotoSha256,
+            PhotoContentType = w.Photo != null ? w.PhotoContentType ?? "image/jpeg" : null,
         }).SingleOrDefaultAsync(ct);
         if (rowData is null)
         {
@@ -153,6 +153,7 @@ public sealed class PublicGuestReader(
             Id = rowData.Id, Name = rowData.Name, Description = rowData.Description, Angle = rowData.Angle,
             CurrentGeneration = rowData.CurrentGeneration, BorderPoints = rowData.BorderPoints, PhotoContentType = rowData.PhotoContentType,
         };
+        var covers = await CoverPhotoShas.ReadAsync(db, db.Walls, [wallId], ct);
         var live = await LiveWallHolds.LoadPanelIdsAsync(db, wallId, ct);
         var panels = await db.WallPanels.AsNoTracking().Where(p => p.WallId == wallId && live.Contains(p.Id))
             .OrderBy(p => p.Row).ThenBy(p => p.Col)
@@ -204,7 +205,7 @@ public sealed class PublicGuestReader(
         await using var people = root.CreateDbContext();
         var products = await ProductsAsync(people, wall.Holds, ct);
         var page = new PublicGuestPage(
-            wall, ContentHash.ToHex(rowData.PhotoSha256), panels, links, styles, types, products, ids.ToDictionary(id => id, credits.Of), Schematic(wall, json, null, links))
+            wall, covers.GetValueOrDefault(wallId), panels, links, styles, types, products, ids.ToDictionary(id => id, credits.Of), Schematic(wall, json, null, links))
         {
             People = await PublicGuestPeople.LoadAsync(people, wallId, viewer, ct),
         };

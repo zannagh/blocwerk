@@ -35,7 +35,7 @@ internal static partial class ApiDocsData
             RefreshWall,
             "{\n  \"findingIds\": [\"<guid>\"]\n}",
             LookOverBulkAnswerJson,
-            "Only detections the detector was sure of that overlap no live hold. " + LookOverBulkNote),
+            "Only detections the detector was sure of that overlap no live hold and that sit on no printed marker of the new photo. " + LookOverBulkNote),
         new("GET", LookOverBase + "/panel-size?panelId={panelId}", "The pixel size of a panel photo, to judge a tap for \"it is here\".",
             [.. RefreshWall, new ApiParamDoc("panelId", "query", "The photo (a finding's panelId).")],
             null,
