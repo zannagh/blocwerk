@@ -72,6 +72,28 @@ test('offline, the client shows the device\'s walls, and its own Clear offline d
     expect(await page.evaluate(([p, w]) => window.bwClientStore.docs(p, w), [alice, world.walls.alpha.id])).toBeNull();
 });
 
+test('a clear that fails says so and leaves the walls, and the next one works', async ({ page, world, server }) => {
+    expect(await precacheAsAlice(page, world, server)).toBe('complete');
+    await server.unreachable();
+    await expectClient(page, '/walls');
+    await storeState(page, 'ready');
+    await page.evaluate(() => {
+        // Blazor keeps the function it called first, so this one stays and passes the second call on.
+        const real = window.bwClientStore.clear;
+        let calls = 0;
+        window.bwClientStore.clear = async () => (calls++ === 0 ? false : real());
+    });
+    const failed = page.getByRole('alert').filter({ hasText: "couldn't be cleared" });
+
+    await page.getByRole('button', { name: 'Clear offline data' }).click();
+    await expect(failed).toBeVisible();
+    await storeState(page, 'ready');
+
+    await page.getByRole('button', { name: 'Clear offline data' }).click();
+    await storeState(page, 'empty');
+    await expect(failed).toHaveCount(0);
+});
+
 test('a locked partition renders only the sign-in prompt and Clear, and Clear removes it with the lock', async ({ page, context, world, baseURL, server }) => {
     await consented(page, baseURL);
     await signIn(page, world.users.alice);

@@ -54,6 +54,9 @@ internal sealed class FakeStoreSource : IClientStoreSource
     /// <summary>Runs inside the next ClearAsync, before it clears (this tab's own channel post, say).</summary>
     public Action? DuringClear { get; set; }
 
+    /// <summary>Whether ClearAsync fails: it answers false and everything stays.</summary>
+    public bool ClearFails { get; set; }
+
     public Task<bool> ClearAsync()
     {
         Clears++;
@@ -61,6 +64,11 @@ internal sealed class FakeStoreSource : IClientStoreSource
         {
             DuringClear = null;
             during();
+        }
+
+        if (ClearFails)
+        {
+            return Task.FromResult(false);
         }
 
         Snapshot = StoreSnapshot.Nothing("empty");

@@ -2,16 +2,21 @@
 @* "Clear offline data" inside the client (client-store.js clear(), not asset-clear.js's: that one needs Web's
    bwAssetCache and is a silent no-op here). *@
 <button type="button" class="bw-client-clear" disabled="@busy" @onclick="ClearAsync">@(busy ? "Clearing…" : "Clear offline data")</button>
+@if (failed)
+{
+    <p class="bw-client-clear-failed" role="alert">Your offline data couldn't be cleared. Please try again.</p>
+}
 
 @code {
     private bool busy;
+    private bool failed;
 
     private async Task ClearAsync()
     {
-        busy = true;
+        (busy, failed) = (true, false);
         try
         {
-            await Store.ClearAsync();
+            failed = !await Store.ClearAsync();
         }
         finally
         {
