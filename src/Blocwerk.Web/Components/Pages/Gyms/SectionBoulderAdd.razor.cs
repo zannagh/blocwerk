@@ -28,6 +28,9 @@ public partial class SectionBoulderAdd
     // Counts the questions for similar ones: an answer that was overtaken is dropped.
     private int asked;
 
+    // In the finished HTML a tap would reach nobody: off until the page is live.
+    private bool Off => busy || !RendererInfo.IsInteractive;
+
     /// <summary>Gets or sets the gym of the route.</summary>
     [Parameter]
     public Guid GymId { get; set; }

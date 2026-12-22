@@ -13,6 +13,9 @@ public partial class SectionManage
     private Guid shown;
     private bool busy;
 
+    // In the finished HTML a tap would reach nobody: off until the page is live.
+    private bool Off => busy || !RendererInfo.IsInteractive;
+
     /// <summary>Gets or sets the section with the boulders that stand there now.</summary>
     [Parameter]
     [EditorRequired]

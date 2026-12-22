@@ -14,6 +14,9 @@ public partial class SectionAdd
     private bool open;
     private bool busy;
 
+    // In the finished HTML a tap would reach nobody: off until the page is live.
+    private bool Off => busy || !RendererInfo.IsInteractive;
+
     /// <summary>Gets or sets the gym.</summary>
     [Parameter]
     [EditorRequired]

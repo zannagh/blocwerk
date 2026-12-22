@@ -4,7 +4,7 @@
     <h2 id="gym-climbers">What climbers can do</h2>
     <label class="checkbox-label">
         @* A new element after each try: a refused change would otherwise leave the browser on what was tapped. *@
-        <input type="checkbox" @key="tries" checked="@allowed" disabled="@busy" @onchange="e => SetAsync(e.Value is true)" />
+        <input type="checkbox" @key="tries" checked="@allowed" disabled="@Off" @onchange="e => SetAsync(e.Value is true)" />
         Climbers can add boulders and mark them as gone
     </label>
     <p class="climbers-hint">
