@@ -18,7 +18,8 @@ public partial interface IBoulderService
     /// Switches ONE style tag of a boulder on or off without touching anything else, so existing boulders can be tagged one
     /// tap at a time. The change is applied to the value stored now, not to what the caller last saw, so two people tagging
     /// the same boulder do not overwrite each other. Allowed for the same people as editing it: its creator, one of its setters, or an admin or owner of its
-    /// wall; anybody else is refused with an <see cref="InvalidOperationException"/>, as is anything but one known style.
+    /// wall; anybody else is refused with a <see cref="UserFacingException"/>. Anything but one known style is an
+    /// <see cref="InvalidOperationException"/>.
     /// </summary>
     /// <param name="boulderId">The boulder.</param>
     /// <param name="style">The one style to switch.</param>
@@ -55,12 +56,12 @@ public partial class BoulderService
             var boulder = await db.Boulders
                               .Include(b => b.Setters)
                               .FirstOrDefaultAsync(b => b.Id == boulderId)
-                          ?? throw new InvalidOperationException("Boulder not found");
+                          ?? throw new UserFacingException("Boulder not found");
 
             if (!await CanManageBoulderAsync(db, boulder, user.Id))
             {
                 _logger.LogWarning("Set styles denied: user {UserId} may not edit boulder {BoulderId}", user.Id, boulderId);
-                throw new InvalidOperationException(StylesNotAllowedMessage);
+                throw new UserFacingException(StylesNotAllowedMessage);
             }
 
             if (!BoulderStyles.All.Contains(style) && !BoulderStyles.IsCustom(style))
