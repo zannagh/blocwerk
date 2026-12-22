@@ -8,6 +8,12 @@ public interface IWallService
 {
     Task<Wall> CreateWallAsync(string name, string? description, int angle = 0);
 
+    /// <summary>Saves a form once with its optional photo and starts requested detection in the background.</summary>
+    Task<Wall> CreateFromFormAsync(Guid key, string name, string? description, int angle, byte[]? photo,
+        string? contentType, bool autoDetect, CancellationToken ct);
+
+    Task RetryInitialDetectionAsync(Guid wallId);
+
     Task<Wall?> GetWallAsync(Guid wallId);
 
     Task<Wall?> GetWallByShareTokenAsync(string shareToken);

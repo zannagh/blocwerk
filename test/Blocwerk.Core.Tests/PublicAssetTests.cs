@@ -346,7 +346,7 @@ public sealed class PublicAssetTests
         var listed = Enum.GetValues<AssetKind>().ToDictionary(k => k, PublicAssetKinds.Lists);
 
         Assert.Equal(
-            new[] { AssetKind.Panel, AssetKind.WallPhoto }.Order(),
+            new[] { AssetKind.Panel, AssetKind.WallPhoto, AssetKind.ScanFile }.Order(),
             listed.Where(p => p.Value).Select(p => p.Key).Order());
         Assert.Equal(9, listed.Count);
     }

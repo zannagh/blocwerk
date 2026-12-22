@@ -29,7 +29,7 @@ public sealed class PublicReadPolicyTests
         AssetEndpoints.Route, AssetEndpoints.VariantRoute, DocumentEndpoints.Route, DocumentEndpoints.IndexRoute,
         FeedEndpoints.WallChangesRoute, FeedEndpoints.StreamRoute, ShareWallReadEndpoints.View3DRoute, ShareWallReadEndpoints.LeaderboardRoute,
         VisitorAvatarEndpoints.Route, VisitorContentEndpoints.CommentsRoute, VisitorContentEndpoints.VideosRoute,
-        PublicVisitEndpoint.Route,
+        PublicVisitEndpoint.Route, ScanViewEndpoint.Route,
     ];
 
     [Fact]

@@ -42,7 +42,7 @@ public partial class WallCreate
     // Nothing is offered for keeping until the key knows whose form this is.
     private string? KeepPayload => IsDirty && _identityResolved
         ? JsonSerializer.Serialize(
-            new WallCreateKeep(_model.Name, _model.Description, _model.Angle, _model.HasMarkers, _model.MarkerSizeMm, _photoData is not null),
+            new WallCreateKeep(_model.Name, _model.Description, _model.Angle, _model.HasMarkers, _model.MarkerSizeMm, _photoData is not null, formKey),
             KeepJson)
         : null;
 
@@ -107,6 +107,12 @@ public partial class WallCreate
         }
 
         _model.Name = kept.Name ?? string.Empty;
+        formKey = kept.FormKey ?? formKey;
+        if (kept.HadPhoto)
+        {
+            invalidPhoto = true;
+            _error = "Choose the photo again to finish creating this wall.";
+        }
         _model.Description = kept.Description;
         _model.Angle = kept.Angle;
         _model.HasMarkers = kept.HasMarkers;

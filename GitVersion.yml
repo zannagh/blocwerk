@@ -3,7 +3,21 @@ assembly-informational-format: '{FullSemVer}'
 assembly-versioning-format: '{Major}.{Minor}.{Patch}.{WeightedPreReleaseNumber ?? 0}'
 tag-prefix: '[vV]?'
 tag-pre-release-weight: 0
-no-bump-message: '(none|skip|docs|ci|build)'
+# The version follows the type of the commit subject, which with squash merges is the pull request title (checked by
+# the "PR title" workflow): type(optional-scope)!: subject. The types are the ones the title check allows by default,
+# CC_KNOWN_TYPES in release/commits.sh of zannagh/versionizer; keep the two lists in step.
+#   major: any type with ! before the colon, or a line that starts with "BREAKING CHANGE: " or "BREAKING-CHANGE: "
+#          in the body
+#   minor: feat
+#   patch: fix, perf
+# Every other commit, the remaining types and subjects that are no conventional commit alike, falls back to the
+# branch's increment below (Patch on main), as every commit did before these lines. GitVersion matches the
+# expressions against the whole commit message and ignores case.
+major-version-bump-message: '^[a-zA-Z]+(\([^)]*\))?!:\s|\n(?-i:BREAKING[ -]CHANGE):\s'
+minor-version-bump-message: '^feat(\([^)]*\))?:\s'
+patch-version-bump-message: '^(fix|perf)(\([^)]*\))?:\s'
+# A message that matches no-bump-message is not looked at for a major bump, so it must not match one with a footer.
+no-bump-message: '^(?![\s\S]*\n(?-i:BREAKING[ -]CHANGE):\s)(refactor|chore|ci|docs|build|test|style|revert)(\([^)]*\))?:\s'
 update-build-number: true
 branches:
   main:
