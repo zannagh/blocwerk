@@ -20,14 +20,16 @@ public sealed class GymAccountTests
     {
         using var h = new WallTestHarness();
         var (admin, moderator, reader) = (await GymKit.AccountAsync(h, "admin"), await GymKit.AccountAsync(h, "mod"), await GymKit.AccountAsync(h, "reader"));
-        var (gymId, owner) = await GymKit.GymAsync(h, "Blockhaus", (moderator, GymRole.Moderator), (admin, GymRole.Admin));
+        var suspended = await GymKit.AccountAsync(h, "suspended", suspended: true);
+        var (gymId, owner) = await GymKit.GymAsync(
+            h, "Blockhaus", (suspended, GymRole.Admin), (moderator, GymRole.Moderator), (admin, GymRole.Admin));
 
         await EraseAsync(h, owner.Id);
 
         await using var db = h.CreateContext();
         var gym = await db.Gyms.SingleAsync(g => g.Id == gymId);
         Assert.Equal((admin.Id, false), (gym.OwnerId, gym.IsHidden));
-        Assert.Equal([(moderator.Id, GymRole.Moderator), (admin.Id, GymRole.Admin)], await GymKit.RolesAsync(h, gymId));
+        Assert.Equal([(suspended.Id, GymRole.Admin), (moderator.Id, GymRole.Moderator), (admin.Id, GymRole.Admin)], await GymKit.RolesAsync(h, gymId));
         Assert.Single(await GymKit.ServiceAs(h, reader).SearchAsync("block", null));
         Assert.Empty(await db.GymLog.ToListAsync());
     }
@@ -69,9 +71,18 @@ public sealed class GymAccountTests
         var ownedWithoutRow = await OwnedByAsync(h, "E", source.Id, withRow: false);
         var ownedTargetModerates = await OwnedByAsync(h, "F", source.Id, withRow: true, (target.Id, GymRole.Moderator));
 
+        await using (var write = h.CreateContext())
+        {
+            write.GymLog.Add(new Entities.GymLogEntry { GymId = sourceOnly, ActorId = other.Id, SubjectUserId = source.Id, Type = GymLogType.MemberSet });
+            write.GymLog.Add(new Entities.GymLogEntry { GymId = owned, ActorId = source.Id, SubjectUserId = other.Id, Type = GymLogType.MemberSet });
+            await write.SaveChangesAsync();
+        }
+
         await new AccountMergeService(h.DbContextFactory, NullLogger<AccountMergeService>.Instance).MergeUsersAsync(source.Id, target.Id);
 
         await using var db = h.CreateContext();
+        Assert.Equal((other.Id, target.Id), await db.GymLog.Where(e => e.GymId == sourceOnly).Select(e => new ValueTuple<Guid, Guid?>(e.ActorId, e.SubjectUserId)).SingleAsync());
+        Assert.Equal((target.Id, other.Id), await db.GymLog.Where(e => e.GymId == owned).Select(e => new ValueTuple<Guid, Guid?>(e.ActorId, e.SubjectUserId)).SingleAsync());
         Assert.False(await db.GymMembers.AnyAsync(m => m.UserId == source.Id));
         Assert.False(await db.Gyms.AnyAsync(g => g.OwnerId == source.Id || g.IsHidden));
         var roles = await db.GymMembers.Where(m => m.UserId == target.Id).ToDictionaryAsync(m => m.GymId, m => m.Role);

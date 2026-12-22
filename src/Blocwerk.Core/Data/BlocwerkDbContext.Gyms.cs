@@ -51,7 +51,6 @@ public partial class BlocwerkDbContext
         modelBuilder.Entity<GymLogEntry>(entity =>
         {
             entity.HasIndex(e => new { e.GymId, e.Timestamp });
-            entity.HasOne(e => e.Gym).WithMany().HasForeignKey(e => e.GymId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<GymInvitation>(entity =>
         {

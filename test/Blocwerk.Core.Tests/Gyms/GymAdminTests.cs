@@ -74,9 +74,43 @@ public sealed class GymAdminTests
 
         await root.DeleteAsync(gymId);
 
+        // The log outlives the gym and keeps its name.
+        var last = (await LogAsync(h, gymId))[^1];
+        Assert.Equal((GymLogType.Deleted, "Blockhaus", 3), (last.Type, last.Details, (await LogAsync(h, gymId)).Count));
+
         await using var db = h.CreateContext();
         Assert.False(await db.Gyms.AnyAsync());
         Assert.Null(await db.Walls.Where(x => x.Id == h.WallId).Select(x => x.GymId).SingleAsync());
+
+        // Each time the wall's visitors lost it or got it back, its activity says so, once.
+        Assert.Equal(
+            [ActivityType.WallMadePrivate, ActivityType.WallMadePublic, ActivityType.WallMadePrivate],
+            (await db.ActivityLog.Where(e => e.WallId == h.WallId).ToListAsync()).OrderBy(e => e.Timestamp).Select(e => e.Type));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AWallThatWasNotPublicThroughTheGym_GetsNoEntry(bool madePublicByItsOwner)
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var root = GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "root", appAdmin: true));
+        var (gymId, _) = await GymKit.GymAsync(h);
+        await GymKit.PutWallIntoAsync(h, gymId);
+        await using var db = h.CreateContext();
+        if (madePublicByItsOwner)
+        {
+            await db.Walls.IgnoreQueryFilters().Where(w => w.Id == h.WallId).ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, true));
+        }
+        else
+        {
+            await GymKit.HideAsync(h, gymId);
+        }
+
+        await root.DeleteAsync(gymId);
+
+        Assert.False(await db.ActivityLog.AnyAsync(e => e.WallId == h.WallId));
     }
 
     private static async Task<List<GymLogEntry>> LogAsync(WallTestHarness h, Guid gymId)
