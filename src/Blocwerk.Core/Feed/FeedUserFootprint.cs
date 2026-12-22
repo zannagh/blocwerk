@@ -27,6 +27,7 @@ internal static class FeedUserFootprint
             .Concat(db.Attempts.Where(a => a.UserId == userId).Select(a => a.Boulder.WallId))
             .Concat(db.BoulderRatings.Where(r => r.UserId == userId).Select(r => r.Boulder.WallId))
             .Concat(db.GradeProposals.Where(g => g.ProposedByUserId == userId).Select(g => g.Boulder.WallId))
+            .Concat(db.GradeVotes.Where(v => v.UserId == userId).Select(v => v.Boulder.WallId))
             .Concat(db.BoulderSetters.Where(s => s.UserId == userId).Select(s => s.Boulder.WallId))
             .Concat(db.BetaVideos.Where(v => v.UploadedByUserId == userId).Select(v => v.Boulder.WallId))
             .Concat(db.ActivityLog.Where(a => a.UserId == userId).Select(a => a.WallId))
