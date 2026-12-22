@@ -59,7 +59,7 @@ public static class ApiKeyLoginEndpoints
         services.AddRateLimitPolicy(
             RateLimitPolicy,
             context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                FeedAddress.PartitionOf(context.Connection.RemoteIpAddress),
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = PermitsPerWindow,

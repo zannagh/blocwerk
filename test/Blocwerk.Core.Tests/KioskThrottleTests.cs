@@ -1,3 +1,4 @@
+using System.Net;
 using Blocwerk.Authentication.Services;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Configuration;
@@ -38,7 +39,7 @@ public class KioskThrottleTests
     public void Throttle_ForgetsFailuresThatFallOutOfTheWindow()
     {
         var registry = new KioskThrottleRegistry();
-        var key = KioskThrottleRegistry.RegistrationScopes("10.0.0.9")[0];
+        var key = KioskThrottleRegistry.RegistrationScopes(IPAddress.Parse("10.0.0.9"))[0];
         var start = DateTimeOffset.UtcNow;
 
         for (var attempt = 0; attempt < KioskThrottleRegistry.MaxAttempts - 1; attempt++)
