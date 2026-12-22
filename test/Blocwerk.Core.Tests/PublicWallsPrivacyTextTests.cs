@@ -16,7 +16,8 @@ public class PublicWallsPrivacyTextTests
         + "recognise them. Your picture and your videos are not shown, and in the iPhone and iPad app not the text of "
         + "your comments either. Where a wall shows its leaderboard, your scores on it stay visible "
         + "under the made-up name. "
-        + "On: they see your name, your profile picture, the videos you uploaded, your comments, what you set and climbed "
+        + "On: they see your name, your profile picture, the videos you uploaded, your comments (also old ones, and those "
+        + "you wrote before the wall was public), what you set and climbed "
         + "and, where the wall shows its leaderboard, your place on it. Members of your walls see you as before "
         + "either way. "
         + "Before you switch it on: visitors then know which comments and climbs are yours. If you switch it off again, "
@@ -46,6 +47,7 @@ public class PublicWallsPrivacyTextTests
             "A share link to a public wall leads anyone who is not a member to the page described here",
             "The tablet itself names the setters of all boulders",
             "the climbs you logged since this rule came",
+            "the videos you uploaded, your comments (also old ones, and those you wrote before the wall was public)",
             "the names of members who do not share their info, where we recognise them",
             "<strong>the text of your comments</strong>, under that name",
             "Only comments you write after you have closed our notice about it are shown. On the website, that notice tells you when a wall of yours is public",
