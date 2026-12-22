@@ -10,9 +10,14 @@ for (const width of WIDTHS) {
         await signIn(page, world.users.alice, '/settings/delete-account');
         const link = page.getByRole('link', { name: 'Go to my walls' });
         await expect(link).toBeVisible();
-        // In one read: the page draws itself again once it is live.
-        const gap = await link.evaluate(a => a.getBoundingClientRect().top - a.previousElementSibling.getBoundingClientRect().bottom);
-        expect(gap).toBeGreaterThanOrEqual(8);
+        // The page draws itself again once it is live, and a link that has just been replaced measures 0 everywhere: such a
+        // reading is none, so read again.
+        await expect(async () => {
+            const gap = await link.evaluate(a => (a.isConnected
+                ? a.getBoundingClientRect().top - a.previousElementSibling.getBoundingClientRect().bottom : null));
+            expect(gap).not.toBeNull();
+            expect(gap).toBeGreaterThanOrEqual(8);
+        }).toPass({ timeout: 10000 });
     });
 }
 
