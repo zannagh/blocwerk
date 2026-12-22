@@ -13,7 +13,7 @@ public interface ISignOutEverywhereService
     /// <param name="ct">Cancellation.</param>
     /// <returns>When stored.</returns>
     /// <exception cref="UnauthorizedAccessException">Nobody is signed in.</exception>
-    /// <exception cref="Abstractions.KioskRestrictedException">Asked on a kiosk.</exception>
-    /// <exception cref="Abstractions.ApiKeySessionRestrictedException">Asked by a session signed in with an API key.</exception>
+    /// <exception cref="KioskRestrictedException">Asked on a kiosk.</exception>
+    /// <exception cref="ApiKeySessionRestrictedException">Asked by a session signed in with an API key.</exception>
     Task EndAllAsync(CancellationToken ct = default);
 }
