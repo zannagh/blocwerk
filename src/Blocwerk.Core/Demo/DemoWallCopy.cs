@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Feed;
@@ -132,7 +133,7 @@ internal sealed class DemoWallCopy(RootDbContextFactory contexts, ILogger<DemoWa
 
     private static async Task<Wall> SourceAsync(BlocwerkDbContext db, Guid sourceWallId, CancellationToken ct)
     {
-        var source = await db.Walls.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(w => w.Id == sourceWallId, ct)
+        var source = await db.Walls.IgnoreQueryFilters().AsNoTracking().OnlyBoards().FirstOrDefaultAsync(w => w.Id == sourceWallId, ct)
                      ?? throw new InvalidOperationException("The source wall does not exist.");
         return source.IsDemo ? throw new InvalidOperationException("A demo wall is not copied into another demo.") : source;
     }

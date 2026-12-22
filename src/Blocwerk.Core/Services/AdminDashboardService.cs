@@ -95,6 +95,7 @@ public sealed class AdminDashboardService : IAdminDashboardService
             .ThenBy(s => s.WallName)
             .ToList();
 
-        return new AdminOverview(totalWalls, totalUsers, totalBoulders, wallStats);
+        var sections = await db.Walls.IgnoreQueryFilters().CountAsync(w => w.Kind == WallKind.Section, cancellationToken);
+        return new AdminOverview(totalWalls, totalUsers, totalBoulders, wallStats, sections);
     }
 }

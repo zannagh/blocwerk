@@ -110,6 +110,7 @@ public sealed partial class GymService
         Grant(db, gym, newOwnerId, GymRole.Admin);
         Log(db, gym, admin, GymLogType.HandedOver, newOwnerId, $"from {former}");
         await db.SaveChangesAsync(ct);
+        await GymSectionOwner.FollowAsync(db, gymId, newOwnerId, ct);
         await transaction.CommitAsync(ct);
         logger.LogWarning("Gym {GymId} handed over from {FormerOwnerId} to {OwnerId} by {AdminId}", gymId, former, newOwnerId, admin);
         return true;
@@ -143,6 +144,10 @@ public sealed partial class GymService
     {
         var (db, gym, admin) = await AsAppAdminAsync(gymId, "Deleting a gym", ct);
         await using var held = db;
+        if (await db.Walls.IgnoreQueryFilters().AnyAsync(w => w.GymId == gymId && w.Kind == WallKind.Section, ct))
+        {
+            throw new UserFacingException(HasSectionsMessage);
+        }
 
         if (!gym.IsHidden)
         {

@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -58,7 +59,7 @@ public sealed partial class GpuRunnerService(
             db.GpuRunners.Add(runner);
 
             // Serves this wall and every wall the creator owns (they can narrow it down afterwards).
-            var owned = await db.Walls.IgnoreQueryFilters().Where(w => w.OwnerId == userId && !w.IsDemo).Select(w => w.Id).ToListAsync();
+            var owned = await db.Walls.IgnoreQueryFilters().OnlyBoards().Where(w => w.OwnerId == userId && !w.IsDemo).Select(w => w.Id).ToListAsync();
             foreach (var id in owned.Append(wallId).Distinct())
             {
                 db.GpuRunnerWalls.Add(new GpuRunnerWall { RunnerId = runner.Id, WallId = id });
@@ -94,7 +95,7 @@ public sealed partial class GpuRunnerService(
         {
             var served = await db.GpuRunnerWalls.Where(rw => rw.RunnerId == runner.Id).Select(rw => rw.WallId).ToListAsync();
             var throughGym = Access.GymWallAccess.AdministeredWalls(db, userId);
-            var walls = await db.Walls.IgnoreQueryFilters()
+            var walls = await db.Walls.IgnoreQueryFilters().OnlyBoards()
                 .Where(w => w.OwnerId == userId || w.Members.Any(m => m.UserId == userId && m.Role == WallRole.Admin) || throughGym.Contains(w.Id))
                 .OrderBy(w => w.Name).Select(w => new { w.Id, w.Name }).ToListAsync();
             return walls.Select(w => new GpuRunnerWallChoice(w.Id, w.Name, served.Contains(w.Id))).ToList();
