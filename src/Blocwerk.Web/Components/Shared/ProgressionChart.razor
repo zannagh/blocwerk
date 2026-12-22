@@ -14,7 +14,7 @@
         }
     </div>
 
-    @if (_plottable < 2)
+    @if (_plottable == 0)
     {
         <p class="prog-chart-empty">@EmptyText</p>
     }
@@ -43,6 +43,13 @@
                     <path class="prog-trend" d="@trend" fill="none" stroke="@Stroke" vector-effect="non-scaling-stroke" />
                 }
             </svg>
+            @* Outside the drawing, which cuts off at its edge: somebody's first week is always the last one. *@
+            <div class="prog-chart-lone">
+                @foreach (var (x, y) in LonePoints())
+                {
+                    <span style="left:@Pct(x);top:@Pct(y);background:@Stroke;"></span>
+                }
+            </div>
             <div class="prog-chart-guide"></div>
             <div class="prog-chart-dot" style="background:@Stroke;"></div>
             <div class="prog-chart-tip"></div>
@@ -160,6 +167,20 @@
         if (run.Count > 0)
         {
             yield return SmoothPath(run);
+        }
+    }
+
+    // Values with no neighbour on either side, such as the first week somebody climbs in: no line leads to them, so each
+    // is a dot, unless the axis is zoomed past it.
+    private IEnumerable<(double X, double Y)> LonePoints()
+    {
+        for (var i = 0; i < Points.Count; i++)
+        {
+            var hasNeighbour = (i > 0 && Points[i - 1].Value.HasValue) || (i < Points.Count - 1 && Points[i + 1].Value.HasValue);
+            if (Points[i].Value is { } v && !hasNeighbour && v >= _min && v <= _max)
+            {
+                yield return (XFrac(i), YFrac(v));
+            }
         }
     }
 
@@ -296,7 +317,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_plottable < 2)
+        if (_plottable == 0)
         {
             _boundPayload = null;
             return;
