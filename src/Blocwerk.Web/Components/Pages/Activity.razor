@@ -69,7 +69,7 @@
                                 }
                             </div>
                         }
-                        <div class="contribution-scroll">
+                        <div class="contribution-scroll" style="--weeks: @_weekCount">
                             <div>
                                 <div class="contribution-grid">
                                     @for (int week = 0; week < _weekCount; week++)
@@ -131,7 +131,7 @@
                                 <div class="summary-row">
                                     <span class="summary-name">@b.BoulderName</span>
                                     <span class="summary-meta">
-                                        @if (!string.IsNullOrEmpty(b.Grade)) { <span class="mini-grade">@b.Grade</span> }
+                                        @if (!string.IsNullOrEmpty(b.Grade) && b.Grade != b.BoulderName) { <span class="mini-grade">@b.Grade</span> }
                                         <span class="result-badge @b.BestResult.ToString().ToLower()">@b.BestResult</span>
                                         @if (b.Laps is { } laps) { <span class="attempt-count">@LapGrades.Count(laps)</span> }
                                         @if (b.AttemptCount > 1) { <span class="attempt-count">@b.AttemptCount tries</span> }
@@ -270,7 +270,7 @@
                     {
                         <p class="empty-day" role="alert">@_deleteNotice</p>
                     }
-                    <p class="list-hint">@_activities.Count activities in the last @(_progression?.WindowDays ?? 0) days</p>
+                    <p class="list-hint">@_activities.Count @(_activities.Count == 1 ? "activity" : "activities") in the last @(_progression?.WindowDays ?? 0) days</p>
                     @foreach (var a in _activities)
                     {
                         <ActivityListRow @key="a.Id" Activity="a" DateText="@a.Date.ToString("ddd, dd MMM yyyy")"

@@ -40,7 +40,8 @@ internal static class HeifExifLocator
         return tiffAt < item.Length ? item.AsSpan((int)tiffAt) : [];
     }
 
-    private static HeifBox? FindBox(byte[] file, int from, int end, string type)
+    /// <summary>The first box of <paramref name="type"/> between two offsets; null when there is none, or one before it is malformed.</summary>
+    internal static HeifBox? FindBox(byte[] file, int from, int end, string type)
     {
         var pos = from;
         while (pos <= end - 8)
