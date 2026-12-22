@@ -63,9 +63,10 @@ public partial class BigWallUpdate
         {
             _sessionInfo = await Sessions.GetOpenSessionAsync(WallId);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // A probe failure must never block the flow; the staged probe below still decides.
+            Logger.LogWarning(ex, "Could not read the open update of wall {WallId}", WallId);
             _sessionInfo = null;
         }
 
