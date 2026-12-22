@@ -36,7 +36,7 @@ public static class GuestPeopleQueries
                 || db.Attempts.Any(a => a.UserId == u.Id && ids.Contains(a.BoulderId))
                 || db.ActivityLog.Any(a => a.WallId == wallId && (a.UserId == u.Id || a.SubjectUserId == u.Id))))
             .OrderBy(u => u.Id)
-            .Select(u => new { u.Id, u.DisplayName, u.CustomDisplayName, u.Identifier, Member = members.Contains(u.Id), Gone = u.DeletedAt != null || u.SuspendedAt != null })
+            .Select(u => new { u.Id, u.DisplayName, u.CustomDisplayName, u.LoginUsername, u.Identifier, Member = members.Contains(u.Id), Gone = u.DeletedAt != null || u.SuspendedAt != null })
             .ToListAsync(ct);
         var sharing = (await PublicSharingConsent.Sharing(db, db.Users.AsNoTracking().Where(u => members.Contains(u.Id))).Select(u => u.Id).ToListAsync(ct)).ToHashSet();
         var blocked = viewerId is { } viewer
@@ -45,12 +45,19 @@ public static class GuestPeopleQueries
             : [];
         return rows.Select(u => new GuestPerson(
             u.Id,
-            PublicGuestPeople.Name(u.DisplayName, u.CustomDisplayName),
-            new[] { u.DisplayName, u.CustomDisplayName, Handle(u.Identifier) }.OfType<string>().Where(n => n.Length > 0).ToList(),
+            Shown(u.DisplayName, u.CustomDisplayName),
+            new[] { u.DisplayName, u.CustomDisplayName, u.LoginUsername, Handle(u.Identifier) }.OfType<string>().Where(IsAName).ToList(),
             !u.Member || u.Gone || db.IsListedAsHidden(u.Id) ? GuestShowing.LeftOut
                 : !sharing.Contains(u.Id) ? GuestShowing.MadeUp
                 : blocked.Contains(u.Id) ? GuestShowing.LeftOut : GuestShowing.AsThemselves)).ToList();
     }
+
+    // The name members see.
+    internal static string Shown(string? name, string? custom) => (string.IsNullOrWhiteSpace(custom) ? name : custom)?.Trim() ?? string.Empty;
+
+    // An account made with a password or since deleted has a word of the server's in the place of a name.
+    private static bool IsAName(string name) =>
+        name.Trim().Length > 0 && !PlaceholderIdentity.IsPlaceholder(name) && name is not ("local" or "deleted");
 
     // The account name, without the sign-in provider's id behind it and without a mail provider.
     private static string Handle(string identifier) => identifier.Split("__")[0].Split('@')[0];

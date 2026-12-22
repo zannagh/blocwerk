@@ -25,7 +25,7 @@ public sealed class GuestVisit
     {
         lock (gate)
         {
-            var real = people.SelectMany(p => p.Aliases.Prepend(p.Name)).SelectMany(NameFolding.Words).SelectMany(w => NameFolding.Keys(w.Text)).ToHashSet();
+            var real = people.SelectMany(p => p.Aliases.Prepend(p.Name)).Select(NameFolding.Visible).SelectMany(NameFolding.Words).SelectMany(w => NameFolding.Keys(w.Text)).ToHashSet();
             var shown = new Dictionary<Guid, GuestIdentity>();
             foreach (var person in people)
             {

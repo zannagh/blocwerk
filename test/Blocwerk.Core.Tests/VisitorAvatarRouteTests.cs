@@ -27,29 +27,17 @@ namespace Blocwerk.Core.Tests;
 public sealed class VisitorAvatarRouteTests
 {
     [Fact]
-    public async Task TheAvatarRoute_ServesThisVisitsBlurToTheHidden_AndTheCleanedPictureToTheSharing()
+    public async Task TheAvatarRoute_ServesTheCleanedPictureOfWhoeverShares_AndNothingOfAnybodyElse()
     {
         using var s = await VisitorScene.CreateAsync();
-        var secondToken = s.Site.Keys.Issue(s.WallId);
 
-        var blurred = await s.GetAsync(s.Hidden.Id);
-        var blurredAgain = await s.GetAsync(s.Hidden.Id);
-        var otherHidden = await s.GetAsync(s.AlsoHidden.Id);
         var shown = await s.GetAsync(s.Sharing.Id);
-        var nextVisit = await s.Site.GetAsync(
-            s.WallId, secondToken, VisitorIdentities.HandleOf(s.Site.Keys.Open(secondToken, s.WallId)!, s.Hidden.Id));
 
-        Assert.NotNull(blurred);
-        Assert.Equal(blurred.Bytes, blurredAgain!.Bytes);
-        Assert.NotEqual(blurred.Bytes, nextVisit!.Bytes);
-        Assert.NotEqual(blurred.Bytes, otherHidden!.Bytes);
-        Assert.Equal((blurred.ContentType, blurred.CacheControl), (otherHidden.ContentType, otherHidden.CacheControl));
-        Assert.Equal((blurred.ContentType, blurred.CacheControl), (nextVisit.ContentType, nextVisit.CacheControl));
-        Assert.True(blurred.Bytes.Length < 4000);
         Assert.NotNull(shown);
         Assert.NotEqual(s.Picture, shown.Bytes);
         Assert.True(StoredPhotoSanitizer.IsCleanForPublic(shown.Bytes));
-        Assert.True(shown.Bytes.Length > 20 * blurred.Bytes.Length, "the sharing person's picture is the real one, cleaned");
+        Assert.Null(await s.GetAsync(s.Hidden.Id));
+        Assert.Null(await s.GetAsync(s.AlsoHidden.Id));
     }
 
     [Fact]
@@ -58,11 +46,11 @@ public sealed class VisitorAvatarRouteTests
         using var s = await VisitorScene.CreateAsync();
         var secondToken = s.Site.Keys.Issue(s.WallId);
 
-        Assert.NotNull(await s.GetAsync(s.Hidden.Id));
-        Assert.Null(await s.Site.GetAsync(s.WallId, s.Token, s.Hidden.Id.ToString("N")));
-        Assert.Null(await s.Site.GetAsync(s.WallId, s.Token, s.Hidden.Id.ToString()));
-        Assert.Null(await s.Site.GetAsync(s.WallId, secondToken, s.Handle(s.Hidden.Id)));
-        Assert.Null(await s.Site.GetAsync(s.WallId, new string('a', 32), s.Handle(s.Hidden.Id)));
+        Assert.NotNull(await s.GetAsync(s.Sharing.Id));
+        Assert.Null(await s.Site.GetAsync(s.WallId, s.Token, s.Sharing.Id.ToString("N")));
+        Assert.Null(await s.Site.GetAsync(s.WallId, s.Token, s.Sharing.Id.ToString()));
+        Assert.Null(await s.Site.GetAsync(s.WallId, secondToken, s.Handle(s.Sharing.Id)));
+        Assert.Null(await s.Site.GetAsync(s.WallId, new string('a', 32), s.Handle(s.Sharing.Id)));
         Assert.Null(await s.GetAsync(s.Listed.Id));
         Assert.Null(await s.GetAsync(s.OtherWallMember));
         Assert.Null(await s.GetAsync(Guid.NewGuid()));
@@ -77,23 +65,33 @@ public sealed class VisitorAvatarRouteTests
     public async Task AWithdrawnConsent_ALeftWall_AnExpiredVisit_AndAPrivateWall_CountAtOnce()
     {
         using var s = await VisitorScene.CreateAsync();
-        Assert.True((await s.GetAsync(s.Sharing.Id))!.Bytes.Length > 4000);
-        Assert.NotNull(await s.GetAsync(s.AlsoHidden.Id));
-        await using (var db = s.Harness.CreateContext())
-        {
-            await db.Users.Where(u => u.Id == s.Sharing.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.SharesInfoOnPublicWalls, false));
-            await db.WallMembers.Where(m => m.WallId == s.WallId && m.UserId == s.AlsoHidden.Id).ExecuteDeleteAsync();
-        }
+        Assert.NotNull(await s.GetAsync(s.Sharing.Id));
+        await SharesAsync(s, false);
 
         // The visit's handles are still kept; the person is read again before anything is served.
-        Assert.True((await s.GetAsync(s.Sharing.Id))!.Bytes.Length < 4000);
-        Assert.Null(await s.GetAsync(s.AlsoHidden.Id));
+        Assert.Null(await s.GetAsync(s.Sharing.Id));
+        await SharesAsync(s, true);
+        Assert.NotNull(await s.GetAsync(s.Sharing.Id));
 
         s.Site.Clock.Now += DataProtectedVisitKeys.Lifetime + TimeSpan.FromMinutes(1);
-        Assert.Null(await s.GetAsync(s.Hidden.Id));
+        Assert.Null(await s.GetAsync(s.Sharing.Id));
         s.Site.Clock.Now -= DataProtectedVisitKeys.Lifetime + TimeSpan.FromMinutes(1);
+        Assert.NotNull(await s.GetAsync(s.Sharing.Id));
         await s.SetPublicAsync(s.WallId, false);
-        Assert.Null(await s.GetAsync(s.Hidden.Id));
+        Assert.Null(await s.GetAsync(s.Sharing.Id));
+        await s.SetPublicAsync(s.WallId, true);
+        await using (var db = s.Harness.CreateContext())
+        {
+            await db.WallMembers.Where(m => m.WallId == s.WallId && m.UserId == s.Sharing.Id).ExecuteDeleteAsync();
+        }
+
+        Assert.Null(await s.GetAsync(s.Sharing.Id));
+    }
+
+    private static async Task SharesAsync(VisitorScene s, bool shares)
+    {
+        await using var db = s.Harness.CreateContext();
+        await db.Users.Where(u => u.Id == s.Sharing.Id).ExecuteUpdateAsync(x => x.SetProperty(u => u.SharesInfoOnPublicWalls, shares));
     }
 
     [Fact]

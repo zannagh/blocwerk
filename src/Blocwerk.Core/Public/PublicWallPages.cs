@@ -54,7 +54,7 @@ public sealed class PublicWallPages(PublicOnlyDbContextFactory publicReads, Root
         var key = visits.Open(visit, wallId) ?? throw new InvalidOperationException("A visit issued just now does not open.");
         await using var root = people.CreateDbContext();
         var identities = VisitorIdentities.Assign(key, await PublicPeople.OfWallAsync(root, wallId, ct));
-        var comments = await PublicVisitContent.CommentsAsync(root, boulderId, identities, viewerId, ct);
+        var comments = await PublicVisitContent.CommentsAsync(root, wallId, boulderId, identities, viewerId, ct);
         var videos = await PublicVisitContent.VideosAsync(root, boulderId, identities, viewerId, ct);
         return new PublicBoulderView(wall, boulder, holds.Holds, comments, videos, visit);
     }

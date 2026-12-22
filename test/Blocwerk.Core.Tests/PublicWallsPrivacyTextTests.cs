@@ -12,8 +12,8 @@ public class PublicWallsPrivacyTextTests
     private const string Explanation =
         "Off: visitors of a public wall who are not members can read your comments and see what you set and climbed, but "
         + "under a made-up name that changes with every visit. Links and names are taken out of your comments where we "
-        + "recognise them, and your videos are not shown. In the iPhone and iPad app they see a blurred version of your "
-        + "picture and not the text of your comments. Where a wall shows its leaderboard, your scores on it stay visible "
+        + "recognise them. Your picture and your videos are not shown, and in the iPhone and iPad app not the text of "
+        + "your comments either. Where a wall shows its leaderboard, your scores on it stay visible "
         + "under the made-up name. "
         + "On: they see your name, your profile picture, the videos you uploaded, your comments, what you set and climbed "
         + "and, where the wall shows its leaderboard, your place on it. Members of your walls see you as before "
@@ -37,7 +37,9 @@ public class PublicWallsPrivacyTextTests
             "If a wall owner makes a wall public",
             ScanNotice,
             "a made-up name instead of yours",
-            "a small blurred version of it",
+            "none of your beta videos and not your profile picture",
+            "the climbs you logged since this rule came",
+            "the names of members who do not share their info, where we recognise them",
             "<strong>the text of your comments</strong>, under that name",
             "Comments you wrote before this rule came are not shown",
             "a climb only from the next day on",
@@ -46,7 +48,7 @@ public class PublicWallsPrivacyTextTests
             "is not shown on these pages until an admin has decided",
             "Their number and order stay visible",
             "\"a setter\" instead of your name", "your made-up name as the setter of boulders you set",
-            "someone determined could compare it",
+            "somebody determined could follow them from one visit to the next",
             "Accounts the operator has hidden, suspended accounts and deleted accounts are never shown",
             "It is off until you turn it on",
             "Once an admin has decided, the note and the name are deleted",
