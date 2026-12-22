@@ -394,10 +394,10 @@ else
                     <LazySettingsCard Title="Delete this wall" Class="settings-panel settings-card danger-card">
                             <section class="danger-zone" aria-labelledby="danger-zone-title">
                                 <h3 id="danger-zone-title">Danger zone</h3>
-                                <p class="hint">Deleting a wall removes its boulders, ascents, photos and members for good. This cannot be undone.</p>
+                                <p class="hint">Deleting a wall removes its boulders, ascents, photos, beta videos and members for good. This cannot be undone.</p>
                                 <ConfirmAction Label="Delete Wall" TriggerClass="btn-danger" ConfirmLabel="Delete this wall for good"
                                                RequiredText="@_wall.Name"
-                                               Question="@($"Delete \"{_wall.Name}\" with all its boulders, ascents and photos?")"
+                                               Question="@($"Delete \"{_wall.Name}\" with all its boulders, ascents, photos and beta videos?")"
                                                OnConfirm="DeleteWall" />
                             </section>
                     </LazySettingsCard>
