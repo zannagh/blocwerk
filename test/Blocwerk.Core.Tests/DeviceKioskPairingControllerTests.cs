@@ -132,7 +132,7 @@ public sealed class DeviceKioskPairingControllerTests
     private static DeviceKioskPairingController Controller(
         WallTestHarness h, KioskPairingRegistry registry, KioskThrottleRegistry? throttle = null) =>
         new(
-            new KioskPairingApprover(h.ApiKeyService, h.CurrentUser, h.WallService, registry, NullLogger<KioskPairingApprover>.Instance),
+            new KioskPairingApprover(h.ApiKeyService, h.CurrentUser, h.WallService, registry, NullLogger<KioskPairingApprover>.Instance, new WallStandings(h.DbContextFactory)),
             registry,
             throttle ?? new KioskThrottleRegistry(),
             h.DbContextFactory,

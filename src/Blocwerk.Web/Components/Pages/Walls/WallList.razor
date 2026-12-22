@@ -8,16 +8,19 @@
 @using Blocwerk.Contracts.Feed
 @using Blocwerk.Core.Feed
 @inject NavigationManager Navigation
+@inject ICurrentUserService CurrentUser
 @inject IKioskContext KioskContext
 @implements IDisposable
 
-<PageTitle>My Walls - Blocwerk</PageTitle>
+<PageTitle>Home walls - Blocwerk</PageTitle>
 
 <div class="wall-list">
     <div class="list-header">
-        <h1 class="page-title">My Walls</h1>
+        <h1 class="page-title">Home walls</h1>
         <a href="/walls/create" class="btn-create">+ New Wall</a>
     </div>
+
+    <WallBrowseSwitch Gyms="false" />
 
     <div class="join-section">
         <input @bind="_shareToken" placeholder="Paste invite link or token..." class="join-input" />
@@ -135,7 +138,8 @@
 
     private async Task ReloadWallsAsync()
     {
-        _walls = await Cache.GetMyWallsAsync();
+        var all = await Cache.GetMyWallsAsync();
+        _walls = await ReaderIdAsync() is { } reader ? WallBrowse.HomeWalls(all, reader) : all;
         DisposeWatches();
         foreach (var wall in _walls)
         {
@@ -144,6 +148,19 @@
         }
 
         await LoadPhotoShasAsync();
+    }
+
+    // Nobody on a resting tablet: it lists its own wall as before.
+    private async Task<Guid?> ReaderIdAsync()
+    {
+        try
+        {
+            return (await CurrentUser.GetCurrentUserAsync()).Id;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private async Task LoadPhotoShasAsync()
@@ -179,13 +196,13 @@
         {
             // An invite link of this site or a bare token, read like the app reads it; anything else is not looked up.
             var token = InviteLinkText.TokenOf(_shareToken, new Uri(Navigation.BaseUri).Host)
-                        ?? throw new InvalidOperationException(InviteLinkText.NotAnInvite);
+                        ?? throw new UserFacingException(InviteLinkText.NotAnInvite);
             var wall = await WallService.JoinWallAsync(token);
             Navigation.NavigateTo($"/walls/{wall.Id}");
         }
         catch (Exception ex)
         {
-            _error = ex.Message;
+            _error = ActionErrorText.Describe(ex, Logger, "Could not join the wall", null, ActionErrorText.TryAgain);
             StateHasChanged();
             await Task.Delay(3000);
             _error = null;

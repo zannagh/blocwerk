@@ -179,6 +179,8 @@ public static class CoreServices
         builder.Services.AddScoped<ICommentService, CommentService>();
         builder.Services.AddScoped<IContentReportService, ContentReportService>();
         builder.Services.AddScoped<IUserSuspensionService, UserSuspensionService>();
+        builder.Services.AddSingleton<IAccountSessionStates, AccountSessionStates>();
+        builder.Services.AddScoped<ISignOutEverywhereService, SignOutEverywhereService>();
         builder.Services.AddScoped<IUserBlockService, UserBlockService>();
         builder.Services.AddScoped<ITermsService, TermsService>();
         builder.Services.AddScoped<Public.IPublicWallNoticeService, Public.PublicWallNoticeService>();
@@ -327,6 +329,10 @@ public static class CoreServices
         builder.Services.AddScoped<Public.AccessRequests.IWallAccessRequestService, Public.AccessRequests.WallAccessRequestService>();
         builder.Services.AddSingleton<Public.PublicWallList>();
         builder.Services.AddScoped<Gyms.IGymService, Gyms.GymService>();
+        builder.Services.AddScoped<Gyms.IGymInvitationService, Gyms.GymService>();
+        builder.Services.AddScoped<Gyms.IGymRequestService, Gyms.GymRequestService>();
+        builder.Services.AddScoped<Gyms.IGymHandOverService, Gyms.GymHandOverService>();
+        builder.Services.AddScoped<Gyms.IGymWallService, Gyms.GymWallService>();
         builder.Services.AddScoped<Gyms.IGymAscentService, Gyms.GymAscentService>();
         builder.Services.AddScoped<Services.Inventory.IWallHoldInventoryReader, Services.Inventory.WallHoldInventoryReader>();
         builder.Services.AddWall3DView();

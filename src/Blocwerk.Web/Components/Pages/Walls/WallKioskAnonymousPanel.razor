@@ -84,7 +84,7 @@
         {
             // Leave the box showing the state that actually holds, not the change that failed.
             _allowed = !allowed;
-            _message = ex.Message;
+            _message = ActionErrorText.Describe(ex, Logger, "Could not change the setting", WallId);
         }
         finally
         {

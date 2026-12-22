@@ -38,7 +38,7 @@ public sealed class DeviceReportsController(IContentReportService reports) : Con
         {
             return DeviceWallRefusal.Refused(
                 StatusCodes.Status400BadRequest,
-                "kind (Comment, BetaVideo, GalleryImage, Boulder, Person), targetId and reason (Offensive, Sexual, Violence, Spam, PrivateData, Other) are required.");
+                "kind (Comment, BetaVideo, GalleryImage, Boulder, Person, Gym), targetId and reason (Offensive, Sexual, Violence, Spam, PrivateData, Other) are required.");
         }
 
         return await ModerationAnswers.RunAsync(async () =>

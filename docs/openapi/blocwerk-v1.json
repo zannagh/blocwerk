@@ -2379,7 +2379,7 @@
         "description": "The body of `POST /api/v1/reports`.",
         "properties": {
           "kind": {
-            "description": "Comment, BetaVideo, GalleryImage, Boulder or Person.",
+            "description": "Comment, BetaVideo, GalleryImage, Boulder, Person or Gym.",
             "type": [
               "null",
               "string"
@@ -8287,7 +8287,7 @@
             "description": "OK"
           }
         },
-        "summary": "Makes a person an admin or a moderator of the gym, or changes their role; admins only.",
+        "summary": "Changes the role of one of the gym's maintainers; admins only. Somebody new accepts an invitation first.",
         "tags": [
           "DeviceGyms"
         ]

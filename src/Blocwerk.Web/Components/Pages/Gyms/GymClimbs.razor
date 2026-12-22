@@ -1,0 +1,28 @@
+@* The reader's own climbs in a gym, newest first, each with a way to delete it. *@
+<section class="section" aria-labelledby="gym-climbs">
+    <h2 id="gym-climbs">Your climbs here</h2>
+    @if (error is not null)
+    {
+        <p class="gym-climbs-hint" role="alert">@error</p>
+    }
+    else if (climbs is { Count: 0 })
+    {
+        <p class="gym-climbs-hint">Nothing logged yet.</p>
+    }
+    @foreach (var climb in Listed)
+    {
+        var grade = GradeScale.Display(climb.Grade, PreferFont);
+        <div class="summary-row" @key="climb.Id">
+            <span class="summary-name"><span class="mini-grade">@grade</span></span>
+            <span class="summary-meta">
+                <span class="result-badge @climb.Type.ToString().ToLowerInvariant()">@climb.Type</span>
+                <LocalTime Value="@climb.LoggedAt" Format="LocalTimeFormat.DateTime" />
+                <button type="button" class="gym-climb-remove" disabled="@busy" aria-label="@($"Delete the {grade} climb")" @onclick="() => DeleteAsync(climb.Id)">×</button>
+            </span>
+        </div>
+    }
+    @if (Listed.Count < climbs?.Count)
+    {
+        <button type="button" class="btn-secondary gym-climbs-more" @onclick="ShowAll">Show more</button>
+    }
+</section>

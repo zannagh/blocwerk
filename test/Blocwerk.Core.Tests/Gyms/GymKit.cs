@@ -7,6 +7,7 @@ using Blocwerk.Core.Assets.DataDocs;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Gyms;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -35,12 +36,36 @@ internal static class GymKit
         return new GymService(h.DbContextFactory, current, publicWalls ?? PublicWallsSwitch.On, documents ?? new DataDocumentStore(), NullLogger<GymService>.Instance, kiosk);
     }
 
+    /// <summary>The service over a given current-user service: the real one refuses a suspended account itself.</summary>
+    public static GymService ServiceWith(WallTestHarness h, ICurrentUserService current, PublicWallsSwitch publicWalls) =>
+        new(h.DbContextFactory, current, publicWalls, new DataDocumentStore(), NullLogger<GymService>.Instance);
+
     /// <summary>Logging by grade as <paramref name="who"/>.</summary>
     public static GymAscentService AscentsAs(WallTestHarness h, User who, IKioskContext? kiosk = null)
     {
         var current = Substitute.For<ICurrentUserService>();
         current.GetCurrentUserAsync().Returns(who);
         return new GymAscentService(h.DbContextFactory, current, NullLogger<GymAscentService>.Instance, kiosk);
+    }
+
+    /// <summary>Gives <paramref name="who"/> a role the way it is given: <paramref name="admin"/> invites and they accept.</summary>
+    public static async Task JoinAsync(WallTestHarness h, User admin, Guid gymId, User who, GymRole role) =>
+        await ServiceAs(h, who).AcceptInvitationAsync((await ServiceAs(h, admin).InviteAsync(gymId, role)).Token);
+
+    /// <summary>Asking for a gym, and deciding about it, as <paramref name="who"/>.</summary>
+    public static GymRequestService RequestsAs(WallTestHarness h, User who, IPushNotificationService? push = null, IEmailSender? mail = null, IKioskContext? kiosk = null)
+    {
+        var current = Substitute.For<ICurrentUserService>();
+        current.GetCurrentUserAsync().Returns(who);
+        return new GymRequestService(h.DbContextFactory, current, new Blocwerk.Core.Configuration.BlocwerkSettings(), NullLogger<GymRequestService>.Instance, push, mail, kiosk);
+    }
+
+    /// <summary>Finding and handing over gyms as <paramref name="who"/>.</summary>
+    public static GymHandOverService HandOversAs(WallTestHarness h, User who, IPushNotificationService? push = null, IKioskContext? kiosk = null)
+    {
+        var current = Substitute.For<ICurrentUserService>();
+        current.GetCurrentUserAsync().Returns(who);
+        return new GymHandOverService(h.DbContextFactory, current, ServiceAs(h, who, kiosk: kiosk), push, kiosk);
     }
 
     /// <summary>Sessions as <paramref name="who"/> (nobody when null: the caller is not signed in), on the given clock or the real one.</summary>

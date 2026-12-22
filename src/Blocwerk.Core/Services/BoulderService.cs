@@ -635,7 +635,7 @@ public partial class BoulderService : IBoulderService
             _logger.LogWarning(
                 "Anonymous kiosk create refused on wall {WallId} with key {ApiKeyId}: no volume throttle is wired",
                 wallId, apiKeyId);
-            throw new UnauthorizedAccessException(
+            throw new KioskSettingRefusedException(
                 "This tablet has created too many boulders recently. Sign in to keep setting.");
         }
 
@@ -652,7 +652,7 @@ public partial class BoulderService : IBoulderService
                 "Anonymous kiosk create refused on wall {WallId} with key {ApiKeyId}: the INSTALLATION-WIDE "
                 + "anonymous setting backstop of {MaxGlobal} per {Window} tripped — this is not ordinary load",
                 wallId, apiKeyId, KioskAnonymousSettingThrottle.MaxGlobal, KioskAnonymousSettingThrottle.Window);
-            throw new UnauthorizedAccessException(
+            throw new KioskSettingRefusedException(
                 "Anonymous setting is temporarily unavailable. Sign in to keep setting.");
         }
 
@@ -661,7 +661,7 @@ public partial class BoulderService : IBoulderService
             _logger.LogWarning(
                 "Anonymous kiosk create refused on wall {WallId} with key {ApiKeyId}: {Budget}",
                 wallId, apiKeyId, budget);
-            throw new UnauthorizedAccessException(
+            throw new KioskSettingRefusedException(
                 "This tablet has created too many boulders recently. Sign in to keep setting.");
         }
     }
@@ -1087,7 +1087,7 @@ public partial class BoulderService : IBoulderService
                 _logger.LogWarning(
                     "Revise denied: user {UserId} is neither creator {OwnerUserId}, a setter, nor an admin of wall for boulder {BoulderId}",
                     user.Id, boulder.CreatedByUserId, boulderId);
-                throw new InvalidOperationException(CreatorOrAdminRevisionMessage);
+                throw new UserFacingException(CreatorOrAdminRevisionMessage);
             }
 
             (grade, lapGrades) = await SettleInBetweenAsync(db, boulder.WallId, boulderId, (grade, lapGrades), filledInEarlier);
@@ -1136,7 +1136,7 @@ public partial class BoulderService : IBoulderService
                     if (sentByOthers)
                     {
                         _logger.LogWarning("Revise rejected: boulder {BoulderId} has already been sent by others", boulderId);
-                        throw new InvalidOperationException(SentByOthersRevisionMessage);
+                        throw new UserFacingException(SentByOthersRevisionMessage);
                     }
                 }
             }
@@ -1145,13 +1145,13 @@ public partial class BoulderService : IBoulderService
             // so does the review state. A historic or draft boulder has no such save, its holds must be supplied.
             if (updatedHolds is null && (boulder.IsHistoric || boulder.IsDraft))
             {
-                throw new InvalidOperationException("Select at least one hold");
+                throw new UserFacingException("Select at least one hold");
             }
 
             if (updatedHolds is { Count: 0 } && !boulder.IsDraft)
             {
                 _logger.LogWarning("Revise rejected: boulder {BoulderId} has no holds", boulderId);
-                throw new InvalidOperationException("Select at least one hold");
+                throw new UserFacingException("Select at least one hold");
             }
 
             if (!string.IsNullOrWhiteSpace(name))

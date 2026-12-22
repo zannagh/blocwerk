@@ -48,7 +48,7 @@ public class BoulderConfirmReviewTests
 
         h.CurrentUser.GetCurrentUserAsync().Returns(_ => Task.FromResult(member));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => h.BoulderService.ConfirmReviewAsync(boulder.Id));
+        await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.ConfirmReviewAsync(boulder.Id));
         await using var check = h.CreateContext();
         Assert.True((await check.Boulders.FirstAsync(b => b.Id == boulder.Id)).NeedsReview);
     }
@@ -109,7 +109,7 @@ public class BoulderConfirmReviewTests
             await db.SaveChangesAsync();
         }
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => h.BoulderService.ConfirmReviewAsync(boulder.Id));
+        await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.ConfirmReviewAsync(boulder.Id));
         await using var check = h.CreateContext();
         Assert.True((await check.Boulders.FirstAsync(b => b.Id == boulder.Id)).NeedsReview);
     }

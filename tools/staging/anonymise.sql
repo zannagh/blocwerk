@@ -30,6 +30,8 @@
 --                      walls lose them too.
 --   DeviceLinkCodes    deleted: one-time codes an app exchanges for a personal API key.
 --   WallVisitLinks     deleted: visitor links and 3D view links; token hashes and the redemption ids their cookies carry.
+--   GymInvitations     deleted: open invitations to help run a gym; token hashes and who invited.
+--   GymRequests        deleted: who asked for which gym, with their reasons and the answers.
 --   AppleSignInNonces  deleted: spent Sign in with Apple nonce hashes.
 --   AppleLinks         KEPT like UserIdentities (the subject is what Sign in with Apple resolves the account by; no Apple
 --                      token or e-mail is stored); LinkedFrom (a device name, often a person's name) -> NULL.
@@ -103,6 +105,8 @@ DELETE FROM "TrainingExports";
 DELETE FROM "TrainingSplits";
 DELETE FROM "DeviceLinkCodes";
 DELETE FROM "WallVisitLinks";
+DELETE FROM "GymInvitations";
+DELETE FROM "GymRequests";
 DELETE FROM "AppleSignInNonces";
 DELETE FROM "ApnsDevices";
 DELETE FROM "ContentReports";
@@ -138,6 +142,8 @@ SELECT t.name AS cleared, t.n AS rows_left FROM (
     UNION ALL SELECT 'RunnerWakeStates', count(*) FROM "RunnerWakeStates"
     UNION ALL SELECT 'DeviceLinkCodes', count(*) FROM "DeviceLinkCodes"
     UNION ALL SELECT 'WallVisitLinks', count(*) FROM "WallVisitLinks"
+    UNION ALL SELECT 'GymInvitations', count(*) FROM "GymInvitations"
+    UNION ALL SELECT 'GymRequests', count(*) FROM "GymRequests"
     UNION ALL SELECT 'AppleSignInNonces', count(*) FROM "AppleSignInNonces"
     UNION ALL SELECT 'TrainingProjects', count(*) FROM "TrainingProjects"
     UNION ALL SELECT 'TrainingBundles', count(*) FROM "TrainingBundles"

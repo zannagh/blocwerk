@@ -552,7 +552,7 @@ public class KioskEndpointTests
             var accessor = Substitute.For<IHttpContextAccessor>();
             accessor.HttpContext.Returns(_ => fixture.HttpContext);
 
-            fixture.StateProvider = new CookieAuthenticationStateProvider(accessor, fixture.dataProtection);
+            fixture.StateProvider = new CookieAuthenticationStateProvider(accessor);
             var realCurrentUser = new CurrentUserService(
                 new BlocwerkSettings(),
                 fixture.Harness.DbContextFactory,

@@ -74,7 +74,7 @@ test('the resting kiosk gets no wall-wide activity card', async ({ page, world }
     await page.goto(`/walls/${world.social.wallId}`);
 
     const card = page.locator('.settings-card').filter({ has: page.locator('h2', { hasText: 'Activity' }) });
-    await expect(card).toContainText("Log in to see this wall's activity.");
+    await expect(card).toContainText("Sign in to see this wall's activity.");
     await expect(card.locator('.activity-row')).toHaveCount(0);
 });
 

@@ -18,20 +18,21 @@ internal static class ContentReportMail
     public static async Task SendAsync(
         IEmailSender mail,
         ContentReport report,
-        string wallName,
+        string placeName,
         string reporterName,
         ILogger logger)
     {
-        var subject = $"Blocwerk report: {report.TargetKind} on {wallName}";
+        var isGym = report.GymId is not null;
+        var subject = $"Blocwerk report: {report.TargetKind} {(isGym ? string.Empty : "on ")}{placeName}";
         var lines = new[]
         {
-            $"Wall: {wallName} ({report.WallId})",
+            isGym ? $"Gym: {placeName} ({report.GymId})" : $"Wall: {placeName} ({report.WallId})",
             $"What: {report.TargetKind} {report.TargetId}",
             $"Reason: {report.Reason}",
             $"Note: {report.Note ?? "-"}",
             $"Content: {report.Snapshot ?? "-"}",
             $"Reported by: {reporterName} ({report.ReporterId})",
-            report.AppAdminsOnly ? "About one of the wall's admins: only app admins see it." : "The wall's admins were told too.",
+            isGym ? "Only app admins see it." : report.AppAdminsOnly ? "About one of the wall's admins: only app admins see it." : "The wall's admins were told too.",
             "Please handle it as soon as possible.",
         };
         var text = string.Join("\n", lines);

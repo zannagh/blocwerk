@@ -98,7 +98,7 @@ public class BoulderMetadataRevisionTests
             await db.SaveChangesAsync();
         }
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => h.BoulderService.ReviseBoulderAsync(boulder.Id, null, name: "B"));
+        await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.ReviseBoulderAsync(boulder.Id, null, name: "B"));
         Assert.True((await StoredAsync(h, boulder.Id)).IsHistoric);
     }
 
