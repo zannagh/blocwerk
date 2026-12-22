@@ -8,6 +8,7 @@
 @using Blocwerk.Contracts.Feed
 @using Blocwerk.Core.Feed
 @inject NavigationManager Navigation
+@inject IKioskContext KioskContext
 @implements IDisposable
 
 <PageTitle>My Walls - Blocwerk</PageTitle>
@@ -31,6 +32,11 @@
     {
         <div class="empty-state">
             <p>No walls yet. Create your first wall or join one with an invite link!</p>
+            @if (!KioskContext.IsKiosk)
+            {
+                <p>You can also log what you climb without a wall, by its grade.</p>
+                <button type="button" class="btn-primary" @onclick="() => logByGrade = true">Log by grade</button>
+            }
         </div>
     }
     else
@@ -65,6 +71,11 @@
     <InstallPrompt />
 </div>
 
+@if (logByGrade)
+{
+    <Blocwerk.Web.Components.Pages.Sessions.LogByGradeSheet OnClose="() => logByGrade = false" />
+}
+
 @if (!string.IsNullOrEmpty(_error))
 {
     <div class="error-toast">@_error</div>
@@ -74,6 +85,7 @@
     private List<Wall>? _walls;
     private string _shareToken = string.Empty;
     private string? _error;
+    private bool logByGrade;
 
     // The card photos' hashes, read from the database: the cached walls can hold pre-backfill nulls, and a wall update
     // or a privacy rewrite moves the centre photo's hash without changing the wall list.
