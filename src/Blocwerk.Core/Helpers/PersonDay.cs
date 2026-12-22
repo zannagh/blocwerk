@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Helpers;
@@ -72,6 +73,14 @@ public static class PersonDay
         var offset = zone.IsAmbiguousTime(clock) ? zone.GetAmbiguousTimeOffsets(clock).Max() : zone.GetUtcOffset(clock);
         return new DateTimeOffset(clock, offset).ToUniversalTime();
     }
+
+    /// <summary>When a climb was, from what is stored of it.</summary>
+    /// <param name="stored">Its <see cref="Attempt.Timestamp"/>.</param>
+    /// <param name="timeIsWallClock">Its <see cref="Attempt.TimeIsWallClock"/>. An old row (null) counts as picked: its stored date is its day.</param>
+    /// <param name="zone">The climber's zone.</param>
+    /// <returns>The instant; <see cref="Of"/> gives a picked climb the day that was picked.</returns>
+    public static DateTimeOffset InstantOf(DateTimeOffset stored, bool? timeIsWallClock, TimeZoneInfo zone) =>
+        timeIsWallClock == false ? stored : At(stored.UtcDateTime, zone);
 
     /// <summary>The stored zone of <paramref name="userId"/>. Not the device's: two devices have to agree on the day.</summary>
     /// <param name="db">Any context.</param>
