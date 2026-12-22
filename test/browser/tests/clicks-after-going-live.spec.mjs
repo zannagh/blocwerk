@@ -107,3 +107,30 @@ test('a touch that only stops the page from scrolling sends nothing', async ({ p
     await page.waitForTimeout(500);
     expect(await sent(page)).toEqual([]);
 });
+
+// As a browser may do it: the rest of the touch goes to the element it began on, which has left the page by then.
+for (const release of ['only the pressed button hears', 'nobody hears']) {
+    test(`a release that ${release}`, async ({ page, world }) => {
+        await openBoulder(page, world);
+        const at = await middleOf(page, ATTEMPT);
+        const pressed = await page.locator(ATTEMPT).elementHandle();
+        await page.mouse.move(at.x, at.y);
+        await page.mouse.down();
+        await goLive(page);
+        await page.evaluate(() => { window.__withoutPress = true; });
+        await page.mouse.up();
+        const heard = release === 'only the pressed button hears';
+        if (heard) {
+            await pressed.evaluate((button, { x, y }) => button.dispatchEvent(new PointerEvent('pointerup',
+                { pointerId: window.__pointer, isPrimary: true, bubbles: true, clientX: x, clientY: y })), at);
+        }
+
+        await page.locator(SEND).click();
+        await page.waitForTimeout(300);
+        expect((await sent(page)).map(a => a.type)).toEqual(heard ? ['Attempt'] : []);
+
+        // Only the click of that press is stopped.
+        await page.locator(SEND).click();
+        await expect.poll(async () => (await sent(page)).map(a => a.type)).toEqual(heard ? ['Attempt', 'Send'] : ['Send']);
+    });
+}

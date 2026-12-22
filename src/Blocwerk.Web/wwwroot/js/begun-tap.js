@@ -11,6 +11,9 @@
  * One press has one click. With that, or once it is cancelled, it is forgotten: a click that comes without a press (a
  * screen reader, voice control) must get through.
  *
+ * A browser may send the rest of a touch to the element it began on, even when that has left the page. The window never
+ * hears of it then, so the pressed element is listened to as well.
+ *
  * On window, so it runs before every other click listener. Loaded after offline-actions.js.
  */
 (function () {
@@ -58,6 +61,9 @@
             releasedAt: null,
             over: false
         };
+        event.target.addEventListener('pointermove', move);
+        event.target.addEventListener('pointerup', release);
+        event.target.addEventListener('pointercancel', cancel);
     }
 
     function spoil() {
@@ -90,7 +96,7 @@
 
     function release(event) {
         const pressed = press;
-        if (!pressed || event.pointerId !== pressed.pointer) {
+        if (!pressed || pressed.releasedAt !== null || event.pointerId !== pressed.pointer) {
             return;
         }
         move(event);
@@ -100,9 +106,9 @@
         setTimeout(() => setTimeout(() => { pressed.over = true; }, GRACE_MS), LATE_CLICK_MS);
     }
 
+    // A press whose release was never seen is not over either: its click is stopped, and nothing is sent.
     function belongsTo(pressed, event) {
-        return pressed && pressed.releasedAt !== null
-            && (event.timeStamp - pressed.releasedAt <= LATE_CLICK_MS || !pressed.over);
+        return pressed && (!pressed.over || event.timeStamp - pressed.releasedAt <= LATE_CLICK_MS);
     }
 
     function hitsNewAction(pressed, event) {
@@ -123,7 +129,9 @@
         }
         event.preventDefault();
         event.stopImmediatePropagation();
-        finish(pressed);
+        if (pressed.releasedAt !== null) {
+            finish(pressed);
+        }
     }
 
     window.addEventListener('pointerdown', begin, true);
