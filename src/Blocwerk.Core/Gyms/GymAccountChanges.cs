@@ -40,6 +40,16 @@ internal static class GymAccountChanges
             }
         }
 
+        // What they asked for goes with them, and their name from what they decided.
+        foreach (var request in await db.GymRequests.IgnoreQueryFilters().Where(r => r.UserId == userId || r.DecidedByUserId == userId).ToListAsync(ct))
+        {
+            request.DecidedByUserId = request.DecidedByUserId == userId ? null : request.DecidedByUserId;
+            if (request.UserId == userId)
+            {
+                db.GymRequests.Remove(request);
+            }
+        }
+
         db.GymMembers.RemoveRange(await db.GymMembers.IgnoreQueryFilters().Where(m => m.UserId == userId).ToListAsync(ct));
         db.GymInvitations.RemoveRange(await db.GymInvitations.IgnoreQueryFilters().Where(i => i.InvitedById == userId).ToListAsync(ct));
         await db.SaveChangesAsync(ct);
@@ -73,6 +83,12 @@ internal static class GymAccountChanges
         foreach (var invitation in await db.GymInvitations.IgnoreQueryFilters().Where(i => i.InvitedById == sourceUserId).ToListAsync())
         {
             invitation.InvitedById = targetUserId;
+        }
+
+        foreach (var request in await db.GymRequests.IgnoreQueryFilters().Where(r => r.UserId == sourceUserId || r.DecidedByUserId == sourceUserId).ToListAsync())
+        {
+            request.UserId = request.UserId == sourceUserId ? targetUserId : request.UserId;
+            request.DecidedByUserId = request.DecidedByUserId == sourceUserId ? targetUserId : request.DecidedByUserId;
         }
 
         foreach (var gym in await db.Gyms.IgnoreQueryFilters().Where(g => g.OwnerId == sourceUserId).ToListAsync())

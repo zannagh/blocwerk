@@ -355,7 +355,6 @@
 
         busy = true;
         error = null;
-        var deleted = false;
 
         try
         {
@@ -368,7 +367,7 @@
                 return;
             }
 
-            deleted = await AccountDeletion.DeleteAsync(user.Id);
+            await AccountDeletion.DeleteAsync(user.Id);
         }
         catch (AccountDeletionBlockedException ex)
         {

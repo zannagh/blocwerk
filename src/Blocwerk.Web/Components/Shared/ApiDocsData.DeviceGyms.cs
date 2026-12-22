@@ -47,8 +47,8 @@ internal static partial class ApiDocsData
             "{\n  \"name\": \"Blockhaus\",\n  \"address\": \"Musterstr. 1, Freiburg\",\n  \"latitude\": 47.99,\n  \"longitude\": 7.85\n}",
             GymJson,
             GymNotes + " 201. name (at most 256 characters) and address (at most 512) are required; latitude and longitude only together; "
-            + "kind is Gym (Crag is refused for now); externalGymId links a TopLogger gym. The word filter applies. At most 3 new gyms a day "
-            + "per account. 403 for anybody but an app admin, and with code terms_not_accepted before you agreed to the community rules."),
+            + "kind is Gym (Crag is refused for now); externalGymId links a TopLogger gym. The word filter applies. "
+            + "403 for anybody but an app admin, and with code terms_not_accepted before you agreed to the community rules."),
         new("PUT", "/api/v1/gyms/{gymId}", "Change a gym. Its admins only.", [GymParam],
             "{\n  \"name\": \"Blockhaus Freiburg\",\n  \"address\": \"Musterstr. 1, Freiburg\"\n}",
             GymJson,
