@@ -3,7 +3,7 @@
 
 <div class="lap-grades-editor">
     <label class="lap-grades-switch">
-        <input type="checkbox" checked="@IsCircuit" disabled="@(!IsCircuit && string.IsNullOrEmpty(Grade))" @onchange="ToggleAsync" />
+        <input type="checkbox" checked="@IsCircuit" disabled="@string.IsNullOrEmpty(Grade)" @onchange="ToggleAsync" />
         <span>Circuit (climbed in laps)</span>
     </label>
     @if (IsCircuit)
@@ -49,7 +49,7 @@
 
     [Parameter] public EventCallback<List<string>> ValueChanged { get; set; }
 
-    private bool IsCircuit => Value.Count > 0;
+    private bool IsCircuit => Value.Count > 0 && !string.IsNullOrEmpty(Grade);
 
     // Every step is compared with the one before, one lap first; an unknown grade scores 0 and never counts as a fall.
     private bool Falls => Value.Prepend(Grade).Select(g => GradeScoring.GetScore(g, false)).ToList() is var scores

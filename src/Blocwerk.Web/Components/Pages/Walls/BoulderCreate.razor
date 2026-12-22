@@ -252,6 +252,9 @@
     private List<string> _existingNames = [];
     private string? _grade;
     private List<string> _lapGrades = [];
+
+    // What is saved: without a grade for one lap there is no circuit, and the form shows none.
+    private List<string> SavedLapGrades => string.IsNullOrEmpty(_grade) ? [] : _lapGrades;
     private bool _allKickboardOn = true;
     // The new experience always runs "hands follow feet": hand holds implicitly serve as feet and a
     // dedicated foothold is the explicit "Foot" choice in the radial menu. Never toggled there; only a variant
@@ -283,7 +286,7 @@
         wallId = WallId,
         name = _name,
         grade = _grade,
-        lapGrades = _lapGrades,
+        lapGrades = SavedLapGrades,
         kickboardFootholdsOn = _allKickboardOn,
         handsFollowFeet = EffectiveHandsFollowFeet,
         footColorOnly = _footColorOnly,
@@ -547,7 +550,7 @@
             var boulder = await BoulderService.CreateBoulderAsync(
                 WallId, _name, _grade, _selectedHolds, isDraft,
                 _allKickboardOn, EffectiveHandsFollowFeet, _footColorOnly, _clientId, _noMatch,
-                _selectedSetters.ToList(), _customRule, _styles, _variantOriginId, lapGrades: _lapGrades);
+                _selectedSetters.ToList(), _customRule, _styles, _variantOriginId, lapGrades: SavedLapGrades);
             Navigation.NavigateTo($"/walls/{WallId}/boulders/{boulder.Id}");
         }
         catch (Exception ex)

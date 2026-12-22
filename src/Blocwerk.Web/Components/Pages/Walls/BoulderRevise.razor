@@ -249,6 +249,9 @@
     private string _name = string.Empty;
     private string? _grade;
     private List<string> _lapGrades = [];
+
+    // What is saved: without a grade for one lap there is no circuit, and the form shows none.
+    private List<string> SavedLapGrades => string.IsNullOrEmpty(_grade) ? [] : _lapGrades;
     private bool _allKickboardOn = true;
     private bool _handsFollowFeet = true;
     private string? _footColorOnly;
@@ -330,7 +333,7 @@
         // "" clears the grade server-side; a missing value would leave it as stored.
         grade = _grade ?? string.Empty,
         // An empty list makes the boulder no circuit; a missing value would leave the lap grades as stored.
-        lapGrades = _lapGrades,
+        lapGrades = SavedLapGrades,
         kickboardFootholdsOn = _allKickboardOn,
         handsFollowFeet = EffectiveHandsFollowFeet,
         // "" clears the foot colour server-side; the revise endpoint maps a missing value the same way.
@@ -620,7 +623,7 @@
                 _customRule ?? string.Empty,
                 _styles,
                 new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes),
-                _lapGrades);
+                SavedLapGrades);
 
             // Opened as a review and saved without touching the holds: the holds stay as stored (one may map to no
             // current hold), and the review is signed off on its own.

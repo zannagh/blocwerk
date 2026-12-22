@@ -80,7 +80,7 @@ public partial class BoulderCreate
             var boulder = await BoulderService.CreateBoulderAsync(
                 WallId, _name, _grade, _selectedHolds, isDraft: true,
                 _allKickboardOn, EffectiveHandsFollowFeet, _footColorOnly, _clientId, _noMatch,
-                _selectedSetters.ToList(), _customRule, _styles, _variantOriginId, lapGrades: _lapGrades);
+                _selectedSetters.ToList(), _customRule, _styles, _variantOriginId, lapGrades: SavedLapGrades);
 
             // Saved. Everything below needs the browser, is bounded, and cannot undo the save.
             NavigateQuietly(DetailUrl);
