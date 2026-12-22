@@ -126,7 +126,7 @@ public partial class ReportQueue
             await LoadAsync();
             error = ReportErrorText.Of(ex, Logger);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             error = ReportErrorText.Of(ex, Logger);
         }

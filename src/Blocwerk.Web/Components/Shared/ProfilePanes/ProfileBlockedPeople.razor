@@ -44,7 +44,7 @@
         {
             people = [.. await Blocks.ListAsync()];
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             people = [];
             error = ReportErrorText.Of(ex, Logger);
@@ -60,7 +60,7 @@
             await Blocks.UnblockAsync(person.UserId);
             people?.Remove(person);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             error = ReportErrorText.Of(ex, Logger);
         }

@@ -1,11 +1,14 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Reflection;
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Helpers;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Shared;
 using Blocwerk.Web.Components.Shared.ProfilePanes;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -34,6 +37,7 @@ public class AccountAndReportErrorTextTests
         { new InvalidOperationException("relation \"UserBlocks\""), ReportErrorText.Failed },
         { new UnauthorizedAccessException("User 1234"), ActionErrorText.NotAllowed },
         { new TimeoutException("10.0.0.1:5432"), ReportErrorText.Failed },
+        { new OperationCanceledException("a task"), ReportErrorText.Failed },
     };
 
     /// <summary>The errors an account card can end with, and whether they are written for the person.</summary>
@@ -92,6 +96,52 @@ public class AccountAndReportErrorTextTests
         users.SetAvatarAsync(default, default).ThrowsAsyncForAnyArgs(error);
 
         Assert.Equal(written ? Ours : "Couldn't update your photo. Please try again.", await PhotoAsync(users, "image/png"));
+        Assert.Equal(written ? Ours : "Couldn't remove your photo. Please try again.", await ErrorAsync(new ProfileIdentityCard(), "RemoveAvatarAsync"));
+    }
+
+    [Theory]
+    [MemberData(nameof(AccountFailures))]
+    public async Task TheDisplayName_SaysWhatFailed(Exception error, bool written)
+    {
+        users.SetDisplayNameAsync(default).ThrowsAsyncForAnyArgs(error);
+
+        Assert.Equal(written ? Ours : "Couldn't update your display name. Please try again.", await NameErrorAsync());
+    }
+
+    /// <summary>The page keeps an unexpected error's text to itself, so the log is the only place that has it.</summary>
+    [Theory]
+    [MemberData(nameof(AccountFailures))]
+    public async Task AnUnexpectedErrorOnTheAccountCards_IsLogged(Exception error, bool written)
+    {
+        users.SetAvatarAsync(default, default).ThrowsAsyncForAnyArgs(error);
+        users.SetDisplayNameAsync(default).ThrowsAsyncForAnyArgs(error);
+        var identity = Substitute.For<ILogger<ProfileIdentityCard>>();
+        var email = Substitute.For<ILogger<ProfileEmailCard>>();
+        var step = () => Task.FromException(error);
+
+        await PageActions.ShownAfterAsync(new ProfileIdentityCard(), "RemoveAvatarAsync", [users, identity]);
+        await PageActions.ShownAfterAsync(new ProfileIdentityCard(), "SaveDisplayNameAsync", [users, identity]);
+        await PageActions.ShownAfterAsync(new ProfileEmailCard(), "RunAsync", [email], step);
+
+        Assert.Equal(written ? 0 : 2, Logged(identity, error));
+        Assert.Equal(written ? 0 : 1, Logged(email, error));
+    }
+
+    [Fact]
+    public async Task ADisplayNameWithHiddenCharacters_KeepsItsOwnSentence()
+    {
+        users.SetDisplayNameAsync(default).ThrowsAsyncForAnyArgs(new ArgumentException("Parameter 'name'"));
+
+        Assert.Equal(DisplayNameRules.InvisibleCharacterMessage, await NameErrorAsync());
+    }
+
+    [Theory]
+    [MemberData(nameof(AccountFailures))]
+    public async Task TheEmailCard_SaysWhatFailed(Exception error, bool written)
+    {
+        var step = () => Task.FromException(error);
+
+        Assert.Equal(written ? Ours : "That didn't work. Please try again.", await ErrorAsync(new ProfileEmailCard(), "RunAsync", step));
     }
 
     [Fact]
@@ -104,6 +154,16 @@ public class AccountAndReportErrorTextTests
         Assert.Equal("Avatar image must be a JPEG, PNG or WebP file.", await PhotoAsync(real, "image/gif"));
         Assert.Equal("That file is not the image type it says it is.", await PhotoAsync(real, "image/png"));
         Assert.Equal("Set a password before enabling two-factor authentication.", await ErrorAsync(new ProfileAccountPane(), "EnableTotpAsync", real));
+    }
+
+    private static int Logged(ILogger logger, Exception error) =>
+        logger.ReceivedCalls().Count(call => call.GetMethodInfo().Name == nameof(ILogger.Log) && call.GetArguments().Contains(error));
+
+    private async Task<string?> NameErrorAsync()
+    {
+        var card = new ProfileIdentityCard();
+        await ErrorAsync(card, "SaveDisplayNameAsync");
+        return (string?)typeof(ProfileIdentityCard).GetField("nameError", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(card);
     }
 
     private Task<string?> PhotoAsync(ICurrentUserService service, string type)

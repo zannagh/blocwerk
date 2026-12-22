@@ -20,9 +20,12 @@ internal static class PageActions
         foreach (var property in page.GetType().GetProperties(Hidden).Where(p => p.CanWrite))
         {
             var type = property.PropertyType;
-            var value = type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ILogger<>)
-                ? typeof(NullLogger<>).MakeGenericType(type.GenericTypeArguments).GetField("Instance")!.GetValue(null)
-                : services.FirstOrDefault(type.IsInstanceOfType);
+            var value = services.FirstOrDefault(type.IsInstanceOfType);
+            if (value is null && type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ILogger<>))
+            {
+                value = typeof(NullLogger<>).MakeGenericType(type.GenericTypeArguments).GetField("Instance")!.GetValue(null);
+            }
+
             if (value is not null)
             {
                 property.SetValue(page, value);

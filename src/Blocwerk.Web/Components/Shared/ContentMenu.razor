@@ -116,7 +116,7 @@
                 await OnBlocked.InvokeAsync();
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             error = ReportErrorText.Of(ex, Logger);
         }

@@ -38,6 +38,9 @@ public partial class ProfileEmailCard
     [Inject]
     private RecoveryEmailService RecoveryEmail { get; set; } = default!;
 
+    [Inject]
+    private ILogger<ProfileEmailCard> Logger { get; set; } = default!;
+
     /// <inheritdoc/>
     protected override async Task OnParametersSetAsync()
     {
@@ -114,13 +117,9 @@ public partial class ProfileEmailCard
         {
             await step();
         }
-        catch (Exception ex) when (ex is UserFacingException or KioskRestrictedException)
+        catch (Exception ex)
         {
-            error = ex.Message;
-        }
-        catch (Exception)
-        {
-            error = "That didn't work. Please try again.";
+            error = ActionErrorText.Sentence(ex, Logger, "That didn't work. Please try again.");
         }
         finally
         {
