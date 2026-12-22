@@ -1,0 +1,96 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Gyms;
+using Blocwerk.Web.Components.Shared;
+using Microsoft.AspNetCore.Components;
+
+namespace Blocwerk.Web.Components.Pages.Gyms;
+
+/// <summary>Changes one boulder of a section. Who may not change it finds none here.</summary>
+public partial class SectionBoulderEdit
+{
+    private SectionBoulderDetail? detail;
+    private SectionBoulderForm? form;
+    private bool preferFont = true;
+    private bool loading = true;
+    private bool busy;
+
+    // In the finished HTML a tap would reach nobody: off until the page is live.
+    private bool Off => busy || !RendererInfo.IsInteractive;
+
+    /// <summary>Gets or sets the gym of the route.</summary>
+    [Parameter]
+    public Guid GymId { get; set; }
+
+    /// <summary>Gets or sets the boulder of the route.</summary>
+    [Parameter]
+    public Guid BoulderId { get; set; }
+
+    /// <summary>Gets what went wrong.</summary>
+    internal string? Error { get; private set; }
+
+    [Inject]
+    private ISectionBoulderService Boulders { get; set; } = null!;
+
+    [Inject]
+    private ICurrentUserService CurrentUser { get; set; } = null!;
+
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
+    [Inject]
+    private ILogger<SectionBoulderEdit> Logger { get; set; } = null!;
+
+    /// <summary>The address of the page.</summary>
+    internal static string Href(Guid gymId, Guid boulderId) => $"{SectionBoulderPage.Href(gymId, boulderId)}/edit";
+
+    /// <summary>Saves the boulder and goes back to it.</summary>
+    /// <returns>A task that completes when it is saved or refused.</returns>
+    internal async Task SaveAsync()
+    {
+        if (busy || form is null)
+        {
+            return;
+        }
+
+        (busy, Error) = (true, null);
+        try
+        {
+            if (!form.IsComplete)
+            {
+                Error = SectionBoulderService.ColorMessage;
+                return;
+            }
+
+            await Boulders.EditAsync(BoulderId, form.Input());
+            Navigation.NavigateTo(SectionBoulderPage.Href(GymId, BoulderId));
+        }
+        catch (Exception ex)
+        {
+            Error = ActionErrorText.Describe(ex, Logger, "The boulder was not saved", wallId: null, ActionErrorText.TryAgain);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            var found = await Boulders.GetAsync(BoulderId);
+            detail = found is { MayEdit: true } && found.GymId == GymId ? found : null;
+            preferFont = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            detail = null;
+        }
+
+        loading = false;
+    }
+}

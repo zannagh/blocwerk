@@ -5,6 +5,7 @@ using Blocwerk.Core.Capture.ScanImport;
 using Blocwerk.Core.Capture.ScanImport.Viewer;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Refresh;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Tests.ScanImport.Viewer;
@@ -45,7 +46,7 @@ public sealed class ScanUpdateImporterViewerTests
             File.Delete(Path.Combine(root, "viewer", "tiles", "IMG_A", "x1", "1_0.webp"));
         }
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<UserFacingException>(
             () => Importer(s).ImportAsync(s.WallId, root, Positions, s.Wall.Service, s.Harness.Owner.Id, CancellationToken.None));
 
         await using var db = s.Harness.CreateContext();

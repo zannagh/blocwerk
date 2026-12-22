@@ -1,0 +1,30 @@
+@* What the people who run the gym do to a whole section. *@
+@using Blocwerk.Core.Gyms
+<details class="section-manage">
+    <summary>Change this section</summary>
+    @if (Error is not null)
+    {
+        <p class="field-error" role="alert">@Error</p>
+    }
+    <div class="form-group">
+        <label for="section-rename">Name</label>
+        <div class="section-rename">
+            <input id="section-rename" class="form-input" maxlength="@GymSectionService.NameMaxLength" autocomplete="off" disabled="@Off" @bind="Name" @bind:event="oninput" />
+            <button type="button" class="btn-secondary" disabled="@(Off || string.IsNullOrWhiteSpace(Name) || Name.Trim() == Section.Name)" @onclick="RenameAsync">Rename</button>
+        </div>
+    </div>
+    @if (Section.IsArchived)
+    {
+        <button type="button" class="btn-secondary" disabled="@Off" @onclick="() => CloseAsync(false)">Open this section again</button>
+    }
+    else
+    {
+        @if (Section.Boulders.Count > 0)
+        {
+            <ConfirmAction Label="This section was reset" Disabled="Off" OnConfirm="ResetAsync" ConfirmLabel="All of them are gone"
+                           Question="@ResetQuestion(Section.Boulders.Count)" />
+        }
+        <ConfirmAction Label="Close this section" Disabled="Off" OnConfirm="() => CloseAsync(true)" ConfirmLabel="Close it" Neutral="true" ConfirmClass="btn-primary"
+                       Question="Close this section? It leaves the gym's page, and nobody logs or writes in it any more. You find it on the gym's page under closed sections and can open it again." />
+    }
+</details>

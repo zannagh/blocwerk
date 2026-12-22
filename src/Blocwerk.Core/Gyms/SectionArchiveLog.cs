@@ -33,6 +33,18 @@ internal static class SectionArchiveLog
         db.GymLog.Add(new GymLogEntry { GymId = gymId, ActorId = actorId, Type = GymLogType.BoulderArchived, Details = Details(boulder.Id), Timestamp = now });
     }
 
+    /// <summary>How many boulders of the gym this person marked as gone in the last 24 hours.</summary>
+    /// <param name="db">Any context.</param>
+    /// <param name="gymId">The gym.</param>
+    /// <param name="actorId">The person.</param>
+    /// <param name="ct">Cancellation.</param>
+    /// <returns>The number.</returns>
+    public static Task<int> CountTodayAsync(BlocwerkDbContext db, Guid gymId, Guid actorId, CancellationToken ct)
+    {
+        var since = DateTimeOffset.UtcNow.AddDays(-1);
+        return db.GymLog.CountAsync(e => e.GymId == gymId && e.ActorId == actorId && e.Type == GymLogType.BoulderArchived && e.Timestamp >= since, ct);
+    }
+
     /// <summary>Who marked the boulder as gone, or null when it went otherwise: with a reset, taken down, or before this was recorded.</summary>
     /// <param name="db">Any context.</param>
     /// <param name="boulder">The boulder.</param>

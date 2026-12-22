@@ -24,16 +24,20 @@ public static class SectionLimits
     public const int Videos = 5;
 
     /// <summary>Boulders per person in 24 hours, where a gym lets climbers add them.</summary>
-    public const int Boulders = 10;
+    public const int Boulders = 20;
 
     /// <summary>Boulders one person marks as gone in 24 hours, where a gym lets climbers do that. Counted from the gyms' logs.</summary>
-    public const int Archived = 20;
+    public const int Archived = 40;
+
+    /// <summary>At so many in one gym its team is told, so that somebody who clears a section does not go unnoticed.</summary>
+    public const int ArchivedNotice = 20;
 
     /// <summary>What somebody at the limit reads.</summary>
     public const string Message = "That's a lot for one day. Please go on tomorrow.";
 
     /// <summary>Refuses somebody at the limit in the section open on <paramref name="db"/>; does nothing on a wall.</summary>
-    /// <param name="db">The caller's context, opened by <see cref="GymClimberAccess"/>.</param>
+    /// <param name="db">The caller's context, opened by <see cref="GymClimberAccess"/>. Holding the person's row
+    /// (<see cref="LockPersonAsync"/>) makes the count hold for several at once.</param>
     /// <param name="userId">The person.</param>
     /// <param name="type">What they add: a comment, a beta video or a boulder.</param>
     /// <param name="ct">Cancellation.</param>
