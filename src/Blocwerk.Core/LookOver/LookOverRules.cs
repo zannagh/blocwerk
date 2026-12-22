@@ -13,10 +13,11 @@ public static class LookOverRules
     public const double SureDetection = 0.9;
 
     /// <summary>
-    /// The reason of a detection on a printed marker. The detector is often sure of a marker, so its confidence says
-    /// nothing there: such a detection stays in the list of what was left out, and nobody is asked about it.
+    /// The reason of a detection on a printed marker the new photo shows. The detector is often sure of a marker, so its
+    /// confidence says nothing there: such a detection stays in the list of what was left out, and nobody is asked about
+    /// it. A spot where only the old photo or the 3D model has a marker is asked about: a new hold may have taken its place.
     /// </summary>
-    public const string OnMarker = nameof(NewHoldDiscardReason.OnMarker);
+    public const string OnMarker = nameof(NewHoldDiscardReason.OnMarkerInNewPhoto);
 
     /// <summary>A discarded detection that live holds cover by less than this overlaps no hold (outlines that only touch do not count).</summary>
     public const double NoOverlapBelow = 0.05;
@@ -91,7 +92,7 @@ public static class LookOverRules
 
     /// <summary>
     /// A discarded detection that is likely a hold the update missed: the detector was sure of it, no live hold is on its
-    /// spot and it is not on a printed marker (<see cref="OnMarker"/>). Only these count as open findings and flag the wall.
+    /// spot and the new photo shows no printed marker there (<see cref="OnMarker"/>). Only these count as open findings and flag the wall.
     /// </summary>
     /// <param name="confidence">The detector's confidence.</param>
     /// <param name="overlap">How much of it live holds cover, 0..1.</param>

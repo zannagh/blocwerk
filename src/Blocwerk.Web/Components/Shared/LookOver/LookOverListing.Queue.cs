@@ -74,6 +74,11 @@ public sealed partial class LookOverListing
     public IReadOnlyList<Guid> LikelyMissedIds() =>
         Findings.Where(f => f is { Status: LookOverFindingStatus.Open, Discarded: true, CountsAsOpen: true }).Select(f => f.Id).ToList();
 
+    /// <summary>The open discarded detections "add all" would take if the new photo did not show a printed marker there.</summary>
+    /// <returns>How many.</returns>
+    public int SureOnMarker() => Findings.Count(f => f is { Status: LookOverFindingStatus.Open, Discarded: true, DiscardReason: LookOverRules.OnMarker }
+        && f.Confidence >= LookOverRules.SureDetection && f.Overlap < LookOverRules.NoOverlapBelow);
+
     private static bool InGroup(LookOverFindingView finding, LookOverFilter filter)
     {
         if (filter.DuplicatesOnly || finding.ProbablyDuplicate)

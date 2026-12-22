@@ -22,7 +22,7 @@ public class DiscardedDetectionAnswerTests
     public async Task TheCards_ComeLikelyMissedFirst_AndDuplicatesAreBehindTheirOwnChip()
     {
         using var s = await DiscardedScenario.ApplyAsync(
-            (HoldColorScenario.RedSpot, 0.98, OnMarker),
+            (HoldColorScenario.RedSpot, 0.98, OnMarkerInNewPhoto),
             (HoldColorScenario.BlueSpot, 0.99, KnownHoldIn3D),
             (HoldColorScenario.YellowSpot, 0.92, UnchangedSinceOldPhoto),
             (HoldColorScenario.GreenSpot, 0.97, SeenOnNeighbourPanel));
@@ -31,7 +31,7 @@ public class DiscardedDetectionAnswerTests
 
         // On no hold before on a marker before on a hold, the surest first; each says why it was discarded and takes both answers.
         Assert.Equal([0.97, 0.92, 0.98, 0.99], listed.Select(f => f.Confidence!.Value));
-        Assert.Equal(["SeenOnNeighbourPanel", "UnchangedSinceOldPhoto", "OnMarker", "KnownHoldIn3D"], listed.Select(f => f.DiscardReason));
+        Assert.Equal(["SeenOnNeighbourPanel", "UnchangedSinceOldPhoto", "OnMarkerInNewPhoto", "KnownHoldIn3D"], listed.Select(f => f.DiscardReason));
         Assert.All(listed, f => Assert.Equal([LookOverAnswer.Settle, LookOverAnswer.AddHold], f.Answers));
         Assert.All(listed, f => Assert.Single(f.Pictures!));
 
@@ -102,7 +102,7 @@ public class DiscardedDetectionAnswerTests
         using var s = await DiscardedScenario.ApplyAsync(
             (HoldColorScenario.YellowSpot, 0.97, UnchangedSinceOldPhoto),
             (HoldColorScenario.YellowSpot, 0.93, KnownHoldIn3D),
-            (HoldColorScenario.RedSpot, 0.95, OnMarker),
+            (HoldColorScenario.RedSpot, 0.95, OnMarkerInNewPhoto),
             (HoldColorScenario.BlueSpot, 0.99, KnownHoldIn3D),
             (HoldColorScenario.GreenSpot, 0.91, OutsideOldPhoto));
         var service = s.LookOver();

@@ -3,6 +3,7 @@
 @attribute [Authorize]
 @using Blocwerk.Core.Entities
 @using Blocwerk.Core.Refresh
+@using Blocwerk.Web.Components.Shared.LookOver
 @using Blocwerk.Web.Components.Shared.Refresh
 @using Blocwerk.Web.Components.Shared.Refresh.Review
 @* "Update panels + 3D": one header with the steps of the update (photos, check, apply, look over), one line about
@@ -82,6 +83,7 @@
         @if (view is null || view.Status == WallRefreshStatus.Uploading)
         {
             <RefreshDropZone View="view" EnsureRefreshAsync="EnsureRefreshAsync" OnFilesChanged="ReloadAsync" OnContinue="SortAsync" />
+            <LeftOutDetectionsLink WallId="WallId" />
         }
         else if (view.Status == WallRefreshStatus.ReadyToStart)
         {
@@ -114,6 +116,7 @@
                 }
                 else
                 {
+                    <LeftOutDetectionsLink WallId="WallId" />
                     <a class="btn-secondary" href="/walls/@WallId">Back to the wall</a>
                 }
                 <button class="btn-secondary" @onclick="StartOverAsync" disabled="@busy">Start another update</button>

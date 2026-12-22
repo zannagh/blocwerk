@@ -139,7 +139,7 @@ public interface IWallLookOverService
 
     /// <summary>
     /// Adds, in one step, discarded detections as holds: only those of <paramref name="findingIds"/> that are still
-    /// open, that the detector was sure of (<see cref="LookOverRules.SureDetection"/>), that are on no printed marker and that
+    /// open, that the detector was sure of (<see cref="LookOverRules.SureDetection"/>), that are on no printed marker of the new photo and that
     /// overlap no live hold when it runs. Each becomes a hold as with <see cref="LookOverAnswer.AddHold"/>; one journal batch.
     /// </summary>
     /// <param name="wallId">The wall.</param>

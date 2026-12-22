@@ -29,7 +29,8 @@ internal static partial class LookOverCopy
         nameof(NewHoldDiscardReason.UnchangedSinceOldPhoto) => "the spot looked unchanged since the old photo",
         nameof(NewHoldDiscardReason.KnownHoldIn3D) => "the 3D model already has a hold there",
         nameof(NewHoldDiscardReason.OutsideOldPhoto) => "the spot is outside the old photo",
-        nameof(NewHoldDiscardReason.OnMarker) => "it sits on a marker",
+        nameof(NewHoldDiscardReason.OnMarker) => "a marker was or is on this spot",
+        nameof(NewHoldDiscardReason.OnMarkerInNewPhoto) => "it sits on a marker",
         nameof(NewHoldDiscardReason.OffWallIn3D) => "in the 3D model the spot is off the wall",
         nameof(NewHoldDiscardReason.InsideCarriedHold) => "it lies inside a hold that is already there (a second outline or a part of it)",
         nameof(NewHoldDiscardReason.OutsideWall) => "it lies outside the wall, well beyond every hold on it",
@@ -48,12 +49,29 @@ internal static partial class LookOverCopy
     public static string DiscardedRow(LookOverFindingView f) => f.Confidence is { } confidence ? $"confidence {confidence:0.00}" : "detection";
 
     /// <summary>The bulk step that adds every detection likely to be a missed hold.</summary>
-    public static string AddAllLabel(int count) => $"Add all {count} with confidence ≥ {LookOverRules.SureDetection:0.0} that overlap no hold";
+    public static string AddAllLabel(int count) => $"Add all {count} with confidence ≥ {LookOverRules.SureDetection:0.0} that overlap no hold and are on no marker";
 
     /// <summary>What <see cref="AddAllLabel"/> will do, asked before it does.</summary>
-    public static string AddAllQuestion(int count) =>
+    /// <param name="count">How many it adds.</param>
+    /// <param name="onMarker">How many it skips because a printed marker is on the spot.</param>
+    public static string AddAllQuestion(int count, int onMarker) =>
         $"Add {PlainCopy.Plural(count, "detection")} as {(count == 1 ? "a hold" : "holds")}? Each gets its detected outline and a suggested colour and is marked for review. "
+        + (OnMarkerSkipped(onMarker) is { } skipped ? $"{skipped} " : string.Empty)
         + "A detection that overlaps a hold by then is skipped. Each can be removed again in the hold editor.";
+
+    /// <summary>What "add all" leaves in the list because the new photo shows a printed marker there, or null when nothing.</summary>
+    public static string? OnMarkerSkipped(int count) => count switch
+    {
+        0 => null,
+        1 => "1 on a marker is skipped and stays in the list; you can add it by itself.",
+        _ => $"{count} on markers are skipped and stay in the list; you can add them one by one.",
+    };
+
+    /// <summary>The update page's line about detections that were left out while no look-over is waiting.</summary>
+    public static string LeftOutLine(int count) => $"{PlainCopy.Plural(count, "detection")} of the last update {(count == 1 ? "was" : "were")} left out.";
+
+    /// <summary>The link behind <see cref="LeftOutLine"/>.</summary>
+    public const string LeftOutLink = "See what was left out";
 
     /// <summary>The bulk step that leaves out every detection a live hold covers.</summary>
     public static string NotHoldsLabel(int count) => $"Not a hold for all {count}";
@@ -65,5 +83,5 @@ internal static partial class LookOverCopy
     /// <summary>What a bulk add did.</summary>
     public static string AddedAll(LookOverBulkResult result) => result.Settled >= result.Asked
         ? $"{PlainCopy.Plural(result.Settled, "hold")} added."
-        : $"{PlainCopy.Plural(result.Settled, "hold")} added; {result.Asked - result.Settled} skipped because a hold is on the spot by now or it was answered meanwhile.";
+        : $"{PlainCopy.Plural(result.Settled, "hold")} added; {result.Asked - result.Settled} skipped because a hold or a marker is on the spot or it was answered meanwhile.";
 }

@@ -114,7 +114,7 @@ public class UpdateReviewBuilderTests
         var live = Staged(Centre) with { Radius = 0.05 };
         var covered = Staged(Centre) with { Id = Guid.NewGuid(), DiscardReason = nameof(NewHoldDiscardReason.InsideCarriedHold), Radius = 0.04 };
         var bare = Staged(Centre) with { Id = Guid.NewGuid(), X = 0.9, Y = 0.9, DiscardReason = nameof(NewHoldDiscardReason.UnchangedSinceOldPhoto) };
-        var marker = bare with { Id = Guid.NewGuid(), X = 0.1, Y = 0.9, DiscardReason = nameof(NewHoldDiscardReason.OnMarker), Confidence = 0.99 };
+        var marker = bare with { Id = Guid.NewGuid(), X = 0.1, Y = 0.9, DiscardReason = nameof(NewHoldDiscardReason.OnMarkerInNewPhoto), Confidence = 0.99 };
 
         var items = UpdateReviewBuilder.Build(Facts([], [], [live, covered, bare, marker]) with
         {
@@ -125,7 +125,7 @@ public class UpdateReviewBuilderTests
         Assert.False(items.Single(i => i.StagedHoldId == covered.Id).LeavesFinding);
         Assert.True(items.Single(i => i.StagedHoldId == bare.Id).LeavesFinding);
 
-        // On a printed marker: listed as left out, and no question however sure the detector is.
+        // On a printed marker of the new photo: listed as left out, and no question however sure the detector is.
         var onMarker = items.Single(i => i.StagedHoldId == marker.Id);
         Assert.Equal((ReviewGroup.LeftOut, false, false), (onMarker.Group, onMarker.LeavesFinding, onMarker.IsOpen));
     }
