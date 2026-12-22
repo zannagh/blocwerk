@@ -202,7 +202,7 @@ public class AttemptService : IAttemptService
             // or debounced call never re-notifies. Flash vs send is taken from the AttemptType.
             if (_pushNotificationService is not null && type is AttemptType.Send or AttemptType.Flash)
             {
-                await _pushNotificationService.NotifyAscentAsync(boulderId, user.Id, type == AttemptType.Flash);
+                await _pushNotificationService.NotifyAscentAsync(boulderId, user.Id, type == AttemptType.Flash, attempt.Laps);
             }
 
             return attempt;
