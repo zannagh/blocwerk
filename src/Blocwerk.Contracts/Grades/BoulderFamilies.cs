@@ -51,6 +51,16 @@ public static class BoulderFamilies
         return spans.Count == 0 || spans.Any(s => (minScore is null || s.Highest >= minScore) && (maxScore is null || s.Lowest <= maxScore));
     }
 
+    /// <summary>The lowest score of a grade filter, for <see cref="MatchesGradeRange"/>.</summary>
+    /// <param name="easiest">The easiest grade picked, in either scale.</param>
+    /// <returns>The score, or null for no bound.</returns>
+    public static int? LowestOf(string? easiest) => Bound(easiest);
+
+    /// <summary>The highest score of a grade filter: up to V2 reaches 6A, which is V2 as well as 5+ is.</summary>
+    /// <param name="hardest">The hardest grade picked, in either scale.</param>
+    /// <returns>The score, or null for no bound.</returns>
+    public static int? HighestOf(string? hardest) => Bound(string.IsNullOrEmpty(hardest) ? null : GradeScale.HardestFont(hardest));
+
     /// <summary>
     /// Whether a list filter keeps a row: the row's own boulder or any variant it stands for passes <paramref name="test"/>,
     /// so a variant the viewer sent, favourited or set, or one that needs review, keeps its family in that filter.
@@ -64,6 +74,8 @@ public static class BoulderFamilies
     public static bool AnyMember<T>(T head, BoulderFamilyRow row, Func<Guid, T?> byId, Func<T, bool> test)
         where T : class =>
         test(head) || (row.VariantIds ?? []).Any(id => byId(id) is { } variant && test(variant));
+
+    private static int? Bound(string? grade) => GradeScoring.GetScore(grade, false) is > 0 and var score ? score : null;
 
     // An in-between grade reaches from one neighbour to the other, so a filter for either finds it.
     private static (int Lowest, int Highest) SpanOf(string? grade)
@@ -79,8 +91,9 @@ public static class BoulderFamilies
 
     private static BoulderFamilyRow RowOf(BoulderFamilyMember head, List<BoulderFamilyMember> variants)
     {
-        var grades = variants.Select(v => v.Grade).Prepend(head.Grade).ToList();
-        var scores = grades.Select(g => GradeScoring.GetScore(g, false)).Where(s => s > 0).ToList();
+        var oneLap = variants.Select(v => v.Grade).Prepend(head.Grade).ToList();
+        var grades = oneLap.Concat(variants.Prepend(head).SelectMany(m => m.LapGrades ?? [])).ToList();
+        var scores = oneLap.Select(g => GradeScoring.GetScore(g, false)).Where(s => s > 0).ToList();
         return new BoulderFamilyRow(
             variants.Count,
             GradeRange(grades),
@@ -89,6 +102,27 @@ public static class BoulderFamilies
             variants.Select(v => v.Name).ToList(),
             variants.Aggregate(head.Styles, (styles, v) => styles | v.Styles),
             variants.Select(v => v.Id).ToList(),
-            variants.Aggregate(head.HoldTypes, (types, v) => types | v.HoldTypes));
+            variants.Aggregate(head.HoldTypes, (types, v) => types | v.HoldTypes),
+            CircuitTag(head, variants),
+            CircuitVariants(variants));
     }
+
+    private static string? CircuitTag(BoulderFamilyMember head, List<BoulderFamilyMember> variants)
+    {
+        if (head.LapGrades is { Count: > 0 })
+        {
+            return "circuit";
+        }
+
+        var names = CircuitVariants(variants);
+        return names.Count switch
+        {
+            0 => null,
+            1 => $"circuit: {names[0]}",
+            _ => $"{names.Count} circuit variants",
+        };
+    }
+
+    private static List<string> CircuitVariants(List<BoulderFamilyMember> variants) =>
+        variants.Where(v => v.LapGrades is { Count: > 0 }).Select(v => v.Name).ToList();
 }

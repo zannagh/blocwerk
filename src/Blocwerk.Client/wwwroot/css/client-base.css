@@ -184,7 +184,14 @@ svg.stat-value { margin-inline: auto; }
 .comment-time { font-size: 0.75rem; color: var(--text-secondary); }
 .comment-text { font-size: 0.9rem; color: var(--text); margin: 0; }
 .draft-badge { background: var(--warning-bg); color: var(--warning-text); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 5px; }
+.boulder-name .circuit-badge { margin-left: 6px; }
+.circuit-badge { background: var(--bg-surface); color: var(--text-secondary); border: 1px solid var(--border); font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 5px; display: inline-block; max-width: 12rem; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.lap-grades { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 12px; font-size: 0.85rem; }
+.lap-grades > div { display: flex; align-items: center; gap: 6px; }
+.lap-grades dt { color: var(--text-secondary); }
+.lap-grades dd { margin: 0; }
 .bw-draft-notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; background: var(--warning-bg); color: var(--warning-text); padding: 12px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 0.88rem; }
+.mini-grade { padding: 1px 6px; background: var(--accent); color: var(--on-accent); border-radius: 3px; font-weight: 700; }
 .avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--secondary); color: white; font-size: 1.8rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; text-transform: uppercase; }
 img.avatar { object-fit: cover; }
 .avatar-sm { width: 26px; height: 26px; font-size: 0.8rem; margin: 0; display: inline-flex; vertical-align: middle; flex-shrink: 0; }

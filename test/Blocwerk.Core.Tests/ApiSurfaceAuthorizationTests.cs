@@ -311,7 +311,7 @@ public class ApiSurfaceAuthorizationTests
     {
         var admitting = AllEndpoints()
             .Where(e => e.Metadata.GetMetadata<DeniesApiKeyPrincipals>()?.ExceptDeviceKeys == true
-                        || e.Metadata.GetMetadata<IAuthorizeData>()?.Policy is BlocwerkPolicies.WallSync or BlocwerkPolicies.DeviceApiKey
+                        || e.Metadata.GetMetadata<IAuthorizeData>()?.Policy is BlocwerkPolicies.WallSync or BlocwerkPolicies.DeviceApiKey or BlocwerkPolicies.LoggingApiKey
 
                         // PublicRead admits a device key as a policy; a route whose filter refuses every key (the visit's
                         // avatars) still admits none.
@@ -325,6 +325,7 @@ public class ApiSurfaceAuthorizationTests
             SyncRoutes
                 .Concat([FeedEndpoints.DeviceSelfChangesRoute, MineEndpoints.DeviceRoute, MeWallsRoute])
                 .Concat(DeviceApiRoutePostureTests.DeviceOnlyRoutes.Select(r => r.Route))
+                .Concat(DeviceApiRoutePostureTests.LoggingRoutes.Select(r => r.Route))
                 .Order(StringComparer.Ordinal),
             admitting);
     }
@@ -528,5 +529,5 @@ public class ApiSurfaceAuthorizationTests
 
     // A companion-app route, pinned (device key only, no-store, rate limited) by DeviceApiRoutePostureTests.
     private static bool IsDeviceOnly(string? route) =>
-        DeviceApiRoutePostureTests.DeviceOnlyRoutes.Any(r => r.Route == (route ?? string.Empty).TrimStart('/'));
+        DeviceApiRoutePostureTests.DeviceOnlyRoutes.Concat(DeviceApiRoutePostureTests.LoggingRoutes).Any(r => r.Route == (route ?? string.Empty).TrimStart('/'));
 }

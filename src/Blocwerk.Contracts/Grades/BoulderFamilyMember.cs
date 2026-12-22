@@ -15,5 +15,7 @@ namespace Blocwerk.Core.Helpers;
 /// <param name="Styles">Its style tags.</param>
 /// <param name="IsHistoric">True for a boulder the wall has moved on from.</param>
 /// <param name="HoldTypes">Its effective hold types (<see cref="BoulderHoldTypes.Effective"/>), if any.</param>
+/// <param name="LapGrades">A circuit's grades for two and more laps; null for any other boulder.</param>
 public readonly record struct BoulderFamilyMember(
-    Guid Id, Guid? ParentId, string Name, string? Grade, bool IsDraft, bool IsArchived, BoulderStyle Styles = BoulderStyle.None, bool IsHistoric = false, BoulderHoldType HoldTypes = BoulderHoldType.None);
+    Guid Id, Guid? ParentId, string Name, string? Grade, bool IsDraft, bool IsArchived, BoulderStyle Styles = BoulderStyle.None, bool IsHistoric = false, BoulderHoldType HoldTypes = BoulderHoldType.None,
+    IReadOnlyList<string>? LapGrades = null);
