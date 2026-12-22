@@ -48,7 +48,8 @@ public partial class GradeLogger
 
     protected override async Task OnInitializedAsync() => font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
 
-    private Task LogAsync(GradeTick tick) => SaveAsync(async () =>
+    /// <summary>Saves one tap.</summary>
+    internal Task LogAsync(GradeTick tick) => SaveAsync(async () =>
     {
         // The same tap again after a failed save keeps its key: had it arrived after all, it is not logged twice.
         var key = unsaved is { } failed && failed.Tick == tick ? failed.Key : Guid.NewGuid();

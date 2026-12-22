@@ -96,3 +96,19 @@ jobs:
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
+        with:
+          upload: failure-only
+          output: codeql-results
+
+      # Generated code (Razor, regular expressions, JSON) is compiled, so CodeQL reads it whatever paths-ignore says.
+      - name: Drop results in generated code
+        run: |
+          mkdir codeql-upload
+          jq -f .github/codeql/without-generated-code.jq codeql-results/csharp.sarif > codeql-upload/csharp.sarif
+          echo "Results: $(jq '[.runs[].results[]] | length' codeql-results/csharp.sarif), uploaded: $(jq '[.runs[].results[]] | length' codeql-upload/csharp.sarif)"
+
+      # No category: it must stay the one the analysis had, or the alerts of earlier scans never close.
+      - name: Upload the results
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: codeql-upload/csharp.sarif

@@ -15,6 +15,10 @@
                     <span class="mini-grade">@b.Grade</span>
                 }
                 <span class="result-badge @b.Best.ToString().ToLowerInvariant()">@b.Best</span>
+                @if (b.Laps is { } laps)
+                {
+                    <span class="attempt-count">@LapGrades.Count(laps)</span>
+                }
                 @if (b.Tries > 1)
                 {
                     <span class="attempt-count">@b.Tries @(b.BoulderId is null ? "climbs" : "tries")</span>
