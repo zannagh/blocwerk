@@ -10,7 +10,7 @@ namespace Blocwerk.Core.Data;
 
 /// <summary>
 /// Hidden accounts (<see cref="Access.HiddenAccountList"/>) on the data side. A named query filter leaves their rows out
-/// of everything a person logs or writes (ticks, comments, beta clips, ratings, grade proposals, setter credits,
+/// of everything a person logs or writes (ticks, comments, beta clips, ratings, grade proposals and votes, setter credits,
 /// sessions, activity entries), for every viewer but themselves, so each list, count and average made from these tables
 /// follows without its own check. <c>WallMember</c> is NOT filtered, because authorization reads it: the places that list
 /// people ask <see cref="WithoutHidden"/>. Note that a bare <c>IgnoreQueryFilters()</c> lifts this filter too.
@@ -64,6 +64,7 @@ public partial class BlocwerkDbContext
         Hide<BoulderComment>(modelBuilder, Shown<BoulderComment>(c => c.UserId));
         Hide<BetaVideo>(modelBuilder, Shown<BetaVideo>(v => v.UploadedByUserId));
         Hide<GradeProposal>(modelBuilder, Shown<GradeProposal>(p => p.ProposedByUserId));
+        Hide<GradeVote>(modelBuilder, Shown<GradeVote>(v => v.UserId));
         Hide<BoulderRating>(modelBuilder, Shown<BoulderRating>(r => r.UserId));
         Hide<BoulderSetter>(modelBuilder, Shown<BoulderSetter>(s => s.UserId));
         Hide<ClimbingSession>(modelBuilder, Shown<ClimbingSession>(s => s.UserId));

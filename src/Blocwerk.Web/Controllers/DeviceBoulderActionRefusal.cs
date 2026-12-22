@@ -2,6 +2,7 @@
 // See License in the project root for license information.
 
 using Blocwerk.Core.Access;
+using Blocwerk.Core.Grades;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,11 +26,13 @@ internal static class DeviceBoulderActionRefusal
             DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, ex.Message),
         InvalidOperationException { Message: BoulderService.VariantPermissionMessage or BoulderService.GradeDecisionMessage or BoulderService.VariantTargetPermissionMessage } =>
             DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
+        InvalidOperationException { Message: GradeVoteService.NeedsLogMessage or GradeVoteService.SetterMessage } =>
+            DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
         InvalidOperationException { Message: "Cannot propose a grade for your own boulder" } =>
             DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
         InvalidOperationException guard when guard.Message.StartsWith(ManagePrefix, StringComparison.Ordinal) =>
             DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex.Message),
-        InvalidOperationException { Message: "Only historic boulders can be archived" or "Select at least one hold before publishing" or BoulderService.ProposalChangedMessage
+        InvalidOperationException { Message: "Only historic boulders can be archived" or "Select at least one hold before publishing" or BoulderService.ProposalChangedMessage or GradeVoteService.ChangedMessage
             or BoulderService.ConfirmNotLiveMessage } =>
             DeviceWallRefusal.Refused(StatusCodes.Status409Conflict, ex.Message),
         UserFacingException user => DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, user.Message),
