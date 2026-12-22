@@ -293,7 +293,8 @@ gsplat and 12 GB.
 that runner only when **its own admin** ticked *Let this runner work on this wall's photos* on
 **that runner** in its 3D runners card: the consent names one machine, a runner offered later needs
 its own, and it lapses when the approving admin loses the wall (that wall's photos, without
-metadata, go to a machine someone else owns). Un-offering a runner drops all its approvals. A wall's own runners always go first; a shared
+metadata, go to a machine someone else owns). Scans do not follow this approval: see "Who may do what" in
+[scan-processing.md](scan-processing.md). Un-offering a runner drops all its approvals. A wall's own runners always go first; a shared
 runner only helps a wall none of whose own runners that can train the job is online. A runner only
 ever serves walls its owner **still administers**, and does nothing at all once its owner is deleted
 or locked out. All of this is re-checked on every call of the runner, not only when it claims: a
@@ -642,6 +643,13 @@ so it's stored stripped as well.
 metadata (wall and panel photos of every generation, gallery snapshots, the copies in the change
 history). **Remove location data** then cleans them. Pixels and orientation aren't changed, so holds
 stay where they are.
+
+**Scans.** The server erases the place (GPS block and XMP) from a scan's photos when the scan is complete, and from
+older scans before a runner gets their files. The time, the camera's and the lens's names and a serial number stay in
+the photos. A scan with a photo it cannot clean is not sent to a runner. Videos, depth and raw streams go out as uploaded.
+Who started the job is not sent. The scan runner deletes a scan when its job is done. What a failed or interrupted job
+leaves on that machine goes once nothing in it changed for 3 days (`--keep-days`) and the server says that no job needs
+it; runners from before that keep it until somebody deletes it. Details: [scan-processing.md](scan-processing.md).
 
 **Beta videos.** Phones write the recording location into the video file. Every uploaded beta video
 now goes through the background normalizer, which strips the container and per-stream metadata

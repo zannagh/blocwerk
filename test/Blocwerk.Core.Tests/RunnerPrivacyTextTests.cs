@@ -23,9 +23,12 @@ public sealed class RunnerPrivacyTextTests
             "It gets a wall's photos only after an admin of that wall approved it",
             "it may also process a wall's scans, and that needs no approval",
             "It works for every wall and cannot be turned off for one",
-            "the internal number of the account that started the job",
-            "but not from the files of a scan",
-            "a scan until somebody deletes it",
+            "It does not get your name, your e-mail address or the number of your account",
+            "From the photos of a scan the place is removed before a runner gets them, but other details stay in them",
+            "If the place cannot be removed from a photo, no runner gets the scan",
+            "The videos and the other recordings of a scan go to the runner as they were uploaded",
+            "a scan until nothing in it has changed for three days and this server says that no job needs it any more",
+            "A runner with older software keeps such a scan until somebody deletes it",
             "Owners of runners",
         })
         {
