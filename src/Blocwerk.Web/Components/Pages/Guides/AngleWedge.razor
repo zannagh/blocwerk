@@ -175,8 +175,9 @@
                 _thickness,
                 _useLowerPortion ? _lowerAngle : null);
         }
-        catch (Exception ex)
+        catch (ArgumentException ex)
         {
+            // The calculator says which input does not work.
             _error = ex.Message;
         }
     }

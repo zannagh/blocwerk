@@ -179,13 +179,13 @@
         {
             // An invite link of this site or a bare token, read like the app reads it; anything else is not looked up.
             var token = InviteLinkText.TokenOf(_shareToken, new Uri(Navigation.BaseUri).Host)
-                        ?? throw new InvalidOperationException(InviteLinkText.NotAnInvite);
+                        ?? throw new UserFacingException(InviteLinkText.NotAnInvite);
             var wall = await WallService.JoinWallAsync(token);
             Navigation.NavigateTo($"/walls/{wall.Id}");
         }
         catch (Exception ex)
         {
-            _error = ex.Message;
+            _error = ActionErrorText.Describe(ex, Logger, "Could not join the wall", null, ActionErrorText.TryAgain);
             StateHasChanged();
             await Task.Delay(3000);
             _error = null;

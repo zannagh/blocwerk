@@ -81,7 +81,13 @@ public class ActionErrorTextTests
     [InlineData("CarryoverReview.Reviewed.cs")]
     [InlineData("ShapeRecognitionStep.razor.cs")]
     [InlineData("ShapeReviewStep.razor.cs")]
-    public void SharedScreens_ShowNoRawError(string file) =>
+    [InlineData("WallPhotoEditor.razor")]
+    [InlineData("../Pages/Join.razor")]
+    [InlineData("../Pages/Walls/WallGalleryPanel.razor")]
+    [InlineData("../Pages/Walls/WallGalleryPanel.Feed.cs")]
+    [InlineData("../Pages/Walls/WallKioskAnonymousPanel.razor")]
+    [InlineData("../Pages/Walls/WallList.razor")]
+    public void Screens_ShowNoRawError(string file) =>
         Assert.DoesNotContain(
             "ex.Message",
             File.ReadAllText(Path.Combine(RepoRoot(), "src", "Blocwerk.Web", "Components", "Shared", file)));

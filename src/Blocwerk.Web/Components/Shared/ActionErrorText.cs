@@ -24,7 +24,7 @@ internal static class ActionErrorText
     /// The text to show for <paramref name="ex"/>; <paramref name="failed"/> says what failed, e.g. "Merge failed", and
     /// <paramref name="advice"/> what helps after an unexpected error: never a reload where it would lose something.
     /// </summary>
-    public static string Describe(Exception ex, ILogger logger, string failed, Guid wallId, string advice = Reload)
+    public static string Describe(Exception ex, ILogger logger, string failed, Guid? wallId, string advice = Reload)
     {
         if (IsForThePerson(ex))
         {
