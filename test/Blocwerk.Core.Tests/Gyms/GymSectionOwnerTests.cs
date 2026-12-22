@@ -68,6 +68,24 @@ public sealed class GymSectionOwnerTests
         Assert.Equal(target.Id, (await SectionKit.StoredAsync(h, w.SectionId)).OwnerId);
     }
 
+    // A section added after the merge moved the walls, and before it took the gym's lock.
+    [Fact]
+    public async Task ASectionAddedDuringTheMerge_MovesWithItsGym()
+    {
+        using var h = new WallTestHarness();
+        var w = await SectionKit.WorldAsync(h);
+        var target = await GymKit.AccountAsync(h, "target");
+        await using (var db = h.CreateContext())
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            await GymAccountChanges.MergeAsync(db, w.Owner.Id, target.Id);
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+
+        Assert.Equal(target.Id, (await SectionKit.StoredAsync(h, w.SectionId)).OwnerId);
+    }
+
     [Fact]
     public async Task AGymWithSections_IsNotDeleted_AndHidingItWorks()
     {

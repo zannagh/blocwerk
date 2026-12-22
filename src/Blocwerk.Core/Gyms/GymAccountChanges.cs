@@ -109,6 +109,9 @@ internal static class GymAccountChanges
         {
             gym.OwnerId = targetUserId;
 
+            // The walls moved before the gym's lock was taken: a section added in between still has the source as its owner.
+            await GymSectionOwner.FollowAsync(db, gym.Id, targetUserId);
+
             // The owner is always an admin: also where the source's own row was missing or the target's was a moderator's.
             if (db.GymMembers.Local.FirstOrDefault(m => m.GymId == gym.Id && m.UserId == targetUserId && db.Entry(m).State != EntityState.Deleted) is { } row)
             {

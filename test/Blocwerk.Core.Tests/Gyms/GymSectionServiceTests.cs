@@ -99,6 +99,11 @@ public sealed class GymSectionServiceTests
         await service.RenameAsync(second.Id, "Slab");
         await service.SetArchivedAsync(w.SectionId, false);
         Assert.Equal(["Cave", "Slab"], (await service.ListAsync(w.GymId)).Select(s => s.Name));
+
+        await using var db = h.CreateContext();
+        Assert.Equal(
+            [(GymLogType.SectionAdded, "Cave"), (GymLogType.SectionArchived, "Cave"), (GymLogType.SectionAdded, "Cave"), (GymLogType.SectionRenamed, "Slab"), (GymLogType.SectionReopened, "Cave")],
+            (await db.GymLog.Where(e => e.GymId == w.GymId && e.ActorId == w.Moderator.Id).ToListAsync()).OrderBy(e => e.Timestamp).Select(e => (e.Type, e.Details)));
     }
 
     [Fact]

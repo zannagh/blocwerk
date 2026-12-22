@@ -55,7 +55,7 @@ public sealed class SectionWriteInterceptor : SaveChangesInterceptor
 
         var changed = db.ChangeTracker.Entries()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToList();
-        var own = changed.Where(e => e.Entity is Wall { Kind: WallKind.Section }).Select(e => ((Wall)e.Entity).Id).ToHashSet();
+        var own = changed.Where(IsSection).Select(e => ((Wall)e.Entity).Id).ToHashSet();
         if (own.Any(id => !IsOpen(db, id, SectionAccess.Manage)))
         {
             throw new UnauthorizedAccessException(Refusal);
@@ -81,6 +81,10 @@ public sealed class SectionWriteInterceptor : SaveChangesInterceptor
             throw new UnauthorizedAccessException(Refusal);
         }
     }
+
+    // By the stored kind too: a section turned into a wall is still a section's change.
+    private static bool IsSection(EntityEntry entry) =>
+        entry.Entity is Wall wall && (wall.Kind == WallKind.Section || (WallKind)entry.OriginalValues[nameof(Wall.Kind)]! == WallKind.Section);
 
     private static bool IsOpen(BlocwerkDbContext db, Guid sectionId, SectionAccess needed) =>
         db.OpenSectionId == sectionId && db.OpenSectionAccess >= needed;
