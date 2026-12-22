@@ -39,8 +39,9 @@ public sealed class DetectorSourceTests : IDisposable
         if (named)
         {
             Assert.Contains("https://github.com/mkurc1/climbingcrux_model", source.GetString(), StringComparison.Ordinal);
-            Assert.Contains("Copyright (c) 2024 Michał Kurcewicz; that repository is under the MIT License", source.GetString(), StringComparison.Ordinal);
-            Assert.Contains("metadata names Ultralytics as the author and AGPL-3.0", source.GetString(), StringComparison.Ordinal);
+            Assert.Contains(MitTextInTheNotices(), source.GetString()!.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+            Assert.Contains("metadata names Ultralytics as the author", source.GetString(), StringComparison.Ordinal);
+            Assert.Contains("AGPL-3.0", source.GetString(), StringComparison.Ordinal);
             Assert.Contains(DetectorSource.NoticesUrl, source.GetString(), StringComparison.Ordinal);
         }
     }
@@ -60,7 +61,22 @@ public sealed class DetectorSourceTests : IDisposable
 
         Assert.True(answer.IsSuccessStatusCode);
         Assert.Equal(named, answer.Headers.TryGetValues("Link", out var links));
-        Assert.Equal(named ? $"<{DetectorSource.NoticesUrl}>; rel=\"license\"" : null, links?.Single());
+        Assert.Equal(named ? DetectorSource.LicenceLink : null, links?.Single());
+        if (named)
+        {
+            Assert.StartsWith($"<{DetectorSource.NoticesUrl}>; rel=\"license\"", links!.Single(), StringComparison.Ordinal);
+            Assert.Contains("mkurc1/climbingcrux_model: MIT", links!.Single(), StringComparison.Ordinal);
+            Assert.Contains("Ultralytics, AGPL-3.0", links!.Single(), StringComparison.Ordinal);
+        }
+    }
+
+    // The block in THIRD-PARTY-NOTICES.md, so the two never differ.
+    private static string MitTextInTheNotices()
+    {
+        var notices = File.ReadAllText(Path.Combine(FeedBulkSiteScanner.RepoRoot(), "THIRD-PARTY-NOTICES.md")).ReplaceLineEndings("\n");
+        var text = notices.Split("```text\n")[1].Split("\n```")[0];
+        Assert.StartsWith("MIT License\n\nCopyright (c) 2024 Michał Kurcewicz", text, StringComparison.Ordinal);
+        return text;
     }
 
     private string Model(string name)

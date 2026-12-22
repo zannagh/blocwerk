@@ -79,7 +79,7 @@ public static partial class RunnerApiEndpoints
 
         if (DetectorSource.Of(path) is not null)
         {
-            http.Response.Headers.Link = $"<{DetectorSource.NoticesUrl}>; rel=\"license\"";
+            http.Response.Headers.Link = DetectorSource.LicenceLink;
         }
 
         logger.LogInformation("Runner {RunnerId} ({Name}) downloads model {Sha256}", runner.Id, runner.Name, sha256);
