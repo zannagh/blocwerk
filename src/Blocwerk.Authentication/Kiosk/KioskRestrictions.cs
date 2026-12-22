@@ -173,7 +173,6 @@ public static class KioskRestrictions
         "/account/logout",
         "/account/totp",
         "/authorize",
-        "/token",
 
         // The REST and media surfaces. These carry their own authorisation, and the wall query
         // filter pins the wall-scoped ones to the kiosk's wall; the offline replay controllers under
