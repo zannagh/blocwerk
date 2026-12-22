@@ -15,6 +15,7 @@ internal static class GuestRoutesWithoutAWall
     private const string Tablet = "Tablet registration and sessions; any write as a picked guest meets the data guard.";
     private const string Operator = "Installation key or app administrator.";
     private const string GymLog = "The caller's own climbs and session in a gym, logged by grade: on no wall, so no wall's guest rule applies.";
+    private const string GradeLog = "The caller's own climbs and sessions logged by grade in no gym, and a session added afterwards: on no wall, so no wall's guest rule applies.";
     private const string Gym = "A gym and its maintainers; no wall data. On the gym's walls a guest's own member row still meets the data guard.";
 
     private const string WallTraining = "The caller's own training photo, no wall; needs the instance switch (TrainingGate).";
@@ -84,6 +85,10 @@ internal static class GuestRoutesWithoutAWall
         ["POST api/v1/gyms/{gymId:guid}/sessions/{sessionId:guid}/finish"] = GymLog,
         ["POST api/v1/gyms/{gymId:guid}/sessions/{sessionId:guid}/keep"] = GymLog,
         ["DELETE api/v1/me/gym-ascents/{ascentId:guid}"] = GymLog,
+        ["POST api/v1/me/grade-ascents"] = GradeLog,
+        ["DELETE api/v1/me/grade-ascents/{ascentId:guid}"] = GradeLog,
+        ["POST api/v1/me/sessions/grades"] = GradeLog,
+        ["POST api/v1/me/sessions/past"] = GradeLog,
         ["POST api/v1/join/{token}"] = "Joining never changes an existing membership, and a former guest rejoins as a guest.",
         ["POST visit/{token}/start"] = "A visitor link, used without an account.",
         ["POST device-link/confirm"] = Account,
