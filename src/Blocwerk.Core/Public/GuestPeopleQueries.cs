@@ -22,8 +22,25 @@ public static class GuestPeopleQueries
     /// <returns>The people, shown or not.</returns>
     public static async Task<IReadOnlyList<GuestPerson>> LoadAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId, CancellationToken ct)
     {
-        // Hidden accounts too: they are never shown, but their names must not be read in a comment either.
+        // Hidden accounts too: they are never shown, but their names must not be read in a comment either. Whoever uses the
+        // context next must not see them.
+        var before = db.ShowHiddenAccounts;
         db.ShowHiddenAccounts = true;
+        try
+        {
+            return await ReadAsync(db, wallId, viewerId, ct);
+        }
+        finally
+        {
+            db.ShowHiddenAccounts = before;
+        }
+    }
+
+    // The name members see.
+    internal static string Shown(string? name, string? custom) => (string.IsNullOrWhiteSpace(custom) ? name : custom)?.Trim() ?? string.Empty;
+
+    private static async Task<IReadOnlyList<GuestPerson>> ReadAsync(BlocwerkDbContext db, Guid wallId, Guid? viewerId, CancellationToken ct)
+    {
         var members = db.WallMembers.AsNoTracking().Where(m => m.WallId == wallId).Select(m => m.UserId);
         var boulders = db.Boulders.AsNoTracking().Where(b => b.WallId == wallId);
         var ids = boulders.Select(b => b.Id);
@@ -56,9 +73,6 @@ public static class GuestPeopleQueries
                 : !sharing.Contains(u.Id) ? GuestShowing.MadeUp
                 : blocked.Contains(u.Id) ? GuestShowing.LeftOut : GuestShowing.AsThemselves)).ToList();
     }
-
-    // The name members see.
-    internal static string Shown(string? name, string? custom) => (string.IsNullOrWhiteSpace(custom) ? name : custom)?.Trim() ?? string.Empty;
 
     // An account made with a password or since deleted has a word of the server's in the place of a name.
     private static bool IsAName(string name) =>
