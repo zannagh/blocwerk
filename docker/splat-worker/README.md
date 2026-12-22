@@ -664,7 +664,7 @@ host. A pause kills the child and hands the job back free; a job that needs more
 After a capture the server searches every capture photo for holds it does not know yet (the hold proposals); in the app
 that is its YOLO detector on the CPU, photo after photo. A runner whose Python has ONNX Runtime (in `requirements.txt`)
 advertises `"detect-holds"` in `capabilities` (`RUNNER_HOLDS=0` turns it off) and gets the job instead (`kind:
-"detect-holds"`): a zip of `holds-job.json` (the app's tiling settings), `model.onnx` (the app's own model) and
+"detect-holds"`): a zip of `holds-job.json` (the app's tiling settings and the model's source), `model.onnx` (the app's own model) and
 `photos/<camera name>.jpg|png`. `gpurunner/holds_detect.py` replays the app's tiled detection box for box (YoloDotNet's
 letterbox, decode and NMS, the server's window merge) and uploads `{"version": 1, "photos": {camera: {"width", "height",
 "boxes": [[left, top, right, bottom, confidence, label], ...]}}}` (gzip) to `PUT .../result`. The server turns the boxes
