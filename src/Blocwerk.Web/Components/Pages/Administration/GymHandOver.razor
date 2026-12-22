@@ -47,7 +47,7 @@
     </form>
     @if (People is { Count: 0 })
     {
-        <p class="empty-msg">No account has exactly this confirmed e-mail address or login name.</p>
+        <p class="empty-msg">No account has exactly this confirmed e-mail address or login name. They can confirm their address in their profile.</p>
     }
     @foreach (var person in People ?? [])
     {
