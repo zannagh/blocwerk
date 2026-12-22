@@ -3,6 +3,7 @@
 
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Helpers;
@@ -10,16 +11,19 @@ namespace Blocwerk.Core.Helpers;
 /// <summary>
 /// The calendar day some activities belong to: the day of their start on the person's calendar. An activity that holds
 /// nothing but climbs with a mere date (imported, or logged at a picked time) has that date, whatever the zone: there is no
-/// moment to convert, and what is stored as one would move it to the day before, west of UTC.
+/// moment to convert, and what is stored as one would move it to the day before, west of UTC. An old climb of which it is
+/// not known how its time was meant (<see cref="Attempt.TimeIsWallClock"/> null) counts as dated.
 /// </summary>
 internal sealed class ActivityDays
 {
     private readonly Dictionary<Guid, DateOnly> dated;
+    private readonly HashSet<Guid> withoutTime;
     private readonly TimeZoneInfo zone;
 
-    private ActivityDays(Dictionary<Guid, DateOnly> dated, TimeZoneInfo zone)
+    private ActivityDays(Dictionary<Guid, DateOnly> dated, HashSet<Guid> withoutTime, TimeZoneInfo zone)
     {
         this.dated = dated;
+        this.withoutTime = withoutTime;
         this.zone = zone;
     }
 
@@ -44,11 +48,25 @@ internal sealed class ActivityDays
             .Where(d => !moments.Contains(d.Id))
             .GroupBy(d => d.Id)
             .ToDictionary(g => g.Key, g => g.Min(d => d.Day));
-        return new ActivityDays(dated, zone);
+
+        // One old tap among them is enough for a time.
+        var tapped = attempts.Where(a => a.TimeIsWallClock is null && !IsFromOldPicker(a.Timestamp)).Select(a => a.Id).ToHashSet();
+        var withoutTime = dated.Keys.Where(id => !tapped.Contains(id)).ToHashSet();
+        return new ActivityDays(dated, withoutTime, zone);
     }
 
     /// <summary>The day of <paramref name="activity"/>, one of those loaded.</summary>
     /// <param name="activity">The activity.</param>
     /// <returns>Its day.</returns>
     public DateOnly Of(Activity activity) => dated.TryGetValue(activity.Id, out var day) ? day : PersonDay.Of(activity.StartedAt, zone);
+
+    /// <summary>Whether <paramref name="activity"/>, one of those loaded, has a time of day it started at, not only a date.</summary>
+    /// <param name="activity">The activity.</param>
+    /// <returns>False when nothing but dates is known of it.</returns>
+    public bool HasStartTime(Activity activity) =>
+        !withoutTime.Contains(activity.Id) || ActivityTimes.Of(activity).Source != ActivityTimeSource.Events;
+
+    // Before Attempt.TimeIsWallClock, a picked climb was stored like a tap. The date picker knows whole minutes only; a tap
+    // has its milliseconds.
+    private static bool IsFromOldPicker(DateTimeOffset stored) => stored.Ticks % TimeSpan.TicksPerMinute == 0;
 }

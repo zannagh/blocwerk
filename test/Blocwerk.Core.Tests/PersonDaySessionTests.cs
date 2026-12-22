@@ -107,6 +107,50 @@ public sealed class PersonDaySessionTests
         Assert.Equal(DateOnly.FromDateTime(day), Assert.Single(await w.Progression.GetActivitiesAsync()).Date);
     }
 
+    [Theory]
+    [InlineData(Denver, true)]
+    [InlineData(Denver, false)]
+    [InlineData("Pacific/Auckland", true)]
+    [InlineData("Pacific/Auckland", false)]
+    public async Task ThePageOfAClimbWithAMereDate_SaysTheDayOfTheList_AndNoTime(string zone, bool imported)
+    {
+        using var w = await WorldAsync(zone);
+        var day = DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(-3);
+        await StoreAsync(w, new DateTimeOffset(day, TimeSpan.Zero).AddMinutes(imported ? 0 : 5), imported, wallClock: null);
+
+        var listed = Assert.Single(await w.Progression.GetActivitiesAsync());
+        var page = await w.Progression.GetActivityAsync(listed.Id);
+        Assert.Equal((DateOnly.FromDateTime(day), listed.Date, false), (page!.Date, page.Date, page.HasStartTime));
+    }
+
+    [Fact]
+    public async Task ThePageOfAnOldTap_KeepsItsTime()
+    {
+        using var w = await WorldAsync(Denver);
+        var day = DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(-3);
+        await StoreAsync(w, new DateTimeOffset(day, TimeSpan.Zero).AddHours(18).AddMilliseconds(17), imported: false, wallClock: null);
+
+        var listed = Assert.Single(await w.Progression.GetActivitiesAsync());
+        var page = await w.Progression.GetActivityAsync(listed.Id);
+        Assert.Equal((listed.Date, true), (page!.Date, page.HasStartTime));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(true)]
+    public async Task ThePageOfATap_SaysWhenItStarted_AndThatOfAPickedDateDoesNot(bool? wallClock)
+    {
+        using var w = await WorldAsync(Denver);
+        var day = DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(-3);
+        var at = new DateTimeOffset(day, TimeSpan.Zero).AddMinutes(30);
+        await (wallClock is true ? LogAsync(w, at, wallClock: true, type: AttemptType.Flash) : LogAsync(w, at));
+
+        var listed = Assert.Single(await w.Progression.GetActivitiesAsync());
+        var page = await w.Progression.GetActivityAsync(listed.Id);
+        Assert.Equal((listed.Date, wallClock is null), (page!.Date, page.HasStartTime));
+        Assert.Equal(DateOnly.FromDateTime(wallClock is true ? day : day.AddDays(-1)), page.Date);
+    }
+
     [Fact]
     public async Task TheOwnMidnight_StartsANewActivity()
     {
@@ -173,7 +217,7 @@ public sealed class PersonDaySessionTests
         Assert.Equal((true, 1), (result.Success, result.Imported));
     }
 
-    private static async Task StoreAsync(SessionHistoryWorld w, DateTimeOffset at, bool imported)
+    private static async Task StoreAsync(SessionHistoryWorld w, DateTimeOffset at, bool imported, bool? wallClock = true)
     {
         var owner = w.Harness.Owner.Id;
         await using var db = w.Harness.CreateContext();
@@ -187,7 +231,7 @@ public sealed class PersonDaySessionTests
         {
             db.Attempts.Add(new Attempt
             {
-                UserId = owner, BoulderId = w.BoulderId, Type = AttemptType.Send, Timestamp = at, TimeIsWallClock = true, ActivityId = activity.Id,
+                UserId = owner, BoulderId = w.BoulderId, Type = AttemptType.Send, Timestamp = at, TimeIsWallClock = wallClock, ActivityId = activity.Id,
             });
         }
 

@@ -33,7 +33,7 @@ public sealed class MeResponseFieldsTests
     {
         var at = DateTimeOffset.UtcNow;
         var summary = new ActivitySummary(Guid.NewGuid(), DateOnly.FromDateTime(at.UtcDateTime), at, 60, 3, 0, 0, null, "Boulderhalle");
-        var detail = new ActivityDetail(Guid.NewGuid(), at, 60, false, [], [], [], null, "Boulderhalle");
+        var detail = new ActivityDetail(Guid.NewGuid(), DateOnly.FromDateTime(at.UtcDateTime), at, 60, false, [], [], [], null, "Boulderhalle");
 
         Assert.Equal("Boulderhalle", summary.ToResponse().GymName);
         Assert.Equal("Boulderhalle", detail.ToResponse().GymName);
