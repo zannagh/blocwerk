@@ -86,8 +86,6 @@ else
 }
 
 @code {
-    private const long MaxPhotoBytes = 10 * 1024 * 1024;
-
     [Parameter] public Guid WallId { get; set; }
 
     /// <summary>
@@ -165,13 +163,7 @@ else
                 return;
             }
 
-            if (file.Size > MaxPhotoBytes)
-            {
-                _error = "That photo is too large (max 10 MB).";
-                return;
-            }
-
-            using var stream = file.OpenReadStream(MaxPhotoBytes);
+            using var stream = file.OpenReadStream(10 * 1024 * 1024);
             using var ms = new MemoryStream();
             await stream.CopyToAsync(ms);
 
