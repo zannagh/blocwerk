@@ -1,5 +1,7 @@
 // A new boulder's buttons are disabled until it has a name (draft) and a hold (publish); the line under them says which.
-import { test, expect, signIn } from '../harness/fixtures.mjs';
+import { test, expect, signIn, leaveEditors } from '../harness/fixtures.mjs';
+
+test.afterEach(({ page }) => leaveEditors(page));
 
 test('the line under the disabled buttons says what is missing', async ({ page, world }) => {
     await signIn(page, world.users.alice, `/walls/${world.walls.alpha.id}/boulders/create`);
