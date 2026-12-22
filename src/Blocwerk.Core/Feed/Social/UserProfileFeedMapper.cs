@@ -27,7 +27,7 @@ internal sealed class UserProfileFeedMapper : IFeedMapper
     private static readonly IReadOnlySet<string> OwnPreferences = new HashSet<string>
     {
         nameof(User.PreferFontGrades), nameof(User.HomeWallId), nameof(User.DisabledNotifications),
-        nameof(User.SharesInfoOnPublicWalls),
+        nameof(User.SharesInfoOnPublicWalls), nameof(User.TimeZoneId),
     };
 
     public IReadOnlyCollection<Type> EntityTypes { get; } = [typeof(User)];
