@@ -34,13 +34,6 @@ public partial class GymList
 
     private bool TownAlone => !Searching && town.Trim().Length > 0;
 
-    protected override Task OnInitializedAsync() => ReadAsync(async () =>
-    {
-        mayAdd = await Gyms.MayAddAsync();
-        own = await Gyms.MineAsync();
-        await LoadAsync(0, newest);
-    });
-
     /// <summary>Reads what is typed now: the matches, or the first page while no name is given.</summary>
     internal Task SearchAsync()
     {
@@ -73,6 +66,13 @@ public partial class GymList
         await ReadAsync(() => LoadAsync(page, newest));
         readingMore = false;
     }
+
+    protected override Task OnInitializedAsync() => ReadAsync(async () =>
+    {
+        mayAdd = await Gyms.MayAddAsync();
+        own = await Gyms.MineAsync();
+        await LoadAsync(0, newest);
+    });
 
     private async Task LoadAsync(int page, int request)
     {
