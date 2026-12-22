@@ -3,6 +3,7 @@
 // </copyright>
 
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Access;
 using Blocwerk.Core.Services;
@@ -30,6 +31,7 @@ public class ActionErrorTextTests
         Assert.Equal(
             $"Publish failed: {ImageRecognitionUnavailableException.QueueMessage}",
             Describe(new ImageRecognitionUnavailableException(ImageRecognitionUnavailableException.QueueMessage)));
+        Assert.Equal("Publish failed: Sign in", Describe(new KioskSettingRefusedException("Sign in")));
         Assert.Empty(logger.ReceivedCalls());
     }
 
@@ -71,10 +73,50 @@ public class ActionErrorTextTests
     [InlineData("PanelLinkTool.razor.cs")]
     [InlineData("BoulderBetaVideos.razor")]
     [InlineData("BoulderComments.razor")]
-    public void PanelsVideosAndComments_ShowNoRawError(string file) =>
+    [InlineData("BigWallUpdateUploader.razor")]
+    [InlineData("BigWallUpdate.Promote.cs")]
+    [InlineData("BigWallUpdate.Session.cs")]
+    [InlineData("BigWallUpdate.Shapes.cs")]
+    [InlineData("BigWallUpdate.razor.cs")]
+    [InlineData("CarryoverReview.Relocations.cs")]
+    [InlineData("CarryoverReview.Reviewed.cs")]
+    [InlineData("ShapeRecognitionStep.razor.cs")]
+    [InlineData("ShapeReviewStep.razor.cs")]
+    [InlineData("WallPhotoEditor.razor")]
+    [InlineData("../Pages/Join.razor")]
+    [InlineData("../Pages/Walls/WallGalleryPanel.razor")]
+    [InlineData("../Pages/Walls/WallGalleryPanel.Feed.cs")]
+    [InlineData("../Pages/Walls/WallKioskAnonymousPanel.razor")]
+    [InlineData("../Pages/Walls/WallList.razor")]
+    [InlineData("../Pages/Walls/BoulderCreate.razor")]
+    [InlineData("../Pages/Walls/BoulderRevise.razor")]
+    public void Screens_ShowNoRawError(string file) =>
         Assert.DoesNotContain(
             "ex.Message",
             File.ReadAllText(Path.Combine(RepoRoot(), "src", "Blocwerk.Web", "Components", "Shared", file)));
+
+    // A decision that could not be saved is only in the page there: a reload would lose it without a word.
+    [Theory]
+    [InlineData("BigWallUpdate.razor.cs", 4)]
+    [InlineData("BigWallUpdate.Promote.cs", 1)]
+    [InlineData("CarryoverReview.Relocations.cs", 2)]
+    [InlineData("CarryoverReview.Reviewed.cs", 1)]
+    [InlineData("../Pages/Walls/BoulderCreate.razor", 1)]
+    [InlineData("../Pages/Walls/BoulderRevise.razor", 1)]
+    public void WhereUnsavedDecisionsAreInThePage_NoErrorAdvisesAReload(string file, int places)
+    {
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Blocwerk.Web", "Components", "Shared", file));
+
+        Assert.Equal(places, Regex.Count(source, @"ActionErrorText\.Describe\("));
+        Assert.Equal(places, Regex.Count(source, @"ActionErrorText\.Describe\([^;]*WallId,\s*(ActionErrorText\.TryAgain|"")"));
+    }
+
+    [Fact]
+    public void TheAdvice_FollowsAnUnexpectedError_ButNoRefusal()
+    {
+        Assert.Equal("Save failed. Try again.", ActionErrorText.Describe(new TimeoutException("x"), logger, "Save failed", WallId, ActionErrorText.TryAgain));
+        Assert.Equal("Save failed: No", ActionErrorText.Describe(new UserFacingException("No"), logger, "Save failed", WallId, ActionErrorText.TryAgain));
+    }
 
     private static string RepoRoot([CallerFilePath] string thisFile = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", ".."));

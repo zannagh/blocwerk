@@ -260,7 +260,7 @@
         }
         catch (Exception ex)
         {
-            error = $"Could not delete the image: {ex.Message}";
+            error = ActionErrorText.Describe(ex, Logger, "Could not delete the image", WallId);
         }
         finally
         {
