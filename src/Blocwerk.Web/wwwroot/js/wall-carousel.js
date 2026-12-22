@@ -455,6 +455,11 @@ window.wallCarousel = {
         }
         const was = state.locked;
         state.locked = !!locked;
+        if (!was && state.locked && el.clientWidth === state.width) {
+            // Editing can start before a swipe has settled. No settle follows while locked, and a turned
+            // phone puts back the remembered page: remember the one being edited.
+            state.page = this.currentPage(el);
+        }
         if (was && !state.locked) {
             state.settle();
         }
@@ -483,11 +488,14 @@ window.wallCarousel = {
     // pages are a different width, and deriving from it is precisely how a rotation used to
     // teleport the user to another wall page and report it to the server.
     //
+    // Also while the track is locked: editing drops the scroll snapping, so nothing else would put the
+    // edited page back, and it stays the same page.
+    //
     // Instant, never smooth: this is not user input, and a smooth scroll during a rotation
     // fights the browser's own re-layout.
     resnap(el) {
         const state = el && el._bwCarousel;
-        if (!state || state.locked || !el.isConnected || el.clientWidth === 0) {
+        if (!state || !el.isConnected || el.clientWidth === 0) {
             return;
         }
         const count = el.children ? el.children.length : 0;

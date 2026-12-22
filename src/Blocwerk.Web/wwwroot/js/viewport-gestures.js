@@ -158,9 +158,11 @@ window.bwGestures = (function () {
         // lens ABOVE the finger/cursor that magnifies the wall image at the press point. It
         // follows the press while held and is removed on release, on a move past the slop
         // BEFORE it appears, on a second finger, or on scroll/wheel/pinch. Only arms over a
-        // `.photo-editor img.wall-photo` and never on an interactive target (a hold), so the
+        // `.photo-editor img.wall-photo`, or the photo of a full-screen stage that is looked at
+        // (data-lens, StageOverlay.razor), and never on an interactive target (a hold), so the
         // editor's own hold drag/tap is untouched. getBoundingClientRect() on the image
-        // already folds in the current zoom/crop/scroll, so the coord math needs nothing else.
+        // already folds in the current zoom/crop/scroll; only a stage drawn a quarter turn round
+        // (model.quarterTurned) needs more: photoShare() and placeLens() read it the viewer's way up.
         const LENS_HOLD_MS = 450;
         const LENS_SLOP = 8;
         const LENS_SIZE = 140;
@@ -177,7 +179,7 @@ window.bwGestures = (function () {
         let lensActive = false;
 
         function lensPhoto() {
-            return el.querySelector('.photo-editor img.wall-photo');
+            return el.querySelector('.photo-editor img.wall-photo, .bw-stage-world[data-lens] img.wall-photo');
         }
 
         // The boulder-detail photo-editor carries `data-lens-overlay`; the wall view's does not. Only
@@ -188,7 +190,7 @@ window.bwGestures = (function () {
                 return null;
             }
 
-            const editor = lensImg.closest('.photo-editor[data-lens-overlay]');
+            const editor = lensImg.closest('[data-lens-overlay]');
             if (!editor) {
                 return null;
             }
@@ -293,16 +295,36 @@ window.bwGestures = (function () {
             }
         }
 
-        // The press as scan-lens-hook.js takes it: where on the photo, and how wide the magnified photo is.
+        /** Whether the photo is drawn a quarter turn clockwise: the full-screen stage on an upright phone. */
+        function quarterTurned() {
+            return !!(model.quarterTurned && model.quarterTurned());
+        }
+
+        /** A screen point as the viewer sees it, who holds the phone sideways while the stage is turned. */
+        function asViewed(x, y) {
+            return quarterTurned() ? { x: y, y: -x } : { x: x, y: y };
+        }
+
+        /** Where on the photo (shares of its width and height) a screen point lies; `r` is the photo's screen box. */
+        function photoShare(clientX, clientY, r) {
+            const across = clamp((clientX - r.left) / r.width, 0, 1);
+            const down = clamp((clientY - r.top) / r.height, 0, 1);
+            return quarterTurned() ? { fx: down, fy: 1 - across } : { fx: across, fy: down };
+        }
+
+        // The press as scan-lens-hook.js takes it: where on the photo, how wide the magnified photo is, and the
+        // finger as the viewer sees it, so the 3D picture tilts the way the finger goes.
         function lensPoint(clientX, clientY) {
             const r = lensImg.getBoundingClientRect();
             const M = lensMag() * LENS_MAG_SCALE;
+            const share = photoShare(clientX, clientY, r);
+            const finger = asViewed(clientX, clientY);
             return {
-                fx: clamp((clientX - r.left) / r.width, 0, 1),
-                fy: clamp((clientY - r.top) / r.height, 0, 1),
-                photoWidth: lensImg.naturalWidth > 0 ? lensImg.naturalWidth * M : r.width * M,
-                x: clientX,
-                y: clientY,
+                fx: share.fx,
+                fy: share.fy,
+                photoWidth: (lensImg.naturalWidth > 0 ? lensImg.naturalWidth : (quarterTurned() ? r.height : r.width)) * M,
+                x: finger.x,
+                y: finger.y,
             };
         }
 
@@ -325,17 +347,17 @@ window.bwGestures = (function () {
 
             // Fraction of the (currently rendered) image under the press, from the live rect so the
             // lens still centres on the finger/cursor at any viewport zoom.
-            const fx = clamp((clientX - r.left) / r.width, 0, 1);
-            const fy = clamp((clientY - r.top) / r.height, 0, 1);
+            const share = photoShare(clientX, clientY, r);
 
             // Magnify M× the image's ORIGINAL resolution, independent of the viewport's current
             // --zoom, so the effective magnification never compounds with it. Fall back to the
             // on-screen rect only when the natural size is unavailable.
             const M = lensMag() * LENS_MAG_SCALE;
-            const bgW = lensImg.naturalWidth > 0 ? lensImg.naturalWidth * M : r.width * M;
-            const bgH = lensImg.naturalHeight > 0 ? lensImg.naturalHeight * M : r.height * M;
-            const offX = LENS_SIZE / 2 - fx * bgW;
-            const offY = LENS_SIZE / 2 - fy * bgH;
+            const turned = quarterTurned();
+            const bgW = (lensImg.naturalWidth > 0 ? lensImg.naturalWidth : (turned ? r.height : r.width)) * M;
+            const bgH = (lensImg.naturalHeight > 0 ? lensImg.naturalHeight : (turned ? r.width : r.height)) * M;
+            const offX = LENS_SIZE / 2 - share.fx * bgW;
+            const offY = LENS_SIZE / 2 - share.fy * bgH;
             lensEl.style.backgroundSize = bgW + 'px ' + bgH + 'px';
             lensEl.style.backgroundPosition = offX + 'px ' + offY + 'px';
 
@@ -348,22 +370,37 @@ window.bwGestures = (function () {
                 lensOverlay.style.top = offY + 'px';
             }
 
-            // Float above the finger/cursor; drop below only when it would clip the top edge.
-            // Clamped to the VISUAL viewport, not window.innerWidth/innerHeight: since the app stopped
-            // locking the page scale, the user may have pinch-zoomed the page itself, and then the two
-            // differ. The lens is position:fixed, so it is placed in layout-viewport coordinates — the
-            // same space clientX/clientY are in — and visualViewport.offsetLeft/Top + width/height give
-            // the on-screen window expressed in exactly that space. Falls back to the layout viewport
-            // where visualViewport is missing, which is the old behaviour.
+            placeLens(clientX, clientY);
+        }
+
+        // Above the finger where there is room; else beside it, on the side with more room (a phone held sideways is
+        // low, and below the finger is the hand); below only on a screen too narrow for that. Same rule as the iPhone app.
+        // Kept inside the VISUAL viewport, not window.innerWidth/innerHeight: the user may have pinch-zoomed the page
+        // itself, and then the two differ. All of it the viewer's way up (asViewed), and turned back at the end.
+        function placeLens(clientX, clientY) {
+            const GAP = 24, MARGIN = 4, half = LENS_SIZE / 2;
             const view = visibleBox();
-            const left = clamp(clientX - LENS_SIZE / 2, view.left + 4, view.left + view.width - LENS_SIZE - 4);
-            let top = clientY - 24 - LENS_SIZE;
-            if (top < view.top + 4) {
-                top = clientY + 24;
+            const turned = quarterTurned();
+            const finger = asViewed(clientX, clientY);
+            const from = asViewed(turned ? view.left + view.width : view.left, view.top);
+            const left = from.x + MARGIN, right = from.x + (turned ? view.height : view.width) - MARGIN;
+            const top = from.y + MARGIN, bottom = from.y + (turned ? view.width : view.height) - MARGIN;
+            let x = clamp(finger.x, left + half, right - half);
+            let y = finger.y - GAP - half;
+            if (y - half < top) {
+                const toTheLeft = finger.x - left >= right - finger.x;
+                if ((toTheLeft ? finger.x - left : right - finger.x) >= GAP + LENS_SIZE) {
+                    x = toTheLeft ? finger.x - GAP - half : finger.x + GAP + half;
+                    y = clamp(finger.y, top + half, bottom - half);
+                } else {
+                    y = finger.y + GAP + half;
+                }
             }
 
-            lensEl.style.left = left + 'px';
-            lensEl.style.top = top + 'px';
+            const centre = turned ? { x: -y, y: x } : { x: x, y: y };
+            lensEl.style.left = (centre.x - half) + 'px';
+            lensEl.style.top = (centre.y - half) + 'px';
+            lensEl.style.transform = turned ? 'rotate(90deg)' : '';
         }
 
         function cancelLens() {

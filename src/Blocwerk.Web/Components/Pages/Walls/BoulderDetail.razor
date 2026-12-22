@@ -340,11 +340,9 @@ else
                     @* The SAME layers again inside the takeover. Deliberately a second render of one
                        fragment rather than moving the live nodes: the inline viewport keeps its
                        @ref and its own zoom engine, so closing the overlay leaves it exactly as it
-                       was. The world layer is not a `.photo-editor`, so the magnifier lens — which
-                       reads the image rect directly and cannot survive a rotated stage — never arms
-                       in there. *@
+                       was. *@
                     <StageOverlay OnClose="() => _stageOpen = false" Label="Boulder in full screen"
-                                  ContentKey="@PhotoUrl" Chrome="FocusChrome">
+                                  ContentKey="@PhotoUrl" LensOverlay="true" Chrome="FocusChrome">
                         @PhotoLayers
                     </StageOverlay>
                 }
@@ -537,8 +535,7 @@ else
     /// <summary>
     /// The photo and its hold overlay, as one fragment, so the inline viewport and the full-screen
     /// takeover draw exactly the same thing without the markup existing twice. Deliberately just the
-    /// two layers: the wrapper differs between the two (only the inline one is a `.photo-editor`
-    /// carrying data-lens-overlay, which is what arms the magnifier).
+    /// two layers: the wrapper differs between the two.
     /// </summary>
     private RenderFragment PhotoLayers => @<text>
         <img src="@ResponsiveImage.Initial(PhotoUrl)" data-bw-res alt="Wall" class="wall-photo boulder-photo" />
