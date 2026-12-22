@@ -73,5 +73,6 @@ public partial class GymWallCard
     private static string Question(GymWallState shown) =>
         $"Take this wall out of {shown.GymName}? It becomes a private home wall: its members and everything logged on it stay, "
         + "visitors can't read it any more, and the gym's admins and moderators lose their rights on it unless they are members. "
+        + "People with a share link can still read it. "
         + (shown.IsOwner ? "It can't be put back into the gym." : "It stays with its owner and can't be put back into the gym.");
 }
