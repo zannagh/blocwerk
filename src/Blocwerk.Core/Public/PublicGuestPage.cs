@@ -43,6 +43,6 @@ public sealed record PublicGuestPage(
         var parent = Wall.Boulders.First(b => b.Id == id).ParentBoulderId ?? id;
         return Wall.Boulders.Where(b => b.Id != id && (b.Id == parent || b.ParentBoulderId == parent))
             .OrderByDescending(b => b.Id == parent).ThenBy(b => b.Name)
-            .Select(b => new BoulderVariantView(b.Id, b.Name, b.Grade, b.IsHistoric, b.Id == parent)).ToList();
+            .Select(b => new BoulderVariantView(b.Id, b.Name, LapGrades.Label(b.Grade, b.LapGrades), b.IsHistoric, b.Id == parent)).ToList();
     }
 }

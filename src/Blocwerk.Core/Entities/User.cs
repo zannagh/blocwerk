@@ -120,10 +120,17 @@ public class User : IEquatable<User>
     public DateTimeOffset? TermsAcceptedAt { get; set; }
 
     /// <summary>
-    /// When this person last closed the notice that visitors of a public wall can read new comments; null when never. It
-    /// comes back when a wall of theirs is made public after that.
+    /// Up to when this person knows which of their walls are public, from the notice about it; null when they never closed
+    /// one. The notice comes back when a wall of theirs is made public after that. What visitors may read is decided by
+    /// <see cref="PublicWallNoticeFirstSeenAt"/>.
     /// </summary>
     public DateTimeOffset? PublicWallNoticeSeenAt { get; set; }
+
+    /// <summary>
+    /// When this person first closed the notice, by the server's clock. Stored once and never moved: visitors of a public
+    /// wall read only comments written after it, unless the person shares their info. Null shows none.
+    /// </summary>
+    public DateTimeOffset? PublicWallNoticeFirstSeenAt { get; set; }
 
     public int ProgressionWindowDays { get; set; } = 60;
 
@@ -149,6 +156,13 @@ public class User : IEquatable<User>
     /// is never shared, whatever this says.
     /// </summary>
     public bool SharesInfoOnPublicWalls { get; set; }
+
+    /// <summary>
+    /// Whether <see cref="SharesInfoOnPublicWalls"/> was ever on. Visitors have read the person's comments and climbs under
+    /// their real name then, so a made-up name on the same rows would tell whose it is: whoever shared once and does not
+    /// now is not shown to visitors at all. Goes with the account when it is erased.
+    /// </summary>
+    public bool SharedInfoBefore { get; set; }
 
     /// <summary>
     /// The notification types this user has opted OUT of, stored as a <see cref="NotificationType"/>

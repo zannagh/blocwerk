@@ -8,4 +8,5 @@ namespace Blocwerk.Core.Public;
 /// <param name="Name">The name members see.</param>
 /// <param name="Aliases">Every other name or handle of theirs a comment could use.</param>
 /// <param name="Showing">Whether a guest is shown them, and how.</param>
-public sealed record GuestPerson(Guid Id, string Name, IReadOnlyList<string> Aliases, GuestShowing Showing);
+/// <param name="ToldAt">When they first saw the notice that visitors can read their comments; null when never.</param>
+public sealed record GuestPerson(Guid Id, string Name, IReadOnlyList<string> Aliases, GuestShowing Showing, DateTimeOffset? ToldAt = null);

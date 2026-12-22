@@ -216,7 +216,7 @@ public sealed class GuestRealContentTests
     }
 
     [Fact]
-    public async Task WhoeverStopsSharing_IsGoneFromTheOpenVisit_AndTheirCommentIsNotGivenAMadeUpName()
+    public async Task WhoeverStopsSharing_IsGoneFromTheOpenVisit_AndFromEveryLaterOne()
     {
         using var w = await WorldAsync();
         await w.CommentAsync(w.Sharing, "from a sharer");
@@ -231,7 +231,7 @@ public sealed class GuestRealContentTests
 
         Assert.Contains(before!.Comments, c => c.Text == "from a sharer" && !c.Author.MadeUp);
         Assert.DoesNotContain(after!.Comments, c => c.Text == "from a sharer");
-        Assert.Contains(stranger.Comments, c => c.Text == "from a sharer" && c.Author.MadeUp);
+        Assert.DoesNotContain(stranger.Comments, c => c.Text == "from a sharer");
     }
 
     [Fact]

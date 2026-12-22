@@ -40,7 +40,19 @@
 
 @if (_wall == null)
 {
-    <p class="loading">Loading...</p>
+    if (_unavailable)
+    {
+        @* No longer public, deleted, or being updated while the visitor is not on it. *@
+        <div class="wall-unavailable" role="status">
+            <p>This wall isn't available.</p>
+            <a href="/walls" class="btn-secondary">Your walls</a>
+            @if (!KioskContext.IsKiosk) { <a href="/home/choose" class="btn-secondary">Choose your home wall</a> }
+        </div>
+    }
+    else
+    {
+        <p class="loading">Loading...</p>
+    }
 }
 else if (WallUpdateModeNotice.HidesFrom(_wall, _currentUserId))
 {
@@ -290,7 +302,22 @@ else
                     @* "3D model: holds placed" (Wall3DHoldStats) is no longer shown: a diagnosis figure. *@
                     <WallPhotoPrivacy WallId="_wall.Id" ShareToken="@ShareToken" />
                 </LazySettingsCard>
+                }
+            }
 
+            @* Moderators may change this one too, so it stands outside the admins' cards. *@
+            @if (_canEditHolds && !_showBigUpdate && !KioskContext.IsKiosk && string.IsNullOrEmpty(ShareToken))
+            {
+                <LazySettingsCard Title="Grades">
+                    <WallInBetweenGradesPanel WallId="WallId" @bind-Allowed="_wall.AllowInBetweenGrades" />
+                </LazySettingsCard>
+            }
+
+            @if (_isAdmin)
+            {
+                @* Hidden while the update wizard is open, like the admins' cards above. *@
+                @if (!_showBigUpdate)
+                {
                 @if (_isAdmin && !KioskContext.IsKiosk)
                 {
                     <LazySettingsCard Title="Boulder styles">
@@ -1400,7 +1427,7 @@ else
         var terms = BoulderListSearch.Terms(_searchText);
         if (terms.Length > 0)
         {
-            src = src.Where(i => BoulderListSearch.Matches(i, terms, FamilyOf(i).VariantNames));
+            src = src.Where(i => BoulderListSearch.Matches(i, terms, FamilyOf(i)));
         }
 
         if (_fAttempted)
@@ -1440,25 +1467,14 @@ else
             src = src.Where(i => _currentUserId != Guid.Empty && AnyMember(i, m => m.Boulder.CreatedByUserId == _currentUserId));
         }
 
-        var minScore = ScoreOf(_gradeMin);
-        var maxScore = ScoreOf(_gradeMax);
+        var minScore = BoulderFamilies.LowestOf(_gradeMin);
+        var maxScore = BoulderFamilies.HighestOf(_gradeMax);
         if (minScore.HasValue || maxScore.HasValue)
         {
             src = src.Where(i => BoulderFamilies.MatchesGradeRange(FamilyOf(i), minScore, maxScore));
         }
 
         return src;
-    }
-
-    private static int? ScoreOf(string? grade)
-    {
-        if (string.IsNullOrEmpty(grade))
-        {
-            return null;
-        }
-
-        var score = GradeScoring.GetScore(grade, false);
-        return score == 0 ? null : score;
     }
 
     private IEnumerable<BoulderListItem> ApplySort(IEnumerable<BoulderListItem> src) => _sort switch
@@ -1473,9 +1489,12 @@ else
         _ => src,
     };
 
+    // The load is over and this person can't read the wall.
+    private bool _unavailable;
+
     protected override async Task OnInitializedAsync()
     {
-        await DecideGuestAsync(WallId, ShareToken);
+        await DecideGuestAsync(WallId);
         // The prerender pass loads nothing and shows "Loading...": the interactive render replaces its output anyway,
         // so loading the wall there doubled every visit's server work and held the navigation's response for it.
         if (!RendererInfo.IsInteractive)
@@ -1510,11 +1529,12 @@ else
         // The search is a lookup on the wall it was typed on: whatever this wall's filters turn out to be, it starts
         // without one.
         _wall = null;
+        _unavailable = false;
         _jobsOpen = false;
         _show3D = false;
         CloseSearch();
         StateHasChanged();
-        await DecideGuestAsync(WallId, ShareToken);
+        await DecideGuestAsync(WallId);
         await LoadWallAndListFiltersAsync(restored: false);
     }
 
@@ -1833,6 +1853,7 @@ else
             && _wall != null
             && await BoulderService.CanCreateAnonymouslyAsync(WallId);
 
+        _unavailable = _wall == null;
         if (_wall == null)
         {
             await LoadOpenUpdateAsync();

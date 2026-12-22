@@ -61,13 +61,16 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
             .Take(Candidates)
             .Select(a => new
             {
-                a.Id, a.Type, a.Timestamp, a.UserId, a.BoulderId, Boulder = a.Boulder!.Name, a.Boulder.Grade,
+                a.Id, a.Type, a.Timestamp, a.UserId, a.BoulderId, Boulder = a.Boulder!.Name, a.Boulder.Grade, a.Boulder.CustomRule,
                 Tick = a.Attempt == null ? null : (AttemptType?)a.Attempt.Type, Climbed = a.Attempt == null ? null : (DateTimeOffset?)a.Attempt.Timestamp,
             })
             .ToListAsync(ct);
-        var comments = await CommentsAsync(db, rows.Where(a => a.Type == ActivityType.CommentAdded).Select(a => a.BoulderId!.Value).Distinct().ToList(), ct);
+        var comments = await CommentsAsync(db, wallId, cast, rows.Where(a => a.Type == ActivityType.CommentAdded).Select(a => a.BoulderId!.Value).Distinct().ToList(), ct);
         var kept = rows
             .Where(a => a.Type != ActivityType.CommentAdded || comments[(a.BoulderId!.Value, a.UserId)].Any(c => IsOf(c.At, a.Timestamp)))
+
+            // Who set or revised "Annas Dach" is told by its name, so no made-up name is said to have done it.
+            .Where(a => a.Type is not (ActivityType.BoulderCreated or ActivityType.BoulderRevised) || !cast.Of(a.UserId)!.MadeUp || !cast.IsTelling(a.Boulder, a.CustomRule))
             .Take(ActivityRows)
             .ToList();
         shown.Entries.UnionWith(kept.Select(a => a.Id));
@@ -106,19 +109,22 @@ public sealed record PublicGuestPeople(IReadOnlyList<string> Members, IReadOnlyL
                 && ((named.Contains(a.UserId) && a.Timestamp >= from) || (madeUp.Contains(a.UserId) && a.Timestamp < today && a.Attempt.Timestamp < today))));
     }
 
-    // The comments that may be mentioned and when they were written, by boulder and author.
-    private static async Task<ILookup<(Guid Boulder, Guid Author), (Guid Id, DateTimeOffset At)>> CommentsAsync(BlocwerkDbContext db, List<Guid> boulders, CancellationToken ct)
+    // The comments that may be mentioned and when they were written, by boulder and author: only those a guest may read.
+    private static async Task<ILookup<(Guid Boulder, Guid Author), (Guid Id, DateTimeOffset At)>> CommentsAsync(
+        BlocwerkDbContext db, Guid wallId, GuestCast cast, List<Guid> boulders, CancellationToken ct)
     {
         if (boulders.Count == 0)
         {
             return Enumerable.Empty<(Guid Id, DateTimeOffset At)>().ToLookup(_ => (Guid.Empty, Guid.Empty));
         }
 
+        var from = await GuestStartQuery.ForCommentsAsync(db, wallId, ct);
         var reported = GuestReports.Open(db, ReportTargetKind.Comment);
         return (await db.BoulderComments.AsNoTracking()
                 .Where(c => boulders.Contains(c.BoulderId) && !reported.Contains(c.Id))
                 .Select(c => new { c.Id, c.BoulderId, c.UserId, c.CreatedAt })
                 .ToListAsync(ct))
+            .Where(c => cast.MayRead(c.UserId, c.CreatedAt, from))
             .ToLookup(c => (c.BoulderId, c.UserId), c => (c.Id, c.CreatedAt));
     }
 

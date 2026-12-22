@@ -25,7 +25,35 @@ public static class PublicWalls
     /// <param name="walls">The walls to narrow.</param>
     /// <returns>The walls whose flag is set, or that belong to a gym that is not hidden, and that are not being updated.</returns>
     public static IQueryable<Wall> OnlyPublic(this IQueryable<Wall> walls) =>
-        walls.Where(w => (w.IsPublic || (w.Gym != null && !w.Gym.IsHidden)) && !w.UnderMaintenance);
+        walls.MadePublic().Where(w => !w.UnderMaintenance);
+
+    /// <summary>The public walls among <paramref name="walls"/>, those being updated just now included.</summary>
+    /// <param name="walls">The walls to narrow.</param>
+    /// <returns>The walls whose flag is set, or that belong to a gym that is not hidden.</returns>
+    internal static IQueryable<Wall> MadePublic(this IQueryable<Wall> walls) =>
+        walls.Where(w => w.IsPublic || (w.Gym != null && !w.Gym.IsHidden));
+
+    /// <summary>The public walls among <paramref name="walls"/>, also those being updated: their visitors come back after it.</summary>
+    /// <param name="walls">The walls to narrow.</param>
+    /// <returns>The walls that are public by their flag or their gym.</returns>
+    internal static IQueryable<Wall> Flagged(this IQueryable<Wall> walls) => walls.Where(w => w.IsPublic || (w.Gym != null && !w.Gym.IsHidden));
+
+    /// <summary>Whether a wall is public by its flag or its gym, also while it is being updated.</summary>
+    /// <param name="db">Any context.</param>
+    /// <param name="wallId">The wall.</param>
+    /// <returns>True for a public wall.</returns>
+    internal static Task<bool> IsFlaggedAsync(BlocwerkDbContext db, Guid wallId) =>
+        db.Walls.IgnoreQueryFilters().Flagged().AnyAsync(w => w.Id == wallId);
+
+    /// <summary>
+    /// Whether a share link belongs to a public wall. It opens nobody's words or deeds there: a member reads them as a
+    /// member, and everybody else on the public page.
+    /// </summary>
+    /// <param name="db">Any context.</param>
+    /// <param name="shareToken">The token of the link.</param>
+    /// <returns>True for a public wall's link.</returns>
+    internal static Task<bool> IsLinkOfAsync(BlocwerkDbContext db, string shareToken) =>
+        db.Walls.IgnoreQueryFilters().SharedWith(shareToken).Flagged().AnyAsync();
 
     /// <summary>Whether <paramref name="wall"/> carries the flag (the stored value, whatever the instance switch says).</summary>
     /// <param name="wall">A loaded wall.</param>
@@ -53,6 +81,11 @@ public static class PublicWalls
             .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, isPublic).SetProperty(w => w.VisitorsSeeLeaderboard, false), ct) > 0;
         if (changed)
         {
+            if (!isPublic)
+            {
+                await VisitorHomes.ClearAsync(db, [wall.Id], logger, ct);
+            }
+
             await FeedBulkWrite.AppendAsync(
                 db, "PublicWalls.Set", [FeedBulkRows.WallUpdated(wall.Id, wall.CurrentGeneration, FeedAudience.Wall, null)], logger);
         }
@@ -107,14 +140,16 @@ public static class PublicWalls
     /// </summary>
     /// <param name="db">The erasure's context, inside its transaction; the membership filter is ignored.</param>
     /// <param name="wallId">The wall that changed hands.</param>
+    /// <param name="logger">Logs a failed feed append.</param>
     /// <param name="ct">Cancellation.</param>
     /// <returns>True when the wall was public.</returns>
-    internal static async Task<bool> ClearOnHandoverAsync(BlocwerkDbContext db, Guid wallId, CancellationToken ct)
+    internal static async Task<bool> ClearOnHandoverAsync(BlocwerkDbContext db, Guid wallId, ILogger logger, CancellationToken ct)
     {
         var cleared = await db.Walls.IgnoreQueryFilters().Where(w => w.Id == wallId && w.IsPublic)
             .ExecuteUpdateAsync(s => s.SetProperty(w => w.IsPublic, false).SetProperty(w => w.VisitorsSeeLeaderboard, false), ct) > 0;
         if (cleared)
         {
+            await VisitorHomes.ClearAsync(db, [wallId], logger, ct);
             db.ActivityLog.Add(new ActivityLogEntry
             {
                 WallId = wallId, UserId = GhostUser.Id, Type = ActivityType.WallMadePrivate, Timestamp = DateTimeOffset.UtcNow,

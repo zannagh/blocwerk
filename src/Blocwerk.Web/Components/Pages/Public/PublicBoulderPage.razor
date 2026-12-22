@@ -25,6 +25,7 @@
         <a class="public-back" href="@($"/public/walls/{WallId}")">&larr; @view.Wall.Name</a>
         <h1 tabindex="-1">@view.Boulder.Name @if (!string.IsNullOrWhiteSpace(view.Boulder.Grade)) { <span class="public-boulder-grade">@view.Boulder.Grade</span> }</h1>
         <p class="public-boulder-setter">Set by @view.Boulder.SetBy</p>
+        <Blocwerk.Shared.Ui.Styles.LapGradeTable Grade="@view.Boulder.Grade" LapGrades="view.Boulder.LapGrades" />
         @if (!string.IsNullOrWhiteSpace(view.Boulder.CustomRule))
         {
             <p class="public-rule"><strong>Rule:</strong> @view.Boulder.CustomRule</p>

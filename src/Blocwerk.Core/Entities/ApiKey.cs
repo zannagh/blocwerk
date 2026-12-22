@@ -95,6 +95,13 @@ public class ApiKey
     public bool AllowWrite { get; set; }
 
     /// <summary>
+    /// For <see cref="ApiKeyScope.User"/> keys: may this key find gyms and log, list and delete its owner's climbs there?
+    /// Off unless the owner ticked it, on a new key or later; keys made before it existed do not have it. A linked device
+    /// never needs it.
+    /// </summary>
+    public bool AllowLogging { get; set; }
+
+    /// <summary>
     /// True for a personal key minted by linking the companion app (<c>/device-link</c>), false for every key made by
     /// hand. Always a <see cref="ApiKeyScope.User"/> key with write access, so everything that accepts a personal key
     /// accepts it unchanged; the flag only lets a route admit device keys and no other key.

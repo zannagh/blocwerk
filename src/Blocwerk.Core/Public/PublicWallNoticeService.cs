@@ -25,24 +25,44 @@ public sealed class PublicWallNoticeService(
             return null;
         }
 
-        var now = DateTimeOffset.UtcNow;
         await using var db = await contexts.CreateDbContextAsync(ct);
-        var walls = await db.Walls.AsNoTracking().OnlyPublic()
+        return await ReadAsync(db, userId, ct);
+    }
+
+    /// <inheritdoc />
+    public async Task CloseAsync(DateTimeOffset asOf, CancellationToken ct = default)
+    {
+        KioskGuard.EnsureNotKiosk(kiosk, "Closing a notice");
+        var user = await currentUser.GetCurrentUserAsync();
+        await using var db = await contexts.CreateDbContextAsync(ct);
+
+        // Nobody is told about nothing: without a notice to close, no moment is stored from which comments are readable.
+        if (!publicWalls.Enabled || await ReadAsync(db, user.Id, ct) is null)
+        {
+            return;
+        }
+
+        // The moment of the press by this server, not of the page: what was written while it stood open stays.
+        var now = DateTimeOffset.UtcNow;
+        await db.Users.Where(u => u.Id == user.Id && u.PublicWallNoticeFirstSeenAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.PublicWallNoticeFirstSeenAt, now), ct);
+
+        // An old tab never takes it back.
+        var known = asOf < now ? asOf.ToUniversalTime() : now;
+        await db.Users.Where(u => u.Id == user.Id && (u.PublicWallNoticeSeenAt == null || u.PublicWallNoticeSeenAt < known))
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.PublicWallNoticeSeenAt, known), ct);
+    }
+
+    private static async Task<PublicWallNotice?> ReadAsync(BlocwerkDbContext db, Guid userId, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var person = await db.Users.AsNoTracking().Where(u => u.Id == userId)
+            .Select(u => new { Seen = u.PublicWallNoticeSeenAt, First = u.PublicWallNoticeFirstSeenAt, u.SharedInfoBefore }).FirstOrDefaultAsync(ct);
+        var walls = await db.Walls.AsNoTracking().Flagged()
             .Where(w => w.OwnerId == userId || w.Members.Any(m => m.UserId == userId))
             .Select(w => new { w.Id, w.Name, Joined = w.Members.Where(m => m.UserId == userId).Select(m => (DateTimeOffset?)m.JoinedAt).FirstOrDefault() })
             .ToListAsync(ct);
-        if (walls.Count == 0)
-        {
-            return null;
-        }
-
-        var person = await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => new { u.PublicWallNoticeSeenAt }).FirstOrDefaultAsync(ct);
-        if (person is null)
-        {
-            return null;
-        }
-
-        if (person.PublicWallNoticeSeenAt is { } seen)
+        if (person is { Seen: { } seen, First: not null })
         {
             var ids = walls.ConvertAll(w => w.Id);
             var opened = await db.ActivityLog.AsNoTracking()
@@ -51,22 +71,32 @@ public sealed class PublicWallNoticeService(
             walls = walls.FindAll(w => w.Joined > seen || opened.Contains(w.Id));
         }
 
-        return walls.Count == 0
-            ? null
-            : new PublicWallNotice(
-                walls.Select(w => w.Name).Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
-                await PublicSharingConsent.Sharing(db, db.Users.AsNoTracking().Where(u => u.Id == userId)).AnyAsync(ct),
-                now);
+        if (person is null || walls.Count == 0)
+        {
+            return null;
+        }
+
+        var shares = await PublicSharingConsent.Sharing(db, db.Users.AsNoTracking().Where(u => u.Id == userId)).AnyAsync(ct);
+        return new PublicWallNotice(
+            walls.Select(w => w.Name).Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
+            shares,
+            person.SharedInfoBefore && !shares,
+            person.First is { } first ? await SinceAsync(db, first, walls.ConvertAll(w => w.Id), ct) : null,
+            now);
     }
 
-    /// <inheritdoc />
-    public async Task CloseAsync(PublicWallNotice notice, CancellationToken ct = default)
+    // The earliest moment from which one of the walls shows this person's comments.
+    private static async Task<DateTimeOffset> SinceAsync(BlocwerkDbContext db, DateTimeOffset first, List<Guid> walls, CancellationToken ct)
     {
-        KioskGuard.EnsureNotKiosk(kiosk, "Closing a notice");
-        var user = await currentUser.GetCurrentUserAsync();
-        await using var db = await contexts.CreateDbContextAsync(ct);
-        await db.Users.Where(u => u.Id == user.Id)
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.PublicWallNoticeSeenAt, notice.AsOf), ct);
+        var earliest = DateTimeOffset.MaxValue;
+        foreach (var wall in walls)
+        {
+            var from = await GuestStartQuery.ForCommentsAsync(db, wall, ct);
+            var since = from > first ? from : first;
+            earliest = since < earliest ? since : earliest;
+        }
+
+        return earliest;
     }
 
     private async Task<Guid?> UserIdAsync()

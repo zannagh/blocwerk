@@ -8,6 +8,7 @@
             @Boulder.Name
             @if (Boulder.Draft == true) { <span class="draft-badge" title="Draft — not climbable until published">draft</span> }
             @if (Boulder.IsHistoric) { <span class="historic-badge" title="Wall changed since creation">historic</span> }
+            <Blocwerk.Shared.Ui.Styles.CircuitBadge Family="Family" />
         </span>
         <span class="boulder-meta">@Boulder.Holds.Count holds &middot; by @Boulder.SetBy</span>
         @if (Boulder.Stats.RatingCount > 0)

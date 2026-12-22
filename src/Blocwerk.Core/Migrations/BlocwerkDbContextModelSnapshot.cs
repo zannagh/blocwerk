@@ -150,6 +150,9 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
+                    b.Property<bool>("AllowLogging")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("AllowWrite")
                         .HasColumnType("boolean");
 
@@ -3190,11 +3193,17 @@ namespace Blocwerk.Core.Migrations
                     b.Property<int>("ProgressionWindowDays")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset?>("PublicWallNoticeFirstSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("PublicWallNoticeSeenAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("Role")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("SharedInfoBefore")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("SharesInfoOnPublicWalls")
                         .HasColumnType("boolean");
@@ -3245,6 +3254,7 @@ namespace Blocwerk.Core.Migrations
                             ProgressionGroupBy = 1,
                             ProgressionWindowDays = 60,
                             Role = 1,
+                            SharedInfoBefore = false,
                             SharesInfoOnPublicWalls = false,
                             TotpEnabled = false
                         });
@@ -3337,6 +3347,9 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<bool>("AllowAnonymousKioskSetting")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AllowInBetweenGrades")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("AllowKioskKeyboardShortcuts")

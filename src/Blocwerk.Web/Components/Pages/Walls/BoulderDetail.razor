@@ -498,7 +498,8 @@ else
                 {
                     <div class="grade-propose-form">
                         @* A proposal starts empty: open on the scale the boulder's own grade is written in. *@
-                        <GradePicker @bind-Value="_proposedGrade" DefaultUseFont="@GradeScale.IsFont(_boulder.Grade)" />
+                        <GradePicker @bind-Value="_proposedGrade" DefaultUseFont="@GradeScale.IsFont(_boulder.Grade)"
+                                     InBetween="_boulder.Wall?.AllowInBetweenGrades == true" />
                         <div class="grade-propose-actions">
                             <button class="proposal-btn accept" @onclick="SubmitGradeProposal"
                                     disabled="@(string.IsNullOrEmpty(_proposedGrade))">Propose</button>
@@ -1271,7 +1272,7 @@ else
         _publishError = null;
         _statsFeed?.Dispose();
         _statsFeed = null;
-        if (await DecideGuestAsync(WallId, ShareToken))
+        if (await DecideGuestAsync(WallId))
         {
             if (RendererInfo.IsInteractive) await LoadPublicBoulderAsync();
             return;

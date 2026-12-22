@@ -84,7 +84,7 @@ public partial class Wall3D
         _result = null;
         feed?.Dispose();
         feed = null;
-        if (await DecideGuestAsync(WallId, ShareToken))
+        if (await DecideGuestAsync(WallId))
         {
             canReviewLinks = false;
             correction = null;
