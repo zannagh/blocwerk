@@ -7,6 +7,7 @@ using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Feed;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace Blocwerk.Web.Endpoints.Feed;
 
@@ -36,6 +37,23 @@ internal static class FeedRequestAccess
         await using var db = http.RequestServices.GetRequiredService<RootDbContextFactory>().CreateDbContext();
         return await FeedAccessGate.ForWallAsync(
             db, wallId, shareToken, SessionOf(http), ct, http.RequestServices.GetService<PublicOnlyDbContextFactory>());
+    }
+
+    /// <summary>
+    /// The viewer of a stream that is already open, decided again, or null when it is over. Its cookie was read when it
+    /// began, so the browser session itself is asked here too: one that was ended since gets nothing more.
+    /// </summary>
+    public static async Task<FeedViewer?> AgainForWallAsync(HttpContext http, Guid wallId, string? shareToken, CancellationToken ct)
+    {
+        var isBrowserSession = http.User.Identity is { IsAuthenticated: true, AuthenticationType: CookieAuthenticationDefaults.AuthenticationScheme };
+        if (isBrowserSession
+            && http.RequestServices.GetService<BrowserSessionCheck>() is { } sessions
+            && await sessions.JudgeAsync(http.User) != BrowserSessionVerdict.Live)
+        {
+            return null;
+        }
+
+        return (await ForWallAsync(http, wallId, shareToken, ct)).Viewer;
     }
 
     public static Task<FeedAccess> ForSelfAsync(HttpContext http) =>

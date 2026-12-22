@@ -173,6 +173,8 @@ public static class CoreServices
         builder.Services.AddScoped<ICommentService, CommentService>();
         builder.Services.AddScoped<IContentReportService, ContentReportService>();
         builder.Services.AddScoped<IUserSuspensionService, UserSuspensionService>();
+        builder.Services.AddSingleton<IAccountSessionStates, AccountSessionStates>();
+        builder.Services.AddScoped<ISignOutEverywhereService, SignOutEverywhereService>();
         builder.Services.AddScoped<IUserBlockService, UserBlockService>();
         builder.Services.AddScoped<ITermsService, TermsService>();
         builder.Services.AddScoped<Public.IPublicWallNoticeService, Public.PublicWallNoticeService>();
