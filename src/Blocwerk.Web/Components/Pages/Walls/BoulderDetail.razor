@@ -817,7 +817,9 @@ else
         {
             // The action itself is already saved server-side; only the read-back failed.
             // Say so instead of leaving a stale page that looks like nothing happened.
-            await InvokeAsync(() => ShowToast($"Synced, but the page could not refresh: {failure}"));
+            // Not "try again": what the person did is saved, only the page is old.
+            var text = ActionErrorText.Describe(failure, Logger, "Synced, but the page could not refresh", WallId, "Reload the page.");
+            await InvokeAsync(() => ShowToast(text));
         }
 
         await InvokeAsync(StateHasChanged);
@@ -1151,7 +1153,7 @@ else
         }
         catch (Exception ex)
         {
-            _publishError = ex.Message;
+            _publishError = ActionErrorText.Describe(ex, Logger, "Could not publish the boulder", WallId);
         }
     }
 
@@ -1787,7 +1789,7 @@ else
         }
         catch (Exception ex)
         {
-            await ShowToast($"{failureLabel}: {ex.Message}");
+            await ShowToast(ActionErrorText.Describe(ex, Logger, failureLabel, WallId));
         }
         finally
         {
