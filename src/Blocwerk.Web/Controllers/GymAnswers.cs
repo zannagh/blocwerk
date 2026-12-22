@@ -18,8 +18,8 @@ internal static class GymAnswers
     /// <summary>The message of a 403 for a caller who does not maintain the gym.</summary>
     public const string MaintainersOnly = "Only the gym's admins can do this.";
 
-    /// <summary>Runs <paramref name="action"/>, turning a known refusal into its answer.</summary>
-    public static async Task<IActionResult> RunAsync(Func<Task<IActionResult>> action)
+    /// <summary>Runs <paramref name="action"/>, turning a known refusal into its answer; <paramref name="refusal"/> is the 403's message.</summary>
+    public static async Task<IActionResult> RunAsync(Func<Task<IActionResult>> action, string refusal = MaintainersOnly)
     {
         try
         {
@@ -31,7 +31,7 @@ internal static class GymAnswers
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or KioskRestrictedException)
         {
-            return DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex is KioskRestrictedException ? ex.Message : MaintainersOnly);
+            return DeviceWallRefusal.Refused(StatusCodes.Status403Forbidden, ex is KioskRestrictedException ? ex.Message : refusal);
         }
         catch (Exception ex) when (ex is UserFacingException or ArgumentOutOfRangeException { ParamName: "clientRequestId" })
         {

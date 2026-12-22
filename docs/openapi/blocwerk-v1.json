@@ -681,6 +681,21 @@
               "string"
             ]
           },
+          "climbedAt": {
+            "description": "On the boulder feed, for members: the moment of a climb logged as an instant. Show its\nday in the reader's time zone. Null when the row's timestamp already gives the day; never set together with climbedOn.",
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "climbedOn": {
+            "description": "On the boulder feed, for members: the day (yyyy-MM-dd) of a climb logged at a picked date, or the UTC day used by a legacy row.\nShow it as it is, in no time zone. Otherwise null.",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "details": {
             "description": "The row's free text, e.g. a boulder name or \"12 holds detected\".",
             "type": [
@@ -4454,8 +4469,15 @@
               "string"
             ]
           },
+          "timeIsWallClock": {
+            "description": "True when Timestamp gives a picked calendar day and wall-clock time. Its offset is ignored.",
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
           "timestamp": {
-            "description": "Backdates the attempt; omitted means \"now\".",
+            "description": "The moment of the tap. Omitted means now. With TimeIsWallClock, supply the picked clock time.",
             "format": "date-time",
             "type": [
               "null",
@@ -7656,7 +7678,7 @@
             "description": "OK"
           }
         },
-        "summary": "Adds a gym; the caller becomes its owner.",
+        "summary": "Adds a gym; app admins only. The caller becomes its owner.",
         "tags": [
           "DeviceGyms"
         ]

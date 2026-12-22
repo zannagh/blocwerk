@@ -11,6 +11,10 @@ test('three laps picked and sent during an outage are stored as three laps', asy
     const laps = page.locator(`#bw-laps-${wall.boulder}`);
     await expect(laps.locator('option:checked')).toHaveText('1 lap · 5');
 
+    // Nothing is logged yet: a retry must not find the laps an earlier try stored.
+    const before = await page.request.get(`/api/me/walls/${wall.id}/mine`);
+    expect((await before.json()).ticks.filter(t => t.boulderId === wall.boulder)).toEqual([]);
+
     await server.unreachable();
     await laps.selectOption('3');
     await expect(laps.locator('option:checked')).toHaveText('3 laps · 6B');

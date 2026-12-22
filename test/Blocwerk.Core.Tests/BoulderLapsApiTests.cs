@@ -84,6 +84,31 @@ public sealed class BoulderLapsApiTests
     }
 
     [Fact]
+    public async Task APickedDateAndLaps_AreBothKept_AndStartNoSession()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        var circuit = await VisitFixture.SeedBoulderAsync(h, h.WallId);
+        await MakeCircuitAsync(h, circuit);
+        var request = new LogAttemptApiRequest
+        {
+            BoulderId = circuit,
+            Type = AttemptType.Send,
+            Timestamp = new DateTimeOffset(2026, 12, 2, 0, 15, 0, TimeSpan.FromHours(1)),
+            TimeIsWallClock = true,
+            Laps = 3,
+        };
+
+        Assert.IsType<OkObjectResult>(await new MeAttemptsController(h.AttemptService).Log(request));
+
+        await using var db = h.CreateContext();
+        var stored = await db.Attempts.SingleAsync();
+        Assert.Equal(
+            (new DateTimeOffset(2026, 12, 2, 0, 15, 0, TimeSpan.Zero), (bool?)true, (int?)3),
+            (stored.Timestamp, stored.TimeIsWallClock, stored.Laps));
+    }
+
+    [Fact]
     public async Task LapsOutOfRange_AreABadRequest_AndNothingIsLogged()
     {
         using var h = new WallTestHarness();
