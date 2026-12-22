@@ -83,7 +83,7 @@ public partial class CarryoverReview
         {
             // Suggestions are optional help: failing to read them must never block the review.
             relocations = [];
-            _saveError = $"Could not load the possibly-moved holds: {ex.Message}";
+            _saveError = ActionErrorText.Describe(ex, Logger, "Could not load the possibly-moved holds", WallId, "The review works without them.");
         }
     }
 
@@ -117,7 +117,7 @@ public partial class CarryoverReview
         }
         catch (Exception ex)
         {
-            _saveError = $"Could not save that decision yet: {ex.Message}";
+            _saveError = ActionErrorText.Describe(ex, Logger, "Could not save that decision yet", WallId, ActionErrorText.TryAgain);
         }
         finally
         {

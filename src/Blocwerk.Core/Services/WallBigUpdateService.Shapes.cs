@@ -22,7 +22,7 @@ public partial class WallBigUpdateService
         var session = await WallUpdateSessions.FindOpenAsync(db, wallId);
         if (session?.ShapeStatus == ShapeRecognitionStatus.Running)
         {
-            throw new InvalidOperationException(
+            throw new UserFacingException(
                 "Hold shapes are still being recognised on this update. Wait for it to finish, or skip the step.");
         }
     }
