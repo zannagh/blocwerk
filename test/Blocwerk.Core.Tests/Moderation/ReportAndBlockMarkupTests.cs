@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Text.RegularExpressions;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
 using Blocwerk.Web.Components.Shared;
@@ -46,6 +47,7 @@ public sealed class ReportAndBlockMarkupTests
         Assert.Contains("<fieldset", html);
         Assert.Equal(ReportReasonText.Offered.Count, CountOf(html, "type=\"radio\""));
         Assert.Contains("maxlength=\"500\"", html);
+        Assert.Contains("id=\"report-note\" class=\"form-input\"", html);
         Assert.DoesNotContain("Blocked", html);
         Assert.Contains("Send report", html);
     }
@@ -60,6 +62,19 @@ public sealed class ReportAndBlockMarkupTests
         Assert.Contains(">Report</button>", html);
         Assert.Contains(label, html);
         Assert.Contains("aria-label=\"More actions for this comment\"", html);
+    }
+
+    [Fact]
+    public void TheMenu_TakesItsColoursFromTheTheme()
+    {
+        // A name the theme does not define falls back to one fixed colour: white below light text in the dark theme.
+        var css = Path.Combine(FeedBulkSiteScanner.RepoRoot(), "src", "Blocwerk.Web");
+        var theme = File.ReadAllText(Path.Combine(css, "wwwroot", "css", "app.css"));
+        var used = Regex.Matches(File.ReadAllText(Path.Combine(css, "Components", "Shared", "ContentMenu.razor.css")), @"var\((--[\w-]+)")
+            .Select(m => m.Groups[1].Value).Distinct().ToList();
+
+        Assert.NotEmpty(used);
+        Assert.All(used, name => Assert.Contains($"{name}:", theme, StringComparison.Ordinal));
     }
 
     [Fact]
