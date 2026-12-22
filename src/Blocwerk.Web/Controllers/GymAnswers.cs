@@ -31,7 +31,7 @@ internal static class GymAnswers
     /// <summary>As <see cref="RunAsync"/>, for the caller's own routes that have no gym.</summary>
     public static Task<IActionResult> RunOwnAsync(Func<Task<IActionResult>> action) => RunAsync(action, AccountRefused);
 
-    /// <summary>Runs <paramref name="action"/>, turning a known refusal into its answer.</summary>
+    /// <summary>Runs <paramref name="action"/>, turning a known refusal into its answer; <paramref name="refusal"/> is the 403's message.</summary>
     public static async Task<IActionResult> RunAsync(Func<Task<IActionResult>> action, string refusal = MaintainersOnly)
     {
         try
