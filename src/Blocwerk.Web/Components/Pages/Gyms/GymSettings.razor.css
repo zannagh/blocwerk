@@ -3,3 +3,8 @@
 .gym-person-name { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
 .gym-person-role, .gym-person-since { color: var(--text-secondary); font-size: 0.9rem; }
 .gym-invite-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.section { margin-top: 24px; }
+.section h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.btn-primary { border: none; }
+.gym-person .btn-secondary { width: auto; margin: 0; padding: 8px 14px; }
+.gym-all { display: block; margin-top: 16px; padding: 12px; text-align: center; font-weight: 600; color: var(--accent); }

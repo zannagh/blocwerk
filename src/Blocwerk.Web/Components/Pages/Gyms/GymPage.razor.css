@@ -2,5 +2,6 @@
 .gym-head { margin-bottom: 12px; }
 .gym-address { color: var(--text-secondary); margin: 4px 0; }
 .gym-role { font-size: 0.85rem; color: var(--text-secondary); }
+.gym-settings-link { display: inline-block; margin-left: 8px; padding: 8px 4px; font-weight: 600; color: var(--accent); }
 .gym-note { padding: 8px 10px; border-radius: 6px; background: var(--warning-bg); margin: 8px 0; font-size: 0.9rem; }
 .gym-all { display: block; padding: 12px; text-align: center; font-weight: 600; color: var(--accent); }
