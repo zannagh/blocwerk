@@ -68,6 +68,22 @@ public sealed class InBetweenGradesRefusedTests
 
     [Theory]
     [InlineData("6B+/6C")]
+    [InlineData("6b+/6c")]
+    public async Task ACircuitsLaps_AreNeverOne(string grade)
+    {
+        using var h = new WallTestHarness();
+        var hold = new BoulderHoldInput((await h.SeedWallAsync())[0].Id);
+        var circuit = await h.BoulderService.CreateBoulderAsync(h.WallId, "Circuit", "6B", [hold], lapGrades: ["6C"]);
+
+        await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.CreateBoulderAsync(h.WallId, "Half", "6B", [hold], lapGrades: [grade]));
+        await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.ReviseBoulderAsync(circuit.Id, null, lapGrades: [grade]));
+
+        await using var db = h.CreateContext();
+        Assert.Equal(["6C"], (await db.Boulders.SingleAsync()).LapGrades);
+    }
+
+    [Theory]
+    [InlineData("6B+/6C")]
     [InlineData("V4+/5")]
     public async Task AGymClimb_IsNeverOne(string grade)
     {

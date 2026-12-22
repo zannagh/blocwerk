@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using System.Linq.Expressions;
 using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
@@ -31,9 +32,15 @@ public sealed class GymAscentService(
     /// <summary>The refusal of a replay key the caller already used for a climb in another gym.</summary>
     public const string ReusedRequestIdMessage = "This clientRequestId was already used for a climb in another gym.";
 
+    /// <summary>The refusal of a session that is not the caller's, has not ended or is in another place than the climb.</summary>
+    public const string SessionMessage = "Session not found.";
+
+    /// <summary>The refusal of a time outside the ended session the climb is logged for.</summary>
+    public const string OutsideSessionMessage = "loggedAt must be inside the session.";
+
     /// <inheritdoc />
     public async Task<GymAscent> LogAsync(
-        Guid gymId, string? grade, AttemptType type, DateTimeOffset? loggedAt = null, Guid? clientRequestId = null, CancellationToken ct = default)
+        Guid? gymId, string? grade, AttemptType type, DateTimeOffset? loggedAt = null, Guid? clientRequestId = null, Guid? sessionId = null, CancellationToken ct = default)
     {
         ClientRequestIds.EnsureValid(clientRequestId);
         var font = grade?.Trim() is { } given && GradeScale.IsWhole(given) ? GradeScale.ToFont(given) ?? given : null;
@@ -49,7 +56,7 @@ public sealed class GymAscentService(
 
         var (db, userId) = await OpenAsync(ct);
         await using var held = db;
-        KioskGuard.EnsureNotKiosk(kiosk, "Logging a climb in a gym");
+        KioskGuard.EnsureNotKiosk(kiosk, "Logging a climb by grade");
 
         // First, so a retry answers its climb also once the gym was hidden.
         if (await ReplayedAsync(db, userId, gymId, clientRequestId, ct) is { } replayed)
@@ -58,29 +65,67 @@ public sealed class GymAscentService(
         }
 
         // A hidden gym takes no climbs, from its maintainers either; what was logged before stays readable.
-        if (!await db.Gyms.AnyAsync(g => g.Id == gymId && !g.IsHidden, ct))
+        if (gymId is { } inGym && !await db.Gyms.AnyAsync(g => g.Id == inGym && !g.IsHidden, ct))
         {
             throw new InvalidOperationException(GymService.NotFoundMessage);
         }
 
         var ascent = new GymAscent
         {
-            UserId = userId, GymId = gymId, Grade = font, Type = type, ClientRequestId = clientRequestId,
-            LoggedAt = loggedAt ?? DateTimeOffset.UtcNow,
+            UserId = userId, GymId = gymId, WithoutGym = gymId is null, Grade = font, Type = type, ClientRequestId = clientRequestId,
+            LoggedAt = (loggedAt ?? DateTimeOffset.UtcNow).ToUniversalTime(),
         };
-
-        // Grouped like an attempt: the activity is made or extended in this save.
-        ascent.ActivityId = await ActivityGrouping.ResolveActivityIdAsync(db, userId, ascent.LoggedAt, null);
+        await PlaceInTimeAsync(db, ascent, sessionId, loggedAt is not null, ct);
         db.GymAscents.Add(ascent);
+        return await SaveAsync(db, ascent, ct);
+    }
+
+    // The climb's activity, made or extended in this save. Without a session it is grouped like an attempt. For an ended
+    // session of the caller in the same place the climb is one of that session: at its start unless a time inside it
+    // was sent, and in its activity.
+    private static async Task PlaceInTimeAsync(BlocwerkDbContext db, GymAscent ascent, Guid? sessionId, bool timeSent, CancellationToken ct)
+    {
+        if (sessionId is not { } id)
+        {
+            ascent.ActivityId = await ActivityGrouping.ResolveActivityIdAsync(db, ascent.UserId, ascent.LoggedAt, null);
+            return;
+        }
+
+        var session = await db.ClimbingSessions.Include(s => s.Activity).FirstOrDefaultAsync(
+            s => s.Id == id && s.UserId == ascent.UserId && s.EndedAt != null && s.WallId == null && s.GymId == ascent.GymId, ct)
+            ?? throw new InvalidOperationException(SessionMessage);
+        if (!timeSent)
+        {
+            ascent.LoggedAt = session.StartedAt;
+        }
+        else if (ascent.LoggedAt < session.StartedAt || ascent.LoggedAt > session.EndedAt)
+        {
+            throw new UserFacingException(OutsideSessionMessage);
+        }
+
+        if (session.Activity is not { } activity)
+        {
+            ascent.ActivityId = await ActivityGrouping.ResolveActivityIdAsync(db, ascent.UserId, ascent.LoggedAt, null);
+            return;
+        }
+
+        // As grouping does for an item at the edge of its activity.
+        activity.StartedAt = ascent.LoggedAt < activity.StartedAt ? ascent.LoggedAt : activity.StartedAt;
+        activity.LastEventAt = ascent.LoggedAt > activity.LastEventAt ? ascent.LoggedAt : activity.LastEventAt;
+        ascent.ActivityId = activity.Id;
+    }
+
+    private async Task<GymAscent> SaveAsync(BlocwerkDbContext db, GymAscent ascent, CancellationToken ct)
+    {
         try
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException) when (clientRequestId is not null)
+        catch (DbUpdateException) when (ascent.ClientRequestId is not null)
         {
             // Two sends of one request at once: the unique key let the other one in, and this one answers its climb.
             await using var again = await contexts.CreateDbContextAsync(ct);
-            if (await ReplayedAsync(again, userId, gymId, clientRequestId, ct) is not { } first)
+            if (await ReplayedAsync(again, ascent.UserId, ascent.GymId, ascent.ClientRequestId, ct) is not { } first)
             {
                 throw;
             }
@@ -88,23 +133,41 @@ public sealed class GymAscentService(
             return first;
         }
 
-        logger.LogInformation("Climb {AscentId} logged by grade in gym {GymId} by {UserId}", ascent.Id, gymId, userId);
+        logger.LogInformation("Climb {AscentId} logged by grade in gym {GymId} by {UserId}", ascent.Id, ascent.GymId, ascent.UserId);
         return ascent;
     }
 
-    // The caller's own earlier send of this request only: a key is unique per user, not across users.
-    private static async Task<GymAscent?> ReplayedAsync(BlocwerkDbContext db, Guid userId, Guid gymId, Guid? clientRequestId, CancellationToken ct)
+    // The caller's own earlier send of this request only: a key is unique per user, not across users. A climb whose gym
+    // was deleted since is in no gym, and is not one logged without a gym either.
+    private static async Task<GymAscent?> ReplayedAsync(BlocwerkDbContext db, Guid userId, Guid? gymId, Guid? clientRequestId, CancellationToken ct)
     {
         if (clientRequestId is not { } key || await db.GymAscents.FirstOrDefaultAsync(a => a.UserId == userId && a.ClientRequestId == key, ct) is not { } replayed)
         {
             return null;
         }
 
-        return replayed.GymId == gymId ? replayed : throw new ArgumentOutOfRangeException(nameof(clientRequestId), ReusedRequestIdMessage);
+        return replayed.GymId == gymId && replayed.WithoutGym == (gymId is null)
+            ? replayed
+            : throw new ArgumentOutOfRangeException(nameof(clientRequestId), ReusedRequestIdMessage);
     }
 
     /// <inheritdoc />
-    public async Task<GymAscentPage> ListMineAsync(Guid? gymId, int page, int limit, CancellationToken ct = default)
+    public Task<GymAscentPage> ListMineAsync(Guid? gymId, int page, int limit, CancellationToken ct = default) =>
+        ListAsync(a => gymId == null || a.GymId == gymId, page, limit, ct);
+
+    /// <inheritdoc />
+    public Task<GymAscentPage> ListWithoutGymAsync(int page, int limit, CancellationToken ct = default) =>
+        ListAsync(a => a.WithoutGym, page, limit, ct);
+
+    /// <inheritdoc />
+    public Task<bool> DeleteMineAsync(Guid? gymId, Guid ascentId, CancellationToken ct = default) =>
+        DeleteAsync(a => gymId == null || a.GymId == gymId, ascentId, ct);
+
+    /// <inheritdoc />
+    public Task<bool> DeleteWithoutGymAsync(Guid ascentId, CancellationToken ct = default) =>
+        DeleteAsync(a => a.WithoutGym, ascentId, ct);
+
+    private async Task<GymAscentPage> ListAsync(Expression<Func<GymAscent, bool>> place, int page, int limit, CancellationToken ct)
     {
         page = Math.Clamp(page, 0, GymService.MaxPage);
         limit = Math.Clamp(limit, 1, GymService.MaxPageSize);
@@ -113,27 +176,26 @@ public sealed class GymAscentService(
 
         // One more than the page, to know whether another follows.
         var rows = await db.GymAscents.AsNoTracking()
-            .Where(a => a.UserId == userId && (gymId == null || a.GymId == gymId))
+            .Where(a => a.UserId == userId).Where(place)
             .OrderByDescending(a => a.LoggedAt).ThenBy(a => a.Id)
             .Skip(page * limit).Take(limit + 1)
             .ToListAsync(ct);
         return new GymAscentPage(rows.Take(limit).ToList(), rows.Count > limit && page < GymService.MaxPage ? page + 1 : null);
     }
 
-    /// <inheritdoc />
-    public async Task<bool> DeleteMineAsync(Guid? gymId, Guid ascentId, CancellationToken ct = default)
+    private async Task<bool> DeleteAsync(Expression<Func<GymAscent, bool>> place, Guid ascentId, CancellationToken ct)
     {
         var (db, userId) = await OpenAsync(ct);
         await using var held = db;
-        KioskGuard.EnsureNotKiosk(kiosk, "Deleting a climb in a gym");
-        if (await db.GymAscents.FirstOrDefaultAsync(a => a.Id == ascentId && a.UserId == userId && (gymId == null || a.GymId == gymId), ct) is not { } ascent)
+        KioskGuard.EnsureNotKiosk(kiosk, "Deleting a climb logged by grade");
+        if (await db.GymAscents.Where(a => a.Id == ascentId && a.UserId == userId).Where(place).FirstOrDefaultAsync(ct) is not { } ascent)
         {
             return false;
         }
 
         db.GymAscents.Remove(ascent);
         await db.SaveChangesAsync(ct);
-        logger.LogInformation("Climb {AscentId} in gym {GymId} deleted by {UserId}", ascentId, gymId, userId);
+        logger.LogInformation("Climb {AscentId} logged by grade deleted by {UserId}", ascentId, userId);
         return true;
     }
 

@@ -60,8 +60,9 @@ public partial class CarryoverReview
             var usage = await BoulderService.GetHoldUsageAsync(WallId);
             _boulderHoldIds = HoldReviewOrdering.LiveBoulderHoldIds(usage);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not read which holds of wall {WallId} carry a boulder; the review keeps its plain order", WallId);
             _boulderHoldIds = [];
         }
     }
