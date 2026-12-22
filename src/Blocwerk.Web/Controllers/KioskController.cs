@@ -76,8 +76,7 @@ public sealed class KioskController : Controller
         // address AND globally — the address is client-controlled here (see
         // KioskThrottleRegistry.RegistrationScopes), so the global cap is the one that actually
         // bounds guessing.
-        var throttleScopes = KioskThrottleRegistry.RegistrationScopes(
-            HttpContext.Connection.RemoteIpAddress?.ToString());
+        var throttleScopes = KioskThrottleRegistry.RegistrationScopes(HttpContext.Connection.RemoteIpAddress);
         if (throttle.IsLocked(throttleScopes))
         {
             return RegistrationFailure(throttleScopes, countFailure: false);

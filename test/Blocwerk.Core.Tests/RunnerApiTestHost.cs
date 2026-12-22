@@ -30,6 +30,9 @@ internal sealed class RunnerApiTestHost : IAsyncDisposable
 {
     public const string LoginProbe = "/probe/login-limited";
 
+    /// <summary>The header a test names its client address in.</summary>
+    public const string AddressHeader = "X-Test-Address";
+
     private readonly WebApplication app;
 
     private RunnerApiTestHost(WebApplication app, RunnerFixture fixture)
@@ -70,6 +73,15 @@ internal sealed class RunnerApiTestHost : IAsyncDisposable
         RunnerApiEndpoints.AddRunnerRateLimit(builder.Services, TimeSpan.FromHours(1));
 
         var app = builder.Build();
+        app.Use((http, next) =>
+        {
+            if (http.Request.Headers.TryGetValue(AddressHeader, out var address))
+            {
+                http.Connection.RemoteIpAddress = System.Net.IPAddress.Parse(address.ToString());
+            }
+
+            return next(http);
+        });
         app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();

@@ -72,7 +72,7 @@ public static partial class RunnerApiEndpoints
     }
 
     /// <summary>
-    /// Per address: a token bucket keyed by the remote address ONLY. Nothing from the request (such as the key's
+    /// Per address: a token bucket keyed by the remote address ONLY (<see cref="FeedAddress"/>). Nothing from the request (such as the key's
     /// prefix) goes into the key, because before authentication all of it is the caller's to rotate. Once the key
     /// authenticated, <see cref="GpuJobQueue.Calls"/> limits each runner on its own. Registered through
     /// <see cref="RateLimitPolicies"/>, which shares the app's single <c>OnRejected</c> with the API-key login's policy.
@@ -83,11 +83,11 @@ public static partial class RunnerApiEndpoints
     /// <summary>The same policy with its own refill period (tests pass a long one so a slow run is not refilled mid-burst).</summary>
     internal static void AddRunnerRateLimit(IServiceCollection services, TimeSpan replenishmentPeriod)
     {
-        AddScanFilesRateLimit(services);
+        AddScanFilesRateLimit(services, replenishmentPeriod);
         services.AddRateLimitPolicy(
             RateLimitPolicy,
             http => RateLimitPartition.GetTokenBucketLimiter(
-                http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                FeedAddress.PartitionOf(http.Connection.RemoteIpAddress),
                 _ => new TokenBucketRateLimiterOptions
                 {
                     TokenLimit = AddressBurst,
@@ -116,7 +116,7 @@ public static partial class RunnerApiEndpoints
         HttpContext http, GpuJobQueue queue, ILogger logger, RunnerCallLimiter? calls = null)
     {
         // An address that keeps sending refused keys waits before any key is looked up (one database read each).
-        var address = http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var address = FeedAddress.PartitionOf(http.Connection.RemoteIpAddress);
         if (queue.RefusedKeys.Blocked(address))
         {
             return (null, TooManyRequests(http, "Too many refused runner keys from this address."));
