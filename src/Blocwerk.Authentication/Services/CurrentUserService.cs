@@ -84,7 +84,9 @@ public partial class CurrentUserService : ICurrentUserService
         {
             bool isMember = await dbContext.WallMembers
                 .AnyAsync(m => m.WallId == targetWallId && m.UserId == user.Id);
-            if (!isMember && !await IsPublicAsync(targetWallId))
+            if (!isMember
+                && await GymWallAccess.RoleAsync(dbContext, targetWallId, user.Id) is null
+                && !await IsPublicAsync(targetWallId))
             {
                 throw new NotAWallMemberException(
                     $"Cannot set home wall {targetWallId}: user {user.Id} is not a member of that wall, and it is not public.");

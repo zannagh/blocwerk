@@ -10,6 +10,7 @@ using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
+using Blocwerk.Core.Tests.Gyms;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
@@ -62,6 +63,63 @@ public sealed class PublicHomeWallTests
 
         Assert.Null(await HomeAsync(h, visitor));
         Assert.Equal(h.WallId, await HomeAsync(h, member));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WithItsGymClosed_TheWallIsNoLongerAVisitorsHome_AndStaysAMembers(bool delete)
+    {
+        using var h = new WallTestHarness();
+        var (gymId, _) = await GymWallAsync(h);
+        var member = await h.AddMemberAsync("member@test", WallRole.Member);
+        var visitor = await MeProfileControllerTests.AddUserAsync(h, "visitor@test");
+        await Account(h, member, PublicWallsSwitch.On).SetHomeWallAsync(h.WallId);
+        await Account(h, visitor, PublicWallsSwitch.On).SetHomeWallAsync(h.WallId);
+        var root = GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "root", appAdmin: true));
+
+        await (delete ? root.DeleteAsync(gymId) : root.SetHiddenAsync(gymId, true));
+
+        Assert.Null(await HomeAsync(h, visitor));
+        Assert.Equal(h.WallId, await HomeAsync(h, member));
+    }
+
+    [Fact]
+    public async Task WithItsGymHidden_AWallThatIsPublicByItself_StaysAVisitorsHome()
+    {
+        using var h = new WallTestHarness();
+        await h.SeedWallAsync(holdCount: 0);
+        await Service(h).MakePublicAsync(h.WallId, Confirmed);
+        var (gymId, _) = await GymKit.GymAsync(h);
+        await GymKit.PutWallIntoAsync(h, gymId);
+        var visitor = await MeProfileControllerTests.AddUserAsync(h, "visitor@test");
+        await Account(h, visitor, PublicWallsSwitch.On).SetHomeWallAsync(h.WallId);
+
+        await GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "root", appAdmin: true)).SetHiddenAsync(gymId, true);
+
+        Assert.Equal(h.WallId, await HomeAsync(h, visitor));
+    }
+
+    [Fact]
+    public async Task AGymsMaintainer_MayHaveItsWallAsHome_WhilePublicWallsAreOff_AndKeepsItWhenTheGymIsHidden()
+    {
+        using var h = new WallTestHarness();
+        var (gymId, moderator) = await GymWallAsync(h);
+
+        await Account(h, moderator, PublicWallsSwitch.Off).SetHomeWallAsync(h.WallId);
+        await GymKit.ServiceAs(h, await GymKit.AccountAsync(h, "root", appAdmin: true)).SetHiddenAsync(gymId, true);
+
+        Assert.Equal(h.WallId, await HomeAsync(h, moderator));
+    }
+
+    // The harness wall in a gym with one moderator, who has no row on the wall itself.
+    private static async Task<(Guid GymId, User Moderator)> GymWallAsync(WallTestHarness h)
+    {
+        await h.SeedWallAsync(holdCount: 0);
+        var moderator = await GymKit.AccountAsync(h, "mod");
+        var (gymId, _) = await GymKit.GymAsync(h, "Blockhaus", (moderator, GymRole.Moderator));
+        await GymKit.PutWallIntoAsync(h, gymId);
+        return (gymId, moderator);
     }
 
     private static async Task<Guid?> HomeAsync(WallTestHarness h, User user)

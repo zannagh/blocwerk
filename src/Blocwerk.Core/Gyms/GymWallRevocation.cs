@@ -3,6 +3,7 @@
 
 using Blocwerk.Contracts.Feed;
 using Blocwerk.Contracts.Feed.Payloads;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Feed;
@@ -28,10 +29,17 @@ internal static class GymWallRevocation
         return rows.Select(w => (w.Id, w.CurrentGeneration)).ToList();
     }
 
-    /// <summary><c>wall.updated</c> on each wall: every viewer, a visitor included, decides their access again.</summary>
-    public static Task ClosedAsync(BlocwerkDbContext db, IEnumerable<(Guid Id, int Generation)> walls, ILogger logger) =>
-        FeedBulkWrite.AppendAsync(
+    /// <summary>
+    /// <c>wall.updated</c> on each wall: every viewer, a visitor included, decides their access again. A wall that is no
+    /// longer public is no longer a visitor's home wall.
+    /// </summary>
+    public static async Task ClosedAsync(
+        BlocwerkDbContext db, IReadOnlyCollection<(Guid Id, int Generation)> walls, ILogger logger, CancellationToken ct = default)
+    {
+        await PublicWalls.ClearVisitorHomesAsync(db, walls.Select(w => w.Id).ToList(), ct);
+        await FeedBulkWrite.AppendAsync(
             db, "Gyms.Closed", walls.Select(w => FeedBulkRows.WallUpdated(w.Id, w.Generation, FeedAudience.Wall, null)), logger);
+    }
 
     /// <summary>
     /// <c>member.changed</c> for <paramref name="userId"/> on each wall, as a removed wall member's row reads (the role

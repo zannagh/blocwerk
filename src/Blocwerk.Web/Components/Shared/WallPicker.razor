@@ -32,17 +32,23 @@ else
                 <button type="button" class="wall-pick-item" @onclick="() => OnPick.InvokeAsync(wall.Id)">@wall.Name</button>
             }
         </div>
+        @if (nextPage is not null)
+        {
+            <button type="button" class="btn-link" @onclick="LoadPublicAsync">More public walls</button>
+        }
     }
 }
 
 @code {
     private IReadOnlyList<Wall>? mine;
-    private IReadOnlyList<PublicWallListItem> others = [];
+    private HashSet<Guid> myIds = [];
+    private readonly List<PublicWallListItem> others = [];
+    private int? nextPage = 0;
 
     /// <summary>The id of the wall that was picked.</summary>
     [Parameter, EditorRequired] public EventCallback<Guid> OnPick { get; set; }
 
-    /// <summary>Whether public walls the person is not on are offered as well (the first page of the list).</summary>
+    /// <summary>Whether public walls the person is not on are offered as well.</summary>
     [Parameter] public bool IncludePublic { get; set; }
 
     /// <summary>What somebody sees who is on no wall.</summary>
@@ -51,12 +57,26 @@ else
     protected override async Task OnInitializedAsync()
     {
         var walls = await WallService.GetMyWallsAsync();
+        myIds = [.. walls.Select(w => w.Id)];
         if (IncludePublic)
         {
-            var page = await PublicWalls.PageAsync(0, PublicWallList.MaxPageSize);
-            others = page.Walls.Where(p => walls.All(w => w.Id != p.Id)).ToList();
+            await LoadPublicAsync();
         }
 
         mine = walls;
+    }
+
+    private async Task LoadPublicAsync()
+    {
+        // Taken before the read, so a double tap does not add a page twice.
+        if (nextPage is not { } wanted)
+        {
+            return;
+        }
+
+        nextPage = null;
+        var page = await PublicWalls.PageAsync(wanted, PublicWallList.MaxPageSize);
+        others.AddRange(page.Walls.Where(w => !myIds.Contains(w.Id)));
+        nextPage = page.NextPage;
     }
 }
