@@ -162,8 +162,9 @@ public partial class CarryoverReview
             var rows = await Sessions.GetCarryConfirmationsAsync(WallId);
             _confirmations = rows.ToDictionary(c => c.OldHoldId);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not read who confirmed the carried holds of wall {WallId}", WallId);
             _confirmations = [];
         }
     }
