@@ -81,7 +81,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Beta re-encode request failed");
-            _error = $"Could not queue re-encoding: {ex.Message}";
+            _error = "Could not queue re-encoding. Try again; the log says why it failed.";
         }
         finally
         {
