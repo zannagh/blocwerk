@@ -73,6 +73,7 @@ internal static class DemoBoulderCopy
         WallId = demoId,
         Name = lookOver.Name(DemoLookOverKind.BoulderName, b.Name),
         Grade = b.Grade,
+        LapGrades = b.LapGrades,
         CreatedByUserId = people.For(b.CreatedByUserId),
         CreatedAt = dates.Blur(b.CreatedAt),
         KickboardFootholdsOn = b.KickboardFootholdsOn,

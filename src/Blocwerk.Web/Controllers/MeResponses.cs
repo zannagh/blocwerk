@@ -23,7 +23,8 @@ public record AttemptResponse(
     DateTimeOffset Timestamp,
     string? Notes,
     Guid? ClientRequestId,
-    Guid? ActivityId);
+    Guid? ActivityId,
+    int? Laps = null);
 
 public record HangboardSessionResponse(
     Guid Id,
@@ -47,7 +48,7 @@ public record TrainingResponse(
     IReadOnlyList<HangboardSessionResponse> Hangboard,
     IReadOnlyList<PullupSessionResponse> Pullups);
 
-public record BoulderAttemptSummaryResponse(string BoulderName, string? Grade, string BestResult, int AttemptCount);
+public record BoulderAttemptSummaryResponse(string BoulderName, string? Grade, string BestResult, int AttemptCount, int? Laps = null);
 
 public record ActivitySummaryResponse(
     Guid Id,

@@ -8,7 +8,6 @@ using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -60,11 +59,11 @@ public class ApiKeyPrivilegeBoundaryTests
     }
 
     [Fact]
-    public void SelectScheme_LeavesCookieAndJwtCallersAlone()
+    public void SelectScheme_ABearerThatIsNoKey_IsJudgedByTheApiKeySchemeOnTheApi_AndIgnoredElsewhere()
     {
         Assert.Equal(CookieAuthenticationDefaults.AuthenticationScheme, SelectScheme("/profile", null));
-        Assert.Equal(JwtBearerDefaults.AuthenticationScheme, SelectScheme("/profile", Jwt));
-        Assert.Equal(JwtBearerDefaults.AuthenticationScheme, SelectScheme("/api/v1/me/sessions", Jwt));
+        Assert.Equal(CookieAuthenticationDefaults.AuthenticationScheme, SelectScheme("/profile", Jwt));
+        Assert.Equal(ApiKeyAuthenticationHandler.SchemeName, SelectScheme("/api/v1/me/sessions", Jwt));
     }
 
     [Fact]

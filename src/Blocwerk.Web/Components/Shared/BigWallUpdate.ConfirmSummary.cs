@@ -56,8 +56,9 @@ public partial class BigWallUpdate
             RecordScopeResets(scoped.Reset);
             confirmDecisions = persisted with { Carryover = scoped.Decisions.ToList() };
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Could not read the saved decisions of the update of wall {WallId}", WallId);
             confirmDecisions = null;
         }
     }
