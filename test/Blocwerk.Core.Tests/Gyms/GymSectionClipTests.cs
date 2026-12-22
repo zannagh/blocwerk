@@ -1,9 +1,11 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
-using Blocwerk.Core.Assets;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
+using Blocwerk.Web.Components.Shared;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 
 namespace Blocwerk.Core.Tests.Gyms;
 
@@ -34,9 +36,11 @@ public sealed class GymSectionClipTests
     }
 
     [Theory]
-    [InlineData(ClipStates.RefusedReady)]
-    [InlineData(ClipStates.RefusedFailed)]
-    public async Task AClipThatCannotBeCleaned_IsListedForItsUploader_WithItsPreviewAndTheNote(string state)
+    [InlineData(ClipStates.Converted, false, null)]
+    [InlineData(ClipStates.FailedButClean, false, "could not be converted")]
+    [InlineData(ClipStates.RefusedReady, true, "where it was filmed")]
+    [InlineData(ClipStates.RefusedFailed, true, "where it was filmed")]
+    public async Task ItsUploader_IsToldWhyNobodyElseSeesTheClip(string state, bool onlyForUploader, string? reason)
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
@@ -46,28 +50,42 @@ public sealed class GymSectionClipTests
 
         var listed = Assert.Single(await uploader.Videos.GetVideosAsync(w.BoulderId));
 
-        Assert.Equal((true, true), (listed.HasThumbnail, listed.OnlyForUploader));
+        Assert.Equal((true, onlyForUploader), (listed.HasThumbnail, listed.OnlyForUploader));
+        var note = BetaClipNote.Of(listed);
+        Assert.Equal(reason is null, note is null);
+        if (reason is not null)
+        {
+            Assert.StartsWith("Only you can see this clip", note, StringComparison.Ordinal);
+            Assert.Contains(reason, note, StringComparison.Ordinal);
+            Assert.Contains("again", note, StringComparison.Ordinal);
+        }
     }
 
-    /// <summary>The route by hash is for a wall's people and opens no section, so the list must not send anybody there.</summary>
     [Fact]
-    public async Task TheListNamesAnAddressForThePreview_ThatOpens()
+    public async Task ConvertingEveryClipAgain_HidesItMeanwhile_AndTellsNobodyTwice()
     {
         using var h = new WallTestHarness();
         var w = await SectionKit.WorldAsync(h);
-        var user = await GymSectionNamesTests.PersonAsync(h, "uploader", shares: true);
-        var clip = await new ClimberKit(h, user).AddVideoAsync(w.BoulderId);
-        await ClimberKit.ConvertedAsync(h);
+        var uploader = new ClimberKit(h, await GymSectionNamesTests.PersonAsync(h, "uploader", shares: true));
+        var stranger = new ClimberKit(h, await GymKit.AccountAsync(h, "stranger"));
+        var push = Substitute.For<IPushNotificationService>();
+        var clip = (await uploader.Videos.AddVideoAsync(w.BoulderId, OldClips.Bytes, "video/mp4", CaptureScenario.TinyJpeg(), "a.mp4")).Id;
+        var normalizer = OldClips.Normalizer(h, new FakeTranscoder(), push);
+        await normalizer.ProcessAsync(clip, default);
+        Assert.Single(await stranger.Videos.GetVideosAsync(w.BoulderId));
 
-        foreach (var who in new[] { user, await GymKit.AccountAsync(h, "stranger"), w.Moderator })
-        {
-            var kit = new ClimberKit(h, who);
-            var listed = Assert.Single(await kit.Videos.GetVideosAsync(w.BoulderId));
+        var admin = await GymKit.AccountAsync(h, "installation", appAdmin: true);
+        Assert.Equal(1, await new ClimberKit(h, admin).Videos.RequestReencodeAsync(all: true));
 
-            Assert.True(listed.HasThumbnail);
-            Assert.Equal($"/api/beta-videos/{clip.Id}/thumbnail", AssetUrls.VideoThumbnail(listed.WallId, listed.Id, listed.ThumbnailSha));
-            Assert.NotNull(await kit.Videos.GetThumbnailAsync(clip.Id));
-        }
+        Assert.Empty(await stranger.Videos.GetVideosAsync(w.BoulderId));
+        Assert.Null(await stranger.Videos.GetVideoFileAsync(clip));
+        Assert.Single(await uploader.Videos.GetVideosAsync(w.BoulderId));
+
+        await normalizer.ProcessAsync(clip, default);
+
+        Assert.Single(await stranger.Videos.GetVideosAsync(w.BoulderId));
+        Assert.NotNull(await stranger.Videos.GetVideoFileAsync(clip));
+        await push.Received(1).NotifyBetaAsync(w.BoulderId, Arg.Any<Guid>(), converted: true);
     }
 
     [Theory]
