@@ -1,3 +1,4 @@
+using Blocwerk.Core.Geometry;
 using Blocwerk.Core.Services;
 
 namespace Blocwerk.Web.Components.Shared;
@@ -75,11 +76,14 @@ internal sealed class WallMarkerDeclarationState
             stored = await glyphs.SetGlyphSettingsAsync(wallId, Enabled, Enabled ? SizeMm : null);
             return null;
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException
-                                       or UnauthorizedAccessException or KioskRestrictedException)
+        catch (ArgumentOutOfRangeException)
         {
-            logger.LogWarning(ex, "Could not save the marker declaration of wall {WallId}", wallId);
-            return $"Could not save the marker setting: {ex.Message}";
+            return $"Could not save the marker setting: the size must be between 0 and {WallGeometryValidator.MaxMarkerSizeMm:0} mm.";
+        }
+        catch (Exception ex)
+        {
+            // The chosen photos are only in the page: no reload.
+            return ActionErrorText.Describe(ex, logger, "Could not save the marker setting", wallId, ActionErrorText.TryAgain);
         }
     }
 
