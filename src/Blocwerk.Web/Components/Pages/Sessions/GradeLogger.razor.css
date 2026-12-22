@@ -1,0 +1,3 @@
+.grade-logged { display: flex; align-items: center; gap: 12px; min-height: 40px; margin-top: 8px; color: var(--text-secondary); font-size: 0.95rem; }
+.grade-logged .btn-link { min-height: 40px; }
+.grade-log-error { margin: 4px 0 0; color: var(--danger-text); font-size: 0.9rem; }

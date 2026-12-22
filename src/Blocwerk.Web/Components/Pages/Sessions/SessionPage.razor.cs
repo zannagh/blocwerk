@@ -1,6 +1,7 @@
 // Copyright (c) 2026, zannagh. All rights reserved.
 // See License in the project root for license information.
 
+using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Gyms;
 using Blocwerk.Core.Services;
@@ -24,6 +25,7 @@ public partial class SessionPage
     private Guid? endedActivityId;
     private bool loading = true;
     private bool ending;
+    private bool font = true;
     private string? error;
 
     [Inject]
@@ -34,6 +36,9 @@ public partial class SessionPage
 
     [Inject]
     private IGymAscentService GymAscents { get; set; } = null!;
+
+    [Inject]
+    private ICurrentUserService CurrentUser { get; set; } = null!;
 
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
@@ -56,6 +61,7 @@ public partial class SessionPage
     protected override async Task OnInitializedAsync()
     {
         SessionState.Changed += OnChanged;
+        font = (await CurrentUser.GetCurrentUserAsync()).PreferFontGrades;
         await SessionState.RefreshAsync();
         await ShowAsync();
         loading = false;
@@ -135,6 +141,8 @@ public partial class SessionPage
             // The next round reads it again.
         }
     }
+
+    private void SetScale(bool preferFont) => font = preferFont;
 
     private async Task KeepAsync()
     {
