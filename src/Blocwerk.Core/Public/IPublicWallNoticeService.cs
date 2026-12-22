@@ -5,7 +5,7 @@ namespace Blocwerk.Core.Public;
 
 /// <summary>
 /// Tells the members of a public wall once that visitors can read what they write from now on, and once more when another
-/// wall of theirs is made public.
+/// wall of theirs is made public or they join another public wall.
 /// </summary>
 public interface IPublicWallNoticeService
 {

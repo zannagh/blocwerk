@@ -65,6 +65,23 @@ public sealed class PublicWallNoticeTests
     }
 
     [Fact]
+    public async Task WhoJoinsAPublicWallAfterClosingTheNotice_IsToldAgain()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        var service = Service(w, w.Hidden);
+        await service.CloseAsync((await service.CurrentAsync())!);
+        Assert.Null(await service.CurrentAsync());
+
+        await using (var db = w.Harness.CreateContext())
+        {
+            await db.WallMembers.Where(m => m.UserId == w.Hidden.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(m => m.JoinedAt, DateTimeOffset.UtcNow.AddMinutes(1)));
+        }
+
+        Assert.NotNull(await service.CurrentAsync());
+    }
+
+    [Fact]
     public async Task WhatWasWrittenWhileTheWallWasPrivate_StaysWithTheMembers()
     {
         using var w = await VisitorContentWorld.CreateAsync();

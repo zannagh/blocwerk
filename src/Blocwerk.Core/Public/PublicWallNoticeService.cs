@@ -29,7 +29,8 @@ public sealed class PublicWallNoticeService(
         await using var db = await contexts.CreateDbContextAsync(ct);
         var walls = await db.Walls.AsNoTracking().OnlyPublic()
             .Where(w => w.OwnerId == userId || w.Members.Any(m => m.UserId == userId))
-            .Select(w => new { w.Id, w.Name }).ToListAsync(ct);
+            .Select(w => new { w.Id, w.Name, Joined = w.Members.Where(m => m.UserId == userId).Select(m => (DateTimeOffset?)m.JoinedAt).FirstOrDefault() })
+            .ToListAsync(ct);
         if (walls.Count == 0)
         {
             return null;
@@ -47,7 +48,7 @@ public sealed class PublicWallNoticeService(
             var opened = await db.ActivityLog.AsNoTracking()
                 .Where(a => ids.Contains(a.WallId) && a.Type == ActivityType.WallMadePublic && a.Timestamp > seen)
                 .Select(a => a.WallId).Distinct().ToListAsync(ct);
-            walls = walls.FindAll(w => opened.Contains(w.Id));
+            walls = walls.FindAll(w => w.Joined > seen || opened.Contains(w.Id));
         }
 
         return walls.Count == 0
