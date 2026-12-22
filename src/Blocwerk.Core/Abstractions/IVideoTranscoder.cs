@@ -50,6 +50,16 @@ public interface IVideoTranscoder
     Task<VideoTranscodeResult> TranscodeAsync(string inputPath, string outputPath, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Copies picture and sound of <paramref name="inputPath"/> into a new file, without converting them and without anything
+    /// else: no metadata, chapters, data tracks or cover pictures. The extension of <paramref name="outputPath"/> picks the
+    /// container. Throws when the file cannot be read or the container does not take the codecs.
+    /// </summary>
+    Task CopyWithoutMetadataAsync(string inputPath, string outputPath, CancellationToken cancellationToken);
+
+    /// <summary>Whether there is a ladder in <paramref name="ladderDirectory"/> and its pieces carry nothing of the clip's own tags.</summary>
+    Task<bool> IsLadderCleanAsync(string ladderDirectory, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Builds an HLS adaptive-bitrate ladder (master.m3u8 + one variant playlist and MPEG-TS segment set
     /// per rung) into <paramref name="outputDirectory"/> in a single ffmpeg invocation. The ladder is
     /// capped to the source height (from <paramref name="probe"/>) so no rung upscales, keyframes are

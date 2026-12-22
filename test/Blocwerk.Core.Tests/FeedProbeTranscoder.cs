@@ -21,6 +21,11 @@ internal sealed class FeedProbeTranscoder : IVideoTranscoder
     public Task<VideoTranscodeResult> TranscodeAsync(string inputPath, string outputPath, CancellationToken cancellationToken) =>
         ThrowOnEncode ? throw new InvalidOperationException("ffmpeg failed (fake).") : WriteAsync(outputPath, cancellationToken);
 
+    public Task CopyWithoutMetadataAsync(string inputPath, string outputPath, CancellationToken cancellationToken) =>
+        throw new InvalidOperationException("ffmpeg failed (fake).");
+
+    public Task<bool> IsLadderCleanAsync(string ladderDirectory, CancellationToken cancellationToken) => Task.FromResult(true);
+
     public async Task TranscodeHlsAsync(string inputPath, string outputDirectory, VideoProbeResult probe, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(outputDirectory);

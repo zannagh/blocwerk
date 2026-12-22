@@ -1,4 +1,5 @@
 using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -322,6 +323,7 @@ public class BoulderFeedbackService : IBoulderFeedbackService
             // "has beta video" flag stays a single round-trip instead of a count per row.
             var bouldersWithBeta = (await db.BetaVideos
                     .Where(v => ids.Contains(v.BoulderId))
+                    .ListedFor(user.Id)
                     .Select(v => v.BoulderId)
                     .Distinct()
                     .ToListAsync())

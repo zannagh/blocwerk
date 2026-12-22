@@ -12,7 +12,7 @@ namespace Blocwerk.Core.Services;
 /// web-safe, and otherwise re-encodes to the maximally compatible H.264/AAC MP4 profile (yuv420p,
 /// AAC-LC, faststart, ~720p cap) that plays on the kiosk Chromium and every mainstream browser/OS.
 /// </summary>
-public class FfmpegVideoTranscoder : IVideoTranscoder
+public partial class FfmpegVideoTranscoder : IVideoTranscoder
 {
     /// <summary>Video codecs that browsers decode natively, so only a container remux is needed.</summary>
     private static readonly HashSet<string> WebSafeVideoCodecs = new(StringComparer.OrdinalIgnoreCase) { "h264" };
@@ -382,8 +382,7 @@ public class FfmpegVideoTranscoder : IVideoTranscoder
         }
         catch (Exception ex)
         {
-            throw new InvalidOperationException(
-                $"Could not start '{fileName}'. Is ffmpeg installed in the runtime image?", ex);
+            throw new VideoToolMissingException(fileName, ex);
         }
 
         // Best-effort: run the encode below the app's own threads so a backfill cannot starve request
