@@ -40,6 +40,8 @@
     max-width: 420px;
     width: 100%;
     margin: 60px auto;
+    /* While the cookie bar shows, room for it under the card, so its last links can be scrolled free. */
+    margin-bottom: max(60px, calc(var(--bw-banner-h, 0px) + 16px + env(safe-area-inset-bottom, 0px)));
 }
 
 .oauth-container .header { text-align: center; margin-bottom: 32px; }

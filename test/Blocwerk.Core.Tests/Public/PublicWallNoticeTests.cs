@@ -252,7 +252,7 @@ public sealed class PublicWallNoticeTests
             Web.Components.Shared.PublicWallNoticeCard.Text(first with { LeftOut = true }),
             StringComparison.Ordinal);
         var sharer = Web.Components.Shared.PublicWallNoticeCard.Text(first with { Shares = true });
-        Assert.Contains("your name, your comments, your videos", sharer, StringComparison.Ordinal);
+        Assert.Contains("your name, your comments (also old ones, and those you wrote before the wall was public), your videos", sharer, StringComparison.Ordinal);
         Assert.DoesNotContain("from now on", sharer, StringComparison.Ordinal);
 
         // Said up front: nobody is told again when the owner switches the leaderboard on later.
