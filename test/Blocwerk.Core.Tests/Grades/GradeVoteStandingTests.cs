@@ -49,7 +49,6 @@ public sealed class GradeVoteStandingTests
 
         Assert.Empty(await s.As(stranger).GetAsync(s.BoulderId));
         Assert.Null(await h.BoulderService.GetActiveProposalAsync(s.BoulderId));
-        Assert.False(await h.BoulderService.CanProposeGradeAsync(s.BoulderId));
     }
 
     // The boulder's only setter, with no member row on the wall.

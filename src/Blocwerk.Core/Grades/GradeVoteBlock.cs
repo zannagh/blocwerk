@@ -9,8 +9,6 @@ namespace Blocwerk.Core.Grades;
 /// <param name="Disputed">Whether somebody disagrees and the setters have not decided yet.</param>
 /// <param name="Votes">The votes per grade, easiest first, without names and without the set grade.</param>
 /// <param name="Mine">The reader's own vote, or null.</param>
-/// <param name="Below">The next easier grade that reads differently to them, or null.</param>
-/// <param name="Above">The next harder one, or null.</param>
 /// <param name="CanVote">Whether they may vote: a member who logged it and did not set it.</param>
 /// <param name="CanDecide">Whether they decide on the grade.</param>
 public sealed record GradeVoteBlock(
@@ -19,7 +17,5 @@ public sealed record GradeVoteBlock(
     bool Disputed,
     IReadOnlyList<GradeVoteCount> Votes,
     GradeLabel? Mine,
-    GradeLabel? Below,
-    GradeLabel? Above,
     bool CanVote,
     bool CanDecide);

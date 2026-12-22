@@ -11,7 +11,6 @@ using Blocwerk.Core.Detection.Enrichment;
 using Blocwerk.Core.Detection.Gating;
 using Blocwerk.Core.DeviceLinks;
 using Blocwerk.Core.Feed;
-using Blocwerk.Core.Grades;
 using Blocwerk.Core.HoldMoves;
 using Blocwerk.Core.HoldStacks;
 using Blocwerk.Core.LookOver;
@@ -162,11 +161,6 @@ public static class CoreServices
         // time the tablet reloaded, which is exactly the thing a spammer would do.
         builder.Services.AddSingleton<KioskAnonymousSettingThrottle>();
         builder.Services.AddScoped<IBoulderService, BoulderService>();
-        builder.Services.AddScoped<IGradeVoteService>(s => new GradeVoteService(
-            s.GetRequiredService<IDbContextFactory<BlocwerkDbContext>>(),
-            s.GetRequiredService<ICurrentUserService>(),
-            s.GetRequiredService<ILogger<GradeVoteService>>(),
-            s.GetService<IPushNotificationService>()));
         builder.Services.AddScoped<Demo.DemoWallCopy>();
         builder.Services.AddScoped<Demo.IDemoAdminService, Demo.DemoAdminService>();
         builder.Services.AddScoped<IWallStyleService, WallStyleService>();

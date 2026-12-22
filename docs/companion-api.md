@@ -542,7 +542,7 @@ The web boulder page's buttons, through `IBoulderService`. **Device key only**, 
 | `PUT …/{b}/variants` | `{ variantIds: [] }` (replaces the list; at most 100, distinct) | the same | the links as stored: `{ boulderId, parentId, variantIds }` |
 
 - **Who may.** This is the service's one authority rule (`CanManageBoulderAsync`), as on the web: an unauthorised caller gets 403. `canPropose` and `canResolve` say beforehand which buttons to show, as the web page does.
-- **Grade proposals are grade votes**: one per person. `proposal` is the grade most people voted for against the set one (on a tie the nearest to it, then the newest). `proposedByName` is "A climber" and `proposedByUserId` the empty id, unless the caller voted for that grade; without that, `createdAt` is the day only. `canPropose` is true for somebody who logged the boulder and did not set it, and for a setter who did not create it. Only the grade of one lap.
+- **Grade proposals are grade votes**: one per person. `proposal` is the grade most people voted for against the set one (on a tie the nearest to it, then the newest). `proposedByName` is "A climber" and `proposedByUserId` the empty id, unless the caller voted for that grade. Only the grade of one lap.
 - **Variants.** These are the "Mark Variant" page's two modes (`SetParentAsync`, `SetVariantsAsync`). The service's refusals pass through as 400: a cycle, another wall, or a draft, archived or historic boulder. Its permission refusals are 403.
 - **Per-boulder activity** is `GET /api/v1/walls/{w}/boulders/{b}/activity` (see *Wall activity*).
 

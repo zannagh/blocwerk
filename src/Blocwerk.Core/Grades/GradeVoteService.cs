@@ -140,17 +140,10 @@ public sealed partial class GradeVoteService(
         }
     }
 
-    // "V2" is both 5+ and 6A. On a 6A it is the set grade, "5+" stays 5+: what the person read decides.
+    // "V2" on a 6A is the set grade, "5+" stays 5+: what the person read decides.
     private static async Task<string> ReadGradeAsync(BlocwerkDbContext db, Boulder boulder, string grade, string? setGrade)
     {
-        var label = GradeScale.Spelling(grade);
-        var felt = GradeScale.FromLabel(label, setGrade) ?? throw new UserFacingException("Pick a Font or V grade.");
-        if (GradeScale.IsFont(label) == false && GradeScoring.GetScore(setGrade, isFlash: false) > GradeScoring.GetScore(felt, isFlash: false))
-        {
-            // From above, the nearer of the two: one V step down from 6A+ is 6A, not 5+.
-            felt = GradeScale.HardestFont(label!);
-        }
-
+        var felt = GradeScale.FromLabel(GradeScale.Spelling(grade), setGrade) ?? throw new UserFacingException("Pick a Font or V grade.");
         await BoulderService.EnsureGradeAllowedAsync(db, boulder, felt);
         return GradeScale.FromLabel(felt, near: null) ?? felt;
     }

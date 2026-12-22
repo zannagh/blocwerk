@@ -489,8 +489,8 @@ else
                 </div>
             </div>
 
-            @* Offered on every boulder but your OWN; the tap says when a log is missing. For a co-setter it
-               changes the grade at once. *@
+            @* Proposing stays exactly as the server has it (ProposeGradeAsync refuses only your OWN
+               boulder). For a co-setter it changes the grade at once. *@
             @if (!_isCreator)
             {
                 @if (_showGradeForm)
@@ -1869,18 +1869,11 @@ else
         }
     }
 
-    private Task ShowGradeForm() => Guard(async () =>
+    private void ShowGradeForm()
     {
-        // Said before the form is filled in, and asked at the tap: a log just made counts.
-        if (!await BoulderService.CanProposeGradeAsync(BoulderId))
-        {
-            await ShowToast(Blocwerk.Core.Grades.GradeVoteService.NeedsLogMessage);
-            return;
-        }
-
         _showGradeForm = true;
         SyncBoulderEditLease();
-    }, "Could not open that");
+    }
 
     private void CancelGradeForm()
     {
@@ -1975,8 +1968,8 @@ else
 
         var saved = await BoulderService.ProposeGradeAsync(BoulderId, _proposedGrade);
 
-        // A setter's own is not a proposal: the boulder has the grade already. Anybody else's is one vote among others.
-        _activeProposal = saved.IsResolved ? null : await BoulderService.GetActiveProposalAsync(BoulderId);
+        // A setter's own is not a proposal: the boulder has the grade already.
+        _activeProposal = saved.IsResolved ? null : saved;
         _decidesGrade = await DecidesGradeAsync(_activeProposal);
         if (saved.IsResolved && _boulder != null)
         {

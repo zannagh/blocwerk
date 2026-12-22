@@ -12,6 +12,7 @@ using Blocwerk.Core.Services.DeviceWrites;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Serilog;
 
 namespace Blocwerk.Web.Controllers;
 
@@ -231,10 +232,31 @@ public sealed class DeviceBoulderActionsController : ControllerBase
         var proposal = open is null
             ? null
             : new DeviceGradeProposal(open.Id, open.ProposedGrade, open.ProposedByUserId, open.ProposedBy?.Name ?? "Unknown", open.CreatedAt);
-        return new DeviceGradeProposalState(
-            proposal, await boulders.CanProposeGradeAsync(ctx.Boulder.Id), await boulders.CanDecideGradeAsync(ctx.Boulder.Id));
+        var mayDecide = await boulders.CanDecideGradeAsync(ctx.Boulder.Id);
+        return new DeviceGradeProposalState(proposal, ctx.Boulder.CreatedByUserId != ctx.Caller.UserId, mayDecide);
     }
 
-    private Task<IActionResult> RunAsync(Guid wallId, Guid boulderId, CancellationToken ct, Func<DeviceBoulderContext, Task<IActionResult>> action) =>
-        DeviceBoulderCall.RunAsync(contexts, currentUser, boulders, wallId, boulderId, action, ct);
+    // The caller is a member, the boulder is on this wall: run the action, and map the service's refusals.
+    private async Task<IActionResult> RunAsync(Guid wallId, Guid boulderId, CancellationToken ct, Func<DeviceBoulderContext, Task<IActionResult>> action)
+    {
+        try
+        {
+            var caller = await WallCaller.ReadAsync(contexts, currentUser, wallId, ct);
+            if (caller is not { IsMember: true } || await boulders.GetBoulderAsync(boulderId) is not { } boulder || boulder.WallId != wallId)
+            {
+                return NotFound();
+            }
+
+            return await action(new DeviceBoulderContext(caller, boulder));
+        }
+        catch (Exception ex) when (DeviceBoulderActionRefusal.From(ex) is { } refusal)
+        {
+            return refusal;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Device boulder action failed for boulder {BoulderId}", boulderId);
+            return DeviceWallRefusal.Refused(StatusCodes.Status500InternalServerError, "The change could not be saved.");
+        }
+    }
 }
