@@ -59,7 +59,7 @@ public class PostgresKioskActivityAccessTests
     [InlineData(DraftViewer.Member)]
     [InlineData(DraftViewer.ShareAnonymous)]
     [InlineData(DraftViewer.Visitor)]
-    public async Task ProposalBylines_TheRestingKioskNamesConsentingMembersAndTheCreator_ElseAMember(DraftViewer viewer)
+    public async Task GradeVotes_NameNobody_AndOnlyMembersReadThem(DraftViewer viewer)
     {
         using var h = new WallTestHarness(PostgresTestDatabase.Create());
         await KioskBylineChecks.ProposalBylinesAsync(h, viewer);

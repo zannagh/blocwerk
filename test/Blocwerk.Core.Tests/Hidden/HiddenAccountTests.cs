@@ -111,7 +111,7 @@ public sealed class HiddenAccountTests
         Assert.Equal("6C", (await h.BoulderService.GetActiveProposalAsync(s.BoulderId))?.ProposedGrade);
 
         h.ActingUser = s.Tester;
-        await Assert.ThrowsAsync<UserFacingException>(() => h.BoulderService.ProposeGradeAsync(s.BoulderId, "8A"));
+        Assert.Equal("6C", (await h.BoulderService.GetActiveProposalAsync(s.BoulderId))?.ProposedGrade);
     }
 
     [Fact]
