@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { moduleUrl } from './page-modules.mjs';
 
-const MODULES = ['asset-ledger-idb.js', 'asset-ledger.js', 'asset-budget.js', 'asset-wipe.js', 'asset-lock.js', 'asset-manifest.js', 'asset-data.js', 'asset-mine.js', 'asset-store.js', 'asset-session.js', 'asset-plan.js', 'asset-fill.js', 'asset-cache.js', 'asset-notice.js', 'asset-3d.js', 'asset-clear.js', 'asset-report.js'];
+const MODULES = ['asset-ledger-idb.js', 'asset-ledger.js', 'asset-budget.js', 'asset-retry.js', 'asset-wipe.js', 'asset-lock.js', 'asset-manifest.js', 'asset-data.js', 'asset-mine.js', 'asset-store.js', 'asset-session.js', 'asset-plan.js', 'asset-fill.js', 'asset-cache.js', 'asset-notice.js', 'asset-3d.js', 'asset-clear.js', 'asset-report.js'];
 export const ORIGIN = 'https://blocwerk.test';
 export const USER_A = 'u-aaaaaaaaaaaaaaaaaaaa';
 export const USER_B = 'u-bbbbbbbbbbbbbbbbbbbb';
@@ -54,6 +54,7 @@ export function manifest(wallId, assets, extra = {}) {
  *         neither stores nor answers: a slow write), prefs3d (or realPrefs: prefs.js itself, with `cookie`), ua, quota, ledger, user, connection, persisted (persisted()'s answer),
  *         gate (awaited before an asset fetch), bus (a shared Set: BroadcastChannel between pages given the same one),
  *         degraded (the ledger's refused-storage fallback instead of the plain memory ledger), storage (a Map shared as localStorage between pages),
+ *         indexedDB (with `degraded`: what the real open() finds instead of nothing), console,
  *         storageBlocked (localStorage throws), signOut (the meta's data-signout), banner (an #bw-offline-lock element) }
  */
 export function loadPage(opts = {}) {
@@ -168,7 +169,7 @@ export function loadPage(opts = {}) {
     const sandbox = {
         routes: opts.routes || {},
         __bwAssetCacheManual: true,
-        console, URL, URLSearchParams, Response, Promise, Map, Set, JSON, Math, Date, Number, String, Object, Array, Error,
+        console: opts.console || console, indexedDB: opts.indexedDB, URL, URLSearchParams, Response, Promise, Map, Set, JSON, Math, Date, Number, String, Object, Array, Error,
         crypto: globalThis.crypto, TextEncoder,
         setTimeout: timer,
         clearTimeout: t => { if (t) { t.done = true; } },

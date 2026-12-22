@@ -177,6 +177,15 @@ window.bwClientPrecache = (function (win) {
         return state.done;
     }
 
+    // The page's storage failed at first and works now (asset-retry.js): the first answer was 'skipped'.
+    win.addEventListener('bw:asset-cache-restarted', () => {
+        if (state.done) {
+            const before = state.done;
+            state.done = null;
+            before.then(boot);
+        }
+    });
+
     // A 3D view opened online (see the header); nothing to wait for. Never without the opt-in and no wall saved for 3D.
     async function store3d() {
         const cache = win.bwAssetCache;

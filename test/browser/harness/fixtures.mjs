@@ -274,10 +274,22 @@ export function hasPageModules(page) {
 
 /** Waits for the 2.7 start (wipe decision, manifests) and the background fill it started. */
 export async function settled(page) {
-    await page.evaluate(async () => {
+    const waited = await page.evaluate(async () => {
+        await window.bwAssetCache.ready;
+        // Storage the browser lost for a moment (WebKit does): the page tries again after 3 and 15 s (asset-retry.js).
+        const lost = () => window.bwAssetCache.state().env?.ledger.degraded && !window.bwAssetLedger.upgradePending();
+        const from = Date.now();
+        const hadLost = lost();
+        while (lost() && Date.now() < from + 20000) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
         await window.bwAssetCache.ready;
         await window.bwAssetCache.filled();
+        return hadLost ? Date.now() - from : null;
     });
+    if (waited !== null) {
+        console.log(`[storage lost] the page waited ${waited} ms for its offline copy: ${page.url()}`);
+    }
 }
 
 export function ledger(page, partition) {
