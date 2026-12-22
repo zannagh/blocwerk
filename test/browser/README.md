@@ -22,7 +22,8 @@ removes it again. The first run takes about a minute longer, for the publish and
   `BW_BROWSER_PG_SERVICE`, which CI sets to its Postgres service's name) and the database name must start with
   `bw_browser_`: the harness drops and recreates that database at every start, so re-runs begin from the same seed.
 - In CI a test gets one retry. `harness/flaky-report.mjs` reads the JSON report and annotates every test that passed
-  only on its retry with a `::warning::`.
+  only on its retry with a `::warning::`. The job keeps its report, with the trace of the failed try, for 7 days, as for a
+  failed job.
 
 ## The offline client's budget gate (`npm run gate`)
 

@@ -8,6 +8,7 @@ test('three laps picked and sent during an outage are stored as three laps', asy
     await expect.poll(() => page.evaluate(() => window.blocwerkConnection.circuitOpened() && window.blocwerkConnection.status() === 'connected'),
         { timeout: 30000 }).toBe(true);
     await page.waitForLoadState('networkidle');
+    await expect(page.locator('.title-row .grade-badge'), 'the range, as in the lists').toHaveText('5–6B');
     const laps = page.locator(`#bw-laps-${wall.boulder}`);
     await expect(laps.locator('option:checked')).toHaveText('1 lap · 5');
 
@@ -27,4 +28,8 @@ test('three laps picked and sent during an outage are stored as three laps', asy
         const mine = await page.request.get(`/api/me/walls/${wall.id}/mine`, { failOnStatusCode: false });
         return mine.ok() ? (await mine.json()).ticks.map(t => [t.boulderId, t.sent, t.maxLaps]) : mine.status();
     }, { timeout: 30000 }).toEqual([[wall.boulder, true, 3]]);
+
+    // The offline client's page of the same circuit.
+    await page.goto(`/v/walls/${wall.id}/boulders/${wall.boulder}`);
+    await expect(page.locator('.title-row .grade-badge')).toHaveText('5–6B', { timeout: 30000 });
 });
