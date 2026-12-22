@@ -19,7 +19,8 @@ public sealed partial class SectionBoulderService(
     IDbContextFactory<BlocwerkDbContext> contexts,
     ICurrentUserService currentUser,
     ILogger<SectionBoulderService> logger,
-    IKioskContext? kiosk = null) : ISectionBoulderService
+    IKioskContext? kiosk = null,
+    IPushNotificationService? push = null) : ISectionBoulderService
 {
     /// <inheritdoc />
     public async Task<SectionBoulderList?> ListAsync(Guid sectionId, bool archived = false, CancellationToken ct = default)
@@ -35,7 +36,8 @@ public sealed partial class SectionBoulderService(
         var gymId = section.GymId!.Value;
         var mayAdd = section.IsActive && await GymClimberAccess.MayAddBouldersAsync(db, gymId, user.Id, ct);
         var boulders = await ReadAsync(db, sectionId, gymId, user.Id, archived, ct);
-        return new SectionBoulderList(gymId, sectionId, section.Name, !section.IsActive, mayAdd, boulders, await MineAsync(db, sectionId, user.Id, ct));
+        var runs = await GymClimberAccess.RunsGymAsync(db, gymId, user.Id, ct);
+        return new SectionBoulderList(gymId, sectionId, section.Name, !section.IsActive, mayAdd, runs, boulders, await MineAsync(db, sectionId, user.Id, ct));
     }
 
     /// <inheritdoc />
@@ -66,6 +68,7 @@ public sealed partial class SectionBoulderService(
             by is { Showing: GuestShowing.AsThemselves } ? by.Name : null,
             own,
             mayChange && SectionBoulders.MayChange(boulder, own, runs, mayAdd),
+            runs,
             mayChange && mayAdd && !boulder.IsArchived,
             mayChange && boulder.IsArchived && SectionBoulders.MayBringBack(boulder, own, runs, appAdmin),
             mayChange && runs ? await GoneBySamePersonAsync(db, boulder, gymId, ct) : 0,

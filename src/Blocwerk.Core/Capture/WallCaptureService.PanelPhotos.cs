@@ -1,3 +1,4 @@
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Blocwerk.Core.Capture;
@@ -28,9 +29,9 @@ public sealed partial class WallCaptureService
         {
             var photo = await db.WallCapturePhotos.AsNoTracking()
                             .FirstOrDefaultAsync(p => p.Id == photoId && p.CaptureId == captureId, ct)
-                        ?? throw new InvalidOperationException("That photo is not part of this capture.");
+                        ?? throw new UserFacingException("That photo is not part of this capture.");
             var bytes = await files.ReadAsync(photo.StoredPath, ct)
-                        ?? throw new InvalidOperationException(
+                        ?? throw new UserFacingException(
                             $"{photo.OriginalFileName ?? $"Photo {photo.Index}"} is no longer stored on the server.");
             return new CapturePhotoFile(capture.WallId, photo.Id, photo.OriginalFileName, bytes, photo.ContentType);
         }

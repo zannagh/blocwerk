@@ -2,6 +2,7 @@ using Blocwerk.Core.Abstractions;
 using Blocwerk.Core.Capture;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Geometry;
 using Blocwerk.Core.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
@@ -15,6 +16,9 @@ namespace Blocwerk.Web.Components.Shared;
 public partial class WallMarkerSettings
 {
     private const long MaxImportBytes = WallGlyphService.MaxJsonLength;
+
+    private static readonly string OutOfRange =
+        $"A marker size is between 0 and {WallGeometryValidator.MaxMarkerSizeMm:0} mm, a marker segment between 0 and {WallGlyphService.MaxMarkerSegmentIndex}.";
 
     private Guid loadedWallId;
     private bool loading = true;
@@ -174,11 +178,13 @@ public partial class WallMarkerSettings
         {
             await action();
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException
-                                       or ArgumentException or KioskRestrictedException or IOException)
+        catch (ArgumentOutOfRangeException)
         {
-            Logger.LogWarning(ex, "Marker settings action failed for wall {WallId}", WallId);
-            failure = ex.Message;
+            failure = OutOfRange;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            failure = ActionErrorText.Sentence(ex, Logger, "That did not work. Try again.", WallId);
         }
         finally
         {

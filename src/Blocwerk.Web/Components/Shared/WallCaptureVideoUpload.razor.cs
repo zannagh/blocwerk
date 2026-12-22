@@ -53,6 +53,9 @@ public partial class WallCaptureVideoUpload : IDisposable
     [Inject]
     private WallCapturePipelineOptions Options { get; set; } = default!;
 
+    [Inject]
+    private ILogger<WallCaptureVideoUpload> Logger { get; set; } = default!;
+
     private long MaxMb => Options.MaxVideoBytes / (1024 * 1024);
 
     private int MaxFrames => Options.MaxVideoFrames;
@@ -121,7 +124,7 @@ public partial class WallCaptureVideoUpload : IDisposable
         }
         catch (JSException ex)
         {
-            error = ex.Message;
+            error = ActionErrorText.Sentence(ex, Logger, "The video could not be uploaded. Try again.");
         }
         catch (TaskCanceledException)
         {
@@ -142,9 +145,9 @@ public partial class WallCaptureVideoUpload : IDisposable
         {
             await Captures.RemoveVideoAsync(CaptureId);
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            error = ex.Message;
+            error = ActionErrorText.Sentence(ex, Logger, "The video could not be removed. Try again.");
         }
 
         await OnChanged.InvokeAsync();

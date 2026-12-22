@@ -33,7 +33,7 @@ public partial class WallGlyphService(
             .Where(w => w.Id == wallId)
             .Select(w => new WallGlyphSettings(w.GlyphsEnabled, w.MarkerSizeMm))
             .FirstOrDefaultAsync();
-        return settings ?? throw new InvalidOperationException("Wall not found");
+        return settings ?? throw new UserFacingException("Wall not found");
     }
 
     public async Task<WallGlyphSettings> SetGlyphSettingsAsync(Guid wallId, bool enabled, double? markerSizeMm)
@@ -48,7 +48,7 @@ public partial class WallGlyphService(
         await using (db)
         {
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
-                       ?? throw new InvalidOperationException("Wall not found");
+                       ?? throw new UserFacingException("Wall not found");
             wall.GlyphsEnabled = enabled;
             if (markerSizeMm is not null)
             {
@@ -132,7 +132,7 @@ public partial class WallGlyphService(
                                                      && s.MarkerSegmentIndex == markerSegmentIndex);
             if (clash is not null)
             {
-                throw new InvalidOperationException(
+                throw new UserFacingException(
                     $"Marker segment {markerSegmentIndex} is already bound to segment \"{clash.Name}\".");
             }
 
@@ -161,7 +161,7 @@ public partial class WallGlyphService(
             .Where(s => s.Id == segmentId)
             .Select(s => (Guid?)s.WallId)
             .FirstOrDefaultAsync();
-        return wallId ?? throw new InvalidOperationException("Segment not found");
+        return wallId ?? throw new UserFacingException("Segment not found");
     }
 
     /// <summary>

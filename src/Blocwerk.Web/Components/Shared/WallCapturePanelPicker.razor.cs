@@ -192,10 +192,7 @@ public partial class WallCapturePanelPicker
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Logger.LogWarning(ex, "Using a capture photo as a panel photo failed on wall {WallId}", WallId);
-            error = ex is UnauthorizedAccessException or InvalidOperationException or KioskRestrictedException
-                ? ex.Message
-                : "The photo could not be used as a panel photo. Please try again.";
+            error = ActionErrorText.Sentence(ex, Logger, "The photo could not be used as a panel photo. Please try again.", WallId);
         }
         finally
         {

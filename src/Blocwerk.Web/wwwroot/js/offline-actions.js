@@ -79,12 +79,19 @@
  * and expose:
  *     [JSInvokable] public async Task OnOfflineQueueFlushed() { await LoadAsync(); StateHasChanged(); }
  * Dispose the reference in DisposeAsync. The method is invoked after any flush that actually
- * sent something, and after a circuit reconnect. Plain JS listeners can instead subscribe to the
+ * sent something, after a circuit reconnect, and at
+ * registration if a flush sent something while the component was already reading (the second argument). Plain JS listeners can instead subscribe to the
  * `bw:offline-flushed` CustomEvent on `document`.
  */
 (function () {
     const queue = window.blocwerkOfflineQueue;
     const refreshTargets = [];
+
+    // When something last reached the server. A page reads before it registers, so it can have read the state before that.
+    let flushedAt = -Infinity;
+
+    // On top of the age a page gives: its call takes a moment to get here.
+    const REGISTER_SLACK_MS = 2000;
 
     // Guards an accidental double-tap: two clicks on the same button within this window are one
     // action. Ratings and favourites are absolute so a repeat is harmless, but a second attempt
@@ -290,22 +297,25 @@
     document.addEventListener('click', handle, true);
 
     function notifyRefreshTargets() {
-        refreshTargets.slice().forEach(ref => {
-            try {
-                ref.invokeMethodAsync('OnOfflineQueueFlushed').catch(() => {
-                    // Circuit died between the flush and the callback; the next reconnect
-                    // refreshes anyway.
-                });
-            } catch (err) {
-                const i = refreshTargets.indexOf(ref);
-                if (i >= 0) {
-                    refreshTargets.splice(i, 1);
-                }
+        refreshTargets.slice().forEach(notifyRefreshTarget);
+    }
+
+    function notifyRefreshTarget(ref) {
+        try {
+            ref.invokeMethodAsync('OnOfflineQueueFlushed').catch(() => {
+                // Circuit died between the flush and the callback; the next reconnect
+                // refreshes anyway.
+            });
+        } catch (err) {
+            const i = refreshTargets.indexOf(ref);
+            if (i >= 0) {
+                refreshTargets.splice(i, 1);
             }
-        });
+        }
     }
 
     document.addEventListener('bw:offline-flushed', () => {
+        flushedAt = performance.now();
         queue.pending().then(entries => {
             if (entries.length === 0) {
                 clearPips();
@@ -316,8 +326,12 @@
 
     window.blocwerkOfflineActions = {
         prepare: prepare,
-        registerRefresh: function (dotNetRef) {
+        // readingForMs: how long ago the component began to read what it shows, or nothing if it need not be told.
+        registerRefresh: function (dotNetRef, readingForMs) {
             refreshTargets.push(dotNetRef);
+            if (performance.now() - flushedAt <= readingForMs + REGISTER_SLACK_MS) {
+                notifyRefreshTarget(dotNetRef);
+            }
         },
         unregisterRefresh: function (dotNetRef) {
             const i = refreshTargets.indexOf(dotNetRef);

@@ -8,6 +8,7 @@ using Blocwerk.Core.Capture.ScanImport;
 using Blocwerk.Core.Configuration;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
+using Blocwerk.Core.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -90,7 +91,7 @@ public sealed class ScanPointCloudTests : IDisposable
         await SeedAsync(received: broken != "a scan not received");
         var root = Broken(broken);
 
-        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(
+        var refusal = await Assert.ThrowsAsync<UserFacingException>(
             () => Service().CheckAsync(root, broken == "a scan of another wall" ? Guid.NewGuid() : wallId, CancellationToken.None));
 
         Assert.StartsWith("The scan's point cloud cannot be used", refusal.Message);

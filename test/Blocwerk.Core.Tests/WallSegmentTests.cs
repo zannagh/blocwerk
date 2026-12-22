@@ -46,7 +46,7 @@ public class WallSegmentTests
         using var h = new WallTestHarness();
         await h.SeedWallAsync(holdCount: 1);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => h.SegmentService.ReplaceSegmentsAsync(
+        await Assert.ThrowsAsync<UserFacingException>(() => h.SegmentService.ReplaceSegmentsAsync(
             h.WallId,
             [new WallSegmentInput("Bad", 10, [new ShapePoint { Dx = 0, Dy = 0 }, new ShapePoint { Dx = 1, Dy = 1 }])]));
     }

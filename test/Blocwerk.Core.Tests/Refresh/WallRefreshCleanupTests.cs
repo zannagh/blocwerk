@@ -70,7 +70,7 @@ public class WallRefreshCleanupTests
         var view = await s.PrepareAsync();
 
         Assert.Equal(WallRefreshStatus.Failed, view.Status);
-        Assert.Contains("could not be saved", view.Error);
+        Assert.Equal(UserFacingException.GenericMessage, view.Error);
         Assert.Null(await WallUpdateSessionFixture.Sessions(h).GetOpenSessionAsync(h.WallId));
         s.Decorate = actors => actors;
         Assert.NotEqual(view.Id, (await s.Service.BeginAsync(h.WallId)).Id);

@@ -27,7 +27,7 @@ public sealed partial class WallRefreshProcessor
             return;
         }
 
-        var captureId = refresh.CaptureId ?? throw new InvalidOperationException("This update has no photos.");
+        var captureId = refresh.CaptureId ?? throw new UserFacingException("This update has no photos.");
         var assignments = RefreshTimeline.Picks(refresh)
             .Where(p => p.PhotoId is not null)
             .Select(p => new CapturePanelAssignment(p.PhotoId!.Value, p.Col, p.Row))
@@ -81,10 +81,9 @@ public sealed partial class WallRefreshProcessor
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogWarning(ex, "Wall refresh {RefreshId}: the 3D capture could not start", refresh.Id);
-            var reason = ex is UserFacingException or InvalidOperationException or IOException ? ex.Message : UserFacingException.GenericMessage;
             await StepAsync(
                 refresh, RefreshTimeline.Capture, RefreshStepState.Failed,
-                $"The 3D capture could not start: {reason} The panel update goes ahead.", ct);
+                $"The 3D capture could not start: {WrittenForPeople.Reason(ex)} The panel update goes ahead.", ct);
         }
     }
 
@@ -138,7 +137,7 @@ public sealed partial class WallRefreshProcessor
         if (!refresh.CaptureStarted)
         {
             await actors.Capture.DiscardDraftAsync(captureId);
-            throw new InvalidOperationException(
+            throw new UserFacingException(
                 "No photo matched a panel and the 3D capture did not start, so there is nothing to update.");
         }
 

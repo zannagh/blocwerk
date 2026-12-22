@@ -72,7 +72,7 @@ public sealed class FirstScanTests
     }
 
     [Fact]
-    public async Task TheFirstUpdateOfAWall_HasNothingToGoBackTo_AndTheUndoSaysSo()
+    public async Task TheFirstUpdateOfAWall_HasNothingToGoBackTo_SoNoUndoIsOffered()
     {
         using var h = new WallTestHarness();
         using var s = await FirstScanScenario.CreateAsync(h);
@@ -83,7 +83,12 @@ public sealed class FirstScanTests
         await s.ApplyAsync(run.Id);
 
         var undo = new WallUndoService(h.DbContextFactory, h.CurrentUser, NullLogger<WallUndoService>.Instance);
-        await Assert.ThrowsAsync<UserFacingException>(() => undo.PreviewAsync(s.WallId));
+        Assert.Null(await undo.PreviewAsync(s.WallId));
+
+        await using var db = h.CreateContext();
+        var record = await db.WallUpdateRecords.SingleAsync(r => r.WallId == s.WallId);
+        Assert.NotNull(record.AfterJson);
+        await Assert.ThrowsAsync<UserFacingException>(() => undo.UndoAsync(s.WallId, record.Id, "any"));
 
         Assert.Equal(22, (await s.LiveHoldsAsync()).Count);
     }

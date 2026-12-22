@@ -1,0 +1,128 @@
+// A boulder page first arrives as finished HTML, then the live page takes over. Nothing may be taken away in between; but
+// from one boulder to the next, the old one must not stand under the new address.
+import { test, expect, signIn } from '../harness/fixtures.mjs';
+
+// Every state of the page a visitor could see, from the first HTML on.
+const watch = page => page.addInitScript(() => {
+    let first = null;
+    let last = '';
+    const look = () => {
+        const shown = document.querySelector('.boulder-detail');
+        first ??= shown;
+        const state = {
+            live: shown !== null && shown !== first,
+            loading: document.querySelector('p.loading') !== null,
+            card: document.querySelector('.vote-ask, .vote-said') !== null,
+            name: shown?.querySelector('h1')?.textContent.trim() ?? null
+        };
+        if (first && JSON.stringify(state) !== last) {
+            last = JSON.stringify(state);
+            (window.__states ??= []).push(state);
+        }
+    };
+    new MutationObserver(look).observe(document, { childList: true, subtree: true });
+});
+const states = page => page.evaluate(() => window.__states ?? []);
+
+test('the finished page stays until the live one is complete, votes included', async ({ page, world }) => {
+    const alpha = world.walls.alpha;
+    const boulder = `/walls/${alpha.id}/boulders/${alpha.boulder}`;
+    await signIn(page, world.users.carol, boulder);
+    await expect(page.locator('.vote-ask, .vote-said').first()).toBeVisible();
+    await watch(page);
+    await page.goto(boulder);
+
+    await expect.poll(async () => (await states(page)).some(s => s.live)).toBe(true);
+    const seen = await states(page);
+    expect(seen.filter(s => s.loading || s.name === null)).toEqual([]);
+    expect(seen.slice(seen.findIndex(s => s.card)).filter(s => !s.card)).toEqual([]);
+});
+
+test('on the way to the next boulder the old one goes at once', async ({ page, world }) => {
+    const wall = world.walls.variants.id;
+    await signIn(page, world.users.vera, `/walls/${wall}?view=boulders&style=all`);
+    await watch(page);
+    await page.goto(`/walls/${wall}?view=boulders&style=all`);
+    await page.locator('.boulder-card', { hasText: 'Family parent' }).first().click();
+    await expect.poll(async () => (await states(page)).some(s => s.live && s.name === 'Family parent')).toBe(true);
+    await page.evaluate(() => { window.__states = []; });
+
+    await page.locator('.boulder-detail a', { hasText: 'Family easy' }).first().click();
+
+    await expect.poll(async () => (await states(page)).some(s => s.name === 'Family easy')).toBe(true);
+    expect((await states(page)).some(s => s.loading)).toBe(true);
+});
+
+test('a tap that is saved while the live page still reads reaches it once it listens', async ({ page, world }) => {
+    await signIn(page, world.users.carol, '/walls');
+    const calls = await page.evaluate(async () => {
+        const seen = [];
+        const listener = name => ({ invokeMethodAsync: async method => { seen.push(`${name} ${method}`); } });
+        const wait = ms => new Promise(done => setTimeout(done, ms));
+        const actions = window.blocwerkOfflineActions;
+        document.dispatchEvent(new CustomEvent('bw:offline-flushed'));
+        await wait(3000);
+        actions.registerRefresh(listener('read before the tap'), 3500);
+        actions.registerRefresh(listener('read after the tap'), 100);
+        actions.registerRefresh(listener('need not be told'));
+        return seen;
+    });
+
+    expect(calls).toEqual(['read before the tap OnOfflineQueueFlushed']);
+});
+
+// Holds the live page back until open() is called, so that the finished HTML can be used first.
+async function holdLive(page) {
+    let open;
+    const opened = new Promise(done => { open = done; });
+    await page.route('**/_blazor/negotiate**', async route => {
+        await opened;
+        await route.continue();
+    });
+    return open;
+}
+
+for (const sent of [false, true]) {
+    test(`a comment ${sent ? 'sent' : 'typed'} before the page is live is there afterwards`, async ({ page, world }) => {
+        const alpha = world.walls.alpha;
+        const boulder = `/walls/${alpha.id}/boulders/${alpha.boulder}`;
+        await signIn(page, world.users.carol, '/walls');
+        await watch(page);
+        const open = await holdLive(page);
+        await page.goto(boulder);
+        const box = page.locator('.comment-input');
+        const text = `Early comment ${Date.now()}`;
+        await box.pressSequentially(text);
+        if (sent) {
+            await page.locator('.comment-submit').click();
+            await expect(box).toHaveValue('');
+        }
+
+        open();
+        await expect.poll(async () => (await states(page)).some(s => s.live)).toBe(true);
+
+        if (sent) {
+            await expect(page.locator('.comments-section')).toContainText(text);
+            await expect(box).toHaveValue('');
+        } else {
+            await expect(box).toHaveValue(text);
+            await expect(box).toBeFocused();
+        }
+    });
+}
+
+test('somebody who has just tapped into the comment box is still in it once the page is live', async ({ page, world }) => {
+    const alpha = world.walls.alpha;
+    await signIn(page, world.users.carol, '/walls');
+    await watch(page);
+    const open = await holdLive(page);
+    await page.goto(`/walls/${alpha.id}/boulders/${alpha.boulder}`);
+    await page.locator('.comment-input').click();
+
+    open();
+    await expect.poll(async () => (await states(page)).some(s => s.live)).toBe(true);
+
+    await expect(page.locator('.comment-input')).toBeFocused();
+    await page.keyboard.type('Now');
+    await expect(page.locator('.comment-input')).toHaveValue('Now');
+});
