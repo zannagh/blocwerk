@@ -467,6 +467,10 @@ namespace Blocwerk.Core.Migrations
                     b.Property<bool>("HandsFollowFeet")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("HoldColor")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<int>("HoldTypes")
                         .HasColumnType("integer");
 
@@ -501,6 +505,9 @@ namespace Blocwerk.Core.Migrations
 
                     b.Property<DateTimeOffset?>("PublishedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("SetOn")
+                        .HasColumnType("date");
 
                     b.Property<int>("Styles")
                         .HasColumnType("integer");

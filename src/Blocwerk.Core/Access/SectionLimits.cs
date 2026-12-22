@@ -21,13 +21,16 @@ public static class SectionLimits
     /// <summary>Beta videos per person in 24 hours.</summary>
     public const int Videos = 5;
 
+    /// <summary>Boulders per person in 24 hours, where a gym lets climbers add them.</summary>
+    public const int Boulders = 10;
+
     /// <summary>What somebody at the limit reads.</summary>
     public const string Message = "That's a lot for one day. Please go on tomorrow.";
 
     /// <summary>Refuses somebody at the limit in the section open on <paramref name="db"/>; does nothing on a wall.</summary>
     /// <param name="db">The caller's context, opened by <see cref="GymClimberAccess"/>.</param>
     /// <param name="userId">The person.</param>
-    /// <param name="type">What they add: a comment or a beta video.</param>
+    /// <param name="type">What they add: a comment, a beta video or a boulder.</param>
     /// <param name="ct">Cancellation.</param>
     /// <exception cref="UserFacingException">They are at the limit.</exception>
     public static async Task EnsureRoomAsync(BlocwerkDbContext db, Guid userId, ActivityType type, CancellationToken ct = default)
@@ -41,6 +44,7 @@ public static class SectionLimits
         {
             ActivityType.CommentAdded => Comments,
             ActivityType.BetaVideoUploaded => Videos,
+            ActivityType.BoulderCreated => Boulders,
             _ => throw new ArgumentOutOfRangeException(nameof(type)),
         };
         var since = DateTimeOffset.UtcNow.AddDays(-1);

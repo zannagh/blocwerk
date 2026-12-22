@@ -1,0 +1,105 @@
+// Copyright (c) 2026, zannagh. All rights reserved.
+// See License in the project root for license information.
+
+using Blocwerk.Core.Abstractions;
+using Blocwerk.Core.Access;
+using Blocwerk.Core.Data;
+using Blocwerk.Core.Entities;
+using Blocwerk.Core.Enums;
+using Blocwerk.Core.Helpers;
+using Blocwerk.Core.Public;
+using Blocwerk.Core.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Blocwerk.Core.Gyms;
+
+/// <inheritdoc />
+public sealed partial class SectionBoulderService(
+    IDbContextFactory<BlocwerkDbContext> contexts,
+    ICurrentUserService currentUser,
+    ILogger<SectionBoulderService> logger,
+    IKioskContext? kiosk = null) : ISectionBoulderService
+{
+    /// <inheritdoc />
+    public async Task<SectionBoulderList?> ListAsync(Guid sectionId, bool archived = false, CancellationToken ct = default)
+    {
+        var (db, user) = await OpenAsync(ct);
+        await using var held = db;
+        if (!await GymClimberAccess.OpenAsync(db, sectionId, user.Id, SectionAccess.Read, ct))
+        {
+            return null;
+        }
+
+        var section = await db.Walls.AsNoTracking().Where(w => w.Id == sectionId).Select(w => new { w.GymId, w.Name, w.IsActive }).SingleAsync(ct);
+        var gymId = section.GymId!.Value;
+        var mayAdd = section.IsActive && await GymClimberAccess.MayAddBouldersAsync(db, gymId, user.Id, ct);
+        return new SectionBoulderList(gymId, sectionId, section.Name, !section.IsActive, mayAdd, await ReadAsync(db, sectionId, archived, ct));
+    }
+
+    /// <inheritdoc />
+    public async Task<SectionBoulderDetail?> GetAsync(Guid boulderId, CancellationToken ct = default)
+    {
+        var (db, user) = await OpenAsync(ct);
+        await using var held = db;
+        if (!await GymClimberAccess.OpenForBoulderAsync(db, boulderId, user.Id, SectionAccess.Read, ct))
+        {
+            return null;
+        }
+
+        var boulder = await db.Boulders.AsNoTracking().SingleAsync(b => b.Id == boulderId, ct);
+        var section = await db.Walls.AsNoTracking().Where(w => w.Id == boulder.WallId).Select(w => new { w.GymId, w.Name }).SingleAsync(ct);
+        var gymId = section.GymId!.Value;
+        var runs = await GymClimberAccess.RunsGymAsync(db, gymId, user.Id, ct);
+        var own = boulder.CreatedByUserId == user.Id;
+        var by = own ? null : await GuestPeopleQueries.LoadOneAsync(db, boulder.CreatedByUserId, user.Id, ct);
+        var takesPart = await GymClimberAccess.OpenAsync(db, boulder.WallId, user.Id, SectionAccess.TakePart, ct);
+        return new SectionBoulderDetail(
+            View(boulder),
+            gymId,
+            boulder.WallId,
+            section.Name,
+            by is { Showing: GuestShowing.AsThemselves } ? by.Name : null,
+            own,
+            takesPart && (runs || own),
+            takesPart);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<SectionBoulderView>> SimilarAsync(Guid sectionId, string grade, string holdColor, CancellationToken ct = default)
+    {
+        var (db, user) = await OpenAsync(ct);
+        await using var held = db;
+        var step = Step(grade);
+        if (step < 0 || !await GymClimberAccess.OpenAsync(db, sectionId, user.Id, SectionAccess.Read, ct))
+        {
+            return [];
+        }
+
+        return (await ReadAsync(db, sectionId, archived: false, ct))
+            .Where(b => b.HoldColor == holdColor && Step(b.Grade) is >= 0 and var other && Math.Abs(other - step) <= 1)
+            .ToList();
+    }
+
+    // No drafts: a section's boulders are added live, and one that got there otherwise is for its author alone.
+    private static async Task<IReadOnlyList<SectionBoulderView>> ReadAsync(BlocwerkDbContext db, Guid sectionId, bool archived, CancellationToken ct)
+    {
+        var rows = await db.Boulders.AsNoTracking().Where(b => b.WallId == sectionId && b.IsArchived == archived && !b.IsDraft).ToListAsync(ct);
+        return rows.OrderByDescending(b => b.SetOn ?? DateOnly.MinValue).ThenByDescending(b => b.CreatedAt).Select(View).ToList();
+    }
+
+    private static SectionBoulderView View(Boulder b) => new(b.Id, b.Name, b.Grade, b.HoldColor, b.SetOn, b.CustomRule, b.IsArchived);
+
+    // The place on the Font scale, or -1 for a grade that is no whole one.
+    private static int Step(string? grade) =>
+        GradeScale.IsWhole(grade) ? Array.IndexOf(GradeScale.FontGrades, GradeScale.IsFont(grade) == true ? grade : GradeScale.ToFont(grade!)) : -1;
+
+    private async Task<(BlocwerkDbContext Db, User User)> OpenAsync(CancellationToken ct)
+    {
+        KioskGuard.EnsureNotKiosk(kiosk, "A gym's sections");
+        var user = await currentUser.GetCurrentUserAsync();
+        var db = await contexts.CreateDbContextAsync(ct);
+        db.CurrentUserId = user.Id;
+        return (db, user);
+    }
+}
