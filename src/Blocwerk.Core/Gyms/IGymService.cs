@@ -6,7 +6,7 @@ using Blocwerk.Core.Enums;
 namespace Blocwerk.Core.Gyms;
 
 /// <summary>
-/// Public gyms: any signed-in, unsuspended person adds one and maintains it, names admins and moderators, and reads the
+/// Public gyms: an app admin adds one; its admins maintain it and name admins and moderators, and everybody reads the
 /// others. App admins hand a gym over, hide it or delete it. Every write, and the maintainers' list, refuses a caller
 /// who is not signed in or is suspended with <see cref="UnauthorizedAccessException"/>. The reads (one gym, the list,
 /// the search, a gym's walls) are public data while the installation's public walls are switched on: nobody signed in
