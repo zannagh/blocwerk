@@ -171,7 +171,8 @@
             slot.ContentType = null;
             slot.FileName = null;
             slot.Invalid = true;
-            slot.Error = $"Could not read {slot.Label} photo: {ex.Message}";
+            slot.Error = $"Could not read {slot.Label} photo. Choose it again.";
+            Logger.LogWarning(ex, "A photo chosen for a wall update could not be read");
         }
         finally
         {

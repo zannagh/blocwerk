@@ -246,7 +246,7 @@ else
         }
         catch (Exception ex)
         {
-            _error = ActionErrorText.Describe(ex, Logger, "Could not add panel", WallId);
+            _error = ActionErrorText.Describe(ex, Logger, "Could not add panel", WallId, ActionErrorText.TryAgain);
         }
     }
 
