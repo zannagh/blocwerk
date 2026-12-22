@@ -33,6 +33,8 @@ test('a page from before two-factor was on says so, shows it, and changes nothin
         await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     };
     await enter('the-first-password');
+    // The other page needs the sign-in's cookie: opened before the answer is here, it lands on the sign-in page and stays.
+    await expect(page).toHaveURL(/\/profile/);
     const old = await context.newPage();
     await old.goto('/profile?tab=account');
     await expect(async () => {

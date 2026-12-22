@@ -1,0 +1,15 @@
+@* The colour of a boulder's holds; its name is said where the dot stands alone. *@
+<span class="hold-dot @(Several ? "hold-dot-several" : null) @Class" style="@(Several ? null : $"--hold: {HoldPalette.Hex(Color)}")" aria-hidden="true"></span>
+
+@code {
+    /// <summary>Gets or sets the key, one of <see cref="Blocwerk.Core.Gyms.SectionColors.Keys"/>.</summary>
+    [Parameter]
+    [EditorRequired]
+    public string? Color { get; set; }
+
+    /// <summary>Gets or sets a class for its size.</summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    private bool Several => Color == Blocwerk.Core.Gyms.SectionColors.Several;
+}
