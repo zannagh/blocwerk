@@ -34,7 +34,8 @@ public static class SectionLimits
     public const string Message = "That's a lot for one day. Please go on tomorrow.";
 
     /// <summary>Refuses somebody at the limit in the section open on <paramref name="db"/>; does nothing on a wall.</summary>
-    /// <param name="db">The caller's context, opened by <see cref="GymClimberAccess"/>.</param>
+    /// <param name="db">The caller's context, opened by <see cref="GymClimberAccess"/>. Holding the person's row
+    /// (<see cref="LockPersonAsync"/>) makes the count hold for several at once.</param>
     /// <param name="userId">The person.</param>
     /// <param name="type">What they add: a comment, a beta video or a boulder.</param>
     /// <param name="ct">Cancellation.</param>
