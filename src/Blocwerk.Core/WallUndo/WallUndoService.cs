@@ -36,7 +36,7 @@ public sealed class WallUndoService(
     public async Task<WallUndoPreview?> PreviewAsync(Guid wallId, CancellationToken ct = default)
     {
         await using var db = await OpenAsync(wallId, ct);
-        if (await WallUndoGuard.FindAsync(db, wallId, ct) is not { } record)
+        if (await WallUndoGuard.FindAsync(db, wallId, ct) is not { } record || await WallUndoGuard.IsFirstContentAsync(db, record, ct))
         {
             return null;
         }
