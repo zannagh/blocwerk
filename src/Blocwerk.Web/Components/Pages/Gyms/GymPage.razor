@@ -1,0 +1,88 @@
+@page "/gyms/{GymId:guid}"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Blocwerk.Web.Components.Pages.Sessions
+
+<PageTitle>@(gym?.Name ?? "Gym") - Blocwerk</PageTitle>
+
+<div class="gym-page">
+    @if (loading)
+    {
+        <p class="loading">Loading...</p>
+    }
+    else if (gym is null)
+    {
+        @* A gym that does not exist and one hidden from this reader answer alike. *@
+        <a href="@WallBrowse.GymsHref" class="back-link">&larr; Gyms</a>
+        <h1 class="page-title">Gym</h1>
+        <p class="empty-msg">Gym not found.</p>
+    }
+    else
+    {
+        <a href="@WallBrowse.GymsHref" class="back-link">&larr; Gyms</a>
+        <header class="gym-head">
+            <div class="gym-title">
+                <h1 class="page-title">@gym.Name</h1>
+                @if (!gym.IsOwner && !gym.IsHidden)
+                {
+                    <ContentMenu Kind="ReportTargetKind.Gym" TargetId="gym.Id" />
+                }
+            </div>
+            <p class="gym-address">@gym.Address</p>
+            @if (gym.IsHidden)
+            {
+                <p class="gym-note" role="status">This gym is hidden: only its maintainers see it, and nothing can be logged in it.</p>
+            }
+            @if (gym.MyRole is { } role)
+            {
+                <div class="gym-actions">
+                    <span class="gym-role">You are its @(gym.IsOwner ? "maintainer" : role.ToString().ToLowerInvariant())</span>
+                    <a href="/gyms/@GymId/settings" class="gym-action">Settings</a>
+                    @if (!gym.IsHidden && PublicWalls.Enabled)
+                    {
+                        <a href="/gyms/@gym.Id/walls/create" class="gym-action">Add a wall</a>
+                    }
+                </div>
+            }
+        </header>
+
+        @if (!gym.IsHidden)
+        {
+            <section class="section gym-log" aria-labelledby="gym-log">
+                <h2 id="gym-log">Log by grade</h2>
+                @if (gym.SyncedFromTopLogger)
+                {
+                    <p class="gym-note" role="note">You also import this gym from TopLogger. What you log here may count twice.</p>
+                }
+                <GradeLogger @key="gym.Id" GymId="gym.Id" OnLogged="ClimbsChanged" OnUndone="ClimbsChanged" OnScale="SetScale" />
+            </section>
+        }
+
+        <GymClimbs @key="@($"climbs-{gym.Id}")" GymId="gym.Id" PreferFont="preferFont" Version="climbsVersion" />
+
+        @if (walls.Count > 0)
+        {
+            <section class="section" aria-labelledby="gym-walls">
+                <h2 id="gym-walls">Walls</h2>
+                <div class="wall-cards">
+                    @foreach (var wall in walls)
+                    {
+                        <a href="/walls/@wall.Id" class="wall-card">
+                            <div class="wall-card-photo">
+                                @if (wall.PhotoSha256 is not null)
+                                {
+                                    <img src="@ResponsiveImage.AtWidth(AssetUrls.WallPhoto(wall.Id, photos.GetValueOrDefault(wall.Id)), 640)" loading="lazy" decoding="async" alt="@wall.Name" />
+                                }
+                                else
+                                {
+                                    <div class="no-photo">No Photo</div>
+                                }
+                            </div>
+                            <div class="wall-card-info"><h3>@wall.Name</h3></div>
+                        </a>
+                    }
+                </div>
+            </section>
+        }
+    }
+</div>

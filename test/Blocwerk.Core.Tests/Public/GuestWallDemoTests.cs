@@ -24,20 +24,17 @@ namespace Blocwerk.Core.Tests.Public;
 /// </summary>
 public sealed partial class GuestWallDemoTests
 {
-    // Activity, members, and four cells in each leaderboard row.
-    private const int PlaceholderRows = GuestWallActivity.Rows + GuestWallPeople.Rows + (GuestWallPeople.Rows * 4);
-
     // The controls a guest may use: they move, search, sort and filter what is on the page, and none of them writes.
     private static readonly string[] ReadOnlyControls =
     [
-        "class=\"dot", "class=\"stat clickable", "list-search-chip", "list-search-input", "list-search-close",
+        "class=\"dot", "class=\"stat clickable", "class=\"btn-primary guest-all-boulders\"", "list-search-chip", "list-search-input", "list-search-close",
         "settings-card-summary", "filter-select", "grade-select", "class=\"tb-btn tb-toggle\"",
     ];
 
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task AGuestsWallPage_IsADemo_WithNothingOfAnyoneWhoDoesNotShare(bool signedIn)
+    public async Task AGuestsWallPage_IsADemo_WithNobodyByNameWhoDoesNotShare(bool signedIn)
     {
         using var w = await WorldAsync();
         var h = w.Harness;
@@ -57,8 +54,8 @@ public sealed partial class GuestWallDemoTests
             Regex.Replace(html, " b-[a-z0-9]+(=\"\")?", string.Empty),
             StringComparison.Ordinal);
 
-        // Who shares is named: as a member and on what they did on a public boulder, alone.
-        Assert.Contains($"{w.Sharing.DisplayName} commented on a boulder", html, StringComparison.Ordinal);
+        // Who shares is named: as a member and on what they did on a public boulder, alone. The others' rows stand under made-up names.
+        Assert.Contains($"{w.Sharing.DisplayName} commented on", html, StringComparison.Ordinal);
         Assert.Equal(1, Count(html, "class=\"member-row\""));
         Assert.DoesNotContain("logged an attempt", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<time", html, StringComparison.Ordinal);
@@ -66,9 +63,9 @@ public sealed partial class GuestWallDemoTests
         Assert.Contains("Tap a hold to see its name.", html, StringComparison.Ordinal);
         Assert.Contains($"href=\"/walls/{h.WallId}/inventory\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain($"{w.Sharing.DisplayName} removed", html, StringComparison.Ordinal);
-        Assert.Equal(1, Count(html, "class=\"activity-row\""));
+        Assert.Equal(3, Count(html, "class=\"activity-row\""));
 
-        // Nobody else is there, under any name, id or number.
+        // Nobody else is there by name, id or number.
         foreach (var secret in new[]
                  {
                      w.Hidden.DisplayName, w.Hidden.Id.ToString(), w.Sharing.Id.ToString(), h.Owner.Id.ToString(),
@@ -78,15 +75,24 @@ public sealed partial class GuestWallDemoTests
             Assert.DoesNotContain(secret, html, StringComparison.OrdinalIgnoreCase);
         }
 
-        Assert.Equal(PlaceholderRows, Count(html, "class=\"ph-row"));
+        Assert.DoesNotContain("ph-row", html, StringComparison.Ordinal);
 
         // Four pages: climate and gallery are not built, and have no dot.
         Assert.Equal(4, Count(html, "class=\"wall-page "));
         Assert.Equal(4, Count(html, "class=\"dot "));
 
-        // Invite, Visit and "+ New" are plain disabled buttons, and no enabled control writes.
-        Assert.Matches("<button[^>]*class=\"btn-secondary wall-invite\"[^>]* disabled[^>]*>Invite</button>", html);
-        Assert.Matches("<button[^>]*class=\"btn-secondary wall-visit\"[^>]* disabled[^>]*>Visit</button>", html);
+        // The page they arrive on says which wall it is, what went on there and where the boulders are; the settings page does not repeat it.
+        var pages = html.Split("class=\"wall-page ");
+        Assert.Matches("<h1[^>]*class=\"guest-wall-name\"[^>]*>" + Regex.Escape(await NameAsync(h)) + "</h1>", pages[3]);
+        Assert.Contains("Latest activity", pages[3], StringComparison.Ordinal);
+        Assert.Contains(">All boulders</button>", pages[3], StringComparison.Ordinal);
+        Assert.Contains(GuestWallBanner.Text, pages[3], StringComparison.Ordinal);
+        Assert.Contains(GuestWallBanner.Text, pages[1], StringComparison.Ordinal);
+        Assert.DoesNotContain("class=\"activity-row\"", pages[1], StringComparison.Ordinal);
+
+        // Nothing a guest can never use stands in the first row; "+ New" is a plain disabled button, and no enabled control writes.
+        Assert.DoesNotContain("wall-invite", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("wall-visit", html, StringComparison.Ordinal);
         Assert.Matches("<button[^>]*class=\"btn-add-boulder guest-new\"[^>]* disabled", html);
         Assert.DoesNotContain("<form", html, StringComparison.OrdinalIgnoreCase);
         var outside = FieldsetDisabled().Replace(html, string.Empty);
@@ -98,7 +104,7 @@ public sealed partial class GuestWallDemoTests
     }
 
     [Fact]
-    public async Task TwoWallsWithDifferentMemberCounts_ShowTheSamePlaceholderRows()
+    public async Task TwoWallsWithDifferentMemberCounts_DoNotTellHowManyThereAre()
     {
         using var small = await VisitorContentWorld.CreateAsync();
         using var large = await VisitorContentWorld.CreateAsync();
@@ -111,8 +117,7 @@ public sealed partial class GuestWallDemoTests
         var a = (await GuestPageRenderTests.RenderAsync<WallDetail>(small, nobody, GuestPageRenderTests.Route(small))).Html;
         var b = (await GuestPageRenderTests.RenderAsync<WallDetail>(large, nobody, GuestPageRenderTests.Route(large))).Html;
 
-        Assert.Equal(PlaceholderRows, Count(a, "class=\"ph-row"));
-        Assert.Equal(PlaceholderRows, Count(b, "class=\"ph-row"));
+        Assert.Contains(GuestNote.Members.Replace("'", "&#x27;", StringComparison.Ordinal), a, StringComparison.Ordinal);
         Assert.Equal(Count(a, "class=\"member-row\""), Count(b, "class=\"member-row\""));
         Assert.DoesNotContain("crowd-", b, StringComparison.Ordinal);
     }
@@ -146,7 +151,7 @@ public sealed partial class GuestWallDemoTests
     }
 
     [Fact]
-    public async Task TheGuestProjection_HoldsTheSharingMembers_AndNobodyElse()
+    public async Task TheGuestProjection_NamesTheSharingMembers_AndNobodyElse()
     {
         using var w = await WorldAsync();
         var h = w.Harness;
@@ -162,7 +167,8 @@ public sealed partial class GuestWallDemoTests
 
         Assert.NotNull(page);
         Assert.Equal([w.Sharing.DisplayName], page.People.Members);
-        var row = Assert.Single(page.People.Activity);
+        Assert.Equal(3, page.People.Activity.Count);
+        var row = Assert.Single(page.People.Activity, a => !a.Person.MadeUp);
         Assert.Equal(ActivityType.CommentAdded, row.Type);
         Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow), row.On);
         var state = JsonSerializer.Serialize(page.People);
@@ -176,9 +182,10 @@ public sealed partial class GuestWallDemoTests
 
         // Who stops sharing is gone with the next read, and the watching page is told: the stamp changes.
         Assert.NotEqual(before, await reader.StampAsync(h.WallId));
-        var after = await PublicGuestPeople.LoadAsync(h.RootContextFactory.CreateDbContext(), h.WallId);
+        var after = (await reader.ReadAsync(h.WallId))!.People;
         Assert.Empty(after.Members);
-        Assert.Empty(after.Activity);
+        Assert.Equal(2, after.Activity.Count);
+        Assert.All(after.Activity, a => Assert.True(a.Person.MadeUp));
     }
 
     [Theory]
@@ -200,16 +207,16 @@ public sealed partial class GuestWallDemoTests
 
         h.ActingUser = viewer;
         var (html, _) = await GuestPageRenderTests.RenderAsync<WallDetail>(w, h.CurrentUser, GuestPageRenderTests.Route(w));
-        var others = await PublicGuestPeople.LoadAsync(h.RootContextFactory.CreateDbContext(), h.WallId, stranger.Id);
+        var others = await GuestKit.PeopleAsync(w, stranger.Id);
 
         Assert.DoesNotContain(w.Sharing.DisplayName, html, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(0, Count(html, "class=\"member-row\""));
-        Assert.Equal(0, Count(html, "class=\"activity-row\""));
-        Assert.Equal(PlaceholderRows, Count(html, "class=\"ph-row"));
+        Assert.Equal(2, Count(html, "class=\"activity-row\""));
+        Assert.DoesNotContain("ph-row", html, StringComparison.Ordinal);
 
         // The block is the viewer's own: another signed-in guest still sees the sharer.
         Assert.Single(others.Members);
-        Assert.Single(others.Activity);
+        Assert.Single(others.Activity, a => !a.Person.MadeUp);
     }
 
     /// <summary>One sharer's row, lost again by each thing that must hide it. Every case fails when its filter goes.</summary>
@@ -250,7 +257,7 @@ public sealed partial class GuestWallDemoTests
             }
         }
 
-        var people = await PublicGuestPeople.LoadAsync(h.RootContextFactory.CreateDbContext(), h.WallId);
+        var people = await GuestKit.PeopleAsync(w);
 
         Assert.Equal(members, people.Members.Count);
         Assert.Equal(rows, people.Activity.Count);
@@ -261,9 +268,9 @@ public sealed partial class GuestWallDemoTests
     public void TheGuestParts_HaveNoServiceAndNoHandler_AndAreMountedForGuestsOnly()
     {
         var web = Path.Combine(Root(), "src", "Blocwerk.Web", "Components");
-        var parts = Directory.GetFiles(Path.Combine(web, "Pages", "Walls"), "Guest*.razor").Append(Path.Combine(web, "Shared", "PlaceholderRow.razor")).ToList();
+        var parts = Directory.GetFiles(Path.Combine(web, "Pages", "Walls"), "Guest*.razor").ToList();
 
-        Assert.Equal(10, parts.Count);
+        Assert.Equal(9, parts.Count);
         foreach (var part in parts)
         {
             var source = File.ReadAllText(part);
@@ -276,16 +283,22 @@ public sealed partial class GuestWallDemoTests
         var mounted = File.ReadAllLines(Path.Combine(web, "Pages", "Walls", "WallDetail.razor")).Where(l => l.Contains("<Guest", StringComparison.Ordinal)).ToList();
         Assert.Equal(8, mounted.Count);
         Assert.All(mounted, l => Assert.StartsWith("@if (IsPublicGuest) { <Guest", l.TrimStart(), StringComparison.Ordinal));
-        Assert.Equal(PlaceholderRow.Note, "Visible to members of this wall");
 
         var onBoulder = File.ReadAllLines(Path.Combine(web, "Pages", "Walls", "BoulderDetail.razor")).Where(l => l.Contains("<Guest", StringComparison.Ordinal)).ToList();
         Assert.Equal(4, onBoulder.Count);
         Assert.All(onBoulder, l => Assert.Contains("if (IsPublicGuest) { <Guest", l, StringComparison.Ordinal));
     }
 
+    private static async Task<string> NameAsync(WallTestHarness h)
+    {
+        await using var db = h.CreateContext();
+        return await db.Walls.IgnoreQueryFilters().Where(w => w.Id == h.WallId).Select(w => w.Name).SingleAsync();
+    }
+
     private static async Task<VisitorContentWorld> WorldAsync()
     {
         var w = await VisitorContentWorld.CreateAsync();
+        await GuestKit.ShowCommentsFromAsync(w, DateTimeOffset.UtcNow.AddDays(-3));
         await using var db = w.Harness.CreateContext();
         var wall = await db.Walls.SingleAsync();
         wall.ShareToken = "secret-share";
@@ -301,7 +314,7 @@ public sealed partial class GuestWallDemoTests
             Entry(w, w.Sharing, ActivityType.AttemptLogged, w.BoulderId),
             Entry(w, w.Sharing, ActivityType.BoulderCreated, draft.Id),
             Entry(w, w.Sharing, ActivityType.MemberRemoved, null, w.Hidden.Id),
-            Entry(w, w.Sharing, ActivityType.WallMadePublic, null));
+            new ActivityLogEntry { WallId = w.Harness.WallId, UserId = w.Sharing.Id, Type = ActivityType.WallMadePublic, Timestamp = DateTimeOffset.UtcNow.AddDays(-2) });
         await db.SaveChangesAsync();
         return w;
     }

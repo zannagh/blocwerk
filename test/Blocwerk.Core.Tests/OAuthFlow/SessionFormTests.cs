@@ -164,6 +164,21 @@ public sealed class SessionFormTests : IAsyncLifetime
         Assert.Equal("anonymous", await browser.WhoAmIAsync());
     }
 
+    // The round trip's cookie held the box's state. A browser without it (the provider step outlived the cookie) gets
+    // the box back unticked, never a longer session than it may have asked for.
+    [Theory]
+    [InlineData("a-code", "/account/login?error=auth_failed&keep=0")]
+    [InlineData("", "/account/login?error=cancelled&keep=0")]
+    public async Task AReturnWithoutTheRoundTripsCookieUnticksTheBox(string code, string expected)
+    {
+        var state = await StartAsync("github", keep: false);
+
+        var done = await other.CompleteAsync(state, code);
+
+        Assert.Equal(expected, done.Headers.Location?.ToString());
+        Assert.Equal("anonymous", await other.WhoAmIAsync());
+    }
+
     [Theory]
     [InlineData("github")]
     [InlineData("google")]

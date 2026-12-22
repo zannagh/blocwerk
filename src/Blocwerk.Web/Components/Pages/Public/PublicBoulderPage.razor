@@ -6,7 +6,7 @@
 
 @* A boulder of a public wall for a visitor: static server rendering, no circuit and no handler. Each load is a new
    visit (its own pseudonyms and avatar handles, PW7). People are shown as the server built them: a hidden person's
-   comment is a skeleton block with no text, their avatar a blurred image, their clips left out. *@
+   comment is a skeleton block with no text and no picture, their clips left out. *@
 
 <PageTitle>@(view?.Boulder.Name ?? "Boulder") - Blocwerk</PageTitle>
 
@@ -25,6 +25,7 @@
         <a class="public-back" href="@($"/public/walls/{WallId}")">&larr; @view.Wall.Name</a>
         <h1 tabindex="-1">@view.Boulder.Name @if (!string.IsNullOrWhiteSpace(view.Boulder.Grade)) { <span class="public-boulder-grade">@view.Boulder.Grade</span> }</h1>
         <p class="public-boulder-setter">Set by @view.Boulder.SetBy</p>
+        <Blocwerk.Shared.Ui.Styles.LapGradeTable Grade="@view.Boulder.Grade" LapGrades="view.Boulder.LapGrades" />
         @if (!string.IsNullOrWhiteSpace(view.Boulder.CustomRule))
         {
             <p class="public-rule"><strong>Rule:</strong> @view.Boulder.CustomRule</p>

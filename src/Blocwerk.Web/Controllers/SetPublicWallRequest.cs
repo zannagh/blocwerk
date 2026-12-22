@@ -12,12 +12,12 @@ public sealed class SetPublicWallRequest
     [JsonPropertyName("isPublic")]
     public bool? MakePublic { get; set; }
 
-    /// <summary>Checklist, needed to go public: anyone can read the wall's name, photos, holds and published boulders without an account.</summary>
+    /// <summary>Checklist, needed to go public: anyone can read the wall's name, photos, holds and published boulders without an account, and on the web also the comments and what people set and climbed.</summary>
     public bool? VisitorsSeeTheWall { get; set; }
 
     /// <summary>Checklist, needed to go public: the owner looked over the wall's photos (no person, face or private room).</summary>
     public bool? PhotosLookedOver { get; set; }
 
-    /// <summary>Checklist, needed to go public: the setters know; a setter is named only if their own account allows it.</summary>
+    /// <summary>Checklist, needed to go public: the members know; they are named only if their own account allows it, and everyone else appears on the web under a made-up name with the text of their comments.</summary>
     public bool? SettersAgreed { get; set; }
 }

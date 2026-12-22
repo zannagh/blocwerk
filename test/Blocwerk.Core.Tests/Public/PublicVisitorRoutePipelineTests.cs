@@ -76,10 +76,11 @@ public sealed class PublicVisitorRoutePipelineTests
         Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests, HttpStatusCode.TooManyRequests], statuses);
     }
 
+    /// <summary>The link of a public wall opens no clip, so whoever sends it is a visitor like any other.</summary>
     [Theory]
     [InlineData("")]
     [InlineData("/thumbnail")]
-    public async Task AShareLinkViewersClipRequests_AreNotCounted_OnAPublicWallEither(string file)
+    public async Task AShareLinkOfAPublicWall_OpensNoClip_AndItsRequestsAreCounted(string file)
     {
         using var w = await VisitorContentWorld.CreateAsync();
         var clip = await w.VideoAsync(w.Hidden);
@@ -92,7 +93,7 @@ public sealed class PublicVisitorRoutePipelineTests
 
         var statuses = await ReadAsync(server, $"/api/beta-videos/{clip}{file}?token=clip-share-token", who: null);
 
-        Assert.All(statuses, s => Assert.Equal(HttpStatusCode.OK, s));
+        Assert.Equal([HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.TooManyRequests, HttpStatusCode.TooManyRequests], statuses);
     }
 
     [Fact]

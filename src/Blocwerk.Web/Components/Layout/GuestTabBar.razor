@@ -1,12 +1,13 @@
+@inject NavigationManager Navigation
 <nav class="bw-tabbar">
-    <a href="/public/walls" class="nav-item">
+    <a href="/public/walls" class="nav-item" data-nav-also="/public/gyms">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
             <rect x="3" y="3" width="7" height="7" />
             <rect x="14" y="3" width="7" height="7" />
             <rect x="3" y="14" width="7" height="7" />
             <rect x="14" y="14" width="7" height="7" />
         </svg>
-        <span>Walls</span>
+        <span>Browse</span>
     </a>
     <a href="/tools" class="nav-item" data-nav-also="/guides">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
@@ -15,7 +16,7 @@
         </svg>
         <span>Tools</span>
     </a>
-    <a href="/account/login" data-enhance-nav="false" class="nav-item">
+    <a href="@ProfileHref(Navigation.Uri)" data-enhance-nav="false" class="nav-item">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
             <circle cx="12" cy="8" r="4" />
             <path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" />
@@ -37,6 +38,15 @@
 </button>
 
 @code {
+    /// <summary>
+    /// The sign-in address behind Profile: it comes back to the page the guest left (<paramref name="uri"/>, absolute),
+    /// path and query, which the sign-in follows only as a local address.
+    /// </summary>
+    internal static string ProfileHref(string uri) =>
+        Uri.TryCreate(uri, UriKind.Absolute, out var page) && page.PathAndQuery is { Length: > 1 } left
+            ? $"/account/login?returnUrl={Uri.EscapeDataString(left)}"
+            : "/account/login";
+
     /// <summary>Whether the guest bar belongs on a page of the main layout: for a signed-out person on Tools and the guides, but not on a kiosk or for a visit-link session.</summary>
     internal static bool ShownInMainLayout(bool signedIn, Blocwerk.Core.Abstractions.IKioskContext kiosk, bool guestsAvailable, PathString path) =>
         !signedIn && !kiosk.IsKiosk && !Blocwerk.Core.Abstractions.KioskViewing.IsVisitor(kiosk) && guestsAvailable && IsToolsPage(path);

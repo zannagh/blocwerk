@@ -124,7 +124,7 @@ public partial class BigWallUpdate
         {
             // Falling back to the pre-match review is the safe failure: nothing is lost, the user just
             // walks forward again, and their decisions are still on the session.
-            _error = $"Could not restore where you left off: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Could not restore where you left off", WallId);
             _phase = WallUpdatePhase.Detected;
         }
     }
@@ -250,7 +250,7 @@ public partial class BigWallUpdate
         }
         catch (Exception ex)
         {
-            _error = $"Could not open the update in progress: {ex.Message}";
+            _error = ActionErrorText.Describe(ex, Logger, "Could not open the update in progress", WallId);
             _phase = WallUpdatePhase.Upload;
             return;
         }

@@ -22,19 +22,19 @@ public abstract class GuestWallComponent : ComponentBase
         ? "Too many page loads from this address. Wait a minute and reload."
         : "This wall isn't public any more";
 
-    protected string GuestAccessLabel => IsPublicGuest && PublicReader.SignedIn ? "Request access" : "Log in";
+    protected string GuestAccessLabel => IsPublicGuest && PublicReader.SignedIn ? "Request access" : "Sign in";
 
     private int decision;
 
     protected string GuestAccessHref(Guid wall) => IsPublicGuest && PublicReader.SignedIn ? $"/walls/{wall}/request-access" : "/account/login";
 
     // Only the newest decision is applied: an older route's answer that arrives late changes nothing.
-    protected async Task<bool> DecideGuestAsync(Guid wall, string? token)
+    protected async Task<bool> DecideGuestAsync(Guid wall)
     {
         GuestPage = null;
         PublicAccessLost = false;
         var turn = ++decision;
-        var guest = await PublicReader.IsGuestAsync(wall, token);
+        var guest = await PublicReader.IsGuestAsync(wall);
         if (turn == decision)
         {
             IsPublicGuest = guest;

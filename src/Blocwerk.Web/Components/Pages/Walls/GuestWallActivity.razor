@@ -1,29 +1,22 @@
 @using Blocwerk.Core.Public
 @using Blocwerk.Web.Components.Shared
-@* The wall's activity card as a guest of a public wall gets it: the rows of members who share their info as they are
-   (the projection holds nothing else), then the same made-up rows on every wall. *@
-<details class="settings-panel settings-card">
-    <summary class="settings-card-summary"><h2>Activity</h2></summary>
+@* The wall's activity card as a guest of a public wall gets it: what really went on, by people as this visit shows them.
+   Open from the start, unlike the members' card: it is what tells a stranger that people climb here. *@
+<details class="settings-panel settings-card" open>
+    <summary class="settings-card-summary"><h2>Latest activity</h2></summary>
     <div class="settings-card-body">
+        @if (Page is { People.Activity.Count: 0 })
+        {
+            <p class="empty-msg">No activity yet.</p>
+        }
         @foreach (var item in Page?.People.Activity ?? [])
         {
-            <div class="activity-row">
-                <span class="attempt-type activity-chip @WallActivityText.ChipTone(item.Type)">@WallActivityText.Chip(item.Type)</span>
-                <span class="activity-text">@item.Name @WallActivityText.Verb(item.Type)</span>
-                <span class="activity-time">@item.On.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</span>
-            </div>
+            <GuestActivityRow Item="item" OnWall="true" />
         }
-        <p class="hint">@PlaceholderRow.Note</p>
-        @for (var i = 0; i < Rows; i++)
-        {
-            <PlaceholderRow Avatar="false" Bars="s,l,s" />
-        }
+        <p class="hint">@GuestNote.MadeUpNames</p>
     </div>
 </details>
 
 @code {
-    /// <summary>The made-up rows, the same number on every wall.</summary>
-    public const int Rows = 4;
-
     [CascadingParameter] private PublicGuestPage? Page { get; set; }
 }

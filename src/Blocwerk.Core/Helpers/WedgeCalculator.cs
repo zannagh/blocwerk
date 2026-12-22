@@ -39,12 +39,12 @@ public static class WedgeCalculator
 
         if (wallAngleDeg <= 0 || wallAngleDeg >= 180)
         {
-            throw new ArgumentOutOfRangeException(nameof(wallAngleDeg), "Wall angle must be between 0° and 180°.");
+            throw new ArgumentException("Wall angle must be between 0° and 180°.");
         }
 
         if (targetAngleDeg <= 0 || targetAngleDeg >= 180)
         {
-            throw new ArgumentOutOfRangeException(nameof(targetAngleDeg), "Resulting face angle must be between 0° and 180°.");
+            throw new ArgumentException("Resulting face angle must be between 0° and 180°.");
         }
 
         if (Math.Abs(targetAngleDeg - wallAngleDeg) < 1e-6)

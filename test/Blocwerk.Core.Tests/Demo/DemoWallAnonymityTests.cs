@@ -60,19 +60,19 @@ public sealed class DemoWallAnonymityTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new DemoDates(DemoDates.MaxShiftDays + 1));
     }
 
-    [Fact]
-    public async Task PhotosWithExifAndGps_ComeOverClean_UnderTheHashOfTheCleanBytes()
+    [Theory]
+    [InlineData("image/jpeg")]
+    [InlineData("image/png")]
+    public async Task APhotoWithExifAndGps_ComesOverClean_UnderTheHashOfTheCleanBytes(string type)
     {
         using var h = new WallTestHarness();
         await DemoSourceScenario.SeedAsync(h);
-        var jpeg = PrivacyPhotos.GpsJpeg();
-        var png = PrivacyPhotos.GpsPng();
+        var jpeg = type == "image/jpeg";
+        var photo = jpeg ? PrivacyPhotos.GpsJpeg() : PrivacyPhotos.GpsPng();
         await using (var seed = h.CreateContext())
         {
-            var wall = await seed.Walls.SingleAsync(w => w.Id == h.WallId);
-            (wall.Photo, wall.PhotoContentType) = (jpeg, "image/jpeg");
             var panel = await seed.WallPanels.SingleAsync(p => p.WallId == h.WallId);
-            (panel.Photo, panel.PhotoContentType) = (png, "image/png");
+            (panel.Photo, panel.PhotoContentType) = (photo, type);
             await seed.SaveChangesAsync();
         }
 
@@ -80,12 +80,21 @@ public sealed class DemoWallAnonymityTests
 
         await using var db = h.CreateContext();
         var demo = await db.Walls.SingleAsync(w => w.Id == result.WallId);
-        PrivacyPhotos.AssertCleanJpeg(jpeg, demo.Photo!);
-        Assert.Equal(SHA256.HashData(demo.Photo!), demo.PhotoSha256);
         var demoPanel = await db.WallPanels.SingleAsync(p => p.WallId == result.WallId);
         PrivacyPhotos.AssertNoLocation(demoPanel.Photo!);
-        Assert.Equal(PrivacyPhotos.PngImageData(png), PrivacyPhotos.PngImageData(demoPanel.Photo!));
+        if (jpeg)
+        {
+            PrivacyPhotos.AssertCleanJpeg(photo, demoPanel.Photo!);
+        }
+        else
+        {
+            Assert.Equal(PrivacyPhotos.PngImageData(photo), PrivacyPhotos.PngImageData(demoPanel.Photo!));
+        }
+
         Assert.Equal(SHA256.HashData(demoPanel.Photo!), demoPanel.PhotoSha256);
+        Assert.Equal(demoPanel.Photo, demo.Photo);
+        Assert.Equal(type, demo.PhotoContentType);
+        Assert.Equal(demoPanel.PhotoSha256, demo.PhotoSha256);
     }
 
     [Fact]

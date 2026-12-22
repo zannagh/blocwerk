@@ -23,7 +23,8 @@ namespace Blocwerk.Core.Feed;
 /// <c>/api/me</c>.</description></item>
 /// <item><description>A signed-in user reads as their role (<see cref="FeedViewers.ForUserAsync"/>, read from the database).</description></item>
 /// <item><description>Anyone else, a signed-in non-member included, needs the wall's current share token and reads as
-/// <see cref="FeedViewer.Anonymous"/>. Membership wins over a token, as on the asset routes.</description></item>
+/// <see cref="FeedViewer.Anonymous"/>. Membership wins over a token, as on the asset routes. On a public wall the token
+/// opens no more than the wall itself does: its holder reads as <see cref="FeedViewer.Public"/>.</description></item>
 /// </list>
 /// </summary>
 public static class FeedAccessGate
@@ -37,7 +38,7 @@ public static class FeedAccessGate
         CancellationToken cancellationToken,
         PublicOnlyDbContextFactory? publicReads = null)
     {
-        var access = await DecideAsync(db, wallId, shareToken, session, cancellationToken);
+        var access = await DecideAsync(db, wallId, shareToken, session, cancellationToken, publicReads);
         return access.Viewer is null && await PublicReadAsync(publicReads, access, wallId, session, cancellationToken)
             ? FeedAccess.Grant(FeedViewer.Public(), null)
             : access;
@@ -66,7 +67,8 @@ public static class FeedAccessGate
         Guid wallId,
         string? shareToken,
         FeedSession session,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        PublicOnlyDbContextFactory? publicReads)
     {
         if (session.Caller.IsRefusedKey || !await DeviceKeyMayReadAsync(session, cancellationToken))
         {
@@ -96,7 +98,10 @@ public static class FeedAccessGate
         if (hasToken && (await WallReadGrants.ForShareTokenAsync(
                 db.Walls.IgnoreQueryFilters().AsNoTracking(), wallId, shareToken, cancellationToken)).IsGranted)
         {
-            return FeedAccess.Grant(FeedViewer.Anonymous(), user?.Id);
+            // By the flag, so also while the wall is being updated: nobody else reads it then, and a link is no way round.
+            return publicReads is { Closed: false } && await PublicWalls.IsFlaggedAsync(db, wallId)
+                ? FeedAccess.Grant(FeedViewer.Public(), null)
+                : FeedAccess.Grant(FeedViewer.Anonymous(), user?.Id);
         }
 
         if (user is null && hasToken)

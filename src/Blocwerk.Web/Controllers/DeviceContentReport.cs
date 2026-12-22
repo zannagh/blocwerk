@@ -7,7 +7,7 @@ namespace Blocwerk.Web.Controllers;
 
 /// <summary>
 /// A report as the app's admin queues show it: <see cref="ContentReportView"/> with its kind, reason and status as names.
-/// <c>reporterId</c> and <c>reporterName</c> are filled in for app admins only.
+/// <c>reporterId</c> and <c>reporterName</c> are filled in for app admins only. For a gym <c>gymId</c> is set, <c>wallId</c> is all zeros and <c>wallName</c> is the gym's name.
 /// </summary>
 public sealed record DeviceContentReport(
     Guid Id,
@@ -24,7 +24,8 @@ public sealed record DeviceContentReport(
     DateTimeOffset CreatedAt,
     DateTimeOffset? HandledAt,
     Guid? ReporterId,
-    string? ReporterName)
+    string? ReporterName,
+    Guid? GymId)
 {
     /// <summary>The wire shape of <paramref name="view"/>.</summary>
     public static DeviceContentReport From(ContentReportView view) => new(
@@ -42,5 +43,6 @@ public sealed record DeviceContentReport(
         view.CreatedAt,
         view.HandledAt,
         view.ReporterId,
-        view.ReporterName);
+        view.ReporterName,
+        view.GymId);
 }

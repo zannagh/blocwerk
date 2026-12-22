@@ -72,7 +72,7 @@ public class BoulderCustomRuleTests
         var boulder = await h.BoulderService.CreateBoulderAsync(h.WallId, "A", null, same, customRule: "mine");
 
         h.ActingUser = other;
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<UserFacingException>(() =>
             h.BoulderService.ReviseBoulderAsync(boulder.Id, same, customRule: "hijacked"));
 
         Assert.Equal("mine", await StoredRuleAsync(h, boulder.Id));

@@ -41,7 +41,18 @@ public sealed class BoulderActivityFeedDateTests
     public async Task ATapLoggedRightAway_ShowsNoSecondDate() =>
         Assert.DoesNotContain("(climbed", await RenderAsync(wallClock: false, loggedAt: Climbed.AddSeconds(2)));
 
-    private static async Task<string> RenderAsync(bool wallClock, DateTimeOffset loggedAt)
+    [Theory]
+    [InlineData(null, " sent this<")]
+    [InlineData(1, " sent this, 1 lap<")]
+    [InlineData(3, " sent this, 3 laps<")]
+    public async Task ACircuitsClimb_SaysItsLaps_WhenStated(int? laps, string expected)
+    {
+        var html = await RenderAsync(wallClock: false, loggedAt: Climbed.AddSeconds(2), laps);
+
+        Assert.Contains(expected, html.Replace(" <", "<", StringComparison.Ordinal), StringComparison.Ordinal);
+    }
+
+    private static async Task<string> RenderAsync(bool wallClock, DateTimeOffset loggedAt, int? laps = null)
     {
         var entry = new ActivityLogEntry
         {
@@ -49,7 +60,7 @@ public sealed class BoulderActivityFeedDateTests
             Type = ActivityType.AttemptLogged,
             Details = nameof(AttemptType.Send),
             Timestamp = loggedAt,
-            Attempt = new Attempt { Timestamp = Climbed, TimeIsWallClock = wallClock },
+            Attempt = new Attempt { Timestamp = Climbed, TimeIsWallClock = wallClock, Laps = laps },
         };
         var activity = Substitute.For<IActivityLogService>();
         activity.GetBoulderActivityAsync(Arg.Any<Guid>()).ReturnsForAnyArgs((new List<ActivityLogEntry> { entry }, 1));

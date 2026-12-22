@@ -67,6 +67,7 @@ public sealed class FeedKioskFacts
         var entries = entryIds.Count == 0 ? [] : await db.ActivityLog.AsNoTracking()
             .Where(a => entryIds.Contains(a.Id))
             .Where(KioskActivityVisibility.Readable)
+            .Where(ModerationLog.NotForOutsiders)
             .Select(a => new { a.Id, a.Type })
             .ToListAsync(cancellationToken);
 

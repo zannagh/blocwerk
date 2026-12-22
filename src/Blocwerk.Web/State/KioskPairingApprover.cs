@@ -30,14 +30,17 @@ public sealed class KioskPairingApprover
     private readonly IWallService wallService;
     private readonly KioskPairingRegistry pairings;
     private readonly ILogger<KioskPairingApprover> logger;
+    private readonly WallStandings standings;
 
     public KioskPairingApprover(
         IApiKeyService apiKeyService,
         ICurrentUserService currentUserService,
         IWallService wallService,
         KioskPairingRegistry pairings,
-        ILogger<KioskPairingApprover> logger)
+        ILogger<KioskPairingApprover> logger,
+        WallStandings standings)
     {
+        this.standings = standings;
         this.apiKeyService = apiKeyService;
         this.currentUserService = currentUserService;
         this.wallService = wallService;
@@ -62,7 +65,7 @@ public sealed class KioskPairingApprover
     }
 
     /// <summary>
-    /// The walls the signed-in user administers, for the picker. Owner or <see cref="WallRole.Admin"/>,
+    /// The walls the signed-in user administers, for the picker. Owner, <see cref="WallRole.Admin"/> or an admin of the wall's gym,
     /// matching what <c>WallAdminGuard</c> will accept when the key is actually minted.
     /// </summary>
     /// <exception cref="UnauthorizedAccessException">Nobody is signed in.</exception>
@@ -71,9 +74,17 @@ public sealed class KioskPairingApprover
         var user = await currentUserService.GetCurrentUserAsync();
         var walls = await wallService.GetMyWallsAsync();
 
-        return walls
-            .Where(w => w.OwnerId == user.Id
-                        || w.Members.Any(m => m.UserId == user.Id && m.Role == WallRole.Admin))
+        var administered = new List<Wall>();
+        foreach (var wall in walls)
+        {
+            // Also an admin of the wall's gym, who has no member row on it.
+            if ((await standings.OfAsync(wall, user.Id)).IsAdmin)
+            {
+                administered.Add(wall);
+            }
+        }
+
+        return administered
             .OrderBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }

@@ -58,6 +58,12 @@ public static class BlocwerkPolicies
     public const string DeviceApiKey = "DeviceApiKey";
 
     /// <summary>
+    /// A linked device key, or a personal key its owner allowed to log climbs (<c>ApiKey.AllowLogging</c>): finding a gym,
+    /// the caller's own climbs there and in no gym, and adding a past session. Never satisfied by any other key or a cookie.
+    /// </summary>
+    public const string LoggingApiKey = "LoggingApiKey";
+
+    /// <summary>
     /// Guards the app-wide administration area: a signed-in user whose role is
     /// <see cref="Blocwerk.Core.Enums.IdentityRole.Admin"/>. The role is not a claim, so the policy
     /// is decided by <see cref="AppAdminHandler"/> against the database, not the principal.

@@ -10,6 +10,7 @@ using Blocwerk.Core.Feed;
 using Blocwerk.Core.Helpers;
 using Blocwerk.Core.HoldStacks;
 using Blocwerk.Core.Moderation;
+using Blocwerk.Core.Public;
 using Blocwerk.Core.Telemetry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -27,6 +28,7 @@ public partial class WallService : IWallService
     /// <summary>The refusal when an admin tries to give up their own admin role.</summary>
     public const string SelfRoleMessage = "You can't take your own admin role away. Ask another admin.";
 
+    private readonly Access.PublicWallsSwitch publicWalls;
     private readonly HoldSearchJobs? jobs;
     private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopes;
     private readonly WallCreationOptions creationOptions;
@@ -60,8 +62,10 @@ public partial class WallService : IWallService
         IHoldEnrichmentService? holdEnrichment = null,
         IHoldRefinementQueue? refinementQueue = null,
         WallCreationOptions? creationOptions = null, HoldSearchJobs? searchJobs = null,
-        Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopeFactory = null)
+        Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? scopeFactory = null,
+        Access.PublicWallsSwitch? publicWalls = null)
     {
+        this.publicWalls = publicWalls ?? Access.PublicWallsSwitch.Off;
         jobs = searchJobs;
         scopes = scopeFactory;
         this.refinementQueue = refinementQueue;
@@ -81,7 +85,8 @@ public partial class WallService : IWallService
         CreateCoreAsync(name, description, angle, null, null, CancellationToken.None);
 
     private async Task<Wall> CreateCoreAsync(
-        string name, string? description, int angle, byte[]? photo, string? contentType, CancellationToken ct, Guid? key = null, bool detect = false)
+        string name, string? description, int angle, byte[]? photo, string? contentType, CancellationToken ct, Guid? key = null, bool detect = false,
+        Gyms.GymWallPlacement? gym = null)
     {
         using var op = BlocwerkMetrics.TimeOperation("Wall.Create");
         try
@@ -112,6 +117,11 @@ public partial class WallService : IWallService
                 Photo = photo,
                 PhotoContentType = contentType,
             };
+
+            if (gym is not null)
+            {
+                await gym.ApplyAsync(db, wall, publicWalls, ct);
+            }
 
             db.Walls.Add(wall);
 
@@ -188,6 +198,17 @@ public partial class WallService : IWallService
             .ToListAsync();
     }
 
+    // Last of all, and detached: the stand-ins are for showing and must never be saved.
+    private async Task MaskSettersAsync(BlocwerkDbContext db, Wall wall, bool shareLink)
+    {
+        if (await PublicWallSetters.ApplyAsync(db, wall.Id, _kioskContext, shareLink, _currentUserService))
+        {
+            var boulders = wall.Boulders.ToList();
+            db.ChangeTracker.AutoDetectChangesEnabled = false;
+            await PublicWallSetters.MaskAsync(db, wall.Id, boulders);
+        }
+    }
+
     public async Task<Wall?> GetWallAsync(Guid wallId)
     {
         using var op = BlocwerkMetrics.TimeOperation("Wall.Get", wallId);
@@ -230,6 +251,10 @@ public partial class WallService : IWallService
 
             // Guid.Empty is the anonymous kiosk: it reads like a share viewer, so it gets no drafts.
             await LoadActiveBouldersAsync(db, wallId, includeDrafts: viewerId != Guid.Empty);
+            if (viewerId == Guid.Empty)
+            {
+                await MaskSettersAsync(db, wall, shareLink: false);
+            }
 
             return wall;
         }
@@ -272,6 +297,7 @@ public partial class WallService : IWallService
                     .Where(h => (h.WallPanelId is { } pid && livePanelIds.Contains(pid))
                         || (h.WallPanelId is null && h.Generation == wall.CurrentGeneration))
                     .ToList();
+                await MaskSettersAsync(db, wall, shareLink: true);
             }
 
             return wall;
@@ -300,6 +326,11 @@ public partial class WallService : IWallService
             if (!visible)
             {
                 return [];
+            }
+
+            if (viewerId == Guid.Empty && await PublicWallSetters.ApplyAsync(db, wallId, _kioskContext, isShare, _currentUserService))
+            {
+                return (await PublicSetterCredits.LoadAsync(db, wallId, default)).Bylines.ToDictionary(b => b.Key, b => new List<string> { b.Value });
             }
 
             return await BoulderSetterNames.LoadForWallAsync(db, wallId, includeDrafts: viewerId != Guid.Empty);
@@ -1027,8 +1058,9 @@ public partial class WallService : IWallService
             // Member gate with an owner fallback: any WallMember may share the link, but so may the
             // wall owner even on a legacy wall where they have no explicit member row (mirrors the
             // owner-aware admin check in GenerateShareTokenAsync — an owner is never denied their own
-            // wall's existing link).
-            var isMember = await db.WallMembers.AnyAsync(m => m.WallId == wallId && m.UserId == user.Id);
+            // wall's existing link). A maintainer of the wall's gym runs the wall without a member row.
+            var isMember = await db.WallMembers.AnyAsync(m => m.WallId == wallId && m.UserId == user.Id)
+                || await Access.GymWallAccess.RoleAsync(db, wallId, user.Id) is not null;
             if (!isMember && wall.OwnerId != user.Id)
             {
                 throw new UnauthorizedAccessException($"User {user.Id} is not a member of wall {wallId}.");
@@ -1091,7 +1123,7 @@ public partial class WallService : IWallService
             if (wall == null)
             {
                 _logger.LogWarning("Invalid invite token used to join by {UserId}", user.Id);
-                throw new InvalidOperationException("Invalid invite token");
+                throw new UserFacingException("This invite link is not valid any more.");
             }
 
             if (await NewMembers.AddAsync(db, wall.Id, user.Id) is not null)
@@ -1302,6 +1334,11 @@ public partial class WallService : IWallService
 
             if (generation >= wall.CurrentGeneration)
             {
+                if (await CurrentWallPhoto.TagAsync(db, wallId) is { } current)
+                {
+                    return current;
+                }
+
                 return wall.Length == 0
                     ? null
                     : new WallPhotoTag(
@@ -2084,7 +2121,8 @@ public partial class WallService : IWallService
             }
 
             var wallsOfA = db.WallMembers.Where(m => m.UserId == userA).Select(m => m.WallId);
-            return await db.WallMembers.AnyAsync(m => m.UserId == userB && wallsOfA.Contains(m.WallId));
+            return await db.WallMembers.AnyAsync(m => m.UserId == userB && wallsOfA.Contains(m.WallId))
+                || await GymWallAccess.ShareAWallAsync(db, userA, userB);
         }
         catch (Exception ex)
         {
@@ -2419,6 +2457,11 @@ public partial class WallService : IWallService
 
         if (generation >= wall.CurrentGeneration)
         {
+            if (await CurrentWallPhoto.ReadAsync(db, wallId) is { } current)
+            {
+                return current;
+            }
+
             return wall.Photo == null ? null : new WallPhoto(wall.Photo, wall.PhotoContentType);
         }
 

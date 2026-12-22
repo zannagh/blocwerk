@@ -4,6 +4,7 @@
 using Blocwerk.Contracts.Feed;
 using Blocwerk.Core.Enums;
 using Blocwerk.Core.Services;
+using Blocwerk.Web.Components.Shared;
 using Blocwerk.Web.State;
 using Blocwerk.Web.State.Live;
 using Microsoft.AspNetCore.Components;
@@ -93,7 +94,7 @@ public partial class WallGalleryPanel
         }
         catch (Exception ex)
         {
-            error = $"Could not load the gallery: {ex.Message}";
+            error = ActionErrorText.Describe(ex, Logger, "Could not load the gallery", wallId);
             hasMore = false;
         }
     }

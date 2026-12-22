@@ -72,6 +72,8 @@ test('the list\'s filters and sort survive a reload, through a year-long Lax coo
     await listPage(page).getByLabel('Has beta video').uncheck();
     await listPage(page).getByLabel('Not done by me').check();
     await expect(cards(page)).toHaveCount(40);
+    await listPage(page).getByRole('button', { name: 'Show 40 boulders' }).click();
+    await expect(listPage(page).locator('#boulder-filter-panel')).toHaveCount(0);
 
     await listPage(page).getByRole('button', { name: 'Search boulders' }).click();
     await listPage(page).getByRole('searchbox').fill('boulder 07');

@@ -8,6 +8,7 @@
 @inject IWallStyleService WallStyles
 @inject IWallHoldTypeService WallHoldTypes
 @inject ICurrentUserService CurrentUserService
+@inject WallStandings Standings
 @inject NavigationManager Navigation
 @inject CircuitEditActivity EditActivity
 @inject IJSRuntime JS
@@ -93,7 +94,8 @@
 
             <div class="form-group">
                 <label>Grade</label>
-                <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" />
+                <GradePicker @bind-Value="_grade" DefaultUseFont="_preferFont" InBetween="_wall.AllowInBetweenGrades" />
+                <LapGradesEditor Grade="@_grade" @bind-Value="_lapGrades" InBetween="_wall.AllowInBetweenGrades" />
             </div>
         </div>
 
@@ -200,6 +202,10 @@
         @* Kept in the browser when the page is hidden, so a deploy while it sleeps cannot lose it (deploy-drafts.js). *@
         <div hidden aria-hidden="true" data-bw-keep-key="@KeepKey" data-bw-keep-payload="@KeepPayload"></div>
 
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <div class="error-msg" role="alert">@_error</div>
+        }
         <button class="btn-submit" @onclick="OnSaveClicked"
                 data-bw-boulder-action="revise" data-bw-boulder-form="#bw-boulder-form"
                 data-bw-boulder-nav="@DetailUrl" data-bw-mode="offline-only"
@@ -207,11 +213,6 @@
                 disabled="@(string.IsNullOrWhiteSpace(_name) || _selectedHolds.Count == 0 || _isSubmitting)">
             @SaveLabel()
         </button>
-
-        @if (!string.IsNullOrEmpty(_error))
-        {
-            <div class="error-msg">@_error</div>
-        }
     }
 </div>
 
@@ -247,6 +248,10 @@
     private readonly HashSet<Guid> _selectedSetters = [];
     private string _name = string.Empty;
     private string? _grade;
+    private List<string> _lapGrades = [];
+
+    // What is saved: without a grade for one lap there is no circuit, and the form shows none.
+    private List<string> SavedLapGrades => string.IsNullOrEmpty(_grade) ? [] : _lapGrades;
     private bool _allKickboardOn = true;
     private bool _handsFollowFeet = true;
     private string? _footColorOnly;
@@ -327,6 +332,8 @@
         name = _name,
         // "" clears the grade server-side; a missing value would leave it as stored.
         grade = _grade ?? string.Empty,
+        // An empty list makes the boulder no circuit; a missing value would leave the lap grades as stored.
+        lapGrades = SavedLapGrades,
         kickboardFootholdsOn = _allKickboardOn,
         handsFollowFeet = EffectiveHandsFollowFeet,
         // "" clears the foot colour server-side; the revise endpoint maps a missing value the same way.
@@ -430,10 +437,9 @@
         _flushUserId = user.Id;
         // A wall admin (a WallRole.Admin member of this wall) may revise ANY boulder on the wall,
         // not only the ones they created — same membership-role check used across the wall UI.
-        // The wall owner counts as an admin even without an explicit Admin member row, matching
-        // WallAdminGuard on the server, so an owner is never bounced off a page the server would allow.
-        var membership = _wall.Members.FirstOrDefault(m => m.UserId == user.Id);
-        _isAdmin = membership?.Role == WallRole.Admin || _wall.OwnerId == user.Id;
+        // The wall owner counts as an admin even without an explicit Admin member row, and so does an admin of the
+        // wall's gym, matching WallAdminGuard on the server, so neither is bounced off a page the server would allow.
+        _isAdmin = (await Standings.OfAsync(_wall, user.Id)).IsAdmin;
         // A setter (or co-setter) of this boulder may revise it too — same rule the server enforces.
         _isSetter = _boulder.Setters.Any(s => s.UserId == user.Id);
         if (!_isCreator && !_isAdmin && !_isSetter)
@@ -445,10 +451,11 @@
         // back to the reviser's personal preference when the boulder has no grade yet.
         _preferFont = string.IsNullOrWhiteSpace(_boulder.Grade)
             ? user.PreferFontGrades
-            : GradeScale.FontGrades.Contains(_boulder.Grade);
+            : GradeScale.IsFont(_boulder.Grade) == true;
         _isDraft = _boulder.IsDraft;
         _name = _boulder.Name;
         _grade = _boulder.Grade;
+        _lapGrades = [.. _boulder.LapGrades ?? []];
         _allKickboardOn = _boulder.KickboardFootholdsOn;
         _handsFollowFeet = _boulder.HandsFollowFeet;
         _footColorOnly = _boulder.FootColorOnly;
@@ -616,7 +623,8 @@
                 _selectedSetters.ToList(),
                 _customRule ?? string.Empty,
                 _styles,
-                new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes));
+                new BoulderHoldTypeChange(_holdTypes, KnownHoldTypes),
+                SavedLapGrades);
 
             // Opened as a review and saved without touching the holds: the holds stay as stored (one may map to no
             // current hold), and the review is signed off on its own.
@@ -629,7 +637,7 @@
         }
         catch (Exception ex)
         {
-            _error = ex.Message;
+            _error = ActionErrorText.Describe(ex, Logger, "Could not save the boulder", WallId, ActionErrorText.TryAgain);
             _isSubmitting = false;
         }
     }

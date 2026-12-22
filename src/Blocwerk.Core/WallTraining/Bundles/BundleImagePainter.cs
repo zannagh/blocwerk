@@ -15,6 +15,7 @@ public static class BundleImagePainter
     public static readonly SKColor Grey = new(128, 128, 128);
     private const int Quality = 95;
 
+    /// <summary>Paints the areas that show people grey; a photo without any comes back unchanged.</summary>
     /// <returns>The image and how many areas were painted.</returns>
     public static (byte[] Image, int Painted) Paint(byte[] stored, IReadOnlyList<TrainingArea> areas)
     {

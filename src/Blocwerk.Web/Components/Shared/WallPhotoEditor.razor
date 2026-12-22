@@ -1,6 +1,7 @@
 @inject IJSRuntime JS
 @inject KeyboardShortcutGate KeyGate
 @inject IHttpContextAccessor HttpContextAccessor
+@inject ILogger<WallPhotoEditor> Logger
 @implements IDisposable
 @implements IAsyncDisposable
 @using Blocwerk.Core.Detection.Outlines
@@ -1259,7 +1260,7 @@
         }
         catch (Exception ex)
         {
-            _autoAlignMsg = $"Auto-align failed: {ex.Message}";
+            _autoAlignMsg = ActionErrorText.Describe(ex, Logger, "Auto-align failed", WallId, "Align by hand.");
         }
         finally
         {
@@ -1676,6 +1677,7 @@
         holdDragRef?.Dispose();
     }
 
+    /// <summary>Releases the key handler and the zoom state.</summary>
     /// <remarks>
     /// The renderer prefers <see cref="IAsyncDisposable"/> over <see cref="IDisposable"/>, so this
     /// path must release the zoom state too; <see cref="Dispose"/> stays for any other caller.

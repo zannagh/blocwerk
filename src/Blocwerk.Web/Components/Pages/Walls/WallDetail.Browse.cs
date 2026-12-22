@@ -76,6 +76,17 @@ public partial class WallDetail
         return Task.CompletedTask;
     }
 
+    // A guest's "All boulders" on the overview: the whole list itself, not the cards with the same words on them.
+    private Task GoToAllBouldersAsync()
+    {
+        if (!Browsing.IsAll)
+        {
+            Navigation.NavigateTo(BrowseHref(BoulderBrowse.All));
+        }
+
+        return _carousel?.GoToPageAsync(3) ?? Task.CompletedTask;
+    }
+
     // Whether a row stays in the list the URL names: a family shows under every style and hold type a published member has.
     private bool MatchesBrowse(BoulderListItem item) => Browsing switch
     {

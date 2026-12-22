@@ -13,7 +13,7 @@ public static partial class VolumeCalculator
     {
         if (sideCount < 3 || sideCount > 8)
         {
-            throw new ArgumentOutOfRangeException(nameof(sideCount), "Side count must be between 3 and 8.");
+            throw new ArgumentException("Side count must be between 3 and 8.");
         }
 
         if (baseEdge <= 0 || height <= 0 || thickness <= 0)
@@ -96,7 +96,7 @@ public static partial class VolumeCalculator
     {
         if (sideCount < 3 || sideCount > 8)
         {
-            throw new ArgumentOutOfRangeException(nameof(sideCount), "Side count must be between 3 and 8.");
+            throw new ArgumentException("Side count must be between 3 and 8.");
         }
 
         if (faceAngleDeg <= 0 || faceAngleDeg >= 90 || edgeLength <= 0 || thickness <= 0)

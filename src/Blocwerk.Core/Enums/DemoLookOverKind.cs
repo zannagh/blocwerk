@@ -21,7 +21,7 @@ public enum DemoLookOverKind
     /// <summary>A published boulder's name.</summary>
     BoulderName,
 
-    /// <summary>The wall's own photo.</summary>
+    /// <summary>The wall's own photo. No longer asked for: the demo shows its centre panel's. A stored answer stays in force.</summary>
     WallPhoto,
 
     /// <summary>A live panel's photo (and the scan view's zoom made for it).</summary>

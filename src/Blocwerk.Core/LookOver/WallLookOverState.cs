@@ -16,6 +16,7 @@ namespace Blocwerk.Core.LookOver;
 /// <param name="BouldersMarked">Current boulders of the wall that are marked for review (0 while the wall is not flagged).</param>
 /// <param name="MoreBoulders">Current boulders that are NOT marked but use a hold an open finding is about.</param>
 /// <param name="MissingHolds">Of the open findings: holds the update could not find and nobody has confirmed (they are not drawn on the wall).</param>
+/// <param name="LeftOutDetections">Detections the updates left out of the live photos and nobody answered, whether they are asked about or not.</param>
 public sealed record WallLookOverState(
     bool Pending,
     DateTimeOffset? PendingSince,
@@ -27,4 +28,5 @@ public sealed record WallLookOverState(
     bool CanLookOver,
     int BouldersMarked = 0,
     int MoreBoulders = 0,
-    int MissingHolds = 0);
+    int MissingHolds = 0,
+    int LeftOutDetections = 0);

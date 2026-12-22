@@ -30,7 +30,13 @@ internal sealed class BoulderStatsFeedMapper : IFeedMapper
         nameof(GradeProposal.ProposedGrade), nameof(GradeProposal.IsResolved), nameof(GradeProposal.BoulderId),
     };
 
-    public IReadOnlyCollection<Type> EntityTypes { get; } = [typeof(Attempt), typeof(BoulderRating), typeof(GradeProposal)];
+    private static readonly IReadOnlySet<string> VoteVisible = new HashSet<string>
+    {
+        nameof(GradeVote.Grade), nameof(GradeVote.Against), nameof(GradeVote.Settled), nameof(GradeVote.BoulderId),
+        nameof(GradeVote.UserId), nameof(GradeVote.Lap),
+    };
+
+    public IReadOnlyCollection<Type> EntityTypes { get; } = [typeof(Attempt), typeof(BoulderRating), typeof(GradeProposal), typeof(GradeVote)];
 
     public void Map(EntityEntry entry, FeedMapContext context)
     {
@@ -46,6 +52,9 @@ internal sealed class BoulderStatsFeedMapper : IFeedMapper
                 break;
             case GradeProposal proposal when SocialRows.Changed(entry, ProposalVisible):
                 SocialRows.AddStats(context, proposal.BoulderId);
+                break;
+            case GradeVote vote when SocialRows.Changed(entry, VoteVisible):
+                SocialRows.AddStats(context, vote.BoulderId);
                 break;
         }
     }

@@ -3,7 +3,6 @@
 
 using System.Text.Json;
 using Blocwerk.Core.Assets;
-using Blocwerk.Core.Capture;
 using Blocwerk.Core.Data;
 using Blocwerk.Core.Entities;
 using Blocwerk.Core.Enums;
@@ -16,13 +15,12 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SkiaSharp;
 
 namespace Blocwerk.Core.Tests;
 
 /// <summary>
-/// Who the people of a public wall are to one visit: by name only if they agreed, otherwise under a made-up name with a
-/// blurred picture, and never by user id. Nothing makes a wall public in the product yet, so the tests flag one by hand.
+/// Who the people of a public wall are to one visit: by name only if they agreed, otherwise under a made-up name
+/// without a picture, and never by user id. Nothing makes a wall public in the product yet, so the tests flag one by hand.
 /// </summary>
 public sealed class VisitorIdentityTests
 {
@@ -53,7 +51,8 @@ public sealed class VisitorIdentityTests
         Assert.True(identities[hidden.Id].Hidden);
         Assert.Contains(PseudonymPool.Names, n => identities[hidden.Id].Name.EndsWith(" " + n, StringComparison.Ordinal));
         Assert.DoesNotContain(identities[hidden.Id].Name, char.IsDigit);
-        Assert.NotNull(identities[hidden.Id].AvatarHandle);
+        Assert.NotNull(identities[sharing.Id].AvatarHandle);
+        Assert.Null(identities[hidden.Id].AvatarHandle);
         Assert.Null(identities[faceless.Id].AvatarHandle);
         Assert.DoesNotContain("Private Person", sent, StringComparison.Ordinal);
         Assert.DoesNotContain("No Picture", sent, StringComparison.Ordinal);
@@ -65,22 +64,24 @@ public sealed class VisitorIdentityTests
     }
 
     [Fact]
-    public void APseudonym_IsStableInsideAVisit_AndChangesWithTheVisit_AndWithTheWall()
+    public void APseudonym_AndAHandle_AreStableInsideAVisit_AndChangeWithTheVisit_AndWithTheWall()
     {
         var people = Enumerable.Range(0, 25).Select(i => new VisitorPerson(Guid.NewGuid(), $"P{i}", false, true)).ToList();
+        var sharing = Enumerable.Range(0, 5).Select(i => new VisitorPerson(Guid.NewGuid(), $"S{i}", true, true)).ToList();
+        List<VisitorPerson> all = [.. people, .. sharing];
         var visit = VisitKey.New(WallA);
         var sameSecretOtherWall = VisitKey.Restore(Guid.NewGuid(), visit.ExportSecret());
 
-        var first = VisitorIdentities.Assign(visit, people);
-        var again = VisitorIdentities.Assign(visit, people.AsEnumerable().Reverse());
-        var next = VisitorIdentities.Assign(VisitKey.New(WallA), people);
-        var elsewhere = VisitorIdentities.Assign(sameSecretOtherWall, people);
+        var first = VisitorIdentities.Assign(visit, all);
+        var again = VisitorIdentities.Assign(visit, all.AsEnumerable().Reverse());
+        var next = VisitorIdentities.Assign(VisitKey.New(WallA), all);
+        var elsewhere = VisitorIdentities.Assign(sameSecretOtherWall, all);
 
-        Assert.All(people, p => Assert.Equal(first[p.Id], again[p.Id]));
+        Assert.All(all, p => Assert.Equal(first[p.Id], again[p.Id]));
         Assert.True(people.Count(p => first[p.Id].Name != next[p.Id].Name) >= 23, "names change with the visit");
-        Assert.All(people, p => Assert.NotEqual(first[p.Id].AvatarHandle, next[p.Id].AvatarHandle));
+        Assert.All(sharing, p => Assert.NotEqual(first[p.Id].AvatarHandle, next[p.Id].AvatarHandle));
         Assert.True(people.Count(p => first[p.Id].Name != elsewhere[p.Id].Name) >= 23, "names change with the wall");
-        Assert.All(people, p => Assert.NotEqual(first[p.Id].AvatarHandle, elsewhere[p.Id].AvatarHandle));
+        Assert.All(sharing, p => Assert.NotEqual(first[p.Id].AvatarHandle, elsewhere[p.Id].AvatarHandle));
     }
 
     [Fact]
@@ -205,34 +206,6 @@ public sealed class VisitorIdentityTests
     }
 
     [Fact]
-    public void ABlurredAvatar_DiffersFromVisitToVisit_IsTheSameInsideOne_AndIsNotTheOriginal()
-    {
-        var original = ExifJpeg.Build(TestImages.Noise(800, 800));
-        var user = Guid.NewGuid();
-        var visit = VisitKey.New(WallA);
-
-        var blurred = HiddenAvatar.For(original, visit, user)!;
-        var again = HiddenAvatar.For(original, VisitKey.Restore(WallA, visit.ExportSecret()), user)!;
-        var nextVisit = HiddenAvatar.For(original, VisitKey.New(WallA), user)!;
-        var otherWall = HiddenAvatar.For(original, VisitKey.Restore(Guid.NewGuid(), visit.ExportSecret()), user)!;
-        using var decoded = SKBitmap.Decode(blurred);
-
-        Assert.Equal((BlurredAvatar.Size, BlurredAvatar.Size), (decoded.Width, decoded.Height));
-        Assert.True(blurred.Length < 4000, $"{blurred.Length} bytes");
-        Assert.Equal(blurred, again);
-        Assert.NotEqual(blurred, nextVisit);
-        Assert.NotEqual(blurred, otherWall);
-        Assert.False(StoredPhotoSanitizer.Inspect(blurred).HasLocation);
-        Assert.DoesNotContain("Exif", System.Text.Encoding.Latin1.GetString(blurred), StringComparison.Ordinal);
-        Assert.Null(BlurredAvatar.Make([1, 2, 3, 4], new byte[BlurredAvatar.VariationBytes]));
-
-        // The colours themselves move with the visit, by more than rounding: over a few visits the mean colour spreads.
-        var means = Enumerable.Range(0, 8).Select(_ => MeanColour(HiddenAvatar.For(original, VisitKey.New(WallA), user)!)).ToList();
-        var spread = new[] { means.Max(m => m.R) - means.Min(m => m.R), means.Max(m => m.G) - means.Min(m => m.G), means.Max(m => m.B) - means.Min(m => m.B) };
-        Assert.True(spread.Max() > 3, $"mean colour spread {string.Join(",", spread)}");
-    }
-
-    [Fact]
     public void TheLeaderboard_PutsExactScoresUnderTheVisitsIdentities_WithoutIds_AndBreaksTiesByTheVisit()
     {
         var sharing = new VisitorPerson(Guid.NewGuid(), "Real Name", true, false);
@@ -277,11 +250,4 @@ public sealed class VisitorIdentityTests
         Enumerable.Range(from, count).Select(i => new VisitorPerson(new Guid(i + 1, 0, 0, new byte[8]), $"P{i}", false, false));
 
     private static string SoloName(VisitKey visit, VisitorPerson person) => VisitorIdentities.Assign(visit, [person])[person.Id].Name;
-
-    private static (double R, double G, double B) MeanColour(byte[] jpeg)
-    {
-        using var bitmap = SKBitmap.Decode(jpeg);
-        var pixels = bitmap.Pixels;
-        return (pixels.Average(p => (double)p.Red), pixels.Average(p => (double)p.Green), pixels.Average(p => (double)p.Blue));
-    }
 }

@@ -125,6 +125,7 @@ public class GhostSystemUserTests
         // Anyone but the creator may propose, and Ghost is nobody, so any member can.
         var member = await h.AddMemberAsync("proposer@test", WallRole.Member);
         h.ActingUser = member;
+        await h.AttemptService.LogAttemptAsync(boulderId, AttemptType.Send);
         var proposal = await h.BoulderService.ProposeGradeAsync(boulderId, "7A");
 
         // The wall owner administers the wall; before this they could not touch the proposal at all.
@@ -147,6 +148,7 @@ public class GhostSystemUserTests
 
         var member = await h.AddMemberAsync("proposer@test", WallRole.Member);
         h.ActingUser = member;
+        await h.AttemptService.LogAttemptAsync(boulderId, AttemptType.Send);
         var proposal = await h.BoulderService.ProposeGradeAsync(boulderId, "7A");
 
         h.ActingUser = h.Owner;
@@ -244,7 +246,7 @@ public class GhostSystemUserTests
         var stranger = await h.AddMemberAsync("stranger@test", WallRole.Member);
 
         h.ActingUser = stranger;
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<UserFacingException>(
             () => h.BoulderService.ArchiveBoulderAsync(boulderId));
 
         await using var db = h.CreateContext();

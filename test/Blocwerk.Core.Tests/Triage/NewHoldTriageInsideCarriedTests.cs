@@ -129,6 +129,10 @@ public class NewHoldTriageInsideCarriedTests
 
         Assert.Equal(NewHoldDiscardReason.OnMarker, result[onMarker.Id]);
         Assert.False(result.ContainsKey(elsewhere.Id));
+
+        // The new photo shows the marker too: that is the reason that counts, and nobody is asked about the spot.
+        var stillThere = NewHoldTriage.Classify(input with { MarkerQuads = [Square(1500, 1000, 40)] }, null);
+        Assert.Equal(NewHoldDiscardReason.OnMarkerInNewPhoto, stillThere[onMarker.Id]);
     }
 
     [Fact]

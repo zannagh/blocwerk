@@ -160,7 +160,7 @@ public class BoulderReviewSignoffTests
         var other = await h.AddMemberAsync("member@test", WallRole.Member);
         h.CurrentUser.GetCurrentUserAsync().Returns(_ => Task.FromResult(other));
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<UserFacingException>(
             () => h.BoulderService.ReviseBoulderAsync(
                 boulder.Id, [new BoulderHoldInput(holds[0].Id, HoldType.Start)], name: "Live", grade: "6A"));
         Assert.Equal(BoulderService.CreatorOrAdminRevisionMessage, ex.Message);

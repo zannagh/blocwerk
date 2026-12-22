@@ -47,7 +47,8 @@ public sealed class GuestPageRenderTests
 
         Assert.Contains("All boulders", wall.Html, StringComparison.Ordinal);
         Assert.Contains($"by {w.Sharing.DisplayName}", named.Html, StringComparison.Ordinal);
-        Assert.Contains("by a setter", other.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("by a setter", other.Html, StringComparison.Ordinal);
+        Assert.Contains(GuestNamePool.Last, n => other.Html.Contains(n, StringComparison.Ordinal));
 
         // The wall page's way in is its banner (GuestWallDemoTests); the "Viewing as guest" notice stays on the boulder page.
         Assert.DoesNotContain("Viewing as guest", wall.Html, StringComparison.Ordinal);
@@ -61,7 +62,7 @@ public sealed class GuestPageRenderTests
                 Assert.Contains(signedIn ? "Request access</a>" : "Sign in</a>", page.Html, StringComparison.Ordinal);
             }
 
-            Assert.DoesNotContain(signedIn ? "Log in" : "Request access", page.Html, StringComparison.Ordinal);
+            Assert.DoesNotContain(signedIn ? "Sign in</a>" : "Request access", page.Html, StringComparison.Ordinal);
             foreach (var secret in new[] { w.Hidden.DisplayName, w.Hidden.Id.ToString(), w.Sharing.Id.ToString(), h.Owner.Id.ToString() })
             {
                 Assert.DoesNotContain(secret, page.Html, StringComparison.OrdinalIgnoreCase);
@@ -88,6 +89,23 @@ public sealed class GuestPageRenderTests
         Assert.Contains("This boulder isn't public.", hidden.Html, StringComparison.Ordinal);
         Assert.Contains("Too many page loads from this address", refused.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("All boulders", refused.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AWallThatCannotBeRead_SaysSo_InsteadOfLoadingForever()
+    {
+        using var w = await VisitorContentWorld.CreateAsync();
+        await using (var db = w.Harness.CreateContext())
+        {
+            await db.Walls.IgnoreQueryFilters().ExecuteUpdateAsync(s => s.SetProperty(x => x.UnderMaintenance, true));
+        }
+
+        w.Harness.ActingUser = await w.VisitorBlockingAsync(w.Hidden);
+        var page = await RenderAsync<WallDetail>(w, w.Harness.CurrentUser, Route(w));
+
+        Assert.Contains("This wall isn't available.", page.Html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/home/choose\"", page.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Loading...", page.Html, StringComparison.Ordinal);
     }
 
     /// <summary>A member-only section loses its guest check only on purpose: the count is pinned per page.</summary>

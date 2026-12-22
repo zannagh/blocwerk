@@ -46,6 +46,14 @@ public sealed record ScanJobDocument(
     /// <summary>Whether this is a create job: it has no model to place, the runner makes the first one.</summary>
     public bool IsCreate => ModelId is null;
 
+    /// <summary>
+    /// The job as it leaves the server: without who started it (sent as an empty id, because runners in use refuse a job
+    /// without it) and without the names the photos were uploaded with.
+    /// </summary>
+    /// <returns>The runner's job.</returns>
+    public ScanJobDocument ForRunner() =>
+        this with { RequestedBy = Guid.Empty, Photos = Photos.Select(p => p with { Original = null }).ToList() };
+
     /// <summary>A create job for a wall without a model: no model, no holds, no placement options.</summary>
     public static ScanJobDocument Create(
         Guid jobId, Guid scanId, Guid wallId, IReadOnlyList<ScanJobPhoto> photos, Guid requestedBy, DateTimeOffset requestedAt) =>
@@ -69,10 +77,7 @@ public sealed record ScanJobDocument(
             root["model"] = new JsonObject { ["id"] = ModelId.ToString(), ["file"] = ModelFile, ["sha256"] = ModelSha256 };
         }
 
-        root["photos"] = new JsonArray(Photos.Select(p => (JsonNode)new JsonObject
-        {
-            ["file"] = p.File, ["name"] = p.Name, ["col"] = p.Col, ["row"] = p.Row,
-        }).ToArray());
+        root["photos"] = new JsonArray(Photos.Select(PhotoJson).ToArray());
         root["requestedBy"] = RequestedBy.ToString();
         root["requestedAt"] = RequestedAt.ToString("O", CultureInfo.InvariantCulture);
         if (!IsCreate)
@@ -106,7 +111,7 @@ public sealed record ScanJobDocument(
             }
 
             var photos = root["photos"]!.AsArray().Select(p => new ScanJobPhoto(
-                (string)p!["file"]!, (string)p["name"]!, (int)p["col"]!, (int)p["row"]!)).ToList();
+                (string)p!["file"]!, (string)p["name"]!, (int)p["col"]!, (int)p["row"]!, (string?)p["original"])).ToList();
             return new ScanJobDocument(
                 Guid.Parse((string)root["jobId"]!),
                 Guid.Parse((string)root["scanId"]!),
@@ -124,6 +129,17 @@ public sealed record ScanJobDocument(
         {
             throw new InvalidDataException("job.json cannot be read.", ex);
         }
+    }
+
+    private static JsonNode PhotoJson(ScanJobPhoto photo)
+    {
+        var json = new JsonObject { ["file"] = photo.File, ["name"] = photo.Name, ["col"] = photo.Col, ["row"] = photo.Row };
+        if (photo.Original is { } original)
+        {
+            json["original"] = original;
+        }
+
+        return json;
     }
 
     /// <summary>Whether <c>mode</c> says create; absent or null is an update, any other value is refused.</summary>

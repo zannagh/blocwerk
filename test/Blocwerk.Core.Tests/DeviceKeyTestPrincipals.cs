@@ -23,10 +23,13 @@ internal static class DeviceKeyTestPrincipals
     /// <summary>A personal key made under Settings → API keys, with write access but no device claim.</summary>
     public static ClaimsPrincipal Plain() => Key(ApiKeyScope.User, device: false);
 
+    /// <summary>A personal key made by hand that its owner allowed to log climbs, without write access.</summary>
+    public static ClaimsPrincipal Logging(Guid? keyId = null) => Key(ApiKeyScope.User, device: false, keyId, logging: true);
+
     /// <summary>A wall key with write access.</summary>
     public static ClaimsPrincipal Wall() => Key(ApiKeyScope.Wall, device: false);
 
-    private static ClaimsPrincipal Key(ApiKeyScope scope, bool device, Guid? keyId = null)
+    private static ClaimsPrincipal Key(ApiKeyScope scope, bool device, Guid? keyId = null, bool logging = false)
     {
         var claims = new List<Claim>
         {
@@ -34,7 +37,7 @@ internal static class DeviceKeyTestPrincipals
             new(ClaimTypes.NameIdentifier, "gh|4711"),
             new(ApiKeyClaimTypes.Scope, scope.ToString()),
             new(ApiKeyClaimTypes.ApiKeyId, (keyId ?? Guid.NewGuid()).ToString()),
-            new(ApiKeyClaimTypes.AllowWrite, "true"),
+            new(logging ? ApiKeyClaimTypes.AllowLogging : ApiKeyClaimTypes.AllowWrite, "true"),
         };
         if (scope == ApiKeyScope.Wall)
         {

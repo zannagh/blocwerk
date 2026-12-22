@@ -20,8 +20,9 @@ namespace Blocwerk.Web.Controllers;
 /// The web boulder page's actions for the companion app, through <see cref="IBoulderService"/>: publish a draft, archive
 /// and restore a historic boulder, sign off a boulder marked for review, the grade proposal (read, propose, accept,
 /// reject) and the variant links (Mark Variant: the parent, or the list of variants). The service's one authority rule
-/// applies as on the web: the creator, a setter or a wall admin publishes, archives, signs off, resolves proposals and
-/// links variants; anyone but the creator proposes.
+/// applies as on the web: the creator, a setter or a wall admin publishes, archives, signs off and links variants; the
+/// setters alone resolve proposals (a wall admin when none is left). A proposal is a grade vote
+/// (<see cref="GradeVote"/>).
 /// </summary>
 /// <remarks>
 /// A linked device key only, never cached. A wall the caller is not a member of, an unknown boulder and a boulder of
@@ -111,7 +112,7 @@ public sealed class DeviceBoulderActionsController : ControllerBase
     [DeviceKeyWriteRateLimit]
     public Task<IActionResult> Propose(Guid wallId, Guid boulderId, [FromBody] DeviceBoulderActionRequests request, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(request.Grade) || !GradeScale.IsWhole(request.Grade.Trim()))
+        if (string.IsNullOrWhiteSpace(request.Grade) || GradeScale.IsFont(request.Grade.Trim()) is null)
         {
             return Task.FromResult<IActionResult>(DeviceWallRefusal.Refused(StatusCodes.Status400BadRequest, "grade must be a Font or V grade."));
         }
@@ -205,7 +206,9 @@ public sealed class DeviceBoulderActionsController : ControllerBase
     private Task<IActionResult> ResolveAsync(Guid wallId, Guid boulderId, Guid proposalId, CancellationToken ct, Func<Task> resolve) =>
         RunAsync(wallId, boulderId, ct, async ctx =>
         {
-            if ((await boulders.GetActiveProposalAsync(boulderId))?.Id != proposalId)
+            // Any vote's id on this boulder will do: which grade the caller saw is what decides, and it is checked.
+            await using var db = await contexts.CreateDbContextAsync(ct);
+            if (!await db.GradeVotes.AnyAsync(v => v.Id == proposalId && v.BoulderId == boulderId, ct))
             {
                 return DeviceWallRefusal.Refused(StatusCodes.Status404NotFound, "Proposal not found");
             }
@@ -229,10 +232,8 @@ public sealed class DeviceBoulderActionsController : ControllerBase
         var proposal = open is null
             ? null
             : new DeviceGradeProposal(open.Id, open.ProposedGrade, open.ProposedByUserId, open.ProposedBy?.Name ?? "Unknown", open.CreatedAt);
-        var mayManage = ctx.Boulder.CreatedByUserId == ctx.Caller.UserId
-                        || ctx.Boulder.Setters.Any(s => s.UserId == ctx.Caller.UserId)
-                        || ctx.Caller.IsAdmin;
-        return new DeviceGradeProposalState(proposal, ctx.Boulder.CreatedByUserId != ctx.Caller.UserId, mayManage);
+        return new DeviceGradeProposalState(
+            proposal, await boulders.CanProposeGradeAsync(ctx.Boulder.Id), await boulders.CanDecideGradeAsync(ctx.Boulder.Id));
     }
 
     // The caller is a member, the boulder is on this wall: run the action, and map the service's refusals.
