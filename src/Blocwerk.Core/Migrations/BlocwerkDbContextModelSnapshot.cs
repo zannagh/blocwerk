@@ -150,6 +150,9 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
+                    b.Property<bool>("AllowLogging")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("AllowWrite")
                         .HasColumnType("boolean");
 
@@ -3338,6 +3341,9 @@ namespace Blocwerk.Core.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<bool>("AllowAnonymousKioskSetting")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AllowInBetweenGrades")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("AllowKioskKeyboardShortcuts")

@@ -4,7 +4,7 @@ name: Browser Tests
 # starts none of them: they take the most runners of a PR and block nothing.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, closed]
     paths-ignore:
       - '**.md'
       - 'docs/**'
@@ -13,7 +13,8 @@ on:
     - cron: '17 2 * * *'
   workflow_dispatch:
 
-# Only PR runs share a group, so a new push to a PR cancels its older run.
+# Only PR runs share a group, so a new push to a PR cancels its older run. So does merging or closing it: that run skips
+# its jobs.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -28,7 +29,7 @@ jobs:
   # test/browser/package.json, or the preinstalled browsers do not fit.
   browser-tests:
     name: Browser Tests (non-blocking, ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    if: github.event_name != 'pull_request' || (github.event.action != 'closed' && !github.event.pull_request.draft)
     # Each engine is split by test file (Playwright --shard); every job starts its own app, Postgres and seeded world.
     # A PR runs everything in Chromium, and in WebKit the specs where Safari really differs, chosen by file name: the
     # service worker, the offline client and its stores, the kiosk, logging laps, and signing in and out. Any other run takes both
@@ -89,13 +90,16 @@ jobs:
         with:
           global-json-file: "global.json"
 
-      # build/Versioning.targets installs and runs the dotnet-gitversion global tool. Unlike the hosted runner, the
-      # container has no global tools folder on PATH, and its root user does not own the checkout (the runner's user
-      # does; checkout marks it safe only in a temporary HOME), so git refuses the repository as dubious ownership.
+      # build/Versioning.targets restores and runs GitVersion from the repo's tool manifest. The container's root user
+      # does not own the checkout (the runner's user does; checkout marks it safe only in a temporary HOME), so git
+      # refuses the repository as dubious ownership.
       - name: Prepare the container for the build's GitVersion
-        run: |
-          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # GitVersion as .config/dotnet-tools.json pins it, restored once before the first build (build/Versioning.targets
+      # runs it; it restores it itself only where this step is missing, as on a developer's machine).
+      - name: Restore the pinned .NET tools
+        run: dotnet tool restore
 
       # Only the harness's npm packages: the image's Node runs it, and its browsers sit in PLAYWRIGHT_BROWSERS_PATH.
       - name: Install the harness

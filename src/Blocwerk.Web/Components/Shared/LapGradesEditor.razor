@@ -1,0 +1,97 @@
+@* The setter's switch that makes a boulder a circuit, with a grade for each number of laps. The boulder's own grade, set
+   above it, is the one for one lap. *@
+
+<div class="lap-grades-editor">
+    <label class="lap-grades-switch">
+        <input type="checkbox" checked="@IsCircuit" disabled="@string.IsNullOrEmpty(Grade)" @onchange="ToggleAsync" />
+        <span>Circuit (climbed in laps)</span>
+    </label>
+    @if (IsCircuit)
+    {
+        <p class="field-hint">The grade above is for one lap.</p>
+        @for (var i = 0; i < Value.Count; i++)
+        {
+            var index = i;
+            <label class="lap-picker" @key="index">
+                <span>@Blocwerk.Core.Helpers.LapGrades.Count(index + 2)</span>
+                <select value="@Value[index]" @onchange="e => SetAsync(index, e.Value?.ToString())">
+                    @foreach (var grade in Options(Value[index]))
+                    {
+                        <option @key="grade" value="@grade">@grade</option>
+                    }
+                </select>
+            </label>
+        }
+        <div class="lap-grades-actions">
+            <button type="button" class="btn-secondary" disabled="@(Value.Count >= Blocwerk.Core.Helpers.LapGrades.MaxGradedLaps - 1)" @onclick="AddAsync">Add a lap</button>
+            @if (Value.Count > 1)
+            {
+                <button type="button" class="btn-secondary" @onclick="RemoveLastAsync">Remove the last lap</button>
+            }
+        </div>
+        @if (Falls)
+        {
+            <p class="field-hint" role="status">More laps have an easier grade here. That is allowed, just check it is what you mean.</p>
+        }
+    }
+    else if (string.IsNullOrEmpty(Grade))
+    {
+        <p class="field-hint">Set the grade first: it is the one for one lap.</p>
+    }
+</div>
+
+@code {
+    /// <summary>The boulder's grade: one lap.</summary>
+    [Parameter] public string? Grade { get; set; }
+
+    /// <summary>The grades of two and more laps; empty for a boulder that is no circuit.</summary>
+    [Parameter, EditorRequired] public List<string> Value { get; set; } = [];
+
+    [Parameter] public EventCallback<List<string>> ValueChanged { get; set; }
+
+    /// <summary>Whether the wall allows in-between grades.</summary>
+    [Parameter] public bool InBetween { get; set; }
+
+    private bool IsCircuit => Value.Count > 0 && !string.IsNullOrEmpty(Grade);
+
+    private bool? _font;
+    private IReadOnlyList<string>? _before;
+
+    // The grade picker above changed the scale: the lap grades follow.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (GradeScale.IsFont(Grade) is not { } font || font == _font)
+        {
+            return;
+        }
+
+        var changed = _font is not null;
+        _font = font;
+        if (changed && Value.Count > 0)
+        {
+            var (now, before) = (Value, _before);
+            _before = now;
+            await ValueChanged.InvokeAsync(Blocwerk.Core.Helpers.LapGrades.InScale(now, font, before));
+        }
+    }
+
+    // Every step is compared with the one before, one lap first; an unknown grade scores 0 and never counts as a fall.
+    private bool Falls => Value.Prepend(Grade).Select(g => GradeScoring.GetScore(g, false)).ToList() is var scores
+        && scores.Zip(scores.Skip(1)).Any(step => step.Second > 0 && step.Second < step.First);
+
+    // The scale the boulder is graded in, plus a grade stored in the other one.
+    private IEnumerable<string> Options(string current)
+    {
+        var scale = GradeScale.Offered(GradeScale.IsFont(Grade ?? current) != false, InBetween);
+        return scale.Contains(current) ? scale : scale.Prepend(current);
+    }
+
+    private Task ToggleAsync(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value is true ? [GradeScale.Spelling(Grade) ?? GradeScale.FontGrades[0]] : []);
+
+    private Task SetAsync(int index, string? grade) =>
+        string.IsNullOrEmpty(grade) ? Task.CompletedTask : ValueChanged.InvokeAsync([.. Value[..index], grade, .. Value[(index + 1)..]]);
+
+    private Task AddAsync() => ValueChanged.InvokeAsync([.. Value, Value[^1]]);
+
+    private Task RemoveLastAsync() => ValueChanged.InvokeAsync(Value[..^1]);
+}

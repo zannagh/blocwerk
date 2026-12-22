@@ -6,12 +6,21 @@ on:
   schedule:
     - cron: '34 5 * * 0'
 
+# A new push to main cancels the analysis of the commit before it: the newer one covers it. The weekly run is left alone.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && 'push-main' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   determine-jobs:
     name: Determine Jobs
     outputs:
       has_code_changes: ${{ steps.check_changes.outputs.has_code_changes }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # build/last-green-push.sh reads this workflow's runs.
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,26 +28,17 @@ jobs:
 
       - name: Check for code changes
         id: check_changes
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "${{ github.event_name }}" != "push" ]]; then
             echo "has_code_changes=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          DOCS_PATTERN='\.(md|yaml|yml|html)$'
-          HAS_CODE=false
-
-          while IFS= read -r file; do
-            if [[ -n "$file" && "$file" =~ ^\.github/workflows/ ]]; then
-              HAS_CODE=true
-              break
-            fi
-            if [[ -n "$file" && ! "$file" =~ $DOCS_PATTERN ]]; then
-              HAS_CODE=true
-              break
-            fi
-          done <<< "$(git diff --name-only HEAD~1 HEAD)"
-
+          # Assigned first, so a failing script fails the step (bash -e).
+          since="$(build/last-green-push.sh codeql.yml)"
+          HAS_CODE="$(build/push-has-code.sh HEAD "$since")"
           echo "has_code_changes=$HAS_CODE" >> "$GITHUB_OUTPUT"
 
   analyze:
@@ -77,8 +77,10 @@ jobs:
         with:
           versionSpec: '6.x'
 
-      - name: Install GitVersion
-        run: dotnet tool install --global gitversion.tool --version '6.*'
+      # GitVersion as .config/dotnet-tools.json pins it, restored once before the first build (build/Versioning.targets
+      # runs it; it restores it itself only where this step is missing, as on a developer's machine).
+      - name: Restore the pinned .NET tools
+        run: dotnet tool restore
 
       - name: Update project files with version
         uses: gittools/actions/gitversion/command@v4.2.0
@@ -94,3 +96,19 @@ jobs:
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
+        with:
+          upload: failure-only
+          output: codeql-results
+
+      # Generated code (Razor, regular expressions, JSON) is compiled, so CodeQL reads it whatever paths-ignore says.
+      - name: Drop results in generated code
+        run: |
+          mkdir codeql-upload
+          jq -f .github/codeql/without-generated-code.jq codeql-results/csharp.sarif > codeql-upload/csharp.sarif
+          echo "Results: $(jq '[.runs[].results[]] | length' codeql-results/csharp.sarif), uploaded: $(jq '[.runs[].results[]] | length' codeql-upload/csharp.sarif)"
+
+      # No category: it must stay the one the analysis had, or the alerts of earlier scans never close.
+      - name: Upload the results
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: codeql-upload/csharp.sarif
